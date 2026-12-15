@@ -126,6 +126,8 @@ export const useFacesStore = defineStore("faces", () => {
   const LACKS = 300000;
   const lacking = shallowReactive(new Map<string, number>());
   // `looks` counts every change of them, for whoever draws by them.
+  // The page of the draft that is pointed at (DevicePage.vue): the one page whose names roll by.
+  const pointed = ref("");
   const sight = new Map<string, number>(), near = new Map<string, number>(), looks = ref(0);
   function stands(place: "sight" | "near", key: string, on: boolean) {
     const where = place === "sight" ? sight : near, now = (where.get(key) ?? 0) + (on ? 1 : -1);
@@ -344,7 +346,7 @@ export const useFacesStore = defineStore("faces", () => {
     dropAll(faces); dropAll(pages); drawn.clear();
   }
 
-  return { glass, stopped, faces, asks, pages, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, stopped, faces, asks, pages, pointed, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The screen a glass is of: what it is named by begins with it (GlassFaces.vue `made`). */

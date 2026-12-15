@@ -289,12 +289,14 @@ function draw() {
 // A step of the firmware with `page` on its glass, and that page's cards as it draws them now (preview_cards: each
 // card's slot in the layout, its box, its corners, whether a plugin's own code drew it, and a count that moved when its
 // pixels changed), and its glass to cut what changed from. Null until the layout is in, or when the firmware has no such page.
-// `glass()`: the page around its cards as one number (preview_glass), another when it looks different.
-function capture(page: number): Shot | null {
+// `glass()`: the page around its cards as one number (preview_glass), another when it looks different. `alive`: its names
+// roll by, as on the glass; else they stand at their beginning, so a picture never begins in the middle of one.
+function capture(page: number, alive = false): Shot | null {
   if (!module || disposed || !synced || behind || receiving || !module._preview_show || error.value) return null;
   try {
     const turned = module._preview_page() !== page;
     if (turned && !module._preview_show(page)) return null;
+    module._preview_still?.(alive ? 0 : 1);
     // A page that just came is made in the first pass and drawn as its cards asked in the second.
     step();
     if (turned) step();
@@ -467,6 +469,8 @@ onMounted(async () => {
     listen();
     // The first frame at once, then one each time the browser draws (a failing frame stops them).
     if (props.manual) return;
+    // A page that is only looked at is a picture, its names at their beginning; one that is walked through is the screen.
+    module._preview_still?.(props.walk ? 0 : 1);
     frames.resume();
     draw();
   } catch (e) { if (!disposed) fail(e instanceof Error ? e.message : String(e), true); }

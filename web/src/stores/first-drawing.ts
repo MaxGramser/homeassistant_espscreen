@@ -16,6 +16,9 @@ import { isAhead, useFacesStore } from "./faces";
 const SILENT = 600, READ = 1200;
 // Once something is drawn the rest follows in a second or two. What does not (a tile the app refuses) ends it as well.
 const LAST = 8000;
+// A firmware that does not come at all (a browser that cannot run it, files that never arrive) is said for this long, and then
+// it is out of the way: the pages stand with the tiles' names and everything else works on them, while it is tried again.
+const SAID = 6000;
 // What of the bar is the files': they are the wait, the drawing is quick.
 const FILES = 0.9;
 
@@ -50,12 +53,15 @@ export const useFirstDrawingStore = defineStore("first-drawing", () => {
   const say = useTimeoutFn(() => { shown.value = true; since = Date.now(); }, SILENT, { immediate: false });
   const hide = useTimeoutFn(() => { shown.value = false; }, () => Math.max(0, READ - (Date.now() - since)), { immediate: false });
   const last = useTimeoutFn(end, LAST, { immediate: false });
+  // Nothing is drawn here for now: the cards stand with their names and wait for nothing.
+  const without = ref(false);
   function begin() { busy.value = true; part.value = share.value; hide.stop(); if (!shown.value) say.start(); }
   function end() { if (!busy.value) return; busy.value = false; say.stop(); last.stop(); part.value = 1; if (shown.value) hide.start(); }
   watch([what, count, looking], ([now, { total, done }, unsure], before) => {
     // Another place to look at is another first time.
+    if (done || (before[0] !== undefined && before[0] !== now)) without.value = false;
     if (before[0] !== undefined && before[0] !== now) { end(); hide.stop(); shown.value = false; }
-    if (!busy.value) { if (total && !done && !unsure) begin(); return; }
+    if (!busy.value) { if (total && !done && !unsure && !without.value) begin(); return; }
     if (!total || done >= total) end();
     else if (done && !last.isPending.value) last.start();
   }, { immediate: true });
@@ -65,6 +71,10 @@ export const useFirstDrawingStore = defineStore("first-drawing", () => {
   // The firmware ended, or its files did not come: it is tried again by itself (GlassFaces.vue).
   const stuck = computed(() => busy.value && what.value === "tiles" && faces.stopped);
   watch(() => faces.stopped, () => { part.value = 0; });
+  // Counted over the tries: each of them says for a moment that it is not stuck.
+  const said = useTimeoutFn(() => { without.value = true; end(); }, SAID, { immediate: false });
+  watch(stuck, (now) => { if (now && !said.isPending.value) said.start(); });
+  watch(busy, (now) => { if (!now) said.stop(); });
 
-  return { busy, shown, what, count, fetching, percent, stuck, screen };
+  return { busy, shown, what, count, fetching, percent, stuck, without, screen };
 });

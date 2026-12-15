@@ -13,10 +13,12 @@
 //
 // Drawing is quick (a page takes the firmware a few milliseconds) and waiting is not, so the two are apart: everything
 // that has no picture yet is drawn in one sweep over the pages, and only then is a page stood on whose cards wait for a
-// picture of their own (a camera, a cover: the firmware says so). A card in motion in sight (a name that rolls by: the
-// firmware says that too) is drawn again and again, as on the glass. With nothing of that left the clock takes one step
-// a second, and stops while nothing is asked for or the page is out of sight.
-import { useDocumentVisibility, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
+// picture of their own (a camera, a cover: the firmware says so). What moves (a name that rolls by: the firmware says that
+// too) moves on the page that is pointed at, as on the glass; every other page is a picture that stands, its names at their
+// beginning. One firmware has one page on its glass: with a name rolling on each of two pages it turned between them forty
+// times a second and drew both whole, a sixth of a computer's time with nobody at it (2026-12-15). With nothing of that
+// left the clock takes one step a second, and stops while nothing is asked for or the page is out of sight.
+import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
@@ -246,7 +248,7 @@ function stopped(message: string, final: boolean) {
   if (!final) return;
   failed.value = true; again.start(); ended += 1;
 }
-const preview = ref<{ capture(page: number): Shot | null } | null>(null);
+const preview = ref<{ capture(page: number, alive?: boolean): Shot | null } | null>(null);
 // The layout the firmware runs, as it last said.
 let running: PageLayout | undefined;
 
@@ -275,13 +277,19 @@ const waits = (at: number) => glassDue.has(at) || unsettled().some((item) => pag
 // leave none of them the time: the glass stands on one of them for this long.
 const STAND = 3000;
 const lingers = (at: number) => !glassDue.has(at) && unsettled().filter((item) => pageOf(item.slot) === at).every((item) => pending.has(item.key));
+// The page that moves, as on the glass: the one pointed at, while somebody is there. A pointer left on a page by someone
+// who went to do something else keeps nothing busy.
+const AWAY = 30000;
+const { idle: away } = useIdle(AWAY);
+const living = computed(() => (calm.value || away.value ? "" : faces.pointed));
+const lives = (at: number) => Boolean(living.value) && here.value?.pages[at] === living.value;
 // One step of the firmware with a page on its glass, and what of it changed. Not `whole`: only the cards that have no
 // picture yet. A card that stands without its own picture (`wait`) keeps the one it had, until it was waited for long
 // enough (`enough`): then it stands as the glass has it.
 function look(at: number, whole: boolean, enough = false): { waiting: boolean } | null {
   // Only what the firmware was handed is read from it: a layout on its way there is another one's cards.
   if (running !== toRaw(here.value?.layout)) return null;
-  const shot = preview.value?.capture(at);
+  const shot = preview.value?.capture(at, lives(at));
   if (!shot) return null;
   // How long the glass has been on this page since the look before, a pause (a hidden tab) left out.
   const now = performance.now(), stayed = page === at ? Math.min(now - lookedAt, 1000) : 0;
@@ -372,8 +380,10 @@ function step() {
     hang = at; hangSince = clock; pace.value = QUICK;
     return true;
   };
-  // The cards in motion that are in sight, as the glass shows them.
-  const lively = calm.value ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)));
+  // The cards in motion that are in sight, as the glass shows them: of the page pointed at, and a spinner wherever it
+  // turns, since one that stands still reads as a page that hangs.
+  const lively = calm.value ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)
+    && (lives(at) || spun.has(item.key))));
   const drawing = performance.now();
   for (const at of lively) if (hangs(at, look(at, true))) return;
   const spent = performance.now() - drawing;
@@ -390,6 +400,8 @@ function step() {
 }
 // A page wanted with its cards (PageGlass `cards`) is looked at once for it.
 watch(() => [...faces.wholeAsks.keys()], (ids) => { for (const id of ids) { const at = here.value?.pages.indexOf(id) ?? -1; if (at >= 0 && !faces.wholes.has(id)) due.add(at); } soon.start(); });
+// Pointed at another page: that one comes to life at once, and the one left is drawn once more, standing.
+watch(living, (_, left) => { const at = here.value?.pages.indexOf(left) ?? -1; if (left && at >= 0) due.add(at); soon.start(); });
 const clock = useIntervalFn(step, pace, { immediate: false });
 // The Preview stands in front of the pages and runs a firmware of its own (PreviewDialog.vue): this one rests meanwhile.
 watch(() => asked.value && sight.value !== "hidden" && !ui.previewOpen, (run) => { if (run) clock.resume(); else clock.pause(); }, { immediate: true });

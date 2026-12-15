@@ -92,7 +92,7 @@ export function useWalk(host: Host) {
     const module = host.module(), screen = host.screen();
     if (!module?._preview_settings || gone || !host.walk()) return;
     module.ccall("preview_settings", null, ["string"], [JSON.stringify({ name: screen.name || host.title(), firmware: screen.firmware || "", online: screen.online ?? false,
-      values: settingsOf(screen.settings?.values), dimmable: screen.settings?.keys.includes("brightness"), standby: screen.screensaver?.standby })]);
+      values: settingsOf(screen.settings?.values), dimmable: screen.settings?.keys?.includes("brightness"), standby: screen.screensaver?.standby })]);
     module._preview_settings_controls?.(real() ? 1 : 0);
   }
   const own = () => { if (!gone) host.module()?.ccall("preview_extras", null, ["string"], [JSON.stringify(extras.map((row) => ({ ...row, label: words(row.label) })))]); };

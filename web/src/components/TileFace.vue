@@ -110,6 +110,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
       <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
+  <span v-else-if="first.without" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b></span></span>
   <span v-else-if="!far" class="face-wait" aria-hidden="true"><span v-if="!first.busy" class="spin small"></span><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>

@@ -73,6 +73,32 @@ once, and each screen on the overview held a copy of it. Now:
 - **The pace** follows the computer (`web/src/model/pace.ts`): what moves by itself is drawn up to 20 times a second and
   never for more than a sixth of the time, so a small laptop draws the same picture less often and stays quick under the
   hand. A page out of sight, a hidden tab and a screen at rest cost nothing.
+- **A page lives under the pointer.** On the page that is pointed at (a finger: the one touched last) names roll by as on
+  the glass; every other page is a picture that stands, its names at their beginning (`preview_still`, held by
+  `web/wasm/test_still_lines.mjs`), and half a minute after the last sign of a hand the living one stands too. A spinner
+  turns wherever it is. The firmware has one page on its glass: with a rolling name on two pages in sight it turned
+  between them forty times a second and drew both whole, 11 to 17 times the work of the strip that moved. And nothing
+  else on the page may move for ever: one CSS animation without an end (Layoutbot's key floated) has the browser make the
+  whole page sixty times a second. Measured 2026-12-15 on a home whose names all roll, nobody touching it, in shares of
+  one core:
+
+  | | Main thread | Page's process | Graphics process |
+  |---|---|---|---|
+  | M1 Max, before | 15 % | 19 % | 16 % |
+  | M1 Max, now | 1 % | 0 % | 0 % |
+  | Mac mini 2018 (i5-8500B), before | 16 % | 25 % | 22 % |
+  | Mac mini 2018, now | 1 % | 2 % | 0 % |
+  | Mac mini 2018, now, pointing at a page of six rolling names | 7 % | 11 % | 9 % |
+
+  On that Mac mini a kept editor stands in 2 s, a first visit takes 3 to 7 s on a home network.
+
+  What the firmware itself takes of one core of that M1, drawn 20 times a second without a browser: 0.01 % for a page that
+  stands, 0.1 % with one name rolling, 0.4 % with six. So when the editor is busy, look at what is around the firmware
+  first (how often a page is turned, what is copied, what the browser is made to paint), never at LVGL: a screen does the
+  same drawing on a chip of 240 MHz. The flush says what changed by comparing as it writes; only a page that just came
+  has its cards read whole (`note_cards`). The library costs nothing at rest, since its tiles are pictures and no name on
+  it rolls; scrolled as fast as a wheel goes it takes a third of a core on the M1 and two thirds on the Mac mini, with
+  every tile in sight drawn when it stops.
 
 - **In sight, and near it.** One observer for every card (`composables/useSight.ts`) says which are in sight and which a
   scroll reaches next. Those are drawn first and ahead, so a library of hundreds of tiles scrolls without an empty card.
@@ -404,7 +430,7 @@ The same holds once the firmware lives in the draft, and there it is stricter. T
 when no page was turned for most of a second (`camera_view.h`, `SETTLE_MS`: on a real screen a download that starts
 during a swipe is for a page on its way past). The editor shows every page in sight that has something moving, a name
 that rolls by, by turning to it at every step, forty turns a second with two such pages, so a tile that needed a
-picture never got it. A page whose card waits for a picture therefore has the glass to itself (`hang`) until the
+picture never got it. (Since 2026-12-15 only the page pointed at moves; its glass is taken the same way.) A page whose card waits for a picture therefore has the glass to itself (`hang`) until the
 picture is there, six seconds at most; after that it is left alone for a minute and its cards stand as the glass has
 them. Measured on a real home: a tile put on a new page got its picture after 1.9 s, where before it never came.
 
@@ -465,7 +491,7 @@ times. A card that has a picture keeps it meanwhile.
 **The firmware says what a card is doing.** `preview_cards` reports with each card `wait`, a picture it still waits for (a
 camera, a cover, a map, a plugin's own), and `moves`, whether anything in it is in motion (a name that rolls by, a
 spinner), both asked of LVGL and of the picture loader and never of a list of tile types. So a new card or a plugin waits
-and moves right by itself: a page with a card that moves in sight is drawn 20 times a second, any other once a second, and
+and moves right by itself: the page pointed at is drawn 20 times a second when a card on it moves, any other once a second, and
 a card that waits for its picture turns its spinner over the tile's name.
 
 **A card never shows what it was on another screen.** While a new picture is on its way the last one stands, but only of
@@ -516,6 +542,15 @@ screens anew, since every picture kept is then one of the version before. How fa
 (`model/arrival.ts`) against the size each file had when the editor was built, so a proxy that leaves out the length does
 not matter. A download that fails is said as well, and is asked again by itself. Until the editor's own script is there
 (800 KB as Home Assistant packs it) the page shows the Tessera mark (`web/index.html`).
+
+**Without the firmware the editor still works.** In a browser that cannot run it, or where its files never arrive, that
+message stands for six seconds and then goes (`first.without`): every tile is a card with its name, which is dragged,
+resized, added and sent as ever, and the firmware is tried again behind it. Checked in Chrome with WebAssembly taken
+away (2026-12-15). Pictures of every kind of tile made ahead were weighed for this and left: 36 kinds in four sizes, two
+looks and 22 profiles are some 6,300 pictures of about 3 KB, 18 MB in one language, beside the 2.4 MB the firmware is, and
+they would carry another tile's name and value. Should the need show, the same firmware under Node draws the home's own
+tiles: started and 100 tiles of a 10-inch glass drawn in 0.25 s on a Mac mini of 2018, with 170 MB of memory and about
+120 MB more in the app's image; a Raspberry Pi was not measured.
 
 **A canvas is emptied, not forgotten.** Safari keeps a canvas nobody refers to any more for as long as it likes and counts
 it all the same (WebKit bug 195325). So who makes one lets go of it (`letGo`, `web/src/model/canvas-room.ts`), who shows

@@ -16,6 +16,7 @@ import { faceName, forgetShared, sharedNames } from "../src/model/shared-faces";
 import { faceKey, useFace, useFacesStore, type FaceAsk, type GlassCard } from "../src/stores/faces";
 import { PREVIEW_NUMBER, usePluginCodeStore } from "../src/stores/plugin-code";
 import { usePluginsStore } from "../src/stores/plugins";
+import { useTileAsk } from "../src/composables/useTileAsk";
 import { useScreenStore } from "../src/stores/screen";
 import type { Screen, Tile } from "../src/types";
 
@@ -36,12 +37,12 @@ function response(name: string, _result?: unknown, _types?: unknown, args?: unkn
   return "Synced";
 }
 let shown = 0;
-const PAGE = "00000000000000aa";
+const PAGE = "00000000000000aa", OTHER = "00000000000000bb";
 const firmware = {
   HEAPU8: new Uint8Array(480 * 480 * 4),
   _preview_init: vi.fn(() => 1), _preview_time: vi.fn(), _preview_render: vi.fn(), _preview_frame: vi.fn(() => 0),
   _preview_image_buffer: vi.fn(() => 128), _preview_image_ready: vi.fn(() => 1), _preview_touch: vi.fn(), _preview_cancel: vi.fn(),
-  _preview_dark: vi.fn(), _preview_glass: vi.fn(() => 7), _preview_keep_pages: vi.fn(), _preview_settings: vi.fn(), _preview_page: vi.fn(() => shown), _preview_show: vi.fn((page: number) => { if (page > 3) return 0; shown = page; return 1; }),
+  _preview_dark: vi.fn(), _preview_glass: vi.fn(() => 7), _preview_keep_pages: vi.fn(), _preview_still: vi.fn(), _preview_settings: vi.fn(), _preview_page: vi.fn(() => shown), _preview_show: vi.fn((page: number) => { if (page > 3) return 0; shown = page; return 1; }),
   ccall: vi.fn(response), FS: { writeFile: vi.fn() }, loadDynamicLibrary: vi.fn(() => Promise.resolve(true)),
 };
 // A screen as the add-on lists it: its id, and the name of its ESPHome node, which is another word.
@@ -670,21 +671,57 @@ describe("the firmware behind the editor", () => {
     expect(faces.of(key)!.stamp).toBe(first + 1);
   });
 
-  it("draws a card in motion again and again while it is in sight, and rests when it is not", async () => {
-    let n = 0;
-    cardsAre(() => cells(40, () => ({ n: ++n, moves: true })));
+  // The draft with a lamp on each of two pages, both in sight.
+  function twoPages() {
+    const page = (id: string, entityId: string) => ({ id, navigation: { excludeFromPagination: false }, topbar: { leading: [], title: { source: "screen" }, trailing: [] },
+      tiles: [{ id: id.replaceAll("0", "1"), content: { kind: "entity", entityId }, interaction: {}, appearance: { label: "" }, placement: { row: 0, column: 0, columns: 1, rows: 1 } }] });
+    doc.document = { title: "Hall", homePageId: PAGE, pages: [page(PAGE, "light.a"), page(OTHER, "light.b")] } as any;
     wrapper = open();
-    for (const ask of lights(1)) useFacesStore().ask(ask);
-    const faces = useFacesStore(), key = faces.keyOf(lights(1)[0]!);
-    await settle(2000);
-    const count = async () => { const before = faces.of(key)!.stamp; await settle(1000); return faces.of(key)!.stamp - before; };
-    expect(await count()).toBeLessThanOrEqual(1);
-    faces.stands("sight", key, true);
-    await settle(1000);
-    expect(await count()).toBeGreaterThanOrEqual(10);
-    faces.stands("sight", key, false);
-    await settle(1000);
-    expect(await count()).toBeLessThanOrEqual(1);
+    const faces = useFacesStore(), askOf = useTileAsk();
+    const keys = doc.layout!.tiles.map((tile) => { const ask = askOf(tile, true)!; faces.ask(ask); const key = faces.keyOf(ask); faces.stands("sight", key, true); return key; });
+    const count = async (key: string) => { const before = faces.of(key)!.stamp; await settle(1000); return faces.of(key)!.stamp - before; };
+    return { faces, keys, count };
+  }
+
+  it("has the page that is pointed at move as on the glass, and lets every other stand with its names at their beginning", async () => {
+    let n = 0;
+    cardsAre(() => cells(18, () => ({ n: ++n, moves: true })));
+    const { faces, keys: [first, second], count } = twoPages();
+    await settle(3000);
+    // Nobody points at anything: a look a second at the most, with the lines held, and no turning between the pages.
+    expect(await count(first!)).toBeLessThanOrEqual(1);
+    firmware._preview_show.mockClear();
+    await settle(3000);
+    expect(firmware._preview_show).not.toHaveBeenCalled();
+    expect(firmware._preview_still).toHaveBeenLastCalledWith(1);
+    // The second page: it moves, and the first is not turned to for it.
+    faces.pointed = OTHER;
+    await settle(500);
+    firmware._preview_show.mockClear();
+    const stood = faces.of(first!)!.stamp;
+    expect(await count(second!)).toBeGreaterThanOrEqual(10);
+    expect(firmware._preview_still).toHaveBeenLastCalledWith(0);
+    expect(firmware._preview_show).not.toHaveBeenCalled();
+    expect(faces.of(first!)!.stamp).toBe(stood);
+    // The pointer went: it is drawn once more, held, and stands.
+    faces.pointed = "";
+    await settle(300);
+    expect(firmware._preview_still).toHaveBeenLastCalledWith(1);
+    expect(await count(second!)).toBeLessThanOrEqual(1);
+  });
+
+  it("lets the page stand when nobody has touched the editor for half a minute, until somebody does", async () => {
+    let n = 0;
+    cardsAre(() => cells(18, () => ({ n: ++n, moves: true })));
+    const { faces, keys: [first], count } = twoPages();
+    faces.pointed = PAGE;
+    await settle(3000);
+    expect(await count(first!)).toBeGreaterThanOrEqual(10);
+    await settle(31000);
+    expect(await count(first!)).toBeLessThanOrEqual(1);
+    window.dispatchEvent(new MouseEvent("mousemove"));
+    await settle(500);
+    expect(await count(first!)).toBeGreaterThanOrEqual(10);
   });
 
   it("draws what is shown before what may be next, and never keeps the latter in the layout it lives in", async () => {
@@ -837,30 +874,26 @@ describe("the firmware behind the editor", () => {
     expect(Math.min(...turns)).toBeLessThanOrEqual(1);
   });
 
-  it("stops turning between pages in motion once a card on one of them waits for a picture", async () => {
-    // Two pages of the draft in sight, on each a name that rolls by: the glass turns between them at every step. Then a
-    // cover on the second changes, and its card waits for the new picture.
+  it("stays off the page in motion while a card on another waits for a picture", async () => {
+    // The first page is pointed at and moves. Then a cover on the second changes, and its card waits for the new picture.
     let n = 0, waiting = false;
-    cardsAre(() => cells(40, (slot) => (slot >= 18 ? { n: ++n, moves: true, ...(waiting ? { wait: true } : {}) } : slot >= 9 ? { n: ++n, moves: true } : {})));
-    wrapper = open();
-    const faces = useFacesStore();
-    for (const ask of lights(12)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
-    await settle(4000);
-    firmware._preview_show.mockClear();
-    await settle(1000);
-    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
-    waiting = true;
-    await settle(500);
-    // The firmware starts a download only after most of a second without a page turn (camera_view.h SETTLE_MS).
-    firmware._preview_show.mockClear();
+    cardsAre(() => cells(18, (slot) => (slot >= 9 ? { n: waiting ? ++n : 1000, ...(waiting ? { wait: true } : {}) } : { n: ++n, moves: true })));
+    const { faces, keys: [first], count } = twoPages();
+    faces.pointed = PAGE;
     await settle(3000);
-    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(1);
-    // The picture came: the names on both pages roll again.
-    waiting = false;
-    await settle(500);
+    expect(await count(first!)).toBeGreaterThanOrEqual(10);
+    waiting = true;
+    // New values from the app: the second page is looked at, and has the glass to itself.
+    await settle(11000);
     firmware._preview_show.mockClear();
+    // The firmware starts a download only after most of a second without a page turn (camera_view.h SETTLE_MS).
+    await settle(3000);
+    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(2);
+    // The picture came: the page that is pointed at moves again.
+    waiting = false;
+    window.dispatchEvent(new MouseEvent("mousemove"));
     await settle(1000);
-    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
+    expect(await count(first!)).toBeGreaterThanOrEqual(10);
   });
 
   it("takes a card of the library from the app's keeping instead of drawing it", async () => {

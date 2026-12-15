@@ -3,7 +3,7 @@
 // One page of the screen: the page as the firmware draws it (PageGlass: its top bar, its sections and its page bar) with
 // its cards (TileCard) and its empty cells laid over it, in the screen's own grid.
 import { useEventListener } from "@vueuse/core";
-import { computed, nextTick, provide, ref, shallowRef } from "vue";
+import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef } from "vue";
 import { useGesture } from "../composables/useGesture";
 import { usePageTitle } from "../composables/usePageTitle";
 import { vDrag } from "../drag";
@@ -50,6 +50,11 @@ const { cellsOf, grid, pageOf, spanOf } = doc.editorLayout;
 
 const props = defineProps<{ page: number; entries: { tile: Tile; slot: number }[]; pages: number; moving: Tile | null; map?: boolean }>();
 const owned = computed(() => doc.pageAt(props.page));
+// The page under the pointer lives: its names roll by as on the glass, and every other page stands (GlassFaces.vue). A finger
+// points at a page by touching it, until it touches another.
+function point() { faces.pointed = owned.value?.id ?? ""; }
+function leave(event?: PointerEvent) { if (event?.pointerType !== "touch" && faces.pointed === owned.value?.id) faces.pointed = ""; }
+onBeforeUnmount(() => leave());
 // A click on the page itself opens its settings: its head ("Page 3"), the room around the tiles and its dots. A tile, an
 // empty cell, the screen's top bar and the menus keep their own click (app 0.4.32).
 function pageClick(event: MouseEvent) {
@@ -180,7 +185,7 @@ async function onKey(e: KeyboardEvent) {
 
 <template>
   <UiContextMenu v-model:open="menuOpen" width="248px" :disabled="!owned" @update:open="menuOpened">
-  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim">
+  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim" @pointerenter="point" @pointerleave="leave">
     <div class="page-head" :class="{ selected: doc.selectedPageId === owned?.id && insp.inspector?.kind === 'page' }">
       <button v-if="movable" type="button" class="grab" :data-page="page" v-drag="{ kind: 'page', page }"
         :title="t('editor.page.move_title')" :aria-label="t('editor.page.move_aria', { page: page + 1 })" @keydown="onKey">
@@ -213,7 +218,7 @@ async function onKey(e: KeyboardEvent) {
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
-        <span v-if="!drawn" class="bar-wait" :role="first.busy ? undefined : 'status'"><span v-if="!first.busy" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy">{{ t("editor.preview.drawing") }}</small></span>
+        <span v-if="!drawn" class="bar-wait" :role="first.busy || first.without ? undefined : 'status'"><span v-if="!first.busy && !first.without" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy && !first.without">{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
         <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"
