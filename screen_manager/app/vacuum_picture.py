@@ -261,6 +261,14 @@ class MapPictures:
         x, y = (x - vx) / vw, (y - vy) / vh
         return (x, y) if -0.05 <= x <= 1.05 and -0.05 <= y <= 1.05 else None
 
+    def spots(self, entity, cells, sheet):
+        """`spot` of many cells at once: of a whole run."""
+        meta = self.of(entity)
+        if not meta or list(sheet) != meta['frame'].get('sheet'):
+            return []
+        (left, top, w, h), (vx, vy, vw, vh) = meta['frame']['cells'], meta['frame']['view']
+        return [(((x - left) / w - vx) / vw, ((y - top) / h - vy) / vh) for x, y in cells]
+
     def drawn(self, entity, drawing=None):
         """(mark, draw(box, background)) of a robot's own picture, or None. `drawing`: the robot's map as it is now, for a
         screen that does not draw the robot itself; the picture then has it, where that map has it."""

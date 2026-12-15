@@ -51,6 +51,9 @@ RESTS = 10             # questions after a run until it says the same place twic
 REST = 0.4             # at least this long between an answer and the next question
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
 ANSWER_SECONDS = 15
+LOST = 2.0             # no answer by now: it is asked again and this one let go. An S8 answers in 1.0 s, or of some runs each
+                       # third question not at all, at any pace, and Home Assistant waits 10 s for it (2026-12-15)
+OPEN = 8               # more of those at once: the robot is out of reach, so it is asked at the slow pace
 PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
@@ -81,7 +84,11 @@ class Fix:
             if self.doubts < 2:
                 return False
             self.pairs, self.exact, self.doubts = [], False, 0
-        elif stands and not self.exact:
+        elif stands and self.exact:
+            # The picture may be from before it came to rest (Home Assistant makes no new one once a run is over), so a pair
+            # at rest never moves what is exact: the line of the next run does, when it must.
+            return False
+        elif stands:
             self.pairs, self.exact = [], True
         self.pairs = [*self.pairs, pair][-PAIRS:]
         return self.offset() != before or self.exact != was  # exact on the same spot is news too: it is kept
@@ -114,8 +121,7 @@ def on_line(drawing, places, per_cell, colour, held=None):
     more than one: a robot that only drove straight on may have done so anywhere along that line. `held`: the exact one
     there is, which stays as long as the places lie on the line with it (a map full of lanes has a line nearly everywhere)."""
     g, (left, top), full = drawing.g, drawing.corner, drawing.full
-    px, (wide, high) = full.load(), full.size
-    seen, spots = set(), []
+    (wide, high), seen, spots = full.size, set(), []
     for x, y in places:
         cell = (round(x / per_cell), round(y / per_cell))
         if cell not in seen:
@@ -123,14 +129,17 @@ def on_line(drawing, places, per_cell, colour, held=None):
             spots.append((x / per_cell, y / per_cell))
     if len(spots) < LINE_PLACES or drawing.robot_at is None:
         return None
+    places = spots
 
-    def drawn(x, y):
-        x, y = round((x - left) * g), round((y - top) * g)
-        return any(0 <= i < wide and 0 <= k < high and px[i, k][:3] == colour for i in (x, x - 1, x + 1) for k in (y, y - 1, y + 1))
+    line = drawing.line(colour)  # a pixel wider on every side
+    spots = [(round((x - left) * g), round((-y - top) * g)) for x, y in spots]
+
+    def fits(cell):
+        dx, dy = cell[0] * g, cell[1] * g
+        return sum(0 <= x + dx < wide and 0 <= y + dy < high and line[(y + dy) * wide + x + dx] for x, y in spots)
     reach = range(-LINE_REACH, LINE_REACH + 1)
     # Near one of the places the robot of the picture stood: those are the differences worth trying.
-    tried = {(round(drawing.robot_at[0] - x) + i, round(drawing.robot_at[1] + y) + k) for x, y in spots for i in reach for k in reach}
-    fits = lambda cell: sum(drawn(cell[0] + x, cell[1] - y) for x, y in spots)
+    tried = {(round(drawing.robot_at[0] - x) + i, round(drawing.robot_at[1] + y) + k) for x, y in places for i in reach for k in reach}
     if held and fits(held) >= LINE_SHARE * len(spots):
         return None
     score = {cell: fits(cell) for cell in tried}
@@ -177,6 +186,7 @@ class Robots:
         self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
+        self.open = {}      # entity -> the questions without an answer yet
         self.trail = {}     # entity -> its last places, each [clock, place]
         self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
@@ -194,7 +204,7 @@ class Robots:
         if self.has_own(entity):
             own = self.own.of(entity)
             columns, rows = round(self.own.cells(own)), round(self.own.cells(own) / self.own.shape(own))
-            spots = [self.own.spot(entity, None, cell, drawing.sheet) for cell in drawing.driven(colour)]
+            spots = self.own.spots(entity, drawing.driven(colour), drawing.sheet)
         else:
             columns, rows = round(drawing.w), round(drawing.h)
             spots = [((x - drawing.corner[0]) / drawing.w, (y - drawing.corner[1]) / drawing.h) for x, y in drawing.driven(colour)]
@@ -288,7 +298,8 @@ class Robots:
                 if not drove or rests >= RESTS or (place is not None and place == before):
                     return
                 before = place
-            await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
+            pause = PACE if found or (found is None and len(self.open.get(entity, ())) < OPEN) else AGAIN
+            await asyncio.sleep(max(REST, pause - (self.clock() - began)))
 
     def wanted(self, entity):
         now = self.clock()
@@ -297,19 +308,32 @@ class Robots:
         return bool(screens)
 
     async def locate(self, entity):
-        domain, service, per_cell = ROBOTS[self.platform(entity)]
+        """True with a place, False when it refuses, None when no answer came yet: that question is let go (LOST)."""
+        task = asyncio.ensure_future(self.answer(entity))
+        open_ones = self.open.setdefault(entity, set())
+        open_ones.add(task)
+        task.add_done_callback(open_ones.discard)
+        done, _ = await asyncio.wait({task}, timeout=LOST)
+        if not done:
+            return None
+        place = task.result()
+        if place is None:
+            return False
+        self.places[entity] = place
+        now = self.clock()
+        self.trail[entity] = [item for item in self.trail.get(entity, []) if now - item[0] <= TRAIL_SECONDS] + [(now, place)]
+        await self.pair(entity, ROBOTS[self.platform(entity)][2])
+        return True
+
+    async def answer(self, entity):
+        domain, service, _ = ROBOTS[self.platform(entity)]
         try:
             answer = await asyncio.wait_for(self.ask(domain, service, entity), ANSWER_SECONDS)
             place = (answer or {}).get(entity) or {}
-            x, y = float(place['x']), float(place['y'])
+            return float(place['x']), float(place['y'])
         except Exception as error:  # noqa: BLE001 - a robot that does not say leaves the map with its own picture
             LOG.debug('%s does not say where it is (%s)', entity, type(error).__name__)
-            return False
-        self.places[entity] = (x, y)
-        now = self.clock()
-        self.trail[entity] = [item for item in self.trail.get(entity, []) if now - item[0] <= TRAIL_SECONDS] + [(now, (x, y))]
-        await self.pair(entity, per_cell)
-        return True
+            return None
 
     async def seen(self, entity):
         """The last picture of a robot that did not say a place since this app started (Roborock refuses after a long

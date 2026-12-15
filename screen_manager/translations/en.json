@@ -3433,7 +3433,7 @@
       "phases": {
         "install": "Building and installing…",
         "verify": "Waiting for the screen to come back…",
-        "settle": "Checking that it stays stable…",
+        "settle": "Checking that it stays stable. Leave its power on for a minute…",
         "ready": "Built ahead: installs once the screens before it passed their check"
       },
       "new_language": "New language: {name}",

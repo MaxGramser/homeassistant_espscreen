@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "Kompilowanie i instalowanie…",
         "verify": "Oczekiwanie na powrót ekranu…",
-        "settle": "Sprawdzanie, czy działa stabilnie…",
+        "settle": "Sprawdzanie, czy działa stabilnie. Nie odłączaj zasilania jeszcze przez minutę…",
         "ready": "Skompilowane z wyprzedzeniem: zainstaluje się, gdy wcześniejsze ekrany przejdą kontrolę"
       },
       "new_language": "Nowy język: {name}",

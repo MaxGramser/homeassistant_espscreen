@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "Compilando e instalando…",
         "verify": "Esperando a que vuelva la pantalla…",
-        "settle": "Comprobando que se mantiene estable…",
+        "settle": "Comprobando que sigue estable. Déjala enchufada un minuto más…",
         "ready": "Compilado por adelantado: se instala cuando las pantallas anteriores pasen su comprobación"
       },
       "new_language": "Idioma nuevo: {name}",

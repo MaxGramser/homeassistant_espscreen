@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "A compilar e a instalar…",
         "verify": "À espera que o ecrã volte…",
-        "settle": "A verificar se se mantém estável…",
+        "settle": "A verificar se se mantém estável. Deixe-o ligado à corrente mais um minuto…",
         "ready": "Compilado antecipadamente: instala-se quando os ecrãs anteriores passarem a verificação"
       },
       "new_language": "Novo idioma: {name}",

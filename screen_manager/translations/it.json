@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "Compilazione e installazione…",
         "verify": "In attesa che lo schermo torni online…",
-        "settle": "Verifica della stabilità…",
+        "settle": "Verifica che resti stabile. Lascialo collegato ancora un minuto…",
         "ready": "Compilato in anticipo: si installa appena gli schermi precedenti superano il controllo"
       },
       "new_language": "Nuova lingua: {name}",

@@ -104,7 +104,9 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   stands, is enough. A run finds it as well: its last places all lie on the line Roborock draws of the run (`on_line`). That is kept, and a run checks it.
   Measured on an S8 (2026-12-15, a run of nine minutes): what it says is its middle, and its places lie within a centimetre of
   the line Roborock draws itself. The difference of the two measures is a whole number of cells, so it is rounded to
-  one. A place each 3 s cut corners by up to 68 cm, each 2 s by 20 cm, and an answer takes a second.
+  one. In some runs each third question
+  gets no answer at all, at any pace, and Home Assistant waits ten seconds for it: after two it is asked again (`LOST`). A pair at
+  rest never moves what is exact, since Home Assistant makes no new picture once a run is over. A place each 3 s cut corners by up to 68 cm, each 2 s by 20 cm, and an answer takes a second.
   Roborock refuses the question after a long rest and in about the first 20 seconds of a run (measured on an S8,
   2026-12-15), so the first run on a map is laid by its first new picture and later runs show the robot from its first answer.
   Until the robot has said its place, or while that cannot be laid on the map yet, it stands where the integration's last picture drew it.

@@ -177,6 +177,35 @@ class Laid(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seen[-1], (True, (-460, 600)))
         self.near(house, track[-1], by=0.1)
 
+    async def test_a_picture_from_before_it_came_home_does_not_move_what_is_exact(self):
+        # Home Assistant makes no new picture once a run is over, so the last one has the robot on its way; and then the app
+        # starts again (2026-12-15: the robot was three metres off for a whole run).
+        with tempfile.TemporaryDirectory() as tmp:
+            house = House(Path(tmp))
+            await house.once()
+            again = House(Path(tmp))
+            again.mark, again.drawn = 'late', (90, 100)
+            await again.once()
+            await again.once()
+            again.state, again.where = 'cleaning', (130, 70)
+            await again.once()
+            self.near(again, (130, 70), by=0.1)
+
+    async def test_what_is_exact_and_wrong_is_put_right_by_the_next_run(self):
+        house = House()
+        await house.once()
+        fix = house.robots.fixes['image.map']
+        fix.pairs = [(-450, 640)]
+        house.state = 'cleaning'
+        track = [(50 + i * 5, 45) for i in range(9)] + [(90, 45 + i * 5) for i in range(1, 12)] + [(90 - i * 4, 100) for i in range(1, 10)]
+        for i, cell in enumerate(track):
+            house.where, house.now = cell, house.now + 2
+            if i in (6, 18):
+                house.mark, house.drawn, house.line = str(i), track[i - 3], track[:i - 2]
+            await house.once()
+        self.assertEqual(fix.offset(), (-460, 600))
+        self.near(house, track[-1], by=0.1)
+
     async def test_at_rest_on_the_same_spot_is_exact_and_kept(self):
         # A run ends in the dock: the pair at rest says what the run's last one said, and that it is exact.
         fix = vacuum_live.Fix((800, 640))
@@ -245,6 +274,30 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(task, 5)
         self.assertEqual(house.robots.places['vacuum.robot'], tuple(place_of((60, 40)).values()))
         self.assertEqual(way, [(99, 99)], 'it stands: nothing more is asked')
+
+    async def test_a_question_that_got_lost_is_not_waited_for(self):
+        late, vacuum_live.LOST = vacuum_live.LOST, 0.01
+        self.addCleanup(setattr, vacuum_live, 'LOST', late)
+        house, asked = House(), []
+        house.state = 'cleaning'
+
+        async def ask(domain, service, entity):
+            asked.append(len(asked))
+            if len(asked) % 3 == 0:
+                await asyncio.Event().wait()  # no answer, ever
+            house.where = (60 + len(asked) % 30, 50)
+            return {entity: place_of(house.where)}
+        house.robots.ask = ask
+        house.robots.shown('text.screen', 'vacuum.robot')
+        for _ in range(200):
+            await self.sleep(0.002)
+            if len(asked) > 12:
+                break
+        self.assertGreater(len(asked), 12)
+        self.assertGreater(len(house.robots.trail['vacuum.robot']), 6)
+        house.robots.runs['vacuum.robot'].cancel()
+        for task in list(house.robots.open['vacuum.robot']):
+            task.cancel()
 
     async def test_nobody_looks_and_nothing_is_asked(self):
         house = House()

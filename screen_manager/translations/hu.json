@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "Fordítás és telepítés…",
         "verify": "Várakozás, hogy a kijelző visszatérjen…",
-        "settle": "Stabilitás ellenőrzése…",
+        "settle": "Stabilitás ellenőrzése. Még egy percig ne húzd ki az áramból…",
         "ready": "Előre lefordítva: települ, amint az előtte lévő kijelzők átmentek az ellenőrzésen"
       },
       "new_language": "Új nyelv: {name}",

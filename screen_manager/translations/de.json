@@ -3926,7 +3926,7 @@
       "phases": {
         "install": "Wird erstellt und installiert…",
         "verify": "Warte, bis der Bildschirm wieder da ist…",
-        "settle": "Prüfe, ob er stabil bleibt…",
+        "settle": "Prüfen, ob er stabil bleibt. Lass ihn noch eine Minute am Strom…",
         "ready": "Vorab erstellt: wird installiert, sobald die Bildschirme davor ihre Prüfung bestanden haben"
       },
       "new_language": "Neue Sprache: {name}",

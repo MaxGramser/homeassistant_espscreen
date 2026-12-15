@@ -195,6 +195,18 @@ class Drawing:
                     (wall(i % w - 1, i // w) or wall(i % w + 1, i // w) or wall(i % w, i // w - 1) or wall(i % w, i // w + 1)))
         return along < LANE_WALL * count and core(cells, w, h, colour) < LANE_CORE * count
 
+    def line(self, colour):
+        """A byte for each pixel of `full`, set where the line of a run is or next to it."""
+        from PIL import Image, ImageFilter
+        held = self.__dict__.setdefault('_line', {})
+        if colour not in held:
+            masks = [band.point([255 if v == want else 0 for v in range(256)]) for band, want in zip(self.full.split(), (*colour, 255))]
+            mask = masks[0]
+            for other in masks[1:]:
+                mask = Image.composite(mask, other, other)
+            held[colour] = mask.filter(ImageFilter.MaxFilter(3)).tobytes()
+        return held[colour]
+
     def driven(self, colour):
         """The cells of the whole picture (their middles) the line of a run goes through: at least a third of them has its colour."""
         held = self.__dict__.setdefault('_driven', {})

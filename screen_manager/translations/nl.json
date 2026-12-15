@@ -3433,7 +3433,7 @@
       "phases": {
         "install": "Bouwen en installeren…",
         "verify": "Wachten tot het scherm terug is…",
-        "settle": "Controleren of het stabiel blijft…",
+        "settle": "Controleren of het stabiel blijft. Laat de stekker er nog een minuut in…",
         "ready": "Vooruit gebouwd: installeert zodra de schermen ervoor hun controle hebben gehaald"
       },
       "new_language": "Nieuwe taal: {name}",
