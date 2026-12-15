@@ -7,8 +7,8 @@ is read for what it says, generically and without knowing a brand:
 
 1. cut to what is drawn (the alpha's box), and brought back to the robot's own grid (the size every colour run along a
    row is a multiple of);
-2. the large flat colours are rooms; the darkest of them is the walls; a colour in many tiny pieces (a carpet's hatch)
-   is no room;
+2. the large flat colours are rooms; the darkest of them is the walls; a colour in many tiny pieces (a carpet's hatch) or
+   in lines (where the robot drove: after a whole run a fifth of the map) is no room, and the room goes on under it;
 3. specks of any other colour inside a room take the room's colour, and wall islands of one or two cells go; the robot
    itself (the largest light blob) stays, at its full size;
 4. rooms get soft tints in the screen's look, by size, walls one ink, and the inside of a thick wall a lighter mass,
@@ -29,12 +29,15 @@ DARK = {'rooms': ((0x24, 0x3A, 0x50), (0x4A, 0x2E, 0x2E), (0x37, 0x2D, 0x4E), (0
         'walls': (0xA9, 0xB6, 0xC3), 'mass': (0x5C, 0x67, 0x73)}
 LARGE_SHARE = 0.02      # a colour on at least this share of the cells is a room or the walls
 ROOM_PIECE = 0.01       # ...and a room has at least one piece this large (a hatch has none)
+LANE_WALL = 0.02        # ...and is no lane: that is where the robot's middle was, so it never lies along a wall (0.2 % of it
+LANE_CORE = 0.01        # did, of a room 14 % and more), and it is thin (0.1 % of it has only itself for two cells around, of a
+                        # room with lanes all over it 3 %). A Roborock S8 after a run of the whole house, 2026-12-15
 MAX_LARGE = 8           # more large colours than this: a picture, not a drawing
 
 
-def grid(image):
+def grid(image, only=None):
     """The size of one map cell in pixels: the largest g that nearly every colour run along a row is a multiple of (the
-    first run of a row, cut by the crop, and the robot's smooth edge don't count)."""
+    first run of a row, cut by the crop, and the robot's smooth edge don't count). `only`: the runs of one colour."""
     px = image.load()
     runs = []
     for y in range(0, image.height, 5):
@@ -43,13 +46,29 @@ def grid(image):
             if px[x, y] == px[x - 1, y]:
                 run += 1
             else:
-                row.append(run)
+                row.append((px[x - 1, y], run))
                 run = 1
-        runs += row[1:]
+        runs += [length for colour, length in row[1:] if only is None or colour == only]
     for g in (8, 6, 5, 4, 3, 2):
         if runs and sum(r % g == 0 for r in runs) >= 0.9 * len(runs):
             return g
     return 1
+
+
+def core(cells, w, h, colour):
+    """How many cells have nothing but `colour` for two cells around: none of a line, however long it is."""
+    across = [0] * (w * h)  # how many of it in a row end here
+    for y in range(h):
+        run = 0
+        for x in range(w):
+            run = run + 1 if cells[y * w + x] == colour else 0
+            across[y * w + x] = run
+    deep, found = [0] * w, 0
+    for y in range(h):
+        for x in range(w):
+            deep[x] = deep[x] + 1 if across[y * w + x] >= 5 else 0
+            found += deep[x] >= 5
+    return found
 
 
 def components(cells, w, h, keep):
@@ -81,7 +100,9 @@ class Drawing:
         from PIL import Image
         box = image.getchannel('A').getbbox()
         self.full = image.crop(box) if box else image
-        self.g = grid(self.full)
+        # The lines a robot drove lie between the cells, so after a whole run the walls say how large a cell is.
+        ink = [c for k, c in (self.full.getcolors(1 << 20) or ()) if c[3] == 255 and k >= LARGE_SHARE * self.full.width * self.full.height]
+        self.g = max(grid(self.full), grid(self.full, min(ink, key=lambda c: c[0] + c[1] + c[2])) if len(ink) > 1 else 1)
         # The whole picture's size and where the drawn part begins in it, in cells: what a robot's place is laid on.
         self.canvas = (image.width, image.height)
         self.corner = ((box[0] if box else 0) / self.g, (box[1] if box else 0) / self.g)
@@ -97,7 +118,7 @@ class Drawing:
             return
         self.walls = min(large, key=lambda c: c[0] + c[1] + c[2])
         pieces = {c: max(len(p) for _, p in components(cells, self.w, self.h, lambda k, c=c: k == c)) for c in large if c != self.walls}
-        self.rooms = sorted((c for c, size in pieces.items() if size >= n * ROOM_PIECE), key=lambda c: -count[c])
+        self.rooms = sorted((c for c, size in pieces.items() if size >= n * ROOM_PIECE and not self.lane(cells, c, count[c])), key=lambda c: -count[c])
         rooms = set(self.rooms)
         w, h = self.w, self.h
 
@@ -122,6 +143,22 @@ class Drawing:
             for i in part:
                 if not self.in_robot(i) and (room := around(i)):
                     fixed[i] = room
+        # Where lanes lie side by side no room is near: it grows in from their edge.
+        left = [i for c, part in others if c in large for i in part if fixed[i] == c]
+        while left:
+            grown = []
+            for i in left:
+                x, y = i % w, i // w
+                near = Counter(fixed[k] for k in ((i - 1) if x else -1, (i + 1) if x < w - 1 else -1, (i - w) if y else -1, (i + w) if y < h - 1 else -1)
+                               if k >= 0 and fixed[k] in rooms)
+                if near:
+                    grown.append((i, near.most_common(1)[0][0]))
+            if not grown:
+                break
+            for i, room in grown:
+                fixed[i] = room
+            done = {i for i, _ in grown}
+            left = [i for i in left if i not in done]
         for _, part in components(cells, w, h, lambda c: c == self.walls):
             if len(part) <= 2:
                 for i in part:
@@ -138,6 +175,14 @@ class Drawing:
                        for dx in (-1, 0, 1) for dy in (-1, 0, 1))
         self.inner = {i for i in range(n) if fixed[i] == self.walls and mass(i)}
         self.cells = fixed
+
+    def lane(self, cells, colour, count):
+        """Whether a colour is where the robot drove, not a room (LANE_WALL)."""
+        w, h = self.w, self.h
+        wall = lambda x, y: 0 <= x < w and 0 <= y < h and cells[y * w + x] == self.walls
+        along = sum(1 for i, c in enumerate(cells) if c == colour and
+                    (wall(i % w - 1, i // w) or wall(i % w + 1, i // w) or wall(i % w, i // w - 1) or wall(i % w, i // w + 1)))
+        return along < LANE_WALL * count and core(cells, w, h, colour) < LANE_CORE * count
 
     def in_robot(self, i):
         if not self.robot:

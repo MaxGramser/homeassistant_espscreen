@@ -250,6 +250,26 @@ class Bare(unittest.TestCase):
         self.assertNotIn(HALO, colours)
         self.assertNotIn(WHITE, colours)
 
+    def test_after_a_whole_run_its_lanes_are_no_room_and_the_grid_stays(self):
+        # Roborock draws where it drove, between the cells: after a run a fifth of the map is that colour.
+        from PIL import Image, ImageDraw
+        clean = picture((60, 60))
+        image = Image.new('RGBA', clean.canvas, (0, 0, 0, 0))
+        image.paste(clean.full, (40 * CELL, 30 * CELL))
+        pen, lane = ImageDraw.Draw(image), (147, 194, 238, 255)
+        for side, (left, right) in enumerate(((44, 97), (103, 157))):
+            for row in range(34, 117, 4):
+                pen.rectangle((left * CELL + 1, row * CELL + 1, right * CELL + 2, row * CELL + 6), fill=lane)
+        for x, y in ((70, 60), (72, 62)):  # where lanes lie side by side: no room near
+            pen.rectangle((x * CELL + 1, y * CELL + 1, (x + 4) * CELL, (y + 9) * CELL + 2), fill=lane)
+        out = io.BytesIO()
+        image.save(out, 'PNG')
+        driven = vacuum_map.read(out.getvalue())
+        self.assertEqual((driven.g, driven.rooms), (CELL, clean.rooms))
+        self.assertNotIn(lane, driven.cells)
+        same = sum(a == b for a, b in zip(driven.cells, clean.cells)) / len(clean.cells)
+        self.assertGreater(same, 0.98)
+
     def test_a_map_without_a_robot_is_the_same_either_way(self):
         drawing = picture((60, 60))
         drawing.robot = None

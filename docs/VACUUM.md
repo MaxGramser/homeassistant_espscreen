@@ -108,6 +108,9 @@ While it cleans and no new place comes, it turns small rounds where it was last 
 - The place goes out as a message of a few bytes (`{"op": "robot", "e": ..., "at": [x, y, shape]}`, in ten-thousandths of
   the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
+- Roborock draws the lanes of a run in its map, between the cells. After the whole house they are a fifth of it, so
+  `vacuum_map.Drawing` tells them from a room (a lane never lies along a wall and is thin), fills the room in under them, and
+  takes the size of a cell from the walls.
 - A robot of another integration, or one that does not answer, keeps the map as it was, with the robot in it. An
   integration that can say where its robot is gets one row in `ROBOTS`.
 
