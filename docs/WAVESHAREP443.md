@@ -6,10 +6,10 @@ and two microphones (ES7210), a MIPI-CSI camera port and a microSD slot. It is n
 [ESP32-S3-Touch-LCD-4.3](WAVESHARE43C.md) family, and not the 4-inch [ESP32-P4-86-Panel](WAVESHAREP4.md), although it
 shares that board's main-board wiring.
 
-It has run on one real board, with silicon revision v3.2: the display, the touch, the speaker and the microphones (a
-media player and a call) and the BOOT key as the standby key work. The backlight goes dark below 30 %, so its lowest
-level is 30 %. Echo cancellation on its own, a long run with a full layout, the Wi-Fi link at 40 MHz and another batch
-of the board have not been checked yet (see "What to report while testing" below), so the board is **experimental**.
+It has run on two real boards, both with silicon revision v3.2: the display, the touch, the speaker and the microphones
+(a media player and a call) and the BOOT key as the standby key work, and the backlight dims at 20 kHz without flicker
+and goes fully dark in standby. Echo cancellation on its own, a long run with a full layout and the Wi-Fi link at 40 MHz
+have not been checked yet (see "What to report while testing" below), so the board is **experimental**.
 
 ## Install
 
@@ -35,7 +35,7 @@ after the ROM's `entry` line, before the bootloader prints anything. The board t
 | Processor | ESP32-P4, 360 MHz (`packages/hardware/esp32p4-c6.yaml`, shared with the Guition P4 panels and the Waveshare P4 86 panel) |
 | Memory | 32 MB flash, 32 MB PSRAM |
 | Display | 480 x 800 ST7701 behind MIPI-DSI, ESPHome's `JC4880P443` model with the reset on GPIO27 |
-| Backlight | Inverted PWM on GPIO26, lowest level 30 % |
+| Backlight | AP3032 driver: dimmed by an inverted 20 kHz PWM on GPIO26 (filtered into its feedback), switched off by BL_EN on GPIO33 |
 | Touch | GT911, SDA GPIO7, SCL GPIO8, no reset or interrupt line wired, polled every 20 ms |
 | Wi-Fi | ESP32-C6 over SDIO (reset GPIO54, clock GPIO18, command GPIO19, data GPIO14-17) |
 | Audio | ES8311 speaker and ES7210 microphones on the touch bus, I2S on GPIO13, GPIO12, GPIO10, GPIO9 and GPIO11, amplifier enable GPIO53 (`hardware/wavesharep4-audio.yaml`) |
@@ -55,10 +55,14 @@ work, the panel needs its own `model: CUSTOM` table; please open an issue with t
 - The glass has the size and resolution of the Waveshare 4.3-inch, 800 x 480 at 217 dpi, so it takes the same grid:
   three columns of three lying down, one column of four standing up.
 - The panel is 480 x 800 itself. Lying down is a quarter turn, standing up a half turn.
-- The backlight is a PWM pin: brightness is a percentage, and standby, night mode, Sleep, Wake and the alert's flashes are
-  enabled. The glass goes dark below 30 % of the PWM range, so the lowest brightness is 30 % and 0 stays dark for
-  standby. The PWM frequency is ESPHome's default, and `BACKLIGHT_FREQUENCY` is not offered on this board yet. Report
-  flicker at low brightness.
+- The backlight dims: brightness is a percentage, and standby, night mode, Sleep, Wake and the alert's flashes are
+  enabled. Waveshare dims it as the AP3032 datasheet's "filtered PWM" circuit: GPIO26's PWM, smoothed by 10 kOhm and
+  100 nF, shifts the driver's feedback, so the LED current follows the PWM about linearly. Where it reaches zero differs
+  from unit to unit: one unit still glowed with the pin held high, another went dark below 30 %. So brightness 0 and
+  standby switch the driver itself off with BL_EN (GPIO33), and the lowest lit level is `BACKLIGHT_MIN_POWER` (5 % of
+  the current); raise it in a screen's own YAML if the low levels of a unit stay dark. The PWM runs at
+  `BACKLIGHT_FREQUENCY`, 20 kHz, far above the filter's corner and above hearing; at ESPHome's default of 1 kHz the
+  dimming voltage ripples by about 0.8 V.
 - The GT911 reports pixel coordinates, with no calibration.
 - Camera tiles, full-screen snapshots and media artwork use the shared PSRAM implementation. The camera port's own sensor
   is not driven: Waveshare sells an OV5647 for it, and the screen camera plugin drives a different one.
@@ -71,6 +75,6 @@ work, the panel needs its own `model: CUSTOM` table; please open an issue with t
 Open an issue with the USB log and say which of these you ran:
 
 - echo cancellation, with and without it, during a call;
-- flicker at the lowest brightness (30 %) and during standby;
+- the lowest brightness: whether it is still lit, and the `BACKLIGHT_MIN_POWER` your unit needed;
 - a full layout for a few hours: `sensor.<screen>_heap_free` under 40 KB is too little (docs/ADDING_A_BOARD.md);
 - another batch of the board, with its chip revision.

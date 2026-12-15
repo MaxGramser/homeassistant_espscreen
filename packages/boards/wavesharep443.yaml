@@ -59,6 +59,13 @@ substitutions:
   SCREEN_MAX_PAGES: "16"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, in PSRAM
+  # The backlight's PWM on GPIO26, far above the 160 Hz corner of the board's filter (10 kOhm, 100 nF) and above hearing:
+  # at ESPHome's own 1 kHz the filtered dimming voltage ripples by about 0.8 V, the LED current by about 10 mA.
+  BACKLIGHT_FREQUENCY: "20000Hz"
+  # The lowest lit level, as a share of the LED current (the output below). The current is about linear in the PWM, but
+  # where it reaches zero differs from unit to unit (the AP3032's feedback is 188-212 mV and draws up to 100 uA), so a
+  # unit whose low levels are dark wants this higher. Brightness 0 and standby switch the driver off whatever this is.
+  BACKLIGHT_MIN_POWER: "0.05"
 
 
 # ============================================================
@@ -97,13 +104,40 @@ touchscreen:
     display: my_display
     update_interval: 20ms
 
-# The backlight, an inverted PWM pin (features/backlight.yaml makes it the light). Below 30 % the glass goes dark
-# altogether (tried on a real board), so the lowest level is 30 % (min_power acts before the inversion, so it sets
-# the dim end), and zero_means_zero keeps a level of 0 dark for standby.
+# The backlight: an AP3032 LED driver (U9 in Waveshare's schematic) with two lines from the chip.
+# - GPIO26 (LCD_BL_PWM) dims. Through R42 (10 kOhm) into C160 (100 nF) the PWM becomes a voltage, which pulls on the
+#   driver's feedback pin through R38 (62 kOhm): the AP3032 datasheet's "filtered PWM" dimming (its figure 20). The pin
+#   low is full current, so the output is inverted. The pin held high only nearly reaches zero current: on a unit
+#   tried, the glass still glowed there; on another it went dark below 30 %.
+# - GPIO33 (BL_EN, through R32) is the driver's CTRL: R57 (100 kOhm) pulls it up to 5 V, which keeps the driver on;
+#   held low for more than 0.7 ms it switches the driver off. Open drain: released, CTRL rests at about 2.3 V against
+#   its own load, so no current flows from the 5 V side into the chip.
+# gpio_backlight_pwm, the output features/backlight.yaml makes the light (and that boot and updates set directly), is a
+# wrapper of the two: a level of 0 (standby, brightness 0) pulls BL_EN low, any other level releases it and sets the PWM.
 output:
   - platform: ledc
-    id: gpio_backlight_pwm
+    id: backlight_dim_pwm
     pin: GPIO26
+    frequency: ${BACKLIGHT_FREQUENCY}
     inverted: true
-    min_power: 0.30
+  - platform: gpio
+    id: backlight_enable
+    pin:
+      number: GPIO33
+      mode:
+        output: true
+        open_drain: true
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    min_power: ${BACKLIGHT_MIN_POWER}
     zero_means_zero: true
+    write_action:
+      - lambda: |-
+          if (state <= 0.0f) {
+            id(backlight_dim_pwm)->set_level(0.0f);
+            id(backlight_enable)->turn_off();
+          } else {
+            id(backlight_dim_pwm)->set_level(state);
+            id(backlight_enable)->turn_on();
+          }
