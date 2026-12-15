@@ -67,6 +67,11 @@ struct Place {
   uint32_t run = 0;       // counts the runs: another number is another lane
   uint32_t moved = 0;     // when it was last somewhere else, 0: not yet in this run
   std::vector<Spot, roomy::Allocator<Spot>> lane;
+  // The lane of the run as the robot's own map has it (message `robot` with `l`): cells of a grid over the picture, in the
+  // order they came. It has what this screen did not see: from before it started, and round every corner.
+  uint16_t columns = 0, rows = 0;
+  std::vector<uint32_t, roomy::Allocator<uint32_t>> driven;
+  std::vector<uint8_t, roomy::Allocator<uint8_t>> has;
 };
 SD_GLOBAL std::vector<Place> places;
 inline const Place *place(const std::string &entity) {
@@ -97,9 +102,36 @@ inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ra
     p->lane.push_back(p->at);
   }
 }
+// Cells of the lane: `again`, all of it from the start. False where the text is no lane.
+inline bool drove(const std::string &entity, unsigned columns, unsigned rows, bool again, const std::string &text) {
+  Place *p = nullptr;
+  for (auto &each : places) if (each.entity == entity) p = &each;
+  if (!p || !columns || !rows || columns > 1000 || rows > 1000 || columns * rows > 250000) return false;
+  if (again || p->columns != columns || p->rows != rows) {
+    p->columns = columns; p->rows = rows;
+    p->driven.clear(); p->has.assign((columns * rows + 7) / 8, 0);
+    // What came in the last seconds is not in that map yet.
+    if (p->lane.size() > 12) p->lane.erase(p->lane.begin(), p->lane.end() - 12);
+    ++p->run;
+  }
+  uint32_t at = 0, value = 0;
+  int shift = 0;
+  bool there = false;
+  for (const char c : text) {
+    const int bits = int(uint8_t(c)) - 63;
+    if (bits < 0 || bits > 63 || shift > 20) return false;
+    value |= uint32_t(bits & 31) << shift;
+    shift += 5;
+    if (bits & 32) continue;
+    if (at + value > columns * rows) return false;
+    if (there) for (uint32_t i = at; i < at + value; ++i) if (!(p->has[i / 8] >> (i % 8) & 1)) { p->has[i / 8] |= 1 << (i % 8); p->driven.push_back(i); }
+    at += value; value = 0; shift = 0; there = !there;
+  }
+  return shift == 0 && !there;
+}
 // A run begins: the floor is not clean yet.
 inline void begins(const std::string &entity) {
-  for (auto &p : places) if (p.entity == entity) { p.lane.clear(); p.lane.push_back(p.at); p.moved = 0; ++p.run; }
+  for (auto &p : places) if (p.entity == entity) { p.lane.clear(); p.lane.push_back(p.at); p.driven.clear(); p.has.assign(p.has.size(), 0); p.moved = 0; ++p.run; }
 }
 // It cleans, and where is not known: no place of this run came yet (a Roborock S8 refuses to say for its first twenty
 // seconds), or none but the same one for a while. The map then shows that it works, where it was last seen.

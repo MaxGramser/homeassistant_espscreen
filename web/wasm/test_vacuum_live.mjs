@@ -36,7 +36,7 @@ async function screen(tiles, { width = 480, height = 480, dpi = 170, columns = 2
     b.writeUInt16LE(1, 26); b.writeUInt16LE(24, 28);
     m.HEAPU8.set(b, m._preview_image_buffer(asked.id, b.length)); assert.equal(m._preview_image_ready(asked.id, 1), 1); tick(20);
   };
-  return { m, tick, said, at, touch, drag, frame, texts, services, pictures, picture, width };
+  return { m, receive, tick, said, at, touch, drag, frame, texts, services, pictures, picture, width };
 }
 // Where two frames differ: the box, or null.
 function changed(a, b, width, box) {
@@ -164,6 +164,19 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   assert.equal(changed(before, s.frame(), 480, middle), null, 'no line across the house');
   s.said('paused', { ...VC, at: [1600, 8000, 1970] }); s.tick(60);
   assert.equal(changed(before, s.frame(), 480, middle), null);
+}
+// ---- The lane of the run from the robot's own map: what this screen did not see ----
+{
+  const s = await screen([robot('map', VC, 'cleaning')]);
+  s.tick(60);
+  const before = s.frame(), num = (v) => { let o = ''; while (v >= 32) { o += String.fromCharCode(63 + ((v & 31) | 32)); v >>= 5; } return o + String.fromCharCode(63 + v); };
+  // Row 40 of a grid of 100 by 51, its cells 20 to 49.
+  s.receive({ op: 'robot', e: 'vacuum.robot', at: [7000, 1500, 1970, 340], w: [100, 51, 1], l: num(4020) + num(30) }); s.tick(10);
+  const lane = changed(before, s.frame(), 480, [16, 170, 463, 244]);
+  assert.ok(lane && lane[2] - lane[0] > 90 && lane[2] - lane[0] < 160 && lane[3] - lane[1] < 24, `the lane it did not see: ${lane}`);
+  const there = s.frame();
+  s.receive({ op: 'state', i: 0, entity: 'vacuum.robot', name: 'Robot', state: 'cleaning', a: { supported_features: FULL }, x: { bat: 70, vc: { ...VC, at: [7000, 1500, 1970, 340] } } }); s.tick(10);
+  assert.equal(changed(there, s.frame(), 480, [16, 190, 463, 210]), null, 'and it stays');
 }
 // ---- And on the card a tap opens ----
 {

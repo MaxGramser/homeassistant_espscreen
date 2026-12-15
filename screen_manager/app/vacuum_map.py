@@ -195,6 +195,24 @@ class Drawing:
                     (wall(i % w - 1, i // w) or wall(i % w + 1, i // w) or wall(i % w, i // w - 1) or wall(i % w, i // w + 1)))
         return along < LANE_WALL * count and core(cells, w, h, colour) < LANE_CORE * count
 
+    def driven(self, colour):
+        """The cells of the whole picture (their middles) the line of a run goes through: at least a third of them has its colour."""
+        held = self.__dict__.setdefault('_driven', {})
+        if colour not in held:
+            g, (left, top), full = self.g, self.corner, self.full
+            data, wide = full.tobytes(), full.width
+            want, count = bytes(colour), Counter()
+            at = data.find(want)
+            while at >= 0:
+                if at % 4 == 0 and data[at + 3] == 255:
+                    i = at // 4
+                    count[(i % wide) // g, (i // wide) // g] += 1
+                    at = data.find(want, at + 4)
+                else:
+                    at = data.find(want, at + 1)
+            held[colour] = [(left + x + 0.5, top + y + 0.5) for (x, y), n in sorted(count.items(), key=lambda item: item[0][::-1]) if n * 3 >= g * g]
+        return held[colour]
+
     def in_robot(self, i):
         if not self.robot:
             return False

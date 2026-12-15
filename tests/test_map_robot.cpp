@@ -76,6 +76,11 @@ int main() {
   assert(leap.lane == stood);
   for (int i = 0; i < 10; ++i) leap.step(DT, true, false, true);
   assert(length(sub(leap.robot.at, leap.place(0.1f, 0.8f))) < 0.05f && leap.lane != stood);
+  // A dab is the round of the lane at a whole pixel, and stays on the map.
+  map_robot::Map dabs;
+  dabs.size(420, 160, 1.97f, 11, 0.06f, 40);
+  dabs.dab({100.5f, 80.5f}); dabs.dab({0, 0}); dabs.dab({419, 159}); dabs.dab({-50, 900});
+  assert(dabs.lane[80 * 420 + 100] == 255 && dabs.lane[80 * 420 + 100 + int(dabs.wide) + 2] == 0 && dabs.lane[0] == 255 && dabs.lane[159 * 420 + 419] > 200);
   // At rest with its light out it needs no clock.
   for (int i = 0; i < 60; ++i) m.step(DT, false, false, false);
   assert(!m.moving(false, false) && m.moving(true, false) && m.moving(false, true));
@@ -127,5 +132,18 @@ int main() {
   vl::found("vacuum.a", 9100, 6000, 1970, true, 62000, 340);
   assert(gap.size() == 3 && gap[1] == vl::BLIND && gap[2].first == 9100);
   vl::lost("vacuum.a");
+  // ---- the whole lane, as the app writes it (vacuum_live.written of 3, 4, 5, 100, 2000, 2001) ----
+  assert(!vl::drove("vacuum.b", 206, 110, true, "BB"));                        // a robot whose place is not known
+  vl::found("vacuum.b", 5000, 5000, 1970, true, 1000, 340);
+  const auto run = vl::place("vacuum.b")->run;
+  assert(vl::drove("vacuum.b", 206, 110, true, "BB}A@jz@A"));
+  const auto &all = vl::place("vacuum.b")->driven;
+  assert(all.size() == 6 && all[0] == 3 && all[2] == 5 && all[3] == 100 && all[5] == 2001 && vl::place("vacuum.b")->run == run + 1);
+  assert(vl::drove("vacuum.b", 206, 110, false, "BB}A@jz@A") && all.size() == 6 && vl::place("vacuum.b")->run == run + 1);   // said twice is there once
+  assert(!vl::drove("vacuum.b", 206, 110, false, "~~~~~~~~") && !vl::drove("vacuum.b", 206, 110, false, "B") && !vl::drove("vacuum.b", 0, 110, true, "BB"));
+  assert(!vl::drove("vacuum.b", 10, 10, true, "BB}A@jz@A"));                      // past its grid
+  vl::drove("vacuum.b", 206, 110, true, "BB}A@jz@A");
+  vl::begins("vacuum.b");
+  assert(all.empty());
   puts("map robot: driven between two reports, never past the last, its lane, its start and its places");
 }

@@ -274,6 +274,76 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((house.asked, len(house.told)), (2, 1), 'asked when its tile goes out, told once')
 
 
+def read(text):
+    """What a screen makes of vacuum_live.written (vacuum_live.h, drove)."""
+    out, at, value, shift, there = [], 0, 0, 0, False
+    for c in text:
+        bits = ord(c) - 63
+        value |= (bits & 31) << shift
+        shift += 5
+        if not bits & 32:
+            out += range(at, at + value) if there else []
+            at, value, shift, there = at + value, 0, 0, not there
+    return out
+
+
+class Lane(unittest.IsolatedAsyncioTestCase):
+    def test_numbers_are_written_and_read(self):
+        cells = [0, 1, 2, 40, 41, 999, 5000, 5001, 24999]
+        self.assertEqual(read(vacuum_live.written(reversed(cells))), cells)
+        self.assertEqual(vacuum_live.written([]), '')
+
+    async def test_a_screen_gets_what_it_lacks_and_all_of_it_when_it_started_again(self):
+        house = House()
+        await house.once()
+        house.state, session = 'cleaning', ['one']
+        house.robots.scope = lambda inbox: session[0]
+        house.robots.watches('text.screen', 'vacuum.robot', 900)
+        lanes = lambda: [m for _, m in house.told if 'l' in m]
+        house.mark, house.drawn, house.line = 'a', (80, 45), [(60, 45), (90, 45)]
+        await house.once()
+        first, = lanes()
+        columns, rows, again = first['w']
+        drawing = house.robots.drawn['vacuum.robot'][1]
+        self.assertEqual((columns, rows, again), (drawing.w, drawing.h, 1))
+        row = round(45 - drawing.corner[1]) * columns - round(drawing.corner[0])
+        # A cell that the robot stands on has the robot's colours; the screen has the lane there from its places.
+        self.assertTrue({row + x for x in range(61, 75)} <= set(read(first['l'])))
+        await house.once()
+        self.assertEqual(len(lanes()), 1, 'the same map has nothing new')
+        house.mark, house.line = 'b', [(60, 45), (90, 45), (90, 70)]
+        await house.once()
+        self.assertEqual(lanes()[-1]['w'][2], 0)
+        self.assertLess(len(read(lanes()[-1]['l'])), 45)
+        self.assertIn(row + 90 + 20 * columns, read(lanes()[-1]['l']))
+        session[0] = 'two'
+        await house.once()
+        self.assertEqual(lanes()[-1]['w'][2], 1, 'it started again: all of it')
+        self.assertGreater(len(read(lanes()[-1]['l'])), 45)
+        count = len(lanes())
+        house.mark, house.line = 'c', [(60, 100), (70, 100)]
+        await house.once()
+        self.assertEqual((len(lanes()), lanes()[-1]['w'][2]), (count + 1, 1), 'another run')
+        house.state, house.mark, house.line = 'docked', 'd', [(60, 100), (90, 100)]
+        await house.once()
+        self.assertEqual(len(lanes()), count + 1, 'nothing at rest')
+
+    async def test_a_long_lane_goes_in_parts(self):
+        house, most = House(), vacuum_live.LANE_BYTES
+        self.addCleanup(setattr, vacuum_live, 'LANE_BYTES', most)
+        vacuum_live.LANE_BYTES = 20
+        await house.once()
+        house.robots.watches('text.screen', 'vacuum.robot', 900)
+        house.state, house.mark, house.drawn = 'cleaning', 'a', (80, 45)
+        house.line = [(60, 45 + i * 4 + k) for i in range(8) for k in (0,)] + [(95, 100), (45, 60)]
+        await house.once()
+        parts = [m for _, m in house.told if 'l' in m]
+        self.assertGreater(len(parts), 2)
+        self.assertEqual([m['w'][2] for m in parts], [1] + [0] * (len(parts) - 1))
+        self.assertTrue(all(len(m['l']) <= 20 for m in parts))
+        self.assertEqual(sorted(cell for m in parts for cell in read(m['l'])), sorted(house.robots.lane('vacuum.robot')[2]))
+
+
 class Bare(unittest.TestCase):
     def test_the_map_without_its_robot_is_floor_where_it_stood_and_empty_outside(self):
         drawing = picture((60, 35), halo=True)

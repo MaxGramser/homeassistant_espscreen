@@ -37,6 +37,7 @@ struct Scene {
   map_robot::Map map;
   std::string entity;
   uint32_t run = 0;
+  size_t driven = 0;              // the cells of the lane that are on it
   roomy::List<uint8_t> sprite;
   lv_image_dsc_t lane{}, robot{};
   int x = 0, y = 0, side = 0;
@@ -183,10 +184,17 @@ bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
   m.robot.c.shade = rgb(theme::floor_drawn[theme::dark ? 1 : 0].shade);
   auto at = [&](vacuum_live::Spot p) { return m.place(p.first / 10000.0f, p.second / 10000.0f); };
   if (made || s.run != place->run || s.look != look) {
-    s.run = place->run; s.look = look;
+    s.run = place->run; s.look = look; s.driven = 0;
     m.clear();
     for (size_t i = 1; i < place->lane.size(); ++i)
       if (place->lane[i] != vacuum_live::BLIND && place->lane[i - 1] != vacuum_live::BLIND) m.wipe(at(place->lane[i - 1]), at(place->lane[i]));
+    lv_obj_invalidate(canvas);
+  }
+  if (s.driven < place->driven.size() && place->columns) {
+    for (; s.driven < place->driven.size(); ++s.driven) {
+      const uint32_t i = place->driven[s.driven];
+      m.dab(m.place((i % place->columns + 0.5f) / place->columns, (i / place->columns + 0.5f) / place->rows));
+    }
     lv_obj_invalidate(canvas);
   }
   s.cleans = robot.state == "cleaning"; s.works = s.cleans || robot.state == "returning"; s.starts = robot.starting;

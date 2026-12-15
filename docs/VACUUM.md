@@ -113,6 +113,10 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
 - The fourth number of `at` is how wide the robot is on the picture (35 cm in its own measure). With it the screen draws the robot
   and its lane as large as they are in the house, the robot never smaller than a glance finds; its light lies on the floor around it.
+- **The whole lane comes from the robot's own map** (Roborock draws the line of a run in it): with each new map, the cells a screen does not
+  have yet (`Robots.lane`, `tell_lane`; in the same message `w`: the grid and whether it starts anew, `l`: the cells, a run of the
+  whole house in under 1 KB). So the lane is whole after a restart of the screen or the app, and has the corners between two places
+  and the stretch from the dock that nobody saw. The places of the last seconds complete it.
 - Further than four times its own width between two places it was out of sight, as it is from its dock to its first
   answer. It is then there at once and no lane says how it came (`vacuum_live::far`).
 - Roborock draws the lanes of a run in its map, between the cells. After the whole house they are a fifth of it, so

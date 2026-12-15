@@ -16,6 +16,8 @@ struct Map {
   robot_floor::Floor robot;
   std::vector<uint8_t, roomy::Allocator<uint8_t>> lane;        // where it has been
   bool known = false, unseen = false;
+  std::vector<uint8_t, roomy::Allocator<uint8_t>> stamp;
+  float stamp_for = 0;
   V from, to;
   float span = 0, gone = 0, since = 0, wide = 5, shape = 0, body = 0;
   float rounds = 0, turn = 0;       // how far it is in its small rounds (0: it stands), and where in one
@@ -50,6 +52,22 @@ struct Map {
     for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) {
       const float m = robot_floor::clamp01(wide + 0.5f - std::hypot(x + 0.5f - at.x, y + 0.5f - at.y));
       auto &k = lane[size_t(y) * w + x]; k = std::max(k, uint8_t(m * 255));
+    }
+  }
+  // One of many places of a lane, at a whole pixel: the same round stamp each time, worked out once for its size.
+  void dab(V at) {
+    const int reach = int(wide) + 1, side = reach * 2 + 1;
+    if (stamp_for != wide) {
+      stamp_for = wide;
+      stamp.resize(size_t(side) * side);
+      for (int y = 0; y < side; ++y) for (int x = 0; x < side; ++x)
+        stamp[size_t(y) * side + x] = uint8_t(robot_floor::clamp01(wide + 0.5f - std::hypot(float(x - reach), float(y - reach))) * 255);
+    }
+    const int cx = int(std::lround(at.x - 0.5f)), cy = int(std::lround(at.y - 0.5f));
+    for (int y = std::max(0, cy - reach); y <= std::min(h - 1, cy + reach); ++y) {
+      const uint8_t *from = &stamp[size_t(y - cy + reach) * side];
+      uint8_t *row = &lane[size_t(y) * w];
+      for (int x = std::max(0, cx - reach); x <= std::min(w - 1, cx + reach); ++x) row[x] = std::max(row[x], from[x - cx + reach]);
     }
   }
   // The lane between two places it was at, for a tile that is made again halfway a run.

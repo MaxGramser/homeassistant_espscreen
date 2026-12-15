@@ -1436,7 +1436,7 @@ class Manager:
         self.robots = vacuum_live.Robots(self.path.parent, self.robot_asked, self.robot_drawing,
                                          lambda entity: (self.ha.states.get(entity) or {}).get('state'),
                                          lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push,
-                                         own=self.own_maps)
+                                         own=self.own_maps, scope=lambda inbox: tuple(self.page_scope(inbox).values()))
         self.alert_cameras = {}
         # A camera live on a P4 (live_stream.py): its links and the sources behind them, on the camera port.
         # A screen's voice to a doorbell's speaker, through Home Assistant's two-way audio (talk_bridge, docs/DOORBELL.md).

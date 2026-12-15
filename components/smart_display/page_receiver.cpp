@@ -310,6 +310,8 @@ std::string receive(const std::string &payload) {
       for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
       if (known) {
         vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis(), at[3] | 0u);
+        const auto grid = root["w"].as<JsonArray>();
+        if (grid.size() == 3 && !vacuum_live::drove(entity, grid[0] | 0u, grid[1] | 0u, (grid[2] | 0u) != 0, string(root["l"], 4000))) return false;
         vacuum_face::moved(entity);
         vacuum_card::moved(entity);
       }
@@ -1432,7 +1434,7 @@ std::string receive(const std::string &payload) {
     tile.state = word;
     if (tile.domain() == "vacuum") {
       vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
-      if (tile.state == "cleaning" && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
+      if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
     }
     if (!initial && tile.received && before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
     tile.unit = string(a["unit_of_measurement"], 20);

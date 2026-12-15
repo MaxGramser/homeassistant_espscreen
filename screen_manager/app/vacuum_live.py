@@ -41,6 +41,7 @@ DRIVES = ('cleaning', 'returning')
 # map's grid (Roborock: 50 mm a cell, x to the right, y up).
 ROBOTS = {'roborock': ('roborock', 'get_vacuum_current_position', 50.0)}
 LINES = {'roborock': (147, 194, 238)}  # the colour of the line of a run in its map
+LANE_BYTES = 2400       # of a lane in one message (a screen takes 4096 in all)
 LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.7, 0.8, 2  # on_line: places asked for, the share of them on the line, the
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
@@ -137,15 +138,36 @@ def on_line(drawing, places, per_cell, colour, held=None):
     return best if score[best] >= LINE_SHARE * len(spots) and others <= LINE_NEXT * score[best] else None
 
 
+def written(cells):
+    """Numbers in rising order as text: by turns how many are skipped and how many are there, five bits a character (the
+    sixth: more follows). components/smart_display/vacuum_live.h reads it."""
+    out, spans, at = [], [], 0
+    for cell in sorted(cells):
+        if spans and cell == spans[-1][0] + spans[-1][1]:
+            spans[-1][1] += 1
+        else:
+            spans.append([cell, 1])
+    for start, length in spans:
+        for value in (start - at, length):
+            while value >= 32:
+                out.append(chr(63 + (value & 31 | 32)))
+                value >>= 5
+            out.append(chr(63 + value))
+        at = start + length
+    return ''.join(out)
+
+
 class Robots:
     """`ask(domain, service, entity)`: the action's answer for a robot (a coroutine); `drawing(entity)`: (map entity, mark,
     vacuum_map.Drawing) of the map it has now, read if need be (a coroutine), or None; `state(entity)`, `platform(entity)`:
     what Home Assistant says; `push(inbox, message)`: a message to a screen (a coroutine), whether it went."""
 
-    def __init__(self, folder, ask, drawing, state, platform, push, clock=time.monotonic, own=None):
+    def __init__(self, folder, ask, drawing, state, platform, push, clock=time.monotonic, own=None, scope=None):
         self.path = folder / DATA if folder else None
         self.ask, self.drawing, self.state, self.platform, self.push, self.clock = ask, drawing, state, platform, push, clock
         self.own = own  # vacuum_picture.MapPictures, or None
+        self.scope = scope or (lambda inbox: None)  # another one once a screen started again or has another layout
+        self.lanes = {}  # (inbox, entity) -> (scope, grid, cells) of the lane that screen has
         kept = (atomic.read_json(self.path, 1) if self.path else None) or {}
         self.fixes = {key: Fix(value['size'], value['pairs'], value.get('exact')) for key, value in (kept.get('maps') or {}).items()
                       if isinstance(value, dict) and value.get('size') and isinstance(value.get('pairs'), list)}
@@ -161,6 +183,24 @@ class Robots:
         return self.platform(entity) in ROBOTS
 
     # ----- what a screen is told -----
+    def lane(self, entity):
+        """(columns, rows, cells): where it drove this run, from the line in its map, on a grid over the map as it is drawn with
+        cells as large as the robot's own. None where the map has no line."""
+        key, drawing = self.drawn.get(entity) or (None, None)
+        colour = LINES.get(self.platform(entity))
+        if not colour or not drawing or not drawing.flat:
+            return None
+        if self.has_own(entity):
+            own = self.own.of(entity)
+            columns, rows = round(self.own.cells(own)), round(self.own.cells(own) / self.own.shape(own))
+            spots = [self.own.spot(entity, None, cell, drawing.sheet) for cell in drawing.driven(colour)]
+        else:
+            columns, rows = round(drawing.w), round(drawing.h)
+            spots = [((x - drawing.corner[0]) / drawing.w, (y - drawing.corner[1]) / drawing.h) for x, y in drawing.driven(colour)]
+        if not 1 <= columns <= 1000 or not 1 <= rows <= 1000:
+            return None
+        return columns, rows, {int(y * rows) * columns + int(x * columns) for x, y in filter(None, spots) if 0 <= x < 1 and 0 <= y < 1}
+
     def has_own(self, entity):
         return bool(self.own and self.own.of(entity))
 
@@ -320,6 +360,31 @@ class Robots:
             return
         for inbox in list(self.watching.get(entity, {})):
             try:
-                await self.push(inbox, {'v': 2, 'op': 'robot', 'e': entity, 'at': at})
+                if await self.push(inbox, {'v': 2, 'op': 'robot', 'e': entity, 'at': at}) and self.state(entity) in DRIVES:
+                    await self.tell_lane(inbox, entity, at)
             except Exception as error:  # noqa: BLE001 - a screen that went away hears the next one
                 LOG.debug('The robot did not reach %s (%s)', inbox, type(error).__name__)
+
+    async def tell_lane(self, inbox, entity, at):
+        """What its map has of this run and the screen does not: a few cells with each new map, all of it to a screen that
+        started again or that knows another run."""
+        lane = self.lane(entity)
+        if not lane or not lane[2]:
+            return
+        columns, rows, cells = lane
+        scope, grid, has = self.lanes.get((inbox, entity), (None, None, set()))
+        # A run only adds to its line: one that lost half of it is another run.
+        again = scope != self.scope(inbox) or grid != (columns, rows) or len(has & cells) * 2 < len(has)
+        new = sorted(cells if again else cells - has)
+        if not new:
+            return
+        has = set() if again else set(has)
+        while new:
+            count = len(new)
+            while len(text := written(new[:count])) > LANE_BYTES:
+                count = count * LANE_BYTES // len(text)
+            if not await self.push(inbox, {'v': 2, 'op': 'robot', 'e': entity, 'at': at, 'w': [columns, rows, 1 if again else 0], 'l': text}):
+                return
+            has |= set(new[:count])
+            new, again = new[count:], False
+            self.lanes[(inbox, entity)] = (self.scope(inbox), (columns, rows), has)
