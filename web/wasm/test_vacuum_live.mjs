@@ -154,6 +154,17 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   u.tick(40);
   assert.equal(changed(back, u.frame(), 480, ground), null, 'and then nothing is drawn');
 }
+// ---- A jump nobody saw leaves no lane, on the page as it stands and on one that is made again ----
+{
+  const s = await screen([robot('map', VC, 'cleaning')]);
+  s.at(6900, 1500); s.tick(90);
+  const before = s.frame();
+  s.said('cleaning', { ...VC, at: [1500, 8000, 1970] }); s.at(1600, 8000); s.tick(120);
+  const middle = [180, 120, 300, 180];  // halfway the way between the two
+  assert.equal(changed(before, s.frame(), 480, middle), null, 'no line across the house');
+  s.said('paused', { ...VC, at: [1600, 8000, 1970] }); s.tick(60);
+  assert.equal(changed(before, s.frame(), 480, middle), null);
+}
 // ---- And on the card a tap opens ----
 {
   const s = await screen([robot('map', VC, 'cleaning')], { width: 1280, height: 800, dpi: 149, columns: 5, rows: 4 });

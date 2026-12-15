@@ -87,7 +87,8 @@ inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ra
   for (auto &each : places) if (each.entity == entity) p = &each;
   if (!p) { if (places.size() >= 4) places.erase(places.begin()); places.emplace_back(); p = &places.back(); p->entity = entity; p->moved = now | 1; }
   else if (std::abs(int(x) - p->at.first) + std::abs(int(y) - p->at.second) > ELSEWHERE) p->moved = now | 1;
-  const bool blind = !p->lane.empty() && far(*p, p->at, {x, y});
+  // From the lane's last place, not the robot's: one that came with its state alone is not in the lane.
+  const bool blind = !p->lane.empty() && far(*p, p->lane.back(), {x, y});
   p->at = {x, y};
   p->ratio = ratio;
   p->across = std::min<uint16_t>(across, 2000);

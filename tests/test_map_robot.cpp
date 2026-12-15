@@ -121,6 +121,11 @@ int main() {
   vl::found("vacuum.a", 4500, 900, 1970, true, 52000, 340);
   const auto &gap = vl::place("vacuum.a")->lane;
   assert(gap.size() == 4 && gap[1] == vl::BLIND && gap[2].first == 5500 && gap[3].first == 4500);
+  // A screen that started again halfway: the place that came with its state is no part of the lane, and the next lies near it.
+  vl::begins("vacuum.a");
+  vl::found("vacuum.a", 9000, 6000, 1970, false, 60000, 340);
+  vl::found("vacuum.a", 9100, 6000, 1970, true, 62000, 340);
+  assert(gap.size() == 3 && gap[1] == vl::BLIND && gap[2].first == 9100);
   vl::lost("vacuum.a");
   puts("map robot: driven between two reports, never past the last, its lane, its start and its places");
 }

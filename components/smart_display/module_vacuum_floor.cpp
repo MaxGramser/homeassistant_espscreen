@@ -41,6 +41,7 @@ struct Scene {
   lv_image_dsc_t lane{}, robot{};
   int x = 0, y = 0, side = 0;
   bool works = false, cleans = false, starts = false, own = false;
+  vacuum_live::Spot told{};       // the place it was sent to last
 };
 
 static bool seen(const Scene &s) { return lv_obj_is_visible(s.canvas) && (s.on_card || !runtime_tiles::card_open()); }
@@ -189,8 +190,8 @@ bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
     lv_obj_invalidate(canvas);
   }
   s.cleans = robot.state == "cleaning"; s.works = s.cleans || robot.state == "returning"; s.starts = robot.starting;
-  const auto &lane = place->lane;
-  m.report(place->at.first / 10000.0f, place->at.second / 10000.0f, lane.size() > 1 && lane[lane.size() - 2] == vacuum_live::BLIND && lane.back() == place->at);
+  m.report(place->at.first / 10000.0f, place->at.second / 10000.0f, m.known && vacuum_live::far(*place, s.told, place->at));
+  s.told = place->at;
   map_redraw(s);
   if (m.moving(s.works, s.starts)) wake(s);
   return true;
