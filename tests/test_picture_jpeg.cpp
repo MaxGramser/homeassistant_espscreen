@@ -21,6 +21,10 @@ int main() {
   assert(decoded_width(1281, Sampling::OTHER) == 1288 && decoded_height(721, Sampling::OTHER) == 728);
   assert(decoded_width(226, Sampling::YUV420) == 240 && decoded_height(254, Sampling::YUV420) == 256);
   assert(decoded_width(1, Sampling::OTHER) == 8 && decoded_height(16, Sampling::YUV420) == 16);
+  // What an ESP32-P4's decoder never ends, as measured on the chip: both sides 32 or less. One side of 48 is enough, and a
+  // picture the app pads to it (33 to 48) is taken.
+  for (const auto &[w, h] : {std::pair{1, 1}, {16, 16}, {32, 16}, {16, 32}, {32, 32}}) assert(!p4_takes(w, h));
+  for (const auto &[w, h] : {std::pair{48, 16}, {16, 48}, {33, 10}, {48, 32}, {256, 16}, {378, 239}}) assert(p4_takes(w, h));
   // What the app says along with a JPEG: the size it is shown at and its places' corners, in an APP15 segment.
   {
     const uint8_t noted[] = {0xFF, 0xD8, 0xFF, 0xEF, 0x00, 0x18, 'T', 'S', 'S', 'R', 0x00, 0xE2, 0x00, 0xFE, 0x01,

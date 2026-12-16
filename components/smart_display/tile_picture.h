@@ -44,6 +44,10 @@ constexpr int SHADE = 170, WORDS = 1;
 // The icon's circle an older app checks a question against (picture_legacy.LIVE_SIZES); the frame says the real size.
 constexpr int CIRCLE_MIN = 24, CIRCLE_MAX = 160;
 
+// A card's size before the grid gives it one (tile_widgets_lvgl.h, build_card): no place to ask a picture for.
+constexpr int UNPLACED = 1;
+inline bool placed(int width, int height) { return width > UNPLACED && height > UNPLACED; }
+
 // How the app paints a picture: its pixels (within the cap), the radius of its corners, a shade over all of it and the
 // colour behind its corners.
 struct Frame {
