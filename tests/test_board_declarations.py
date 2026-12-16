@@ -46,7 +46,7 @@ STILL_HELD = {
     ),
     'globals': ('reterminald1001',),
     'i2c': (
-        'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i', 'reterminald1001',
+        'crowpanel5adv', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i', 'reterminald1001',
         'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus',
     ),
