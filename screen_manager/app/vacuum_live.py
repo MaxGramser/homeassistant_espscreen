@@ -55,7 +55,7 @@ LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.8, 0.8, 2  # on_line: pla
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
 PACE = 5.0             # from one question to the next
-HOUR, DAY = 150, 500   # questions at most: twelve minutes of looking in an hour. Where the limit is nobody says
+HOUR, DAY = 100000, 100000  # MEASURING 2026-12-16: no budget for one run, the brake on lost answers (QUIET) alone. Back to 150, 500 after it
 LOST_OF = 5            # of so many questions two without an answer: the cloud had enough of us
 QUIET = 1800           # so long it is not asked then
 RESTS = 6              # questions after a run until it says the same place twice
