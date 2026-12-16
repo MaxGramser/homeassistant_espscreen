@@ -15,7 +15,6 @@
 #include <cmath>
 #include <memory>
 #include <vector>
-#include "cover_look.h"
 #include "light_glow.h"
 #include "runtime_tiles.h"
 #include "straight_paint.h"
@@ -33,6 +32,14 @@ struct Word {
   int x = 0, y = 0, w = 0;
   lv_text_align_t align = LV_TEXT_ALIGN_LEFT;
   uint32_t ink = 0, lit = 0;  // on the card, and where the lamp's light lies
+};
+// A sky and what it is drawn from.
+struct Weather {
+  weather_sky::Scene scene;
+  std::string word;
+  weather_mood::Air air;
+  int rise = -1, set = -1;  // today's, in minutes
+  int minute = -1;          // of the day it was last looked at
 };
 struct View {
   lv_obj_t *obj = nullptr;
@@ -53,8 +60,9 @@ struct View {
   int fx = 0, fy = 0;
   bool dragging = false;
   // a sky
-  std::unique_ptr<weather_sky::Scene> air;
-  uint32_t stepped = 0;
+  std::unique_ptr<Weather> air;
+  bool saver = false;         // over the whole glass, under the screensaver's clock
+  uint32_t stepped = 0, cost = 0;  // `cost`: microseconds the last picture took
   straight_paint::Corners corners;
   uint16_t *picture = nullptr;  // where LVGL's own pixels are others
   size_t room = 0;
@@ -73,6 +81,7 @@ bool shows(const Tile &t) {
 
 // ---- what is seen ----
 static bool seen(const View &v) {
+  if (v.saver) return saver_lit;
   if (!tiles_seen() || !awake() || !lv_obj_is_visible(v.obj)) return false;
   if (!card_open()) return true;
   for (auto *o = v.obj; o; o = lv_obj_get_parent(o)) if (o == detail_root) return true;
@@ -149,7 +158,9 @@ static void draw(lv_event_t *e) {
   };
   int edge = 0;
   if (v.sky) {
-    if (v.air) { if (!v.air->fresh) v.air->compose(clouds); scene(*v.air); }
+    const uint32_t begun = esphome::micros();
+    if (v.air) { if (!v.air->scene.fresh) v.air->scene.compose(clouds); scene(v.air->scene); }
+    v.cost += esphome::micros() - begun;
   } else {
     if (v.glow && lit(v)) { scene(*v.glow); edge = std::min(v.w, v.glow->edge + (v.glow->part > 0.5f ? 1 : 0)); }
     if (v.disc) {
@@ -180,13 +191,56 @@ static void stage(View &v) {
   for (auto &word : v.words) word.lit = ink;
   if (v.disc) v.words.front().lit = tone::ON_LIGHT;  // the sign stands on its pale disc
 }
+// Which sky it is now.
+static weather_sky::Look look_of(const Weather &w) {
+  const auto now = now_time ? now_time() : esphome::ESPTime{};
+  const bool known = now.is_valid();
+  auto m = weather_mood::of(w.word, w.air, known ? weather_mood::hour(now.hour * 60 + now.minute, w.rise, w.set) : weather_mood::Hour{},
+                            known ? weather_mood::moon_phase(now.timestamp) : 0.3f);
+  auto tint = [&](uint32_t tone::Sky::*part) {
+    weather_sky::Tone c;
+    for (int i = 0; i < weather_mood::LIGHTS; ++i) for (int k = 0; k < weather_mood::KINDS; ++k) {
+      const float much = m.hour.part[i] * m.part[k];
+      if (much <= 0) continue;
+      const auto q = weather_sky::tone(tone::SKY[i][k].*part);
+      c.r += q.r * much; c.g += q.g * much; c.b += q.b * much;
+    }
+    return c;
+  };
+  auto &l = m.look;
+  l.high = tint(&tone::Sky::high); l.deep = tint(&tone::Sky::deep); l.shade = tint(&tone::Sky::shade); l.top = tint(&tone::Sky::top); l.mist = tint(&tone::Sky::mist);
+  l.sun = m.hour.moon ? weather_sky::tone(tone::STAR) : weather_sky::mix(weather_sky::tone(tone::LOW_SUN), weather_sky::tone(tone::SUNLIGHT), m.hour.part[weather_mood::DAY]);
+  return l;
+}
+static int minute_now() {
+  const auto now = now_time ? now_time() : esphome::ESPTime{};
+  return now.is_valid() ? now.hour * 60 + now.minute : -1;
+}
+// What Home Assistant says of it now; the rest of it comes with the clock.
+static void tell(Weather &w, const std::string &word, const weather_mood::Air &air, int rise, int set, bool moves) {
+  w.word = word; w.air = air; w.rise = rise; w.set = set;
+  w.minute = minute_now();
+  w.scene.show(look_of(w), moves ? weather_sky::Scene::WEATHER : 0);
+}
+// Another minute: around sunset and sunrise the light goes on a little, all through that minute. A glass that was away
+// for longer catches up as with another weather.
+static void look_at_clock(Weather &w) {
+  const int now = minute_now();
+  if (now == w.minute || (w.scene.turn < 1 && w.scene.takes < 5)) return;
+  const bool next = w.minute >= 0 && now == (w.minute + 1) % (24 * 60);
+  w.minute = now;
+  w.scene.show(look_of(w), next ? weather_sky::Scene::MINUTE : weather_sky::Scene::WEATHER);
+}
 // One step of it; whether it goes on.
 static bool advance(View &v) {
   if (v.sky) {
     if (!v.air) return false;
-    if (v.air->to.cover > 0.01f && !clouds.whole()) { clouds.make(6); return true; }  // in pieces, between the frames
-    if (v.air->pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
-    v.air->step(since(v.stepped, 0.5f));
+    auto &scene = v.air->scene;
+    look_at_clock(*v.air);
+    if (scene.to.cover > 0.01f && !clouds.whole()) { clouds.make(6); return true; }  // in pieces, between the frames
+    if (scene.pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
+    scene.step(since(v.stepped, 0.5f));
+    v.cost = 0;
     lv_obj_invalidate(v.obj);
     return true;
   }
@@ -206,13 +260,15 @@ static void tick(lv_timer_t *timer) {
   for (auto *v : views) {
     if (!seen(*v)) {
       if (!v->sky) { if (!v->motion.rests()) { v->motion.stand(); stage(*v); lv_obj_invalidate(v->obj); } }
-      else if (!lv_obj_has_flag(lv_obj_get_parent(v->obj), LV_OBJ_FLAG_HIDDEN) && v->air && v->air->pace() != weather_sky::Scene::STILL) want(LOOK);
+      else if (!lv_obj_has_flag(lv_obj_get_parent(v->obj), LV_OBJ_FLAG_HIDDEN) && v->air) want(LOOK);
       v->stepped = 0;
       continue;
     }
     if (v->sky && busy) { v->stepped = 0; want(120); continue; }
-    if (!advance(*v)) continue;
-    want(!v->sky || !clouds.whole() ? FRAME : v->air->pace() == weather_sky::Scene::FALLS ? FALLING[level] : DRIFTING[level]);
+    const uint32_t cost = v->cost / 1000;
+    if (!advance(*v)) { if (v->sky && v->air) want(LOOK); continue; }  // a still sky is looked at for its hour alone
+    // A large sky takes what is left of the time: never more than half of it goes into the picture.
+    want(!v->sky || !clouds.whole() ? FRAME : std::max(cost * 2, v->air->scene.pace() == weather_sky::Scene::FALLS ? FALLING[level] : DRIFTING[level]));
   }
   if (next) lv_timer_set_period(timer, next);
   else { lv_timer_delete(timer); clock = nullptr; }
@@ -391,22 +447,14 @@ static void lay_sky(View &v, Widgets &w, const Tile &t, const std::string &value
 static int minutes_of(const std::string &hhmm) {
   return hhmm.size() == 5 && hhmm[2] == ':' ? std::atoi(hhmm.c_str()) * 60 + std::atoi(hhmm.c_str() + 3) : -1;
 }
-static weather_sky::Look look_of(const Tile &t) {
-  const auto now = now_time ? now_time() : esphome::ESPTime{};
-  const auto &x = t.extra();
-  const int light = now.is_valid() ? int(cover_look::light(now.hour * 60 + now.minute, minutes_of(x.sunrise), minutes_of(x.sunset))) : int(cover_look::DAY);
-  static_assert(int(cover_look::DAY) == weather_mood::DAY && int(cover_look::DUSK) == weather_mood::DUSK && int(cover_look::NIGHT) == weather_mood::NIGHT);
-  auto m = weather_mood::of(t.state, x.air, light, now.is_valid() ? weather_mood::moon_phase(now.timestamp) : 0.3f);
-  const auto &of = tone::SKY[t.state == "clear-night" ? weather_mood::NIGHT : light];
-  auto tint = [&](uint32_t tone::Sky::*part) {
-    weather_sky::Tone c;
-    for (int k = 0; k < weather_mood::KINDS; ++k) { const auto q = weather_sky::tone(of[k].*part); c.r += q.r * m.part[k]; c.g += q.g * m.part[k]; c.b += q.b * m.part[k]; }
-    return c;
-  };
-  auto &l = m.look;
-  l.high = tint(&tone::Sky::high); l.deep = tint(&tone::Sky::deep); l.shade = tint(&tone::Sky::shade); l.top = tint(&tone::Sky::top); l.mist = tint(&tone::Sky::mist);
-  l.sun = weather_sky::tone(l.core < 0.5f ? tone::STAR : light == cover_look::DUSK ? tone::LOW_SUN : tone::SUNLIGHT);
-  return l;
+
+static void fill_spec(View &v, int width, int height, weather_sky::Spec::Words words) {
+  if (!v.air) {
+    v.air = std::make_unique<Weather>();
+    v.air->scene.drift = std::fmod(esphome::millis() * 0.000055f, float(weather_sky::Clouds::AROUND));
+  }
+  if (!v.air->scene.build({width, height, tone::DROP, tone::BRIGHT, tone::STAR, tone::SPARK, words})) v.air.reset();
+  else if (screen_motion::rests()) clouds.make(weather_sky::Clouds::H);
 }
 
 void render(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
@@ -446,15 +494,9 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     lay_sky(*v, w, t, value, pad);
     if (!available) v->air.reset();
     else {
-      if (!v->air) {
-        v->air = std::make_unique<weather_sky::Scene>();
-        v->air->drift = std::fmod(esphome::millis() * 0.000055f, float(weather_sky::Clouds::AROUND));
-      }
-      if (!v->air->build({width, height, tone::DROP, tone::BRIGHT, tone::STAR, v->row})) v->air.reset();
-      else {
-        if (screen_motion::rests()) clouds.make(weather_sky::Clouds::H);
-        v->air->show(look_of(t), moves);
-      }
+      fill_spec(*v, width, height, v->row ? weather_sky::Spec::ROW : weather_sky::Spec::LEFT);
+      const auto &x = t.extra();
+      if (v->air) tell(*v->air, t.state, x.air, minutes_of(x.sunrise), minutes_of(x.sunset), moves);
     }
   } else {
     lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
@@ -474,6 +516,28 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   lv_obj_invalidate(obj);
   if (!screen_motion::rests()) wake();
 }
+void saver(lv_obj_t *root, const SaverFace &face) {
+  View *v = nullptr;
+  for (auto *known : views) if (known->saver && lv_obj_get_parent(known->obj) == root) v = known;
+  const bool made = !v;
+  if (made) {
+    auto *obj = lv_obj_create(root);
+    lv_obj_remove_style_all(obj);
+    lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+    lv_obj_move_to_index(obj, 0);
+    v = new View();
+    v->obj = obj; v->sky = v->saver = v->fed = true;
+    v->w = overlay_card::screen_width(); v->h = overlay_card::screen_height();
+    lv_obj_set_size(obj, v->w, v->h);
+    views.push_back(v);
+    lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
+    lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);
+  }
+  fill_spec(*v, v->w, v->h, face.alone ? weather_sky::Spec::NONE : weather_sky::Spec::MIDDLE);
+  if (v->air) tell(*v->air, face.sky, face.air, minutes_of(face.rise), minutes_of(face.set), !made && !screen_motion::rests());
+  lv_obj_invalidate(v->obj);
+  if (!screen_motion::rests()) wake();
+}
 std::string describe() {
   std::string out = clock ? "clock=1 " : "clock=0 ";
   for (const auto *v : views) {
@@ -482,7 +546,7 @@ std::string describe() {
     lv_obj_get_coords(v->obj, &a);
     char line[120];
     snprintf(line, sizeof line, "%d:%s:%d,%d,%d,%d:%d:%d;", v->tag, v->sky ? "sky" : "light", int(a.x1), int(a.y1), v->w, v->h,
-             int(std::lround(v->motion.level.at * 1000)), v->sky ? int(v->air ? v->air->pace() : 0) : int(!v->motion.rests()));
+             int(std::lround(v->motion.level.at * 1000)), v->sky ? int(v->air ? v->air->scene.pace() : 0) : int(!v->motion.rests()));
     out += line;
   }
   return out;

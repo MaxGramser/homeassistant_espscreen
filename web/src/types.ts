@@ -242,15 +242,16 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
 // `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
+// `sky_clock`: whether the clock stands on the weather of the face `sky`, or the glass is the weather alone;
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | "sky" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto"; sky_clock?: boolean;
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
-// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
+// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `skies`: it draws the weather behind the clock. `photos_step`: the screen's firmware takes the photos step.
 // `card_photos`: and the album on its SD card as their source.
-export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean; card_photos?: boolean };
+export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; skies?: boolean; photos_step?: boolean; card_photos?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
 // The two ways a screen can hang (app 0.2.107), chosen when it is built: lying down or standing up. A board's own
 // numbers for each way come from boards.json, which the add-on serves with the firmware status.

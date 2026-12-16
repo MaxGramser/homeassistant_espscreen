@@ -35,7 +35,7 @@ PLAYING = {'state': 'playing', 'attributes': {'friendly_name': 'Living room', 'm
                                               'media_duration': 200, 'entity_picture': '/api/media_player_proxy/x?cache=1'}}
 DOOR = {'state': 'idle', 'attributes': {'friendly_name': 'Front door'}}
 CHOICE = {'show': True, 'media': PLAYER, 'camera': CAMERA, 'order': ['media', 'photos', 'camera', 'clock'], 'off': [], 'weather': 'auto', 'more': [], 'items': [],
-          'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
+          'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
           'photos': {'source': '', 'every': 60, 'order': 'shuffle', 'fit': 'auto', 'motion': 'still'}, 'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 
 
@@ -237,6 +237,28 @@ class Choice(unittest.TestCase):
         self.assertNotIn('cf', screen_saver.message({**clock, 'face': 'digital'}, {}, True, short, media_extras, faces=True))
         # A face is the clock's: a cover or a camera carries none.
         self.assertNotIn('cf', screen_saver.message({**CHOICE, 'face': 'glass'}, {PLAYER: PLAYING}, True, short, media_extras, faces=True))
+
+    def test_the_weather_behind_the_clock_goes_to_a_screen_that_draws_a_sky(self):
+        clock = screen_saver.validate({**CHOICE, 'off': ['media', 'camera'], 'face': 'sky', 'weather': 'weather.home'})
+        states = {'weather.home': {'state': 'rainy', 'attributes': {'temperature': 11.6, 'cloud_coverage': 96, 'wind_speed': 36, 'wind_speed_unit': 'km/h'}},
+                  'weather.other': {'state': 'sunny', 'attributes': {'temperature': 20}},
+                  'sun.sun': {'attributes': {'next_rising': '2026-12-17T07:45:00+00:00', 'next_setting': '2026-12-17T15:28:00+00:00'}}}
+        say = lambda choice, states=states, **more: screen_saver.message(choice, states, True, short, media_extras, faces=True, library=True, **more)
+        told = say(clock, skies=True)
+        self.assertEqual(told['sky'], {'c': 'rainy', 'a': {'c': 96, 'w': 10, 't': 12}, 'sr': '07:45', 'ss': '15:28'})
+        self.assertEqual((told['w'], 'cf' in told), ('12°', False))
+        # A screen without it keeps the digital clock, and so does a house whose weather is gone or that has none.
+        self.assertFalse({'sky', 'cf'} & set(say(clock)))
+        self.assertNotIn('sky', say(clock, {**states, 'weather.home': {'state': 'unavailable', 'attributes': {}}}, skies=True))
+        self.assertNotIn('sky', say(clock, {}, skies=True))
+        # No temperature chosen is no weather chosen: the sky is the house's own.
+        bare = say({**clock, 'weather': ''}, skies=True)
+        self.assertEqual((bare['sky']['c'], 'w' in bare), ('rainy', False))
+        self.assertNotIn('sky', say({**clock, 'face': 'digital'}, skies=True))
+        # The weather alone, without the clock on it.
+        self.assertEqual(say(screen_saver.validate({**clock, 'sky_clock': False}), skies=True)['sky']['o'], 1)
+        with self.assertRaises(ValueError):
+            screen_saver.validate({'sky_clock': 1})
 
     def test_a_face_of_the_clock_library_goes_to_a_screen_that_draws_it(self):
         """The clock library (docs/CLOCK_FACES.md): its faces only to a screen whose hello says clock_library, any other

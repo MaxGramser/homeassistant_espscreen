@@ -343,12 +343,18 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
   // LIBRARY (firmware 0.60.0+): a face of the library the clock tile shares (`library`, the module's Face).
-  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS, LIBRARY };
+  // SKY (module scene_tiles): the digital clock on the weather outside, as a weather tile's sky.
+  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS, LIBRARY, SKY };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
   uint8_t kind = DIGITAL, numerals = 4, look = DARK, library = 255;
   bool seconds = true, minute_hand = true;
-  // Today's sunrise and sunset ("HH:MM"), for the sun face of the library.
+  // Today's sunrise and sunset ("HH:MM"), for the sun face of the library and for a sky.
   std::string rise, set;
+  bool alone = false;     // a sky without its clock: nothing stands on it
+  std::string sky;        // Home Assistant's word for the weather, and what is measured beside it
+#ifdef SD_MOD_SCENE_TILES
+  weather_mood::Air air;
+#endif
   // Whether this face is drawn for the step of ten minutes instead of the minute: a face with hands and without its
   // minute hand. The library's faces show the minute.
   bool hour_alone() const { return (kind == GLASS || kind == CLASSIC || kind == BAUHAUS) && !minute_hand; }
@@ -356,7 +362,11 @@ struct SaverFace {
   int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
   bool operator==(const SaverFace &o) const {
     return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand &&
-           library == o.library && rise == o.rise && set == o.set;
+           library == o.library && rise == o.rise && set == o.set && alone == o.alone && sky == o.sky
+#ifdef SD_MOD_SCENE_TILES
+           && air == o.air
+#endif
+           ;
   }
 };
 // A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,

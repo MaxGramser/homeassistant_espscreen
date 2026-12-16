@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         }
       }
     },
@@ -3828,7 +3829,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         },
         "look": "Megjelenés",
         "look_dark": "Sötét",
@@ -3837,6 +3839,8 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "sky_clock": "Óra megjelenítése",
+        "sky_clock_hint": "Kikapcsolva csak az időjárás marad az egész képernyőn: idő, dátum és hőmérséklet nélkül.",
         "minute_hand": "Percmutató",
         "minute_hand_hint": "Nélküle az óra csak az óramutatót mutatja, és tízpercenként változik: ez kíméli az akkumulátort, és nyugodtan hagyja az e-papír kijelzőt.",
         "face_alone_hint": "Ez a számlap csak az időt mutatja. A hőmérséklet és az entitások a Klasszikus és a Digitális számlapon látszanak.",

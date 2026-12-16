@@ -45,6 +45,7 @@ struct Look {
   float gale = 0;         // a storm, in what falls
   float wisps = 0;        // wind one can see where nothing falls
   float lean = 0.07f;     // how far what falls goes sideways for each pixel down
+  float height = 0.24f;   // where the sun or the moon stands, from the top (0) to the foot (1)
 };
 constexpr int NUMBERS = sizeof(Look) / sizeof(float);
 static_assert(NUMBERS * sizeof(float) == sizeof(Look));
@@ -106,16 +107,18 @@ struct Clouds {
 
 struct Spec {
   int w = 0, h = 0;
-  uint32_t drop = 0, flake = 0, star = 0;
-  bool row = false;  // a low card, its words on one line: the sun stands beside the middle
-  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && row == o.row; }
+  uint32_t drop = 0, flake = 0, star = 0, spark = 0;  // `spark`: the glow round a lightning
+  // Where the words stand, for the sky to be deeper there and the sun beside them: at the left, on one line of a low
+  // card, in the middle of a whole glass, or nowhere.
+  enum Words : uint8_t { LEFT, ROW, MIDDLE, NONE } words = LEFT;
+  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && spark == o.spark && words == o.words; }
 };
 
 struct Scene {
   enum Pace { STILL = 0, DRIFTS, FALLS };
   Spec spec;
   Look look, from, to;
-  float turn = 1;                 // from one look to the next
+  float turn = 1, takes = 1.2f;   // from one look to the next, and in how many seconds
   float drift = 0, fall = 0;      // how far the clouds went; seconds gone by
   float flash = 0, until = 2;     // the lightning's light now, and seconds to the next
   bool fresh = false;
@@ -131,50 +134,50 @@ struct Scene {
     cells.assign(size_t(cw) * ch, {});
     sun.assign(size_t(cw) * ch, {});
     shade.assign(cw, 0);
+    spine.assign(ch, 0);
+    arc.clear();
     const float w = float(s.w), h = float(s.h);
-    size = std::min(h, w * 0.9f);
-    sx = w * (s.row ? 0.56f : 0.78f); sy = h * (s.row ? 0.20f : 0.24f);
-    // Each cell's place seen from the sun: how far, which way round, and the faint rings its light leaves in the lens.
-    const struct { float k, r, a; } rings[] = {{0.7f, 0.05f, 0.10f}, {1.15f, 0.10f, 0.06f}, {1.6f, 0.035f, 0.09f}};
-    for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) {
-      const float px = float(x << shift), py = float(y << shift), dx = px - sx, dy = py - sy;
-      float lens = 0;
-      for (const auto &ring : rings) {
-        const float mx = sx + (w * 0.36f - sx) * ring.k, my = sy + (h * 0.66f - sy) * ring.k;
-        lens += ring.a * clamp01((ring.r * size - std::hypot(px - mx, py - my)) / (2 << shift) + 0.5f);
-      }
-      sun[size_t(y) * cw + x] = {uint8_t(std::min(255.0f, std::hypot(dx, dy) / size * 128)), uint8_t(int(std::lround(std::atan2(dy, dx) / (2 * PI) * 256)) & 255), uint8_t(lens * 256)};
-    }
+    size = std::min(h, w * 0.9f) * (s.words == Spec::MIDDLE ? 0.8f : 1);
+    sx = w * (s.words == Spec::ROW ? 0.56f : s.words == Spec::MIDDLE ? 0.84f : 0.78f); sy = -1;
+    stand();
     // White words stand at the left: the sky is a little deeper there.
-    for (int x = 0; x < cw; ++x) shade[x] = uint16_t(256 - 46 * (1 - smooth(0.05f, 0.75f, float(x << shift) / w)));
+    for (int x = 0; x < cw; ++x) {
+      const float u = float(x << shift) / w;
+      shade[x] = uint16_t(256 - (s.words == Spec::NONE ? 0 : s.words == Spec::MIDDLE ? 34 + 34 * (1 - smooth(0.10f, 0.50f, std::fabs(u - 0.5f))) : 46 * (1 - smooth(0.05f, 0.75f, u))));
+    }
     based = fresh = false;
     return true;
   }
-  void show(const Look &next, bool moves) {
-    if (same(next, to)) return;
-    from = look; to = next; turn = moves ? 0 : 1;
-    if (!moves) look = next;
+  // Another sky, in `seconds` (0: at once). Another weather takes a second, another minute of the evening the whole minute.
+  static constexpr float WEATHER = 1.2f, MINUTE = 60;
+  void show(const Look &next, float seconds) {
+    if (same(next, to)) { if (seconds <= 0 && turn < 1) { look = to; turn = 1; based = fresh = false; stand(); } return; }
+    from = look; to = next; turn = seconds > 0 ? 0 : 1; takes = std::max(0.1f, seconds);
+    if (seconds <= 0) look = next;
     based = fresh = false;
+    stand();
   }
   Pace pace() const {
-    if (turn < 1 || flash > 0.01f || look.rain > 0.02f || look.snow > 0.02f || look.hail > 0.02f || look.wisps > 0.05f) return FALLS;
-    return look.cover > 0.02f || look.storm > 0 || look.stars > 0.02f || look.shine * look.rays > 0.02f ? DRIFTS : STILL;
+    if ((turn < 1 && takes < 5) || flash > 0.01f || look.rain > 0.02f || look.snow > 0.02f || look.hail > 0.02f || look.wisps > 0.05f) return FALLS;
+    return turn < 1 || look.cover > 0.02f || look.storm > 0 || look.stars > 0.02f || look.shine * look.rays > 0.02f ? DRIFTS : STILL;
   }
   void step(float dt) {
     if (turn < 1) {
-      turn = std::min(1.0f, turn + dt / 1.2f);
-      look = turn < 1 ? between(from, to, smooth(0, 1, turn)) : to;
+      turn = std::min(1.0f, turn + dt / takes);
+      look = turn < 1 ? between(from, to, takes < 5 ? smooth(0, 1, turn) : turn) : to;
       based = false;
+      stand();
     }
     drift = std::fmod(drift - dt * 0.055f * look.wind, float(Clouds::AROUND));
     fall = std::fmod(fall + dt, 3600.0f);
     if (look.storm > 0.3f) {
       until -= dt;
-      if (until <= 0) { struck = 0; until = (4 + 9 * rnd(++strikes, 91)) / look.storm; }
+      if (until <= 0) { ++strikes; struck = 0; until = (4 + 9 * rnd(strikes, 91)) / look.storm; lightning(); }
     }
     if (struck < 3) struck += dt;
-    auto hit = [&](float at) { const float k = struck - at; return k < 0 ? 0.0f : std::exp(-k * 9) * (0.65f + 0.35f * std::cos(k * 60)); };
-    flash = struck < 2 ? hit(0) + 0.7f * hit(0.25f) + (strikes & 1 ? 0.5f * hit(0.9f) : 0) : 0;
+    // One lightning is a few strokes through the same air, each with a glow that stays a little.
+    auto stroke = [&](float at) { const float k = struck - at; return k < 0 ? 0.0f : 0.72f * std::exp(-k * 14) + 0.28f * std::exp(-k * 4.5f); };
+    flash = struck < 2 ? stroke(LEADER) + 0.75f * stroke(LEADER + 0.14f + 0.12f * rnd(strikes, 93)) + (strikes & 1 ? 0.6f * stroke(0.55f + 0.2f * rnd(strikes, 94)) : 0) : 0;
     fresh = false;
   }
   // The sky and its clouds at this moment, small.
@@ -194,7 +197,6 @@ struct Scene {
     if (shines) sunlight();
     const int sunny[3] = {int(look.sun.r * 256), int(look.sun.g * 256), int(look.sun.b * 256)};
     const bool sheets = whole && look.torrent > 0.02f, banks = whole && look.fog > 0.02f;
-    const float bolt = 0.2f + 0.6f * rnd(strikes, 92);
     for (int y = 0; y < ch; ++y) {
       const float v = float(y << shift) / spec.h;
       const Cell *under = &base[size_t(y) * cw];
@@ -214,15 +216,21 @@ struct Scene {
       uint32_t sheet = uint32_t(int32_t(fract(fall * 0.11f) * Clouds::W * 256)) * (look.lean < 0 ? 1u : uint32_t(-1)) - uint32_t(int32_t(v * look.lean * 60 * 256));
       uint32_t bank = place(drift * 3 + 1.7f), other = place(-drift * 2 - fall * 0.02f);
       const int most = int(256 * (0.96f - 0.08f * v));
+      // The lightning's own light: widest where it comes out of the cloud, and down along its way.
+      const int mid = light ? spine[y] : 0, spread = light ? int(65536 / (cw * (hidden ? 0.34f : 0.20f + 0.16f * (1 - v)))) : 0;
+      const int fade = light ? int(256 * (hidden ? 1 - smooth(0.15f, 0.75f, std::fabs(v - 0.3f)) : 1 - 0.45f * v)) : 0;
       for (int x = 0; x < cw; ++x, at += step, sheet += step, bank += step / 2, other += step * 3 / 4) {
-        int r = under[x].r, g = under[x].g, b = under[x].b;
+        int r = under[x].r, g = under[x].g, b = under[x].b, keep = shade[x];
         if (shines) {
           const Seen &o = seen[x];
           const int a = std::min(256, glow[o.far] + (ray[o.way] * reach[o.far] >> 8) + (o.lens * lens >> 8));
           if (a > 0) {
+            keep += (256 - keep) * a >> 8;  // what shines is never dimmed for the words
             r += (int(r1) - r) * (a * sunny[0] >> 8) >> 8; g += (int(g1) - g) * (a * sunny[1] >> 8) >> 8; b += (int(r1) - b) * (a * sunny[2] >> 8) >> 8;
           }
         }
+        int close = 0;
+        if (light) { close = std::max(0, 256 - (std::abs(x - mid) * spread >> 8)); close = close * close >> 8; close = close * fade >> 8; }
         if (any) {
           const int d = read(clouds, at, row), a = thick[d] * most >> 8;
           if (a) {
@@ -232,19 +240,17 @@ struct Scene {
             int c[3];
             for (int i = 0; i < 3; ++i) c[i] = dark[i] + (rise[i] * lit >> 8);
             if (light) {
-              const int near = std::max(0, 256 - (std::abs(x * 100 / cw - int(bolt * 100)) + std::abs(y * 100 / ch - 22)) * 4);
-              const int f = light * near / 256 * (90 + lit) / 256;
+              const int f = light * close / 256 * (70 + lit) / 256;
               c[0] += int(0.72f * r1) * f >> 8; c[1] += int(0.76f * g1) * f >> 8; c[2] += int(0.95f * r1) * f >> 8;
             }
             r += (c[0] - r) * a >> 8; g += (c[1] - g) * a >> 8; b += (c[2] - b) * a >> 8;
           }
         }
-        if (light) { r += int(0.12f * r1) * light >> 8; g += int(0.13f * g1) * light >> 8; b += int(0.17f * r1) * light >> 8; }
+        if (light) { const int f = light * (36 + close * 3 / 4) >> 8; r += int(0.30f * r1) * f >> 8; g += int(0.32f * g1) * f >> 8; b += int(0.46f * r1) * f >> 8; }
         int haze = rain;
         if (sheets) haze += int(look.torrent * 256) * std::max(0, read(clouds, sheet, 20 << 8) - 118) >> 8;
         if (banks) haze += veil + (int(look.fog * 256) * ((read(clouds, bank, row) + read(clouds, other, above)) / 2 - 112) * 5 / 2 >> 8);
         if (haze > 0) { haze = std::min(haze, 240); r += (mist[0] - r) * haze >> 8; g += (mist[1] - g) * haze >> 8; b += (mist[2] - b) * haze >> 8; }
-        const int keep = shade[x];
         out[x] = {uint16_t(std::clamp(r * keep >> 8, 0, int(r1))), uint16_t(std::clamp(g * keep >> 8, 0, int(g1))), uint16_t(std::clamp(b * keep >> 8, 0, int(r1)))};
       }
     }
@@ -273,14 +279,14 @@ struct Scene {
     }
     if (look.stars > 0.02f) stars(out);
     if (look.moon > 0.02f) moon(out);
-    if (look.storm > 0.3f && struck < 0.42f) bolt(out);
+    if (look.storm > 0.3f && !hidden) bolt(out);
     if (look.wisps > 0.05f) wisps(out);
     if (look.rain > 0.02f) rain(out);
     if (look.hail > 0.02f) hail(out);
     if (look.snow > 0.02f) snow(out);
   }
   // The lightning strikes now, for a picture.
-  void strike() { until = 0; }
+  void strike() { until = 0; shown = true; }
 
  private:
   struct Point { float x = 0, y = 0; };
@@ -294,6 +300,13 @@ struct Scene {
   bool based = false;
   float struck = 9;
   uint32_t strikes = 0;
+  // The lightning's way through the air: short pieces, `from` and `to` how far along they come, `twig` how far from its
+  // trunk they are. A hidden one stays in the cloud and only lights it.
+  struct Piece { float x1, y1, x2, y2, r, a1, a2, at; uint8_t twig; };
+  roomy::List<Piece> arc;
+  std::vector<int16_t> spine;  // of each row of cells, where the trunk crosses it
+  bool hidden = false, shown = false;
+  static constexpr float LEADER = 0.07f;  // seconds in which it finds its way down
   int glow[256], reach[256], ray[256], lens = 0;
 
   static uint32_t grain(int y, int x) { return (BAYER[y & 3][x & 3] * 2 + 1) * 32; }
@@ -302,6 +315,23 @@ struct Scene {
     const uint8_t *p = &c.px[size_t(y) * Clouds::W], *q = p + (y < Clouds::H - 1 ? Clouds::W : 0);
     const int a = p[x] * (256 - fx) + p[x2] * fx, b = q[x] * (256 - fx) + q[x2] * fx;
     return ((a >> 8) * (256 - fy) + (b >> 8) * fy) >> 8;
+  }
+  // The sun or the moon where it stands now. It moves slowly, so this is done again only for a whole pixel.
+  void stand() {
+    const float w = float(spec.w), h = float(spec.h), y = h * (look.height - (spec.words == Spec::ROW ? 0.04f : spec.words == Spec::MIDDLE ? 0.09f : 0));
+    if (cells.empty() || std::fabs(y - sy) < 1) return;
+    sy = y;
+    // Each cell's place seen from the sun: how far, which way round, and the faint rings its light leaves in the lens.
+    const struct { float k, r, a; } rings[] = {{0.7f, 0.05f, 0.10f}, {1.15f, 0.10f, 0.06f}, {1.6f, 0.035f, 0.09f}};
+    for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) {
+      const float px = float(x << shift), py = float(y << shift), dx = px - sx, dy = py - sy;
+      float lens = 0;
+      for (const auto &ring : rings) {
+        const float mx = sx + (w * 0.36f - sx) * ring.k, my = sy + (h * 0.66f - sy) * ring.k;
+        lens += ring.a * clamp01((ring.r * size - std::hypot(px - mx, py - my)) / (2 << shift) + 0.5f);
+      }
+      sun[size_t(y) * cw + x] = {uint8_t(std::min(255.0f, std::hypot(dx, dy) / size * 128)), uint8_t(int(std::lround(std::atan2(dy, dx) / (2 * PI) * 256)) & 255), uint8_t(lens * 256)};
+    }
   }
   // What stands still behind it all.
   void ground() {
@@ -356,7 +386,7 @@ struct Scene {
     const float clear = look.stars * look.stars * (1 - 0.9f * clamp01(look.cover * 1.2f));
     for (int i = 0; i < many; ++i) {
       const float y = std::pow(rnd(i, 2), 1.3f) * spec.h;
-      if (y < out.y0 - 5 || y > out.y1 + 5) continue;
+      if (y < out.y0 - 5 || y > out.y1 + 5 || (look.moon > 0.02f && std::hypot(rnd(i, 1) * spec.w - sx, y - sy) < 0.095f * size)) continue;  // none before the moon
       const float z = rnd(i, 5), twinkle = 1 - 0.5f * rnd(i, 6) * (1 + std::sin(fall * (1.2f + 2.4f * rnd(i, 7)) + i));
       spot(out, rnd(i, 1) * spec.w, y, (0.45f + 0.95f * z * z * z) * fine(), 1, white, clear * twinkle * (0.4f + 0.6f * z) * (1 - 0.6f * rnd(i, 2)));
     }
@@ -470,24 +500,54 @@ struct Scene {
       }
     }
   }
+  // A way from here to there as lightning goes: every half of it steps aside, and the halves of that half again.
+  void way(float x1, float y1, float x2, float y2, int halves, float r, float a1, float a2, float at, float took, int twig, uint32_t seed) {
+    constexpr int MOST = 64;
+    float px[MOST + 1], py[MOST + 1];
+    const int parts = 1 << halves;
+    px[0] = x1; py[0] = y1; px[parts] = x2; py[parts] = y2;
+    float aside = std::hypot(x2 - x1, y2 - y1) * 0.20f;
+    for (int half = parts / 2, n = 0; half; half /= 2, aside *= 0.56f) for (int i = half; i < parts; i += 2 * half, ++n) {
+      const float dx = px[i + half] - px[i - half], dy = py[i + half] - py[i - half], len = std::max(0.01f, std::hypot(dx, dy)), k = (rnd(seed + n, 101) * 2 - 1) * aside;
+      px[i] = (px[i - half] + px[i + half]) / 2 - dy / len * k;
+      py[i] = (py[i - half] + py[i + half]) / 2 + dx / len * k;
+    }
+    for (int i = 0; i < parts; ++i) {
+      const float p = float(i) / parts, q = float(i + 1) / parts;
+      arc.push_back({px[i], py[i], px[i + 1], py[i + 1], r * (1 - 0.55f * p), a1 + (a2 - a1) * p, a1 + (a2 - a1) * q, at + took * p, uint8_t(twig)});
+      // A twig leaves it here: on down, aside, shorter the further it is from the trunk, and gone at its end.
+      if (twig > 1 || i < parts / 10 || i > parts * 9 / 10 || rnd(seed + i, 102) > (twig ? 0.16f : 0.17f)) continue;
+      const float left = std::hypot(x2 - px[i], y2 - py[i]), far = (twig ? 0.30f + 0.35f * rnd(seed + i, 103) : 0.22f + 0.38f * rnd(seed + i, 103)) * left;
+      const float turn = (rnd(seed + i, 104) < 0.5f ? -1 : 1) * (0.35f + 0.65f * rnd(seed + i, 105)), to = std::atan2(y2 - y1, x2 - x1) + turn;
+      if (far > 8) way(px[i], py[i], px[i] + std::cos(to) * far, py[i] + std::sin(to) * far, std::max(2, halves - 1), r * 0.62f, (a1 + (a2 - a1) * p) * 0.85f, 0, at + took * p, took * 0.5f, twig + 1, seed * 31 + i * 7 + 1);
+    }
+  }
+  void lightning() {
+    arc.clear();
+    hidden = !shown && rnd(strikes, 95) < 0.38f;
+    shown = false;
+    const float w = float(spec.w), h = float(spec.h), x = w * (0.22f + 0.60f * rnd(strikes, 92)), foot = std::clamp(x + w * 0.8f * (rnd(strikes, 96) - 0.5f), w * 0.08f, w * 0.94f);
+    spine.assign(ch, int16_t(int(x) >> shift));
+    if (hidden) return;
+    way(x, -0.03f * h, foot, h * 1.03f, h > 160 ? 6 : 5, 1.15f * fine(), 0.35f, 1, 0, 1, 0, strikes * 977 + 13);
+    for (const auto &p : arc) if (!p.twig)
+      for (int y = std::max(0, int(std::min(p.y1, p.y2)) >> shift); y <= std::min(ch - 1, int(std::max(p.y1, p.y2)) >> shift); ++y) spine[y] = int16_t(int(p.x2) >> shift);
+    // Its glow follows it without its corners.
+    for (int turn = 0; turn < 2; ++turn) for (int y = 0, sum = spine[0] * 5; y < ch; ++y) { sum += spine[std::min(ch - 1, y + 2)] - sum / 5; spine[y] = int16_t(sum / 5); }
+  }
   void bolt(const Into &out) const {
-    const uint16_t white = pack(rgb(spec.star), 0, 0);
-    const float scale = fine(), h = float(spec.h), a = std::min(1.0f, flash * 1.5f);
-    if (a < 0.03f) return;
-    Point branch[2];
-    auto draw = [&](float x, float y, float down, float aside, float spread, float r, uint32_t seed, int parts) {
-      for (int i = 0; i < parts; ++i) {
-        const float nx = x + aside / parts + (rnd(seed, 100 + i) - 0.5f) * spread, ny = y + down / parts * (0.7f + 0.6f * rnd(seed, 130 + i)), thin = 1 - 0.6f * i / parts;
-        line(out, x, y, nx, ny, r * thin + 1.5f * scale, 5 * scale, white, a * 0.20f, a * 0.20f);
-        line(out, x, y, nx, ny, r * thin, 1.1f, white, a, a);
-        if (r > 1.0f * scale && (i == parts / 3 || i == parts / 2)) branch[i == parts / 2] = {nx, ny};
-        x = nx; y = ny;
-      }
-    };
-    draw(spec.w * (0.2f + 0.6f * rnd(strikes, 92)), -4, h * 0.8f, 0, h * 0.16f, 1.3f * scale, strikes, 11);
-    const Point b0 = branch[0], b1 = branch[1];
-    draw(b0.x, b0.y, h * 0.26f, -h * 0.30f, h * 0.07f, 0.6f * scale, strikes + 500, 5);
-    draw(b1.x, b1.y, h * 0.20f, h * 0.26f, h * 0.06f, 0.5f * scale, strikes + 900, 4);
+    const uint16_t white = pack(rgb(spec.star), 0, 0), violet = pack(rgb(spec.spark), 0, 0);
+    // It finds its way down faintly, then all of it is light at once; its twigs go out first.
+    const bool leads = struck < LEADER;
+    const float way = struck / LEADER, all = leads ? 0.35f : std::min(1.0f, flash * 1.5f), twigs = leads ? 0.35f : all * (1 - smooth(LEADER + 0.08f, LEADER + 0.26f, struck)), wide = 3.2f * fine();
+    if (all < 0.04f) return;
+    for (int pass = 0; pass < 2; ++pass) for (const auto &p : arc) {
+      const float a = p.twig ? twigs : all;
+      if (a < 0.04f || (leads && p.at > way)) continue;
+      if (std::max(p.y1, p.y2) + 3 * wide < out.y0 || std::min(p.y1, p.y2) - 3 * wide > out.y1) continue;
+      if (pass) line(out, p.x1, p.y1, p.x2, p.y2, p.r * (leads ? 0.5f : 0.55f + 0.45f * a), 1.1f, white, a * p.a1, a * p.a2);
+      else if (p.twig < 2) line(out, p.x1, p.y1, p.x2, p.y2, p.r, p.twig ? wide : 2 * wide, violet, a * p.a1 * 0.16f, a * p.a2 * 0.16f);
+    }
   }
 };
 }  // namespace weather_sky

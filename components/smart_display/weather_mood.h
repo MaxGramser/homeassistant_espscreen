@@ -15,21 +15,54 @@
 
 namespace weather_mood {
 // Measured: mm in an hour, %, metres a second (gusts counted), degrees it comes from, the UV index, degrees Celsius.
-struct Air { float rain = NAN, cloud = NAN, wind = NAN, bearing = NAN, uv = NAN, heat = NAN; };
-enum Light { DAY, DUSK, NIGHT };
+struct Air {
+  float rain = NAN, cloud = NAN, wind = NAN, bearing = NAN, uv = NAN, heat = NAN;
+  bool operator==(const Air &o) const {
+    auto one = [](float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); };  // not said is the same as not said
+    return one(rain, o.rain) && one(cloud, o.cloud) && one(wind, o.wind) && one(bearing, o.bearing) && one(uv, o.uv) && one(heat, o.heat);
+  }
+};
+enum Light { DAY, DUSK, NIGHT, LIGHTS };
 enum Kind { FAIR, GREY, SNOW, STORM, DUST, KINDS };
+// The light of a moment: how much of each of the three there is, together 1, and where what shines stands. The sun goes
+// down past the picture's foot and only then does the moon come up.
+struct Hour {
+  float part[LIGHTS] = {1};
+  float height = PLACE;  // of the sun or the moon, from the picture's top (0) to its foot (1)
+  bool moon = false;     // which of the two it is
+  float up = 1;          // how clear it is there
+  static constexpr float PLACE = 0.24f;
+};
+constexpr float TWILIGHT = 40;  // minutes: the evening begins this long before sunset and is night this long after it
+// `past`: minutes since the sun went down, below zero while it is up (in the morning: minutes until it comes up).
+inline Hour hour(float past) {
+  using rgb565::smooth;
+  Hour o;
+  const float dusk = smooth(-TWILIGHT, -4, past), night = smooth(2, TWILIGHT, past);
+  o.part[DAY] = 1 - dusk; o.part[DUSK] = dusk - night; o.part[NIGHT] = night;
+  o.moon = past > 9;
+  if (o.moon) { o.up = smooth(12, TWILIGHT, past); o.height = Hour::PLACE + 0.36f * (1 - smooth(9, TWILIGHT, past)); }
+  else { const float low = std::clamp((past + TWILIGHT) / (TWILIGHT + 6), 0.0f, 1.0f); o.height = Hour::PLACE + 0.92f * low * low * (1.6f - 0.6f * low); o.up = 1 - smooth(2, 8, past); }
+  return o;
+}
+// The same from a moment of the day and today's sunrise and sunset, all in minutes; without them seven and eight o'clock.
+inline Hour hour(float minute, int rise, int set) {
+  if (rise < 0 || set < 0 || rise >= set) { rise = 7 * 60; set = 20 * 60; }
+  return hour(minute < (rise + set) / 2.0f ? rise - minute : minute - set);
+}
 struct Mood {
   weather_sky::Look look;       // its numbers; the colours are the caller's
   float part[KINDS] = {1};      // of each sky, together 1
+  Hour hour;                    // and the light it is seen in
 };
 
-inline Mood of(const std::string &s, const Air &air, int light, float moon_phase) {
+inline Mood of(const std::string &s, const Air &air, Hour hour, float moon_phase) {
   using rgb565::clamp01;
   using rgb565::smooth;
   Mood m;
   auto &l = m.look;
   auto is = [&](const char *name) { return s == name; };
-  if (is("clear-night")) light = NIGHT;
+  if (is("clear-night") && hour.part[DAY] > 0.99f) hour = weather_mood::hour(TWILIGHT);  // a sky of elsewhere
   auto or_ = [](float v, float without) { return std::isfinite(v) ? v : without; };
   auto part = [&](Kind k, float much) { for (auto &p : m.part) p *= 1 - much; m.part[k] += much; };
   const bool clouds = std::isfinite(air.cloud);
@@ -83,18 +116,21 @@ inline Mood of(const std::string &s, const Air &air, int light, float moon_phase
   if (l.rain + l.snow + l.hail < 0.02f) l.wisps = std::max(l.gale, is("windy") || is("windy-variant") ? 0.35f : 0.0f);
 
   // What shines on it. Little comes through a closed sky.
-  const float open = 1 - smooth(0.55f, 0.85f, l.cover);
-  if (light == NIGHT) {
-    l.stars = open * m.part[FAIR];
-    l.moon = open * m.part[FAIR]; l.phase = moon_phase;
+  const float open = 1 - smooth(0.55f, 0.85f, l.cover), night = hour.part[NIGHT];
+  l.phase = moon_phase;  // by day too, so the moon comes up in its own shape
+  l.height = hour.height;
+  l.stars = open * m.part[FAIR] * night * night;
+  if (hour.moon) {
+    l.moon = open * m.part[FAIR] * hour.up;
     l.core = 0;
     l.shine = l.moon * 0.42f * (0.5f - 0.5f * std::cos(2 * rgb565::PI * moon_phase));
   } else {
-    const float blaze = light == DAY && is("sunny") ? std::max(smooth(5, 8, or_(air.uv, 0)), smooth(25, 33, or_(air.heat, 0))) : 0;
-    l.shine = open * (light == DUSK ? 0.8f : 1) * (1 - 0.35f * l.cover);
+    const float blaze = hour.part[DAY] * (is("sunny") ? std::max(smooth(5, 8, or_(air.uv, 0)), smooth(25, 33, or_(air.heat, 0))) : 0);
+    l.shine = open * hour.up * (1 - 0.2f * hour.part[DUSK]) * (1 - 0.35f * l.cover);
     l.rays = 0.30f + 0.70f * blaze;
     l.core = 1;
   }
+  m.hour = hour;
   return m;
 }
 
@@ -102,6 +138,6 @@ inline Mood of(const std::string &s, const Air &air, int light, float moon_phase
 // and it was new on 6 January 2000 at 18:14 UTC.
 inline float moon_phase(int64_t epoch) {
   const double days = (epoch - 947182440) / 86400.0, months = days / 29.530588853;
-  return float(months - std::floor(months));
+  return float(std::lround((months - std::floor(months)) * 64) % 64) / 64;  // in steps of half a day: no new sky each minute
 }
 }  // namespace weather_mood

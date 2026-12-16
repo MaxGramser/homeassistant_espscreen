@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         }
       }
     },
@@ -3828,7 +3829,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         },
         "look": "Aspecto",
         "look_dark": "Oscuro",
@@ -3837,6 +3839,8 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "sky_clock": "Mostrar el reloj",
+        "sky_clock_hint": "Desactivado, solo queda el tiempo en toda la pantalla: sin hora, fecha ni temperatura.",
         "minute_hand": "Minutero",
         "minute_hand_hint": "Sin él, el reloj muestra solo la aguja de las horas y cambia cada diez minutos: ahorra batería y mantiene tranquila una pantalla de tinta electrónica.",
         "face_alone_hint": "Esta esfera solo muestra la hora. La temperatura y las entidades aparecen en Clásica y Digital.",

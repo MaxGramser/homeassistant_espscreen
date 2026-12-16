@@ -5898,6 +5898,8 @@ class Run:
             await asyncio.sleep(1.5)
         lamps = ('table', 'desk', 'strip', 'blue', 'low', 'full', 'off', 'switch', 'gone')
         only = os.environ.get('SCENES_ONLY', 'looks,finger').split(',')
+        # A board without the module draws both as any other tile.
+        scenes = 'scene_tiles' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ())
         if 'looks' in only:
             await both('scenes-cells', [glow(k) for k in lamps[:grid.slots]])
             await both('scenes-mixed', [glow('table', size='square'), sky('partlycloudy', size='square')])
@@ -5906,9 +5908,30 @@ class Run:
             for at in range(0, len(weathers), grid.slots):
                 await show(f'scenes-sky-{at // grid.slots + 1}', [sky(k) for k in weathers[at:at + grid.slots]])
             await show('scenes-full', [sky('lightning-rainy', size='full')])
-        if 'finger' in only and not self.build.inks:
+            await self.scenes_saver(scenes)
+        if 'finger' in only and scenes and not self.build.inks:
             await self.scenes_finger(grid, show, glow, states)
         return 1
+
+    async def scenes_saver(self, scenes):
+        """The weather behind the screensaver's clock (SaverFace::SKY, docs/SCREENSAVER.md): each weather over the whole
+        glass, one turning into the next without the glass going dark, and the screen as it was after it. A board without
+        the module `scene_tiles` shows its clock and no sky."""
+        air = {'r': 4, 'c': 100, 'w': 7, 'b': 270, 't': 11}
+        await self.call('render_standby', enter=1)
+        for name, word, more, rise, down in (('rain', 'rainy', {'a': air}, '00:01', '23:58'), ('fair', 'partlycloudy', {'a': {'c': 40}}, '00:01', '23:58'),
+                                             ('storm', 'lightning-rainy', {'a': air}, '00:01', '23:58'), ('night', 'clear-night', {}, '00:01', '23:58'),
+                                             ('alone', 'partlycloudy', {'a': {'c': 40}, 'o': 1}, '00:01', '23:58')):
+            await self.send({'v': 1, 'op': 'saver', 'k': 'clock', 'w': '11°', 'sky': {'c': word, **more, 'sr': rise, 'ss': down}})
+            await asyncio.sleep(1.8)
+            await self.render(f'scenes-saver-{name}')
+            behind = [item for item in (await self.scenes_now())[0] if item['tag'] < 0]
+            if len(behind) != scenes or not all(item['moves'] for item in behind):
+                raise RuntimeError(f'scenes: {behind} behind the clock')
+        await self.call('render_standby', enter=0)
+        await asyncio.sleep(0.8)
+        if any(item['tag'] < 0 for item in (await self.scenes_now())[0]):
+            raise RuntimeError('scenes: the sky stayed after the screensaver')
 
     async def scenes_finger(self, grid, show, glow, states):
         calls, faults = [], []

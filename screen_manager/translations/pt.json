@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         }
       }
     },
@@ -3828,7 +3829,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         },
         "look": "Aspeto",
         "look_dark": "Escuro",
@@ -3837,6 +3839,8 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "sky_clock": "Mostrar o relógio",
+        "sky_clock_hint": "Desativado, fica só o tempo em todo o ecrã: sem hora, data ou temperatura.",
         "minute_hand": "Ponteiro dos minutos",
         "minute_hand_hint": "Sem ele, o relógio mostra só o ponteiro das horas e muda a cada dez minutos: poupa a bateria e mantém calmo um ecrã e-paper.",
         "face_alone_hint": "Este mostrador mostra só a hora. A temperatura e as entidades aparecem no Clássico e no Digital.",

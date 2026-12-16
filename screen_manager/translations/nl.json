@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         }
       }
     },
@@ -3335,7 +3336,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         },
         "look": "Uiterlijk",
         "look_dark": "Donker",
@@ -3344,6 +3346,8 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "sky_clock": "Klok tonen",
+        "sky_clock_hint": "Uit laat alleen het weer over op het hele scherm: geen tijd, datum of temperatuur.",
         "minute_hand": "Minutenwijzer",
         "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",

@@ -4571,12 +4571,22 @@ class Manager:
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
                                        paper=is_paper(screen),
-                                       library=screen_saver.LIBRARY_FEATURE in features,
+                                       library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
+                                       hourly=(self.forecasts.get((screen_saver.sky_entity(choice, self.ha.states), 'hourly')) or (0, None))[1],
                                        zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
         return message
+
+    async def saver_forecast(self, screen):
+        """The hourly forecast of the weather behind a screen's clock, refreshed as a weather tile's: it says how hard it
+        rains this hour, which most integrations do not say on the entity itself."""
+        device = screen.get('device_id')
+        choice = self.savers.get(device) if device else {}
+        entity = screen_saver.sky_entity(choice, self.ha.states) if choice.get('show') else ''
+        if entity and hasattr(self.ha, 'forecast') and 'hourly' in forecast_kinds(self.ha.states[entity].get('attributes') or {}):
+            await self.cached(self.forecasts, (entity, 'hourly'), FORECAST_SECONDS, lambda: self.ha.forecast(entity, 'hourly'))
 
     def saver_plugins(self, screen, choice):
         """The plugins' faces and steps a screen's screensaver may show (plugin API 0.14), or None for a screen without
@@ -4602,6 +4612,7 @@ class Manager:
         if not sender or sender.protocol != 2 or not sender.confirmed \
                 or screen_saver.FEATURE not in (getattr(sender, 'features', None) or ()):
             return
+        await self.saver_forecast(screen)
         message = self.saver_message(screen)
         key = (sender.session, json.dumps(message, sort_keys=True))
         if self.saver_sent.get(inbox) == key:
@@ -4629,7 +4640,7 @@ class Manager:
         return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
                                  photos=screen_saver.PHOTOS_FEATURE in features,
                                  faces=screen_saver.FACES_FEATURE in features,
-                                 library=screen_saver.LIBRARY_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
                                  plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
 
     def saver_menu_message(self, screen):
@@ -6052,6 +6063,8 @@ def create_app(manager, development=False):
                                      'pictures': bool(picture_question.box(screen, 'full')), 'standby': can_standby(screen),
                                      # The clock's faces where the board has their module (docs/MODULES.md).
                                      'faces': has_module(screen, screen_saver.MODULE),
+                                     # The weather behind it, where the board draws a sky and its glass is lit.
+                                     'skies': has_module(screen, SCENE_TILES) and not is_paper(screen),
                                      # The photos step where the screen's firmware takes it (app 0.4.89); `photos` is the
                                      # choice's own folder, pace, order and fit.
                                      'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ()),

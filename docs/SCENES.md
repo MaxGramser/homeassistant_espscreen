@@ -63,20 +63,35 @@ into a sky. A number an integration does not give is left out, and the word then
 | Stars that twinkle, one that falls now and then, and the moon in its real phase | night, as far as the clouds leave it open |
 
 The wind's direction counts too: from the east everything goes to the left. One weather turns into the next in 1.2
-seconds. Day, dusk and night come from today's sunrise and sunset, which the app sends with the tile (`rise`, `set`), else
-from the clock. The colours are `theme::scene::SKY`: by day, at dusk and at night, each fair, grey, with snow, in a
+seconds.
+
+The evening goes as slowly as it does outside (`weather_mood::hour`). From 40 minutes before sunset the sky takes its
+colour and the sun goes down, past the foot of the card; from 40 minutes after it, it is night, and in between the moon
+comes up and the stars appear. The morning is the same the other way round. The sky looks at the clock each minute and takes
+that whole minute to go on (`Scene::MINUTE`), so nothing jumps. Today's sunrise and sunset come from the app with the tile
+(`rise`, `set`); without them they are seven and eight o'clock. The colours are `theme::scene::SKY`: by day, at dusk and at night, each fair, grey, with snow, in a
 thunderstorm and full of dust; a sky is a mix of those.
 
 The clouds are worked out once, as a strip that meets itself at its ends, and drawn at a quarter of the card's size (an
 eighth on a large one), as is the sun; the glass's dither hides it. Drops, flakes, stars and the lightning are drawn over
 it at full size.
 
+A lightning is worked out when it strikes (`Scene::lightning`): a line whose halves step aside, and the halves of those, with
+twigs that leave it and fade. It finds its way down faintly, flashes two or three times through the same air, and lights the
+clouds along its way. Four in ten stay inside the cloud.
+
+## Behind the screensaver's clock
+
+The same sky is a face of the screensaver's clock, Weather (docs/SCREENSAVER.md): over the whole glass, a little darker for
+the white digits, with the sun and the moon beside them (`Spec::MIDDLE`, `scene_tiles::saver`). It is the weather whose
+temperature the clock shows. Without the clock (`SaverFace::alone`) nothing stands on it and it is not darker. A new minute or another weather goes on in the same sky.
+
 ## What it costs, and when it rests
 
 Nothing runs while nothing moves: a lamp at its level has no clock at all. What a page off the glass, an
 open card or the screensaver hides makes no frames. The sky waits while a finger drags and while a page turns, draws
 clouds, the sun and stars at most 12 times a second and what falls at most 30, and slows down with the governor's background work
-(`pressure::BACKGROUND`). With reduced motion both are one still picture (docs/MOTION.md).
+(`pressure::BACKGROUND`). A picture that takes long to draw comes less often, so a large sky takes at most half of the time. With reduced motion both are one still picture (docs/MOTION.md).
 
 The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does.
 

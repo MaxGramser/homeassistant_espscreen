@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         }
       }
     },
@@ -3335,7 +3336,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         },
         "look": "Look",
         "look_dark": "Dark",
@@ -3344,6 +3346,8 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "sky_clock": "Show the clock",
+        "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",
         "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
