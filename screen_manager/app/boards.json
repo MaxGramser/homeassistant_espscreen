@@ -404,7 +404,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
    "order": 27,
@@ -533,7 +533,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
@@ -675,7 +675,7 @@
   "catalog": {
    "calibrate": true,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
@@ -815,7 +815,7 @@
      "yellow"
     ]
    },
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
@@ -999,7 +999,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
@@ -2050,7 +2050,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
@@ -2221,7 +2221,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 8,
+   "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
@@ -2538,7 +2538,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
@@ -2698,7 +2698,7 @@
      "DX"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
@@ -2858,7 +2858,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
@@ -3035,7 +3035,7 @@
      "ST7123"
     ]
    },
-   "inch": 5,
+   "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
@@ -3991,7 +3991,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
@@ -4140,7 +4140,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
@@ -4289,7 +4289,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
@@ -4438,7 +4438,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
@@ -4588,7 +4588,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
@@ -4765,7 +4765,7 @@
      "JD9365"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
@@ -4950,7 +4950,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
    "order": 30,
@@ -5136,7 +5136,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 29,
@@ -5833,7 +5833,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
    "order": 27,
@@ -5962,7 +5962,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
@@ -6104,7 +6104,7 @@
   "catalog": {
    "calibrate": true,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
@@ -6244,7 +6244,7 @@
      "yellow"
     ]
    },
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
@@ -6428,7 +6428,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
@@ -7479,7 +7479,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
@@ -8012,7 +8012,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
    "order": 27,
@@ -8141,7 +8141,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
@@ -8283,7 +8283,7 @@
   "catalog": {
    "calibrate": true,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
@@ -8423,7 +8423,7 @@
      "yellow"
     ]
    },
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
@@ -8607,7 +8607,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
@@ -9658,7 +9658,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
@@ -9829,7 +9829,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 8,
+   "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
@@ -10146,7 +10146,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
@@ -10306,7 +10306,7 @@
      "DX"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
@@ -10466,7 +10466,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
@@ -10643,7 +10643,7 @@
      "ST7123"
     ]
    },
-   "inch": 5,
+   "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
@@ -11599,7 +11599,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
@@ -11748,7 +11748,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
@@ -11897,7 +11897,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
@@ -12046,7 +12046,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
@@ -12196,7 +12196,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
@@ -12373,7 +12373,7 @@
      "JD9365"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
@@ -12558,7 +12558,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
    "order": 30,
@@ -12744,7 +12744,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 29,
@@ -13079,7 +13079,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 8,
+   "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
@@ -13396,7 +13396,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
@@ -13556,7 +13556,7 @@
      "DX"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
@@ -13716,7 +13716,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
@@ -13893,7 +13893,7 @@
      "ST7123"
     ]
    },
-   "inch": 5,
+   "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
@@ -14849,7 +14849,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
@@ -14998,7 +14998,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
@@ -15147,7 +15147,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
@@ -15296,7 +15296,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
@@ -15446,7 +15446,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
@@ -15623,7 +15623,7 @@
      "JD9365"
     ]
    },
-   "inch": 4,
+   "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
@@ -15808,7 +15808,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
    "order": 30,
@@ -15994,7 +15994,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 7,
+   "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 29,
@@ -16307,7 +16307,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "Advance 5.0 HW V1.3",
    "name": "CrowPanel",
    "order": 34,
@@ -16456,7 +16456,7 @@
   "catalog": {
    "calibrate": false,
    "choices": {},
-   "inch": 5,
+   "inch": 5.0,
    "model": "Advance 5.0 HW V1.3",
    "name": "CrowPanel",
    "order": 34,
