@@ -1,6 +1,8 @@
 # Tessera: the full reference
 
 > [!IMPORTANT]
+>
+> # Added Crowpanel 5.0 Advance
 > # LOOKING FOR FUNDING
 >
 > I have a day job that pays the bills, and it comes first. Tessera keeps getting bigger, and I simply don't have the time it needs. To keep it alive, I need funding: so I can give it the time it deserves, or hire someone to help. Help now with a donation, or mail me an offer or an idea.
