@@ -2457,7 +2457,8 @@ inline void render_slot(size_t slot) {
   int content_w=content_width(w),content_h=content_height(w);
   lap(swipe_profile::LAYOUT);
   w.busy_drawn = pending && !t.builtin();
-  set_busy(w,w.busy_drawn,large_tile);
+  // A light drawn as its glow stands where the finger left it: no sheet over it, which would take the next finger too.
+  set_busy(w,w.busy_drawn && !scene,large_tile);
   lap(swipe_profile::BUSY);
   for(auto *o:{w.title,w.value,w.circle,w.unit})set_hidden(o,custom);  // a big-value card on a short cell hides its circle again below
   if(!w.key)set_hidden(w.icon,plugin);  // a key that showed a value hid its icon; a plugin tile draws its own

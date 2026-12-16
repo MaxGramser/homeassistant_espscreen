@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // All the tiles an entity can be (editor/library-tiles.ts samplesOf), in a card that opens over the one tile the shelf
 // shows of it (Library.vue, docs/PAGES.md "The library"): its name in full, where it is, and every size side by side at
-// one scale, each with its cells and its controls under it. A type with a second face (a light filled with its light)
+// one scale, each with its cells and its controls under it. A type with a second face (a light filled with its light, the weather as its sky)
 // shows that too: over the tile of the same size where that is one row high, else beside it. A click or a drag places the one that is taken. The card
 // stands above the tile it belongs to, under it where there is no room above, and never past the window's edge.
 import { computed, ref } from "vue";

@@ -3,6 +3,7 @@
 # docs/CATALOGUE.md says what every key means.
 domain: weather
 shelf: wide                 # the size the library shows it at
+beside: sky                 # and the sky outside, beside its usual tiles
 memory: {bytes: 1152, extras: true}
 # Beside every tile's attributes (catalogue/_tile.yaml), to a screen whose hello says weather_week (weather_week.h)
 # alone: what its card's week shows beside the temperature, as Home Assistant's more-info dialog does, the wind's

@@ -160,7 +160,7 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
   result the arrow keys stand on (`LibrarySizes.vue`): its name in full, where it is, and one cell, a row of two and two
   rows of two side by side, each as rich as the screen draws it there (the face its type is shown in, catalogue
   `showcase`, and of the control sets that fit the one with the most parts), with its cells and its controls under it. A
-  light stands there filled with its light as well, on a screen that draws it (catalogue `beside`). A
+  light stands there filled with its light as well, and the weather as its sky, on a screen that draws them (catalogue `beside`). A
   click or a drag takes one. The card follows the pointer from tile to tile while it is open, stays while the pointer is
   on it, and goes when the pointer leaves both, the list scrolls, a tile is placed or the search changes. A finger opens
   no card: a touch places the tile, and the view's sizes are how a touch screen gets another size.

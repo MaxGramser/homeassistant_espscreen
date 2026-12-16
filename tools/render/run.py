@@ -5965,6 +5965,21 @@ class Run:
         sent = said(since)
         if abs(held['level'] - 0.82) > 0.04 or abs(after['level'] - held['level']) > 0.02 or len(sent) != 1 or sent[0][0] != 'light.turn_on' or after['moves']:
             faults.append(f'drag: {held} then {after} clock={running} sent {sent}')
+        # Finger after finger before Home Assistant has answered the first: each one moves the light, no waiting sheet takes
+        # it (Tile::BUSY_GRACE). Three, as the screen says so after eight seconds without an answer.
+        for n in range(3):
+            a, b = (0.2, 0.8) if n % 2 else (0.8, 0.2)
+            await self.call('render_finger', x=at(a)[0], y=at(a)[1], down=True)
+            for i in range(1, 25):
+                x, y = at(a + (b - a) * i / 24)
+                await self.call('render_finger', x=x, y=y, down=True)
+                await asyncio.sleep(0.016)
+            await asyncio.sleep(0.4)
+            held, _ = await lamp()
+            await self.call('render_finger', x=x, y=y, down=False)
+            if abs(held['level'] - (b - 1 / 24) / (1 - 2 / 24)) > 0.04:
+                faults.append(f'drag {n + 2} in a row: {held}, not {b}')
+            await asyncio.sleep(0.7)
         # Home Assistant answers with the new brightness: until then the tile waits, and takes no tap.
         states['light.table']['attributes']['brightness'] = 210
         await show('scenes-finger', [glow('table', size=size)])

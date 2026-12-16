@@ -235,7 +235,7 @@ sizes, each as rich as the screen draws it there:
   hundreds of sensors, and a shelf of curves and covers reads as none. On a screen that has no such size the entity
   stands at the largest it takes under it.
 - A type without `showcase` keeps its usual face.
-- A type with `beside` (a light: filled with its light, docs/SCENES.md) shows that face too in the card with all sizes,
+- A type with `beside` (a light: filled with its light; the weather: the sky outside, docs/SCENES.md) shows that face too in the card with all sizes,
   at each of them, on a screen that draws it. The shelf's one tile stays the usual one.
 
 `web/src/editor/library-tiles.ts` holds the rule. It only chooses among what the catalogue and the add-on's rules
