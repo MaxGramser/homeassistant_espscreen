@@ -5,6 +5,7 @@
 // when the open one fell silent. Its stop leaves nothing running.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeEventSource, lastStream, setHidden } from "./helpers/browser";
+import { READ_WAIT } from "../src/api";
 import { FULL_REFRESH_MS, useInventoryStore } from "../src/stores/inventory";
 
 let asked: string[] = [], answer: () => Response;
@@ -42,6 +43,37 @@ describe("the live stream", () => {
     expect(inventories()).toHaveLength(open + 3);
     expect(inventories().slice(open)).toEqual(Array(3).fill("api/inventory?light=1"));
     stop();
+  });
+
+  it("gives up a first inventory that is never answered, asks for all of it again, and goes on polling", async () => {
+    // The app restarted under the page: the request stays open for as long as the page stands.
+    let answers = false;
+    vi.stubGlobal("fetch", vi.fn((url: string, options?: RequestInit) => {
+      asked.push(String(url));
+      return answers ? Promise.resolve(ok()) : new Promise<Response>((_answer, fail) => options?.signal?.addEventListener("abort", () => fail(options.signal!.reason)));
+    }));
+    const inventory = useInventoryStore();
+    const stop = inventory.start();
+    await vi.advanceTimersByTimeAsync(0);
+    lastStream()!.open();
+    // Not read yet: every poll asks for the whole of it, never the light one that has no entities.
+    await vi.advanceTimersByTimeAsync(READ_WAIT + 60000);
+    expect(inventory.loaded).toBe(false);
+    expect(inventory.reachable).toBe(false);
+    expect(inventories().length).toBeGreaterThan(1);
+    expect(new Set(inventories())).toEqual(new Set(["api/inventory"]));
+    answers = true;
+    await vi.advanceTimersByTimeAsync(READ_WAIT + 10000);
+    expect([inventory.loaded, inventory.reachable]).toEqual([true, true]);
+    stop();
+  });
+
+  it("is not read by a light answer alone: that one has no entities and no catalogues", async () => {
+    const inventory = useInventoryStore();
+    await inventory.refresh(false);
+    expect(inventory.loaded).toBe(false);
+    await inventory.refresh();
+    expect(inventory.loaded).toBe(true);
   });
 
   it("polls every three seconds while something builds, as it is told", async () => {

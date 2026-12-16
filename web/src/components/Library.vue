@@ -27,7 +27,8 @@ import { question } from "../composables/useConfirm";
 import Icon from "./ui/Icon.vue";
 import LibraryShelf from "./LibraryShelf.vue";
 import LibrarySizes, { type Anchor } from "./LibrarySizes.vue";
-import { shelfSizes, shelfTile } from "../editor/library-tiles";
+import { samplesOf, shelfSample, shelfSizes, shelfTile } from "../editor/library-tiles";
+import type { Size } from "../model/sizes";
 import { useLibraryAhead } from "../composables/useLibraryAhead";
 import { useDragStore } from "../stores/drag";
 import UiSegmented from "./ui/UiSegmented.vue";
@@ -39,7 +40,7 @@ import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
-import { addTile } from "../editor/tiles";
+import { addTile, startTile } from "../editor/tiles";
 import { addSection, sectionsOffered } from "../editor/sections";
 import { pageTitleShown } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
@@ -135,55 +136,6 @@ useLibraryAhead(() => {
   const all = libraryGroups(libraryBase(entries.value, { ...filterNow.value, query: "", hidePlaced: false }), true).flatMap((group) => group.entities);
   return [...all.filter((entry) => !isExtra(entry)), ...all.filter(isExtra)];
 }, () => shelfView.value);
-// The shelf draws a real card an entity: three screenfuls of them come at once (tilesInView, below), more as the list is
-// scrolled.
-const step = computed(() => (tilesView.value ? Math.max(24, tilesInView.value * 3) : ROWS_AT_ONCE));
-const rows = ref(ROWS_AT_ONCE);
-// While browsing a room's extras stand folded apart and are left out of the window: they come whole when unfolded.
-const groups = computed(() => {
-  if (!grouped.value) return libraryWindow(allGroups.value, rows.value).map((group) => ({ ...group, extras: [] as Entry[] }));
-  let left = rows.value;
-  return allGroups.value.flatMap((group) => {
-    const main = group.entities.filter((e) => !isExtra(e)), extras = group.entities.filter(isExtra);
-    if (left <= 0) return [];
-    const shown = main.slice(0, left);
-    left -= shown.length;
-    // A room is shown once its turn comes; its fold after the last of its own entities.
-    const done = shown.length === main.length;
-    return shown.length || (done && extras.length) ? [{ ...group, entities: shown, count: group.entities.length, extras: done ? extras : [] }] : [];
-  });
-});
-useInfiniteScroll(list, () => { rows.value += step.value; }, { distance: 400, canLoadMore: () => open.value && rows.value < flat.value.length });
-watch(() => [ui.search, ui.filter, ui.room, ui.hidePlaced, ui.libraryView], () => { rows.value = step.value; list.value?.scrollTo?.({ top: 0 }); });
-// The rows the list shows now.
-function rowsInView() {
-  const box = list.value?.getBoundingClientRect();
-  if (!box) return [];
-  return [...list.value!.querySelectorAll<HTMLElement>(".ent, .shelf")].filter((row) => { const place = row.getBoundingClientRect(); return place.bottom >= box.top && place.top <= box.bottom; })
-    .map((row) => row.id.slice("lib-".length));
-}
-// The states of the rows in view, asked once the list has stood still a moment (180 ms), again every minute, and never for
-// a folded drawer; the wait goes with the drawer.
-// What each can do, which decides the controls the larger tiles get, the tiles ask themselves (TileFace.vue); one that got no
-// answer then (Home Assistant was starting) is asked for again here.
-const loadSoon = useTimeoutFn(() => { const ids = rowsInView(); void entities.loadLibraryStates(ids, doc.stillSelected()); if (tilesView.value) void entities.loadCapabilities(ids); }, 180, { immediate: false });
-watch(() => [open.value, groups.value, Math.floor(ui.now / 60000)],
-  () => (open.value ? loadSoon.start() : loadSoon.stop()), { immediate: true });
-// The kinds and rooms the results hold, each with its count, so searching narrows the column the way it narrows the
-// entities.
-const offered = computed(() => kindCounts(pool.value, ui.filter));
-const rooms = computed(() => roomCounts(base.value, ui.room));
-const full = computed(() => (doc.layout?.tiles.length || 0) >= doc.tileLimit);
-const memoryFull = computed(() => doc.memory?.level === "full" || doc.memory?.level === "over");
-const count = computed(() => inv.inventory.entities.length);
-const detail = (e: Entry) => entryDetail(e, grouped.value, pluginOf(e.id));
-// A room's extras (Home Assistant's settings, diagnosis and hidden entities) stand folded under the rest while browsing;
-// a search lists them where they rank, and the room's fold is opened by a click.
-const unfolded = ref(new Set<string>());
-const mainOf = (group: { entities: Entry[] }) => group.entities;
-const extrasOf = (group: { extras: Entry[] }) => group.extras;
-function unfold(key: string) { const next = new Set(unfolded.value); if (next.has(key)) next.delete(key); else next.add(key); unfolded.value = next; }
-const extraKinds = (list: Entry[]) => [...new Set(list.map((e) => (e.category ?? "hidden")))].map((kind) => t(`editor.library.extras.${kind}`)).join(", ");
 // ---- The shelf's grid and scale (docs/PAGES.md "The library") ----
 // The shelf is a wide page of the screen: its tiles stand in a grid of the screen's own cells, each on the cells it
 // takes there, the gaps between them the glass's own, so a tile of two cells is as wide as two tiles of one with their
@@ -206,7 +158,8 @@ const shelfChrome = ref(0), drawerChrome = ref(0), stripWidth = ref(0);
 // scale that flips between two values then never lets the browser draw again (it froze the page at 1440 x 1000).
 const settle = (target: { value: number }, next: number) => { if (Math.abs(target.value - next) > 1) target.value = next; };
 function measureShelves() {
-  const stripEl = list.value?.querySelector<HTMLElement>(".lib-strip"), first = stripEl?.querySelector<HTMLElement>(".sample-glass");
+  // The first tile's place, which stands there whether its card does or not (LibraryShelf.vue).
+  const stripEl = list.value?.querySelector<HTMLElement>(".lib-strip"), first = stripEl?.querySelector<HTMLElement>(".shelf");
   if (stripEl) {
     const css = getComputedStyle(stripEl);
     settle(stripWidth, stripEl.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight));
@@ -248,6 +201,95 @@ const stripStyle = computed(() => ({
   gridTemplateColumns: `repeat(auto-fill, ${cell.value.width}px)`, gridAutoRows: `${lineHeight.value}px`, gap: `${cell.value.gapY}px ${cell.value.gapX}px` }));
 // How many tiles a screenful of the list holds, counted as tiles of one cell.
 const tilesInView = computed(() => shelfColumns.value * Math.max(1, Math.ceil(listHeight.value / Math.max(1, lineHeight.value + cell.value.gapY))));
+
+// The shelf draws a real card an entity: three screenfuls of them come at once (tilesInView, below), more as the list is
+// scrolled.
+const step = computed(() => (tilesView.value ? Math.max(24, tilesInView.value * 3) : ROWS_AT_ONCE));
+const rows = ref(ROWS_AT_ONCE);
+// ---- All, as an overview (docs/PAGES.md "The library") ----
+// With no kind, no room and no search the library is every room there is, and a home has a thousand entities: nobody
+// scrolls through them, and the room wanted stood a long way down. So All shows each room by its first line, as a
+// gallery shows a shelf of each kind, with a key that opens the room where it stands and closes it again. A kind, a room
+// and a search show everything they hold, as ever.
+// A house without rooms is one list, which has nothing to give an overview of: it stays whole.
+const overview = computed(() => grouped.value && !ui.filter && allGroups.value.filter((group) => group.room).length > 1);
+const opened = ref(new Set<string>());
+function openRoom(key: string) { const next = new Set(opened.value); if (next.has(key)) next.delete(key); else next.add(key); opened.value = next; }
+// How many cells of a line an entity's tile takes on the shelf: what LibraryShelf.vue lays it out on.
+const spanOf = (id: string) => {
+  // What an entity can do and what it says decide its tile, as in LibraryShelf.vue.
+  void entities.capabilities[id]; void entities.liveOf(id);
+  return Math.max(1, Math.min(shelfColumns.value, shelfSample(samplesOf(id), shelfView.value, id, startTile(id).options?.size as Size | undefined)?.columns ?? 1));
+};
+// A room's first line: the tiles that stand beside each other on the shelf, or as many rows of the list. The line is
+// filled: where the next tile is too wide for what is left, one of the few after it that fits takes the place, so no
+// room shows a hole at its end.
+const LIST_LINE = 6, LOOK_ON = 12;
+function firstLine(main: Entry[]) {
+  if (!tilesView.value) return main.slice(0, LIST_LINE);
+  let used = 0, passed = 0;
+  const line: Entry[] = [];
+  for (const entity of main) {
+    if (used >= shelfColumns.value || passed > LOOK_ON) break;
+    const span = spanOf(entity.id);
+    if (line.length && used + span > shelfColumns.value) { passed += 1; continue; }
+    used += span; line.push(entity);
+  }
+  return line;
+}
+// Each room with what it offers now: all of it, or its first line. `more`: how many the room holds beyond that.
+// While browsing a room's extras stand folded apart and are left out of the window: they come whole when unfolded.
+const rooms = computed(() => allGroups.value.map((group) => {
+  const main = group.entities.filter((e) => !isExtra(e)), extras = group.entities.filter(isExtra);
+  const whole = !overview.value || opened.value.has(group.key), offered = whole ? main : firstLine(main);
+  return { ...group, main, extras, offered, more: main.length + extras.length - offered.length, whole };
+}));
+// How many entities the list can come to show, which is where it stops asking for more.
+const offeredCount = computed(() => (grouped.value ? rooms.value.reduce((sum, room) => sum + room.offered.length, 0) : flat.value.length));
+const groups = computed(() => {
+  if (!grouped.value) return libraryWindow(allGroups.value, rows.value).map((group) => ({ ...group, extras: [] as Entry[], more: 0, folds: false }));
+  let left = rows.value;
+  return rooms.value.flatMap((room) => {
+    if (left <= 0) return [];
+    const shown = room.offered.slice(0, left);
+    left -= shown.length;
+    // A room is shown once its turn comes; its fold after the last of its own entities.
+    const done = room.whole && shown.length === room.main.length;
+    return shown.length || (done && room.extras.length)
+      ? [{ key: room.key, title: room.title, entities: shown, count: room.entities.length, extras: done ? room.extras : [], more: room.whole ? 0 : room.more, folds: overview.value && room.whole }] : [];
+  });
+});
+useInfiniteScroll(list, () => { rows.value += step.value; }, { distance: 400, canLoadMore: () => open.value && rows.value < offeredCount.value });
+watch(() => [ui.search, ui.filter, ui.room, ui.hidePlaced, ui.libraryView], () => { rows.value = step.value; list.value?.scrollTo?.({ top: 0 }); });
+// The rows the list shows now.
+function rowsInView() {
+  const box = list.value?.getBoundingClientRect();
+  if (!box) return [];
+  return [...list.value!.querySelectorAll<HTMLElement>(".ent, .shelf")].filter((row) => { const place = row.getBoundingClientRect(); return place.bottom >= box.top && place.top <= box.bottom; })
+    .map((row) => row.id.slice("lib-".length));
+}
+// The states of the rows in view, asked once the list has stood still a moment (180 ms), again every minute, and never for
+// a folded drawer; the wait goes with the drawer.
+// What each can do, which decides the controls the larger tiles get, the tiles ask themselves (TileFace.vue); one that got no
+// answer then (Home Assistant was starting) is asked for again here.
+const loadSoon = useTimeoutFn(() => { const ids = rowsInView(); void entities.loadLibraryStates(ids, doc.stillSelected()); if (tilesView.value) void entities.loadCapabilities(ids); }, 180, { immediate: false });
+watch(() => [open.value, groups.value, Math.floor(ui.now / 60000)],
+  () => (open.value ? loadSoon.start() : loadSoon.stop()), { immediate: true });
+// The kinds and rooms the results hold, each with its count, so searching narrows the column the way it narrows the
+// entities.
+const offered = computed(() => kindCounts(pool.value, ui.filter));
+const roomsOffered = computed(() => roomCounts(base.value, ui.room));
+const full = computed(() => (doc.layout?.tiles.length || 0) >= doc.tileLimit);
+const memoryFull = computed(() => doc.memory?.level === "full" || doc.memory?.level === "over");
+const count = computed(() => inv.inventory.entities.length);
+const detail = (e: Entry) => entryDetail(e, grouped.value, pluginOf(e.id));
+// A room's extras (Home Assistant's settings, diagnosis and hidden entities) stand folded under the rest while browsing;
+// a search lists them where they rank, and the room's fold is opened by a click.
+const unfolded = ref(new Set<string>());
+const mainOf = (group: { entities: Entry[] }) => group.entities;
+const extrasOf = (group: { extras: Entry[] }) => group.extras;
+function unfold(key: string) { const next = new Set(unfolded.value); if (next.has(key)) next.delete(key); else next.add(key); unfolded.value = next; }
+const extraKinds = (list: Entry[]) => [...new Set(list.map((e) => (e.category ?? "hidden")))].map((kind) => t(`editor.library.extras.${kind}`)).join(", ");
 
 // ---- The card with all of an entity's sizes, over the tile that is pointed at ----
 // It opens once the pointer has rested on a tile a moment, so crossing the shelf opens nothing, and follows at once to the
@@ -432,9 +474,9 @@ function onResizeKey(e: KeyboardEvent) {
             <small>{{ n }}</small>
           </button>
         </nav>
-        <nav v-if="rooms.length" class="lib-domains lib-rooms" id="room" :aria-label="t('editor.library.room')">
+        <nav v-if="roomsOffered.length" class="lib-domains lib-rooms" id="room" :aria-label="t('editor.library.room')">
           <span class="lib-rail-title">{{ t("editor.library.room") }}</span>
-          <button v-for="[room, n] in rooms" :key="room" type="button" :aria-pressed="ui.room === room ? 'true' : 'false'" @click="ui.room = ui.room === room ? '' : room">
+          <button v-for="[room, n] in roomsOffered" :key="room" type="button" :aria-pressed="ui.room === room ? 'true' : 'false'" @click="ui.room = ui.room === room ? '' : room">
             <span class="dn">{{ room }}</span>
             <small>{{ n }}</small>
           </button>
@@ -455,7 +497,11 @@ function onResizeKey(e: KeyboardEvent) {
           </div>
         </section>
         <section v-for="group in groups" :key="group.key" class="lib-group">
-          <h4 v-if="group.title" class="lib-group-title">{{ group.title }} <small>{{ group.count }}</small></h4>
+          <h4 v-if="group.title" class="lib-group-title">{{ group.title }} <small>{{ group.count }}</small>
+            <button v-if="group.more || group.folds" type="button" class="lib-room-all" :aria-expanded="group.folds ? 'true' : 'false'" @click="openRoom(group.key)">
+              <span>{{ group.folds ? t("editor.library.room_fewer") : t("editor.library.room_all", { n: group.count }) }}</span><Icon name="chevron-down" class="lib-room-chevron" />
+            </button>
+          </h4>
           <div v-if="tilesView" class="lib-strip" :style="stripStyle">
             <LibraryShelf v-for="entity in mainOf(group)" :key="entity.id" :entity="entity" :name="short(entity)" :mark="mark(entity.id)" :view="shelfView"
               :disabled="placed(entity.id) || full" :glass="layoutGlass" :zoom="shelfZoom" :max-height="shelfTwoRows" :max-width="shelfMaxWidth" :columns="shelfColumns"
@@ -511,6 +557,12 @@ function onResizeKey(e: KeyboardEvent) {
 .lib-strip { display: grid; justify-content: start; align-items: start; padding: 12px; border-radius: 12px; background: var(--glass-page); }
 /* While a tile is dragged the card with its sizes stays, unseen, so the tile in the pointer keeps its source. */
 .away { opacity: 0; pointer-events: none; }
+/* A room's key in the overview: all of the room where it stands, and its first line again. */
+.lib-group-title { display: flex; align-items: baseline; gap: 6px; }
+.lib-room-all { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 500; color: var(--accent); text-transform: none; letter-spacing: 0; }
+.lib-room-all:hover { background: var(--surface-2); }
+.lib-room-chevron { transform: rotate(-90deg); transition: transform 0.12s; }
+.lib-room-all[aria-expanded="true"] .lib-room-chevron { transform: rotate(180deg); }
 .lib-extras { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 8px; border-radius: 8px; color: var(--muted); font-size: 12px; width: 100%; text-align: left; }
 .lib-extras:hover { background: var(--surface-2); color: var(--ink-2); }
 .lib-extras span { font-weight: 500; }

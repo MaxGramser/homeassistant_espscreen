@@ -2249,6 +2249,8 @@
       "resize": "Arraste para redimensionar a biblioteca",
       "filter_label": "Filtrar por tipo",
       "no_room": "Sem divisão",
+      "room_all": "Mostrar tudo ({n})",
+      "room_fewer": "Mostrar menos",
       "tiles": {
         "view": "Como a biblioteca mostra as entidades",
         "best": "Ideal",

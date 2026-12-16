@@ -2249,6 +2249,8 @@
       "resize": "Przeciągnij, aby zmienić rozmiar biblioteki",
       "filter_label": "Filtruj według typu",
       "no_room": "Bez pomieszczenia",
+      "room_all": "Pokaż wszystkie ({n})",
+      "room_fewer": "Pokaż mniej",
       "tiles": {
         "view": "Jak biblioteka pokazuje encje",
         "best": "Najlepszy",

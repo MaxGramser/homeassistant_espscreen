@@ -2248,6 +2248,8 @@
       "resize": "Sleep om de bibliotheek groter of kleiner te maken",
       "filter_label": "Filter op soort",
       "no_room": "Zonder ruimte",
+      "room_all": "Toon alle {n}",
+      "room_fewer": "Toon minder",
       "plugins": "Plugins",
       "tiles": {
         "view": "Hoe de bibliotheek entities toont",

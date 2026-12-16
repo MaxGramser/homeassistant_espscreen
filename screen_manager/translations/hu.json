@@ -2249,6 +2249,8 @@
       "resize": "Húzd a könyvtár átméretezéséhez",
       "filter_label": "Szűrés típus szerint",
       "no_room": "Helyiség nélkül",
+      "room_all": "Összes megjelenítése ({n})",
+      "room_fewer": "Kevesebb megjelenítése",
       "tiles": {
         "view": "Hogyan mutatja a könyvtár az entitásokat",
         "best": "Legjobb",

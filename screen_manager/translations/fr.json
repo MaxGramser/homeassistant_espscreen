@@ -2249,6 +2249,8 @@
       "resize": "Faites glisser pour redimensionner la bibliothèque",
       "filter_label": "Filtrer par type",
       "no_room": "Sans pièce",
+      "room_all": "Tout afficher ({n})",
+      "room_fewer": "Afficher moins",
       "tiles": {
         "view": "Comment la bibliothèque montre les entités",
         "best": "Idéal",

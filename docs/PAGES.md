@@ -170,6 +170,16 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
   code draws it (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); a plugin without a module for the preview
   keeps its placeholder face, as on a page. `LibraryShelf.vue` draws one entity's tile, `LibrarySample.vue` one tile.
 - **List**: the entities as rows, as the library always was. A phone keeps the list.
+- **All is an overview.** With no kind, no room and no search the library is every room of the house, and a home has a
+  thousand entities: nobody scrolls through them, and the room wanted stood a long way down. So All shows each room by
+  its first line (the tiles that stand beside each other on the shelf, six rows in the list), with a key beside the
+  room's name that opens the room where it stands, "Show all 34", and folds it again (`overview`, `firstLine` in
+  `Library.vue`). The room's number is the whole room's, and its extras come with the room. A kind, a room and a search
+  show everything they hold, and so does a house with fewer than two rooms, which is one list.
+- **A tile far from sight is its place alone** (`LibraryShelf.vue`): the cells it takes in the shelf's grid, with nothing
+  in them, so nothing on the shelf moves. Its card, its name and what they watch come when a scroll can reach it
+  (`useSight` `near`, about three screenfuls) and go again behind it. A library scrolled to its end so holds what is
+  near, and not every tile it passed.
 
 A device's extras stand apart, the way Home Assistant's device page puts them apart from the controls: a setting
 (`entity_category: config`, such as a lamp's power-on behaviour), a reading for diagnosis (`diagnostic`) and an entity

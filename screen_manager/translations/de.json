@@ -2249,6 +2249,8 @@
       "resize": "Ziehen, um die Bibliothek zu vergrößern oder zu verkleinern",
       "filter_label": "Nach Art filtern",
       "no_room": "Ohne Raum",
+      "room_all": "Alle {n} zeigen",
+      "room_fewer": "Weniger zeigen",
       "tiles": {
         "view": "Wie die Bibliothek Entitäten zeigt",
         "best": "Passend",

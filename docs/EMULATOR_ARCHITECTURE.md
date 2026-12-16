@@ -409,7 +409,18 @@ other. So every request the editor makes by itself ends after a time of its own 
 twenty seconds, a picture after twelve, a question to the app's keeping after ten, the top bar's values after fifteen.
 The one who asked asks again, so a preview is drawing once more within half a minute of the app's return. A save,
 which the app answers at once, is given up after thirty seconds; the draft stays and the saved revision is read
-before the next attempt.
+before the next attempt. Every read has a time too, in the one place all of them pass (`api.ts` `getJson`, twenty
+seconds): the inventory, without which the editor stands at "Loading your configuration" and whose poll waited for the
+answer before it set the next one; what an entity can do, which a tile of the library waits for before it asks for its
+picture (six seconds there, `entities.ts` `LEARN_WAIT`, after which it is drawn as the plain tile and asked again); and
+the library's states. Until the inventory has been read once every poll asks for all of it, since a light answer has
+no entities.
+
+**No card waits for good.** Each wait before a picture has a time of its own, and a new way to wait would still show
+as a card that turns its spinner for as long as the page stands. So a card without a picture after eight seconds
+stands with its icon, its name and its kind (`TileFace.vue` `overdue`), as in a browser that cannot draw: it is
+dragged, added and set as ever, its picture is still asked for and takes its place when it comes, and the console says
+why, each reason once. A hidden tab and the first time, which says itself what it waits for, are not counted.
 
 **A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
 while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
@@ -528,7 +539,8 @@ stood still for 54 s; since 2026-12-14, with 3200 pictures kept and a thousand e
 0.3 s after a jump through the library and what is new in 1 to 2 s, in Chrome and in WebKit, over 24 changes of screen
 and 120 jumps. A firmware that ended (a bad frame, a browser short of memory) starts again after 2 s, longer each time.
 
-**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and the
+**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and
+further away its place on the shelf holds no card at all (`LibraryShelf.vue`, docs/PAGES.md "The library"). The
 pictures of cards nobody shows any more stay up to 48 MB (`stores/faces.ts` `trim`): a home has a thousand entities, and
 Safari gives a page's canvases a few hundred MB in all and draws in none of them after that. A card whose own picture
 did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again

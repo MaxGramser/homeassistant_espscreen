@@ -50,6 +50,30 @@ describe("a tile's card", () => {
     expect([card.find(".named").exists(), card.find("canvas").exists()]).toEqual([false, true]);
   });
 
+  it("stands with its icon and name once it waited long enough, says why once, and takes its picture when that comes after all", async () => {
+    vi.useFakeTimers();
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const tile: Tile = { entity: "light.a", name: "", slot: 0, id: "a" };
+    const card = mount(TileFace, { props: { tile, name: "Ceiling", editable: true } }), other = mount(TileFace, { props: { tile: { ...tile, id: "b" }, name: "Wall", editable: true } });
+    await vi.advanceTimersByTimeAsync(7900);
+    expect(card.find(".face-wait.named").exists()).toBe(false);
+    expect(card.find(".face-wait .nm").text()).toBe("Ceiling");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(card.find(".named .nm").text()).toBe("Ceiling");
+    expect(card.find(".named .mdi").text()).toBe(glyph(useEntitiesStore().tileIconCp(tile)));
+    expect(other.find(".named .nm").text()).toBe("Wall");
+    // Two cards, one reason: one line.
+    expect(warned.mock.calls.map(([line]) => String(line))).toEqual(["TileFace: no picture after 8 s, first for light.a: it was not drawn"]);
+    face.value = drawn({});
+    await nextTick();
+    expect([card.find(".named").exists(), card.find("canvas").exists()]).toEqual([false, true]);
+    // Gone again (another size asked for): the wait begins anew, with its spinner.
+    face.value = undefined;
+    await nextTick();
+    expect(card.find(".face-wait.named").exists()).toBe(false);
+    warned.mockRestore();
+  });
+
   it("lays its icon and name where the firmware drew them, as shares of the card", async () => {
     face.value = drawn({ icon: { x: 20, y: 50, w: 100, h: 100 }, name: { x: 140, y: 80, w: 200, h: 40 } });
     const card = mount(TileFace, { props: { tile: { entity: "light.a", name: "", slot: 0, id: "a" }, name: "A", editable: true } });

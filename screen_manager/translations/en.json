@@ -2248,6 +2248,8 @@
       "resize": "Drag to resize the library",
       "filter_label": "Filter by type",
       "no_room": "No room",
+      "room_all": "Show all {n}",
+      "room_fewer": "Show fewer",
       "plugins": "Plugins",
       "tiles": {
         "view": "How the library shows entities",

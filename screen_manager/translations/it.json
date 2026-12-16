@@ -2249,6 +2249,8 @@
       "resize": "Trascina per ridimensionare la libreria",
       "filter_label": "Filtra per tipo",
       "no_room": "Senza stanza",
+      "room_all": "Mostra tutto ({n})",
+      "room_fewer": "Mostra meno",
       "tiles": {
         "view": "Come la libreria mostra le entità",
         "best": "Ideale",
