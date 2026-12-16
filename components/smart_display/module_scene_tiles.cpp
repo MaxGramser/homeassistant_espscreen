@@ -62,6 +62,7 @@ struct View {
   // a sky
   std::unique_ptr<Weather> air;
   bool saver = false;         // over the whole glass, under the screensaver's clock
+  lv_obj_t *under = nullptr;  // the page's screen, which is not drawn under it meanwhile
   uint32_t stepped = 0, cost = 0;  // `cost`: microseconds the last picture took
   straight_paint::Corners corners;
   uint16_t *picture = nullptr;  // where LVGL's own pixels are others
@@ -178,33 +179,6 @@ static void draw(lv_event_t *e) {
   words(v, layer, area, edge);
 }
 
-// What lies wholly under the picture LVGL need not draw first: all of a whole glass, and of a card what lies between its
-// round corners, through which the page is seen.
-static bool band(const View &v, const lv_area_t &a, lv_area_t &out) {
-  out = a;
-  if (v.saver || !v.radius) return true;
-  out.y1 = (a.y1 + v.radius + 1) & ~1;   // on even lines: LVGL's areas are rounded to those on some glasses
-  out.y2 = ((a.y2 - v.radius + 1) & ~1) - 1;
-  return out.y2 > out.y1;
-}
-static void covers(lv_event_t *e) {
-  View &v = *of(e);
-  lv_area_t a, whole;
-  lv_obj_get_coords(v.obj, &a);
-  if (v.sky ? !v.air : !v.glow || !lit(v)) return;
-  if (lv_area_get_width(&a) != v.w || lv_area_get_height(&a) != v.h || !band(v, a, whole) || !lv_area_is_in(lv_event_get_cover_area(e), &whole, 0)) return;
-  lv_event_set_cover_res(e, LV_COVER_RES_COVER);
-  lv_event_stop_processing(e);  // the object itself, which has no ground, would say otherwise
-}
-// Its next picture: the part that covers by itself, so nothing is drawn under that.
-static void again(View &v) {
-  lv_area_t a, part;
-  lv_obj_get_coords(v.obj, &a);
-  if (!band(v, a, part) || (part.y1 == a.y1 && part.y2 == a.y2)) { lv_obj_invalidate(v.obj); return; }
-  const lv_area_t above = {a.x1, a.y1, a.x2, part.y1 - 1}, below = {a.x1, part.y2 + 1, a.x2, a.y2};
-  for (const auto &piece : {above, part, below}) lv_obj_invalidate_area(v.obj, &piece);
-}
-
 // ---- time ----
 static void wake();
 // The light as it stands now, for the next drawing.
@@ -268,13 +242,13 @@ static bool advance(View &v) {
     if (scene.pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
     scene.step(since(v.stepped, 0.5f));
     v.cost = 0;
-    again(v);
+    lv_obj_invalidate(v.obj);
     return true;
   }
   if (v.motion.rests()) { v.stepped = 0; return false; }
   v.motion.step(since(v.stepped, 0.1f));
   stage(v);
-  again(v);
+  lv_obj_invalidate(v.obj);
   if (v.motion.rests()) { v.stepped = 0; return false; }
   return true;
 }
@@ -374,8 +348,13 @@ static void finger(lv_event_t *e) {
   if (screen_input::touch_guard.accept_slider(esphome::millis(), 200 + index)) commit_slider(index, raw);
   refresh_tile(index, redraw_log::TileWhy::finger);
 }
+// LVGL draws the page's ground and the screensaver's under the top layer every time, whatever lies over them: two whole
+// glasses of pixels nobody sees, a third of a picture's time on a 10-inch board (2026-12-16). Not under a sky.
+static void unseen(lv_event_t *e) { if (of(e)->air) lv_event_stop_processing(e); }
 static void gone(lv_event_t *e) {
   View *v = of(e);
+  if (v->saver) for (auto *ground : {v->under, lv_obj_get_parent(v->obj)})
+    if (lv_obj_is_valid(ground)) lv_obj_remove_event_cb_with_user_data(ground, unseen, v);
   if (captured_slider == v->obj) captured_slider = nullptr;
   views.erase(std::remove(views.begin(), views.end(), v), views.end());
   delete v;
@@ -496,7 +475,6 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     v->obj = obj;
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
-    lv_obj_add_event_cb(obj, covers, (lv_event_code_t) (LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS), v);
     lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);
     for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
       lv_obj_add_event_cb(obj, finger, code, v);
@@ -557,9 +535,10 @@ void saver(lv_obj_t *root, const SaverFace &face) {
     v->obj = obj; v->sky = v->saver = v->fed = true;
     v->w = overlay_card::screen_width(); v->h = overlay_card::screen_height();
     lv_obj_set_size(obj, v->w, v->h);
+    v->under = lv_screen_active();
+    for (auto *ground : {v->under, root}) lv_obj_add_event_cb(ground, unseen, (lv_event_code_t) (LV_EVENT_DRAW_MAIN | LV_EVENT_PREPROCESS), v);
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
-    lv_obj_add_event_cb(obj, covers, (lv_event_code_t) (LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS), v);
     lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);
   }
   fill_spec(*v, v->w, v->h, face.alone ? weather_sky::Spec::NONE : weather_sky::Spec::MIDDLE);
