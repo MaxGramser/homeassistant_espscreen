@@ -65,9 +65,9 @@ touchscreen:
 
 # Elecrow's V1.2/V1.3 ESPHome example: RGB565, 800 x 480, 20 MHz pixel clock, 4/8/8 sync timing.
 display:
-  - platform: rpi_dpi_rgb
+  - platform: mipi_rgb
+    model: RPI
     id: my_display
-    color_order: RGB
     invert_colors: true
     update_interval: never
     auto_clear_enabled: false
@@ -79,12 +79,14 @@ display:
     vsync_pin: GPIO41
     pclk_pin: GPIO39
     pclk_frequency: 20MHz
+    pclk_inverted: true
     hsync_pulse_width: 4
     hsync_front_porch: 8
     hsync_back_porch: 8
     vsync_pulse_width: 4
     vsync_front_porch: 8
     vsync_back_porch: 8
+    color_order: RGB
     data_pins:
       red: [GPIO7, GPIO17, GPIO18, GPIO3, GPIO46]
       green: [GPIO9, GPIO10, GPIO11, GPIO12, GPIO13, GPIO14]
