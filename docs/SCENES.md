@@ -97,7 +97,9 @@ glass the sky between the clouds' cells is worked out once for every two by two 
 stars and what falls stay sharp. With reduced motion both are one still picture (docs/MOTION.md).
 
 The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does. Under a sky over
-the whole glass the page's ground and the screensaver's are not drawn (`unseen`).
+the whole glass the page's ground and the screensaver's are not drawn (`unseen`). There the sky is worked out at half the
+size, in the chip's own memory, and an ESP32-P4's picture engine lays it down at twice that (`Enlarger`); the moon, the
+stars and what falls are painted over it at full size (`backdrop`, `sharp`).
 
 ## Where it is
 

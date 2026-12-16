@@ -16,6 +16,7 @@
 #include <memory>
 #include <vector>
 #include "light_glow.h"
+#include "picture_engine.h"
 #include "runtime_tiles.h"
 #include "straight_paint.h"
 #include "weather_mood.h"
@@ -72,6 +73,48 @@ struct View {
 };
 static std::vector<View *> views;
 static lv_timer_t *clock = nullptr;
+// A whole glass's sky is painted at half its size in the chip's own memory, a band at a time, and the picture engine
+// lays it into LVGL's buffer at twice that (an ESP32-P4's PPA). The processor writes PSRAM slowly: two megabytes of it
+// for a 10-inch glass are 40 ms whatever is in them, and the engine does that part in a fraction.
+struct Enlarger {
+  static constexpr int ROWS = 16, LINE = 64;  // rows of the half picture at a time; the cache's lines
+  picture_engine::Client client = nullptr;
+  uint16_t *band = nullptr;
+  int wide = 0;
+  void make(int w) {
+#if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
+    if (band || w % 2) return;
+    wide = w / 2;
+    band = static_cast<uint16_t *>(heap_caps_aligned_alloc(LINE, size_t(wide) * ROWS * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
+    if (band) client = picture_engine::client();
+    if (!client) drop();
+#endif
+  }
+  void drop() {
+#if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
+    if (client) picture_engine::drop(client);
+    heap_caps_free(band);
+#endif
+    client = nullptr; band = nullptr;
+  }
+  // The sky of `out`, whole rows of the glass; false where it cannot, and the processor paints it.
+  bool lay(const weather_sky::Scene &scene, const rgb565::Into &out) const {
+    if (!client || !scene.large() || out.x0 || out.x1 != wide * 2 || out.stride != wide * 2 || (out.y0 | out.y1) & 1) return false;
+    for (int y = out.y0; y < out.y1; y += ROWS * 2) {
+      const int rows = std::min(ROWS * 2, out.y1 - y);
+      uint16_t *to = &out.at(0, y);
+      picture_engine::Block b;
+      b.out_size = size_t(rows) * out.stride * 2;
+      if (reinterpret_cast<uintptr_t>(to) % LINE || b.out_size % LINE) return false;
+      scene.half({band, wide, 0, y / 2, wide, (y + rows) / 2});
+      b.in = band; b.in_w = b.bw = wide; b.in_rows = b.bh = rows / 2;
+      b.out = to; b.out_w = out.stride; b.out_h = rows; b.scale = 2 * picture_engine::AS_IS;
+      if (picture_engine::blit(client, b)) return false;
+    }
+    return true;
+  }
+};
+static Enlarger enlarger;
 static weather_sky::Clouds clouds;
 
 bool shows(const Tile &t) {
@@ -160,7 +203,12 @@ static void draw(lv_event_t *e) {
   int edge = 0;
   if (v.sky) {
     const uint32_t begun = esphome::micros();
-    if (v.air) { if (!v.air->scene.fresh) v.air->scene.compose(clouds); scene(v.air->scene); }
+    if (v.air) {
+      auto &sky = v.air->scene;
+      if (!sky.fresh) sky.compose(clouds);
+      // The engine first, all of it: what the processor then paints over it must not wait in the cache while it writes.
+      if (!v.saver || !straight_paint::into(layer, area, [&](const rgb565::Into &into) { if (!enlarger.lay(sky, into)) sky.backdrop(into); sky.sharp(into); })) scene(sky);
+    }
     v.cost += esphome::micros() - begun;
   } else {
     if (v.glow && lit(v)) { scene(*v.glow); edge = std::min(v.w, v.glow->edge + (v.glow->part > 0.5f ? 1 : 0)); }
@@ -355,6 +403,7 @@ static void gone(lv_event_t *e) {
   View *v = of(e);
   if (v->saver) for (auto *ground : {v->under, lv_obj_get_parent(v->obj)})
     if (lv_obj_is_valid(ground)) lv_obj_remove_event_cb_with_user_data(ground, unseen, v);
+  if (v->saver) enlarger.drop();
   if (captured_slider == v->obj) captured_slider = nullptr;
   views.erase(std::remove(views.begin(), views.end(), v), views.end());
   delete v;
@@ -536,6 +585,7 @@ void saver(lv_obj_t *root, const SaverFace &face) {
     v->w = overlay_card::screen_width(); v->h = overlay_card::screen_height();
     lv_obj_set_size(obj, v->w, v->h);
     v->under = lv_screen_active();
+    enlarger.make(v->w);
     for (auto *ground : {v->under, root}) lv_obj_add_event_cb(ground, unseen, (lv_event_code_t) (LV_EVENT_DRAW_MAIN | LV_EVENT_PREPROCESS), v);
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);

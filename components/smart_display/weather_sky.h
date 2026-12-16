@@ -255,8 +255,14 @@ struct Scene {
       }
     }
   }
-  void paint(const Into &out) const {
-    if (shift > 2) broad(out); else plain(out);
+  void paint(const Into &out) const { backdrop(out); sharp(out); }
+  // The sky alone. On a whole glass it is worked out once for every two by two pixels: nothing in it is that small, and
+  // these sums and the memory they go to are most of what a frame costs there.
+  bool large() const { return shift > 2; }
+  void backdrop(const Into &out) const { if (large()) doubled(out); else tones<1>(out); }
+  void half(const Into &small) const { tones<2>(small); }
+  // What is sharp, pixel by pixel over it: the moon, the stars, what falls.
+  void sharp(const Into &out) const {
     if (look.stars > 0.02f) stars(out);
     if (look.moon > 0.02f) moon(out);
     if (look.storm > 0.3f && !hidden) bolt(out);
@@ -269,23 +275,24 @@ struct Scene {
   void strike() { until = 0; shown = true; }
 
  private:
-  // The sky itself, between its cells.
-  void plain(const Into &out) const {
+  // The sky itself, between its cells: every pixel of it, or with STEP 2 one for every two by two, as a picture of half
+  // the size (`out` is in its own pixels then).
+  template <int STEP> void tones(const Into &out) const {
     const int size = 1 << shift, mask = size - 1;
     for (int y = out.y0; y < out.y1; ++y) {
-      const Cell *a = &cells[size_t(y >> shift) * cw], *b = a + cw;
-      const uint32_t fy = y & mask, gy = size - fy;
+      const Cell *a = &cells[size_t(y * STEP >> shift) * cw], *b = a + cw;
+      const uint32_t fy = y * STEP & mask, gy = size - fy;
       auto rb = [&](int c) { return (a[c].r * gy + b[c].r * fy) << 16 | (a[c].b * gy + b[c].b * fy); };
       auto gg = [&](int c) { return a[c].g * gy + b[c].g * fy; };
       uint16_t *row = &out.at(out.x0, y);
       const uint32_t d[4] = {grain(y, 0), grain(y, 1), grain(y, 2), grain(y, 3)};
-      int x = out.x0, c = x >> shift;
+      int x = out.x0, c = x * STEP >> shift;
       uint32_t l = rb(c), lg = gg(c);
       while (x < out.x1) {
         const uint32_t r = rb(c + 1), rg = gg(c + 1), by = r - l, gby = rg - lg;  // the sums of two fields at once wrap and come back
-        const int in = x & mask, end = std::min(out.x1, (x | mask) + 1);
+        const int in = x * STEP & mask, end = std::min(out.x1, (x * STEP | mask) / STEP + 1);
         uint32_t p = (l << shift) + by * in, q = (lg << shift) + gby * in;
-        for (; x < end; ++x, p += by, q += gby) {
+        for (; x < end; ++x, p += by * STEP, q += gby * STEP) {
           const uint32_t n = d[x & 3], e = p + (n | n << 16);
           *row++ = uint16_t((e >> 26 & 31) << 11 | (q + n) >> 10 << 5 | (e >> 10 & 31));
         }
@@ -293,33 +300,15 @@ struct Scene {
       }
     }
   }
-  // The same on a whole glass, once for every two by two pixels: nothing in it is that small, and these sums are most of
-  // what a frame costs there. What is sharp (the moon, the stars, what falls) is laid over it pixel by pixel.
-  void broad(const Into &out) const {
-    const int size = 1 << shift, half = size / 2, wide = out.x1 - out.x0;
+  // The half picture at its full size, where no engine does that (module_scene_tiles.cpp).
+  void doubled(const Into &out) const {
+    std::vector<uint16_t> line(spec.w / 2 + 1);
+    const int wide = out.x1 - out.x0;
     for (int y = out.y0; y < out.y1;) {
-      const int at = y & ~1;
-      const Cell *a = &cells[size_t(at >> shift) * cw], *b = a + cw;
-      const uint32_t fy = at & (size - 1), gy = size - fy;
-      auto rb = [&](int c) { return (a[c].r * gy + b[c].r * fy) << 16 | (a[c].b * gy + b[c].b * fy); };
-      auto gg = [&](int c) { return a[c].g * gy + b[c].g * fy; };
+      const int at = y >> 1;
+      half({line.data(), 0, 0, at, (spec.w + 1) / 2, at + 1});
       uint16_t *const row = &out.at(out.x0, y);
-      const uint32_t d[4] = {grain(y >> 1, 0), grain(y >> 1, 1), grain(y >> 1, 2), grain(y >> 1, 3)};
-      int x = out.x0 & ~1, c = x >> shift;
-      uint32_t l = rb(c), lg = gg(c);
-      while (x < out.x1) {
-        const uint32_t r = rb(c + 1), rg = gg(c + 1), by = (r - l) * 2, gby = (rg - lg) * 2;
-        const int in = (x & (size - 1)) / 2;
-        uint32_t p = (l << shift) + by * in, q = (lg << shift) + gby * in;
-        for (int n = in; n < half && x < out.x1; ++n, x += 2, p += by, q += gby) {
-          const uint32_t k = d[x >> 1 & 3], e = p + (k | k << 16);
-          const uint16_t tone = uint16_t((e >> 26 & 31) << 11 | (q + k) >> 10 << 5 | (e >> 10 & 31));
-          const int to = x - out.x0;
-          if (to >= 0) row[to] = tone;
-          if (to + 1 < wide) row[to + 1] = tone;
-        }
-        l = r; lg = rg; ++c;
-      }
+      for (int x = 0; x < wide; ++x) row[x] = line[(out.x0 + x) >> 1];
       if (++y < out.y1 && (y & 1)) { std::copy_n(row, wide, &out.at(out.x0, y)); ++y; }
     }
   }
