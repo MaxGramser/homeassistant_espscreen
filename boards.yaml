@@ -329,3 +329,10 @@ waveshare43c:
   status: experimental
   # The 4.3's glass with Waveshare's CH32V003 expander in place of the CH422G (website discussion 10): a 4.3C built
   # from the 4.3's board file starts with its touch chip in reset.
+
+crowpanel5adv:
+  file: crowpanel5adv.yaml
+  name: CrowPanel
+  model: Advance 5.0 HW V1.3
+  status: experimental
+  # Elecrow's V1.2/V1.3 ESPHome example supplies the RGB pin map, 20 MHz timings and STC8H1K28 backlight protocol.
