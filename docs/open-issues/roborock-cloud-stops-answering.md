@@ -34,6 +34,14 @@ The app asks each five seconds, only while somebody looks, at most 150 an hour a
 lost questions (`PACE`, `HOUR`, `DAY`, `QUIET` in `screen_manager/app/vacuum_live.py`). Then the robot stands where Home
 Assistant's last picture has it. Tests prove the rules; no run on a real robot has proven these numbers yet.
 
+## A first run with the budget (2026-12-16)
+
+After some ten hours without questions, one run of eleven minutes with the map on an awake screen all the time and nothing else
+asking (the app at 663db7a7, `PACE` 5 s). Home Assistant's log has no failed `get_vacuum_current_position` that morning, where the
+evening before had more than 250, and the app never fell quiet ("is not asked where it is" is not in its log). The robot was laid on
+its map from its answers. The run was ended early by hand, so the hour's limit of 150 was not reached: it is still to be seen whether a
+full run, or a second one the same day, keeps every answer.
+
 ## The deciding experiment
 
 After at least a day without any questions: one run looked at all the time, with nothing else asking, and count the questions and the
