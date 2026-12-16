@@ -80,7 +80,7 @@ figures of all three. This file stays a release long after that.
 
 On 2026-12-16 (dev 1592981b, ESPHome 2026.11.1) all three were built before the release: the CYD 1,871,280 B (92.1 %),
 the CYD with the ILI9342 1,871,312 B (92.1 %), the Hosyond 4.0 1,884,000 B (92.7 %), each under the 93 % where a release
-ships fixes only. What dev added since 04f51ee1 (the robot on its map, the screen's own icons that move) took 39 KB of
+ships fixes only. What dev added since 04f51ee1 (not measured per change) took 39 KB of
 the 47 KB saved above.
 
 ## The deciding experiment
