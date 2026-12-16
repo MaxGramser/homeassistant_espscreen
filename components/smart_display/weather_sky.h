@@ -256,6 +256,21 @@ struct Scene {
     }
   }
   void paint(const Into &out) const {
+    if (shift > 2) broad(out); else plain(out);
+    if (look.stars > 0.02f) stars(out);
+    if (look.moon > 0.02f) moon(out);
+    if (look.storm > 0.3f && !hidden) bolt(out);
+    if (look.wisps > 0.05f) wisps(out);
+    if (look.rain > 0.02f) rain(out);
+    if (look.hail > 0.02f) hail(out);
+    if (look.snow > 0.02f) snow(out);
+  }
+  // The lightning strikes now, for a picture.
+  void strike() { until = 0; shown = true; }
+
+ private:
+  // The sky itself, between its cells.
+  void plain(const Into &out) const {
     const int size = 1 << shift, mask = size - 1;
     for (int y = out.y0; y < out.y1; ++y) {
       const Cell *a = &cells[size_t(y >> shift) * cw], *b = a + cw;
@@ -277,18 +292,37 @@ struct Scene {
         l = r; lg = rg; ++c;
       }
     }
-    if (look.stars > 0.02f) stars(out);
-    if (look.moon > 0.02f) moon(out);
-    if (look.storm > 0.3f && !hidden) bolt(out);
-    if (look.wisps > 0.05f) wisps(out);
-    if (look.rain > 0.02f) rain(out);
-    if (look.hail > 0.02f) hail(out);
-    if (look.snow > 0.02f) snow(out);
   }
-  // The lightning strikes now, for a picture.
-  void strike() { until = 0; shown = true; }
-
- private:
+  // The same on a whole glass, once for every two by two pixels: nothing in it is that small, and these sums are most of
+  // what a frame costs there. What is sharp (the moon, the stars, what falls) is laid over it pixel by pixel.
+  void broad(const Into &out) const {
+    const int size = 1 << shift, half = size / 2, wide = out.x1 - out.x0;
+    for (int y = out.y0; y < out.y1;) {
+      const int at = y & ~1;
+      const Cell *a = &cells[size_t(at >> shift) * cw], *b = a + cw;
+      const uint32_t fy = at & (size - 1), gy = size - fy;
+      auto rb = [&](int c) { return (a[c].r * gy + b[c].r * fy) << 16 | (a[c].b * gy + b[c].b * fy); };
+      auto gg = [&](int c) { return a[c].g * gy + b[c].g * fy; };
+      uint16_t *const row = &out.at(out.x0, y);
+      const uint32_t d[4] = {grain(y >> 1, 0), grain(y >> 1, 1), grain(y >> 1, 2), grain(y >> 1, 3)};
+      int x = out.x0 & ~1, c = x >> shift;
+      uint32_t l = rb(c), lg = gg(c);
+      while (x < out.x1) {
+        const uint32_t r = rb(c + 1), rg = gg(c + 1), by = (r - l) * 2, gby = (rg - lg) * 2;
+        const int in = (x & (size - 1)) / 2;
+        uint32_t p = (l << shift) + by * in, q = (lg << shift) + gby * in;
+        for (int n = in; n < half && x < out.x1; ++n, x += 2, p += by, q += gby) {
+          const uint32_t k = d[x >> 1 & 3], e = p + (k | k << 16);
+          const uint16_t tone = uint16_t((e >> 26 & 31) << 11 | (q + k) >> 10 << 5 | (e >> 10 & 31));
+          const int to = x - out.x0;
+          if (to >= 0) row[to] = tone;
+          if (to + 1 < wide) row[to + 1] = tone;
+        }
+        l = r; lg = rg; ++c;
+      }
+      if (++y < out.y1 && (y & 1)) { std::copy_n(row, wide, &out.at(out.x0, y)); ++y; }
+    }
+  }
   struct Point { float x = 0, y = 0; };
   struct Cell { uint16_t r, g, b; };
   struct Seen { uint8_t far, way, lens; };

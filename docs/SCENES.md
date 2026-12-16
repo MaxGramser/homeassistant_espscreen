@@ -92,7 +92,9 @@ temperature the clock shows. Without the clock (`SaverFace::alone`) nothing stan
 Nothing runs while nothing moves: a lamp at its level has no clock at all. What a page off the glass, an
 open card or the screensaver hides makes no frames. The sky waits while a finger drags and while a page turns, draws
 clouds, the sun and stars at most 12 times a second and what falls at most 30, and slows down with the governor's background work
-(`pressure::BACKGROUND`). A picture that takes long to draw comes less often, so a large sky takes at most half of the time. With reduced motion both are one still picture (docs/MOTION.md).
+(`pressure::BACKGROUND`). A picture that takes long to draw comes less often, so a large sky takes at most half of the time. On a whole
+glass the sky between the clouds' cells is worked out once for every two by two pixels (`Scene::broad`); the moon, the
+stars and what falls stay sharp. With reduced motion both are one still picture (docs/MOTION.md).
 
 The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does.
 
