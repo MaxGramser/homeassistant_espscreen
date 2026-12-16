@@ -145,5 +145,12 @@ int main() {
   vl::drove("vacuum.b", 206, 110, true, "BB}A@jz@A");
   vl::begins("vacuum.b");
   assert(all.empty());
-  puts("map robot: driven between two reports, never past the last, its lane, its start and its places");
+  // ---- its waves ----
+  using map_robot::wave;
+  assert(wave(0.5f, 0, 12) == 0 && wave(map_robot::REACH + 1, 0, 12) == 0);    // none on its body, none past its reach
+  float near = 0, far = 0;                                                       // a wave grows from its body and fades as it goes
+  for (float t = 0; t < map_robot::WAVE; t += 0.01f) { near = std::max(near, wave(1.4f, t, 12)); far = std::max(far, wave(map_robot::REACH - 0.1f, t, 12)); }
+  assert(near > 0.6f && far > 0 && far < near * 0.2f);
+  assert(std::fabs(wave(2, 0.7f, 12) - wave(2, 0.7f + map_robot::WAVE, 12)) < 1e-4f);  // and comes again
+  puts("map robot: driven between two reports, never past the last, its lane, its start, its places and its waves");
 }

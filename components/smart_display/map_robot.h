@@ -10,6 +10,22 @@
 #include "robot_floor.h"
 namespace map_robot {
 using robot_floor::V;
+// Waves that go out from a robot at work, as the alarm's heartbeat does (alarm_panel_lvgl.h), so a glance finds it on a floor
+// of its own colour: rings that leave its body every WAVE seconds and fade as they grow to REACH of its radius. `far` is a
+// distance in its radius, `t` its clock; 0 is no wave, 1 a full one.
+constexpr float WAVE = 2.4f, WAVES = 2, REACH = 3.2f;
+inline float wave(float far, float t, float r) {
+  if (far < 1 || far > REACH + 0.5f) return 0;
+  const float thick = std::max(0.14f, 1.6f / std::max(1.0f, r));  // in its radius: never thinner than a pixel and a half
+  float most = 0;
+  for (int i = 0; i < int(WAVES); ++i) {
+    const float p = std::fmod(t / WAVE + i / WAVES, 1.0f);           // 0: it leaves the body, 1: it is gone
+    const float at = 1 + p * (REACH - 1), fade = (1 - p) * (1 - p);
+    const float on = robot_floor::clamp01(1 - std::fabs(far - at) / thick);
+    most = std::max(most, on * fade * robot_floor::smooth(0.0f, 0.12f, p));
+  }
+  return most;
+}
 struct Map {
   int w = 0, h = 0;                 // the map's room on the tile
   float px = 0, py = 0, pw = 0, ph = 0;  // the picture in it
