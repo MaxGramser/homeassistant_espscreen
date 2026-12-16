@@ -109,7 +109,8 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   seconds). The more it was asked in the last day, the slower: the first `FREE` (an hour of looking) at that pace, then a gap
   that grows to thirty seconds (`SLOWEST`) by `DAY` questions and stays there. It slows down and never stops, and the screen
   drives the robot from one place to the next in the time between two, so a slower pace draws a coarser line, not a robot
-  that stands still. Nothing is asked for half an hour after two questions got no answer (`QUIET`).
+  that stands still. Nothing is asked for half an hour after two questions got no answer (`QUIET`),
+  except in the first minute and a half of a run (`SETTLING`): Roborock makes its map then, and a question waits it out.
   Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
   whole all the same. A bench that measures asks along: count its questions too.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
