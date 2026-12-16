@@ -279,25 +279,37 @@ struct Scene {
   // The sky itself, between its cells: every pixel of it, or with STEP 2 one for every two by two, as a picture of half
   // the size (`out` is in its own pixels then).
   template <int STEP> void tones(const Into &out) const {
-    const int size = 1 << shift, mask = size - 1;
+    const int size = 1 << shift, mask = size - 1, first = out.x0 * STEP >> shift, many = ((out.x1 - 1) * STEP >> shift) - first + 2;
+    // A row of cells as the rows of pixels pass it: red and blue in one sum, green in another, and what each adds a row.
+    // The sums of two fields at once wrap and come back.
+    struct Column { uint32_t rb, g, rb_step, g_step; };
+    std::vector<Column> columns(many);
+    int row_of = -1;
     for (int y = out.y0; y < out.y1; ++y) {
-      const Cell *a = &cells[size_t(y * STEP >> shift) * cw], *b = a + cw;
-      const uint32_t fy = y * STEP & mask, gy = size - fy;
-      auto rb = [&](int c) { return (a[c].r * gy + b[c].r * fy) << 16 | (a[c].b * gy + b[c].b * fy); };
-      auto gg = [&](int c) { return a[c].g * gy + b[c].g * fy; };
+      const int at = y * STEP >> shift;
+      if (at != row_of) {
+        row_of = at;
+        const Cell *a = &cells[size_t(at) * cw + first], *b = a + cw;
+        const uint32_t fy = y * STEP & mask;
+        for (int c = 0; c < many; ++c) {
+          auto &k = columns[c];
+          const uint32_t rb = uint32_t(a[c].r) << 16 | a[c].b;
+          k.rb_step = (uint32_t(b[c].r) << 16 | b[c].b) - rb; k.g_step = uint32_t(b[c].g) - a[c].g;
+          k.rb = (rb << shift) + k.rb_step * fy; k.g = (uint32_t(a[c].g) << shift) + k.g_step * fy;
+          k.rb_step *= STEP; k.g_step *= STEP;
+        }
+      } else for (auto &k : columns) { k.rb += k.rb_step; k.g += k.g_step; }
       uint16_t *row = &out.at(out.x0, y);
       const uint32_t d[4] = {grain(y, 0), grain(y, 1), grain(y, 2), grain(y, 3)};
-      int x = out.x0, c = x * STEP >> shift;
-      uint32_t l = rb(c), lg = gg(c);
-      while (x < out.x1) {
-        const uint32_t r = rb(c + 1), rg = gg(c + 1), by = r - l, gby = rg - lg;  // the sums of two fields at once wrap and come back
+      const Column *k = columns.data();
+      for (int x = out.x0; x < out.x1; ++k) {
+        const uint32_t by = k[1].rb - k[0].rb, gby = k[1].g - k[0].g;
         const int in = x * STEP & mask, end = std::min(out.x1, (x * STEP | mask) / STEP + 1);
-        uint32_t p = (l << shift) + by * in, q = (lg << shift) + gby * in;
+        uint32_t p = (k->rb << shift) + by * in, q = (k->g << shift) + gby * in;
         for (; x < end; ++x, p += by * STEP, q += gby * STEP) {
           const uint32_t n = d[x & 3], e = p + (n | n << 16);
           *row++ = uint16_t((e >> 26 & 31) << 11 | (q + n) >> 10 << 5 | (e >> 10 & 31));
         }
-        l = r; lg = rg; ++c;
       }
     }
   }

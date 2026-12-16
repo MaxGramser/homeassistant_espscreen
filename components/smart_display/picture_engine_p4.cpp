@@ -221,8 +221,13 @@ int mix(Client client, const Mix &m) {
   blend.out.blend_cm = PPA_BLEND_COLOR_MODE_RGB565;
   blend.bg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
   blend.bg_alpha_fix_val = 255;
-  blend.fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
-  blend.fg_alpha_fix_val = static_cast<uint32_t>(m.by);
+  if (m.ink) {
+    blend.in_fg.blend_cm = PPA_BLEND_COLOR_MODE_ARGB8888;
+    blend.fg_alpha_update_mode = PPA_ALPHA_NO_CHANGE;
+  } else {
+    blend.fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
+    blend.fg_alpha_fix_val = static_cast<uint32_t>(m.by);
+  }
   blend.mode = PPA_TRANS_MODE_BLOCKING;
   return ppa_do_blend(static_cast<ppa_client_handle_t>(client), &blend);
 }

@@ -97,14 +97,15 @@ glass the sky between the clouds' cells is worked out once for every two by two 
 stars and what falls stay sharp (`sharp`). With reduced motion both are one still picture (docs/MOTION.md).
 
 The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does. Under a sky over
-the whole glass the page's ground and the screensaver's are not drawn (`unseen`). There an ESP32-P4's picture
-engine enlarges a sky of half the size straight onto the glass, as a live tile's picture (`Enlarger`, `straight`), and
-LVGL draws only the parts the clock stands on.
+the whole glass the page's ground and the screensaver's are not drawn (`unseen`). On an ESP32-P4 the sky
+goes straight onto the glass, as a live tile's picture: a task on the other core paints it at half the size, the picture
+engine enlarges it, and the clock, kept as a picture of its own, is mixed over it (`sky_glass.h`).
 
 ## Where it is
 
 | File | What it does |
 | --- | --- |
+| `sky_glass.h` | The screensaver's sky past LVGL, on an ESP32-P4. |
 | `light_glow.h` | The light's pixels and its motion. Pure: no LVGL, no entity. |
 | `weather_sky.h` | The sky's pixels and its motion. Pure as well. |
 | `weather_mood.h` | Which sky a condition and its numbers are. Pure as well. |
