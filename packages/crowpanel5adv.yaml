@@ -18,7 +18,7 @@ packages:
 external_components:
   - source:
       type: git
-      url: https://github.com/MaxGramser/homeassistant_espscreen.git
+      url: https://github.com/redjohnwa/homeassistant_espscreen.git
       ref: ${GITHUB_REF}
       path: components
     refresh: 0s
