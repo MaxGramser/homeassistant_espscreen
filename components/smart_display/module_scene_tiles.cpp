@@ -15,6 +15,7 @@
 #include <cmath>
 #include <memory>
 #include <vector>
+#include "glass.h"
 #include "light_glow.h"
 #include "picture_engine.h"
 #include "runtime_tiles.h"
@@ -63,6 +64,7 @@ struct View {
   // a sky
   std::unique_ptr<Weather> air;
   bool saver = false;         // over the whole glass, under the screensaver's clock
+  bool large = false;         // its sky is painted at half the size (Enlarger)
   lv_obj_t *under = nullptr;  // the page's screen, which is not drawn under it meanwhile
   uint32_t stepped = 0, cost = 0;  // `cost`: microseconds the last picture took
   straight_paint::Corners corners;
@@ -73,22 +75,23 @@ struct View {
 };
 static std::vector<View *> views;
 static lv_timer_t *clock = nullptr;
-// A whole glass's sky is painted at half its size in the chip's own memory, a band at a time, and the picture engine
-// lays it into LVGL's buffer at twice that (an ESP32-P4's PPA). The processor writes PSRAM slowly: two megabytes of it
-// for a 10-inch glass are 40 ms whatever is in them, and the engine does that part in a fraction.
+// The sky under a screensaver on an ESP32-P4: painted at half the glass's size in the chip's own memory, a band at a time,
+// and laid down at twice that by the picture engine, turned as the glass is. Straight onto the glass, as a live tile's
+// picture; LVGL draws what stands over it, the clock, with the same sky under it. The processor and LVGL's own way to
+// the glass move every pixel through PSRAM four times, 117 ms for a 10-inch glass; the engine needs 13 (2026-12-16).
 struct Enlarger {
-  static constexpr int ROWS = 16, LINE = 64;  // rows of the half picture at a time; the cache's lines
+  static constexpr int ROWS = 16, EVEN = 32;  // rows of the sky at a time; pixels of the glass that fill the cache's lines
   picture_engine::Client client = nullptr;
   uint16_t *band = nullptr;
-  int wide = 0;
-  void make(int w) {
+  bool make(int w, int h) {
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
-    if (band || w % 2) return;
-    wide = w / 2;
-    band = static_cast<uint16_t *>(heap_caps_aligned_alloc(LINE, size_t(wide) * ROWS * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
+    if (band) return true;
+    if (w % 2 || h % 2) return false;
+    band = static_cast<uint16_t *>(heap_caps_aligned_alloc(64, size_t(w / 2) * ROWS * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
     if (band) client = picture_engine::client();
     if (!client) drop();
 #endif
+    return client != nullptr;
   }
   void drop() {
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
@@ -97,24 +100,62 @@ struct Enlarger {
 #endif
     client = nullptr; band = nullptr;
   }
-  // The sky of `out`, whole rows of the glass; false where it cannot, and the processor paints it.
-  bool lay(const weather_sky::Scene &scene, const rgb565::Into &out) const {
-    if (!client || !scene.large() || out.x0 || out.x1 != wide * 2 || out.stride != wide * 2 || (out.y0 | out.y1) & 1) return false;
-    for (int y = out.y0; y < out.y1; y += ROWS * 2) {
-      const int rows = std::min(ROWS * 2, out.y1 - y);
-      uint16_t *to = &out.at(0, y);
-      picture_engine::Block b;
-      b.out_size = size_t(rows) * out.stride * 2;
-      if (reinterpret_cast<uintptr_t>(to) % LINE || b.out_size % LINE) return false;
-      scene.half({band, wide, 0, y / 2, wide, (y + rows) / 2});
-      b.in = band; b.in_w = b.bw = wide; b.in_rows = b.bh = rows / 2;
-      b.out = to; b.out_w = out.stride; b.out_h = rows; b.scale = 2 * picture_engine::AS_IS;
+  // The columns and rows of `r`, even ones, in the frame `to` says.
+  bool lay(const weather_sky::Scene &sky, const glass::Rect &r, picture_engine::Block b, int turn) const {
+    const int wide = r.w / 2, pw = b.out_w, ph = b.out_h, x0 = b.x, y0 = b.y;
+    for (int y = r.y; y < r.y + r.h; y += ROWS * 2) {
+      const int rows = std::min(ROWS * 2, r.y + r.h - y);
+      sky.paint({band, wide, r.x / 2, y / 2, r.x / 2 + wide, (y + rows) / 2});
+      const auto at = glass::on_panel({r.x - x0, y - y0, r.w, rows}, turn, pw, ph);
+      b.in = band; b.in_w = b.bw = wide; b.in_rows = b.bh = rows / 2; b.scale = 2 * picture_engine::AS_IS; b.turn = turn;
+      b.x = at.x; b.y = at.y;
       if (picture_engine::blit(client, b)) return false;
     }
     return true;
   }
+  // Into what LVGL draws now.
+  void into(const weather_sky::Scene &sky, const rgb565::Into &out) const {
+    picture_engine::Block b;
+    b.out = out.pixels; b.out_w = out.stride; b.out_h = out.y1 - out.y0; b.x = out.x0; b.y = out.y0;
+    b.out_size = size_t(b.out_h) * out.stride * 2;
+    const bool even = !((out.x0 | out.y0 | out.x1 | out.y1) & 1) && !((reinterpret_cast<uintptr_t>(b.out) | b.out_size) & 63);
+    if (even && lay(sky, {out.x0, out.y0, out.x1 - out.x0, b.out_h}, b, 0)) return;
+    // A part the engine cannot take: each pixel twice, by the processor.
+    for (int y = out.y0; y < out.y1; ++y) {
+      const int from = out.x0 / 2;
+      sky.paint({band, (out.x1 + 1) / 2 - from, from, y / 2, (out.x1 + 1) / 2, y / 2 + 1});
+      uint16_t *row = &out.at(out.x0, y);
+      for (int x = out.x0; x < out.x1; ++x) *row++ = band[x / 2 - from];
+    }
+  }
+  // Onto the glass itself, all but the parts LVGL draws.
+  bool onto(const weather_sky::Scene &sky, int w, int h, const std::vector<glass::Rect> &keep) const {
+    auto *buffer = glass::frame_buffer();
+    const auto panel = glass::panel();
+    if (!buffer || panel.swapped) return false;
+    picture_engine::Block b;
+    b.out = buffer; b.out_w = panel.w; b.out_h = panel.h; b.out_size = size_t(panel.w) * panel.h * 2;
+    const int turn = glass::turn();
+    bool done = true;
+    glass::hold();
+    for (int y = 0; y < h && done; y += EVEN) {
+      const int rows = std::min(EVEN, h - y);
+      for (int x = 0; x < w && done;) {
+        int end = w, past = x;
+        for (const auto &k : keep) {
+          if (y >= k.y + k.h || y + rows <= k.y || x >= k.x + k.w) continue;
+          if (k.x <= x) past = std::max(past, k.x + k.w); else end = std::min(end, k.x);
+        }
+        if (past == x) { done = lay(sky, {x, y, end - x, rows}, b, turn); past = end; }
+        x = past;
+      }
+    }
+    glass::release();
+    return done;
+  }
 };
 static Enlarger enlarger;
+Laid laid;
 static weather_sky::Clouds clouds;
 
 bool shows(const Tile &t) {
@@ -206,8 +247,8 @@ static void draw(lv_event_t *e) {
     if (v.air) {
       auto &sky = v.air->scene;
       if (!sky.fresh) sky.compose(clouds);
-      // The engine first, all of it: what the processor then paints over it must not wait in the cache while it writes.
-      if (!v.saver || !straight_paint::into(layer, area, [&](const rgb565::Into &into) { if (!enlarger.lay(sky, into)) sky.backdrop(into); sky.sharp(into); })) scene(sky);
+      struct { const weather_sky::Scene &sky; bool large; void paint(const rgb565::Into &out) const { if (large) enlarger.into(sky, out); else sky.paint(out); } } picture{sky, v.large};
+      scene(picture);
     }
     v.cost += esphome::micros() - begun;
   } else {
@@ -280,6 +321,43 @@ static void look_at_clock(Weather &w) {
   w.minute = now;
   w.scene.show(look_of(w), next ? weather_sky::Scene::MINUTE : weather_sky::Scene::WEATHER);
 }
+// A picture of the sky under the screensaver straight onto the glass; LVGL draws the parts something stands on. False
+// where that cannot be, or is hardly less: LVGL draws it all then.
+static bool straight(View &v) {
+  if (!v.large || !glass::direct() || !glass::drawing()) return false;
+  std::vector<glass::Rect> keep;
+  int taken = 0;
+  auto stands = [&](lv_obj_t *parent, uint32_t from) {
+    for (uint32_t i = from; i < lv_obj_get_child_count(parent); ++i) {
+      auto *o = lv_obj_get_child(parent, i);
+      if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) continue;
+      lv_area_t a;
+      lv_obj_get_coords(o, &a);
+      constexpr int E = Enlarger::EVEN;
+      const int x0 = std::max<int>(0, a.x1) / E * E, y0 = std::max<int>(0, a.y1) / E * E;
+      const int x1 = std::min<int>(v.w, (a.x2 + E) / E * E), y1 = std::min<int>(v.h, (a.y2 + E) / E * E);
+      if (x1 <= x0 || y1 <= y0) continue;
+      keep.push_back({x0, y0, x1 - x0, y1 - y0});
+      taken += (x1 - x0) * (y1 - y0);
+    }
+  };
+  auto *root = lv_obj_get_parent(v.obj);
+  stands(root, lv_obj_get_index(v.obj) + 1);
+  stands(lv_layer_top(), lv_obj_get_index(root) + 1);
+  stands(lv_layer_sys(), 0);
+  if (taken > v.w * v.h / 2) return false;
+  const uint32_t begun = esphome::micros();
+  auto &sky = v.air->scene;
+  if (!sky.fresh) sky.compose(clouds);
+  if (!enlarger.onto(sky, v.w, v.h, keep)) return false;
+  for (const auto &k : keep) {
+    const lv_area_t a = {k.x, k.y, k.x + k.w - 1, k.y + k.h - 1};
+    lv_obj_invalidate_area(v.obj, &a);
+  }
+  v.cost = esphome::micros() - begun;
+  ++laid.pictures; laid.us += v.cost;
+  return true;
+}
 // One step of it; whether it goes on.
 static bool advance(View &v) {
   if (v.sky) {
@@ -290,7 +368,7 @@ static bool advance(View &v) {
     if (scene.pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
     scene.step(since(v.stepped, 0.5f));
     v.cost = 0;
-    lv_obj_invalidate(v.obj);
+    if (!straight(v)) lv_obj_invalidate(v.obj);
     return true;
   }
   if (v.motion.rests()) { v.stepped = 0; return false; }
@@ -314,10 +392,12 @@ static void tick(lv_timer_t *timer) {
       continue;
     }
     if (v->sky && busy) { v->stepped = 0; want(120); continue; }
-    const uint32_t cost = v->cost / 1000;
+    const uint32_t drawn = v->cost;
     if (!advance(*v)) { if (v->sky && v->air) want(LOOK); continue; }  // a still sky is looked at for its hour alone
-    // A large sky takes what is left of the time: never more than half of it goes into the picture.
-    want(!v->sky || !clouds.whole() ? FRAME : std::max(cost * 2, v->air->scene.pace() == weather_sky::Scene::FALLS ? FALLING[level] : DRIFTING[level]));
+    // A large sky takes what is left of the time: never more than half of it goes into the picture, or two thirds under
+    // a screensaver, where nobody waits for anything else.
+    const uint32_t cost = std::max(drawn, v->cost) * (v->saver ? 3 : 4) / 2000;
+    want(!v->sky || !clouds.whole() ? FRAME : std::max(cost, v->air->scene.pace() == weather_sky::Scene::FALLS ? FALLING[level] : DRIFTING[level]));
   }
   if (next) lv_timer_set_period(timer, next);
   else { lv_timer_delete(timer); clock = nullptr; }
@@ -504,11 +584,12 @@ static int minutes_of(const std::string &hhmm) {
 }
 
 static void fill_spec(View &v, int width, int height, weather_sky::Spec::Words words) {
+  const int each = v.large ? 2 : 1;
   if (!v.air) {
     v.air = std::make_unique<Weather>();
     v.air->scene.drift = std::fmod(esphome::millis() * 0.000055f, float(weather_sky::Clouds::AROUND));
   }
-  if (!v.air->scene.build({width, height, tone::DROP, tone::BRIGHT, tone::STAR, tone::SPARK, words})) v.air.reset();
+  if (!v.air->scene.build({width / each, height / each, tone::DROP, tone::BRIGHT, tone::STAR, tone::SPARK, words, each})) v.air.reset();
   else if (screen_motion::rests()) clouds.make(weather_sky::Clouds::H);
 }
 
@@ -585,7 +666,7 @@ void saver(lv_obj_t *root, const SaverFace &face) {
     v->w = overlay_card::screen_width(); v->h = overlay_card::screen_height();
     lv_obj_set_size(obj, v->w, v->h);
     v->under = lv_screen_active();
-    enlarger.make(v->w);
+    v->large = enlarger.make(v->w, v->h);
     for (auto *ground : {v->under, root}) lv_obj_add_event_cb(ground, unseen, (lv_event_code_t) (LV_EVENT_DRAW_MAIN | LV_EVENT_PREPROCESS), v);
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);

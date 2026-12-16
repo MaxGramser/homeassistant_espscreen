@@ -111,7 +111,8 @@ struct Spec {
   // Where the words stand, for the sky to be deeper there and the sun beside them: at the left, on one line of a low
   // card, in the middle of a whole glass, or nowhere.
   enum Words : uint8_t { LEFT, ROW, MIDDLE, NONE } words = LEFT;
-  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && spark == o.spark && words == o.words; }
+  int each = 1;  // pixels of the glass one of this picture's becomes, where it is enlarged: what falls keeps its size
+  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && spark == o.spark && words == o.words && each == o.each; }
 };
 
 struct Scene {
@@ -402,10 +403,11 @@ struct Scene {
       if (k) out.at(i, j) = over(color, out.at(i, j), std::min<uint32_t>(k, 32));
     }
   }
-  float fine() const { return std::clamp(std::min(spec.w, spec.h) / 300.0f, 0.75f, 1.6f); }
+  float fine() const { return std::clamp(std::min(spec.w, spec.h) * spec.each / 300.0f, 0.75f, 1.6f) / spec.each; }
+  int room() const { return spec.w * spec.h * spec.each * spec.each; }
   void stars(const Into &out) const {
     const uint16_t white = pack(rgb(spec.star), 0, 0);
-    const int many = std::clamp(spec.w * spec.h / 800, 45, 240);
+    const int many = std::clamp(room() / 800, 45, 240);
     const float clear = look.stars * look.stars * (1 - 0.9f * clamp01(look.cover * 1.2f));
     for (int i = 0; i < many; ++i) {
       const float y = std::pow(rnd(i, 2), 1.3f) * spec.h;
@@ -450,7 +452,7 @@ struct Scene {
   void rain(const Into &out) const {
     const uint16_t drop = pack(rgb(spec.drop), 0, 0);
     const float scale = fine(), w = float(spec.w), h = float(spec.h), fine_ = look.mizzle, lean = look.lean, side = std::fabs(lean) * h;
-    const int many = int(std::clamp(w * h / 420.0f, 70.0f, 340.0f) * std::min(1.5f, 0.35f + look.rain * 0.8f + fine_ * 0.5f));
+    const int many = int(std::clamp(room() / 420.0f, 70.0f, 340.0f) * std::min(1.5f, 0.35f + look.rain * 0.8f + fine_ * 0.5f));
     for (int i = 0; i < many; ++i) {
       const float z = rnd(i, 10) * rnd(i, 10), speed = (1.1f + 1.4f * z) * (1 - 0.62f * fine_ + 0.25f * look.torrent) * 360 * scale / h;
       const float len = std::max(3.0f, (10 + 30 * z) * (1 - 0.72f * fine_ + 0.5f * look.torrent) * scale);
@@ -492,7 +494,7 @@ struct Scene {
   void snow(const Into &out) const {
     const uint16_t flake = pack(rgb(spec.flake), 0, 0);
     const float scale = fine(), lean = look.gale * look.lean, w = float(spec.w), h = float(spec.h), side = std::fabs(lean) * h;
-    const int many = int(std::clamp(spec.w * spec.h / 480, 70, 260) * std::min(1.3f, look.snow) * (1 + 0.5f * look.gale));
+    const int many = int(std::clamp(room() / 480, 70, 260) * std::min(1.3f, look.snow) * (1 + 0.5f * look.gale));
     for (int i = 0; i < many; ++i) {
       const float z = std::pow(rnd(i, 30), 2.6f), big = (1.2f + 4.4f * z) * scale;
       const float y = fract(rnd(i, 32) + fall * (0.14f + 0.22f * z + 0.05f * rnd(i, 35)) * (1 + 2.6f * look.gale)) * (h + 20) - 10;

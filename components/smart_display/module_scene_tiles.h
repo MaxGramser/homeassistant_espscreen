@@ -24,6 +24,9 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
 // The sky over the whole of the screensaver's glass, under what stands on it (SaverFace::SKY). Called again for every
 // minute and every word of the app: the same sky goes on.
 void saver(lv_obj_t *root, const SaverFace &face);
+// The skies laid straight onto the glass so far, and the microseconds they took: LVGL's own count has none of them.
+struct Laid { uint32_t pictures = 0, us = 0; };
+extern Laid laid;
 // Every one on the glass, for the renders and a diagnosis: "clock=1 tag:kind:x,y,w,h:level:moves;...".
 std::string describe();
 }  // namespace scene_tiles
