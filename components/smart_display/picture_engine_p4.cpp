@@ -222,7 +222,8 @@ int mix(Client client, const Mix &m) {
   blend.bg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
   blend.bg_alpha_fix_val = 255;
   if (m.ink) {
-    blend.in_fg.blend_cm = PPA_BLEND_COLOR_MODE_ARGB8888;
+    blend.in_fg.blend_cm = PPA_BLEND_COLOR_MODE_A8;
+    blend.fg_fix_rgb_val = {.b = uint8_t(m.tone), .g = uint8_t(m.tone >> 8), .r = uint8_t(m.tone >> 16)};
     blend.fg_alpha_update_mode = PPA_ALPHA_NO_CHANGE;
   } else {
     blend.fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;

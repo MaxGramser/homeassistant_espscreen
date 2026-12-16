@@ -134,14 +134,15 @@ struct Painter {
       Stamp s;
       s.place = r; s.on = glass::on_panel(r, turn, panel.w, panel.h);
       const size_t count = size_t(r.w) * r.h;
-      s.ink = memory<uint32_t>(count); s.under = memory<uint16_t>(count);
+      s.ink = memory<uint8_t>(count); s.under = memory<uint16_t>(count);
       stamps.push_back(s);
       if (!s.ink || !s.under) { whole = false; break; }
       std::fill_n(s.ink, count, 0);
       for (const auto &p : parts) each(p, [&](int x, int y, uint32_t ink) {
         if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) return;
         const auto at = glass::on_panel({x, y, 1, 1}, turn, panel.w, panel.h);
-        s.ink[size_t(at.y - s.on.y) * s.on.w + (at.x - s.on.x)] = ink;
+        s.ink[size_t(at.y - s.on.y) * s.on.w + (at.x - s.on.x)] = ink >> 24;
+        if (ink >> 24 == 255) tone = ink & 0xFFFFFF;  // the clock, the date and the row are in one ink
       });
     }
     for (auto &p : parts) lv_draw_buf_destroy(p.ink);
@@ -181,7 +182,7 @@ struct Painter {
  private:
   struct Stamp {
     glass::Rect place, on;  // on the screen as LVGL lays it out, and on the panel
-    uint32_t *ink = nullptr;
+    uint8_t *ink = nullptr;
     uint16_t *under = nullptr;
   };
   // A picture to lay into: its pixels, its size, where on the screen its corner lies and how it is turned.
@@ -211,7 +212,10 @@ struct Painter {
     return true;
   }
   bool paint() {
-    if (!sky->fresh) sky->compose(*air);
+    // Under what falls the clouds are worked out for every other picture: they go far slower than it, and that is a third
+    // of the work.
+    const bool every = sky->pace() != weather_sky::Scene::FALLS || sky->turn < 1 || sky->flash > 0.01f;
+    if (!sky->fresh && (every || (turn_of = !turn_of))) sky->compose(*air);
     const auto panel = glass::panel();
     const int turn = glass::turn();
     const size_t size = size_t(panel.w) * panel.h * 2;
@@ -232,7 +236,7 @@ struct Painter {
       const Target under{s.under, (size_t(s.on.w) * s.on.h * 2 + LINE - 1) & ~(LINE - 1), s.on.w, s.on.h, s.place.x, s.place.y, turn};
       if (!lay(copier, *sky, s.place, under, true)) return false;
       picture_engine::Mix m;
-      m.from = s.under; m.to = s.ink; m.ink = true; m.w = s.on.w; m.h = s.on.h;
+      m.from = s.under; m.to = s.ink; m.ink = true; m.tone = tone; m.w = s.on.w; m.h = s.on.h;
       m.out = onto.pixels; m.out_size = size; m.out_w = panel.w; m.out_h = panel.h; m.x = s.on.x; m.y = s.on.y;
       glass::hold();
       const int error = picture_engine::mix(mixer, m);
@@ -260,7 +264,9 @@ struct Painter {
   uint16_t *band = nullptr, *strip = nullptr;
   picture_engine::Client copier = nullptr, drawer = nullptr, mixer = nullptr;
   std::vector<Stamp> stamps;
+  uint32_t tone = 0xFFFFFF;
   bool kept = false, running = false;
+  bool turn_of = false;
   std::atomic<bool> over{false}, ended{false};
   psram_task::Task task;
   SemaphoreHandle_t go = nullptr, ready = nullptr;

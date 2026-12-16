@@ -62,7 +62,9 @@ struct Block {
 // 480. `swap`: `out` wants each pixel's two bytes swapped (glass::Panel::swapped), which the S3's alone does.
 struct Mix {
   const void *from = nullptr, *to = nullptr;
-  bool ink = false;  // `to` is ARGB8888 and mixes by its own alpha; `by` says nothing then (a P4 alone)
+  // `to` is one byte a pixel, how much of `tone` (0xRRGGBB) lies there; `by` says nothing then (a P4 alone).
+  bool ink = false;
+  uint32_t tone = 0;
   int w = 0, h = 0, by = 0;
   void *out = nullptr;
   size_t out_size = 0;
