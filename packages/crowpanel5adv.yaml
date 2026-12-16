@@ -6,6 +6,8 @@
 # of that lives here. The screen is two packages: core.yaml, which every board shares, and boards/crowpanel5adv.yaml with this
 # board's hardware and sizes (docs/PROFILES.md). checkout/crowpanel5adv.yaml builds the same two from a checkout.
 substitutions:
+  # The branch the components and the fonts come from: main, or dev for a screen of the app's dev channel, which
+  # writes GITHUB_REF into the screen's own YAML next to the `ref:` of this package (docs/RELEASING.md, "Testing dev").
   GITHUB_REF: "main"
   FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${GITHUB_REF}/fonts"
 
@@ -13,7 +15,6 @@ packages:
   core: !include core.yaml
   board: !include boards/crowpanel5adv.yaml
   hotspot: !include features/hotspot.yaml
-
 external_components:
   - source:
       type: git
