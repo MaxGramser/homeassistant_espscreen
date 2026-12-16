@@ -993,6 +993,13 @@ api:
                     #ifdef SD_MOD_COVER_WINDOW
                     features.add("cover_window");
                     #endif
+                    // light_glow and weather_sky (module scene_tiles, docs/SCENES.md): a light's card filled with its light
+                    // and a weather card that is the sky, so ESP Screens sends those two displays; any other screen gets
+                    // the standard tile. A glass of ink shows nothing that moves (docs/PAPER.md): it has neither.
+                    #ifdef SD_MOD_SCENE_TILES
+                    if (!screen_motion::still()) features.add("light_glow");
+                    if (!screen_motion::still()) features.add("weather_sky");
+                    #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them
                     // (esphome.screen_saver_choice).

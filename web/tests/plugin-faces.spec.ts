@@ -9,7 +9,9 @@ import FirmwarePreview from "../src/components/FirmwarePreview.vue";
 import GlassFaces from "../src/components/GlassFaces.vue";
 import createModule from "../src/wasm/firmware_preview.js";
 import { api, getJson, send } from "../src/api";
+import { useFirstDrawingStore } from "../src/stores/first-drawing";
 import { useInventoryStore } from "../src/stores/inventory";
+import { useUiStore } from "../src/stores/ui";
 import { useDocumentStore } from "../src/stores/document";
 import { faceOfCanvas, keptFaces, keptKeys, storeFaces } from "../src/model/face-cache";
 import { faceName, forgetShared, sharedNames } from "../src/model/shared-faces";
@@ -532,6 +534,43 @@ describe("the firmware behind the editor", () => {
     await settle(1000);
     expect(vi.mocked(send).mock.calls.map(([path]) => path).filter((path) => !path.startsWith("faces/"))[0]).toBe("firmware-preview");
     expect(wrapper.find("i").text()).toBe("drawn 200x100");
+  });
+
+  it("keeps no message over the pages when the app refuses the layout each time it is asked, and draws once it takes it", async () => {
+    vi.mocked(send).mockRejectedValue(new Error("Two tiles stand in one place"));
+    const first = useFirstDrawingStore(), ui = useUiStore();
+    wrapper = open();
+    await settle(2000);
+    expect(first.shown).toBe(true);
+    await settle(20000);
+    expect([first.shown, first.without]).toEqual([false, true]);
+    expect(ui.notice?.message).toContain("Two tiles stand in one place");
+    vi.mocked(send).mockResolvedValue(bundle());
+    await settle(12000);
+    expect(first.without).toBe(false);
+    expect(useFacesStore().trouble).toBe("");
+    expect(wrapper.find("i").text()).toBe("drawn 200x100");
+  });
+
+  it("draws the pages without the plugins' code when the app does not hand it over, and with it when it comes after all", async () => {
+    let give: (listed: unknown) => void = () => {};
+    vi.mocked(getJson).mockImplementation(() => new Promise((resolve) => { give = resolve; }));
+    wrapper = open();
+    await settle(0);
+    // A tile of the house beside the plugin's: it is drawn whatever becomes of the plugin.
+    const lamp = useFacesStore().ask({ tile: { id: "lamp", entity: "light.desk", name: "Desk", slot: 0, options: {} }, columns: 1, rows: 1, example: false, by: "firmware:x" });
+    await settle(14000);
+    expect(vi.mocked(createModule)).not.toHaveBeenCalled();
+    await settle(2000);
+    // The firmware runs, without waiting a second time.
+    expect(vi.mocked(createModule)).toHaveBeenCalledTimes(1);
+    expect(useFacesStore().pages.size).toBe(1);
+    expect(wrapper.find("i").text()).toBe("placeholder");
+    give([{ id: "bus", version: "1.0.0", url: "api/plugins/bus/module?abi=x&screen=text.hall&v=1.0.0" }]);
+    await settle(2000);
+    expect(vi.mocked(createModule)).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("i").text()).toBe("drawn 200x100");
+    lamp.release();
   });
 
   it("starts when the add-on's plugins come in after the screen was opened", async () => {

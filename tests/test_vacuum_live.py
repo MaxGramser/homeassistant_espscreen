@@ -302,6 +302,7 @@ class Followed(unittest.IsolatedAsyncioTestCase):
                 raise TimeoutError
             return await real(domain, service, entity)
         house.robots.ask, house.where = ask, (80, 60)
+        house.robots.since['vacuum.robot'] = house.now - vacuum_live.SETTLING  # a run that is under way
         house.robots.shown('text.screen', 'vacuum.robot')
         house.robots.looked('text.screen', 'vacuum.robot')
         with self.assertLogs('screen_manager', 'INFO') as log:
@@ -318,18 +319,43 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house.now += vacuum_live.QUIET + 1
         self.assertTrue(house.robots.may_ask('vacuum.robot'))
 
-    async def test_no_more_questions_than_an_hour_and_a_day_allow(self):
+    async def test_no_answer_while_a_run_starts_is_no_brake(self):
         house = House()
-        house.robots.asked['vacuum.robot'] = [house.now - 10] * (vacuum_live.HOUR - 1)
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
         await house.once()
-        self.assertFalse(house.robots.may_ask('vacuum.robot'))
-        house.now += 3601
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
-        house.robots.asked['vacuum.robot'] += [house.now - 5000] * vacuum_live.DAY
-        self.assertFalse(house.robots.may_ask('vacuum.robot'))
+        house.state, robots = 'cleaning', house.robots
+
+        async def ask(domain, service, entity):
+            house.now += 10  # Home Assistant's ten seconds, then 'Something went wrong creating the map'
+            raise RuntimeError('Something went wrong creating the map')
+        robots.ask = ask
+
+        async def lost():
+            await robots.locate('vacuum.robot')
+        for _ in range(4):
+            await lost()  # its first forty seconds: Roborock makes its map
+        self.assertTrue(robots.may_ask('vacuum.robot'), 'the start of a run is no brake')
+        house.now += vacuum_live.SETTLING
+        await lost()
+        await lost()
+        self.assertFalse(robots.may_ask('vacuum.robot'), 'two lost in a run that is under way are')
+        house.state = 'docked'
+        self.assertFalse(robots.settling('vacuum.robot'))
+        house.state = 'cleaning'
+        self.assertTrue(robots.settling('vacuum.robot'), 'the next run starts anew')
+
+    async def test_a_day_of_questions_slows_it_down_and_never_stops_it(self):
+        house = House()
+        robots, now = house.robots, house.now
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE)
+        robots.asked['vacuum.robot'] = [now - 10] * vacuum_live.FREE
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE, 'an hour of looking at full pace')
+        robots.asked['vacuum.robot'] = [now - 10] * ((vacuum_live.FREE + vacuum_live.DAY) // 2)
+        self.assertTrue(vacuum_live.PACE < robots.gap('vacuum.robot') < vacuum_live.SLOWEST)
+        robots.asked['vacuum.robot'] = [now - 10] * (vacuum_live.DAY * 3)
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.SLOWEST, 'slower, never stopped')
+        self.assertTrue(robots.may_ask('vacuum.robot'))
         house.now += 86400
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE, 'a new day')
 
     async def test_nobody_looks_and_nothing_is_asked(self):
         house = House()

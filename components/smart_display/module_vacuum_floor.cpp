@@ -18,7 +18,7 @@ namespace vacuum_floor {
 using robot_floor::Does;
 using cover_scene::rgb;
 constexpr uint32_t FRAME = 33, LOOK = 500, LOOKS = 20000;
-constexpr float HALO = 0.55f;
+constexpr float HALO = 0.55f, WAVE_STRENGTH = 0.8f;
 constexpr uint8_t LANE_OWN = 80;  // a lane on a floor plan of one's own: polished, and its planks show
 
 struct Scene {
@@ -84,7 +84,9 @@ static void floor_step(Scene &s, float dt) {
 // ---- The map ----
 static void sprite(Scene &s) {
   const auto &r = s.map.robot;
-  const int side = int(r.r * 3.0f) | 1;
+  // Room for its waves while it works (map_robot::wave); a robot that stands keeps the small square of its halo.
+  const bool waves = r.glow > 0.02f && !screen_motion::still();
+  const int side = int(r.r * (waves ? 2 * map_robot::REACH + 1 : 3.0f)) | 1;
   s.side = side; s.x = int(r.at.x) - side / 2; s.y = int(r.at.y) - side / 2;
   s.sprite.resize(size_t(side) * side * 4);
   auto *px = reinterpret_cast<uint32_t *>(s.sprite.data());
@@ -95,8 +97,10 @@ static void sprite(Scene &s) {
     // Its light lies on the floor around it, so a glance at the map finds it: teal at work, orange and red when it stands.
     const float far = std::hypot(s.x + x + 0.5f - r.at.x, s.y + y + 0.5f - r.at.y) / r.r;
     const float halo = far < 1 ? 1 : robot_floor::smooth(1.5f, 1.0f, far);
-    if (halo > 0) { const float m = halo * HALO * r.glow; b = robot_floor::mix(b, r.c.light, m); w = robot_floor::mix(w, r.c.light, m); }
-    r.robot(b, s.x + x + 0.5f, s.y + y + 0.5f); r.robot(w, s.x + x + 0.5f, s.y + y + 0.5f);
+    const float ring = waves ? map_robot::wave(far, r.t, r.r) * WAVE_STRENGTH : 0;
+    const float m = std::max(halo * HALO, ring) * r.glow;
+    if (m > 0) { b = robot_floor::mix(b, r.c.light, m); w = robot_floor::mix(w, r.c.light, m); }
+    if (far < 1.6f) { r.robot(b, s.x + x + 0.5f, s.y + y + 0.5f); r.robot(w, s.x + x + 0.5f, s.y + y + 0.5f); }
     const int a = std::clamp(255 - (w.g - b.g), 0, 255);
     auto c = [&](int k) { return a ? uint32_t(std::min(255, k * 255 / a)) : 0u; };
     px[size_t(y) * side + x] = uint32_t(a) << 24 | c(b.r) << 16 | c(b.g) << 8 | c(b.b);

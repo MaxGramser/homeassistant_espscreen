@@ -775,6 +775,15 @@ PROBES = '''    - action: render_finger
               out += line;
             }
             ESP_LOGI("render", "covers clock=%d %s", runtime_tiles::cover_view::clock != nullptr, out.c_str());
+    # The lights and skies on the glass (module_scene_tiles.cpp, docs/SCENES.md) as they are this moment.
+    - action: render_scenes
+      then:
+        - lambda: |-
+            #ifdef SD_MOD_SCENE_TILES
+            ESP_LOGI("render", "scenes card=%d %s", (int) runtime_tiles::card_open(), runtime_tiles::scene_tiles::describe().c_str());
+            #else
+            ESP_LOGI("render", "scenes none");
+            #endif
     # What each card on the glass says and how it is coloured, read back from its labels (a moment, not a picture):
     # entity|second line|icon codepoint|icon colour|circle colour|the card's box.
     - action: render_cards

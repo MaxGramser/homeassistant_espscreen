@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "That didn't work. Refresh the page and try again."
+      "failed": "That didn't work. Refresh the page and try again.",
+      "no_answer": "Home Assistant gave no answer in time."
     },
     "copy": {
       "map_prompt": {
@@ -2246,6 +2248,8 @@
       "resize": "Drag to resize the library",
       "filter_label": "Filter by type",
       "no_room": "No room",
+      "room_all": "Show all {n}",
+      "room_fewer": "Show fewer",
       "plugins": "Plugins",
       "tiles": {
         "view": "How the library shows entities",
@@ -2323,6 +2327,8 @@
       "watch": "large value",
       "forecast": "daily forecast",
       "hourly": "hourly forecast",
+      "glow": "filled with light",
+      "sky": "sky",
       "graph": "graph",
       "meter": "meter",
       "digital": "digital clock",
@@ -2374,6 +2380,11 @@
         "watch": "Large value",
         "forecast": "Daily forecast",
         "hourly": "Hourly forecast",
+        "glow": "Filled with light",
+        "sky": "Sky",
+        "glow_hint": "The whole tile is the lamp's light, as far as it is dimmed. Drag a finger across it to dim, tap to switch, hold for its card.",
+        "sky_hint": "The tile is the sky outside: clouds that drift, rain, snow and stars, with the temperature on it.",
+        "scene_needs_board": "This screen does not have the memory to draw this, so it shows the standard tile.",
         "graph": "Graph",
         "meter": "Meter",
         "sunpath": "Sun path",
@@ -3327,7 +3338,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         },
         "look": "Look",
         "look_dark": "Dark",
@@ -3336,6 +3348,8 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "sky_clock": "Show the clock",
+        "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",
         "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
@@ -4443,7 +4457,8 @@
       "preparing": "Home Assistant downloads what it needs to draw, once: {percent}%",
       "drawing_tiles": "Drawing your tiles…",
       "drawing_screens": "Drawing your screens…",
-      "again": "That didn't work. Tessera tries again by itself."
+      "again": "That didn't work. Tessera tries again by itself.",
+      "without": "Your tiles can't be drawn right now, so they show their names. Everything else works, and Tessera keeps trying. Reason: {reason}"
     },
     "preview": {
       "title": "Preview",

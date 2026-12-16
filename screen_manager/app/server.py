@@ -105,7 +105,7 @@ import plugins
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DISMISS, BROADCAST_EVENTS, BROADCAST_SHOW, BUILTIN, CAMERA_DOMAINS, entity_id, SETTINGS_BESIDE_BLOCK, TILE_EVENTS, TILE_RESULT_EVENT, layout_snapshot, match_screen, HEADER_MIN_FIRMWARE, NAME_TILE_SETTINGS, TRANSPORT_MIN_FIRMWARE, alert_action, alert_camera, alert_choice, alert_data, choice_service, ALERT_CHOICE_ACTION, ALERT_CHOICE_MIN_FIRMWARE, parse_firmware, alert_reference, alert_screen_choice, alert_screen_names, alert_service, alert_targets, backgrounds, builtin_name, controls_catalogue, device_prefixes, discover, discover_screens, encode, entity_slug, extras, media_cover, media_extras, forecast_kinds, header_items, inbox_prefix, message_action, min_firmware, name_clash, packets, revision, screen_items, state_message, validate_header, validate_layout, validate_settings
 from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
-from core import BAR_CARDS_FEATURE, COVER_WINDOW, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
+from core import BAR_CARDS_FEATURE, COVER_WINDOW, SCENE_TILES, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
                   packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
@@ -4571,12 +4571,22 @@ class Manager:
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
                                        paper=is_paper(screen),
-                                       library=screen_saver.LIBRARY_FEATURE in features,
+                                       library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
+                                       hourly=(self.forecasts.get((screen_saver.sky_entity(choice, self.ha.states), 'hourly')) or (0, None))[1],
                                        zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
         return message
+
+    async def saver_forecast(self, screen):
+        """The hourly forecast of the weather behind a screen's clock, refreshed as a weather tile's: it says how hard it
+        rains this hour, which most integrations do not say on the entity itself."""
+        device = screen.get('device_id')
+        choice = self.savers.get(device) if device else {}
+        entity = screen_saver.sky_entity(choice, self.ha.states) if choice.get('show') else ''
+        if entity and hasattr(self.ha, 'forecast') and 'hourly' in forecast_kinds(self.ha.states[entity].get('attributes') or {}):
+            await self.cached(self.forecasts, (entity, 'hourly'), FORECAST_SECONDS, lambda: self.ha.forecast(entity, 'hourly'))
 
     def saver_plugins(self, screen, choice):
         """The plugins' faces and steps a screen's screensaver may show (plugin API 0.14), or None for a screen without
@@ -4602,6 +4612,7 @@ class Manager:
         if not sender or sender.protocol != 2 or not sender.confirmed \
                 or screen_saver.FEATURE not in (getattr(sender, 'features', None) or ()):
             return
+        await self.saver_forecast(screen)
         message = self.saver_message(screen)
         key = (sender.session, json.dumps(message, sort_keys=True))
         if self.saver_sent.get(inbox) == key:
@@ -4629,7 +4640,7 @@ class Manager:
         return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
                                  photos=screen_saver.PHOTOS_FEATURE in features,
                                  faces=screen_saver.FACES_FEATURE in features,
-                                 library=screen_saver.LIBRARY_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
                                  plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
 
     def saver_menu_message(self, screen):
@@ -5913,6 +5924,18 @@ class Manager:
 
 def create_app(manager, development=False):
     csrf = secrets.token_urlsafe(32)
+    said = set()
+
+    def undrawn(request, why):
+        """A layout the editor's preview does not get: its tiles stay undrawn, and it asks again every ten seconds. Each reason
+        once in the log, or a home where it happens shows nothing at all (a tester on dev, 2026-12-16)."""
+        if request.path not in {'/api/firmware-preview', '/api/firmware-preview/draw'} or why in said:
+            return
+        if len(said) >= 50:
+            said.clear()
+        said.add(why)
+        LOG.warning('The editor cannot draw its tiles: %s', why)
+
     @web.middleware
     async def guard(request, handler):
         # The editor's language for the messages this request answers with (app 0.2.90). An EventSource sends no headers of
@@ -5926,6 +5949,7 @@ def create_app(manager, development=False):
         if request.remote not in allowed:
             raise web.HTTPForbidden(text=t('addon.errors.open_through_ha'))
         if request.method not in {'GET', 'HEAD'} and request.headers.get('X-Screen-CSRF') != csrf:
+            undrawn(request, 'the page is from before the app started, reload it')
             raise web.HTTPForbidden(text=t('addon.errors.refresh_page'))
         manager.ahead.touch()  # somebody is here: nothing is drawn ahead meanwhile
         try:
@@ -5935,14 +5959,17 @@ def create_app(manager, development=False):
         except storage.Fault as error:
             return web.json_response({'error': storage_words(error.why), 'why': error.why}, status=409)
         except ValueError as error:
+            undrawn(request, str(error))
             return web.json_response({'error': str(error)}, status=400)
         # Home Assistant said no, or can't be reached (Identify, Try it, a setting): a sentence the page shows, never a
         # bare 500 with a traceback in the log (app 0.2.78). Refused is a ConnectionError, so it comes first.
         except Refused as error:
             return web.json_response({'error': t('addon.errors.ha_refused', reason=error.detail or t('addon.errors.no_reason'))}, status=400)
-        except (ConnectionError, TimeoutError):
+        except (ConnectionError, TimeoutError) as error:
+            undrawn(request, f'Home Assistant does not answer ({type(error).__name__})')
             return web.json_response({'error': t('addon.errors.ha_unreachable')}, status=503)
         except web.HTTPRequestEntityTooLarge:
+            undrawn(request, 'the layout is larger than the app takes')
             return web.json_response({'error': t('addon.errors.too_large')}, status=413)
         except (TypeError, KeyError) as error:
             # Input the handler could not read, or a slip of the app's own that looks just like it: the page gets the
@@ -6036,6 +6063,8 @@ def create_app(manager, development=False):
                                      'pictures': bool(picture_question.box(screen, 'full')), 'standby': can_standby(screen),
                                      # The clock's faces where the board has their module (docs/MODULES.md).
                                      'faces': has_module(screen, screen_saver.MODULE),
+                                     # The weather behind it, where the board draws a sky and its glass is lit.
+                                     'skies': has_module(screen, SCENE_TILES) and not is_paper(screen),
                                      # The photos step where the screen's firmware takes it (app 0.4.89); `photos` is the
                                      # choice's own folder, pace, order and fit.
                                      'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ()),
@@ -6120,6 +6149,8 @@ def create_app(manager, development=False):
             screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # A cover drawn as a window (docs/COVERS.md): a board with the module, on a glass that has shades to mix.
             screen['cover_window'] = has_module(screen, COVER_WINDOW) and not SHAPES.get(board_of(screen), {}).get('inks')
+            # A light as its glow and the weather as its sky (docs/SCENES.md): a tile's choice there, on a lit glass.
+            screen['scene_tiles'] = has_module(screen, SCENE_TILES) and not SHAPES.get(board_of(screen), {}).get('inks')
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.

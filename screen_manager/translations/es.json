@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
+      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo.",
+      "no_answer": "Home Assistant no respondió a tiempo."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Arrastra para cambiar el tamaño de la biblioteca",
       "filter_label": "Filtrar por tipo",
       "no_room": "Sin estancia",
+      "room_all": "Mostrar todo ({n})",
+      "room_fewer": "Mostrar menos",
       "tiles": {
         "view": "Cómo muestra la biblioteca las entidades",
         "best": "Ideal",
@@ -2816,6 +2820,8 @@
       "watch": "valor grande",
       "forecast": "previsión diaria",
       "hourly": "previsión por horas",
+      "glow": "llena de luz",
+      "sky": "cielo",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "reloj digital",
@@ -2867,6 +2873,11 @@
         "watch": "Valor grande",
         "forecast": "Previsión diaria",
         "hourly": "Previsión por horas",
+        "glow": "Llena de luz",
+        "sky": "Cielo",
+        "glow_hint": "Toda la tarjeta es la luz de la lámpara, según su intensidad. Desliza el dedo para atenuarla, toca para encenderla o apagarla y mantén pulsado para abrir su ficha.",
+        "sky_hint": "La tarjeta es el cielo de fuera: nubes que se mueven, lluvia, nieve y estrellas, con la temperatura encima.",
+        "scene_needs_board": "Esta pantalla no tiene memoria suficiente para dibujarlo y muestra la tarjeta estándar.",
         "graph": "Gráfico",
         "meter": "Medidor",
         "sunpath": "Recorrido del sol",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         },
         "look": "Aspecto",
         "look_dark": "Oscuro",
@@ -3829,6 +3841,8 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "sky_clock": "Mostrar el reloj",
+        "sky_clock_hint": "Desactivado, solo queda el tiempo en toda la pantalla: sin hora, fecha ni temperatura.",
         "minute_hand": "Minutero",
         "minute_hand_hint": "Sin él, el reloj muestra solo la aguja de las horas y cambia cada diez minutos: ahorra batería y mantiene tranquila una pantalla de tinta electrónica.",
         "face_alone_hint": "Esta esfera solo muestra la hora. La temperatura y las entidades aparecen en Clásica y Digital.",
@@ -4936,7 +4950,8 @@
       "preparing": "Home Assistant descarga una sola vez lo que necesita para dibujar: {percent} %",
       "drawing_tiles": "Dibujando tus mosaicos…",
       "drawing_screens": "Dibujando tus pantallas…",
-      "again": "No ha funcionado. Tessera lo vuelve a intentar sola."
+      "again": "No ha funcionado. Tessera lo vuelve a intentar sola.",
+      "without": "Ahora no se pueden dibujar tus mosaicos, así que muestran su nombre. Todo lo demás funciona y Tessera lo sigue intentando. Motivo: {reason}"
     },
     "preview": {
       "title": "Vista previa",

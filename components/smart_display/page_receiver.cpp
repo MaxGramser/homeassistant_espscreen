@@ -13,6 +13,13 @@
 #include <memory>
 
 namespace runtime_tiles {
+#ifdef SD_MOD_SCENE_TILES
+// What is measured beside a weather's word (the app's weather_air.py): what it does not say is not known.
+static weather_mood::Air air_of(JsonVariant air) {
+  if (!air.is<JsonObject>()) return {};
+  return {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
+}
+#endif
 static bool parse_bar_item(JsonVariant value, header_bar::Item &item) {
     if (!value.is<JsonObject>()) return false;
     item.kind = header_bar::kind(string(value["k"], 8));
@@ -703,6 +710,18 @@ std::string receive(const std::string &payload) {
         next.face.look = look == "light" ? SaverFace::LIGHT : look == "auto" ? SaverFace::FOLLOW : SaverFace::DARK;
       }
 #endif
+#ifdef SD_MOD_SCENE_TILES
+      // The digital clock on the weather outside (`sky`): its word `c`, what is measured `a`, the sun's times `sr`, `ss`,
+      // and `o` for the weather alone, without the clock.
+      if (next.kind == "clock" && root["sky"].is<JsonObject>()) {
+        auto sky = root["sky"];
+        next.face.sky = string(sky["c"], 24);
+        next.face.air = air_of(sky["a"]);
+        next.face.alone = (sky["o"] | 0) == 1;
+        next.face.rise = string(sky["sr"], 5); next.face.set = string(sky["ss"], 5);
+        if (!next.face.sky.empty()) next.face.kind = SaverFace::SKY;
+      }
+#endif
       saver_receive(next);
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
@@ -1317,6 +1336,9 @@ std::string receive(const std::string &payload) {
     // An automation whose actions run right now (firmware 0.7.0+).
     tile.running = extra["run"].as<bool>();
     next.sunrise = string(extra["rise"], 5); next.sunset = string(extra["set"], 5);
+#ifdef SD_MOD_SCENE_TILES
+    next.air = air_of(extra["air"]);
+#endif
     next.timer_end = extra["end"].is<unsigned>() ? extra["end"].as<uint32_t>() : 0;
     next.duration = string(extra["dur"], 16); next.remaining = string(extra["rem"], 16);
     tile.energy_device = (extra["eh"] | 0) == 1;

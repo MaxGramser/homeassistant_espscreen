@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ötletek"
     },
     "api": {
-      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
+      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra.",
+      "no_answer": "A Home Assistant nem válaszolt időben."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Húzd a könyvtár átméretezéséhez",
       "filter_label": "Szűrés típus szerint",
       "no_room": "Helyiség nélkül",
+      "room_all": "Összes megjelenítése ({n})",
+      "room_fewer": "Kevesebb megjelenítése",
       "tiles": {
         "view": "Hogyan mutatja a könyvtár az entitásokat",
         "best": "Legjobb",
@@ -2816,6 +2820,8 @@
       "watch": "nagy érték",
       "forecast": "napi előrejelzés",
       "hourly": "óránkénti előrejelzés",
+      "glow": "fénnyel kitöltve",
+      "sky": "égbolt",
       "graph": "grafikon",
       "meter": "mérő",
       "digital": "digitális óra",
@@ -2867,6 +2873,11 @@
         "watch": "Nagy érték",
         "forecast": "Napi előrejelzés",
         "hourly": "Óránkénti előrejelzés",
+        "glow": "Fénnyel kitöltve",
+        "sky": "Égbolt",
+        "glow_hint": "Az egész csempe a lámpa fénye, a fényerő mértékéig. Húzd az ujjad a fényerőhöz, koppints a kapcsoláshoz, tartsd nyomva a kártyához.",
+        "sky_hint": "A csempe a kinti égbolt: vonuló felhők, eső, hó és csillagok, rajta a hőmérséklettel.",
+        "scene_needs_board": "Ennek a kijelzőnek nincs elég memóriája ehhez, ezért a normál csempét mutatja.",
         "graph": "Grafikon",
         "meter": "Mérő",
         "sunpath": "Napút",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         },
         "look": "Megjelenés",
         "look_dark": "Sötét",
@@ -3829,6 +3841,8 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "sky_clock": "Óra megjelenítése",
+        "sky_clock_hint": "Kikapcsolva csak az időjárás marad az egész képernyőn: idő, dátum és hőmérséklet nélkül.",
         "minute_hand": "Percmutató",
         "minute_hand_hint": "Nélküle az óra csak az óramutatót mutatja, és tízpercenként változik: ez kíméli az akkumulátort, és nyugodtan hagyja az e-papír kijelzőt.",
         "face_alone_hint": "Ez a számlap csak az időt mutatja. A hőmérséklet és az entitások a Klasszikus és a Digitális számlapon látszanak.",
@@ -4936,7 +4950,8 @@
       "preparing": "A Home Assistant egyszer letölti, ami a rajzoláshoz kell: {percent}%",
       "drawing_tiles": "A csempék rajzolása…",
       "drawing_screens": "A képernyők rajzolása…",
-      "again": "Ez nem sikerült. A Tessera magától újra próbálja."
+      "again": "Ez nem sikerült. A Tessera magától újra próbálja.",
+      "without": "A csempéket most nem lehet megrajzolni, ezért a nevük látszik. Minden más működik, és a Tessera tovább próbálkozik. Ok: {reason}"
     },
     "preview": {
       "title": "Előnézet",

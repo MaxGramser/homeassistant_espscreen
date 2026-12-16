@@ -17,7 +17,7 @@ export type TypeMemory = { bytes: number; extras: boolean };
 type Type = { firmware: string | null; key: boolean; memory: TypeMemory; cards?: Record<string, TypeMemory>; features: Record<string, number>; actions: Record<string, string[][]>;
   displays: Option[]; controls: Option[]; inline: (Option & { control: string }) | null; toggle: Needs | null; taps: string[]; guards: string[]; tilt_open?: string[]; drawn?: CoverDrawn; send_after?: string[]; picture: Record<string, unknown[]> | null;
   map: { framing: string[]; distance: string[]; overlay: string[]; follow: string[]; markers: string[]; names: string[];
-    zones: string[]; streets: string[]; look: string[]; with: string[]; max: number } | null; favorite?: Option[]; energy?: { flow: string[] }; grow?: string[]; showcase?: string; shelf?: "single" | "wide" | "square" };
+    zones: string[]; streets: string[]; look: string[]; with: string[]; max: number } | null; favorite?: Option[]; energy?: { flow: string[] }; grow?: string[]; showcase?: string; beside?: string; shelf?: "single" | "wide" | "square" };
 // How a cover may be drawn (catalogue/cover.yaml `drawn`): its choices, and the edges each kind closes from, its usual
 // one first.
 export type CoverDrawn = { cover_kind: string[]; closes: string[]; cover_look: string[]; fabric: string[]; sides: Record<string, string[]> };
@@ -37,6 +37,8 @@ export const inlineKind = (domain: string) => TYPES[domain]?.inline?.control ?? 
 export const growOrder = (domain: string) => [...new Set([...(TYPES[domain]?.grow ?? []), ...controlKeys(domain)])];
 /** The face the library's Tiles view shows a tile of this type in from two cells up (catalogue `showcase`), if any. */
 export const showcaseOf = (domain: string) => TYPES[domain]?.showcase;
+/** A second face the library shows beside a type's usual tiles, at each of their sizes (catalogue `beside`), if any. */
+export const besideOf = (domain: string) => TYPES[domain]?.beside;
 /** The size the library's shelf shows a tile of this type at, the one that suits it best (catalogue `shelf`), if it names one. */
 export const shelfOf = (domain: string) => TYPES[domain]?.shelf;
 /** The parts of a control set: a pair's two, any other its own, none none. */
@@ -79,14 +81,15 @@ export function screenFeatures() {
 }
 /** The features of the catalogue a screen draws, as drawable takes them: none on firmware without a thermostat's range;
  * every one but the larger vacuum tile on a board without the vacuum card's module, but its floor on a glass of ink, and but a light's presets on one
- * without the light_presets module; else all (null). */
-export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; vacuumFloor?: boolean; lightPresets?: boolean }): Set<string> | null {
+ * without the light_presets module, and but a light's glow and a sky on one without scene_tiles; else all (null). */
+export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; vacuumFloor?: boolean; lightPresets?: boolean; sceneTiles?: boolean }): Set<string> | null {
   if (screen.rangeless) return new Set<string>();
-  if (screen.vacuumTile !== false && screen.vacuumFloor !== false && screen.lightPresets !== false) return null;
+  if (screen.vacuumTile !== false && screen.vacuumFloor !== false && screen.lightPresets !== false && screen.sceneTiles !== false) return null;
   const all = screenFeatures();
   if (screen.vacuumTile === false) all.delete("vacuum_tile");
   if (screen.vacuumTile === false || screen.vacuumFloor === false) all.delete("vacuum_floor");
   if (screen.lightPresets === false) all.delete("light_presets");
+  if (screen.sceneTiles === false) for (const key of ["light_glow", "weather_sky"]) all.delete(key);
   return all;
 }
 export function screenHolds(requirement: Screen | undefined, features: Set<string> | null = null) {

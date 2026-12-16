@@ -71,6 +71,8 @@ MOVES = {
     'full_view_lvgl.h': 'the small ring before a screensaver\'s first picture: a glass of ink keeps its last print until then',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',
     'tile_widgets_lvgl.h': 'the fade of a press as the finger lifts',
+    'module_scene_tiles.cpp': 'a lamp\'s glow and a sky that moves: a still glass draws the standard tile',
+    'module_vacuum_floor.cpp': 'the waves that go out from a robot at work on its map',
 }
 # A few ask it for a form: a control whose lit form works by moving (a finger drags through a gradient and watches it
 # follow) takes another where a change is a print. Each and what it takes instead.

@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ideias"
     },
     "api": {
-      "failed": "Não funcionou. Recarregue a página e tente novamente."
+      "failed": "Não funcionou. Recarregue a página e tente novamente.",
+      "no_answer": "O Home Assistant não respondeu a tempo."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Arraste para redimensionar a biblioteca",
       "filter_label": "Filtrar por tipo",
       "no_room": "Sem divisão",
+      "room_all": "Mostrar tudo ({n})",
+      "room_fewer": "Mostrar menos",
       "tiles": {
         "view": "Como a biblioteca mostra as entidades",
         "best": "Ideal",
@@ -2816,6 +2820,8 @@
       "watch": "valor grande",
       "forecast": "previsão diária",
       "hourly": "previsão horária",
+      "glow": "cheio de luz",
+      "sky": "céu",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "relógio digital",
@@ -2867,6 +2873,11 @@
         "watch": "Valor grande",
         "forecast": "Previsão diária",
         "hourly": "Previsão horária",
+        "glow": "Cheio de luz",
+        "sky": "Céu",
+        "glow_hint": "O mosaico inteiro é a luz do candeeiro, conforme a intensidade. Arraste o dedo para regular, toque para ligar ou desligar, mantenha premido para abrir o cartão.",
+        "sky_hint": "O mosaico é o céu lá fora: nuvens que passam, chuva, neve e estrelas, com a temperatura.",
+        "scene_needs_board": "Este ecrã não tem memória suficiente para desenhar isto e mostra o mosaico normal.",
         "graph": "Gráfico",
         "meter": "Medidor",
         "sunpath": "Trajetória do sol",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         },
         "look": "Aspeto",
         "look_dark": "Escuro",
@@ -3829,6 +3841,8 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "sky_clock": "Mostrar o relógio",
+        "sky_clock_hint": "Desativado, fica só o tempo em todo o ecrã: sem hora, data ou temperatura.",
         "minute_hand": "Ponteiro dos minutos",
         "minute_hand_hint": "Sem ele, o relógio mostra só o ponteiro das horas e muda a cada dez minutos: poupa a bateria e mantém calmo um ecrã e-paper.",
         "face_alone_hint": "Este mostrador mostra só a hora. A temperatura e as entidades aparecem no Clássico e no Digital.",
@@ -4936,7 +4950,8 @@
       "preparing": "O Home Assistant transfere uma única vez o que precisa para desenhar: {percent}%",
       "drawing_tiles": "A desenhar os seus mosaicos…",
       "drawing_screens": "A desenhar os seus ecrãs…",
-      "again": "Não resultou. O Tessera tenta novamente sozinho."
+      "again": "Não resultou. O Tessera tenta novamente sozinho.",
+      "without": "De momento não é possível desenhar os seus mosaicos, por isso mostram o nome. Tudo o resto funciona e o Tessera continua a tentar. Motivo: {reason}"
     },
     "preview": {
       "title": "Pré-visualizar",

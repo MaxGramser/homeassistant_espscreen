@@ -2,7 +2,7 @@
 // each as rich as the screen draws it there and only what the add-on saves, and the one of them the shelf shows.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screenFixture } from "./helpers/fixtures";
-import { samplesOf, shelfSample, shelfTile } from "../src/editor/library-tiles";
+import { besideSamples, samplesOf, shelfSample, shelfTile } from "../src/editor/library-tiles";
 import type { ShelfView } from "../src/model/library";
 import { addTile } from "../src/editor/tiles";
 import { optionsSave } from "../src/model/tile-options";
@@ -57,6 +57,17 @@ describe("the tiles the library offers", () => {
     const [one, wide] = samplesOf("sensor.power");
     expect(one.tile.options?.display).not.toBe("graph");
     expect(wide.tile.options?.display).toBe("graph");
+  });
+
+  it("shows a light filled with its light at every size too, on a screen that draws it (catalogue beside)", () => {
+    useInventoryStore().inventory.screens[0].scene_tiles = true;
+    const usual = samplesOf("light.hall"), filled = besideSamples("light.hall");
+    expect(filled.map((s) => s.size)).toEqual(usual.map((s) => s.size));
+    for (const { tile } of filled) expect([tile.options?.display, optionsSave(tile, tile.options ?? {})]).toEqual(["glow", true]);
+    expect(usual.some((s) => s.tile.options?.display === "glow")).toBe(false);
+    expect(besideSamples("switch.fan")).toEqual([]);
+    useInventoryStore().inventory.screens[0].scene_tiles = false;
+    expect(besideSamples("light.hall")).toEqual([]);
   });
 
   it("leaves out a size the screen does not take", () => {

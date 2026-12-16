@@ -27,9 +27,12 @@
 #include "../../components/smart_display/storage_link.h"
 
 namespace esphome {
+// From the start of the program, as a screen's clock starts at its boot: a computer that has been up for 25 days has a
+// steady clock past 2^31 ms, and a time "not set" (0) would then lie ahead of it.
 uint32_t millis() {
   using namespace std::chrono;
-  return static_cast<uint32_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+  static const steady_clock::time_point start = steady_clock::now();
+  return static_cast<uint32_t>(duration_cast<milliseconds>(steady_clock::now() - start).count());
 }
 uint32_t random_uint32() { return 0x5EED0000u ^ static_cast<uint32_t>(::getpid()); }  // another one each time it starts
 }  // namespace esphome

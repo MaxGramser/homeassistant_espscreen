@@ -106,7 +106,11 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   brought it on (2026-12-15): three were answered, then none for half a minute, and loading the integration again changed
   nothing. So the app asks, never a screen, and one answer serves all of them: every five seconds (`PACE`), while the
   robot drives and an awake screen with its map on the glass says that somebody looks (`esphome.screen_robot`, each twenty
-  seconds), at most `HOUR` in an hour and `DAY` in a day, and not for half an hour after two questions got no answer (`QUIET`).
+  seconds). The more it was asked in the last day, the slower: the first `FREE` (an hour of looking) at that pace, then a gap
+  that grows to thirty seconds (`SLOWEST`) by `DAY` questions and stays there. It slows down and never stops, and the screen
+  drives the robot from one place to the next in the time between two, so a slower pace draws a coarser line, not a robot
+  that stands still. Nothing is asked for half an hour after two questions got no answer (`QUIET`),
+  except in the first minute and a half of a run (`SETTLING`): Roborock makes its map then, and a question waits it out.
   Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
   whole all the same. A bench that measures asks along: count its questions too.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
@@ -123,7 +127,7 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
 - The fourth number of `at` is how wide the robot is on the picture (35 cm in its own measure). With it the screen draws the robot
-  and its lane as large as they are in the house, the robot never smaller than a glance finds; its light lies on the floor around it.
+  and its lane as large as they are in the house, the robot never smaller than a glance finds; its light lies on the floor around it, and while it works waves go out from it as from an alarm that arms (`map_robot::wave`), so it is found on a floor of its own grey. A still glass has no waves.
 - **The whole lane comes from the robot's own map** (Roborock draws the line of a run in it): with each new map, the cells a screen does not
   have yet (`Robots.lane`, `tell_lane`; in the same message `w`: the grid and whether it starts anew, `l`: the cells, a run of the
   whole house in under 1 KB). So the lane is whole after a restart of the screen or the app, and has the corners between two places

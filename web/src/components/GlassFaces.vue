@@ -240,7 +240,7 @@ const alive = computed(() => Boolean(made.value) && kept.value === made.value);
 // for this glass and this code: the cards keep the editor's own drawing. A refresh that failed does not: the add-on
 // restarting or refusing one write is asked again by the preview itself, and nothing is copied until it answers.
 const failed = ref(false);
-watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; again.stop(); ended = 0; missed.clear(); held.clear(); spun.clear(); pending.clear(); drawnAround = ""; });
+watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; faces.trouble = ""; again.stop(); ended = 0; missed.clear(); held.clear(); spun.clear(); pending.clear(); drawnAround = ""; });
 // One that ended is started again after a while, longer each time: a page left open for hours may lose its firmware to one
 // bad frame or to a browser short of memory, and every card then waited for a picture until the page was loaded again.
 let ended = 0;
@@ -248,6 +248,7 @@ function anew() { failed.value = false; missed.clear(); pending.clear(); held.cl
 const again = useTimeoutFn(anew, () => Math.min(60000, 2000 * 2 ** ended), { immediate: false });
 function stopped(message: string, final: boolean) {
   console.warn(`GlassFaces: ${message}`);
+  faces.trouble = message;
   if (!final) return;
   const before = who.byApp;
   if (!before) who.browserEnded();
@@ -418,6 +419,7 @@ const soon = useTimeoutFn(step, 1, { immediate: false });
 // one at that rank among the places: its page has something to draw. A whole layout is new on every page.
 function synced(changed: number[] | null, layout: PageLayout) {
   running = toRaw(layout);
+  faces.trouble = "";
   if (!changed) everything();
   else {
     const slots = placed.value.map((item) => item.slot).sort((a, b) => a - b);
@@ -432,7 +434,7 @@ useIntervalFn(() => void faces.remember(), 20000);
 watch(sight, (now) => { if (now === "hidden") void faces.remember(true); });
 // A firmware that cannot draw: nobody is shown a card of an earlier visit as if it were today's.
 watch(failed, (now) => { faces.stopped = now; if (now) faces.forget(); });
-onBeforeUnmount(() => { faces.stopped = false; void faces.drawFor(""); });
+onBeforeUnmount(() => { faces.stopped = false; faces.trouble = ""; void faces.drawFor(""); });
 </script>
 
 <template>

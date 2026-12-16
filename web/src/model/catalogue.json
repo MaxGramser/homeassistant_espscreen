@@ -1320,6 +1320,13 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "glow",
+     "screen": {
+      "feature": "light_glow",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -1392,6 +1399,7 @@
     "brightness",
     "toggle"
    ],
+   "beside": "glow",
    "shelf": "wide",
    "toggle": null,
    "taps": [],
@@ -2995,6 +3003,13 @@
       "else": "forecast"
      },
      "wide": true
+    },
+    {
+     "key": "sky",
+     "screen": {
+      "feature": "weather_sky",
+      "else": "standard"
+     }
     }
    ],
    "controls": [],

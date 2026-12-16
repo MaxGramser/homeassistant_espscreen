@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ideeën"
     },
     "api": {
-      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
+      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw.",
+      "no_answer": "Home Assistant gaf niet op tijd antwoord."
     },
     "copy": {
       "map_prompt": {
@@ -2246,6 +2248,8 @@
       "resize": "Sleep om de bibliotheek groter of kleiner te maken",
       "filter_label": "Filter op soort",
       "no_room": "Zonder ruimte",
+      "room_all": "Toon alle {n}",
+      "room_fewer": "Toon minder",
       "plugins": "Plugins",
       "tiles": {
         "view": "Hoe de bibliotheek entities toont",
@@ -2323,6 +2327,8 @@
       "watch": "grote waarde",
       "forecast": "verwachting per dag",
       "hourly": "verwachting per uur",
+      "glow": "gevuld met licht",
+      "sky": "lucht",
       "graph": "grafiek",
       "meter": "meter",
       "digital": "digitale klok",
@@ -2374,6 +2380,11 @@
         "watch": "Grote waarde",
         "forecast": "Verwachting per dag",
         "hourly": "Verwachting per uur",
+        "glow": "Gevuld met licht",
+        "sky": "Lucht",
+        "glow_hint": "De hele tegel is het licht van de lamp, zo ver als hij gedimd is. Sleep met je vinger om te dimmen, tik om te schakelen, houd vast voor de kaart.",
+        "sky_hint": "De tegel is de lucht buiten: wolken die drijven, regen, sneeuw en sterren, met de temperatuur erop.",
+        "scene_needs_board": "Dit scherm heeft niet genoeg geheugen om dit te tekenen en toont de standaardtegel.",
         "graph": "Grafiek",
         "meter": "Meter",
         "sunpath": "Zonnebaan",
@@ -3327,7 +3338,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         },
         "look": "Uiterlijk",
         "look_dark": "Donker",
@@ -3336,6 +3348,8 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "sky_clock": "Klok tonen",
+        "sky_clock_hint": "Uit laat alleen het weer over op het hele scherm: geen tijd, datum of temperatuur.",
         "minute_hand": "Minutenwijzer",
         "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",
@@ -4443,7 +4457,8 @@
       "preparing": "Home Assistant downloadt eenmalig wat het nodig heeft om te tekenen: {percent}%",
       "drawing_tiles": "Je tegels worden getekend…",
       "drawing_screens": "Je schermen worden getekend…",
-      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."
+      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw.",
+      "without": "Je tegels kunnen nu niet worden getekend, dus je ziet hun naam. Al het andere werkt, en Tessera blijft het proberen. Reden: {reason}"
     },
     "preview": {
       "title": "Voorvertoning",

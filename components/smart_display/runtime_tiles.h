@@ -110,6 +110,9 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_text_edit_view.h"
 #endif
 #include "meter_view.h"
+#ifdef SD_MOD_SCENE_TILES
+#include "module_scene_tiles.h"
+#endif
 #include "button_view.h"
 #include "module_vacuum_tile.h"
 #ifdef SD_MOD_SAVER_MENU
@@ -340,12 +343,18 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
   // LIBRARY (firmware 0.60.0+): a face of the library the clock tile shares (`library`, the module's Face).
-  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS, LIBRARY };
+  // SKY (module scene_tiles): the digital clock on the weather outside, as a weather tile's sky.
+  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS, LIBRARY, SKY };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
   uint8_t kind = DIGITAL, numerals = 4, look = DARK, library = 255;
   bool seconds = true, minute_hand = true;
-  // Today's sunrise and sunset ("HH:MM"), for the sun face of the library.
+  // Today's sunrise and sunset ("HH:MM"), for the sun face of the library and for a sky.
   std::string rise, set;
+  bool alone = false;     // a sky without its clock: nothing stands on it
+  std::string sky;        // Home Assistant's word for the weather, and what is measured beside it
+#ifdef SD_MOD_SCENE_TILES
+  weather_mood::Air air;
+#endif
   // Whether this face is drawn for the step of ten minutes instead of the minute: a face with hands and without its
   // minute hand. The library's faces show the minute.
   bool hour_alone() const { return (kind == GLASS || kind == CLASSIC || kind == BAUHAUS) && !minute_hand; }
@@ -353,7 +362,11 @@ struct SaverFace {
   int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
   bool operator==(const SaverFace &o) const {
     return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand &&
-           library == o.library && rise == o.rise && set == o.set;
+           library == o.library && rise == o.rise && set == o.set && alone == o.alone && sky == o.sky
+#ifdef SD_MOD_SCENE_TILES
+           && air == o.air
+#endif
+           ;
   }
 };
 // A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,
@@ -2403,6 +2416,12 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool vacuum=false;
 #endif
+  // A light as its glow, a weather tile as its sky (docs/SCENES.md): over the whole card, on any size.
+#ifdef SD_MOD_SCENE_TILES
+  const bool scene=!w.key && scene_tiles::shows(t);
+#else
+  constexpr bool scene=false;
+#endif
   // The template tile (module text_card, firmware 0.58.0+) draws the rows Home Assistant rendered, on any size.
 #ifdef SD_MOD_TEXT_CARD
   bool text=t.is_text();
@@ -2422,7 +2441,7 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool todo_list=false;
 #endif
-  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list||today;
+  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list||today||scene;
   if(!large_tile)pad_vertical(w.tile,watch||custom||graph?2:4);
   // A big value that stepped up to the setpoint's digits (the watch block below) keeps them until that block
   // decides again, so a card is not restyled twice a render. Only a card that goes through that block: a full card
@@ -2504,6 +2523,13 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
     meter_view::render(w,t,content_w,content_h);
     lap(swipe_profile::CUSTOM);
+#ifdef SD_MOD_SCENE_TILES
+  }else if(scene){
+    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+    lap(swipe_profile::GEOMETRY);
+    scene_tiles::render(w,t,value,content_w,content_h);
+    lap(swipe_profile::CUSTOM);
+#endif
 #ifdef SD_MOD_VACUUM_CARD
   }else if(vacuum){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
@@ -2849,7 +2875,7 @@ inline void render_slot(size_t slot) {
   const lv_color_t hand_color=available?lv_color_hex(theme::icon(state_color)):icon_color;
   if(w.extra_mode=="bedside"||w.extra_mode=="library"){}  // render_bedside and the clock library paint their own parts
   else if(w.extra_mode=="calm"||w.extra_mode=="flip")paint_face(w,title_color,value_color,icon_color);
-  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="media_large" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
+  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="media_large" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card" && w.extra_mode!="scene";++i){
     auto *p=w.parts[i];if(!p)continue;
     bool muted=w.extra_mode=="sunpath" ? i>=1 : w.extra_mode=="calendar" ? i==15||i==17 : w.extra_mode=="digital" ? i==16||i==17 : i==16;
     if(lv_obj_check_type(p,&lv_label_class))set_color(p,LV_STYLE_TEXT_COLOR,muted?value_color:title_color);

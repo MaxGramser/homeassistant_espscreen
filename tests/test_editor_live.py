@@ -463,6 +463,18 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
         self.assertEqual(response.status, 400)
 
+    async def test_a_layout_the_preview_does_not_get_is_in_the_log_once_for_each_reason(self):
+        # The editor asks again every ten seconds: the log says why its tiles stay undrawn, and does not fill with it.
+        data = {'shape': {'columns': 0, 'rows': 3}, 'layout': {}}
+        with self.assertLogs('screen_manager', 'WARNING') as log:
+            for _ in range(3):
+                self.assertEqual((await self.client.post('/api/firmware-preview', json=data, headers=self.headers)).status, 400)
+                self.assertEqual((await self.client.post('/api/firmware-preview', json=data)).status, 403)
+        lines = [line for line in log.output if 'cannot draw its tiles' in line]
+        self.assertEqual(len(lines), 2, log.output)
+        self.assertIn('Invalid preview grid.', lines[0])
+        self.assertIn('reload it', lines[1])
+
     async def test_the_preview_gets_a_vacuums_card_block(self):
         # The preview is built with the vacuum card's module (modules.py `preview`), so a vacuum's tile there gets the
         # block a screen whose hello says vacuum_card gets (its map, its rooms): its larger tile draws its face, not a

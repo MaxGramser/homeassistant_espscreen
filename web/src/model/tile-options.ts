@@ -222,6 +222,8 @@ export type TilePanel = {
   vacuumFloor?: boolean;
   /** The screen's board has the light_presets module (docs/LIGHT_PRESETS.md): a light's presets on its tile. */
   lightPresets?: boolean;
+  /** It draws a light as its glow and the weather as its sky (module scene_tiles, docs/SCENES.md), on a lit glass. */
+  sceneTiles?: boolean;
 };
 export type Hint = { text: string; warn: boolean };
 const option = (tile: Tile, key: string, fallback: unknown) => tile.options?.[key] ?? fallback;
@@ -253,6 +255,8 @@ export function displayChoices(tile: Tile, panel: TilePanel) {
     if (key === "cover") return (panel.pictures || display === "cover") && size !== "full";
     // A map (app 0.4.33) is a picture the add-on draws: only on a board that draws pictures.
     if (key === "map") return panel.pictures || display === "map";
+    // A light's glow and a weather tile's sky: only on a board with the module scene_tiles (8 MB of flash or more).
+    if (key === "glow" || key === "sky") return panel.sceneTiles !== false || display === key;
     // A favourite (app 0.4.42): a player whose library Home Assistant browses; never the whole page, where the card is the player.
     if (key === "favorite") return ((!c || c.displays.includes("favorite")) && size !== "full") || display === "favorite";
     return true;
@@ -272,13 +276,15 @@ export function displayHint(tile: Tile, panel: TilePanel): Hint | null {
   else if (display === "live") text = t(filled ? "editor.tile.display.live_card_hint" : supports(0, 2, 77) ? "editor.tile.display.live_card_needs_firmware" : "editor.tile.display.live_needs_firmware");
   else if (display === "map") text = t(supports(0, 20, 0) ? "editor.tile.display.map_hint" : "editor.tile.display.map_needs_firmware");
   else if (display === "favorite") text = t(supports(0, 24, 0) ? "editor.tile.display.favorite_hint" : "editor.tile.display.favorite_needs_firmware");
+  // A light's glow and a weather tile's sky (module scene_tiles): the standard tile on a board without it.
+  else if (display === "glow" || display === "sky") text = t(panel.sceneTiles === false ? "editor.tile.display.scene_needs_board" : `editor.tile.display.${display}_hint`);
   // The album cover dims behind the whole card on every size (one row too since the picture system).
   else if (display === "cover") text = t(supports(0, 2, 78) ? "editor.tile.display.tall_cover_hint" : "editor.tile.display.cover_needs_firmware");
   // The calm dial and the flip clock (firmware 0.3.6): an older screen shows the digital clock until it is updated.
   else if (clockFace(tile) && !supports(0, 3, 6)) text = t("editor.tile.display.face_needs_firmware");
   if (!text) return null;
   const warn = !(display === "live" && filled) && !(display === "cover" && supports(0, 2, 78)) && !(display === "favorite" && supports(0, 24, 0))
-    && !(display === "map" && supports(0, 20, 0)) && !(clockFace(tile) && supports(0, 3, 6));
+    && !((display === "glow" || display === "sky") && panel.sceneTiles !== false) && !(display === "map" && supports(0, 20, 0)) && !(clockFace(tile) && supports(0, 3, 6));
   return { text, warn };
 }
 

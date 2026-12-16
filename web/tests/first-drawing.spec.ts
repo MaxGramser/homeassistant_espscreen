@@ -8,6 +8,7 @@ import { arrival, arriving } from "../src/model/arrival";
 import { t } from "../src/i18n";
 import { useFacesStore, type FaceAsk } from "../src/stores/faces";
 import { useFirstDrawingStore } from "../src/stores/first-drawing";
+import { useUiStore } from "../src/stores/ui";
 
 const tile = (n: number): FaceAsk => ({ tile: { id: `t${n}`, entity: `light.l${n}`, name: "", slot: n, options: {} }, columns: 1, rows: 1, example: false, by: "firmware:x" });
 const face = () => ({ canvas: document.createElement("canvas"), width: 1, height: 1, columns: 1, rows: 1, stamp: 1, kept: false, parts: {} });
@@ -138,6 +139,59 @@ describe("a firmware that never comes", () => {
     faces.stopped = false; faces.faces.set(key, face());
     await pass(100);
     expect(first.without).toBe(false);
+  });
+});
+
+describe("a first time that comes no nearer", () => {
+  it("ends after twenty seconds without anything new, and says why once", async () => {
+    const faces = useFacesStore(), first = useFirstDrawingStore(), ui = useUiStore();
+    open(faces);
+    const { key } = faces.ask(tile(1));
+    faces.trouble = "Two tiles stand in one place";
+    await pass(19000);
+    expect([first.shown, first.without, ui.notice]).toEqual([true, false, null]);
+    await pass(2500);
+    expect([first.busy, first.shown, first.without]).toEqual([false, false, true]);
+    expect(ui.notice?.message).toBe(t("editor.first_drawing.without", { reason: "Two tiles stand in one place" }));
+    ui.dismissToast();
+    await pass(120000);
+    expect([first.shown, ui.notice]).toEqual([false, null]);
+    faces.faces.set(key, face());
+    await pass(100);
+    expect(first.without).toBe(false);
+  });
+
+  it("says that no answer came where nothing said why", async () => {
+    const faces = useFacesStore(), ui = useUiStore();
+    useFirstDrawingStore();
+    open(faces);
+    faces.ask(tile(1));
+    await pass(20500);
+    expect(ui.notice?.message).toBe(t("editor.first_drawing.without", { reason: t("editor.api.no_answer") }));
+  });
+
+  it("goes on for as long as the files come in, however slowly", async () => {
+    const faces = useFacesStore(), first = useFirstDrawingStore();
+    open(faces);
+    faces.ask(tile(1));
+    const file = arriving(1000);
+    for (let n = 0; n < 8; n += 1) { file.came(100); await pass(10000); }
+    expect([first.shown, first.without]).toEqual([true, false]);
+    await pass(11000);
+    expect([first.shown, first.without]).toEqual([false, true]);
+    file.done();
+  });
+
+  it("does not count the time the Preview stands in front of the pages", async () => {
+    const faces = useFacesStore(), first = useFirstDrawingStore(), ui = useUiStore();
+    open(faces);
+    faces.ask(tile(1));
+    ui.previewOpen = true;
+    await pass(60000);
+    expect(first.without).toBe(false);
+    ui.previewOpen = false;
+    await pass(20500);
+    expect(first.without).toBe(true);
   });
 });
 

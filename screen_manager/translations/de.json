@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Wandernde Stunde",
           "onedot": "Ein Punkt",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Wetter"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Ideen"
     },
     "api": {
-      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
+      "no_answer": "Home Assistant hat nicht rechtzeitig geantwortet."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Ziehen, um die Bibliothek zu vergrößern oder zu verkleinern",
       "filter_label": "Nach Art filtern",
       "no_room": "Ohne Raum",
+      "room_all": "Alle {n} zeigen",
+      "room_fewer": "Weniger zeigen",
       "tiles": {
         "view": "Wie die Bibliothek Entitäten zeigt",
         "best": "Passend",
@@ -2816,6 +2820,8 @@
       "watch": "großer Wert",
       "forecast": "Tagesvorhersage",
       "hourly": "stündliche Vorhersage",
+      "glow": "mit Licht gefüllt",
+      "sky": "Himmel",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -2867,6 +2873,11 @@
         "watch": "Großer Wert",
         "forecast": "Tagesvorhersage",
         "hourly": "Stündliche Vorhersage",
+        "glow": "Mit Licht gefüllt",
+        "sky": "Himmel",
+        "glow_hint": "Die ganze Kachel ist das Licht der Lampe, so weit sie gedimmt ist. Zum Dimmen mit dem Finger darüberziehen, zum Schalten tippen, für die Karte halten.",
+        "sky_hint": "Die Kachel ist der Himmel draußen: ziehende Wolken, Regen, Schnee und Sterne, mit der Temperatur darauf.",
+        "scene_needs_board": "Dieser Bildschirm hat nicht genug Speicher dafür und zeigt die Standardkachel.",
         "graph": "Diagramm",
         "meter": "Messanzeige",
         "sunpath": "Sonnenbahn",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Wandernde Stunde",
           "onedot": "Ein Punkt",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Wetter"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",
@@ -3829,6 +3841,8 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "sky_clock": "Uhr anzeigen",
+        "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",
         "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
@@ -4936,7 +4950,8 @@
       "preparing": "Home Assistant lädt einmalig, was es zum Zeichnen braucht: {percent} %",
       "drawing_tiles": "Deine Kacheln werden gezeichnet…",
       "drawing_screens": "Deine Bildschirme werden gezeichnet…",
-      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal."
+      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal.",
+      "without": "Deine Kacheln können gerade nicht gezeichnet werden und zeigen deshalb ihren Namen. Alles andere funktioniert, und Tessera versucht es weiter. Grund: {reason}"
     },
     "preview": {
       "title": "Vorschau",

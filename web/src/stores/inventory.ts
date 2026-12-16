@@ -137,7 +137,7 @@ export const useInventoryStore = defineStore("inventory", () => {
       inventory.value.screens = [...inventory.value.screens.filter((screen) => !screen.virtual), ...virtual];
       if (data.csrf) setCsrf(data.csrf);
       reachable.value = true;
-      loaded.value = true;
+      if (full) loaded.value = true;
       arrived();
     } catch {
       reachable.value = false;
@@ -210,7 +210,9 @@ export const useInventoryStore = defineStore("inventory", () => {
     pollTimer = window.setTimeout(async () => {
       if (!document.hidden) {
         revive();
-        const full = !reachable.value || Date.now() - lastFull >= FULL_REFRESH_MS;
+        // Until the inventory has been read once every poll asks for all of it: a light answer has no entities and no
+        // catalogues, and an editor that started on one stood without its library for five minutes.
+        const full = !loaded.value || !reachable.value || Date.now() - lastFull >= FULL_REFRESH_MS;
         if (full) lastFull = Date.now();
         if (full || !live) await refresh(full);
       }

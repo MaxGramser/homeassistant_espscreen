@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Heure vagabonde",
           "onedot": "Un point",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Météo"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Idées"
     },
     "api": {
-      "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez."
+      "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez.",
+      "no_answer": "Home Assistant n'a pas répondu à temps."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Faites glisser pour redimensionner la bibliothèque",
       "filter_label": "Filtrer par type",
       "no_room": "Sans pièce",
+      "room_all": "Tout afficher ({n})",
+      "room_fewer": "Afficher moins",
       "tiles": {
         "view": "Comment la bibliothèque montre les entités",
         "best": "Idéal",
@@ -2816,6 +2820,8 @@
       "watch": "grande valeur",
       "forecast": "prévisions journalières",
       "hourly": "prévisions horaires",
+      "glow": "remplie de lumière",
+      "sky": "ciel",
       "graph": "graphique",
       "meter": "jauge",
       "digital": "horloge numérique",
@@ -2867,6 +2873,11 @@
         "watch": "Grande valeur",
         "forecast": "Prévisions journalières",
         "hourly": "Prévisions horaires",
+        "glow": "Remplie de lumière",
+        "sky": "Ciel",
+        "glow_hint": "Toute la tuile est la lumière de la lampe, selon son intensité. Glissez le doigt pour la faire varier, touchez pour l’allumer ou l’éteindre, maintenez pour ouvrir sa fiche.",
+        "sky_hint": "La tuile est le ciel du dehors : nuages qui passent, pluie, neige et étoiles, avec la température.",
+        "scene_needs_board": "Cet écran n’a pas assez de mémoire pour ce dessin et affiche la tuile standard.",
         "graph": "Graphique",
         "meter": "Jauge",
         "sunpath": "Course du soleil",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Heure vagabonde",
           "onedot": "Un point",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Météo"
         },
         "look": "Apparence",
         "look_dark": "Sombre",
@@ -3829,6 +3841,8 @@
         "numerals": "Chiffres",
         "numerals_none": "Aucun",
         "seconds": "Trotteuse",
+        "sky_clock": "Afficher l'heure",
+        "sky_clock_hint": "Désactivé, seule la météo reste sur tout l'écran : ni heure, ni date, ni température.",
         "minute_hand": "Aiguille des minutes",
         "minute_hand_hint": "Sans elle, l'horloge n'affiche que l'aiguille des heures et change toutes les dix minutes : cela économise une batterie et garde un écran e-paper calme.",
         "face_alone_hint": "Ce cadran n'affiche que l'heure. La température et les entités s'affichent sur Classique et Numérique.",
@@ -4936,7 +4950,8 @@
       "preparing": "Home Assistant télécharge une seule fois ce qu'il lui faut pour dessiner : {percent} %",
       "drawing_tiles": "Dessin de vos tuiles…",
       "drawing_screens": "Dessin de vos écrans…",
-      "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule."
+      "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule.",
+      "without": "Vos tuiles ne peuvent pas être dessinées pour le moment et affichent donc leur nom. Tout le reste fonctionne, et Tessera continue d'essayer. Raison : {reason}"
     },
     "preview": {
       "title": "Aperçu",

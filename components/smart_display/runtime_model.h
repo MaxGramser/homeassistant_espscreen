@@ -44,6 +44,9 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
 #endif
+#ifdef SD_MOD_SCENE_TILES
+#include "weather_mood.h"
+#endif
 #ifdef USE_ESP32
 #include "esp_heap_caps.h"
 #include "esphome/core/helpers.h"
@@ -358,6 +361,9 @@ struct Extra {
   std::vector<Forecast> forecast;
   std::vector<Hour> hours;
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
+#ifdef SD_MOD_SCENE_TILES
+  weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
+#endif
   std::string wind_unit, pressure_unit, visibility_unit, rain_unit;
   std::string sunrise, sunset, duration, remaining;
   uint32_t timer_end = 0;

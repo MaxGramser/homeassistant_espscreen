@@ -22,8 +22,12 @@ then (python-roborock issue 318; Home Assistant itself waits 30 seconds between 
 questions brought it on here (2026-12-15): three were answered, then none for half a minute, a new connection or not. So:
 - it is asked only while it drives and somebody has its map before them: an awake screen with the map on its glass says so each
   twenty seconds (EVENT). One question in PACE seconds serves every screen;
-- no more than HOUR questions in an hour and DAY in a day;
-- when two of the last few get no answer, none is asked for QUIET seconds;
+- the more it was asked in the last day, the slower it is asked: FREE questions at PACE, then a gap that grows to SLOWEST
+  by DAY questions and stays there (`gap`). Slower, never stopped: the screen drives the robot from one place to the next in
+  the time between two, so a slower pace is a smoother, coarser line, not a robot that stands. A run of an hour that
+  somebody watches throughout costs FREE; a day of runs before a screen costs some DAY and goes on at SLOWEST;
+- when two of the last few get no answer, none is asked for QUIET seconds. Not in the first SETTLING seconds of a run: Roborock
+  builds its map then, and a question waits out Home Assistant's ten seconds for it (three starts of four did so, 2026-12-16);
 - and without questions its place is where the last picture of Home Assistant has it, once in half a minute or so, and the lane
   that comes with that picture is whole all the same.
 
@@ -55,9 +59,12 @@ LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.8, 0.8, 2  # on_line: pla
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
 PACE = 5.0             # from one question to the next
-HOUR, DAY = 150, 500   # questions at most: twelve minutes of looking in an hour. Where the limit is nobody says
+FREE = 720             # questions in a day at PACE: an hour of looking. 500 in an hour were all answered (2026-12-16)
+DAY = 1500             # by so many in a day the gap is SLOWEST
+SLOWEST = 30.0         # the gap it grows to: as often as Home Assistant itself asks a Roborock for its map
 LOST_OF = 5            # of so many questions two without an answer: the cloud had enough of us
 QUIET = 1800           # so long it is not asked then
+SETTLING = 90          # the first seconds of a run, whose questions without an answer do not count for QUIET
 RESTS = 6              # questions after a run until it says the same place twice
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
 ANSWER_SECONDS = 15    # Home Assistant gives up after ten
@@ -198,6 +205,7 @@ class Robots:
         self.asked = {}     # entity -> when it was asked, the last day
         self.lately = {}    # entity -> of the last questions, whether they got lost
         self.quiet = {}     # entity -> until when it is not asked
+        self.since = {}     # entity -> when its run started, None at rest
         self.trail = {}     # entity -> its last places, each [clock, place]
         self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
@@ -316,7 +324,7 @@ class Robots:
                     self.settled[entity] = True
                     return
                 before = place
-            await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
+            await asyncio.sleep(max(REST, (self.gap(entity) if found else max(AGAIN, self.gap(entity))) - (self.clock() - began)))
 
     def wanted(self, entity):
         now = self.clock()
@@ -327,17 +335,25 @@ class Robots:
     def may_ask(self, entity):
         """Whether the robot's maker may be asked once more (the head of this file)."""
         now = self.clock()
-        asked = self.asked[entity] = [at for at in self.asked.get(entity, []) if now - at < 86400]
-        return now >= self.quiet.get(entity, 0) and len(asked) < DAY and sum(now - at < 3600 for at in asked) < HOUR
+        self.asked[entity] = [at for at in self.asked.get(entity, []) if now - at < 86400]
+        return now >= self.quiet.get(entity, 0)
+
+    def gap(self, entity):
+        """Seconds from one question to the next: PACE for the first FREE of a day, then slower, to SLOWEST by DAY."""
+        now = self.clock()
+        asked = sum(now - at < 86400 for at in self.asked.get(entity, []))
+        share = min(1.0, max(0.0, (asked - FREE) / (DAY - FREE)))
+        return PACE + (SLOWEST - PACE) * share
 
     async def locate(self, entity):
         """Whether it said where it is."""
         self.asked.setdefault(entity, []).append(self.clock())
-        began = self.clock()
+        began, settling = self.clock(), self.settling(entity)
         place = await self.answer(entity)
         if place is None:
-            # A refusal comes at once (its first seconds of a run); one that got lost takes all its time.
-            lost = self.clock() - began >= ANSWER_SECONDS / 2
+            # A refusal comes at once (its first seconds of a run); one that got lost takes all its time; one in the first
+            # SETTLING seconds of a run waited for a map that was still being made.
+            lost = self.clock() - began >= ANSWER_SECONDS / 2 and not settling
             self.lately[entity] = [*self.lately.get(entity, []), lost][-LOST_OF:]
             if sum(self.lately[entity]) >= 2:
                 self.quiet[entity], self.lately[entity] = self.clock() + QUIET, []
@@ -349,6 +365,17 @@ class Robots:
         self.trail[entity] = [item for item in self.trail.get(entity, []) if now - item[0] <= TRAIL_SECONDS] + [(now, place)]
         await self.pair(entity, ROBOTS[self.platform(entity)][2])
         return True
+
+    def settling(self, entity):
+        """Whether its run started less than SETTLING seconds ago, as far as this app saw it start. One it found driving
+        when it started counts as one that starts."""
+        now = self.clock()
+        if self.state(entity) not in DRIVES:
+            self.since[entity] = None
+            return False
+        if self.since.get(entity) is None:
+            self.since[entity] = now
+        return now - self.since[entity] < SETTLING
 
     async def answer(self, entity):
         domain, service, _ = ROBOTS[self.platform(entity)]

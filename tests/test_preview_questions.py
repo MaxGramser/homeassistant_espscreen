@@ -145,7 +145,9 @@ class Walk(unittest.IsolatedAsyncioTestCase):
                      'esphome.screen_plugin',   # a plugin's own questions (firmware_preview_ask)
                      # What a screen reports of itself: a preview has no doorbell, call, alert, screensaver, card or setting to report.
                      'esphome.screen_doorbell', 'esphome.screen_call', 'esphome.screen_alert', 'esphome.screen_saver_choice',
-                     'esphome.screen_storage', 'esphome.screen_setting', 'esphome.screen_alarm_code_refused', 'esphome.screen_lock_code_refused'}
+                     'esphome.screen_storage', 'esphome.screen_setting', 'esphome.screen_alarm_code_refused', 'esphome.screen_lock_code_refused',
+                     # Somebody looks at a robot's map (vacuum_live.py): a preview asks no robot, its maker counts every question.
+                     'esphome.screen_robot'}
         self.assertEqual(sorted(asked - set(preview_questions.READS) - set(preview_questions.DOES) - elsewhere), [])
         self.assertGreaterEqual(len(asked & set(preview_questions.READS)), 5)
 

@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Wędrująca godzina",
           "onedot": "Jedna kropka",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Pogoda"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Pomysły"
     },
     "api": {
-      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
+      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie.",
+      "no_answer": "Home Assistant nie odpowiedział na czas."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Przeciągnij, aby zmienić rozmiar biblioteki",
       "filter_label": "Filtruj według typu",
       "no_room": "Bez pomieszczenia",
+      "room_all": "Pokaż wszystkie ({n})",
+      "room_fewer": "Pokaż mniej",
       "tiles": {
         "view": "Jak biblioteka pokazuje encje",
         "best": "Najlepszy",
@@ -2816,6 +2820,8 @@
       "watch": "duża wartość",
       "forecast": "prognoza dzienna",
       "hourly": "prognoza godzinowa",
+      "glow": "wypełniony światłem",
+      "sky": "niebo",
       "graph": "wykres",
       "meter": "wskaźnik",
       "digital": "zegar cyfrowy",
@@ -2867,6 +2873,11 @@
         "watch": "Duża wartość",
         "forecast": "Prognoza dzienna",
         "hourly": "Prognoza godzinowa",
+        "glow": "Wypełniony światłem",
+        "sky": "Niebo",
+        "glow_hint": "Cały kafelek jest światłem lampy, zależnie od jasności. Przeciągnij palcem, aby ściemnić, dotknij, aby przełączyć, przytrzymaj, aby otworzyć kartę.",
+        "sky_hint": "Kafelek jest niebem za oknem: płynące chmury, deszcz, śnieg i gwiazdy, a na nim temperatura.",
+        "scene_needs_board": "Ten ekran nie ma dość pamięci, aby to narysować, i pokazuje zwykły kafelek.",
         "graph": "Wykres",
         "meter": "Wskaźnik",
         "sunpath": "Tor słońca",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Wędrująca godzina",
           "onedot": "Jedna kropka",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Pogoda"
         },
         "look": "Wygląd",
         "look_dark": "Ciemny",
@@ -3829,6 +3841,8 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "sky_clock": "Pokaż zegar",
+        "sky_clock_hint": "Po wyłączeniu na całym ekranie zostaje sama pogoda: bez godziny, daty i temperatury.",
         "minute_hand": "Wskazówka minutowa",
         "minute_hand_hint": "Bez niej zegar pokazuje samą wskazówkę godzinową i zmienia się co dziesięć minut: oszczędza to baterię i daje spokój ekranowi e-papierowemu.",
         "face_alone_hint": "Ta tarcza pokazuje tylko godzinę. Temperatura i encje są na tarczach Klasyczna i Cyfrowa.",
@@ -4936,7 +4950,8 @@
       "preparing": "Home Assistant pobiera jednorazowo to, czego potrzebuje do rysowania: {percent}%",
       "drawing_tiles": "Rysowanie kafelków…",
       "drawing_screens": "Rysowanie ekranów…",
-      "again": "Nie udało się. Tessera sama spróbuje ponownie."
+      "again": "Nie udało się. Tessera sama spróbuje ponownie.",
+      "without": "Nie można teraz narysować kafelków, więc widać ich nazwy. Wszystko inne działa, a Tessera próbuje dalej. Powód: {reason}"
     },
     "preview": {
       "title": "Podgląd",

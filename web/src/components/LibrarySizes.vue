@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // All the tiles an entity can be (editor/library-tiles.ts samplesOf), in a card that opens over the one tile the shelf
 // shows of it (Library.vue, docs/PAGES.md "The library"): its name in full, where it is, and every size side by side at
-// one scale, each with its cells and its controls under it. A click or a drag places the one that is taken. The card
+// one scale, each with its cells and its controls under it. A type with a second face (a light filled with its light)
+// shows that too: over the tile of the same size where that is one row high, else beside it. A click or a drag places the one that is taken. The card
 // stands above the tile it belongs to, under it where there is no room above, and never past the window's edge.
 import { computed, ref } from "vue";
 import { useElementSize, useWindowSize } from "@vueuse/core";
@@ -9,7 +10,7 @@ import { t } from "../i18n";
 import { glyph } from "../model/topbar";
 import { entryTone, type Entry } from "../model/library";
 import { tilePalette } from "../model/tile-palette";
-import { samplesOf } from "../editor/library-tiles";
+import { besideSamples, samplesOf, type Sample } from "../editor/library-tiles";
 import { useEntitiesStore } from "../stores/entities";
 import LibrarySample from "./LibrarySample.vue";
 import type { Tile } from "../types";
@@ -20,6 +21,15 @@ const emit = defineEmits<{ add: [tile: Tile] }>();
 const entities = useEntitiesStore();
 
 const samples = computed(() => { void entities.capabilities[props.entity.id]; void entities.liveOf(props.entity.id); return samplesOf(props.entity.id); });
+// What stands together: a size one row high with its second face over it, as the room over it is empty beside a larger one.
+const stacks = computed<Sample[][]>(() => {
+  const beside = besideSamples(props.entity.id, samples.value);
+  return samples.value.flatMap((sample) => {
+    const other = beside.find((item) => item.size === sample.size);
+    if (!other) return [[sample]];
+    return sample.rows === 1 ? [[other, sample]] : [[sample], [other]];
+  });
+});
 const palette = computed(() => tilePalette(props.entity.id, entities.liveOf(props.entity.id)));
 const box = ref<HTMLElement | null>(null);
 const { width, height } = useElementSize(box, undefined, { box: "border-box" });
@@ -43,7 +53,9 @@ const place = computed(() => {
       <span v-if="mark !== '+'" class="sizes-mark">{{ mark === "✓" ? t("editor.library.tiles.placed") : mark }}</span>
     </header>
     <div class="sizes-row">
-      <LibrarySample v-for="sample in samples" :key="sample.size" :sample="sample" :name="name" :disabled="disabled" :glass="glass" :zoom="zoom" :max-height="maxHeight" foot @add="(tile) => emit('add', tile)" />
+      <div v-for="(stack, at) in stacks" :key="at" class="sizes-stack">
+        <LibrarySample v-for="sample in stack" :key="`${sample.size}-${sample.tile.options?.display ?? ''}`" :sample="sample" :name="name" :disabled="disabled" :glass="glass" :zoom="zoom" :max-height="maxHeight" foot @add="(tile) => emit('add', tile)" />
+      </div>
     </div>
   </div>
 </template>
@@ -57,5 +69,6 @@ const place = computed(() => {
 .sizes-name small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sizes-mark { font-size: 11px; color: var(--muted); background: var(--seg); border-radius: 999px; padding: 2px 8px; flex: none; }
 /* The strip of glass the tiles stand on: the screen's own page and words, as the mockup draws them (model/glass-colours.ts). */
+.sizes-stack { display: grid; gap: 12px; }
 .sizes-row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 14px 18px; padding: 14px 14px 10px; border-radius: 10px; background: var(--glass-page); }
 </style>

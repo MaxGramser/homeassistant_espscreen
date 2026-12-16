@@ -34,6 +34,21 @@ The app asks each five seconds, only while somebody looks, at most 150 an hour a
 lost questions (`PACE`, `HOUR`, `DAY`, `QUIET` in `screen_manager/app/vacuum_live.py`). Then the robot stands where Home
 Assistant's last picture has it. Tests prove the rules; no run on a real robot has proven these numbers yet.
 
+## A first run with the budget (2026-12-16)
+
+After some ten hours without questions, one run of eleven minutes with the map on an awake screen all the time and nothing else
+asking (the app at 663db7a7, `PACE` 5 s). Home Assistant's log has no failed `get_vacuum_current_position` that morning, where the
+evening before had more than 250, and the app never fell quiet ("is not asked where it is" is not in its log). The robot was laid on
+its map from its answers. The run was ended early by hand, so the hour's limit of 150 was not reached: it is still to be seen whether a
+full run, or a second one the same day, keeps every answer.
+
+A second run the same morning, without the hour's and the day's limit (only the brake on two lost answers), ran 31 minutes with
+the map in view: at one question in 5 s some 370 questions, and with the first run some 500 in under an hour. One got no answer, in
+the first seconds of the run, where Roborock never answers; the brake never came on. So 150 an hour is far below what the cloud
+takes at this pace. Home Assistant logs only the questions that fail, so the counts follow from the pace and the time looked.
+Still open: the day's limit (the evening of 2026-12-15 went silent after over a thousand, at 1.4 s and with two askers), and
+whether the pace or the sum decides.
+
 ## The deciding experiment
 
 After at least a day without any questions: one run looked at all the time, with nothing else asking, and count the questions and the

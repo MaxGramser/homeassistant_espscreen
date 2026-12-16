@@ -20,6 +20,7 @@ import button as button_tile
 import text_tile
 import catalogue
 import tile_icons
+import weather_air
 from drawn_text import STEERING, one_mu, short, words  # noqa: F401 (others read them from here)
 import chip_revision
 
@@ -221,6 +222,8 @@ COVER_TILT_OPEN = tuple(catalogue.of_type('cover')['tilt_open'])
 COVER_DRAWN = {key: tuple(values) for key, values in catalogue.of_type('cover')['drawn'].items() if key != 'sides'}
 # The hello flag of a screen that draws a cover as a window (module cover_window): it gets the sun's times for the light.
 COVER_WINDOW = 'cover_window'
+# The module of a screen that draws a light as its glow and the weather as its sky (docs/SCENES.md).
+SCENE_TILES = 'scene_tiles'
 # An automation as a tile (GitHub #62): a tap switches it on or off and holding runs its actions, or with the tap option
 # `run` the other way round. Older firmware refuses the domain, so a layout with one waits for the update.
 AUTOMATION_MIN_FIRMWARE = catalogue.parse_version(catalogue.of_type('automation')['firmware'])
@@ -2748,8 +2751,19 @@ def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=N
                 **({'rise': rise, 'set': down} if rise and down else {})} or None
     if domain == 'media_player':
         return media_extras(attrs)
+    if domain == 'weather' and (tile.get('options') or {}).get('display') == 'sky':
+        # The sky of a weather tile is the one outside (docs/SCENES.md): by day, at dusk or at night, as a cover's window.
+        sun = states.get('sun.sun', {}).get('attributes', {})
+        rise, down = local_clock(sun.get('next_rising'), tz), local_clock(sun.get('next_setting'), tz)
+        # How hard it rains, how it blows and what is covered: the condition alone does not say (weather_air.py).
+        air = weather_air.of(attrs, hourly, now)
+        light = {**({'rise': rise, 'set': down} if rise and down else {}), **({'air': air} if air else {})} or None
+        if not (forecast or hourly):
+            return light
+    else:
+        light = None
     if domain == 'weather' and (forecast or hourly):
-        result = {}
+        result = dict(light or {})
         days = []
         # A screen that draws the week (week) takes seven days, each with its weekday (w, Sunday 0), and the next 48
         # hours, each with its hour since today's midnight (o) in place of its time and chance; an older one five days

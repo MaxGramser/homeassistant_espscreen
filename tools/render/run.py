@@ -4216,10 +4216,11 @@ class Run:
         await show('vacuum-card-unavailable', *scene('unavailable', features=0, battery=None, vc={'map': card_map, 'rooms': four, 'rt': routines}))
         return 1
 
-    def thermostat_round(self, grid, states, heading):
+    def thermostat_round(self, grid, states, heading, moving=False):
         """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
         renders every page, show.report() sends their states again, as Home Assistant reports a change; card(name, entity)
-        opens the card of a tile on the glass with a finger and renders it."""
+        opens the card of a tile on the glass with a finger and renders it. `moving`: no picture of these tiles is ever
+        the same as the one before, so the first is taken."""
         from core import extras, state_message
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
         async def show(name, tiles_in, title=heading):
@@ -4260,7 +4261,12 @@ class Run:
                 await self.call('render_page', page=page)
                 await self.page_done(page)
                 await asyncio.sleep(1.0)
-                await self.render(name if pages == 1 else f'{name}-{page + 1}')
+                picture = name if pages == 1 else f'{name}-{page + 1}'
+                if moving:
+                    (await self.snapshot(self.out / f'{picture}.ppm')).save(self.out / f'{picture}.png')
+                    (self.out / f'{picture}.ppm').unlink(missing_ok=True)
+                else:
+                    await self.render(picture)
             await self.call('render_page', page=0)
             await self.page_done(0)
             await asyncio.sleep(0.6)
@@ -5846,6 +5852,146 @@ class Run:
             await self.cover_moves(grid, unit, look)
         return 1
 
+    async def scenes_now(self):
+        """The lights and skies on the glass (render_scenes): each one's kind, place, level and pace, whether their clock
+        runs, and whether a card is open over them."""
+        start = len(self.lines)
+        await self.call('render_scenes')
+        line = await self.until(lambda l: 'scenes ' in l, 10, 'render_scenes', start)
+        m = re.search(r'scenes card=(\d) clock=(\d) (\S*)', line)
+        found = []
+        for item in (m[3] if m else '').strip(';').split(';'):
+            if not item:
+                continue
+            tag, kind, box, level, moves = item.split(':')
+            x, y, w, h = (int(n) for n in box.split(','))
+            found.append(dict(tag=int(tag), kind=kind, x=x, y=y, w=w, h=h, level=int(level) / 1000, moves=int(moves)))
+        return found, bool(m and m[2] == '1'), bool(m and m[1] == '1')
+
+    async def scenes_panel(self, grid):
+        """A light as its glow and the weather as its sky (`--only scenes`, docs/SCENES.md): both on every size, every
+        weather, and a finger on a light: a tap, a hold, a drag and a wipe up. SCENES_ONLY picks the parts."""
+        def light(name, brightness, state='on', **more):
+            return {'state': state, 'attributes': {'friendly_name': name, 'supported_color_modes': ['brightness'], 'color_mode': 'brightness',
+                                                   **({'brightness': brightness} if brightness is not None else {}), **more}, 'last_changed': MOMENT.isoformat()}
+        warm = dict(supported_color_modes=['color_temp'], color_mode='color_temp', min_color_temp_kelvin=2200, max_color_temp_kelvin=6500)
+        states = {'light.table': light('Table lamp', 173, hs_color=[28, 66], color_temp_kelvin=2700, **warm),
+                  'light.desk': light('Desk', 80, hs_color=[27, 5], color_temp_kelvin=6000, **warm),
+                  'light.strip': light('Strip', 140, supported_color_modes=['rgb'], color_mode='rgb', hs_color=[340, 72]),
+                  'light.blue': light('Aquarium', 230, supported_color_modes=['rgb'], color_mode='rgb', hs_color=[232, 88]),
+                  'light.low': light('Hall', 8), 'light.full': light('Kitchen', 255), 'light.off': light('Bedroom', None, 'off'),
+                  'light.switch': light('Garden', None, supported_color_modes=['onoff'], color_mode='onoff'),
+                  'light.gone': light('Attic', None, 'unavailable')}
+        weathers = ('sunny', 'partlycloudy', 'cloudy', 'rainy', 'pouring', 'snowy', 'lightning-rainy', 'fog', 'clear-night', 'windy', 'hail', 'exceptional')
+        for kind in weathers:
+            states[f'weather.{kind.replace("-", "_")}'] = {'state': kind, 'attributes': {'friendly_name': 'Home', 'temperature': -4.2 if kind == 'snowy' else 18.4, 'cloud_coverage': 40 if kind == 'partlycloudy' else 95,
+                                                                                         'temperature_unit': '°C', 'supported_features': 3}, 'last_changed': MOMENT.isoformat()}
+        show, card = self.thermostat_round(grid, states, 'Scenes', moving=True)
+        glow = lambda k, **o: dict(entity='light.' + k, options={'display': 'glow', **o})
+        sky = lambda k, **o: dict(entity='weather.' + k.replace('-', '_'), options={'display': 'sky', **o})
+        async def both(name, tiles):
+            await show(name, tiles)
+            self.client.switch_command(self.dark_switch.key, True)
+            await asyncio.sleep(1.5)
+            await self.render(name + '-dark')
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(1.5)
+        lamps = ('table', 'desk', 'strip', 'blue', 'low', 'full', 'off', 'switch', 'gone')
+        only = os.environ.get('SCENES_ONLY', 'looks,finger').split(',')
+        # A board without the module draws both as any other tile.
+        scenes = 'scene_tiles' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ())
+        if 'looks' in only:
+            await both('scenes-cells', [glow(k) for k in lamps[:grid.slots]])
+            await both('scenes-mixed', [glow('table', size='square'), sky('partlycloudy', size='square')])
+            await show('scenes-wide', [glow(k, size='wide') for k in ('table', 'strip')] + [sky(k, size='wide') for k in ('sunny', 'rainy')])
+            await show('scenes-tall', [glow(k, size='tall') for k in ('table', 'off')] + [sky(k, size='tall') for k in ('snowy', 'clear-night')])
+            for at in range(0, len(weathers), grid.slots):
+                await show(f'scenes-sky-{at // grid.slots + 1}', [sky(k) for k in weathers[at:at + grid.slots]])
+            await show('scenes-full', [sky('lightning-rainy', size='full')])
+            await self.scenes_saver(scenes)
+        if 'finger' in only and scenes and not self.build.inks:
+            await self.scenes_finger(grid, show, glow, states)
+        return 1
+
+    async def scenes_saver(self, scenes):
+        """The weather behind the screensaver's clock (SaverFace::SKY, docs/SCREENSAVER.md): each weather over the whole
+        glass, one turning into the next without the glass going dark, and the screen as it was after it. A board without
+        the module `scene_tiles` shows its clock and no sky."""
+        air = {'r': 4, 'c': 100, 'w': 7, 'b': 270, 't': 11}
+        await self.call('render_standby', enter=1)
+        for name, word, more, rise, down in (('rain', 'rainy', {'a': air}, '00:01', '23:58'), ('fair', 'partlycloudy', {'a': {'c': 40}}, '00:01', '23:58'),
+                                             ('storm', 'lightning-rainy', {'a': air}, '00:01', '23:58'), ('night', 'clear-night', {}, '00:01', '23:58'),
+                                             ('alone', 'partlycloudy', {'a': {'c': 40}, 'o': 1}, '00:01', '23:58')):
+            await self.send({'v': 1, 'op': 'saver', 'k': 'clock', 'w': '11°', 'sky': {'c': word, **more, 'sr': rise, 'ss': down}})
+            await asyncio.sleep(1.8)
+            await self.render(f'scenes-saver-{name}')
+            behind = [item for item in (await self.scenes_now())[0] if item['tag'] < 0]
+            if len(behind) != scenes or not all(item['moves'] for item in behind):
+                raise RuntimeError(f'scenes: {behind} behind the clock')
+        await self.call('render_standby', enter=0)
+        await asyncio.sleep(0.8)
+        if any(item['tag'] < 0 for item in (await self.scenes_now())[0]):
+            raise RuntimeError('scenes: the sky stayed after the screensaver')
+
+    async def scenes_finger(self, grid, show, glow, states):
+        calls, faults = [], []
+        self.client.subscribe_service_calls(calls.append)
+        size = 'square' if grid.columns > 1 and grid.rows > 1 else 'tall'
+        await show('scenes-finger', [glow('table', size=size)])
+        async def lamp():
+            found, running, _ = await self.scenes_now()
+            if not found:
+                raise RuntimeError('scenes: no light on the glass')
+            return found[0], running
+        v, running = await lamp()
+        if abs(v['level'] - 173 / 255) > 0.01 or v['moves']:
+            faults.append(f'at rest: {v} clock={running}')
+        at = lambda k, j=0.6: (int(v['x'] + v['w'] * k), int(v['y'] + v['h'] * j))
+        said = lambda since: [(c.service, dict(c.data)) for c in calls[since:] if c.service.startswith('light.')]
+        # A drag: the edge is under the finger before it lifts, one command goes out, and it stays there.
+        since = len(calls)
+        points = [at(0.2 + 0.6 * i / 40) for i in range(41)]
+        await self.call('render_finger', x=points[0][0], y=points[0][1], down=True)
+        await asyncio.sleep(0.1)
+        for x, y in points[1:]:
+            await self.call('render_finger', x=x, y=y, down=True)
+            await asyncio.sleep(0.012)
+        await asyncio.sleep(0.5)
+        held, _ = await lamp()
+        await self.render('scenes-drag')
+        await self.call('render_finger', x=points[-1][0], y=points[-1][1], down=False)
+        await asyncio.sleep(1.2)
+        after, running = await lamp()
+        sent = said(since)
+        if abs(held['level'] - 0.82) > 0.04 or abs(after['level'] - held['level']) > 0.02 or len(sent) != 1 or sent[0][0] != 'light.turn_on' or after['moves']:
+            faults.append(f'drag: {held} then {after} clock={running} sent {sent}')
+        # Home Assistant answers with the new brightness: until then the tile waits, and takes no tap.
+        states['light.table']['attributes']['brightness'] = 210
+        await show('scenes-finger', [glow('table', size=size)])
+        # A tap switches it, as any tile; nothing else goes out.
+        since = len(calls)
+        await self.tap(*at(0.3))
+        await asyncio.sleep(0.8)
+        sent = said(since)
+        if len(sent) != 1 or (await self.scenes_now())[2]:
+            faults.append(f'tap: {sent}')
+        await show('scenes-finger', [glow('table', size=size)])
+        # A finger that goes up is not dimming.
+        since = len(calls)
+        await self.finger([at(0.5, 0.9 - 0.7 * i / 30) for i in range(31)], rest=0.05)
+        await asyncio.sleep(0.8)
+        if said(since):
+            faults.append(f'a wipe up sent {said(since)}')
+        # A hold opens its card.
+        since = len(calls)
+        await self.hold(*at(0.5))
+        await asyncio.sleep(0.8)
+        await self.render('scenes-card')
+        if said(since) or not (await self.scenes_now())[2]:
+            faults.append(f'a hold sent {said(since)} or opened no card')
+        if faults:
+            raise RuntimeError('scenes: ' + '; '.join(faults))
+
     async def covers_now(self):
         """The covers' views on the glass, as the program has them now (render_covers), and whether their clock runs."""
         start = len(self.lines)
@@ -6214,7 +6360,7 @@ class Run:
         if self.only != 'plugin':
             await self.render('starting')
         # Each step of it as the screen says it (firmware 0.38.0), from Wi-Fi to an update, then back as it was.
-        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'cover', 'climate', 'paper', 'settings'):  # the Dock's round needs no boot screens
+        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'cover', 'scenes', 'climate', 'paper', 'settings'):  # the Dock's round needs no boot screens
             for name, given in BOOT_STATES:
                 await self.call('render_boot', **{**BOOT_DEFAULTS, **given})
                 await self.render(name)
@@ -6273,6 +6419,8 @@ class Run:
             return 1, await self.water_heater_panel(grid)
         if self.only == 'cover':
             return 1, await self.cover_panel(grid)
+        if self.only == 'scenes':
+            return 1, await self.scenes_panel(grid)
         if self.only == 'vacuum':
             return 1, await self.vacuum_panel(grid)
         if self.only == 'vacuumtile':
@@ -6403,7 +6551,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

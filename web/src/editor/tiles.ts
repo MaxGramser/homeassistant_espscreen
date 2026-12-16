@@ -284,7 +284,8 @@ export function tilePanel(tile: Tile): TilePanel {
     columns: useDocumentStore().editorLayout.grid.columns, attributes: entities.liveOf(tile.entity)?.a || {}, rangeless: scr.currentScreen?.climate_range === false,
     vacuumTile: scr.currentScreen ? scr.currentScreen.vacuum_tile !== false : undefined,
     vacuumFloor: scr.currentScreen ? scr.currentScreen.vacuum_floor !== false : undefined,
-    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined };
+    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined,
+    sceneTiles: scr.currentScreen ? scr.currentScreen.scene_tiles === true : undefined };
 }
 /** What a tile's size brings with it: the richest control set that keeps what it drew, where it grew (growthOf), and the
  * control it had written down where its room now offers others. The tile at that size as the page will hold it, and what

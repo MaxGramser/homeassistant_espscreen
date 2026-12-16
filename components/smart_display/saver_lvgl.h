@@ -14,9 +14,18 @@ namespace runtime_tiles {
 inline void saver_clock_draw() {
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   const auto now = now_time ? now_time() : esphome::ESPTime{};
+  const bool sky = saver_next.face.kind == SaverFace::SKY;
+#ifdef SD_MOD_SCENE_TILES
+  // The digital clock on the weather outside: the sky stays and goes on, and what stands on it is drawn again.
+  if (sky) {
+    scene_tiles::saver(saver_root, saver_next.face);
+    for (int i = int(lv_obj_get_child_count(saver_root)) - 1; i > 0; --i) lv_obj_delete(lv_obj_get_child(saver_root, i));
+    if (saver_next.face.alone) return;
+  }
+#endif
 #ifdef SD_MOD_CLOCK_FACES
   // A face of the module in the place of the digital clock, with the same row of entities (Classic shows it).
-  if (saver_next.face.kind != SaverFace::DIGITAL) { clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather); return; }
+  if (!sky && saver_next.face.kind != SaverFace::DIGITAL) { clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather); return; }
 #endif
   const std::string time = time_text(now), date = date_text(now), ampm = am_pm(now);
   const std::string &degrees = saver_next.weather;
@@ -42,8 +51,8 @@ inline void saver_clock_draw() {
   // the clock stood on the page's own colour, a lit white glass in the light look.
   // The clock stands on the stage (theme::stage_ground): where there is no light to save, that is the page itself.
   lv_obj_set_style_bg_color(saver_root, lv_color_hex(theme::stage_ground(theme::hex(theme::CAMERA_PAGE))), 0);
-  const uint32_t ink = theme::stage_ink();
-  const uint32_t soft = theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);
+  const uint32_t ink = sky ? theme::hex(theme::CAMERA_INK) : theme::stage_ink();
+  const uint32_t soft = sky ? ink : theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);  // a sky is no even ground for a soft ink
   const auto l = saver_view::clock(width, height, digits_h, date.empty() ? 0 : date_h, date.empty() ? 0 : gap);
   const int time_w = digits ? text_width(time, digits) : width;
   const auto row = saver_view::clock_row(width, time_w, ampm_w, space);
@@ -449,6 +458,14 @@ inline void saver_sync(bool lit) {
   // The clock too, within its minute: this is asked every minute and again whenever Home Assistant's time arrives,
   // and a clock drawn twice in a minute is a glass drawn for nothing (two prints of a paper glass, seen 2026-11-30).
   if (shown && saver_next == saver_now && saver_minute >= 0 && saver_minute == saver_minute_now()) return;
+  // The weather goes on under its clock: another minute or another weather is no new screensaver.
+  if (saver_root && saver_now.kind == "clock" && saver_next.kind == "clock" && saver_now.face.kind == SaverFace::SKY &&
+      saver_next.face.kind == SaverFace::SKY && !saver_plugin_draws(saver_now) && !saver_plugin_draws(saver_next)) {
+    saver_now = saver_next;
+    saver_minute = saver_minute_now();
+    saver_clock_draw();
+    return;
+  }
   // The same plugin's saver for the same step with a new word: it paints that in place (on_state). Other options make
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {

@@ -78,6 +78,11 @@ The table of ESP-IDF's error names stays (5.6 KB): it names the errors in a repo
 ILI9342 were not built again; they share the code and look and should move by about the same. The release states the
 figures of all three. This file stays a release long after that.
 
+On 2026-12-16 (dev 1592981b, ESPHome 2026.11.1) all three were built before the release: the CYD 1,871,280 B (92.1 %),
+the CYD with the ILI9342 1,871,312 B (92.1 %), the Hosyond 4.0 1,884,000 B (92.7 %), each under the 93 % where a release
+ships fixes only. What dev added since 04f51ee1 (not measured per change) took 39 KB of
+the 47 KB saved above.
+
 ## The deciding experiment
 
 `tools/check.sh --firmware --board cyd` with `--baseline 1948784` (and `--board hosyond40` with

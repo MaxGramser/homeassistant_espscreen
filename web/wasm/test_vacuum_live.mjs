@@ -119,7 +119,9 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   const rests = s.frame();
   s.tick(60);
   const only = changed(rests, s.frame(), 480, ground);
-  assert.ok(!only || (only[2] - only[0] < 40 && only[3] - only[1] < 40), 'and not past it: only its own eye turns');
+  // What still changes is the robot's eye and the waves that go out from it (map_robot::REACH of its radius): a box
+  // around where it stands, never a lane that grows.
+  assert.ok(!only || (only[2] - only[0] < 160 && only[3] - only[1] < 160), 'and not past it: only its own eye turns and its waves go out');
   // The lane it left stays when the tile is made again.
   s.said('docked', { ...VC, at: [4000, 5000, 1970] }); s.tick(90);
   const lane = s.frame();
@@ -143,10 +145,11 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   const one = s.frame();
   s.tick(40);
   const turns = changed(one, s.frame(), 480, ground);
-  assert.ok(turns && turns[2] - turns[0] < 60 && turns[3] - turns[1] < 60 && turns[2] - turns[0] > 10, `it moves where it stands, and only there: ${turns}`);
+  assert.ok(turns && turns[2] - turns[0] < 160 && turns[3] - turns[1] < 160 && turns[2] - turns[0] > 10, `it moves where it stands, and only there (its rounds and its waves): ${turns}`);
   s.at(4000, 5000); s.tick(60);
   const drives = changed(one, s.frame(), 480, ground);
-  assert.ok(drives[2] - drives[0] > 60, 'its first place, and it drives there');
+  const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [ax, ay] = mid(turns), [bx, by] = mid(drives);
+  assert.ok(Math.hypot(bx - ax, by - ay) > 30, `its first place, and it drives there: ${turns} to ${drives}`);
   // Called back before it said anything, it stands where it stood.
   const u = await screen([robot('map', VC)]);
   u.tick(60); u.said('cleaning', VC); u.tick(60); u.said('docked', VC); u.tick(150);
@@ -160,7 +163,7 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   s.at(6900, 1500); s.tick(90);
   const before = s.frame();
   s.said('cleaning', { ...VC, at: [1500, 8000, 1970] }); s.at(1600, 8000); s.tick(120);
-  const middle = [180, 120, 300, 180];  // halfway the way between the two
+  const middle = [170, 128, 262, 176];  // halfway the way between the two, past the waves round where it stood
   assert.equal(changed(before, s.frame(), 480, middle), null, 'no line across the house');
   s.said('paused', { ...VC, at: [1600, 8000, 1970] }); s.tick(60);
   assert.equal(changed(before, s.frame(), 480, middle), null);

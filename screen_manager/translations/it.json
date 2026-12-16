@@ -1782,7 +1782,8 @@
           "lcd": "LCD",
           "wander": "Ora vagante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Meteo"
         }
       }
     },
@@ -1884,7 +1885,8 @@
       "ideas": "Idee"
     },
     "api": {
-      "failed": "Non ha funzionato. Ricarica la pagina e riprova."
+      "failed": "Non ha funzionato. Ricarica la pagina e riprova.",
+      "no_answer": "Home Assistant non ha risposto in tempo."
     },
     "copy": {
       "map_prompt": {
@@ -2247,6 +2249,8 @@
       "resize": "Trascina per ridimensionare la libreria",
       "filter_label": "Filtra per tipo",
       "no_room": "Senza stanza",
+      "room_all": "Mostra tutto ({n})",
+      "room_fewer": "Mostra meno",
       "tiles": {
         "view": "Come la libreria mostra le entità",
         "best": "Ideale",
@@ -2816,6 +2820,8 @@
       "watch": "valore grande",
       "forecast": "previsioni giornaliere",
       "hourly": "previsioni orarie",
+      "glow": "pieno di luce",
+      "sky": "cielo",
       "graph": "grafico",
       "meter": "indicatore",
       "digital": "orologio digitale",
@@ -2867,6 +2873,11 @@
         "watch": "Valore grande",
         "forecast": "Previsioni giornaliere",
         "hourly": "Previsioni orarie",
+        "glow": "Pieno di luce",
+        "sky": "Cielo",
+        "glow_hint": "L’intero riquadro è la luce della lampada, in base all’intensità. Trascina il dito per regolarla, tocca per accendere o spegnere, tieni premuto per la scheda.",
+        "sky_hint": "Il riquadro è il cielo di fuori: nuvole che passano, pioggia, neve e stelle, con la temperatura.",
+        "scene_needs_board": "Questo schermo non ha memoria sufficiente per disegnarlo e mostra il riquadro standard.",
         "graph": "Grafico",
         "meter": "Indicatore",
         "sunpath": "Percorso del sole",
@@ -3820,7 +3831,8 @@
           "lcd": "LCD",
           "wander": "Ora vagante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Meteo"
         },
         "look": "Aspetto",
         "look_dark": "Scuro",
@@ -3829,6 +3841,8 @@
         "numerals": "Numeri",
         "numerals_none": "Nessuno",
         "seconds": "Lancetta dei secondi",
+        "sky_clock": "Mostra l'orologio",
+        "sky_clock_hint": "Se disattivato, resta solo il meteo su tutto lo schermo: niente ora, data o temperatura.",
         "minute_hand": "Lancetta dei minuti",
         "minute_hand_hint": "Senza, l'orologio mostra solo la lancetta delle ore e cambia ogni dieci minuti: risparmia la batteria e tiene tranquillo uno schermo e-paper.",
         "face_alone_hint": "Questo quadrante mostra solo l'ora. La temperatura e le entità compaiono su Classico e Digitale.",
@@ -4936,7 +4950,8 @@
       "preparing": "Home Assistant scarica una sola volta ciò che gli serve per disegnare: {percent}%",
       "drawing_tiles": "Disegno dei riquadri…",
       "drawing_screens": "Disegno degli schermi…",
-      "again": "Non ha funzionato. Tessera riprova da sola."
+      "again": "Non ha funzionato. Tessera riprova da sola.",
+      "without": "Al momento i tuoi riquadri non possono essere disegnati, quindi mostrano il loro nome. Tutto il resto funziona e Tessera continua a provare. Motivo: {reason}"
     },
     "preview": {
       "title": "Anteprima",
