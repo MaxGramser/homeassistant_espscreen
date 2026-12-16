@@ -210,6 +210,9 @@ def _p4(config):
     own = ((CORE.config.get("esp32") or {}).get("framework") or {}).get("sdkconfig_options") or {}
     for name, value in p4_network_options(own).items():
         add_idf_sdkconfig_option(name, value)
+    if "esp32_hosted" in CORE.config:
+        for wrap in p4_build.WIFI_CHIP_WRAPS:
+            cg.add_build_flag(f"-Wl,--wrap={wrap}")
 
 
 # ---- The picture engine, the glass and the live streams (engine_build.py; docs/PICTURE_ARCHITECTURE.md, 3.9) ----
