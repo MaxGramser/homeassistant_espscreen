@@ -3760,6 +3760,135 @@
   "wide_slots": false,
   "width": 1280
  },
+ "checkout/waveshare164.yaml": {
+  "alert": {
+   "line": 27,
+   "title_line": 34
+  },
+  "battery": true,
+  "board": "waveshare164",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.3,
+   "model": "ESP32-S3-Touch-AMOLED-1.64",
+   "name": "Waveshare",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "wake_when_moved"
+   ],
+   "status": "experimental",
+   "touch": "FT3168"
+  },
+  "chip": "ESP32-S3",
+  "columns": 1,
+  "dimmable": true,
+  "dpi": 230,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 29,
+   "icon": 45,
+   "icon_home": 40,
+   "icon_mini": 29,
+   "label": 18,
+   "setpoint": 64,
+   "sublabel": 18,
+   "sublabel_big": 23,
+   "watch_icon": 19,
+   "watch_value": 35
+  },
+  "height": 280,
+  "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "columns": 1,
+    "height": 280,
+    "max": [
+     3,
+     2
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 1,
+    "width": 456
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 456,
+    "max": [
+     1,
+     5
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 2,
+    "width": 280
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 1,
+  "section": {
+   "band": 34,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 13
+  },
+  "spacing": {
+   "circle": 58,
+   "gap": 8,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 58,
+   "radius": 29,
+   "tile_pad": 13,
+   "top": 54
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 456
+ },
  "checkout/waveshare35.yaml": {
   "alert": {
    "line": 23,
@@ -11823,6 +11952,135 @@
   "wide_slots": false,
   "width": 1280
  },
+ "packages/waveshare164.yaml": {
+  "alert": {
+   "line": 27,
+   "title_line": 34
+  },
+  "battery": true,
+  "board": "waveshare164",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.3,
+   "model": "ESP32-S3-Touch-AMOLED-1.64",
+   "name": "Waveshare",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "wake_when_moved"
+   ],
+   "status": "experimental",
+   "touch": "FT3168"
+  },
+  "chip": "ESP32-S3",
+  "columns": 1,
+  "dimmable": true,
+  "dpi": 230,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 29,
+   "icon": 45,
+   "icon_home": 40,
+   "icon_mini": 29,
+   "label": 18,
+   "setpoint": 64,
+   "sublabel": 18,
+   "sublabel_big": 23,
+   "watch_icon": 19,
+   "watch_value": 35
+  },
+  "height": 280,
+  "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "columns": 1,
+    "height": 280,
+    "max": [
+     3,
+     2
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 1,
+    "width": 456
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 456,
+    "max": [
+     1,
+     5
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 2,
+    "width": 280
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 1,
+  "section": {
+   "band": 34,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 13
+  },
+  "spacing": {
+   "circle": 58,
+   "gap": 8,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 58,
+   "radius": 29,
+   "tile_pad": 13,
+   "top": 54
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 456
+ },
  "packages/waveshare35.yaml": {
   "alert": {
    "line": 23,
@@ -15233,6 +15491,135 @@
   "tier": "full",
   "wide_slots": false,
   "width": 1280
+ },
+ "waveshare164": {
+  "alert": {
+   "line": 27,
+   "title_line": 34
+  },
+  "battery": true,
+  "board": "waveshare164",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.3,
+   "model": "ESP32-S3-Touch-AMOLED-1.64",
+   "name": "Waveshare",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "wake_when_moved"
+   ],
+   "status": "experimental",
+   "touch": "FT3168"
+  },
+  "chip": "ESP32-S3",
+  "columns": 1,
+  "dimmable": true,
+  "dpi": 230,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 29,
+   "icon": 45,
+   "icon_home": 40,
+   "icon_mini": 29,
+   "label": 18,
+   "setpoint": 64,
+   "sublabel": 18,
+   "sublabel_big": 23,
+   "watch_icon": 19,
+   "watch_value": 35
+  },
+  "height": 280,
+  "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "columns": 1,
+    "height": 280,
+    "max": [
+     3,
+     2
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 1,
+    "width": 456
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 456,
+    "max": [
+     1,
+     5
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 2,
+    "width": 280
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 1,
+  "section": {
+   "band": 34,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 13
+  },
+  "spacing": {
+   "circle": 58,
+   "gap": 8,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 58,
+   "radius": 29,
+   "tile_pad": 13,
+   "top": 54
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 456
  },
  "waveshare35": {
   "alert": {
