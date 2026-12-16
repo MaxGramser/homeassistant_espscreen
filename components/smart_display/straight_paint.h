@@ -13,10 +13,24 @@
 #include "rgb565.h"
 
 namespace straight_paint {
+// The two bytes of every pixel the other way round.
+inline void turn_bytes(const rgb565::Into &out) {
+  typedef uint32_t __attribute__((may_alias)) Two;
+  for (int y = out.y0; y < out.y1; ++y) {
+    uint16_t *p = &out.at(out.x0, y);
+    int n = out.x1 - out.x0;
+    auto one = [&] { *p = uint16_t(*p << 8 | *p >> 8); ++p; --n; };
+    if (n && reinterpret_cast<uintptr_t>(p) & 2) one();
+    for (; n > 1; n -= 2, p += 2) { const uint32_t v = *reinterpret_cast<Two *>(p); *reinterpret_cast<Two *>(p) = (v & 0x00FF00FF) << 8 | (v >> 8 & 0x00FF00FF); }
+    if (n) one();
+  }
+}
 // Calls `paint(rgb565::Into)` for the part of `area` this layer holds. False where the layer's pixels are others (the
 // editor's preview draws in 32 bits) or it is drawn see-through: the caller gives LVGL a picture then.
 template <class Paint> inline bool into(lv_layer_t *layer, const lv_area_t &area, Paint &&paint) {
-  if (layer->color_format != LV_COLOR_FORMAT_RGB565 || !layer->draw_buf || layer->opa < LV_OPA_MAX) return false;
+  // An RGB panel of an ESP32-S3 takes its pixels with their bytes turned: what is there is turned back for the painter.
+  const bool turned = layer->color_format == LV_COLOR_FORMAT_RGB565_SWAPPED;
+  if ((layer->color_format != LV_COLOR_FORMAT_RGB565 && !turned) || !layer->draw_buf || layer->opa < LV_OPA_MAX) return false;
   lv_area_t part;
   if (!lv_area_intersect(&part, &area, &layer->_clip_area) || !lv_area_intersect(&part, &part, &layer->buf_area)) return true;
   for (int n = 0; layer->draw_task_head && n < 1000; ++n) lv_draw_dispatch();
@@ -26,7 +40,9 @@ template <class Paint> inline bool into(lv_layer_t *layer, const lv_area_t &area
   out.stride = layer->draw_buf->header.stride / 2;
   out.x0 = part.x1 - area.x1; out.y0 = part.y1 - area.y1;
   out.x1 = part.x2 - area.x1 + 1; out.y1 = part.y2 - area.y1 + 1;
+  if (turned) turn_bytes(out);
   paint(out);
+  if (turned) turn_bytes(out);
   return true;
 }
 

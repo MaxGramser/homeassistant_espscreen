@@ -94,8 +94,8 @@ open card or the screensaver hides makes no frames. The sky waits while a finger
 page turns, and its clouds are ready before such a page is opened (`turned`). It draws
 clouds, the sun and stars at most 12 times a second and what falls at most 30, and slows down with the governor's background work
 (`pressure::BACKGROUND`). A picture that takes long to draw comes less often, and the
-skies on a page step together, so all of them take at most half of the time. An ESP32-S3 works a sky and a lamp's light
-out for every second pixel of every second row on a card of more than 40000 pixels (`FINE`). On a whole
+skies on a page step together, so all of them take at most half of the time. An ESP32-S3 works a sky
+of more than 120000 pixels out two by two (`FINE`), as any board does a larger one. On a whole
 glass the sky between the clouds' cells is worked out once for every two by two pixels (`Scene::backdrop`); the moon, the
 stars and what falls stay sharp (`sharp`). With reduced motion both are one still picture (docs/MOTION.md).
 

@@ -27,10 +27,9 @@ namespace tone = theme::scene;
 constexpr uint32_t FRAME = 33, LOOK = 500;                // ms: a step, and a look whether something is seen again
 constexpr uint32_t TURNED = 150;                          // ms after a page turn that are the page's own, should another follow
 constexpr uint32_t FALLING[] = {33, 66, 130}, DRIFTING[] = {80, 160, 400};  // by what the governor leaves the background
-// Pixels of a card up to which every one is worked out, above that two by two. An ESP32-S3 needs 2 us for one of a sky
-// and 1 for one of a lamp's light (Guition 4-inch wallbox, 2026-12-16).
+// Pixels of a sky up to which every one is worked out, above that two by two.
 #ifdef USE_ESP32_VARIANT_ESP32S3
-constexpr int FINE = 40000;
+constexpr int FINE = 120000;
 #else
 constexpr int FINE = 260000;
 #endif
@@ -584,7 +583,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     lay_light(*v, w, t, value, pad, v->motion.held() ? std::max(0.01f, v->motion.finger) : level);
     if (!available && v->motion.down) let_go(*v);
     if (!v->glow) v->glow = std::make_unique<light_glow::Scene>();
-    if (!v->glow->build({width, height, v->ground, tone::BRIGHT, v->dark, FINE})) v->glow.reset();
+    if (!v->glow->build({width, height, v->ground, tone::BRIGHT, v->dark})) v->glow.reset();
     if (!moves && !v->motion.held()) v->motion.stand();
     stage(*v);
   }

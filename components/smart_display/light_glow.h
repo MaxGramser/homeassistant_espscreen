@@ -14,7 +14,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <vector>
 #include "rgb565.h"
 #include "roomy.h"
 
@@ -62,8 +61,7 @@ struct Spec {
   int w = 0, h = 0;
   uint32_t ground = 0, white = 0;  // the card's colour; what a light is mixed with at its heart
   bool dark = false;                      // a dark card takes the light on it, a pale one is coloured by it
-  int fine = 260000;  // pixels up to which every one is worked out; a larger card takes its light two by two
-  bool operator==(const Spec &o) const { return w == o.w && h == o.h && ground == o.ground && white == o.white && dark == o.dark && fine == o.fine; }
+  bool operator==(const Spec &o) const { return w == o.w && h == o.h && ground == o.ground && white == o.white && dark == o.dark; }
 };
 struct Moment {
   float level = 0, press = 0, sweep = 1;
@@ -143,25 +141,15 @@ struct Scene {
     }
   }
   void paint(const Into &out) const {
-    const int right = std::max(out.x0, edge), left = std::min(out.x1, edge);
-    const bool coarse = spec.w * spec.h > spec.fine;
-    std::vector<uint8_t> steps(coarse && left > out.x0 ? size_t(left + 1) / 2 : 0);
-    int worked = -1;
+    const int right = std::max(out.x0, edge);
     for (int y = out.y0; y < out.y1; ++y) {
       const auto row = out.row(y);
       const int dy = down[y];
       const uint8_t *grain = GRAIN[y & 3];
-      if (!steps.empty()) {
-        // How white it is, once for two pixels of two rows; the colours keep the dither of every pixel.
-        if (worked != y / 2) whites(steps, out.x0 / 2, worked = y / 2);
-        for (int x = out.x0; x < left;) {
-          const auto &ramp = ramps[tone[x]].px;
-          for (const uint8_t same = tone[x]; x < left && tone[x] == same; ++x) row[x] = ramp[steps[x / 2]][y & 3][x & 3];
-        }
-      } else for (int x = out.x0; x < left;) {
+      for (int x = out.x0; x < std::min(out.x1, edge);) {
         // A run of one tone, and the finger's light over part of it.
         int end = x + 1;
-        while (end < left && tone[end] == tone[x]) ++end;
+        while (end < std::min(out.x1, edge) && tone[end] == tone[x]) ++end;
         const auto &ramp = ramps[tone[x]].px;
         int from = end, to = end;
         const int ly = y - now.y;
@@ -204,25 +192,6 @@ struct Scene {
   }
  private:
   uint32_t made = 0, ramps_for = ~0u;
-  // The steps of white of one row of blocks, two pixels wide and high, from block `first` on.
-  void whites(std::vector<uint8_t> &steps, int first, int block) const {
-    const int y = block * 2, ly = y - now.y, dy = down[y], many = int(steps.size());
-    const uint8_t *grain = GRAIN[block & 3];
-    int from = many, to = many;
-    if (reach && std::abs(ly) < reach) {
-      const int half = int(std::sqrt(float(reach * reach - ly * ly)));
-      from = std::clamp((now.x - half) / 2, first, many); to = std::clamp((now.x + half) / 2, from, many);
-    }
-    const uint32_t scale = reach ? (256u << 12) / uint32_t(reach * reach) : 0;
-    for (int i = first; i < many; ++i) {
-      int white = heart[across[i * 2] + dy] + grain[i & 3];
-      if (i >= from && i < to) {
-        const int lx = i * 2 - now.x;
-        white += under[std::min<uint32_t>(256, uint32_t(lx * lx + ly * ly) * scale >> 12)];
-      }
-      steps[i] = uint8_t(std::min(STEPS - 1, white >> 2));
-    }
-  }
   void ramp(int i) {
     const Rgb c = tone_at(i), dim = fallen(c, 0);
     for (int s = 0; s < STEPS; ++s) {
