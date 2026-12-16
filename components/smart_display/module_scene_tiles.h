@@ -21,6 +21,8 @@ namespace scene_tiles {
 bool shows(const Tile &t);
 // Into the slot's extra layer, over the whole card; `value` is the tile's second line, in words.
 void render(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h);
+// A page took the glass: its skies go on at once, and the clouds are worked out before a page with one is opened.
+void turned();
 // The sky over the whole of the screensaver's glass, under what stands on it (SaverFace::SKY). Called again for every
 // minute and every word of the app: the same sky goes on.
 void saver(lv_obj_t *root, const SaverFace &face);

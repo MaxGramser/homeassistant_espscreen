@@ -25,6 +25,7 @@ namespace runtime_tiles {
 namespace scene_tiles {
 namespace tone = theme::scene;
 constexpr uint32_t FRAME = 33, LOOK = 500;                // ms: a step, and a look whether something is seen again
+constexpr uint32_t TURNED = 150;                          // ms after a page turn that are the page's own, should another follow
 constexpr uint32_t FALLING[] = {33, 66, 130}, DRIFTING[] = {80, 160, 400};  // by what the governor leaves the background
 
 struct Word {
@@ -79,6 +80,7 @@ static lv_timer_t *clock = nullptr;
 static sky_glass::Painter painter;  // the sky under a screensaver, on a board whose engine can
 Laid laid;
 static weather_sky::Clouds clouds;
+static bool sky_comes = false;  // a page of this screen, or its screensaver, has a sky
 
 bool shows(const Tile &t) {
   if (screen_motion::still()) return false;
@@ -275,7 +277,7 @@ static bool advance(View &v) {
     if (!v.air) return false;
     auto &scene = v.air->scene;
     look_at_clock(*v.air);
-    if (scene.to.cover > 0.01f && !clouds.whole()) { clouds.make(6); return true; }  // in pieces, between the frames
+    if (scene.to.cover > 0.01f && !clouds.whole()) { sky_comes = true; return true; }
     if (scene.pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
     scene.step(since(v.stepped, 0.5f));
     const bool laid = straight(v);
@@ -296,7 +298,10 @@ static void tick(lv_timer_t *timer) {
   auto want = [&](uint32_t ms) { next = next ? std::min(next, ms) : ms; };
   const uint8_t level = std::min<uint8_t>(2, pressure::level_of(pressure::BACKGROUND));
   // A finger that drags, and a page that just turned, have the glass to themselves.
-  const bool busy = captured_slider || !camera_view::settled(esphome::millis(), last_turn_ms);
+  const uint32_t turned = esphome::millis() - last_turn_ms;
+  const uint32_t busy = captured_slider ? 120 : turned < TURNED ? TURNED - turned : 0;
+  // The clouds, once for all skies, in pieces between the frames; before any of them is seen.
+  if (sky_comes && !clouds.whole()) { clouds.make(4); want(FRAME); }
   for (auto *v : views) {
     if (!seen(*v)) {
       if (!v->sky) { if (!v->motion.rests()) { v->motion.stand(); stage(*v); lv_obj_invalidate(v->obj); } }
@@ -304,7 +309,7 @@ static void tick(lv_timer_t *timer) {
       v->stepped = 0;
       continue;
     }
-    if (v->sky && busy) { v->stepped = 0; want(120); continue; }
+    if (v->sky && busy) { v->stepped = 0; want(busy); continue; }
     const uint32_t rhythm = v->air && v->air->scene.pace() != weather_sky::Scene::FALLS ? DRIFTING[level] : FALLING[level];
     if (v->large && v->began) {
       // The painter's own rhythm: the next picture once the last is there, and a little rest for its core.
@@ -598,6 +603,10 @@ void saver(lv_obj_t *root, const SaverFace &face) {
   if (v->air) tell(*v->air, face.sky, face.air, minutes_of(face.rise), minutes_of(face.set), !made && !screen_motion::rests());
   lv_obj_invalidate(v->obj);
   if (!screen_motion::rests()) wake();
+}
+void turned() {
+  if (!sky_comes) for (size_t i = 0; i < model.count && !sky_comes; ++i) sky_comes = model.tiles[i].domain() == "weather" && shows(model.tiles[i]);
+  if ((sky_comes && !clouds.whole()) || !views.empty()) wake();
 }
 std::string describe() {
   std::string out = clock ? "clock=1 " : "clock=0 ";

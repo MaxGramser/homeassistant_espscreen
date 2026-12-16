@@ -90,7 +90,8 @@ temperature the clock shows. Without the clock (`SaverFace::alone`) nothing stan
 ## What it costs, and when it rests
 
 Nothing runs while nothing moves: a lamp at its level has no clock at all. What a page off the glass, an
-open card or the screensaver hides makes no frames. The sky waits while a finger drags and while a page turns, draws
+open card or the screensaver hides makes no frames. The sky waits while a finger drags and for a moment after a
+page turns, and its clouds are ready before such a page is opened (`turned`). It draws
 clouds, the sun and stars at most 12 times a second and what falls at most 30, and slows down with the governor's background work
 (`pressure::BACKGROUND`). A picture that takes long to draw comes less often, so a large sky takes at most half of the time. On a whole
 glass the sky between the clouds' cells is worked out once for every two by two pixels (`Scene::backdrop`); the moon, the

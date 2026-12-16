@@ -4293,6 +4293,9 @@ inline void show_page(int &page, lv_obj_t *previous, lv_obj_t *next, lv_obj_t *n
   // Another page takes the glass, whoever turned it (a finger, a key, Home Assistant, Back to page 1 by itself). On a
   // glass of ink that is one whole print: printed as a part, the page before still shows in this one.
   if(applied_page>=0 && page!=applied_page)glass_moment::whole(esphome::millis());
+#ifdef SD_MOD_SCENE_TILES
+  scene_tiles::turned();
+#endif
   if(applied_page<0 || page==applied_page || !room_label){apply_page(page);return;}
   swipe_profile::begin(applied_page,page);
   swipe_profile::FillTimer timer;
