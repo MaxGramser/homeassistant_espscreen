@@ -3,17 +3,15 @@
 // that is on its own bulb; whatever is off is Home Assistant's grey, whatever is on its colour (Tile::active, Home
 // Assistant's stateActive, for every domain alike). tests/test_off_look.py keeps what the add-on does the same way.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 // Home Assistant's grey (theme.h ha::GREY, 0x9E9E9E) as the firmware paints it on a light card: the icon a touch darker
 // (theme::icon), its circle the grey tinted into the card (theme::tint, 38).
 const OFF = { icon: 0x898989, circle: 0xf0f0f0 };
 const BULB = 0xf0335, BULB_OFF = 0xf0e4f;
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(480, 480, 170, 3, 3), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
@@ -54,7 +52,7 @@ assert.equal(socket.glyph, socketOn.glyph, 'a switch keeps its icon off and on: 
 // More cards on a screen of their own: a light's slider, a lamp's own colour by Home Assistant's contrast rule, an airco
 // that is off, and a card over the whole page.
 async function screen(tiles) {
-  const n = await createModule({ wasmBinary });
+  const n = await createFirmware();
   assert.equal(n._preview_init(480, 480, 170, 3, 3), 1);
   let t = 0;
   configure(connection(n), 'Look', 1, tiles);

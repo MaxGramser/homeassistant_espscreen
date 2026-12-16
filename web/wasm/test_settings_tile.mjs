@@ -3,18 +3,16 @@
 // that is fresh. Read from the real firmware in the preview; took the place of a quote of runtime_tiles::event
 // (tests/test_screen_owned_settings.py, docs/TESTING.md "A test reads behaviour, not lines").
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const TILES = [
   { entity: 'screen.settings', name: 'Settings', state: '', a: {}, slot: 0, o: {} },
   { entity: 'switch.fan', name: 'Fan', state: 'off', a: {}, slot: 1, o: {} },
 ];
 
 for (const [width, height, dpi] of [[320, 240, 143], [480, 480, 170], [1280, 800, 149]]) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(width, height, dpi, 2, 3), 1);
   let ms = 0;
   const tick = (duration = 256) => { for (let t = 0; t < duration; t += 32) { ms += 32; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

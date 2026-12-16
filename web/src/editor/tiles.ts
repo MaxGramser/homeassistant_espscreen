@@ -12,7 +12,7 @@ import { validateCardOptions } from "../model/page-validation";
 import * as pages from "../model/pages";
 import { isTallSize, sizeColumns, sizesOn, spanOf, spanOffered } from "../model/sizes";
 import { canonicalOptions, coupledOptions, growthOf, type TilePanel } from "../model/tile-options";
-import { PLUGIN_TILE_OPTIONS } from "../model/plugins";
+import { isPluginTile, PLUGIN_TILE_OPTIONS } from "../model/plugins";
 import { startLook } from "../model/sensor-look";
 import { energyFits } from "../model/ui-scale";
 import { useDocumentStore } from "../stores/document";
@@ -141,7 +141,7 @@ export async function addTile(id: string, ready?: Tile) {
   if (slot < 0) {
     const roomForPage = doc.document!.pages.length < grid.pages;
     return roomForPage
-      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id); } })
+      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id, ready); } })
       : toast(t("editor.pages.selected_full"));
   }
   if (slot >= 0 && placeTile(tile, slot)) {
@@ -283,33 +283,47 @@ export function tilePanel(tile: Tile): TilePanel {
   return { caps: entities.capabilities[tile.entity], supports: scr.supports, pictures: scr.pictures, catalogue: inv.inventory.controls?.[tile.entity.split(".")[0]],
     columns: useDocumentStore().editorLayout.grid.columns, attributes: entities.liveOf(tile.entity)?.a || {}, rangeless: scr.currentScreen?.climate_range === false,
     vacuumTile: scr.currentScreen ? scr.currentScreen.vacuum_tile !== false : undefined,
-    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined };
+    vacuumFloor: scr.currentScreen ? scr.currentScreen.vacuum_floor !== false : undefined,
+    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined,
+    sceneTiles: scr.currentScreen ? scr.currentScreen.scene_tiles === true : undefined };
+}
+/** What a tile's size brings with it: the richest control set that keeps what it drew, where it grew (growthOf), and the
+ * control it had written down where its room now offers others. The tile at that size as the page will hold it, and what
+ * it grew by. resizeTile writes exactly this, and the page shows it while the edge is still held (TileResize.vue). */
+export function sizedTile(tile: Tile, size: Size): { tile: Tile; growth: ReturnType<typeof growthOf>; upgrade: string | null } {
+  const doc = useDocumentStore(), { grid } = doc.editorLayout, before = sizeOf(tile), from = dimensions(before, grid), to = dimensions(size, grid);
+  const growth = to.columns * to.rows > from.columns * from.rows ? growthOf(tile, tilePanel(tile), before, size) : null;
+  const upgrade = growth?.suggested && growth.suggested !== growth.drawn ? growth.suggested : null;
+  const options = { ...tile.options } as NonNullable<Tile["options"]>;
+  if (usePluginsStore().pluginTileOf(tile.entity) || isPluginTile(tile.entity)) {
+    for (const key of Object.keys(options)) if (!PLUGIN_TILE_OPTIONS.includes(key)) delete options[key];
+  } else if (from.rows === 1 && to.rows > 1 && options.controls === undefined && !pageTarget(tile.entity)) {
+    // Gaining height exposes choices, it never opts into a default control. A tile without controls keeps none: the
+    // add-on refuses a stored one (a Go to page tile, the map, the energy card).
+    const controls = effectiveControls(tile, useInventoryStore().inventory) || "none";
+    if (canonicalOptions(tile.entity, { ...options, controls }).controls !== undefined) options.controls = controls;
+  }
+  // Direct controls take the standard face without the small slider (tile-options.ts coupledOptions).
+  if (upgrade && !tile.entity.startsWith("screen.")) { options.controls = upgrade; delete options.inline; }
+  if (size === "single") delete options.size; else options.size = size;
+  return { tile: { ...tile, options }, growth, upgrade };
 }
 export function resizeTile(tile: Tile, size: Size, axis: "columns" | "rows") {
   const current = currentView(tile);
   if (!current || size === sizeOf(current) || !resizeChoices(current, axis).includes(size)) return false;
-  const doc = useDocumentStore(), { grid } = doc.editorLayout, inventory = useInventoryStore().inventory, before = sizeOf(current);
-  // A tile that grows shows what its room adds (app 0.4.89): the richest control set that keeps what it drew, written
-  // with the size as one step of undo, and the tip beside it asks whether that is wanted (components/GrowTip.vue).
-  const grown = dimensions(size, grid).columns * dimensions(size, grid).rows > dimensions(before, grid).columns * dimensions(before, grid).rows;
-  const growth = grown ? growthOf(current, tilePanel(current), before, size) : null;
-  const upgrade = growth?.suggested && growth.suggested !== growth.drawn ? growth.suggested : null;
+  const doc = useDocumentStore(), { grid } = doc.editorLayout, before = sizeOf(current);
+  // A tile that grows shows what its room adds (app 0.4.89), written with the size as one step of undo, and the tip beside
+  // it asks whether that is wanted (components/GrowTip.vue).
+  const { tile: { options: after = {} }, growth, upgrade } = sizedTile(current, size);
   const done = doc.editDocument((draft) => {
     const owned = draft.pages.flatMap(pages.allTiles).find((item) => item.id === current.id)!;
-    // Gaining height exposes choices, it never opts into a default control.
-    // A Go to page tile has no controls at all (app 0.4.1): writing 'none' there made the add-on refuse the resize. Nor
-    // has a plugin's tile (GitHub #224): it keeps only PLUGIN_TILE_OPTIONS, so a tile that got one before saves again.
+    // Its interaction as the size leaves it (sizedTile): a plugin's tile keeps only PLUGIN_TILE_OPTIONS (GitHub #224), so
+    // one that got a control before saves again; any other has the control its room asks for.
     if (owned.content.kind === "plugin")
       for (const key of Object.keys(owned.interaction)) { if (!PLUGIN_TILE_OPTIONS.includes(key)) delete owned.interaction[key as keyof typeof owned.interaction]; }
-    // Nor have the map tile and the energy card: the add-on drops their controls, and a stored 'none' made it refuse the save.
-    else if (owned.placement.rows === 1 && dimensions(size, grid).rows > 1 && owned.interaction.controls === undefined && owned.content.kind !== "navigation") {
-      const controls = effectiveControls(current, inventory) || "none";
-      if (canonicalOptions(current.entity, { ...current.options, controls }).controls !== undefined) owned.interaction.controls = controls;
-    }
-    if (upgrade && owned.content.kind === "entity") {
-      owned.interaction.controls = upgrade;
-      // Direct controls take the standard face without the small slider (tile-options.ts coupledOptions).
-      delete owned.interaction.inline;
+    else if (after.controls !== undefined) {
+      owned.interaction.controls = after.controls;
+      if (after.inline === undefined) delete owned.interaction.inline;
     }
     Object.assign(owned.placement, dimensions(size, grid));
     if (size === "single") delete owned.appearance.presentation;
@@ -321,6 +335,17 @@ export function resizeTile(tile: Tile, size: Size, axis: "columns" | "rows") {
 }
 
 // ---- A tile's options, action and name ----
+/** The tile as one choice leaves it: the choice with what goes along with it (a control takes the standard face, an action
+ * its tap), in the form the add-on stores. The one answer to "what does this do to the tile": a click writes it
+ * (setTileOption) and the pointer resting on the choice shows it (stores/inspector.ts previewed). */
+export function withOption(tile: Tile, key: string, value: unknown): Tile {
+  const domain = tile.entity.split(".")[0], wide = key === "display" && wideDisplay(domain, value) && !isWide(tile);
+  const coupled = coupledOptions(tile.options, key, value, Boolean(useInventoryStore().inventory.controls?.[domain]));
+  return { ...tile, options: canonicalOptions(tile.entity, { ...coupled, ...(wide ? { size: "wide" } : {}) }, tile.in !== undefined) };
+}
+/** The same for several choices at once (setTileOptions). */
+export const withOptions = (tile: Tile, changes: Record<string, unknown>): Tile =>
+  ({ ...tile, options: canonicalOptions(tile.entity, { ...tile.options, ...changes }, tile.in !== undefined) });
 // Inspector resizing may find the nearest fitting rectangle. Edge handles above keep the anchor fixed so that dragging an
 // edge never moves the tile.
 export function setTileOption(tile: Tile, key: string, value: unknown, field?: string) {
@@ -382,7 +407,7 @@ export function setTileOptions(tile: Tile, changes: Record<string, unknown>) {
   if (!doc.layout) return;
   const layout = pages.clone(doc.layout);
   tile = currentView(tile, layout) || tile;
-  tile.options = canonicalOptions(tile.entity, { ...tile.options, ...changes }, tile.in !== undefined);
+  tile.options = withOptions(tile, changes).options;
   doc.editorLayout.normalize(layout);
   commitArrangement(layout.tiles.map((item) => ({ tile: item, slot: item.slot })));
 }

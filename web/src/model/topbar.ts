@@ -1,8 +1,7 @@
-// ---- The top bar as the screen draws it ----
-// One rule set with header_bar.h in the firmware, in screen pixels of the board: every value (the
-// time too) in the same 400 Roboto on the name's baseline; icons and the dial centred on the
-// height of the digits; the gaps measured between what you see (glyph ink), not between boxes, so
-// an icon with side bearings sits exactly as close to its value as one without.
+// ---- The top bar's items, and which of them fit ----
+// The editor writes what an item shows in its lists, and says which items a screen leaves out because the page's title
+// needs the room: one rule set with header_bar.h in the firmware, in screen pixels of the board, the widths measured
+// between what you see (glyph ink), not between boxes. The bar on a page is the firmware's own drawing.
 import { t } from "../i18n";
 import type { HeaderItem } from "../types";
 
@@ -26,7 +25,7 @@ export function batteryIcon(level: number, charging = false) {
   if (level <= 5) return "F10CD";
   return BATTERY_GLYPHS[round];
 }
-// The battery the mockup draws: three quarters, not charging, as the firmware's preview has it (battery_status.h).
+// The battery an item shows here: three quarters, not charging, as the firmware's preview has it (battery_status.h).
 export const SAMPLE_BATTERY = 76;
 export const BATTERY_LOW = 20;
 // header_bar::device_item for the battery: its icon and text at a level, and whether "Only when low" shows it.
@@ -35,7 +34,7 @@ export function batteryView(item: HeaderItem, level: number, charging: boolean, 
   return { icon: batteryIcon(level, charging), text, shown: (item.show ?? "always") !== "low" || (Number.isFinite(level) && level <= BATTERY_LOW) };
 }
 export const STATUS_CODES: Record<string, string> = { wifi: WIFI_GLYPHS[4], link: LINK_GLYPH, battery: batteryIcon(SAMPLE_BATTERY) };
-// The signal the mockup draws: a good one, as most screens have.
+// The signal an item shows here: a good one, as most screens have.
 export const SAMPLE_RSSI = -58;
 // wifi_status::bars and ::percent: a phone's bars, ESPHome's documented percentage.
 export const wifiBars = (rssi: number) => (rssi >= 0 ? 0 : rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -78 ? 2 : 1);
@@ -98,15 +97,14 @@ export function agoText(then: number, now = Math.floor(Date.now() / 1000), local
 // `inset` is the margin the board keeps from the edge of the glass: the bar starts there, and the home key keeps
 // the same distance to the page title (firmware 0.2.100+). `mark` is the home key's side, the Tessera mark
 // (firmware 0.10.0+): 17 of the 24 units of FONT_ICON_HOME_SIZE, the house that stood there before.
-export type BarMetrics = { width: number; top: number; name: number; text: number; icon: number; inset: number; mark: number };
+export type BarMetrics = { width: number; name: number; text: number; icon: number; inset: number; mark: number };
 // The bar of each look at the look's own density, across the canvas it was drawn on (480 and 320 wide): the fonts of
 // the page title, the values and the icons (FONT_HEADLINE_SIZE, FONT_SUBLABEL_BIG_SIZE, FONT_ICON_MINI_SIZE) and the
-// margin from the glass (HEADER_INSET) of packages/looks/, which tests/test_header_bar.py keeps equal. `top` is where
-// the mockup puts the page title's baseline.
+// margin from the glass (HEADER_INSET) of packages/looks/, which tests/test_header_bar.py keeps equal.
 export type Look = "standard" | "compact";
 export const LOOK_BARS: Record<Look, BarMetrics & { dpi: number }> = {
-  standard: { width: 448, top: 36, name: 27, text: 21, icon: 26, inset: 16, mark: 24, dpi: 170 },
-  compact: { width: 302, top: 24, name: 18, text: 14, icon: 18, inset: 9, mark: 18, dpi: 143 },
+  standard: { width: 448, name: 27, text: 21, icon: 26, inset: 16, mark: 24, dpi: 170 },
+  compact: { width: 302, name: 18, text: 14, icon: 18, inset: 9, mark: 18, dpi: 143 },
 };
 export type ShapeLike = { width: number; look?: string; dpi?: number; fonts?: { headline?: number; sublabel_big?: number; icon_mini?: number; icon_home?: number };
   spacing?: { margin: number } };
@@ -123,7 +121,7 @@ export function barMetricsFor(shape: ShapeLike): BarMetrics {
   const f = (shape.dpi && shape.dpi > 0 ? shape.dpi : base.dpi) / base.dpi;
   const px = (n: number) => Math.round(n * f), fonts = shape.fonts ?? {};
   const inset = shape.spacing?.margin ?? Math.min(px(base.inset), base.inset);
-  return { width: shape.width - 2 * inset, top: px(base.top), name: fonts.headline ?? px(base.name), text: fonts.sublabel_big ?? px(base.text),
+  return { width: shape.width - 2 * inset, name: fonts.headline ?? px(base.name), text: fonts.sublabel_big ?? px(base.text),
            icon: fonts.icon_mini ?? px(base.icon), inset, mark: fonts.icon_home ? roundHalfEven((fonts.icon_home * 17) / 24) : px(base.mark) };
 }
 export type ItemView = { icon?: string | null; text?: string; color?: string | null; shown: boolean; analog?: boolean; loading?: boolean };
@@ -152,42 +150,30 @@ export function inkOf(text: string, font: string): Ink {
   }
   return ink;
 }
-export const barFonts = (m: BarMetrics) => ({ name: `500 ${m.name}px "Bar Roboto"`, text: `400 ${m.text}px "Bar Roboto"`, icon: `${m.icon}px "Tile Icons"` });
+const barFonts = (m: BarMetrics) => ({ name: `500 ${m.name}px "Bar Roboto"`, text: `400 ${m.text}px "Bar Roboto"`, icon: `${m.icon}px "Tile Icons"` });
 // Same integer arithmetic as header_bar::gaps() in the firmware, from the digit height in pixels.
 export function barGaps(cap: number) {
   return { icon: Math.max(2, Math.floor((cap * 4 + 5) / 10)), item: Math.max(6, Math.floor((cap * 125 + 50) / 100)), name: Math.max(8, Math.floor((cap * 16 + 5) / 10)) };
 }
-export type BarPart = {
-  index: number; item: HeaderItem; view: ItemView; shown: boolean; width: number; x?: number;
-  dial?: number; icon?: { glyph: string; ink: Ink }; text?: { value: string; ink: Ink };
-};
-export type BarLayout = ReturnType<typeof barLayout>;
-// The parts per item with their ink widths, the placement, and which items fall off.
-// The home key at the far left of the bar (firmware 0.2.100+), the Tessera mark since firmware 0.10.0. The screens
-// stand it on the baseline of the page title, with the same air between it and the name as between it and the edge.
-// Back (mdi:chevron-left) takes the mark's slot.
-export const BACK_GLYPH = "F0141";
-export function barLayout(items: HeaderItem[], metrics: BarMetrics, nameText: string, viewOf: (item: HeaderItem) => ItemView,
-                          home = false, back = false) {
+type BarPart = { index: number; shown: boolean; width: number; x?: number };
+// The items with their ink widths, where they stand, and which fall off (header_bar.h place). `home`: the bar has its home
+// key at the far left (firmware 0.2.100+, the Tessera mark since 0.10.0), with the same air between it and the name as
+// between it and the edge; the key takes the name's place and the name moves behind it, so the items have less room.
+export function barLayout(items: HeaderItem[], metrics: BarMetrics, nameText: string, viewOf: (item: HeaderItem) => ItemView, home = false) {
   const fonts = barFonts(metrics);
-  // The firmware reads the digit height as a whole number of pixels (the glyph box of "0").
+  const inkWidth = (text: string, font: string) => { const ink = inkOf(text, font); return ink.right - ink.left; };
+  // The firmware reads the digit height as a whole number of pixels (the glyph box of "0"), and the dial of an analog clock
+  // is as high as a clock icon.
   const zero = inkOf("0", fonts.text), cap = Math.round(zero.bottom - zero.top), gaps = barGaps(cap);
-  const dialInk = inkOf(String.fromCodePoint(0xf0150), fonts.icon), dial = Math.round(dialInk.bottom - dialInk.top);
+  const dial = inkOf(glyph("F0150"), fonts.icon);
   const parts: BarPart[] = items.map((item, index) => {
     const view = viewOf(item);
-    const part: BarPart = { index, item, view, shown: view.shown, width: 0 };
-    if (view.analog) { part.dial = dial; part.width = dial; return part; }
-    if (view.icon) { part.icon = { glyph: glyph(view.icon), ink: inkOf(glyph(view.icon), fonts.icon) }; part.width += part.icon.ink.right - part.icon.ink.left; }
-    if (view.text) {
-      part.text = { value: view.text, ink: inkOf(view.text, fonts.text) };
-      part.width += (part.icon ? gaps.icon : 0) + part.text.ink.right - part.text.ink.left;
-    }
-    return part;
+    const width = view.analog ? Math.round(dial.bottom - dial.top)
+      : (view.icon ? inkWidth(glyph(view.icon), fonts.icon) : 0) + (view.text ? (view.icon ? gaps.icon : 0) + inkWidth(view.text, fonts.text) : 0);
+    return { index, shown: view.shown, width };
   });
   const shown = parts.filter((p) => p.shown);
-  // The home key takes the name's place and the name moves behind it; the items on the right keep every pixel.
-  const key = home || back ? { mark: !back, size: metrics.mark, glyph: glyph(BACK_GLYPH), ink: inkOf(glyph(BACK_GLYPH), fonts.icon) } : null;
-  const homeShift = key ? key.size + metrics.inset : 0;
+  const homeShift = home ? metrics.mark + metrics.inset : 0;
   const width = Math.max(0, metrics.width - homeShift);
   const natural = inkOf(nameText, fonts.name).advance;
   const minName = Math.min(natural, Math.floor((width * 35) / 100));
@@ -198,7 +184,7 @@ export function barLayout(items: HeaderItem[], metrics: BarMetrics, nameText: st
   let x = metrics.width - total(placed);
   for (const p of placed) { p.x = x; x += p.width + gaps.item; }
   const nameRoom = (placed.length ? placed[0].x! - gaps.name : metrics.width) - homeShift;
-  return { metrics, fonts, cap, zero, gaps, parts, placed, dropped, nameText, natural, nameRoom, key, homeShift };
+  return { cap, parts, placed, dropped, natural, nameRoom, homeShift };
 }
 // LVGL's LV_LABEL_LONG_DOT: the longest start that fits with "..." after it.
 export function dotted(text: string, font: string, room: number) {

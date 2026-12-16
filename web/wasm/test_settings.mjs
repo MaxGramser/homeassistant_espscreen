@@ -1,12 +1,10 @@
 // Real LVGL menu, real touch/hold handling, no browser drawing or physical-device actions.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 for (const [width, height, dpi] of [[720, 720, 255], [480, 480, 170], [320, 240, 143]]) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(width, height, dpi, 2, 3), 1);
   let ms = 0;
   function tick(duration = 64) {

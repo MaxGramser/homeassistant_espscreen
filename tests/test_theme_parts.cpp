@@ -54,6 +54,21 @@ int main() {
       // colour on the dark stage).
       assert(part.rim == 0 || (part.rim == PAPER_RIM && part.line != part.ground));
     }
+    // A disc hardly larger than its glyph is no disc: the glyph stands alone, in ink, whatever its state.
+    for (uint32_t c : states) {
+      const Dress small = tile_disc(c, true, false, true);
+      assert(small.ground == paper_tone && small.ink == ink_tone && small.rim == 0);
+    }
+    // What has nothing on it is a tone between, the lighter one for the ground it lies on, and what is not lit is left
+    // out where that tone would be a raster through a letter (two inks).
+    for (uint32_t ground : {0xFFFFFFu, 0x000000u}) {
+      const uint32_t soft_tone = ground ? 0xAAAAAA : 0x555555;
+      assert(rail(0x123456, ground) == soft_tone && wash(ha::ORANGE, ground, 48) == soft_tone);
+      assert(unlit(hex(INK), ground, 32) == ground);
+      glass(4);
+      assert(rail(0x123456, ground) == soft_tone && unlit(hex(INK), ground, 32) == soft_tone);
+      glass(2);
+    }
     // Colour carries no state; a shape does. On is a disc of ink with the glyph left open, off the glyph in a ring.
     for (uint32_t c : states) {
       const Dress on = state_disc(c, true, true), off = state_disc(c, true, false), away = state_disc(c, false, true);
@@ -154,6 +169,9 @@ int main() {
         assert(tile_disc(c, true, key).ground == disc(c) && tile_disc(c, true, key).ink == on_disc(c));
         assert(tile_disc(c, false, key).ground == hex(TRACK) && tile_disc(c, false, key).ink == hex(OFF));
       }
+      // The same small or large, and a part that has nothing on it is the quiet colour or the mix it always was.
+      assert(tile_disc(c, true, false, true).ground == disc(c) && tile_disc(c, true, false, true).ink == on_disc(c));
+      assert(rail(hex(TRACK), hex(CARD)) == hex(TRACK) && wash(c, hex(CARD), 48) == mix(c, hex(CARD), 48) && unlit(hex(INK), hex(CARD), 32) == mix(hex(INK), hex(CARD), 32));
       assert(on_key(c, true) == hex(INK));
       // What a colour marks and the one chosen among its row are the colour itself; a field is its tint.
       assert(mark(c) == c && chosen(c) == c && field(c, 51) == tint(c, 51));

@@ -156,6 +156,32 @@ inline std::string card_status(const Tile &t,bool brief=false){
 // Set while the state line lives in a smaller place than its own line (the climate card's caption), so the
 // second-by-second refresh writes the same short form the card drew.
 inline bool detail_status_brief=false;
+// A card whose control is one large round key in its middle with a line or two under it: a lock's, and what is run (a
+// script, a scene, a button, an automation). `words_h`: the height of those lines; `ring`: the room kept round the key
+// for a ring (the lock's own, while it waits), 0 for none. The key grows with its card, to four times its icon.
+struct HeroKey{int d,cx,cy,word_y;};
+inline HeroKey hero_key(const climate_card::Rect &card,int words_h,int ring){
+  const bool large=ui::large();
+  const int icon_h=line_of(tile_icon_font()),inner=ui::px(large?10:6),gap=ui::px(large?8:4);
+  const int least=std::max(ui::touch_min(),line_of(large?detail_font:(control_font?control_font:detail_font))+ui::px(8));
+  int d=std::min({card.h-2*inner-words_h-gap-2*ring,card.w*11/20,icon_h*4});
+  d=std::max(d,std::max(icon_h+ui::px(8),least));
+  const int cy=card.y+(card.h-(d+2*ring+gap+words_h))/2+ring+d/2;
+  return {d,card.x+card.w/2,cy,cy+d/2+ring+gap};
+}
+// What stands on it, in the large icon font where the key has room for it and that font has the glyph.
+inline void hero_key_face(lv_obj_t *key,const char *glyph,uint32_t ink){
+  auto *face=lv_obj_get_child(key,0);
+  const lv_font_t *icons=tile_icon_font();
+  if(!face||!icons)return;
+  const bool big=big_icon_font&&font_has(big_icon_font,glyph)&&line_of(big_icon_font)<=lv_obj_get_style_width(key,LV_PART_MAIN)*3/5;
+  set_color(face,LV_STYLE_TEXT_COLOR,lv_color_hex(ink));
+  set_color(face,LV_STYLE_TEXT_COLOR,lv_color_hex(ink),LV_STATE_DISABLED);
+  if(!strcmp(lv_label_get_text(face),glyph))return;
+  set_font(face,big?big_icon_font:icons);
+  lv_label_set_text(face,glyph);
+  lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
+}
 // A round key of a card: the - and the + beside a thermostat's setpoint, and the power key in the top bar
 // of the thermostat and of a light or fan. It takes a climate_card::Rect because that card asked first;
 // every card's rectangle is the same four numbers.

@@ -98,7 +98,8 @@ describe('a sensor added to a screen', () => {
     expect(looks()[1].getAttribute('aria-checked')).toBe('true');
     // Pointed at, the ring is drawn on the tile with the same range; a click keeps the bar.
     looks()[0].dispatchEvent(new Event('pointerenter'));
-    expect(useInspectorStore().optionPreview).toEqual({ tileId: added().id, key: 'display', value: 'meter', with: { min: 10, max: 30 } });
+    expect(useInspectorStore().previewed(added()).options).toMatchObject({ display: 'meter', min: 10, max: 30 });
+    expect(useInspectorStore().previewed(added()).options?.meter).toBeUndefined();
     looks()[2].click();
     await nextTick();
     expect(added().options).toMatchObject({ display: 'meter', meter: 'bar', min: 10, max: 30 });

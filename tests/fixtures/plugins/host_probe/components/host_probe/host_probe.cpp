@@ -1,6 +1,7 @@
 #include "esphome/components/smart_display/plugin_host.h"
 #include "host_probe.h"
 #include "esphome/core/log.h"
+#include "lvgl_private.h"  // a label's offset (lv_label_t), which LVGL 9 keeps out of lvgl.h
 #include <algorithm>
 #include <string>
 
@@ -280,12 +281,15 @@ class ProbeCloser : public tessera::Card {
   void on_tick(uint32_t epoch) override {
     ESP_LOGI(TAG, "closer tick");
     if (mode_ == "back_opens" && !back_said_) {
-      // Where the core put the back key of this card (the first child of the card's root), for the harness's finger.
+      // Where the core put the back key of this card (the first part of the card's root that takes a press: its bar's
+      // capsule lies under it), for the harness's finger.
       back_said_ = true;
       lv_obj_t *root = lv_obj_get_parent(parent_);
       lv_obj_update_layout(root);
       lv_area_t a;
-      lv_obj_get_coords(lv_obj_get_child(root, 0), &a);
+      uint32_t at = 0;
+      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_has_flag(lv_obj_get_child(root, at), LV_OBJ_FLAG_CLICKABLE)) ++at;
+      lv_obj_get_coords(lv_obj_get_child(root, at), &a);
       ESP_LOGI(TAG, "closer back_key x=%d y=%d", (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     }
     if (mode_ == "close_in_tick") tessera::close_card();
@@ -600,6 +604,34 @@ void HostProbe::on_message(JsonObjectConst message) {
   if (std::string(what) == "roll_end" && roll_box) {
     lv_obj_delete(roll_box);
     roll_box = roll = nullptr;
+    return;
+  }
+  // {"do": "arc"} or {"do": "slider"}: a plain LVGL control over the first tile, as a plugin makes one, that says its value
+  // and how its press ended (let go, or taken away from it). {"do": "control_end"}.
+  static lv_obj_t *control = nullptr;
+  if ((std::string(what) == "arc" || std::string(what) == "slider") && tile0_mark_) {
+    auto *room = lv_obj_get_parent(tile0_mark_);
+    const bool arc = std::string(what) == "arc";
+    control = arc ? lv_arc_create(room) : lv_slider_create(room);
+    lv_obj_set_size(control, lv_pct(100), lv_pct(100));
+    lv_obj_center(control);
+    static const auto value = [](lv_obj_t *o) {
+      return (int) (lv_obj_check_type(o, &lv_arc_class) ? lv_arc_get_value(o) : lv_slider_get_value(o));
+    };
+    lv_obj_add_event_cb(control, [](lv_event_t *e) {
+      const auto code = lv_event_get_code(e);
+      if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
+        ESP_LOGI(TAG, "control %s value=%d", code == LV_EVENT_RELEASED ? "released" : "lost", value(lv_event_get_target_obj(e)));
+    }, LV_EVENT_ALL, nullptr);
+    lv_obj_update_layout(control);
+    lv_area_t a;
+    lv_obj_get_coords(control, &a);
+    ESP_LOGI(TAG, "control at %d,%d,%d,%d", (int) a.x1, (int) a.y1, (int) a.x2, (int) a.y2);
+    return;
+  }
+  if (std::string(what) == "control_end" && control) {
+    lv_obj_delete(control);
+    control = nullptr;
     return;
   }
   // {"do": "wish", "e": <entity>, "f": <Wish>, "w": [values]}: wishes in a row (plugin API 0.31), as fast taps give them;

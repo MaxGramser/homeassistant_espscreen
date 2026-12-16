@@ -22,7 +22,7 @@ Face face_of(const std::string &key);
 // The room a face draws in: a clock tile's whole card (its padding, its corner) or the screensaver's whole glass.
 struct Room { int W = 0, H = 0, pad = 0, radius = 0; };
 // The tones it draws in: the card's or the screensaver's look (theme::clock).
-struct Tones { uint32_t ground = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, track = 0; bool dark = false; };
+struct Tones { uint32_t ground = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, track = 0, rail = 0; bool dark = false; };
 // What only the sun face needs: today's sunrise and sunset ("HH:MM"), from Home Assistant's sun.
 struct SunTimes { std::string rise, set; };
 // The face, whole, into `stage` (an object the size of the room, cleaned by the caller).

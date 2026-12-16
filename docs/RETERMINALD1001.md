@@ -22,7 +22,8 @@ ESP32-C6 for Wi-Fi, running on a 2500 mAh battery. Board key `reterminald1001`, 
 | Button | GPIO3, high while pressed | the standby key, `features/standby-key.yaml` |
 | RGB LED | GPIO22, 36, 23, lit low | `features/rgb-led.yaml` |
 | Camera | SC2356, 1 MIPI-CSI lane, SCCB 0x36 on `touch_bus`, power on expander pins 1, 3 and 11 | powered by the board file, driven by the Screen camera plugin (below) |
-| SD card, LTE, LoRa | | not configured |
+| SD card | CLK GPIO43, CMD 44, D0 39, D3 42, detect 45, power 46, regulator 4 | for plugins, over SPI (docs/SD_CARD.md) |
+| LTE, LoRa | | not configured |
 
 ## Things to know
 

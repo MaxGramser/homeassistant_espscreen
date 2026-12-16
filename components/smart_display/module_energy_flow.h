@@ -114,7 +114,7 @@ static void draw(lv_event_t *e) {
     if (!meets(clip, x1, y1, x2, y2)) continue;
     lv_draw_triangle_dsc_t dsc;
     lv_draw_triangle_dsc_init(&dsc);
-    dsc.color = paint(arrow.paint); dsc.opa = LV_OPA_COVER;
+    dsc.color = words(arrow.paint); dsc.opa = LV_OPA_COVER;
     dsc.p[0] = {a.x1 + int(std::lround(arrow.tip.x)), a.y1 + int(std::lround(arrow.tip.y))};
     dsc.p[1] = {a.x1 + int(std::lround(arrow.left.x)), a.y1 + int(std::lround(arrow.left.y))};
     dsc.p[2] = {a.x1 + int(std::lround(arrow.right.x)), a.y1 + int(std::lround(arrow.right.y))};
@@ -151,7 +151,7 @@ static void draw(lv_event_t *e) {
     if (!meets(clip, x1, y1, x1 + t.w - 1, y1 + h - 1)) continue;
     lv_draw_label_dsc_t dsc;
     lv_draw_label_dsc_init(&dsc);
-    dsc.font = font; dsc.color = paint(t.paint); dsc.text = t.s.c_str();
+    dsc.font = font; dsc.color = words(t.paint); dsc.text = t.s.c_str();
     dsc.align = t.centre ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
     lv_area_t box{x1, y1, x1 + t.w - 1, y1 + h - 1};
     draw_text::label(layer, dsc, box);

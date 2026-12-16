@@ -24,6 +24,12 @@ inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root,
 // for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour card
 // in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).
 inline bool card_open() { return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible(); }
+// Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
+// the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
+// words on its picture keeps its icon there: it asks for no picture and waits for none.
+inline bool keeps_icon(const Tile &t) {
+  return !theme::shades() && card_art(t) && (t.cover_tile() || t.favorite() || t.photo_button());
+}
 // What a card's picture is: its place measured on the card as LVGL laid it out, how the app paints it, and its pace.
 // False when the tile shows no picture, or the card has no size yet.
 inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
@@ -48,10 +54,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
 #endif
   if (!w.tile || !w.circle || !t.pictured()) return false;
   const bool art = card_art(t);
-  // Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
-  // the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
-  // words on its picture keeps its icon there.
-  if (!theme::shades() && art && (t.cover_tile() || t.favorite() || t.photo_button())) return false;
+  if (keeps_icon(t)) return false;
   lv_obj_t *place = art ? w.tile : w.circle;
   lv_obj_update_layout(place);
   // A button's photo is its key's face: the card less the edge it stands on (button_view.cpp).
@@ -99,7 +102,7 @@ inline void tile_picture_request(const tile_picture::Ask &a) {
 // restart, before the app has sent the layout again; Home Assistant away) waits for nothing: the card shows its head as
 // every card does then, not a spinner that never ends.
 inline bool tile_picture_waiting(const Widgets &w, const Tile &t) {
-  if (!tile_pictures_supported() || !fresh() || !t.pictured() ||
+  if (!tile_pictures_supported() || !fresh() || !t.pictured() || keeps_icon(t) ||
       !camera_view::pictures_on_glass(tiles_seen(), card_open(), camera_root != nullptr)) return false;
   if (w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return false;
   const auto owner = owners::tile(w.index);

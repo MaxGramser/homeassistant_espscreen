@@ -495,8 +495,21 @@ inline bool build(bool finger) {
 
 inline bool show(bool finger, int start_y, int y, uint32_t pressed_ms);
 // The page dots in the middle of the tile pages' bar are a third key: a tap there opens the Dock. It lies over the
-// inner ends of the two halves (the last child is hit first), so the chevrons keep the outer part of the bar and the
-// middle is the Dock's, as wide as the dots' room (PAGE_NUMBER_W), whichever way the glass hangs.
+// inner ends of the two halves (the last child is hit first) and is as wide as the dots it shows (dots_fit), so all
+// the rest of the bar stays the chevrons'.
+// How soon after a tap on a chevron a tap on the dots is still leafing: between two taps of someone who leafs quickly
+// lay 210 to 450 ms in that same log.
+constexpr uint32_t LEAFING_MS = 700;
+// The dots' key: as wide as the dots (or "3 / 12"), `shown` px, and never less than a finger needs. Fixed at the room the
+// look gives them (PAGE_NUMBER_W, a third of a 4-inch glass) it took the taps of someone who leafs quickly and lands
+// well inside the chevron: read from a 4-inch's own log, taps at x = 348, 324, 377 and 340 of 480 turned the page and
+// the next, at 317, opened the Dock, so the tap after it picked a page in there.
+inline void dots_fit(lv_obj_t *number, int shown) {
+  if (!number || shown <= 0) return;
+  static const int room = lv_obj_get_style_width(number, LV_PART_MAIN);
+  const int wide = std::min(room, std::max(ui::touch_min(), shown));
+  if (lv_obj_get_style_width(number, LV_PART_MAIN) != wide) lv_obj_set_width(number, wide);
+}
 inline void dots_open(lv_obj_t *number) {
   if (!number) return;
   lv_obj_add_flag(number, LV_OBJ_FLAG_CLICKABLE);
@@ -505,6 +518,12 @@ inline void dots_open(lv_obj_t *number) {
   lv_obj_set_style_bg_opa(number, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_radius(number, LV_RADIUS_CIRCLE, 0);
   lv_obj_add_event_cb(number, [](lv_event_t *) {
+    // Someone leafing quickly lands on the dots too: so soon after a chevron (LEAFING_MS) the tap is that chevron's.
+    for (auto [key, tile] : {std::pair<lv_obj_t *, int>{nav_prev, 11}, {nav_next, 12}}) {
+      if (!key || !screen_input::touch_guard.just_used(esphome::millis(), tile, LEAFING_MS)) continue;
+      if (!lv_obj_has_state(key, LV_STATE_DISABLED)) lv_obj_send_event(key, LV_EVENT_CLICKED, nullptr);
+      return;
+    }
     if (!screen_input::touch_guard.accept_repeat(esphome::millis(), 13) || !navigation_ready()) return;
     ESP_LOGI("touch", "page dots: dock");
     show(false, 0, 0, 0);

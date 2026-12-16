@@ -3,11 +3,9 @@
 // that only the tilt cards have, so the key pressed and nothing went out (GitHub #363). The same card with the slats
 // keeps working; the preview runs the firmware's own C++, so it fails the way the glass did.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 // The Waveshare 7B's glass, where the report came from, and the 10.1-inch Guition's: large glass, where a one-cell
 // card has the room for a row of keys (on a 4-inch glass it keeps its tap alone).
 const SHAPES = [
@@ -21,7 +19,7 @@ const shutter = { entity: 'cover.shutter', name: 'Shutter', state: 'closed', slo
 
 for (const shape of SHAPES) {
   for (const controls of ['buttons', 'buttons_tilt']) {
-    const m = await createModule({ wasmBinary });
+    const m = await createFirmware();
     assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
     const receive = connection(m);
     // The slats take a wider card (one row high, two cells wide); the one-cell card is the report's.

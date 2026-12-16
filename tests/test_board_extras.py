@@ -43,7 +43,7 @@ class TheBoards(unittest.TestCase):
     def test_a_board_with_audio_brings_its_features_for_plugins(self):
         # Plugin API 0.7: a plugin that needs a speaker fits a screen whose board brings ts_speaker, without another plugin.
         self.assertEqual(SHAPES['reterminald1001']['features'],
-                         ['speaker', 'microphone', 'media_player', 'camera_sensor', 'bluetooth'])
+                         ['speaker', 'microphone', 'media_player', 'camera_sensor', 'bluetooth', 'sd_card'])
         self.assertEqual(SHAPES['cyd']['features'], [])
         # The Waveshare P4 86 has its microphone and speaker on one bus (AUDIO_HALF_DUPLEX), and the same three features.
         self.assertEqual(SHAPES['wavesharep4']['features'], ['speaker', 'microphone', 'media_player', 'bluetooth'])

@@ -28,6 +28,7 @@ inline bool history_line_guess(const Tile &t){
 struct HistoryChart {
   lv_obj_t *value=nullptr,*first=nullptr,*second=nullptr,*area=nullptr,*status=nullptr;
   int x=0,y=0,w=0,h=0;
+  int head_x=0,head_w=0,head_y=0;  // the room the value and the lines beside it share, and its middle line
   float bottom=0,top=1;
   // The highest and lowest moment the card shows: the history's, or the value now when it goes beyond them.
   float high=NAN,low=NAN;
@@ -95,11 +96,41 @@ inline void history_bar(lv_event_t *e){
     lv_area_t piece{x1,area.y1,std::max(x1,x2),area.y2};lv_draw_rect(layer,&dsc,&piece);
   }
 }
+// The value's own font: the large digits where the board has them.
+inline const lv_font_t *history_value_font(){return watch_value_font?watch_value_font:(watch_font?watch_font:detail_font);}
+// The head of the card: the value at the left and the two lines about it at the right share one room, by what they say
+// now. Asked again whenever a finger changes them; the value stands against the left edge and the lines against the right
+// one, so neither moves. A fixed column for the widest word a finger could bring ("No data", in the value's large digits)
+// left "On · 44 min" beside "Off" a few letters, with half the glass empty between them (2026-12-14).
+inline void history_head(){
+  auto &c=history_chart;
+  if(!c.value||!c.first||!c.second)return;
+  auto wide=[](lv_obj_t *o,const lv_font_t *font){return text_width(lv_label_get_text(o),font)+2;};
+  const lv_font_t *text=control_font?control_font:detail_font,*small=small_font?small_font:text;
+  const lv_font_t *big=history_value_font(),*middle=watch_font&&line_of(watch_font)<line_of(big)?watch_font:big;
+  // The largest letters in which both stand whole; the lines give way before the value does. Where nothing fits, the
+  // value keeps the larger half and both end in dots.
+  const std::pair<const lv_font_t *,const lv_font_t *> steps[]={{big,text},{big,small},{middle,text},{middle,small},{detail_font,small}};
+  const int gap=ui::px(ui::large()?12:6);
+  const lv_font_t *value=detail_font,*lines=small;int value_w=std::min(wide(c.value,detail_font),c.head_w*11/20);
+  for(const auto &[v,l]:steps){
+    const int w=wide(c.value,v);
+    if(w+gap+std::max(wide(c.first,l),wide(c.second,l))>c.head_w)continue;
+    value=v;lines=l;value_w=w;break;
+  }
+  const int words_w=std::max(20,c.head_w-gap-value_w),line_h=line_of(lines);
+  auto place=[](lv_obj_t *o,const lv_font_t *font,int x,int y,int w){
+    set_font(o,font);set_number(o,LV_STYLE_X,x);set_number(o,LV_STYLE_Y,y);set_number(o,LV_STYLE_WIDTH,w);set_number(o,LV_STYLE_HEIGHT,line_of(font));};
+  place(c.value,value,c.head_x,c.head_y-line_of(value)/2,value_w);
+  place(c.first,lines,c.head_x+c.head_w-words_w,c.head_y-line_h,words_w);
+  place(c.second,lines,c.head_x+c.head_w-words_w,c.head_y,words_w);
+}
 inline void history_restore(){
   auto &c=history_chart;
   if(c.value){label(c.value,c.value_text);lv_obj_set_style_text_color(c.value,theme::color(theme::INK),0);}
   if(c.first)label(c.first,c.first_text);
   if(c.second)label(c.second,c.second_text);
+  history_head();
 }
 // A finger on the graph: the value (or state) of the moment under it, and when, at the top of the card. The graph
 // itself stays as it is.
@@ -132,6 +163,7 @@ inline void history_scrub(lv_event_t *e){
     if(c.first)label(c.first,history_clock(begin,week)+" \u2013 "+history_clock(finish,week&&finish-begin>=43200));
     if(c.second)label(c.second,history_view::duration(run.seconds));
   }
+  history_head();
 }
 // The transparent area a finger scrubs, over the graph and a little around it; it keeps the finger while it drags.
 inline void history_touch(int x,int y,int w,int h){
@@ -241,26 +273,34 @@ inline void render_history_timeline(bool large,int card_x,int card_y,int card_w,
   auto &c=history_chart;const auto &h=history;
   const int edge=ui::px(large?16:8),label_h=lv_font_get_line_height(small),times_gap=ui::px(large?8:4),legend_gap=ui::px(large?16:6);
   const int row_h=label_h+(ui::px(large?10:3)),square=ui::px(large?14:8);
-  c.x=card_x+edge;c.w=card_w-2*edge;c.h=ui::px(large?56:24);
+  c.x=card_x+edge;c.w=card_w-2*edge;
+  // The bar gives way on a low card, so the times and one row of the legend stand on the card too.
+  c.h=std::clamp(card_h-2*edge-times_gap-2*label_h-legend_gap,ui::px(large?20:12),ui::px(large?56:24));
   // Bar, times and legend as one block in the middle of the card; a legend that does not fit loses its last rows.
   const int above=c.h+times_gap+label_h+legend_gap;
-  const int rows=std::max(1,std::min(static_cast<int>((h.states.size()+1)/2),(card_h-2*edge-above+row_h-label_h)/row_h));
+  const auto list=overlay_card::reach(card_w,c.w);
+  const int words_at=square+(ui::px(large?10:5)),after=ui::px(large?14:8);
+  // Two columns, or one where a state and its time do not fit beside each other in half the room and the card has the
+  // height for a row each (a standing glass of e-paper wrote "O 12 h 28 min" for Off).
+  int need=0;
+  for(const auto &s:h.states)need=std::max(need,words_at+text_width(s.label,small)+8+text_width(history_view::duration(s.seconds),small)+2+after);
+  const int fits=std::max(1,(card_h-2*edge-above+row_h-label_h)/row_h),columns=need>list.w/2&&static_cast<int>(h.states.size())<=fits?1:2;
+  const int rows=std::max(1,std::min(static_cast<int>((h.states.size()+columns-1)/columns),fits));
   const int block=above+rows*row_h-(row_h-label_h);
   c.y=card_y+std::max(edge,(card_h-block)/2);
   auto *bar=lv_obj_create(detail_root);lv_obj_remove_style_all(bar);lv_obj_set_pos(bar,c.x,c.y);lv_obj_set_size(bar,c.w,c.h);
   lv_obj_remove_flag(bar,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(bar,LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_event_cb(bar,history_bar,LV_EVENT_DRAW_MAIN,nullptr);
   history_times(c.x,c.w,c.y+c.h+times_gap,small,large);
-  // Every state with its colour and its time, in two columns. The bar is the graph and takes the glass; the
+  // Every state with its colour and its time. The bar is the graph and takes the glass; the
   // legend is read, so it keeps a hand's width in the middle, where a time at the far edge would be lost.
-  const auto list=overlay_card::reach(card_w,c.w);
-  const int top=c.y+above,col_w=list.w/2,list_x=card_x+list.x;
-  const size_t shown=std::min<size_t>(h.states.size(),static_cast<size_t>(rows)*2);
+  const int top=c.y+above,col_w=list.w/columns,list_x=card_x+list.x;
+  const size_t shown=std::min<size_t>(h.states.size(),static_cast<size_t>(rows)*columns);
   for(size_t i=0;i<shown;++i){
-    const int lx=list_x+static_cast<int>(i%2)*col_w,ly=top+static_cast<int>(i/2)*row_h;
+    const int lx=list_x+static_cast<int>(i%columns)*col_w,ly=top+static_cast<int>(i/columns)*row_h;
     detail_shape(detail_root,lx,ly+(label_h-square)/2,square,square,theme::state(h.states[i].color),ui::px(large?4:2));
     const std::string time=history_view::duration(h.states[i].seconds);
-    const int tw=text_width(time,small)+2,words_x=lx+square+(ui::px(large?10:5)),time_x=lx+col_w-(ui::px(large?14:8))-tw;
+    const int tw=text_width(time,small)+2,words_x=lx+words_at,time_x=lx+col_w-after-tw;
     detail_text(detail_root,h.states[i].label,words_x,ly,std::max(8,time_x-words_x-6),small,LV_TEXT_ALIGN_LEFT,theme::INK);
     detail_text(detail_root,time,time_x,ly,tw,small,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
   }
@@ -302,7 +342,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
   c.ready=history_fits(t);
   const bool line=c.ready?h.line:history_line_guess(t);
   c.line=line;c.accent=tile_controls::accent(t);
-  const lv_font_t *big=watch_value_font?watch_value_font:(watch_font?watch_font:detail_font);
+  const lv_font_t *big=history_value_font();
   const lv_font_t *text=control_font?control_font:detail_font;
   const lv_font_t *small=small_font?small_font:detail_font;
   // The header: the value now (or the state), and at the right what the history says about it.
@@ -340,7 +380,10 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
     lv_obj_set_size(detail_switch,sw,sh);lv_obj_set_pos(detail_switch,right-sw,row+(row_h-sh)/2);
     lv_obj_set_style_bg_color(detail_switch,theme::color(theme::SWITCH_OFF),LV_PART_MAIN);
     lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::ha::SWITCH_ON),static_cast<lv_style_selector_t>(LV_PART_INDICATOR)|LV_STATE_CHECKED);
-    lv_obj_set_style_bg_color(detail_switch,theme::color(theme::KNOB),LV_PART_KNOB);
+    // As the settings' pill: on a glass of ink an off switch is a rim with a knob of ink in it (theme::toggle_knob).
+    theme::rim(detail_switch,true);
+    lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(false)),LV_PART_KNOB);
+    lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(true)),static_cast<lv_style_selector_t>(LV_PART_KNOB)|LV_STATE_CHECKED);
     lv_obj_set_style_opa(detail_switch,LV_OPA_50,LV_STATE_DISABLED);
     if(t.state=="on")lv_obj_add_state(detail_switch,LV_STATE_CHECKED);
     lv_obj_add_event_cb(detail_switch,[](lv_event_t *e){
@@ -356,16 +399,11 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
     if(detail_action_count<32)detail_actions[detail_action_count++]=detail_switch;
     right-=sw+(ui::px(large?14:8));
   }
-  // The value column fits the widest text a finger can show there, so a readout never runs into the texts beside it.
-  int widest=text_width(c.value_text,big);
-  if(c.ready)widest=std::max(widest,text_width(tr(txt::history_no_data),big));
-  if(c.ready&&line){for(int i=0;i<history_view::PARTS;++i)if(h.has[i])widest=std::max(widest,text_width(history_view::number(h.values[i],h.decimals,h.unit),big));}
-  else if(c.ready){for(const auto &s:h.states)widest=std::max(widest,text_width(s.label,big));}
-  const int value_x=pad+(ui::px(large?8:4)),value_w=std::min(widest+6,(width-2*pad)*11/20);
-  c.value=detail_text(detail_root,c.value_text,value_x,row,value_w,big,LV_TEXT_ALIGN_LEFT,theme::INK);
-  const int words_x=value_x+value_w+(ui::px(large?12:6)),words_w=std::max(20,right-words_x),words_y=row+(row_h-2*text_h)/2;
-  c.first=detail_text(detail_root,c.first_text,words_x,words_y,words_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
-  c.second=detail_text(detail_root,c.second_text,words_x,words_y+text_h,words_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
+  c.head_x=pad+(ui::px(large?8:4));c.head_w=std::max(40,right-c.head_x);c.head_y=row+row_h/2;
+  c.value=detail_text(detail_root,c.value_text,c.head_x,row,c.head_w,big,LV_TEXT_ALIGN_LEFT,theme::INK);
+  c.first=detail_text(detail_root,c.first_text,c.head_x,c.head_y-text_h,c.head_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
+  c.second=detail_text(detail_root,c.second_text,c.head_x,c.head_y,c.head_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
+  history_head();
   int top=row+std::max(row_h,2*text_h)+(ui::px(large?10:4));
   if(d=="number"||d=="input_number"){
     const int slider_h=ui::px(large?24:14);

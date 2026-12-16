@@ -390,8 +390,9 @@ screen compiles everything again and takes a few minutes longer. It keeps ESP-ID
 
 ### Backups
 
-`backup_exclude` in `screen_manager/config.yaml` leaves `build/`, `esphome/`, `idf/` and `platformio/` out of Home
-Assistant's backups, so a backup holds the layouts and settings only. A restored backup has none of the build files:
+`backup_exclude` in `screen_manager/config.yaml` leaves `build/`, `esphome/`, `idf/`, `platformio/` and `faces/`
+(the editor's own pictures, which a browser draws again) out of Home Assistant's backups, so a backup holds the layouts
+and settings only. A restored backup has none of the build files:
 the first build after it downloads ESP-IDF and compiles each screen as its first build did. On Docker, Home Assistant
 backs up nothing of the container; docs/DOCKER.md says which files to keep.
 

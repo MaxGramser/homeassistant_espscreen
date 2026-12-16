@@ -9,8 +9,7 @@ import rules from './page-rules.json';
 import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
 import { allTiles } from './page-tiles';
-import { climateParts, climatePartsChoice } from './tile-text';
-import { isDegrees } from './tall-controls';
+import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -31,6 +30,8 @@ const CALENDAR_MORE = ['calendarWeekStart', 'calendarHours', 'calendarWeekNumber
 // A to-do card's choices (todo_feed.validate), as the page document names them.
 const TODO_FIELDS = ['todoOrder', 'todoCompleted', 'todoDue', 'todoAdd', 'todoSuggest', 'todoClear'] as const;
 // A sensor's meter (firmware 0.56.0, meter.validate), as the page document names it.
+// How a cover is drawn (docs/COVERS.md): each key of the tile's appearance and the catalogue's choices for it.
+const COVER_FIELDS = { coverKind: 'cover_kind', coverCloses: 'closes', coverLook: 'cover_look', coverFabric: 'fabric' } as const;
 const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'meterColors', 'meterThresholds'] as const;
 /** The screen's own cards without a second line, whose `sub` and `sub_scroll` core.validate_layout drops: the map tile,
  * the energy card, the template tile, Used today and Solar today. */
@@ -120,7 +121,7 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       fields(tile.placement, ['row', 'column', 'columns', 'rows']);
       fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
         'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
-        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS], ['label']);
+        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS, ...Object.keys(COVER_FIELDS)], ['label']);
       fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button'], []);
       // A button's presses, colour and alignment (the add-on's button.validate); its pages are pages of this layout.
       if (tile.interaction.button !== undefined) {
@@ -185,7 +186,7 @@ function validatePress(press: any, pages: Set<string>) {
 }
 function validateButton(button: any, pages: Set<string>) {
   if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
-  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'image'], ['tap']);
+  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'icon_size', 'image'], ['tap']);
   validatePress(button.tap, pages);
   if (button.hold !== undefined) validatePress(button.hold, pages);
   if (button.ask !== undefined && button.ask !== true) fail('normalization');
@@ -193,6 +194,7 @@ function validateButton(button: any, pages: Set<string>) {
   if (button.color !== undefined && !(rules.buttonColors as string[]).includes(button.color)) fail('color');
   if (button.align !== undefined && !['left', 'right'].includes(button.align)) fail('align');
   if (button.size !== undefined && !['s', 'm', 'l', 'xl'].includes(button.size)) fail('size');
+  if (button.icon_size !== undefined && button.icon_size !== 'l') fail('size');
   if (button.image !== undefined && (typeof button.image !== 'string' || !/^[0-9a-f]{16}$/.test(button.image))) fail('image');
 }
 
@@ -269,6 +271,13 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (a.todoOrder !== undefined && (!rules.todo.orders.includes(a.todoOrder) || a.todoOrder === rules.todo.orders[0])) fail('normalization');
     for (const value of [a.todoCompleted, a.todoDue, a.todoAdd, a.todoSuggest, a.todoClear])
       if (value !== undefined && value !== false) fail('normalization');
+  }
+  // How a cover is drawn (core.validate_layout): its own choices, and what it does by itself never stored.
+  for (const [key, option] of Object.entries(COVER_FIELDS) as [keyof typeof COVER_FIELDS, 'cover_kind' | 'closes' | 'cover_look' | 'fabric'][]) {
+    if (a[key] === undefined) continue;
+    const choices = ofType(domain)?.drawn?.[option];
+    if (!choices?.includes(a[key]!)) fail();
+    if (a[key] === choices![0]) fail('normalization');
   }
   // A sensor's meter (firmware 0.56.0), as meter.validate checks it: with the meter alone, a default never stored.
   if (METER_FIELDS.some((key) => a[key] !== undefined)) {

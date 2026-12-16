@@ -703,32 +703,26 @@ describe("the mockup of a screen, whichever way it hangs", () => {
   it("gives a page the screen's own proportions and its own cells", () => {
     shaped({ width: 480, height: 800, columns: 1, rows: 4, look: "standard" });
     expect(canvas.deviceStyle).toMatchObject({
-      "--screen-aspect": "480 / 800", "--screen-columns": "1", "--screen-rows": "4",
-      // One column: a wide tile is that one cell, not two.
-      "--screen-wide-span": "1", "--mockup-width": "300px",
+      "--screen-aspect": "480 / 800", "--screen-columns": "1", "--screen-rows": "4", "--mockup-width": "300px",
     });
     expect(height(canvas.deviceStyle)).toBe(500);
     shaped({ width: 800, height: 480, columns: 3, rows: 3, look: "standard" });
     expect(px(canvas.deviceStyle)).toBe(500);
-    expect(canvas.deviceStyle["--screen-wide-span"]).toBe("2");
     // Glass wider than the cap is drawn shorter rather than wider, so a page still fits beside its neighbour.
     shaped({ width: 1920, height: 480, columns: 4, rows: 2, look: "standard" });
     expect(px(canvas.deviceStyle)).toBe(560);
   });
-  it("draws a card's -/+ pill at the size the screen does, from the board's density, look and faces", () => {
-    // The Guition: 480 glass pixels drawn 300 wide, so 0.625 an editor pixel each. Its pill is px(46) + 2 = 48 high,
-    // its keys 48 - 2 x 4, and its number face 38 (runtime_tiles panel_metrics, stepper_keys; boards.json fonts).
-    // The page is laid out with the glass as large as in the hand (96 px an inch) and shown scaled whole: what is drawn
-    // is the layout's size times the page's scale.
+  it("lays a page out with its glass as large as in the hand, and shows it scaled whole", () => {
+    // The Guition: 480 glass pixels at 170 dpi, laid out 96 px an inch and shown 300 wide, the CYD's 320 at 143 dpi 400
+    // wide: what is drawn is the layout's size times the page's scale.
     const shown = (name: string) => Math.round(parseFloat(canvas.deviceStyle[name as keyof typeof canvas.deviceStyle] as string) * canvas.pageScale * 100) / 100;
-    shaped({ width: 480, height: 480, columns: 2, rows: 3, look: "standard", dpi: 170, fonts: { watch_value: 38, sublabel_big: 21, sublabel: 16 } } as any);
+    shaped({ width: 480, height: 480, columns: 2, rows: 3, look: "standard", dpi: 170, spacing: { margin: 16, gap: 12, tile_pad: 12 } } as any);
     expect(canvas.deviceStyle["--glass"]).toBe(String(96 / 170));
-    expect(canvas.deviceStyle["--pill-h"]).toBe(`${(48 * 96 / 170).toFixed(2)}px`);
-    expect([shown("--pill-h"), shown("--pill-in"), shown("--pill-key"), shown("--face-watch")].map(Math.round)).toEqual([30, 3, 25, 24]);
-    // The CYD's compact look: px(34) + 2 = 36 high at 143 dpi, keys 36 - 2 x 3, face 22; 320 glass pixels drawn 400 wide.
-    shaped({ width: 320, height: 240, columns: 2, rows: 3, look: "compact", dpi: 143, fonts: { watch_value: 22, sublabel_big: 14, sublabel: 11 } } as any);
+    expect(canvas.deviceStyle["--frame-side"]).toBe(`${(16 * 96 / 170).toFixed(2)}px`);
+    expect(shown("--frame-side")).toBeCloseTo(16 * 300 / 480, 1);
+    shaped({ width: 320, height: 240, columns: 2, rows: 3, look: "compact", dpi: 143, spacing: { margin: 9, gap: 6, tile_pad: 8 } } as any);
     expect(canvas.deviceStyle["--glass"]).toBe(String(96 / 143));
-    expect([shown("--pill-h"), shown("--pill-key"), shown("--face-watch")].map(Math.round)).toEqual([45, 38, 28]);
+    expect(shown("--frame-side")).toBeCloseTo(9 * 400 / 320, 1);
   });
   it("draws larger glass larger, as long as it fits, and zooms from there", () => {
     // A 10-inch 1280 x 800 at 149 dpi: its shorter side 800 / 149 inches, drawn 96 px an inch, and its width in proportion.
@@ -771,18 +765,6 @@ describe("the mockup of a screen, whichever way it hangs", () => {
     expect(canvas.zoom).toBe(0.5);
     expect(canvas.pageWidth).toBe(150);
     canvas.zoom = 1;
-  });
-  it("keeps a board's look when it is built standing up", () => {
-    // The board says which look it is, and that is what counts. Without it the shorter side decides, because the
-    // width alone would read a 480 x 800 standard screen as a compact one.
-    shaped({ width: 480, height: 800, columns: 1, rows: 4, look: "standard" });
-    expect(canvas.isCompact).toBe(false);
-    shaped({ width: 480, height: 800, columns: 1, rows: 4 });
-    expect(canvas.isCompact).toBe(false);
-    shaped({ width: 240, height: 320, columns: 1, rows: 4 });
-    expect(canvas.isCompact).toBe(true);
-    shaped({ width: 320, height: 240, columns: 2, rows: 3 });
-    expect(canvas.isCompact).toBe(true);
   });
 });
 

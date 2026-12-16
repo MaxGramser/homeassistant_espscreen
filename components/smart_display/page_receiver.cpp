@@ -13,6 +13,13 @@
 #include <memory>
 
 namespace runtime_tiles {
+#ifdef SD_MOD_SCENE_TILES
+// What is measured beside a weather's word (the app's weather_air.py): what it does not say is not known.
+static weather_mood::Air air_of(JsonVariant air) {
+  if (!air.is<JsonObject>()) return {};
+  return {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
+}
+#endif
 static bool parse_bar_item(JsonVariant value, header_bar::Item &item) {
     if (!value.is<JsonObject>()) return false;
     item.kind = header_bar::kind(string(value["k"], 8));
@@ -299,6 +306,27 @@ std::string receive(const std::string &payload) {
       result = transfer.whole(model.ready()) ? "Synced" : "Resend needed";
       return true;
     }
+#ifdef SD_MOD_VACUUM_CARD
+    // A robot's place on its map while it drives (`at`: x and y in ten-thousandths of the picture, its shape, and how wide the robot is on it), a
+    // message of a few bytes beside its state: only its maps on the glass move (module_vacuum_floor.cpp).
+    if (op == "robot") return [&]() __attribute__((noinline)) -> bool {
+      const std::string entity = string(root["e"], 120);
+      const auto at = root["at"].as<JsonArray>();
+      if (!valid_entity(entity) || at.size() < 3) return false;
+      bool known = false, cleans = false;
+      for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
+      if (known) {
+        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis(), at[3] | 0u);
+        const auto grid = root["w"].as<JsonArray>();
+        if (grid.size() == 3 && !vacuum_live::drove(entity, grid[0] | 0u, grid[1] | 0u, (grid[2] | 0u) != 0, string(root["l"], 4000))) return false;
+        vacuum_face::moved(entity);
+        vacuum_card::moved(entity);
+      }
+      last_received = esphome::millis();
+      result = "Synced";
+      return true;
+    }();
+#endif
     if (op == "bar_value") return [&]() __attribute__((noinline)) -> bool {
       if (!transfer.active || !root["targets"].is<JsonArray>()) return false;
       const auto targets = root["targets"].as<JsonArray>();
@@ -507,6 +535,18 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+    if (op == "alert") return [&]() __attribute__((noinline)) -> bool {
+      // What ESP Screens says of an alert beside show_alert, which keeps its seven fields (alert_life.h; the hello's
+      // `alert_pile`): the alert of this title that follows stands for a doorbell's ring (`s` "ring"), the alerts of this
+      // title end (`s` "end"), or the one of a ring does (`s` "unring").
+      const std::string what = string(root["s"], 8), title = string(root["t"], 240);
+      if (what == "ring") alert_life::the().next_is_doorbell(title, esphome::millis());
+      else if (what == "end") alert_life::the().dismiss_titled(title, false, "remote");
+      else if (what == "unring") alert_life::the().dismiss_titled(title, true, "remote");
+      else return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
     if (op == "camera") return [&]() __attribute__((noinline)) -> bool {
       // A link to a camera's image (app 0.2.66+): the answer to camera_request ("full"), or an alert's image ("alert",
       // announced with an empty link before show_alert and sent again with the link), or the media card's cover
@@ -598,6 +638,15 @@ std::string receive(const std::string &payload) {
         next.picture = string(root["x"]["pic"], 16);
         // It moves slowly (app 0.4.89): a photo larger than the glass moves a pixel at a time (picture_motion.h).
         next.motion = root["x"]["mv"].is<int>() && root["x"]["mv"].as<int>() == 1;
+        // From the album on the SD card (hello `saver_card`, card_album.h): how long each stands, the order and the fit.
+        if (auto sd = root["x"]["sd"]; sd.is<JsonObject>()) {
+          const int every = sd["s"] | 0;
+          if (every < 10 || every > 3600) return false;
+          next.card.every = static_cast<uint16_t>(every);
+          next.card.shuffled = (sd["o"] | 1) != 0;
+          const int fit = sd["f"] | 0;
+          next.card.fit = fit == 1 ? card_album::Fit::FILL : fit == 2 ? card_album::Fit::WHOLE : card_album::Fit::AUTO;
+        }
       }
       // A plugin's face of the step, or its step of its own (plugin API 0.14): which saver, and its options and what it
       // draws from, kept as the app sent them for the plugin. One that is not readable leaves the step's own face.
@@ -659,6 +708,18 @@ std::string receive(const std::string &payload) {
         next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();
         next.face.seconds = next.face.minute_hand && (!cf["s"].is<int>() || cf["s"].as<int>() != 0);
         next.face.look = look == "light" ? SaverFace::LIGHT : look == "auto" ? SaverFace::FOLLOW : SaverFace::DARK;
+      }
+#endif
+#ifdef SD_MOD_SCENE_TILES
+      // The digital clock on the weather outside (`sky`): its word `c`, what is measured `a`, the sun's times `sr`, `ss`,
+      // and `o` for the weather alone, without the clock.
+      if (next.kind == "clock" && root["sky"].is<JsonObject>()) {
+        auto sky = root["sky"];
+        next.face.sky = string(sky["c"], 24);
+        next.face.air = air_of(sky["a"]);
+        next.face.alone = (sky["o"] | 0) == 1;
+        next.face.rise = string(sky["sr"], 5); next.face.set = string(sky["ss"], 5);
+        if (!next.face.sky.empty()) next.face.kind = SaverFace::SKY;
       }
 #endif
       saver_receive(next);
@@ -785,6 +846,15 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+    // The app has something to ask of the SD card, or someone has the Storage tab open (docs/STORAGE.md, "The wire"): a
+    // link, and nothing else. Taken at once; the work is storage_link's own task's.
+    if (op == "storage") return [&]() __attribute__((noinline)) -> bool {
+      if (!storage_link::knock(string(root["u"], 240))) return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     // An answer of the app to a plugin's request (docs/PLUGINS.md, tessera::send): to that plugin, as it came.
     if (op == "plugin") return [&]() __attribute__((noinline)) -> bool {
       const std::string plugin = string(root["p"], 32);
@@ -1061,6 +1131,10 @@ std::string receive(const std::string &payload) {
     tile.guard = string(options["guard"], 16); if (tile.guard.empty()) tile.guard="confirm";
     // Where a cover's slats stand open: "50" for a blind closed at 0 and at 100, else Home Assistant's 100.
     tile.tilt_middle = string(options["tilt_open"], 4) == "50";
+    // How a cover is drawn (docs/COVERS.md): its kind where Home Assistant's device class is not it, the side it closes
+    // from, its style and its cloth. A word this firmware does not know is as if the tile chose nothing.
+    tile.cover_choice = cover_look::choice_of(string(options["cover_kind"], 8), string(options["closes"], 8), string(options["cover_look"], 8));
+    tile.cover_choice.fabric = theme::fabric(string(options["fabric"], 8));
     // An alarm's choices from the Events page (the app's alarm_screens): its code sends itself after this many digits (4
     // to 8; missing, "off" or anything else keeps OK), and "off" for alarm_wake keeps this screen quiet when it goes off.
     tile.send_after = (uint8_t) alarm_panel::send_after((unsigned) std::atoi(string(options["send_after"], 4).c_str()));
@@ -1139,6 +1213,7 @@ std::string receive(const std::string &payload) {
       b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
       const std::string size = string(options["ts"], 4);
       b->size = size == "s" ? 1 : size == "m" ? 2 : size == "l" ? 3 : size == "xl" ? 4 : 0;
+      b->large_icon = string(options["is"], 4) == "l";
       tile.button = b;
     }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.
@@ -1261,6 +1336,9 @@ std::string receive(const std::string &payload) {
     // An automation whose actions run right now (firmware 0.7.0+).
     tile.running = extra["run"].as<bool>();
     next.sunrise = string(extra["rise"], 5); next.sunset = string(extra["set"], 5);
+#ifdef SD_MOD_SCENE_TILES
+    next.air = air_of(extra["air"]);
+#endif
     next.timer_end = extra["end"].is<unsigned>() ? extra["end"].as<uint32_t>() : 0;
     next.duration = string(extra["dur"], 16); next.remaining = string(extra["rem"], 16);
     tile.energy_device = (extra["eh"] | 0) == 1;
@@ -1376,6 +1454,10 @@ std::string receive(const std::string &payload) {
     tile.name = name;
     const std::string before = tile.state;
     tile.state = word;
+    if (tile.domain() == "vacuum") {
+      vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
+      if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
+    }
     if (!initial && tile.received && before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
     tile.unit = string(a["unit_of_measurement"], 20);
     tile.brightness = number(a["brightness"]);
@@ -1736,6 +1818,10 @@ std::string receive(const std::string &payload) {
       d->error = string(c["err"], 48);
       d->progress = c["pg"].is<int>() ? std::clamp(c["pg"].as<int>(), 0, 100) : -1;
       d->area = c["ar"].is<float>() ? c["ar"].as<float>() : NAN;
+      // Where it is on its map (app vacuum_live.py); without it the map is the picture's alone, robot and all.
+      if (c["at"].is<JsonArray>() && c["at"].size() >= 3)
+        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis(), c["at"][3] | 0u);
+      else vacuum_live::lost(tile.entity);
       next.vacuum = std::move(d);
     }
 #endif
@@ -1799,4 +1885,9 @@ std::string receive(const std::string &payload) {
   return result;
 }
 #pragma GCC diagnostic pop
+void storage_boot() {
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+  storage_link::report = [](const char *state, uint32_t n) { library_event("esphome.screen_storage", {{"state", state}, {"n", std::to_string(n)}}); };
+#endif
+}
 }  // namespace runtime_tiles

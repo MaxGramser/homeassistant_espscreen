@@ -769,7 +769,7 @@ inline void face_ring(lv_obj_t *s, const Room &room, const Tones &k, const espho
   const float tw = std::max<float>(ui::px(4), S * 0.03f), in = std::max<float>(ui::px(4), room.pad * 0.45f);
   const float done = now.is_valid() ? (now.minute + now.second / 60.f) / 60.f : 0;
   auto &p = painter(s);
-  track(p, room, in, tw, done, k.accent, k.track);
+  track(p, room, in, tw, done, k.accent, k.rail);
   const Rim o = rim_of(room, in + tw / 2);
   float ex, ey;
   outline_at(done, o.hx, o.hy, std::max(tw, room.radius - in - tw / 2), ex, ey);
@@ -792,24 +792,28 @@ inline void face_ring(lv_obj_t *s, const Room &room, const Tones &k, const espho
   }
 }
 
-// A field from the middle to beyond the room's corners, from angle a0 to a1 in steps, each running under the next so no
-// seam of the ground shows between them.
-inline void fan_field(Paint &p, float cx, float cy, float R, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
-  const float step = (a1 - a0) / steps;
+// A field from the middle to the room's edge, from angle a0 to a1 in steps, each running under the next so no seam of the
+// ground shows between them. In a room with rounded corners (a tile's card) it ends on their curve, as the card does:
+// drawn to beyond them, it stood out of the card onto the page (until firmware 0.78.0). A square room is filled to
+// beyond its corners, which cut it.
+inline void fan_field(Paint &p, const Room &room, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
+  const float step = (a1 - a0) / steps, cx = room.W / 2.f, cy = room.H / 2.f, beyond = std::hypot(cx, cy) + 2;
+  const auto edge = [&](float a) { return room.radius > 0 ? ring_edge(a, cx, cy, (float) room.radius) : beyond; };
   for (int i = 0; i < steps; ++i) {
     const float b0 = a0 + i * step, b1 = std::min(a1, b0 + 2 * step);
-    p.tri(cx, cy, cx + std::sin(b0) * R, cy - std::cos(b0) * R, cx + std::sin(b1) * R, cy - std::cos(b1) * R, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
+    const float r0 = edge(b0), r1 = edge(b1);
+    p.tri(cx, cy, cx + std::sin(b0) * r0, cy - std::cos(b0) * r0, cx + std::sin(b1) * r1, cy - std::cos(b1) * r1, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
   }
 }
 // ---- Fan (Apple's Palette): the hour so far as a soft field that sweeps from 12 to the minute hand, to the corners.
 inline void face_fan(lv_obj_t *s, const Room &room, const Tones &k, const esphome::ESPTime &now) {
   const int S = std::min(room.W, room.H);
-  const float cx = room.W / 2.f, cy = room.H / 2.f, R = std::hypot(cx, cy) + 2;
+  const float cx = room.W / 2.f, cy = room.H / 2.f;
   const Rim o = rim_of(room, std::max<float>(ui::px(5), room.pad * 0.55f));
   auto &p = painter(s);
   if (now.is_valid() && now.minute > 0) {
     const float end = minute_angle(now);
-    fan_field(p, cx, cy, R, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::mix(k.accent, k.ground, k.dark ? 70 : 48));
+    fan_field(p, room, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::wash(k.accent, k.ground, k.dark ? 70 : 48));
   }
   for (int i = 0; i < 12; ++i) {
     const float a = i * PI / 6, e = ring_edge(a, o.hx, o.hy, o.r), len = std::max<float>(ui::px(5), S * 0.05f);
@@ -839,7 +843,7 @@ inline void face_sun(lv_obj_t *s, const Room &room, const Tones &k, const esphom
   const float r = std::max(tw, room.radius - in - tw / 2);
   auto at = [](float minutes) { float u = (minutes / 60.f - 12) / 24.f; return u - std::floor(u); };
   const int rise = day_minutes(day.rise), set = day_minutes(day.set);
-  const uint32_t sun = theme::foreground(theme::ha::AMBER), light = theme::mix(sun, k.ground, 120);
+  const uint32_t sun = theme::foreground(theme::ha::AMBER), light = theme::soft(sun, k.ground, 120);
   auto &p = painter(s);
   const float L = 4 * (o.hx - r) + 4 * (o.hy - r) + 2 * PI * r;
   const int n = std::max(90, (int) (L / std::max(2, ui::px(3))));
@@ -851,7 +855,7 @@ inline void face_sun(lv_obj_t *s, const Room &room, const Tones &k, const esphom
     const float u = i / (float) n;
     outline_at(u, o.hx, o.hy, r, x, y);
     const bool lit = rise >= 0 && set >= 0 && (u >= ur || u <= us);
-    p.line(o.cx + px, o.cy + py, o.cx + x, o.cy + y, lit ? (int) tw : std::max(2, (int) (tw * 0.45f)), lit ? light : k.track, true);
+    p.line(o.cx + px, o.cy + py, o.cx + x, o.cy + y, lit ? (int) tw : std::max(2, (int) (tw * 0.45f)), lit ? light : k.rail, true);
     px = x; py = y;
   }
   if (now.is_valid()) {
@@ -911,7 +915,7 @@ inline void face_dots(lv_obj_t *s, const Room &room, const Tones &k, const espho
     else { put(hh[0], x0, y0); put(hh[1], x0 + 6, y0); put(':', x0 + 12, y0); put(mm[0], x0 + 14, y0); put(mm[1], x0 + 20, y0); }
   }
   auto &p = painter(s);
-  const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 28 : 18);
+  const uint32_t off = theme::unlit(k.ink, k.ground, k.dark ? 28 : 18);
   p.marks.reserve(size_t(gc) * gr);  // once, not grown by doubling
   for (int y = 0; y < gr; ++y)
     for (int x = 0; x < gc; ++x) {
@@ -998,7 +1002,7 @@ inline void face_words(lv_obj_t *s, const Room &room, const Tones &k, const esph
   const lv_font_t *lf = nullptr;
   for (auto *g : {large_title_font, watch_value_font, watch_font, control_font, label_font})
     if (g && text_width("W", g) <= cw * 0.92f && digits_h(g) <= ch * 0.8f) { lf = g; break; }
-  const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 45 : 32);
+  const uint32_t off = theme::unlit(k.ink, k.ground, k.dark ? 45 : 32);
   if (!lf) {
     // Too small for the grid: the words alone, as large as the room takes them, on two lines.
     const auto cut = spoken.rfind(' ');
@@ -1204,7 +1208,7 @@ void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const 
     // A face of the library over the whole glass, in the face's look; the glass has square corners.
     Tones t;
     t.ground = k.face; t.ink = k.ink; t.soft = k.soft; t.tick = k.tick; t.minor = k.minor; t.hand = k.ink; t.edge = k.edge;
-    t.accent = k.accent; t.track = k.raised; t.dark = k.dark;
+    t.accent = k.accent; t.track = k.raised; t.rail = theme::rail(k.raised, k.face); t.dark = k.dark;
     const int S = std::min(W, Hh);
     draw_face(stage, static_cast<Face>(f.library), Room{W, Hh, std::max<int>(ui::mm(3), S * 0.05f), 0}, t, now, SunTimes{f.rise, f.set});
     return;

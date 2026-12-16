@@ -19,6 +19,7 @@ import IconChoices from "./IconChoices.vue";
 import Segmented from "./Segmented.vue";
 import TopbarAdd from "./TopbarAdd.vue";
 import CopyPageBar from './CopyPageBar.vue';
+import PageBarLeft from './PageBarLeft.vue';
 import Icon from './ui/Icon.vue';
 import InspectorHead from './ui/InspectorHead.vue';
 import PropRow from './ui/PropRow.vue';
@@ -54,14 +55,14 @@ const items = computed(() => sort.live.value || topbar.topbarItems());
 const item = computed<HeaderItem | undefined>(() => (props.adding ? undefined : items.value[props.index]));
 const lay = computed(() => {
   void ui.fontsVersion; void ui.now; void entities.topbarPreviews;
-  return barLayout(items.value, canvas.barMetrics, pageTitleShown(page.value), topbar.topbarView);
+  return barLayout(items.value, canvas.barMetrics, pageTitleShown(page.value), topbar.topbarView, topbar.homeKeyShown(page.value));
 });
 const overflow = computed(() => lay.value.dropped);
 const needed = computed(() => inv.inventory.header?.min_firmware || "0.2.32");
 const supported = computed(() => scr.supportsVersion(needed.value));
 // Why an item is hidden on the mockup: an entity that is off, a Wi-Fi item while the signal is good, the link mark while
 // everything is connected (the screen's own items, firmware 0.38.0).
-const hiddenText = (it: HeaderItem) => t(it.type === "wifi" ? "editor.topbar.detail.hidden_signal" : it.type === "link" ? "editor.topbar.detail.hidden_link"
+const hiddenText = (it: HeaderItem) => t(it.type === "plugin" ? "editor.topbar.detail.hidden_plugin" : it.type === "wifi" ? "editor.topbar.detail.hidden_signal" : it.type === "link" ? "editor.topbar.detail.hidden_link"
   : it.type === "battery" ? "editor.topbar.detail.hidden_battery" : "editor.topbar.detail.hidden");
 // The screen's own items need firmware 0.38.0; an older screen leaves them out of its bar.
 const statusNeeded = computed(() => inv.inventory.header?.status_min_firmware || "0.38.0");
@@ -78,7 +79,8 @@ const pageName = computed(() => t("editor.page.label", { page: page.value + 1 })
 const toPage = () => { if (pageId.value) insp.openPage(pageId.value); };
 // Opened from the page's settings: the way back leads there, with the part of the page it left.
 const back = computed(() => (insp.back?.kind === "page" ? { text: pageName.value, open: insp.goBack } : undefined));
-const crumbs = computed(() => [{ text: pageName.value, open: pageId.value ? toPage : undefined }]);
+// The way up to the page: by its number, or by what it leads to where the head already is the number (no title).
+const crumbs = computed(() => [{ text: pageTitleShown(page.value) ? pageName.value : t("editor.pages.page_settings"), open: pageId.value ? toPage : undefined }]);
 // The copy onto other pages, chosen from the menu; another part chosen in the bar ends it.
 const copying = ref(false);
 watch(() => [props.index, props.adding], () => { copying.value = false; });
@@ -111,6 +113,7 @@ const samples = computed(() => {
   const clock = clockSample(ui.now, region.clock24, region.screenLanguage);
   return { clock: clock.time, analog: t("editor.topbar.analog_sample"), date: clock.date } as Record<string, string>;
 });
+const pluginExample = computed(() => (item.value?.type === "plugin" ? topbar.topbarView(item.value).text : ""));
 const itemGlyph = computed(() => (item.value ? topbar.topbarGlyph(item.value) : undefined));
 const itemName = computed(() => (item.value ? (item.value.type === "entity" ? entities.entityName(item.value.entity!) : topbar.topbarLabel(item.value)) : ""));
 
@@ -130,7 +133,6 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
     <template #actions>
       <UiMenu width="240px">
         <template #trigger><button type="button" class="icon-btn" id="topbar-more" :aria-label="t('editor.screen_view.more')"><Icon name="dots-horizontal" /></button></template>
-        <UiMenuItem v-if="canCopy" id="topbar-copy" icon="content-copy" @select="copying = true; insp.iconPickerOpen = false">{{ t("editor.topbar.strip.copy") }}</UiMenuItem>
         <UiMenuItem icon="view-column-outline" :disabled="!pageId" @select="toPage">{{ t("editor.topbar.strip.page_settings", { page: pageName }) }}</UiMenuItem>
       </UiMenu>
     </template>
@@ -139,29 +141,29 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
     <!-- The bar stays at the head while what is under it scrolls. -->
     <div class="bar-anchor">
       <div v-if="!scr.pageReady" class="notice warn"><Icon name="alert-circle-outline" /><span class="notice-text">{{ t('editor.pages.shared_bar') }}</span></div>
-      <BarStrip id="topbar-chips" :items="items" :selected="copying ? '' : selected" :overflow="overflow" :title="pageTitleShown(page) || region.screenText('editor.mockup.home')"
+      <BarStrip id="topbar-chips" :items="items" :selected="copying ? '' : selected" :overflow="overflow" :title="pageTitleShown(page)"
         :home="topbar.homeKeyShown(page)" :full="items.length >= scr.topbarMax" :max="scr.topbarMax" :dragging="drag.active ? drag.index : -1" :leaving="drag.away"
         @select="choose" @press="(e, i) => sort.down(e, i)" @remove="topbar.removeTopbarItem" />
       <small v-if="overflow.size > 0 || !supported" id="topbar-hint" class="help warn">{{ supported ? t("editor.topbar.hint.overflow") : t("editor.topbar.hint.needs_firmware", { version: needed }) }}</small>
-      <!-- What is chosen in the bar, named once. -->
-      <div class="bar-cap" id="topbar-live">
+      <!-- What is chosen in the bar, named once; the left side is named by its own fields. -->
+      <div v-if="copying || adding || item" class="bar-cap" id="topbar-live">
         <span class="bar-cap-av">
           <Icon v-if="copying" name="content-copy" />
           <Icon v-else-if="adding" name="plus" />
           <span v-else-if="item && itemGlyph" class="mdi" aria-hidden="true">{{ glyph(itemGlyph) }}</span>
-          <Icon v-else name="format-title" />
+          <Icon v-else name="page-layout-header" />
         </span>
         <span class="bar-cap-tx">
-          <b>{{ copying ? t('editor.pages.copy_bar') : adding ? t('editor.topbar.add.title') : iconChoosing ? t('editor.icon.label') : item ? itemName : t('editor.topbar.strip.left_title') }}</b>
+          <b>{{ copying ? t('editor.pages.copy_bar') : adding ? t('editor.topbar.add.title') : iconChoosing ? t('editor.icon.label') : itemName }}</b>
           <small :class="{ warn: item && overflow.has(index) }">{{ copying ? t('editor.topbar.strip.copy_hint') : adding ? t('editor.topbar.add.slots', { used: items.length }, scr.topbarMax)
-            : iconChoosing ? itemName : item ? where : t('editor.topbar.strip.left_hint', { page: pageName }) }}</small>
+            : iconChoosing ? itemName : where }}</small>
         </span>
         <button v-if="iconChoosing || copying" type="button" class="btn quiet mini" id="topbar-done" @click="copying = false; insp.iconPickerOpen = false">{{ t('editor.common.done') }}</button>
       </div>
     </div>
 
     <div class="bar-part">
-      <CopyPageBar v-if="copying && doc.document" :page-id="doc.document.pages[page].id" :foldable="false" />
+      <CopyPageBar v-if="copying && doc.document" :page-id="doc.document.pages[page].id" @done="copying = false" />
       <TopbarAdd v-else-if="adding" />
       <!-- An item's icons in the place of its settings, the bar above showing each one picked. -->
       <IconChoices v-else-if="iconChoosing && item" :selected="item.icon || 'auto'" :automatic="entities.topbarPreviews[itemKey(item)]?.auto_icon || entities.automaticIcon(item.entity!)"
@@ -205,7 +207,8 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
           <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" stack>
             <Segmented id="topbar-plugin-content" :choices="(inv.inventory.header?.plugin_contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content || 'all'" @pick="(v) => update({ content: v })" />
           </PropRow>
-          <p class="help" id="topbar-plugin">{{ t("editor.topbar.plugin_item") }}</p>
+          <!-- What stands in the bar is the plugin's example: what it says now only the screen knows. -->
+          <p v-if="topbar.onScreen(item)" class="help" id="topbar-plugin">{{ pluginExample ? t("editor.topbar.plugin_example", { example: pluginExample }) : t("editor.topbar.plugin_item") }}</p>
         </template>
         <template v-else-if="item.type === 'link'">
           <small class="help">{{ t("editor.topbar.link_hint") }}</small>
@@ -217,14 +220,16 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
         </i18n-t>
         <small v-else class="help">{{ t("editor.topbar.date_hint", { date: samples.date }) }}</small>
       </template>
-      <!-- The left side: the title and the Home button are the page's, set in its settings. -->
+      <!-- The left side: the page's title and its Home button, set here where they were clicked (PageBarLeft.vue, the
+           same fields as in the page's settings). -->
       <template v-else>
-        <button type="button" class="nav-row" :disabled="!pageId" @click="toPage">
-          <span class="tx"><b>{{ pageTitleShown(page) || region.screenText("editor.mockup.home") }}</b><small>{{ t('editor.topbar.left_hint') }}</small></span>
-          <Icon name="chevron-right" class="nav-row-chevron" />
-        </button>
+        <PageBarLeft v-if="pageId" :id="pageId" />
         <small v-if="supported && !overflow.size" class="help">{{ t("editor.topbar.strip.hint") }}</small>
       </template>
+      <!-- The whole bar onto other pages: a button under whatever part is open, not a line in a menu. -->
+      <button v-if="canCopy && !copying && !adding && !iconChoosing" type="button" class="btn quiet bar-copy" id="topbar-copy" @click="copying = true; insp.iconPickerOpen = false">
+        <Icon name="content-copy" />{{ t("editor.topbar.strip.copy") }}
+      </button>
     </div>
   </div>
   <div v-if="item && !iconChoosing && !copying" class="dr-foot">

@@ -58,9 +58,18 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
   const doc = useDocumentStore();
   const ui = useUiStore();
   const agents = computed(() => inv.inventory.layoutbot ?? []);
-  /** The bot shows wherever there is a draft; it works where Home Assistant has an AI Task that makes data, and
+  /** Settings, Layoutbot: off, the editor has no bot anywhere (GitHub #561). The app keeps it, so it holds in every browser. */
+  const on = computed(() => inv.inventory.layoutbot_on !== false);
+  async function setOn(value: boolean) {
+    try {
+      await send("layoutbot", "PUT", { on: value });
+      inv.inventory.layoutbot_on = value;
+      ui.toast(t(value ? "editor.settings.layoutbot.on" : "editor.settings.layoutbot.off"));
+    } catch (e: any) { ui.toast(e.message); }
+  }
+  /** The bot shows wherever there is a draft and it is not turned off; it works where Home Assistant has an AI Task that makes data, and
    * elsewhere its chat says how to connect one. */
-  const shown = computed(() => Boolean(doc.document) && Boolean(scr.selected));
+  const shown = computed(() => on.value && Boolean(doc.document) && Boolean(scr.selected));
   const ready = computed(() => agents.value.length > 0);
   const available = computed(() => shown.value && ready.value);
   /** Look again after the person added an AI integration in Home Assistant (the full inventory lists the AI Tasks). */
@@ -97,6 +106,9 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
     busy.value = false;
     say({ from: "bot", text: t("editor.layoutbot.stopped") });
   }
+
+  // Turned off in another tab while it thinks: the question ends with it, so the pages take edits again.
+  watch(on, (value) => { if (!value) stop(); });
 
   /** The page shown, by its number (from 1), for "Restructure this page". */
   const shownPage = () => Math.max(0, doc.document?.pages.findIndex((page) => page.id === doc.selectedPageId) ?? 0) + 1;
@@ -248,6 +260,6 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
     return [...here, ...(message.elsewhere ?? []).filter((other) => other.layout).map((other) => other.name)].filter(Boolean);
   }
 
-  return { agents, shown, ready, available, recheck, open, busy, started, agent, agentName, messages, allScreens, delivering,
+  return { agents, on, setOn, shown, ready, available, recheck, open, busy, started, agent, agentName, messages, allScreens, delivering,
     ask, restructure, canRestructure, stop, undo, undoable, show, preview, deliver, decline, targets };
 });

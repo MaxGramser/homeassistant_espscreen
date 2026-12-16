@@ -35,7 +35,7 @@ VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 FIRST_TYPES = frozenset('alarm_control_panel automation binary_sensor button camera climate cover fan image input_boolean input_button '
                         'input_number input_select light lock media_player number person scene screen script select sensor sun switch '
                         'timer vacuum weather'.split())
-TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'attributes', 'shelf'}
+TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'drawn', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'beside', 'attributes', 'shelf'}
 # What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md): `bytes`
 # measured on a board with PSRAM, `extras` whether it keeps a block of extras. Every type says it, so a new one cannot
 # leave the screen's memory budget guessing; the most a tile may keep is a sanity bound, not a rule.
@@ -284,6 +284,10 @@ def normalise(tile, types, translations, facts, commands=None):
         showcase = data.get('showcase')
         if showcase is not None and showcase not in displays:
             fail(where, f'showcase names {showcase}, which is no display here')
+        # A second face the library shows beside the usual tiles, at each of their sizes (the same section).
+        beside = data.get('beside')
+        if beside is not None and beside not in displays:
+            fail(where, f'beside names {beside}, which is no display here')
         # The size the library's shelf shows a tile of this type at, the one that suits it best (docs/CATALOGUE.md,
         # "The library's tiles"): one cell, a row of two, or two rows of two. A type without it stands at the size it starts at.
         shelf = data.get('shelf')
@@ -341,12 +345,14 @@ def normalise(tile, types, translations, facts, commands=None):
             'inline': small_slider(f'{where} inline', domain, data['inline'], controls) if 'inline' in data else None,
             **({'grow': grow} if grow else {}),
             **({'showcase': showcase} if showcase else {}),
+            **({'beside': beside} if beside else {}),
             **({'attributes': attributes(f'{where} attributes', data['attributes'], every)} if data.get('attributes') else {}),
             **({'shelf': shelf} if shelf else {}),
             'toggle': needs(f'{where} toggle', domain, data['toggle']) if 'toggle' in data else None,
             'taps': list(data.get('taps') or []),
             'guards': list(data.get('guards') or []),
             **({'tilt_open': [str(v) for v in data['tilt_open']]} if data.get('tilt_open') else {}),
+            **({'drawn': drawn(f'{where} drawn', data['drawn'])} if data.get('drawn') else {}),
             **({'send_after': [str(v) for v in data['send_after']]} if data.get('send_after') else {}),
             'picture': picture,
             'map': map_options,
@@ -361,6 +367,22 @@ def normalise(tile, types, translations, facts, commands=None):
             not all(type(choice[k]) is int and 0 <= choice[k] <= MOST_BYTES for k in choice):
         fail('catalogue/_tile.yaml memory', f'needs action, line, page, bar_text and section, in bytes (0 to {MOST_BYTES})')
     return {'version': 1, 'ha': facts['source'], 'tile': tile, 'domains': domains}
+
+
+
+def drawn(where, value):
+    """How a cover is drawn (docs/COVERS.md): its choices, the first of each `auto`, and the edges each kind closes from."""
+    check_keys(where, value, {'cover_kind', 'closes', 'cover_look', 'fabric', 'sides'})
+    choices = {key: [str(v) for v in value[key]] for key in ('cover_kind', 'closes', 'cover_look', 'fabric')}
+    for key, words in choices.items():
+        if words[:1] != ['auto'] or len(set(words)) != len(words):
+            fail(f'{where} {key}', 'starts with auto and names every choice once')
+    if set(value['sides']) != set(choices['cover_kind'][1:]):
+        fail(f'{where} sides', 'names every kind')
+    for kind, sides in value['sides'].items():
+        if not sides or not set(sides) <= set(choices['closes'][1:]):
+            fail(f'{where} sides {kind}', f'takes {", ".join(choices["closes"][1:])}')
+    return {**choices, 'sides': {kind: list(value['sides'][kind]) for kind in choices['cover_kind'][1:]}}
 
 
 def header(catalogue):

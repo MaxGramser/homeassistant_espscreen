@@ -40,7 +40,7 @@ buttons too (`tests/test_tile_events.py`, `tests/test_claude_skill.py`).
 
 A button is neutral (the stepper's key: white by day, graphite at night, its icon in the screen's blue), pure white,
 pure black, or one of Home Assistant's theme colours. The screen works out its words itself (`theme_lit.h`, `cap`), and
-the editor's mockup the same way (`web/src/model/button-cap.ts`):
+the swatches in the editor's inspector the same way (`web/src/model/button-cap.ts`):
 
 - **A colour, soft** (the default): a pastel of the colour, as a card's disc has it, with the words in ink and the icon
   in the colour. The pastel is as strong as the words still read on at 4.5:1, and the icon is made deeper where it would
@@ -80,8 +80,12 @@ headline, L the large value, XL the large title, which the boards of 7 inches an
 and the editor offers it only where the board has it). A name wider than its key rolls by, the way a tile's long name
 does, its soft ends in the key's own colour (`face_under`), and ends in dots on a glass of ink; a step taller than the key's face takes the largest step that stands on it.
 Without a choice a key says its name in a tile's name size, and a key two rows tall in the page's headline size where
-the whole name fits. A key two rows tall, or one with an icon alone, shows its icon large where the big icon font has it
-(the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
+the whole name fits. Its icon has the size of a tile's icon on every key, whatever the icon, the key's
+size or the words beside it, so keys beside each other match. `icon_size` `l` (Icon size, Large) draws it one size larger,
+in the big icon font, where the key's face holds it with its words; elsewhere it keeps the usual size. The big font holds
+every icon on a board with more than 4 MB of flash (docs/ICONS.md, "The large size"), so the editor offers the choice only
+there. `center_icon` steps a wide glyph down to the smaller keys' font in a disc; on a key it never does (`icon_box` in
+`button_view.cpp`, `tests/test_icon_glyphs.py`). A key at least twice as wide as it is tall, set to the left or the right, puts its
 icon beside its words.
 
 ## How it is kept and sent
@@ -90,7 +94,7 @@ Stored, a button's tile has the option `button`:
 
 ```json
 {"tap": {"action": "scene.turn_on", "target": "scene.movie", "page": 2},
- "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left", "size": "l",
+ "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left", "size": "l", "icon_size": "l",
  "image": "5857c65604db8773"}
 ```
 
@@ -100,7 +104,7 @@ In the page document a page is the page's id, in a flat layout its number from 1
 A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
 page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
 neutral key, so black is `0`), `bold`, `al`, `ts` (the size, `s` to `xl`; firmware before 0.75.0 reads past it and
-chooses), `bi` (the photo's id: the screen asks for its tile's picture) and `bk`.
+chooses), `is` (`l` for a large icon; older firmware reads past it), `bi` (the photo's id: the screen asks for its tile's picture) and `bk`.
 A screen without it gets a button that only goes to a page as the Go to page tile it understands, and any other button as
 a Go to page tile that does nothing, so it shows its name and icon and the rest of the layout is not refused.
 
@@ -111,7 +115,7 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
   `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
   in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
 - The app: `screen_manager/app/button.py`, `button_images.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
-- The editor: `web/src/components/inspector/ButtonSection.vue`, `ButtonPressWizard.vue`, `web/src/components/tile/TileButton.vue`,
+- The editor: `web/src/components/inspector/ButtonSection.vue`, `ButtonPressWizard.vue`,
   `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
 - The host render of a page of buttons: `tools/render/button_pages.py` (`--dashboard`, `--photos FOLDER` with
   `KEPT_PAGES_HOST=1`), and a finger on them on every board: `tools/render/button_finger.py`.

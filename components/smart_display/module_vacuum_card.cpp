@@ -24,6 +24,7 @@
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_VACUUM_CARD
 #include "esphome/core/log.h"
+#include "module_vacuum_floor.h"
 #include "runtime_tiles.h"
 
 namespace runtime_tiles {
@@ -47,6 +48,9 @@ struct MapAsk {
 inline MapAsk map_ask;
 inline std::string map_shown;         // the key of the picture on the card now; it stays until the next one is here
 inline lv_obj_t *map_picture = nullptr;
+// The robot over its map, where it says it is (module_vacuum_floor.h), in the map's place.
+inline lv_obj_t *map_robot_canvas = nullptr;
+inline vacuum_floor::Scene *map_robot_scene = nullptr;
 // The firmware's one spinner in the map's place until the map is here; it goes too when the app has none to give.
 inline lv_obj_t *map_spinner = nullptr;
 inline std::string map_missing;       // the key the app had no picture for
@@ -224,7 +228,15 @@ inline std::string map_look(const MapAsk &a) {
   return a.entity + tail;
 }
 inline std::string map_key(const MapAsk &a) { return "vmap|" + a.mark + "|" + map_look(a); }
-inline void map_paint(lv_obj_t *o, const Tile &, const CardPart &) {
+// With the map on the glass, the robot on it; before that there is nothing for it to stand on.
+inline void map_robot_paint(lv_obj_t *o, const Tile &t, const CardPart &) {
+  const Data *d = data_of(t);
+  const bool shown = map_picture && !lv_obj_has_flag(map_picture, LV_OBJ_FLAG_HIDDEN) &&
+                     vacuum_floor::map(map_robot_scene, o, {t.entity, t.state, d ? d->progress : -1, vacuum_live::starting(t.entity, t.state), d && d->own_map()}, true);
+  set_hidden(o, !shown);
+}
+inline void draw_map_robot(lv_event_t *e) { vacuum_floor::paint(map_robot_scene, e); }
+inline void map_paint(lv_obj_t *o, const Tile &t, const CardPart &part) {
 #if LV_USE_IMAGE
   if (!map_ask.valid()) return;
   const std::string key = map_key(map_ask);
@@ -238,8 +250,9 @@ inline void map_paint(lv_obj_t *o, const Tile &, const CardPart &) {
   if (src && lv_image_get_src(o) != src) { lv_image_set_src(o, src); lv_obj_invalidate(o); }
   set_hidden(o, !src);
   if (map_spinner) set_hidden(map_spinner, src || map_missing == key);
+  if (map_robot_canvas) map_robot_paint(map_robot_canvas, t, part);
 #else
-  (void) o;
+  (void) o; (void) t; (void) part;
 #endif
 }
 // The drawn robot of the lite card, for a robot without a map or a board without pictures.
@@ -289,6 +302,15 @@ inline void hero(const Tile &t, int x, int y, int w, int h, const Metrics &m, bo
   lv_obj_set_pos(map_picture, mx, my);
   lv_obj_add_flag(map_picture, LV_OBJ_FLAG_HIDDEN);
   card_bind(map_picture, t, map_paint);
+  map_robot_canvas = lv_obj_create(card);
+  lv_obj_remove_style_all(map_robot_canvas);
+  lv_obj_remove_flag(map_robot_canvas, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_pos(map_robot_canvas, mx, my);
+  lv_obj_set_size(map_robot_canvas, mw, mh);
+  lv_obj_add_flag(map_robot_canvas, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_event_cb(map_robot_canvas, draw_map_robot, LV_EVENT_DRAW_MAIN, nullptr);
+  lv_obj_add_event_cb(map_robot_canvas, [](lv_event_t *) { vacuum_floor::release(map_robot_scene); map_robot_canvas = nullptr; }, LV_EVENT_DELETE, nullptr);
+  card_bind(map_robot_canvas, t, map_robot_paint);
 #endif
 }
 
@@ -1011,6 +1033,11 @@ void forget_pictures() {
   if (map_picture) { lv_image_set_src(map_picture, nullptr); lv_obj_add_flag(map_picture, LV_OBJ_FLAG_HIDDEN); }
 #endif
   map_shown.clear();
+}
+// The robot's place came (op "robot"): it drives there on the open card's map.
+void moved(const std::string &entity) {
+  if (map_robot_canvas && map_ask.entity == entity && detail_index < model.count && model.tiles[detail_index].entity == entity)
+    map_robot_paint(map_robot_canvas, model.tiles[detail_index], CardPart{});
 }
 // The card's objects are deleted (another card is built): nothing here points at them any more.
 void card_cleared() { map_picture = map_spinner = nullptr; map_ask = MapAsk{}; hits.clear(); }

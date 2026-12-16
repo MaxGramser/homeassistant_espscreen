@@ -3,17 +3,15 @@
 // moves into a section whose tiles follow its contrast, and out again, wears the other look and then its own; and Dark
 // mode turns it. Read from the real firmware's frame: a card's colour is the colour most of its pixels have.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPE = { width: 480, height: 480, dpi: 170, columns: 3, rows: 3 };
 const tile = { entity: 'light.desk', name: 'Desk', state: 'off', a: { supported_color_modes: ['brightness'] }, slot: 0, o: {} };
 // The colours of components/smart_display/theme.h this test expects (the table is the source; these are its values).
 const CARD = { light: 0xffffff, dark: 0x1a1a1a }, BLUE = { light: 0xd9eafb, dark: 0x1c3448 };
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

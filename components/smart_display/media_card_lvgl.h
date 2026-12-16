@@ -23,6 +23,7 @@ inline uint32_t media_accent(){return theme::foreground(theme::ha::LIGHT_BLUE);}
 // every other font is. It used to be the first bound card that had one, so a card drawn while another page's cards
 // were bound measured theirs (an empty meter ring on a 10.1 inch, 2026-11-15); the scan stays only for before boot.
 inline const lv_font_t *cell_icon_font = nullptr;
+inline const lv_font_t *cell_icon_face(){return cell_icon_font;}
 inline const lv_font_t *tile_icon_font(){if(cell_icon_font)return cell_icon_font;for(auto &w:widgets)if(w.icon_font)return w.icon_font;return mini_icon_font?mini_icon_font:detail_font;}
 // `duration`: the track's length, whose time is the widest beside the bar (firmware 0.46.0). A board that draws no
 // pictures gets no place for a cover (media_card.h).

@@ -14,8 +14,11 @@ For every entity type the catalogue has (catalogue/*.yaml), it reads with Python
   integration's own constant, its flags by name;
 - the actions Home Assistant registers for its entities and the flags it asks of an entity for each: every
   `async_register_entity_service(SERVICE, schema, func, [flags])` and `async_register_platform_entity_service(...,
-  required_features=[flags])` call in the type's own files, the SERVICE constant resolved to its name. A flag list reads
-  as Home Assistant reads it: any one item, and every flag of an item joined by `|`.
+  required_features=[flags])` call in the type's own files, the SERVICE constant or the enum member (Home Assistant
+  2026.12 on: WaterHeaterService.TURN_ON) resolved to its name. A flag list reads as Home Assistant reads it: any one
+  item, and every flag of an item joined by `|`. Both styles are read, so an older release still reads the same
+  (tests/test_read_ha_source.py). An entity action whose name does not resolve stops the script: left out, it would read
+  as an action Home Assistant no longer has.
 
 catalogue/_ha.json is what tools/generate_catalogue.py checks every file against: an action or a flag the catalogue names
 that Home Assistant does not have stops it. Home Assistant updated: run this against the new checkout, and the change to
@@ -36,15 +39,23 @@ PLAYING = {'spotify': 'SUPPORT_SPOTIFY'}
 
 
 def constants(tree):
-    """Module-level NAME = "text" (and NAME: Final = "text") assignments."""
+    """Module-level NAME = "text" (and NAME: Final = "text") assignments, and each member of a StrEnum as "Class.MEMBER"."""
     found = {}
     for node in tree.body:
+        if isinstance(node, ast.ClassDef) and any(called(base) == 'StrEnum' for base in node.bases):
+            found.update({f'{node.name}.{name}': value for name, value in constants(ast.Module(node.body, [])).items()})
+            continue
         targets, value = ([node.target], node.value) if isinstance(node, ast.AnnAssign) else (node.targets, node.value) if isinstance(node, ast.Assign) else ([], None)
         if isinstance(value, ast.Constant) and isinstance(value.value, str):
             for target in targets:
                 if isinstance(target, ast.Name):
                     found[target.id] = value.value
     return found
+
+
+def called(node):
+    """The last name of X or of some.where.X."""
+    return node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else None
 
 
 def feature_enum(folder):
@@ -73,24 +84,44 @@ def flag_names(node):
 
 
 def service_name(node, known):
+    """The text of a service name: "text", NAME, Enum.MEMBER, module.NAME or module.Enum.MEMBER; None when unknown."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
-    if isinstance(node, ast.Name) and node.id in known:
-        return known[node.id]
-    if isinstance(node, ast.Attribute) and node.attr in known:
-        return known[node.attr]
-    return None
+    if isinstance(node, ast.Attribute):
+        if node.attr == 'value' and service_name(node.value, known) is not None:     # Enum.MEMBER.value
+            return service_name(node.value, known)
+        member = f'{called(node.value)}.{node.attr}'
+        return known.get(member, known.get(node.attr))
+    return known.get(called(node))
 
 
-def imported_constants(tree, components):
-    """The constants a module imports from another component (input_select takes select's action names)."""
+def imported_constants(tree, folder, components):
+    """The constants a module imports from its own component's files or from another component (input_select takes
+    select's action names), enum members included, under the name the module gives them (`import X as Y`)."""
     found = {}
     for node in tree.body:
-        if isinstance(node, ast.ImportFrom) and (node.module or '').startswith('homeassistant.components.'):
-            other = components / node.module.split('.')[2]
-            for name in ('const.py', '__init__.py'):
-                if (other / name).exists():
-                    found.update(constants(ast.parse((other / name).read_text())))
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        module = node.module or ''
+        if node.level == 1 and module:
+            paths = [folder / f'{module}.py']
+        elif module.startswith('homeassistant.components.'):
+            other = components / module.split('.')[2]
+            paths = [other / 'const.py', other / '__init__.py']
+            if module.count('.') == 3:
+                paths.append(other / f'{module.split(".")[3]}.py')
+        else:
+            continue
+        theirs = {}
+        for path in paths:
+            if path.exists():
+                theirs.update(constants(ast.parse(path.read_text())))
+        found.update(theirs)
+        for item in node.names:
+            if item.asname:
+                for name, value in theirs.items():
+                    if name.split('.')[0] == item.name:
+                        found[item.asname + name[len(item.name):]] = value
     return found
 
 
@@ -100,7 +131,7 @@ def registered_actions(folder, known, components):
     actions = {}
     for path in sorted(folder.glob('*.py')):
         tree = ast.parse(path.read_text())
-        local = {**known, **imported_constants(tree, components), **constants(tree)}
+        local = {**known, **imported_constants(tree, folder, components), **constants(tree)}
         for node in ast.walk(tree):
             # hass.services.async_register(DOMAIN, SERVICE, handler, ...): an action of the domain, no flags asked.
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'async_register' \
@@ -112,9 +143,8 @@ def registered_actions(folder, known, components):
             if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in REGISTER
                     or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in REGISTER):
                 continue
-            called = node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id
             keywords = {item.arg: item.value for item in node.keywords}
-            if called == 'async_register_entity_service':
+            if called(node.func) == 'async_register_entity_service':
                 name_node = node.args[0] if node.args else keywords.get('name')
                 features = node.args[3] if len(node.args) > 3 else keywords.get('required_features')
             else:   # async_register_platform_entity_service(hass, DOMAIN, SERVICE, *, ..., required_features=...)
@@ -122,7 +152,7 @@ def registered_actions(folder, known, components):
                 features = keywords.get('required_features')
             name = service_name(name_node, local)
             if name is None:
-                continue
+                raise SystemExit(f'{folder.name}/{path.name}:{node.lineno}: the name of this action does not resolve: {ast.unparse(node)[:120]}')
             items = [flag_names(item) for item in features.elts] if isinstance(features, (ast.List, ast.Tuple)) else []
             actions[name] = items
     return actions

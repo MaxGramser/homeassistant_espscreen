@@ -11,7 +11,7 @@ import tseslint from "typescript-eslint";
 export default defineConfig(
   // Build output and generated code: the page's bundle (vite build), the WASM preview Emscripten writes
   // (src/wasm/firmware_preview.js) and the fonts and profiles its build generates (wasm/generated).
-  globalIgnores(["dist/", "node_modules/", "src/wasm/firmware_preview.js", "wasm/generated/"]),
+  globalIgnores(["dist/", "node_modules/", "src/wasm/firmware_preview.js", "src/wasm/firmware_preview_lite.js", "wasm/generated/"]),
   {
     files: ["**/*.{js,mjs,ts,vue}"],
     extends: [js.configs.recommended, tseslint.configs.recommended, pluginVue.configs["flat/recommended"]],

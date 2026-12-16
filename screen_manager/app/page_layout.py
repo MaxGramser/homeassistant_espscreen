@@ -48,6 +48,8 @@ APPEARANCE = {
     # A sensor's meter (firmware 0.56.0, meter.py): a ring, a tape or a bar, its own range and its colours.
     "meterStyle": "meter", "meterMin": "min", "meterMax": "max", "meterSegments": "segments", "meterColors": "colors",
     "meterThresholds": "thresholds",
+    # A cover (docs/COVERS.md): what hangs there, the edge it closes from, its style and the colour of its cloth.
+    "coverKind": "cover_kind", "coverCloses": "closes", "coverLook": "cover_look", "coverFabric": "fabric",
 }
 # A favourite (app 0.4.42) keeps what it plays (`play`, Home Assistant's own ids) and on which speaker (`speaker`), and
 # since app 0.4.84 its own shuffle and repeat.
@@ -567,6 +569,22 @@ def compile_tiles(layout, grid):
             keys += under
     # The keys follow the placed tiles, so every placed tile keeps its index on the screen.
     return tiles + keys
+
+
+def refused_tiles(data, grid):
+    """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    firmware_preview), where one card that cannot be drawn is no reason to draw none."""
+    refused = {}
+    for index, page in enumerate(data['pages']):
+        for tile in page['tiles']:
+            alone = {**data, 'pages': [{**other, 'tiles': [tile] if other is page else []} for other in data['pages']]}
+            try:
+                validate_document(alone, grid)
+            except ValueError as error:
+                place = tile['placement']
+                refused[index * grid.columns * grid.rows + place['row'] * grid.columns + place['column']] = str(error)
+    return refused
 
 
 def validate_document(data, grid):

@@ -6,6 +6,7 @@ import { defineStore } from "pinia";
 import { shallowReactive } from "vue";
 import { api, getJson } from "../api";
 import { nodeOf, pluginOfTile } from "../model/plugins";
+import { answered } from "../model/within";
 import type { Screen } from "../types";
 import type { PluginCode } from "../wasm/load";
 import renderer from "../wasm/renderer.json";
@@ -13,6 +14,10 @@ import { usePluginsStore } from "./plugins";
 
 // The number a module must carry to be loaded into this editor's preview (web/wasm/toolchain.py plugin_abi).
 export const PREVIEW_NUMBER: string = (renderer as { plugin_abi?: string }).plugin_abi || "";
+
+// The app answers in a moment. What takes longer than this is not waited for: the pages are drawn without the plugins' code,
+// whose tiles stand with their names, and once more with it when it comes after all.
+const PATIENCE = 15000;
 
 export const usePluginCodeStore = defineStore("plugin-code", () => {
   const plugins = usePluginsStore();
@@ -32,7 +37,9 @@ export const usePluginCodeStore = defineStore("plugin-code", () => {
   /** What a screen's preview is loaded with, as one word: "" for a screen that takes no plugin's code, and until the
    * add-on's plugins are in. Whoever keeps a preview running follows it (GlassFaces.vue), so a plugin that was added
    * or updated, or that is only now known, gives that preview its code. */
-  const runsOn = (screen: Screen | undefined | null) => (takes(screen) ? runs(screen) : "");
+  const runsOn = (screen: Screen | undefined | null) => (takes(screen) ? runs(screen) + "+".repeat(late.get(screen.id) ?? 0) : "");
+  // The screens whose code is no longer waited for, and how often it came after that: each time is other code to load.
+  const overdue = new Set<string>(), late = shallowReactive(new Map<string, number>());
 
   async function read(screen: Screen): Promise<PluginCode[]> {
     const listed = await getJson<{ id: string; version: string; url: string }[]>(
@@ -53,6 +60,16 @@ export const usePluginCodeStore = defineStore("plugin-code", () => {
   // instead of starting without its plugins' code.
   async function codeFor(screen: Screen | undefined | null): Promise<PluginCode[]> {
     if (!takes(screen)) return [];
+    const { id } = screen, whole = codeOf(screen);
+    try { return await answered(overdue.has(id) ? 0 : PATIENCE, () => whole); } catch {
+      if (!overdue.has(id)) {
+        overdue.add(id);
+        void whole.then((found) => { overdue.delete(id); if (found.length) late.set(id, (late.get(id) ?? 0) + 1); });
+      }
+      return [];
+    }
+  }
+  async function codeOf(screen: Screen): Promise<PluginCode[]> {
     await plugins.loadPlugins();
     const what = runs(screen);
     if (!what) return [];

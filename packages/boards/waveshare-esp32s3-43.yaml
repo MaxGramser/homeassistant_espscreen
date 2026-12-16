@@ -15,6 +15,7 @@ packages:
   # The chip, the CH422G expander, the GT911 and the backlight line this board shares with the other Waveshare.
   hardware: !include ../hardware/waveshare-ch422g.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   backlight_always_on: !include ../features/backlight-always-on.yaml

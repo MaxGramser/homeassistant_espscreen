@@ -11,6 +11,11 @@ namespace runtime_tiles {
 // `closed`: the slider holds the closed share (every position slider, standing or lying, and a tile's strip), else the tilt.
 inline void travel_look(lv_obj_t *slider, const Tile &t, bool tilt, bool closed) {
   if (!slider) return;
+  // A cover's position on a lit glass has a drawing of its own, which shows the way too (cover_view_lvgl.h).
+  if (!tilt) {
+    cover_view::bar(slider, t);
+    if (t.domain() == "cover" && cover_view::able()) return;
+  }
   // A cover's position fills by how far it is closed and counts how far it is open.
   still_glass::counts_down(slider, closed && t.domain() == "cover");
   const bool on = t.travelling() && t.travel.tilt == tilt;
@@ -61,6 +66,7 @@ inline lv_obj_t *detail_label(lv_obj_t *parent,const std::string &text,int x,int
   lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);lv_obj_set_height(label,lv_font_get_line_height(detail_font));return label;
 }
 inline std::string detail_state(const Tile &t){
+  if(t.domain()=="vacuum"&&vacuum_live::starting(t.entity,t.state))return tr(txt::vacuum_starting);
   if(tile_controls::text_value(t))return tile_controls::text_shown(t);
   if(t.domain()=="person")return t.state=="home"?tr(txt::ha_person_home):t.state=="not_home"?tr(txt::ha_person_not_home):t.state;
   if(t.domain()=="sun")return tr(t.state=="above_horizon"?txt::ha_sun_above_horizon:txt::ha_sun_below_horizon);
@@ -84,6 +90,7 @@ inline std::string detail_state(const Tile &t){
   return t.unit.empty()?t.state:screen_text::localize(t.state);
 }
 inline void alarm_close_pad();
+inline void alarm_claim(bool by_itself=false);
 inline void lock_card_closed();
 // Every way a card closes (Back, standby, Back to page 1, another card) also forgets a code half typed on an alarm's
 // keypad: it never waits in memory for the next person at the screen.
@@ -120,7 +127,9 @@ inline void hide_detail(){
   text_edit_view::closed();
 #endif
   // A player's library and speaker menu go with its card (firmware 0.24.0+), after it: the card stays as it was.
-  media_library::close();}
+  media_library::close();
+  // Last: what waited behind an alarm's keypad shows over the page the card leaves.
+  alarm_claim();}
 inline int slider_value(const Tile &t){
   auto d=t.domain();float value=0;
   if(d=="light")value=std::isfinite(t.brightness)?t.brightness/255:0;
@@ -134,7 +143,6 @@ inline int slider_value(const Tile &t){
   if(d=="humidifier"&&std::isfinite(t.target)&&t.maximum>t.minimum)value=(t.target-t.minimum)/(t.maximum-t.minimum);
   return std::clamp((int)std::lround(value*1000),0,1000);
 }
-inline lv_obj_t *captured_slider=nullptr;
 inline bool slider_changed=false;
 inline int slider_held=0;
 inline void slider_event(lv_event_t *e);
@@ -199,6 +207,10 @@ inline void ghost_end(lv_obj_t *slider){
 }
 inline void slider_event(lv_event_t *e){
   auto *slider=lv_event_get_target_obj(e);auto code=lv_event_get_code(e);
+  // A cover's bar counts along the way the cover closes, not from the left: before anything below reads its value.
+  if(cover_view::of(slider)&&(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING||code==LV_EVENT_VALUE_CHANGED||code==LV_EVENT_RELEASED||code==LV_EVENT_PRESS_LOST))
+    cover_view::bar_finger(slider,code==LV_EVENT_PRESS_LOST||code==LV_EVENT_PRESSED||(slider_press_beside&&!slider_press_moved)?cover_view::Touch::LEAVES:
+                                  code==LV_EVENT_RELEASED?cover_view::Touch::DROPS:cover_view::Touch::HOLDS);
   if(code==LV_EVENT_PRESSED){captured_slider=slider;slider_changed=false;slider_press_moved=false;slider_press_beside=false;slider_press_held=false;
     slider_press_value=lv_slider_get_value(slider);
     if(auto *indev=lv_indev_active()){lv_indev_get_point(indev,&slider_press);lv_area_t a;lv_obj_get_coords(slider,&a);slider_press_beside=slider_press.x<a.x1 || slider_press.x>a.x2 || slider_press.y<a.y1 || slider_press.y>a.y2;}
@@ -256,6 +268,8 @@ inline void slider_event(lv_event_t *e){
       for(const auto &w:widgets)if(w.control_slider==slider&&!tile_controls::panel_available(model.tiles[index]))return;
     if(changed && screen_input::touch_guard.accept_slider(esphome::millis(),200+index))
       commit_slider(index,lv_slider_get_value(slider),tilt);
+    // A cover's handle waits where it was let go until its tile says what came of it, also when nothing went out.
+    if(cover_view::of(slider))refresh_tile(index,redraw_log::TileWhy::finger);
   }
 }
 inline void show_detail(unsigned index);
@@ -287,6 +301,7 @@ inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,cons
 // keys of the media card. -1 is Back.
 inline void alarm_command(int cmd);
 inline void lock_command(int cmd);
+inline void run_command(const Tile &t);
 inline bool alarm_pad_open();
 inline bool alarm_keypad_first(const Tile &t);
 // The card keys whose change is a wish (docs/OPTIMISTIC.md): play or pause, mute, shuffle, repeat, an option, a mode,
@@ -400,6 +415,7 @@ inline void detail_command(int cmd){
   }
   // Cover keys: 70 + tile_controls::Command (open, stop, close and the tilt keys).
   if(cmd>=70 && cmd<130){if(t.domain()=="cover")cover_key(t,cmd-70);}
+  if(cmd==RUN_KEY){run_command(t);return;}
   if(cmd==40)action(t.state=="active"?"timer.pause":"timer.start",t.entity);
   if(cmd==41)action("timer.cancel",t.entity);
   // The climate card: a mode (200-207), a fan or swing choice (210-221) and the power key (230). The card

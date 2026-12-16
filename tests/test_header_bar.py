@@ -48,6 +48,27 @@ class ValidationTests(unittest.TestCase):
         for eid in ('device_tracker.phone', 'lock.front_door', 'alarm_control_panel.house', 'zone.home', 'event.doorbell'):
             validate_header({'items': [entity(eid)]})
 
+    def test_a_plugin_item_shows_its_example_only_where_it_is_asked_for(self):
+        # A page of the editor whose preview lacks the plugin's code (docs/EMULATOR_ARCHITECTURE.md, "A top bar item").
+        layout = {'header': {'items': [{'type': 'plugin', 'item': 'plugin:rain.next'}, {'type': 'plugin', 'item': 'plugin:bus.next', 'content': 'icon'}]}}
+        self.assertEqual(header_bar.message(layout, {})['items'], [{'k': 'plugin', 't': 'plugin:rain.next'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples = {'plugin:rain.next': {'icon': 'F0596', 'text': 'Dry until 14:05'}}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'],
+                         [{'k': 'text', 'i': 'F0596', 't': 'Dry until 14:05'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples['plugin:bus.next'] = {'icon': None, 'text': '12 min'}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'][1], {'k': 'text', 't': ''})
+
+    def test_a_plugins_example_is_its_manifests_in_the_screens_language(self):
+        import types
+        import tile_icons
+        from plugins import Plugins
+        words = {'dry': {'en': 'Dry until 14:05'}}
+        entry = types.SimpleNamespace(manifest={'bar_items': [{'id': 'next', 'icon': 'weather-pouring', 'example': 'dry'}, {'id': 'bare', 'icon': 'no-such-icon', 'example': None}]},
+                                      text=lambda key, language='en': words[key]['en'])
+        plugins = types.SimpleNamespace(known=lambda plugin, inbox=None: entry if plugin == 'rain' else None)
+        self.assertEqual(Plugins.bar_examples(plugins, ['plugin:rain.next', 'plugin:rain.bare', 'plugin:rain.gone', 'plugin:bus.next', 'light.a', 7]),
+                         {'plugin:rain.next': {'icon': tile_icons.GLYPHS['weather-pouring'], 'text': 'Dry until 14:05'}, 'plugin:rain.bare': {'icon': None, 'text': ''}})
+
     def test_a_plugin_item_is_kept_the_way_the_app_before_reads_it(self):
         # App 0.4.86 refused any key of a plugin item but type and item, and with it the whole store: only the icon-alone
         # choice is written, so a layout with a plugin's item stays one a backup of the app from before starts with.

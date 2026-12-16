@@ -4,11 +4,9 @@
 // firmware without the module falls back to, and a hold opens its card. On a glass of two inks too (docs/PAPER.md).
 // Read from the firmware's layout, its frame and what it asks for, no line of it quoted.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const NOW = 1789401840, FULL = 4 | 8 | 16 | 32 | 512 | 4096 | 8192 | 16384;
 const ROOMS = [['kitchen', 'Kitchen', 'F0B7C', 0], ['living_room', 'Living room', 'F04B9', 0], ['hall', 'Hallway', 'F081A', 0],
   ['bedroom', 'Bedroom', 'F02E3', 0]];
@@ -19,7 +17,7 @@ const vacuum = (slot, controls) => ({
 });
 
 async function screen({ inks = 0, width = 800, height = 480, dpi = 124, columns = 4, rows = 4 } = {}) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   if (inks) assert.equal(m._preview_inks(inks), 1);
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
   let ms = 0;

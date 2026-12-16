@@ -3,17 +3,15 @@
 // lost when the others are missing; and the card's keys and the keys of the player's tile over the whole page do the
 // same actions (one table).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const NOW = 1789401840, BACK = 0xf004d, PAUSE = 0xf03e4, NEXT = 0xf04ad;
 const PLAYER = { entity: 'media_player.office', name: 'Office', state: 'playing',
   a: { supported_features: 21437, media_title: 'Woman at the Loom', volume_level: 0.3 } };
 
 async function screen(x, o = {}) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, NOW, 7200); m._preview_render(); } };

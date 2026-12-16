@@ -147,7 +147,7 @@ const playerLine = (id: string) => {
     <template v-else-if="step === 'photos'">
       <Section :title="T('photos_folder')">
         <SaverPhotos />
-        <small class="help">{{ T("photos_hint") }}</small>
+        <small class="help">{{ T(screensaver.fromCard ? "photos_card_hint" : "photos_hint") }}</small>
       </Section>
       <Section :title="T('photos_show')">
         <PropRow :label="T('photos_every')" icon="clock-outline" for="saver-photos-every">
@@ -159,11 +159,13 @@ const playerLine = (id: string) => {
         <PropRow :label="T('photos_fit')" icon="crop-landscape" stack>
           <Segmented :choices="fitChoices" :value="screensaver.photos.fit" @pick="(value: Photos['fit']) => screensaver.setPhotos({ fit: value })" />
         </PropRow>
-        <small class="help">{{ T(`photos_fit_${screensaver.photos.fit}_hint`) }}</small>
+        <small class="help">{{ T(`photos_fit_${screensaver.photos.fit}${screensaver.fromCard && screensaver.photos.fit !== "fill" ? "_card" : ""}_hint`) }}</small>
+        <template v-if="!screensaver.fromCard">
         <PropRow :label="T('photos_motion')" icon="arrow-right" stack>
           <Segmented :choices="motionChoices" :value="screensaver.photos.motion || 'still'" @pick="(value: Photos['motion']) => screensaver.setPhotos({ motion: value })" />
         </PropRow>
         <small class="help">{{ T(`photos_motion_${screensaver.photos.motion || 'still'}_hint`) }}</small>
+        </template>
       </Section>
     </template>
 

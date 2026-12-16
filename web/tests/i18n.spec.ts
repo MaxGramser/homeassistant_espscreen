@@ -1,21 +1,13 @@
-import { loadLayout, appendTiles } from "./helpers/fixtures";
-// The editor's texts (app 0.2.90): English from en.json with the page, another language when it is needed, the plural
-// rules of the screens, and which language the page, the add-on's answers and the mockup speak.
-import { mount } from "@vue/test-utils";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../screen_manager/translations/en.json";
 import { send } from "../src/api";
-import TileCard from "../src/components/TileCard.vue";
 import {
   addLanguage, andList, editorNumber, haProfile, i18n, languageMarks, languageMeta, languages, loadLanguage, matchLanguage, numberText, pickLanguage,
   PLURAL_RULES, requestedLanguage, setEditorLanguage, STYLE_MARKS, t,
 } from "../src/i18n";
-import { agoText, dateText } from "../src/model/topbar";
 import { pageTexts, TRANSLATIONS } from "../translations";
-import { useEntitiesStore } from "../src/stores/entities";
-import { useInventoryStore } from "../src/stores/inventory";
 
 const meta = (plural: string) => ({ name: "Test", english: "Test", script: "latin", plural, checked: false });
 // Every text of a part as [key, text]; a list's items get .0, .1, ... as in tools/i18n.py.
@@ -43,7 +35,7 @@ describe("English", () => {
     expect(Object.keys((en as any).addon.screen)).toEqual(["media"]);
     expect(t("addon.screen.media.playlist")).toBe("Playlist");
     expect(Object.keys((en as any).screen).sort()).toEqual(["climate", "cover", "date", "ha", "navigation", "number", "script", "tile", "time"]);
-    expect(Object.keys((en as any).screen.tile)).toEqual(["page"]);
+    expect(Object.keys((en as any).screen.tile)).toEqual(["page", "tap_to_open"]);
     expect(languageMeta("en")?.plural).toBe("one_other");
     expect(languages()[0]).toBe("en");
     // Every file in the folder is a language the editor can load.
@@ -174,61 +166,6 @@ describe("the add-on hears the editor's language", () => {
     i18n.global.locale.value = "tu";
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>502</html>", { status: 502 })));
     await expect(send("screens/x", "PUT", {})).rejects.toThrow("Dat lukte niet.");
-  });
-});
-
-describe("the mockup speaks the screens' language", () => {
-  it("draws the screens' own words in their language while the editor keeps its own", async () => {
-    addLanguage("td", {
-      editor: { tile_card: { remove: "Kachel entfernen" } },
-      screen: {
-        ha: { unavailable: "Nicht verfügbar", on: "An", weather: { windy: "Windig" }, binary: { door_on: "Offen" }, button: { run: "Ausführen" } },
-        tile: { page: "Seite {n}" },
-        time: { hours_ago: "Vor 1 Stunde | Vor {n} Stunden", just_now: "Gerade eben" },
-        date: { weekdays_min: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], weekdays_short: ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."],
-                months_short: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."], top_bar: "{weekday}, {day}. {month}" },
-        number: { decimal: ",", group: ".", group_min: "2" },
-      },
-    }, meta("one_other"));
-    useInventoryStore().inventory = {
-      screens: [], entities: [{ id: "light.b", name: "Lamp B", state: "unavailable" }],
-      // The add-on says how the screens write numbers: Automatic, worked out for their language (1.234,5).
-      language: { setting: "td", effective: "td", ha: "en", languages: [], numbers: "auto", numbers_effective: "comma", group_min: 2 },
-      controls: { script: { default: "run", choices: [{ key: "run", label: "Run" }, { key: "none", label: "None" }] } },
-    } as any;
-    loadLayout({ title: "Living room", tiles: [] });
-    useEntitiesStore().liveStates = {
-      "light.c": { state: "on", word: null, a: {} },
-      "weather.home": { state: "windy-variant", word: null, a: { temperature: 12.5 } },
-      "weather.away": { state: "windy-variant", word: null, a: {} },
-      "binary_sensor.door": { state: "on", word: null, a: { device_class: "door" } },
-      "sensor.power": { state: "1249", word: null, a: { unit_of_measurement: "W" } },
-      "sensor.energy": { state: "12345.5", word: null, a: { unit_of_measurement: "kWh" } },
-    };
-    const card = (entity: string, slot: number, options?: Record<string, unknown>) => {
-      const tile = { entity, name: "", slot, ...(options ? { options } : {}) };
-      appendTiles(tile);
-      return mount(TileCard, { props: { tile, at: slot } });
-    };
-    const gone = card("light.b", 0);
-    expect(gone.find(".st").text()).toBe("Nicht verfügbar");
-    // The editor's own words stay in the editor's language.
-    expect(gone.find(".remove").attributes("title")).toBe("Remove tile");
-    expect(card("screen.page_2", 1).find(".goto").text()).toBe("Seite 2 ›");
-    expect(card("light.c", 2).find(".st").text()).toBe("An");
-    // A weather card says its temperature in the screens' numbers, and its condition in their words without one.
-    expect(card("weather.home", 3).find(".st").text()).toBe("12,5 °C");
-    expect(card("weather.away", 3).find(".st").text()).toBe("Windig");
-    expect(card("binary_sensor.door", 4).find(".st").text()).toBe("Offen");
-    expect(card("script.movie", 5, { size: "wide", controls: "run" }).find(".run").text()).toBe("Ausführen");
-    // 1249 has too few digits for a mark in this language; 12345 gets one, as the screen writes them.
-    expect(card("sensor.power", 6).find(".st").text()).toBe("1249 W");
-    expect(card("sensor.energy", 7).find(".st").text()).toBe("12.345,5 kWh");
-    expect(agoText(1_000_000 - 7200, 1_000_000, "td")).toBe("Vor 2 Stunden");
-    expect(agoText(1_000_000 - 7200, 1_000_000)).toBe("2 hours ago");
-    expect(dateText(new Date(2026, 8, 15), "td")).toBe("Di., 15. Sept.");
-    // A word the language doesn't have yet is English, as on the screen.
-    expect(agoText(1_000_000 - 90000, 1_000_000, "td")).toBe("Yesterday");
   });
 });
 

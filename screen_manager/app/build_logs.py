@@ -11,6 +11,7 @@ USB's list all name a log by its key, and api/firmware/logs/{key} sends it as a 
 here (Firmware.redact), so a log holds no Wi-Fi password or key.
 """
 import collections
+import concurrent.futures
 import json
 import logging
 import re
@@ -48,6 +49,9 @@ class BuildLogs:
     def __init__(self, data):
         self.folder = Path(data) / 'build_logs'
         self._open = {}   # key -> open file of a build that runs
+        # A build's lines are written in a thread of their own, in order: each goes to disk as it comes, hundreds a
+        # minute, and a busy card held the app for 0.7 s at a line (a home with a Raspberry Pi's kind of disk, 2026-12-13).
+        self._pen = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix='build-log')
 
     # ---- writing ----
     def start(self, build):
@@ -70,16 +74,29 @@ class BuildLogs:
         return key
 
     def line(self, key, text):
+        if key in self._open:
+            self._pen.submit(self._put, key, str(text).rstrip('\n') + '\n')
+
+    def _put(self, key, text):
         handle = self._open.get(key)
-        if handle is not None:
-            handle.write(str(text).rstrip('\n') + '\n')
+        if handle is None:
+            return
+        try:
+            handle.write(text)
             handle.flush()
+        except (OSError, ValueError) as error:   # a full disk never stops a build
+            LOG.warning('Build log %s: a line not kept (%s)', key, error)
+
+    def settle(self):
+        """Every line handed over so far is in its file."""
+        self._pen.submit(lambda: None).result()
 
     def end(self, build):
         """The build ended: how, and why, at the end of its log and in what it is."""
         key = getattr(build, 'log', None)
         if not key:
             return
+        self.settle()
         handle = self._open.pop(key, None)
         reason = str(build.reason) if build.reason else None
         try:
@@ -93,6 +110,7 @@ class BuildLogs:
 
     def discard(self, key):
         """A log started for a step that never ran: gone, files and all."""
+        self.settle()
         handle = self._open.pop(key, None)
         if handle is not None:
             handle.close()
@@ -159,6 +177,8 @@ class BuildLogs:
         """The file of a kept log by its key; ValueError for a key that names none."""
         if not isinstance(key, str) or not KEY.match(key):
             raise ValueError(t('addon.errors.firmware.log_gone'))
+        if key in self._open:
+            self.settle()
         path = self.folder / f'{key}.log'
         if not path.is_file():
             raise ValueError(t('addon.errors.firmware.log_gone'))

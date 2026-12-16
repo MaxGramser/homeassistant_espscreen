@@ -1,8 +1,8 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { ScreenStorage } from "./model/storage";
+
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
-/** The button tile (docs/BUTTON.md, the add-on's button.py). */
-export const BUTTON_TILE = "screen.button";
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
 export type ButtonLocal = "back" | "home" | "standby" | "settings";
@@ -10,7 +10,7 @@ export type ButtonPress = { action?: string; target?: string; data?: Record<stri
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
 // `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; image?: string };
+export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
 /** How large a button's name is (button.SIZES): the tile name's step, the headline, the large value, the large title. */
 export type ButtonSize = "s" | "m" | "l" | "xl";
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
@@ -34,6 +34,12 @@ export type TileOptions = {
   guard?: string;
   // Where a cover's slats stand open: "100" (Home Assistant's rule, never stored) or "50".
   tilt_open?: string;
+  // How a cover is drawn (docs/COVERS.md): its kind, the edge it closes from, its style and the colour of its cloth;
+  // "auto", what it does by itself, is never stored.
+  cover_kind?: string;
+  closes?: string;
+  cover_look?: string;
+  fabric?: string;
   // A name and a second line too wide for their room roll by; "off" ends them in dots (never "on": that is the default).
   name_scroll?: "off";
   sub_scroll?: "off";
@@ -148,7 +154,9 @@ export type PageTile = {
     // A to-do card's choices: TileOptions' todo_order, todo_completed, todo_due, todo_add, todo_suggest and todo_clear.
     todoOrder?: string; todoCompleted?: boolean; todoDue?: boolean; todoAdd?: boolean; todoSuggest?: boolean; todoClear?: boolean;
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
-    meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[] };
+    meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
+    // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
+    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions };
   children?: ChildTile[];
@@ -234,14 +242,16 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
 // `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
+// `sky_clock`: whether the clock stands on the weather of the face `sky`, or the glass is the weather alone;
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | "sky" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto"; sky_clock?: boolean;
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
-// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
-export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean };
+// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `skies`: it draws the weather behind the clock. `photos_step`: the screen's firmware takes the photos step.
+// `card_photos`: and the album on its SD card as their source.
+export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; skies?: boolean; photos_step?: boolean; card_photos?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
 // The two ways a screen can hang (app 0.2.107), chosen when it is built: lying down or standing up. A board's own
 // numbers for each way come from boards.json, which the add-on serves with the firmware status.
@@ -276,7 +286,7 @@ export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
   // Its fonts and its grid's sizes in glass pixels (boards.json, app 0.4.74), for a preview screen's mockup.
-  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"]; icon_bpp?: number;
+  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"];
   // The inks its glass prints with: 2 or 4 for e-paper (docs/PAPER.md).
   inks?: number;
   // The chip its firmware is built for, as esptool names it ("ESP32-S3"): the browser flasher checks the board on the cable.
@@ -372,6 +382,8 @@ export type Screen = {
   plugin_suggest?: PluginSuggest | null;
   // Its board's own steps (docs/BOARD_STEPS.md): what is left to do with it beyond its firmware, and what is done.
   steps?: BoardStep[];
+  // Its SD card (docs/STORAGE.md): null for a screen without a Storage tab.
+  storage?: ScreenStorage | null;
   alert_action?: string; dismiss_action?: string;
   // What a doorbell's ring does here (app 0.4.91, docs/DOORBELL.md): its camera live, its alert with the picture, or the alert alone.
   doorbell?: "view" | "picture" | "plain";
@@ -388,22 +400,23 @@ export type Screen = {
   // A board with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): its next update has to come from
   // Tessera, which moves the table; ESPHome Device Builder's firmware no longer fits its slot (core.update_in_tessera).
   update_in_tessera?: boolean;
-  firmware_known?: string | null; tile_limit?: number; page_limit?: number; full_page?: boolean; page_tiles_repeat?: boolean; entity_tiles_repeat?: boolean; no_title?: boolean; climate_range?: boolean; vacuum_tile?: boolean;
+  firmware_known?: string | null; tile_limit?: number; page_limit?: number; full_page?: boolean; page_tiles_repeat?: boolean; entity_tiles_repeat?: boolean; no_title?: boolean; climate_range?: boolean; vacuum_tile?: boolean; vacuum_floor?: boolean;
   // The language its firmware was built in (app 0.2.90); null for older firmware, which is English.
   language?: string | null;
   // What the screen looks like (app 0.2.94): the glass it draws on, the cells of one page, its density and its look,
   // from the screen itself (firmware 0.2.80) or from the board it was built for (core.shape_of); the editor draws it.
   shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; catalog?: BoardCatalog;
+    // The board it is (boards.yaml): the preview draws with the sizes and fonts of that board's own firmware.
+    board?: string;
+    // Whether its board has the flash for icons of its own and for every icon at the large size (docs/ICONS.md).
+    own_icons?: boolean;
     fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; icon_home?: number;
-      watch_icon?: number; setpoint?: number; icon?: number };
+      watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
     spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
-    // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
-    // the box ESPHome builds at them (model/card-layout.ts circleIcon).
-    icon_bpp?: number;
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
@@ -437,6 +450,12 @@ export type Screen = {
   // Whether its board has the clock library (boards.json `modules` has clock_faces, docs/CLOCK_FACES.md): a clock tile
   // there is the card the firmware preview drew.
   clock_library?: boolean;
+  // Whether its board draws a cover as a window (boards.json `modules` has cover_window) on a glass with shades
+  // (docs/COVERS.md): elsewhere a cover is drawn flat, and the editor offers no style.
+  cover_window?: boolean;
+  // Whether it draws a light as its glow and the weather as its sky (boards.json `modules` has scene_tiles, docs/SCENES.md)
+  // on a lit glass: elsewhere the editor offers neither.
+  scene_tiles?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;
@@ -561,6 +580,8 @@ export type Inventory = {
   claude_skill?: { path: string; installed: boolean; current: boolean; restart?: boolean; home_assistant?: boolean };
   // Layoutbot (docs/LAYOUTBOT.md): the AI Tasks of Home Assistant that can make data; none, no bot.
   layoutbot?: { id: string; name: string }[];
+  // Whether the editor shows Layoutbot at all (Settings, Layoutbot).
+  layoutbot_on?: boolean;
   // Video in Home Assistant (Settings, screen_video.py): the tessera_video integration in Home Assistant's folder, the
   // version Home Assistant runs (null until it restarted with it), and the screens with Screen camera's part Video.
   video?: VideoIntegration;

@@ -4,11 +4,9 @@
 // the 10.1 inch, and the rain ended in dots. Opens the card from the real firmware on the smallest, a middle and the
 // largest glass, with a light, a big number and a big word in the first cell, and wants the same picture three times.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 3, rows: 3 },
@@ -37,7 +35,7 @@ const FIRST = {
 
 async function detail(shape, first) {
   const { width, height } = shape;
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(width, height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (delta = 32) => { ms += delta; m._preview_time(ms, 1789401840, 7200); m._preview_render(); };

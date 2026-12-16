@@ -1,6 +1,6 @@
 // The add-on's answers: what a failed request says to the person using the page.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getJson, send } from "../src/api";
+import { getJson, READ_WAIT, send } from "../src/api";
 
 const answer = (status: number, body: string, type = "application/json") =>
   vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status, headers: { "Content-Type": type } })));
@@ -24,6 +24,20 @@ describe("api", () => {
     await expect(getJson("inventory")).rejects.toThrow(general);
     answer(500, JSON.stringify({ error: "" }));
     await expect(getJson("inventory")).rejects.toThrow(general);
+  });
+  it("gives a read up when it is not answered in its time, and ends the request with it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let ended = 0;
+    vi.stubGlobal("fetch", vi.fn((_url: string, options: RequestInit) => new Promise(() => { options.signal!.addEventListener("abort", () => { ended += 1; }); })));
+    const whole = getJson("inventory").then(() => "answered", (error: Error) => error.name);
+    // A wait of its own, for what a card stands waiting on.
+    const quick = getJson("capabilities?entity=light.a", 6000).then(() => "answered", (error: Error) => error.name);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([await quick, ended]).toEqual(["AbortError", 1]);
+    await vi.advanceTimersByTimeAsync(READ_WAIT - 6001);
+    expect(ended).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([await whole, ended]).toEqual(["AbortError", 2]);
   });
   it("sends relative URLs with the CSRF header and reads an empty answer as null", async () => {
     answer(200, "");

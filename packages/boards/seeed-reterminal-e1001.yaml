@@ -16,6 +16,7 @@ packages:
   # The chip, the buses, the panel and the sensors (hardware/seeed-reterminal-e1001.yaml).
   hardware: !include ../hardware/seeed-reterminal-e1001.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   # No touch panel: a touchscreen that never reports (components/no_touch), and nothing to set up for a finger.
   touch: !include ../features/no-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).

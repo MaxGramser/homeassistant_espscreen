@@ -2,6 +2,7 @@
 // (/api/hassio_ingress/<token>/) and on http://127.0.0.1:8099 in SCREEN_DEV; `api/...`
 // resolves against the page in both. Writes carry the CSRF token the inventory handed out.
 import { editorLanguage, t } from "./i18n";
+import { answered } from "./model/within";
 
 let csrf = "";
 export function setCsrf(token: string) {
@@ -32,7 +33,13 @@ export async function api(path: string, options: RequestInit = {}): Promise<Resp
   return response;
 }
 
-export const getJson = async <T = any>(path: string): Promise<T> => (await api(path)).json();
+// A read ends after a time of its own (model/within.ts): the app can go away under an open page, and a read that is never
+// answered held whatever waited for it, and one of the browser's six connections to Home Assistant, for as long as the page
+// stood: the first inventory ("Loading your configuration…"), what an entity can do (a library tile is not asked for before
+// that is known) and the library's states. Whoever asked asks again. `wait`: how long, for a read that may take longer.
+export const READ_WAIT = 20000;
+export const getJson = async <T = any>(path: string, wait = READ_WAIT): Promise<T> =>
+  answered(wait, async (signal) => (await api(path, { signal })).json());
 export const send = async <T = any>(path: string, method: string, body?: unknown, extra: RequestInit = {}): Promise<T> => {
   const response = await api(path, { method, body: body === undefined ? undefined : JSON.stringify(body), ...extra });
   const text = await response.text();
