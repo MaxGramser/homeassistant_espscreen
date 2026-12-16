@@ -112,7 +112,8 @@ struct Spec {
   // card, in the middle of a whole glass, or nowhere.
   enum Words : uint8_t { LEFT, ROW, MIDDLE, NONE } words = LEFT;
   int each = 1;  // pixels of the glass one of this picture's becomes, where it is enlarged: what falls keeps its size
-  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && spark == o.spark && words == o.words && each == o.each; }
+  int fine = 260000;  // pixels up to which every one is worked out; a larger card takes them two by two
+  bool operator==(const Spec &o) const { return w == o.w && h == o.h && drop == o.drop && flake == o.flake && star == o.star && spark == o.spark && words == o.words && each == o.each && fine == o.fine; }
 };
 
 struct Scene {
@@ -128,7 +129,7 @@ struct Scene {
     if (s.w < 8 || s.h < 8) return false;
     if (spec == s && !cells.empty()) return true;
     spec = s;
-    shift = s.w * s.h > 260000 ? 3 : 2;
+    shift = s.w * s.h > s.fine ? 3 : 2;
     cw = (s.w >> shift) + 2; ch = (s.h >> shift) + 2;
     unit = 1024 >> 2 * shift;
     base.assign(size_t(cw) * ch, {});

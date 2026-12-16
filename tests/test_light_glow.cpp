@@ -24,8 +24,9 @@ int main() {
   for (bool dark : {true, false}) for (auto [w, h] : {std::pair{60, 40}, {216, 128}, {448, 118}, {200, 420}, {1200, 700}}) {
     Scene s;
     assert(s.build({w, h, dark ? 0x1C1C1Eu : 0xFFFFFFu, 0xFFFFFF, dark}));
-    for (float level : {0.0f, 0.01f, 0.33f, 0.68f, 1.0f}) for (float press : {0.0f, 1.0f}) {
+    for (int fine : {260000, 4000}) for (float level : {0.0f, 0.01f, 0.33f, 0.68f, 1.0f}) for (float press : {0.0f, 1.0f}) {
       Moment m;
+      assert(s.build({w, h, dark ? 0x1C1C1Eu : 0xFFFFFFu, 0xFFFFFF, dark, fine}));
       m.level = level; m.press = press; m.from = 0xFFC670; m.to = 0x5078FF; m.sweep = 0.5f; m.x = w * level; m.y = h / 2;
       s.set(m);
       const auto whole = paint(s, w, h, h);
