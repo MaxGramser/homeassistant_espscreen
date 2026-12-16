@@ -25,6 +25,7 @@ NEEDS_NONE = {
     ('module_living_icons.cpp', 'pill_paint'): 'the pill\'s colours came with it, worked out in the card\'s look when it was painted',
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
+    ('module_scene_tiles.cpp', 'draw'): 'a lamp\'s colours are worked out in render, inside the card scope; a sky is the same in both looks',
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
     ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
     ('module_clock_faces.cpp', 'paint_draw'): 'its colours are captured when render_slot paints the face',
@@ -114,6 +115,7 @@ class CardLook(unittest.TestCase):
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",
+            'straight_paint.h': "a layer's own pixels (lv_area_intersect), for what paints them itself",
             'rolling_line.h': "a rolling label's offset (lv_label_t), which its soft edges follow",
         }
         private = sorted(name for name, text in sources().items() if '#include "lvgl_private.h"' in text)

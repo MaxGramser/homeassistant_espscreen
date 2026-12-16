@@ -106,6 +106,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -286,6 +287,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -295,7 +297,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -408,6 +411,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -417,7 +421,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -503,6 +508,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -646,6 +652,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -821,6 +828,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -830,7 +838,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -967,6 +976,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -1162,6 +1172,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -1320,6 +1331,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -1514,6 +1526,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -1709,6 +1722,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -1904,6 +1918,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2099,6 +2114,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2257,6 +2273,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2453,6 +2470,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2615,6 +2633,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2677,9 +2696,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 4,
   "section": {
@@ -2781,6 +2802,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -2843,9 +2865,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 2,
   "section": {
@@ -2957,6 +2981,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3116,6 +3141,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3314,6 +3340,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3509,6 +3536,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3704,6 +3732,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3852,6 +3881,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -3995,6 +4025,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4153,6 +4184,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4311,6 +4343,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4469,6 +4502,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4627,6 +4661,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4786,6 +4821,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -4945,6 +4981,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -5144,6 +5181,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -5339,6 +5377,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -5534,6 +5573,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -5692,6 +5732,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -5884,6 +5925,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -6064,6 +6106,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -6073,7 +6116,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -6186,6 +6230,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -6195,7 +6240,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -6281,6 +6327,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -6424,6 +6471,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -6599,6 +6647,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -6608,7 +6657,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -6745,6 +6795,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -6940,6 +6991,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -7098,6 +7150,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -7292,6 +7345,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -7487,6 +7541,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -7682,6 +7737,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -7877,6 +7933,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -8035,6 +8092,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -8227,6 +8285,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -8407,6 +8466,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -8416,7 +8476,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -8529,6 +8590,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -8538,7 +8600,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -8624,6 +8687,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -8767,6 +8831,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -8942,6 +9007,7 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "light_presets",
    "saver_menu",
    "sections",
@@ -8951,7 +9017,8 @@
    "vacuum_card",
    "vacuum_floor",
    "vacuum_live",
-   "vacuum_tile"
+   "vacuum_tile",
+   "weather_sky"
   ],
   "rows": 3,
   "section": {
@@ -9088,6 +9155,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -9283,6 +9351,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -9441,6 +9510,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -9635,6 +9705,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -9830,6 +9901,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10025,6 +10097,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10220,6 +10293,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10378,6 +10452,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10574,6 +10649,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10736,6 +10812,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10798,9 +10875,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 4,
   "section": {
@@ -10902,6 +10981,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -10964,9 +11044,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 2,
   "section": {
@@ -11078,6 +11160,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -11237,6 +11320,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -11435,6 +11519,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -11630,6 +11715,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -11825,6 +11911,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -11973,6 +12060,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12116,6 +12204,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12274,6 +12363,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12432,6 +12522,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12590,6 +12681,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12748,6 +12840,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -12907,6 +13000,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -13066,6 +13160,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -13265,6 +13360,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -13460,6 +13556,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -13655,6 +13752,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -13813,6 +13911,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14009,6 +14108,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14171,6 +14271,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14233,9 +14334,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 4,
   "section": {
@@ -14337,6 +14440,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14399,9 +14503,11 @@
    "doorbell",
    "energy_history",
    "group_covers",
+   "light_glow",
    "saver_menu",
    "vacuum_floor",
-   "vacuum_live"
+   "vacuum_live",
+   "weather_sky"
   ],
   "rows": 2,
   "section": {
@@ -14513,6 +14619,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14672,6 +14779,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -14870,6 +14978,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15065,6 +15174,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15260,6 +15370,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15408,6 +15519,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15551,6 +15663,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15709,6 +15822,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -15867,6 +15981,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16025,6 +16140,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16183,6 +16299,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16342,6 +16459,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16501,6 +16619,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16700,6 +16819,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -16895,6 +17015,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -17090,6 +17211,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],
@@ -17248,6 +17370,7 @@
    "calendar_grid",
    "energy_flow",
    "cover_window",
+   "scene_tiles",
    "living_icons",
    "saver_menu"
   ],

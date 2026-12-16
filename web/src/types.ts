@@ -452,6 +452,9 @@ export type Screen = {
   // Whether its board draws a cover as a window (boards.json `modules` has cover_window) on a glass with shades
   // (docs/COVERS.md): elsewhere a cover is drawn flat, and the editor offers no style.
   cover_window?: boolean;
+  // Whether it draws a light as its glow and the weather as its sky (boards.json `modules` has scene_tiles, docs/SCENES.md)
+  // on a lit glass: elsewhere the editor offers neither.
+  scene_tiles?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;

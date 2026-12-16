@@ -59,6 +59,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change the alarm panel's card, the keypad for a code, or what the screens do when it goes off | docs/ALARM_PANEL.md | `alarm_panel.h`, `alarm_panel_lvgl.h`, `screen_manager/app/alarm_screens.py` |
 | make a control show its change before Home Assistant confirms it | docs/OPTIMISTIC.md | `optimistic.h`, `wish()` in `optimistic_lvgl.h` |
 | change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |
+| change a light drawn as its glow or a weather tile drawn as its sky | docs/SCENES.md | `light_glow.h`, `weather_mood.h`, `weather_sky.h`, `module_scene_tiles.cpp`, `screen_manager/app/weather_air.py`, `theme::scene::SKY` |
 | add or change a clock face (on a clock tile or the screensaver) | docs/CLOCK_FACES.md | `module_clock_faces.cpp`, `catalogue/screen.yaml`, `LIBRARY_FACES` in `screen_manager/app/screen_saver.py`, `tools/render/clock_study.py` |
 | change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
 | make an icon move, or change how one moves | docs/MOTION.md, "An icon that moves" | `living_icon.h`, `module_living_icons.cpp`, `tests/test_living_icon.cpp` |

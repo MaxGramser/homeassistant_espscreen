@@ -1317,6 +1317,12 @@ std::string receive(const std::string &payload) {
     // An automation whose actions run right now (firmware 0.7.0+).
     tile.running = extra["run"].as<bool>();
     next.sunrise = string(extra["rise"], 5); next.sunset = string(extra["set"], 5);
+#ifdef SD_MOD_SCENE_TILES
+    if (extra["air"].is<JsonObject>()) {
+      const auto air = extra["air"];
+      next.air = {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
+    }
+#endif
     next.timer_end = extra["end"].is<unsigned>() ? extra["end"].as<uint32_t>() : 0;
     next.duration = string(extra["dur"], 16); next.remaining = string(extra["rem"], 16);
     tile.energy_device = (extra["eh"] | 0) == 1;

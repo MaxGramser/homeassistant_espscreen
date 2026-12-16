@@ -127,6 +127,11 @@
     "input_text": [
       "standard"
     ],
+    "light": [
+      "standard",
+      "watch",
+      "glow"
+    ],
     "media_player": [
       "standard",
       "watch",
@@ -175,7 +180,8 @@
       "standard",
       "watch",
       "forecast",
-      "hourly"
+      "hourly",
+      "sky"
     ]
   },
   "wideOnly": [

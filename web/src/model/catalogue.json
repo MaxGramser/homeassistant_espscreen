@@ -1320,6 +1320,13 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "glow",
+     "screen": {
+      "feature": "light_glow",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -2995,6 +3002,13 @@
       "else": "forecast"
      },
      "wide": true
+    },
+    {
+     "key": "sky",
+     "screen": {
+      "feature": "weather_sky",
+      "else": "standard"
+     }
     }
    ],
    "controls": [],

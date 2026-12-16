@@ -24,3 +24,6 @@ displays:
     needs: {features: [FORECAST_HOURLY]}
     wide: true
     screen: {feature: weather_hours, else: forecast}
+  # The card as the sky outside (module scene_tiles, docs/SCENES.md); the standard tile on any other screen.
+  sky:
+    screen: {feature: weather_sky, else: standard}

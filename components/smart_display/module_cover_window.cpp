@@ -18,6 +18,7 @@
 #endif
 #include "cover_scene.h"
 #include "module_cover_window.h"
+#include "straight_paint.h"
 #include "theme.h"
 #include "ui_scale.h"
 
@@ -85,23 +86,6 @@ static Marks marks_of(const cover_scene::Geometry &g, Kind kind, Way way) {
 }
 Marks marks(int w, int h, const Shown &s) { return marks_of(cover_scene::layout(spec_of(w, h, s)), s.kind, s.way); }
 
-// Into the very buffer LVGL draws this strip of the glass in: no picture of its own to fill and to copy, which on a
-// 10-inch glass was half of a frame's time (2026-12-12: the memory, not the sums, is what a large window waits for).
-// What LVGL has queued under it is drawn first; what comes after it is laid over it as always.
-static bool straight(lv_layer_t *layer, cover_scene::Scene &scene, const lv_area_t &area, const cover_scene::Moment &m) {
-  if (layer->color_format != LV_COLOR_FORMAT_RGB565 || !layer->draw_buf || layer->opa < LV_OPA_MAX) return false;
-  lv_area_t part;
-  if (!lv_area_intersect(&part, &area, &layer->_clip_area) || !lv_area_intersect(&part, &part, &layer->buf_area)) return true;
-  for (int n = 0; layer->draw_task_head && n < 1000; ++n) lv_draw_dispatch();
-  if (layer->draw_task_head) return false;
-  cover_scene::Into into;
-  into.pixels = static_cast<uint16_t *>(lv_draw_buf_goto_xy(layer->draw_buf, part.x1 - layer->buf_area.x1, part.y1 - layer->buf_area.y1));
-  into.stride = layer->draw_buf->header.stride / 2;
-  into.x0 = part.x1 - area.x1; into.y0 = part.y1 - area.y1;
-  into.x1 = part.x2 - area.x1 + 1; into.y1 = part.y2 - area.y1 + 1;
-  scene.paint(into, m);
-  return true;
-}
 // Or as a picture of its own, for a layer with other pixels (the editor's preview draws in 32 bits).
 static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const cover_scene::Moment &m) {
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
@@ -150,7 +134,7 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
 #endif
   }
   const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase, s.quick};
-  if (!straight(layer, p->scene, area, m) && !copied(*p, layer, area, m)) return false;
+  if (!straight_paint::into(layer, area, [&](const rgb565::Into &into) { p->scene.paint(into, m); }) && !copied(*p, layer, area, m)) return false;
   marks = marks_of(p->scene.at, s.kind, s.way);
   marks.ring = std::max(3, int(p->scene.at.rail.h * 0.95f));
   marks.ring_y = int(p->scene.at.rail.y + p->scene.at.rail.h / 2);

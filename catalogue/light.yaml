@@ -7,6 +7,10 @@ memory: {bytes: 160, extras: true}
 displays:
   standard: {}
   watch: {}
+  # The card filled with the lamp's light, as far as it is dimmed (module scene_tiles, docs/SCENES.md); the standard tile
+  # on any other screen.
+  glow:
+    screen: {feature: light_glow, else: standard}
 # A tile that grows suggests the brightness slider, else the switch.
 grow: [brightness, toggle]
 controls:
