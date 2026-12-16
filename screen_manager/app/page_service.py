@@ -217,7 +217,9 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         return False
     sender = manager.page_sender(inbox, screen)
     flat = manager.layouts[inbox]
-    cached = manager.page_values.get(inbox)
+    # The last round's values count only while the screen is known to have them (manager.sent). What changed while it was
+    # offline, or in a round that failed, is in no later round's `dirty`: kept, they told a screen that came back of then.
+    cached = manager.page_values.get(inbox) if inbox in manager.sent else None
     # A light group's lamps go to a screen that said it takes them (firmware 0.3.9+); the first hello can change that.
     lamps = getattr(sender, 'group_lamps', False)
     # What else its hello said it takes (app 0.4.32): a thermostat's range on its -/+ (firmware 0.19.0+).
