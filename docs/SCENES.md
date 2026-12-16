@@ -96,7 +96,8 @@ clouds, the sun and stars at most 12 times a second and what falls at most 30, a
 glass the sky between the clouds' cells is worked out once for every two by two pixels (`Scene::broad`); the moon, the
 stars and what falls stay sharp. With reduced motion both are one still picture (docs/MOTION.md).
 
-The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does.
+The pixels go straight into LVGL's draw buffer (`straight_paint.h`), as a cover's window does. Nothing is drawn under them
+either: a whole glass says it covers all of it, a card the band between its round corners (`covers`, `again`).
 
 ## Where it is
 

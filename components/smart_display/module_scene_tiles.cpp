@@ -178,6 +178,33 @@ static void draw(lv_event_t *e) {
   words(v, layer, area, edge);
 }
 
+// What lies wholly under the picture LVGL need not draw first: all of a whole glass, and of a card what lies between its
+// round corners, through which the page is seen.
+static bool band(const View &v, const lv_area_t &a, lv_area_t &out) {
+  out = a;
+  if (v.saver || !v.radius) return true;
+  out.y1 = (a.y1 + v.radius + 1) & ~1;   // on even lines: LVGL's areas are rounded to those on some glasses
+  out.y2 = ((a.y2 - v.radius + 1) & ~1) - 1;
+  return out.y2 > out.y1;
+}
+static void covers(lv_event_t *e) {
+  View &v = *of(e);
+  lv_area_t a, whole;
+  lv_obj_get_coords(v.obj, &a);
+  if (v.sky ? !v.air : !v.glow || !lit(v)) return;
+  if (lv_area_get_width(&a) != v.w || lv_area_get_height(&a) != v.h || !band(v, a, whole) || !lv_area_is_in(lv_event_get_cover_area(e), &whole, 0)) return;
+  lv_event_set_cover_res(e, LV_COVER_RES_COVER);
+  lv_event_stop_processing(e);  // the object itself, which has no ground, would say otherwise
+}
+// Its next picture: the part that covers by itself, so nothing is drawn under that.
+static void again(View &v) {
+  lv_area_t a, part;
+  lv_obj_get_coords(v.obj, &a);
+  if (!band(v, a, part) || (part.y1 == a.y1 && part.y2 == a.y2)) { lv_obj_invalidate(v.obj); return; }
+  const lv_area_t above = {a.x1, a.y1, a.x2, part.y1 - 1}, below = {a.x1, part.y2 + 1, a.x2, a.y2};
+  for (const auto &piece : {above, part, below}) lv_obj_invalidate_area(v.obj, &piece);
+}
+
 // ---- time ----
 static void wake();
 // The light as it stands now, for the next drawing.
@@ -241,13 +268,13 @@ static bool advance(View &v) {
     if (scene.pace() == weather_sky::Scene::STILL) { v.stepped = 0; return false; }
     scene.step(since(v.stepped, 0.5f));
     v.cost = 0;
-    lv_obj_invalidate(v.obj);
+    again(v);
     return true;
   }
   if (v.motion.rests()) { v.stepped = 0; return false; }
   v.motion.step(since(v.stepped, 0.1f));
   stage(v);
-  lv_obj_invalidate(v.obj);
+  again(v);
   if (v.motion.rests()) { v.stepped = 0; return false; }
   return true;
 }
@@ -469,6 +496,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     v->obj = obj;
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
+    lv_obj_add_event_cb(obj, covers, (lv_event_code_t) (LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS), v);
     lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);
     for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
       lv_obj_add_event_cb(obj, finger, code, v);
@@ -531,6 +559,7 @@ void saver(lv_obj_t *root, const SaverFace &face) {
     lv_obj_set_size(obj, v->w, v->h);
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
+    lv_obj_add_event_cb(obj, covers, (lv_event_code_t) (LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS), v);
     lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);
   }
   fill_spec(*v, v->w, v->h, face.alone ? weather_sky::Spec::NONE : weather_sky::Spec::MIDDLE);
