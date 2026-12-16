@@ -1884,7 +1884,8 @@
       "ideas": "Ideeën"
     },
     "api": {
-      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
+      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw.",
+      "no_answer": "Home Assistant gaf niet op tijd antwoord."
     },
     "copy": {
       "map_prompt": {
@@ -4443,7 +4444,8 @@
       "preparing": "Home Assistant downloadt eenmalig wat het nodig heeft om te tekenen: {percent}%",
       "drawing_tiles": "Je tegels worden getekend…",
       "drawing_screens": "Je schermen worden getekend…",
-      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."
+      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw.",
+      "without": "Je tegels kunnen nu niet worden getekend, dus je ziet hun naam. Al het andere werkt, en Tessera blijft het proberen. Reden: {reason}"
     },
     "preview": {
       "title": "Voorvertoning",

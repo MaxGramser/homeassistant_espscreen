@@ -1884,7 +1884,8 @@
       "ideas": "Pomysły"
     },
     "api": {
-      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
+      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie.",
+      "no_answer": "Home Assistant nie odpowiedział na czas."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "Home Assistant pobiera jednorazowo to, czego potrzebuje do rysowania: {percent}%",
       "drawing_tiles": "Rysowanie kafelków…",
       "drawing_screens": "Rysowanie ekranów…",
-      "again": "Nie udało się. Tessera sama spróbuje ponownie."
+      "again": "Nie udało się. Tessera sama spróbuje ponownie.",
+      "without": "Nie można teraz narysować kafelków, więc widać ich nazwy. Wszystko inne działa, a Tessera próbuje dalej. Powód: {reason}"
     },
     "preview": {
       "title": "Podgląd",

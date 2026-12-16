@@ -5913,6 +5913,18 @@ class Manager:
 
 def create_app(manager, development=False):
     csrf = secrets.token_urlsafe(32)
+    said = set()
+
+    def undrawn(request, why):
+        """A layout the editor's preview does not get: its tiles stay undrawn, and it asks again every ten seconds. Each reason
+        once in the log, or a home where it happens shows nothing at all (a tester on dev, 2026-12-16)."""
+        if request.path not in {'/api/firmware-preview', '/api/firmware-preview/draw'} or why in said:
+            return
+        if len(said) >= 50:
+            said.clear()
+        said.add(why)
+        LOG.warning('The editor cannot draw its tiles: %s', why)
+
     @web.middleware
     async def guard(request, handler):
         # The editor's language for the messages this request answers with (app 0.2.90). An EventSource sends no headers of
@@ -5926,6 +5938,7 @@ def create_app(manager, development=False):
         if request.remote not in allowed:
             raise web.HTTPForbidden(text=t('addon.errors.open_through_ha'))
         if request.method not in {'GET', 'HEAD'} and request.headers.get('X-Screen-CSRF') != csrf:
+            undrawn(request, 'the page is from before the app started, reload it')
             raise web.HTTPForbidden(text=t('addon.errors.refresh_page'))
         manager.ahead.touch()  # somebody is here: nothing is drawn ahead meanwhile
         try:
@@ -5935,14 +5948,17 @@ def create_app(manager, development=False):
         except storage.Fault as error:
             return web.json_response({'error': storage_words(error.why), 'why': error.why}, status=409)
         except ValueError as error:
+            undrawn(request, str(error))
             return web.json_response({'error': str(error)}, status=400)
         # Home Assistant said no, or can't be reached (Identify, Try it, a setting): a sentence the page shows, never a
         # bare 500 with a traceback in the log (app 0.2.78). Refused is a ConnectionError, so it comes first.
         except Refused as error:
             return web.json_response({'error': t('addon.errors.ha_refused', reason=error.detail or t('addon.errors.no_reason'))}, status=400)
-        except (ConnectionError, TimeoutError):
+        except (ConnectionError, TimeoutError) as error:
+            undrawn(request, f'Home Assistant does not answer ({type(error).__name__})')
             return web.json_response({'error': t('addon.errors.ha_unreachable')}, status=503)
         except web.HTTPRequestEntityTooLarge:
+            undrawn(request, 'the layout is larger than the app takes')
             return web.json_response({'error': t('addon.errors.too_large')}, status=413)
         except (TypeError, KeyError) as error:
             # Input the handler could not read, or a slip of the app's own that looks just like it: the page gets the

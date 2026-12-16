@@ -1884,7 +1884,8 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
+      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo.",
+      "no_answer": "Home Assistant no respondió a tiempo."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "Home Assistant descarga una sola vez lo que necesita para dibujar: {percent} %",
       "drawing_tiles": "Dibujando tus mosaicos…",
       "drawing_screens": "Dibujando tus pantallas…",
-      "again": "No ha funcionado. Tessera lo vuelve a intentar sola."
+      "again": "No ha funcionado. Tessera lo vuelve a intentar sola.",
+      "without": "Ahora no se pueden dibujar tus mosaicos, así que muestran su nombre. Todo lo demás funciona y Tessera lo sigue intentando. Motivo: {reason}"
     },
     "preview": {
       "title": "Vista previa",

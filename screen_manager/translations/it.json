@@ -1884,7 +1884,8 @@
       "ideas": "Idee"
     },
     "api": {
-      "failed": "Non ha funzionato. Ricarica la pagina e riprova."
+      "failed": "Non ha funzionato. Ricarica la pagina e riprova.",
+      "no_answer": "Home Assistant non ha risposto in tempo."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "Home Assistant scarica una sola volta ciò che gli serve per disegnare: {percent}%",
       "drawing_tiles": "Disegno dei riquadri…",
       "drawing_screens": "Disegno degli schermi…",
-      "again": "Non ha funzionato. Tessera riprova da sola."
+      "again": "Non ha funzionato. Tessera riprova da sola.",
+      "without": "Al momento i tuoi riquadri non possono essere disegnati, quindi mostrano il loro nome. Tutto il resto funziona e Tessera continua a provare. Motivo: {reason}"
     },
     "preview": {
       "title": "Anteprima",

@@ -599,6 +599,15 @@ are some 6,300 pictures of about 3 KB, 18 MB in one language, and they would car
 (`first.without`): every tile is a card with its icon in the colours of its kind, its name and what it is (`TileFace.vue`
 `known`), which is dragged, resized, added and sent as ever, and drawing is tried again behind it.
 
+**No wait is for good.** The message ended only once something was drawn or the firmware ended, so a layout the app refused
+each time it was asked, a download that stood still and plugins' code that never came each left it there for hours with
+nothing in any log (a tester on dev, 2026-12-16; held by `first-drawing.spec.ts`, `plugin-faces.spec.ts`,
+`stalled-download.spec.ts`). Now it ends after 20 s in which nothing came nearer (`QUIET`), not counting a hidden tab or the
+Preview in front, and one toast says why (`faces.trouble`). A file of which nothing comes in for 15 s has failed
+(`wasm/load.ts` `STALLED`), and after two of those the app draws. Plugins' code is waited for 15 s (`plugin-code.ts`
+`PATIENCE`): the pages are drawn without it, and again with it when it comes after all. The app writes a layout it refuses
+in its log, each reason once (`server.py` `undrawn`: "The editor cannot draw its tiles").
+
 **A pale card is an old one.** A card that was kept from the last visit stands dimmed until it is drawn with what its tile
 reads now. At home that is half a second, and for a card with a picture of its own a second and a half more; from far
 away it is longer. Past half a second the page says so at the edge of its glass (`DevicePage.vue` `updating`), on a phone

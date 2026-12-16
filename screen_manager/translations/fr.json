@@ -1884,7 +1884,8 @@
       "ideas": "Idées"
     },
     "api": {
-      "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez."
+      "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez.",
+      "no_answer": "Home Assistant n'a pas répondu à temps."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "Home Assistant télécharge une seule fois ce qu'il lui faut pour dessiner : {percent} %",
       "drawing_tiles": "Dessin de vos tuiles…",
       "drawing_screens": "Dessin de vos écrans…",
-      "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule."
+      "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule.",
+      "without": "Vos tuiles ne peuvent pas être dessinées pour le moment et affichent donc leur nom. Tout le reste fonctionne, et Tessera continue d'essayer. Raison : {reason}"
     },
     "preview": {
       "title": "Aperçu",

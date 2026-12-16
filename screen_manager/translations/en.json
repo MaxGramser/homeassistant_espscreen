@@ -1884,7 +1884,8 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "That didn't work. Refresh the page and try again."
+      "failed": "That didn't work. Refresh the page and try again.",
+      "no_answer": "Home Assistant gave no answer in time."
     },
     "copy": {
       "map_prompt": {
@@ -4443,7 +4444,8 @@
       "preparing": "Home Assistant downloads what it needs to draw, once: {percent}%",
       "drawing_tiles": "Drawing your tiles…",
       "drawing_screens": "Drawing your screens…",
-      "again": "That didn't work. Tessera tries again by itself."
+      "again": "That didn't work. Tessera tries again by itself.",
+      "without": "Your tiles can't be drawn right now, so they show their names. Everything else works, and Tessera keeps trying. Reason: {reason}"
     },
     "preview": {
       "title": "Preview",

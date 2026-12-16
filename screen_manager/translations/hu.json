@@ -1884,7 +1884,8 @@
       "ideas": "Ötletek"
     },
     "api": {
-      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
+      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra.",
+      "no_answer": "A Home Assistant nem válaszolt időben."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "A Home Assistant egyszer letölti, ami a rajzoláshoz kell: {percent}%",
       "drawing_tiles": "A csempék rajzolása…",
       "drawing_screens": "A képernyők rajzolása…",
-      "again": "Ez nem sikerült. A Tessera magától újra próbálja."
+      "again": "Ez nem sikerült. A Tessera magától újra próbálja.",
+      "without": "A csempéket most nem lehet megrajzolni, ezért a nevük látszik. Minden más működik, és a Tessera tovább próbálkozik. Ok: {reason}"
     },
     "preview": {
       "title": "Előnézet",

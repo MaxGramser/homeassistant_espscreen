@@ -27,13 +27,14 @@ export type Copied = "api_key" | "log" | "layout_json" | "action_name" | "yaml" 
 
 export const useUiStore = defineStore("ui", () => {
   // ---- Toasts ----
-  // A toast goes by itself after five seconds, eight when it offers something to do (Undo); a new one starts the count again.
+  // A toast goes by itself after five seconds, eight when it offers something to do (Undo), or after the time
+  // given for one that takes longer to read; a new one starts the count again.
   const notice = ref<Toast | null>(null);
   let toastMs = 5000;
   const toastExpiry = useTimeoutFn(() => { notice.value = null; }, () => toastMs, { immediate: false });
-  function toast(message: string, action?: Toast["action"]) {
+  function toast(message: string, action?: Toast["action"], ms = action ? 8000 : 5000) {
     notice.value = { message, action };
-    toastMs = action ? 8000 : 5000;
+    toastMs = ms;
     toastExpiry.start();
   }
   function dismissToast() {

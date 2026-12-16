@@ -1884,7 +1884,8 @@
       "ideas": "Ideen"
     },
     "api": {
-      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
+      "no_answer": "Home Assistant hat nicht rechtzeitig geantwortet."
     },
     "copy": {
       "map_prompt": {
@@ -4936,7 +4937,8 @@
       "preparing": "Home Assistant lädt einmalig, was es zum Zeichnen braucht: {percent} %",
       "drawing_tiles": "Deine Kacheln werden gezeichnet…",
       "drawing_screens": "Deine Bildschirme werden gezeichnet…",
-      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal."
+      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal.",
+      "without": "Deine Kacheln können gerade nicht gezeichnet werden und zeigen deshalb ihren Namen. Alles andere funktioniert, und Tessera versucht es weiter. Grund: {reason}"
     },
     "preview": {
       "title": "Vorschau",
