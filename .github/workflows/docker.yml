@@ -27,7 +27,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
-  PUSH: ${{ github.event_name != 'pull_request' && !github.event.repository.fork }}
+  PUSH: ${{ github.event_name != 'pull_request' }}
 
 jobs:
   image:
