@@ -56,7 +56,7 @@ substitutions:
   # The branch the components and the fonts come from: main, or dev for a screen of the app's dev channel, which
   # writes GITHUB_REF into the screen's own YAML next to the `ref:` of this package (docs/RELEASING.md, "Testing dev").
   GITHUB_REF: "add-crowpanel5adv"
-  FONT_DIR: "https://raw.githubusercontent.com/redjohnwa/homeassistant_espscreen/${GITHUB_REF}/fonts"
+  FONT_DIR: "https://raw.githubusercontent.com/redjohnwa/homeassistant_espscreen/${{GITHUB_REF}}/fonts"
 
 packages:
   core: !include core.yaml

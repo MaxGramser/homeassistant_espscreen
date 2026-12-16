@@ -12,6 +12,7 @@ packages:
   core: !include ../packages/core.yaml
   board: !include ../packages/boards/crowpanel5adv.yaml
   hotspot: !include ../packages/features/hotspot.yaml
+
 external_components:
   - source:
       type: local
@@ -25,6 +26,7 @@ api:
 ota:
   - platform: esphome
     password: !secret ota_password
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
