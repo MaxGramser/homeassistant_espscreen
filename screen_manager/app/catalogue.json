@@ -1399,6 +1399,7 @@
     "brightness",
     "toggle"
    ],
+   "beside": "glow",
    "shelf": "wide",
    "toggle": null,
    "taps": [],

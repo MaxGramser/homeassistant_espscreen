@@ -123,6 +123,7 @@ controls:                     # direct controls on a card; the first is the defa
     room: {feature: cover_rows}           # a screen with this feature lays the control out by its card's room (cover_tile.h)
 grow: [setpoint_mode]         # what a tile that grows suggests first, the richest first (see "A tile that grows")
 showcase: graph               # the face the library shows it in from two cells up (see "The library's tiles")
+beside: glow                  # a second face the library shows beside the usual tiles (see "The library's tiles")
 shelf: wide                   # the size the library's shelf shows it at: single, wide or square (see "The library's tiles")
 inline:                       # the small slider beside the name
   control: brightness         # which of the type's controls it is: the screen and the editor draw that control's slider
@@ -145,7 +146,7 @@ favorite:                     # what a favourite sets as it starts, each where t
   shuffle: {needs: {actions: [media_player.shuffle_set]}}
 ```
 
-A type's `grow` names only its own controls, and its `showcase` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
+A type's `grow` names only its own controls, and its `showcase` and `beside` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
 `screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
 the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
 
@@ -234,6 +235,8 @@ sizes, each as rich as the screen draws it there:
   hundreds of sensors, and a shelf of curves and covers reads as none. On a screen that has no such size the entity
   stands at the largest it takes under it.
 - A type without `showcase` keeps its usual face.
+- A type with `beside` (a light: filled with its light, docs/SCENES.md) shows that face too in the card with all sizes,
+  at each of them, on a screen that draws it. The shelf's one tile stays the usual one.
 
 `web/src/editor/library-tiles.ts` holds the rule. It only chooses among what the catalogue and the add-on's rules
 already offer, so it adds no capability of its own.
