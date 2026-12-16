@@ -22,7 +22,10 @@ then (python-roborock issue 318; Home Assistant itself waits 30 seconds between 
 questions brought it on here (2026-12-15): three were answered, then none for half a minute, a new connection or not. So:
 - it is asked only while it drives and somebody has its map before them: an awake screen with the map on its glass says so each
   twenty seconds (EVENT). One question in PACE seconds serves every screen;
-- no more than HOUR questions in an hour and DAY in a day;
+- the more it was asked in the last day, the slower it is asked: FREE questions at PACE, then a gap that grows to SLOWEST
+  by DAY questions and stays there (`gap`). Slower, never stopped: the screen drives the robot from one place to the next in
+  the time between two, so a slower pace is a smoother, coarser line, not a robot that stands. A run of an hour that
+  somebody watches throughout costs FREE; a day of runs before a screen costs some DAY and goes on at SLOWEST;
 - when two of the last few get no answer, none is asked for QUIET seconds;
 - and without questions its place is where the last picture of Home Assistant has it, once in half a minute or so, and the lane
   that comes with that picture is whole all the same.
@@ -55,7 +58,9 @@ LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.8, 0.8, 2  # on_line: pla
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
 PACE = 5.0             # from one question to the next
-HOUR, DAY = 100000, 100000  # MEASURING 2026-12-16: no budget for one run, the brake on lost answers (QUIET) alone. Back to 150, 500 after it
+FREE = 720             # questions in a day at PACE: an hour of looking. 500 in an hour were all answered (2026-12-16)
+DAY = 1500             # by so many in a day the gap is SLOWEST
+SLOWEST = 30.0         # the gap it grows to: as often as Home Assistant itself asks a Roborock for its map
 LOST_OF = 5            # of so many questions two without an answer: the cloud had enough of us
 QUIET = 1800           # so long it is not asked then
 RESTS = 6              # questions after a run until it says the same place twice
@@ -316,7 +321,7 @@ class Robots:
                     self.settled[entity] = True
                     return
                 before = place
-            await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
+            await asyncio.sleep(max(REST, (self.gap(entity) if found else max(AGAIN, self.gap(entity))) - (self.clock() - began)))
 
     def wanted(self, entity):
         now = self.clock()
@@ -327,8 +332,15 @@ class Robots:
     def may_ask(self, entity):
         """Whether the robot's maker may be asked once more (the head of this file)."""
         now = self.clock()
-        asked = self.asked[entity] = [at for at in self.asked.get(entity, []) if now - at < 86400]
-        return now >= self.quiet.get(entity, 0) and len(asked) < DAY and sum(now - at < 3600 for at in asked) < HOUR
+        self.asked[entity] = [at for at in self.asked.get(entity, []) if now - at < 86400]
+        return now >= self.quiet.get(entity, 0)
+
+    def gap(self, entity):
+        """Seconds from one question to the next: PACE for the first FREE of a day, then slower, to SLOWEST by DAY."""
+        now = self.clock()
+        asked = sum(now - at < 86400 for at in self.asked.get(entity, []))
+        share = min(1.0, max(0.0, (asked - FREE) / (DAY - FREE)))
+        return PACE + (SLOWEST - PACE) * share
 
     async def locate(self, entity):
         """Whether it said where it is."""

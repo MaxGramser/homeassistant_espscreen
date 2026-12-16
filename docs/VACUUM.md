@@ -106,7 +106,10 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   brought it on (2026-12-15): three were answered, then none for half a minute, and loading the integration again changed
   nothing. So the app asks, never a screen, and one answer serves all of them: every five seconds (`PACE`), while the
   robot drives and an awake screen with its map on the glass says that somebody looks (`esphome.screen_robot`, each twenty
-  seconds), at most `HOUR` in an hour and `DAY` in a day, and not for half an hour after two questions got no answer (`QUIET`).
+  seconds). The more it was asked in the last day, the slower: the first `FREE` (an hour of looking) at that pace, then a gap
+  that grows to thirty seconds (`SLOWEST`) by `DAY` questions and stays there. It slows down and never stops, and the screen
+  drives the robot from one place to the next in the time between two, so a slower pace draws a coarser line, not a robot
+  that stands still. Nothing is asked for half an hour after two questions got no answer (`QUIET`).
   Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
   whole all the same. A bench that measures asks along: count its questions too.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it

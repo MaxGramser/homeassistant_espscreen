@@ -318,18 +318,19 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house.now += vacuum_live.QUIET + 1
         self.assertTrue(house.robots.may_ask('vacuum.robot'))
 
-    async def test_no_more_questions_than_an_hour_and_a_day_allow(self):
+    async def test_a_day_of_questions_slows_it_down_and_never_stops_it(self):
         house = House()
-        house.robots.asked['vacuum.robot'] = [house.now - 10] * (vacuum_live.HOUR - 1)
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
-        await house.once()
-        self.assertFalse(house.robots.may_ask('vacuum.robot'))
-        house.now += 3601
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
-        house.robots.asked['vacuum.robot'] += [house.now - 5000] * vacuum_live.DAY
-        self.assertFalse(house.robots.may_ask('vacuum.robot'))
+        robots, now = house.robots, house.now
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE)
+        robots.asked['vacuum.robot'] = [now - 10] * vacuum_live.FREE
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE, 'an hour of looking at full pace')
+        robots.asked['vacuum.robot'] = [now - 10] * ((vacuum_live.FREE + vacuum_live.DAY) // 2)
+        self.assertTrue(vacuum_live.PACE < robots.gap('vacuum.robot') < vacuum_live.SLOWEST)
+        robots.asked['vacuum.robot'] = [now - 10] * (vacuum_live.DAY * 3)
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.SLOWEST, 'slower, never stopped')
+        self.assertTrue(robots.may_ask('vacuum.robot'))
         house.now += 86400
-        self.assertTrue(house.robots.may_ask('vacuum.robot'))
+        self.assertEqual(robots.gap('vacuum.robot'), vacuum_live.PACE, 'a new day')
 
     async def test_nobody_looks_and_nothing_is_asked(self):
         house = House()
