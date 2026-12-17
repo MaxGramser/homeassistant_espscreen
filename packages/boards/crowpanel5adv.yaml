@@ -1,0 +1,93 @@
+# ESP Screens - Elecrow CrowPanel Advance 5.0 (HW V1.2/V1.3): 800 x 480 ST7262 RGB panel,
+# GT911 capacitive touch, ESP32-S3-WROOM-1-N16R8 (16 MB flash, 8 MB octal PSRAM).
+# V1.3 changes only the touchscreen FPC connector packaging; its pinout and V1.2 backlight protocol are unchanged.
+# Display pins and timings follow Elecrow's V1.2/V1.3 ESPHome example. Backlight is the STC8H1K28 at I2C 0x30:
+# values 0..244 dim from maximum to minimum; 245 turns it off. V1.1 uses a different protocol.
+#
+# This profile intentionally leaves the optional audio, microphone, buzzer, SD, RTC and wireless-module interfaces
+# unconfigured. GPIOs 4/5/6 and 19/20 are shared with those functions and depend on the DIP-switch position.
+packages:
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  BOARD_ID: "crowpanel5adv"
+  DEVICE_NAME: "crowpanel5adv-new"
+  DEVICE_FRIENDLY_NAME: "My CrowPanel Advance 5"
+
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "186.590"                    # 933 diagonal pixels over 5 inches
+  GRID_COLS: "3"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "5"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "12%"
+
+# ============================================================
+# Hardware declarations
+# ============================================================
+esp32:
+  flash_size: 16MB
+
+i2c:
+  id: touch_bus
+  sda: GPIO15
+  scl: GPIO16
+  scan: true
+
+# The STC8H1K28 accepts a single-byte brightness command at 0x30. ESPHome's light output is 0..1,
+# whereas the controller is inverse: 0 is brightest, 244 dimmest and 245 is off.
+output:
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: |-
+          uint8_t command = state <= 0.0f
+            ? 245
+            : static_cast<uint8_t>(lroundf((1.0f - state) * 244.0f));
+          id(touch_bus).write(0x30, &command, 1);
+
+touchscreen:
+  - platform: gt911
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+
+# Elecrow's V1.2/V1.3 ESPHome example: RGB565, 800 x 480, 20 MHz pixel clock, 4/8/8 sync timing.
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: my_display
+    invert_colors: true
+    update_interval: never
+    auto_clear_enabled: false
+    dimensions:
+      width: ${PANEL_W}
+      height: ${PANEL_H}
+    de_pin: GPIO42
+    hsync_pin: GPIO40
+    vsync_pin: GPIO41
+    pclk_pin: GPIO39
+    pclk_frequency: 20MHz
+    pclk_inverted: true
+    hsync_pulse_width: 4
+    hsync_front_porch: 8
+    hsync_back_porch: 8
+    vsync_pulse_width: 4
+    vsync_front_porch: 8
+    vsync_back_porch: 8
+    color_order: RGB
+    data_pins:
+      red: [GPIO7, GPIO17, GPIO18, GPIO3, GPIO46]
+      green: [GPIO9, GPIO10, GPIO11, GPIO12, GPIO13, GPIO14]
+      blue: [GPIO21, GPIO47, GPIO48, GPIO45, GPIO38]
