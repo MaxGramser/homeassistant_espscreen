@@ -266,8 +266,6 @@ actions:
       {ALERT_CAMERA_FIELD[0]}: camera.front_door
 ```
 
-A plain alert on one screen can also use its own action:
-
 Every screen also has its own actions, `esphome.<device_name>_show_alert` and `esphome.<device_name>_dismiss_alert` (dashes in the device name become underscores). List Home Assistant's `esphome` actions to see which screens exist. These actions need all seven fields; send `""`, `0` or `false` for the ones you don't use.
 
 ```yaml

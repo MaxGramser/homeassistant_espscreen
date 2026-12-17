@@ -19,6 +19,7 @@ inline uint32_t host_millis = 1000;
 // firmware writes as a time of day (a script's last run, a plugin's clock) reads as the clock beside it does.
 inline int host_utc_offset = 0;
 inline uint32_t millis() { return host_millis; }
+inline uint32_t micros() { return host_millis * 1000; }
 inline uint64_t millis_64() { return host_millis; }
 inline uint32_t random_uint32() {
   static uint32_t value = 0x6d2b79f5;

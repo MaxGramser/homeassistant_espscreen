@@ -142,7 +142,7 @@ struct Painter {
         if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) return;
         const auto at = glass::on_panel({x, y, 1, 1}, turn, panel.w, panel.h);
         s.ink[size_t(at.y - s.on.y) * s.on.w + (at.x - s.on.x)] = ink >> 24;
-        if (ink >> 24 == 255) tone = ink & 0xFFFFFF;  // the clock, the date and the row are in one ink
+        if (ink >> 24 == 255) tone = ink << 8 >> 8;  // the clock, the date and the row are in one ink
       });
     }
     for (auto &p : parts) lv_draw_buf_destroy(p.ink);
@@ -264,7 +264,7 @@ struct Painter {
   uint16_t *band = nullptr, *strip = nullptr;
   picture_engine::Client copier = nullptr, drawer = nullptr, mixer = nullptr;
   std::vector<Stamp> stamps;
-  uint32_t tone = 0xFFFFFF;
+  uint32_t tone = theme::scene::BRIGHT;
   bool kept = false, running = false;
   bool turn_of = false;
   std::atomic<bool> over{false}, ended{false};
