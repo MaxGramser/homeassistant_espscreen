@@ -133,6 +133,12 @@ def row_icon(eid, state, attrs, entry):
 
 LOG = logging.getLogger('screen_manager')
 
+# The editor's own service worker (create_app own_worker): it takes the page from Home Assistant's at once and answers
+# nothing, so no worker stands between the editor and its requests.
+OWN_WORKER = ("self.addEventListener('install', () => self.skipWaiting());\n"
+              "self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));\n")
+
+
 def editor_bundle(static=Path(__file__).parent / 'static'):
     """The editor's script this app serves, as its index.html names it (`index-<hash>.js`, a new name for every build
     of the editor), or None without a built editor."""
@@ -6020,6 +6026,14 @@ def create_app(manager, development=False):
     async def index(request):
         # SCREEN_DEV reads the file every time, so a fresh `npm run build` shows up without a restart.
         return web.Response(text=(static / 'index.html').read_text() if development else page, content_type='text/html')
+    # A service worker of the editor's own, for the app's own address alone (web/src/own-worker.ts). Home Assistant's
+    # worker, at the root of its site, otherwise stands between the editor and every request it makes, and Safari does
+    # not end a request that goes through a worker when the page gives it up: the connection stays taken until the app
+    # answers, or for good on one that died while the Mac slept. Six of them and nothing of Home Assistant loads any more
+    # (measured in WebKit, 2026-12-17). The narrowest worker is the one that serves a page, and this one answers nothing
+    # itself (it has no fetch handler), so the editor's requests go to the network as they would without any worker.
+    async def own_worker(request):
+        return web.Response(text=OWN_WORKER, content_type='text/javascript')
     # The editor's script the page gets (index above): read again with the page under SCREEN_DEV, so the live answer and
     # the page never name two (a page that runs another reloads itself, web/src/stores/editor-version.ts).
     served_bundle = (lambda: editor_bundle(static)) if development else (lambda: EDITOR_BUNDLE)
@@ -7979,6 +7993,7 @@ def create_app(manager, development=False):
     app.router.add_get('/api/screens/{inbox}/extras/events', extras_events)
     app.router.add_post('/api/screens/{inbox}/extras', extra)
     app.router.add_get('/', index)
+    app.router.add_get('/sw.js', own_worker)
     app.router.add_get('/api/inventory', inventory)
     app.router.add_get('/api/capabilities', capabilities)
     app.router.add_get('/api/home-facts', home_facts_view)
