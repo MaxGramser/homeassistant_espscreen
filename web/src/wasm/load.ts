@@ -2,6 +2,7 @@ import type { FirmwarePreviewModule } from "./firmware_preview.js";
 import { firmware, fonts } from "virtual:firmware-preview-files";
 import { arriving } from "../model/arrival";
 import { profileOf, type GlassKind } from "../model/preview";
+import { outNow } from "../api";
 import { noAnswer } from "../model/within";
 
 // A plugin's own code for the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): a module the add-on checked and
@@ -39,11 +40,16 @@ function once<T>({ url, size }: { url: string; size: number }, made: (bytes: Arr
     const { came, done, lost } = arriving(size);
     found = (async () => {
       const stop = new AbortController(), still = () => setTimeout(() => stop.abort(noAnswer()), STALLED);
-      let timer = still(), file: ArrayBuffer;
+      let timer = still(), file: ArrayBuffer, got = 0;
       try {
         const response = await fetch(url, { signal: stop.signal });
         if (!response.ok) throw new Error(`The preview's firmware did not load (${response.status} ${response.statusText}).`);
-        file = await received(response, (bytes) => { clearTimeout(timer); timer = still(); came(bytes); });
+        file = await received(response, (bytes) => { clearTimeout(timer); timer = still(); got += bytes; came(bytes); });
+      } catch (e) {
+        // Given up here, and said in our words with what else was out (api.ts): a browser says only that it was ended.
+        if (!stop.signal.aborted) throw e;
+        console.warn(`load: ${url.split("/").pop()} stood still for ${STALLED / 1000} s at ${got} of ${size} bytes; out with it: ${outNow() || "nothing"}`);
+        throw stop.signal.reason;
       } finally { clearTimeout(timer); }
       return made(await unpack(file));
     })();

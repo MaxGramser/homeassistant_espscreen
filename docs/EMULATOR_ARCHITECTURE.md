@@ -422,6 +422,13 @@ stands with its icon, its name and its kind (`TileFace.vue` `overdue`), as in a 
 dragged, added and set as ever, its picture is still asked for and takes its place when it comes, and the console says
 why, each reason once. A hidden tab and the first time, which says itself what it waits for, are not counted.
 
+**A request that is given up names itself.** A browser ends a request in its own words (Safari: "Fetch is aborted"),
+whatever reason it was ended for. `api.ts` keeps what is on its way (`outNow`), throws the reason the wait ended
+with, and writes one line to the console for a request that waited three seconds or more: its path, how long, whether
+the tab was hidden, and the others that were out with it. Several that all waited is a browser with no connection
+left (six to one host over plain http, for every tab of Home Assistant together); one alone is the app taking long.
+A firmware download that stands still says the same, with how many bytes had come (`wasm/load.ts`).
+
 **A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
 while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
 
