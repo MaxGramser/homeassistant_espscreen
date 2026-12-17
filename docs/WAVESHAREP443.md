@@ -8,8 +8,8 @@ shares that board's main-board wiring.
 
 It has run on two real boards, both with silicon revision v3.2: the display, the touch, the speaker and the microphones
 (a media player and a call) and the BOOT key as the standby key work, and the backlight dims at 20 kHz without flicker
-and goes fully dark in standby. Echo cancellation on its own, a long run with a full layout and the Wi-Fi link at 40 MHz
-have not been checked yet (see "What to report while testing" below), so the board is **experimental**.
+and goes fully dark in standby. Echo cancellation on its own and a long run with a full layout have not been checked 
+yet (see "What to report while testing" below), so the board is **experimental**.
 
 ## Install
 
