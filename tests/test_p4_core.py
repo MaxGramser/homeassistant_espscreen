@@ -89,7 +89,8 @@ class P4Core(unittest.TestCase):
 
     def test_every_p4_display_is_esphomes_own_driver(self):
         """The repository kept a copy of ESPHome's mipi_dsi for rev3 silicon (components/mipi_dsi_v3) until every P4
-        board asked for the ESPHome that has the fix. No file picks a driver by revision or names that copy again."""
+        board asked for the ESPHome that has the fix. No file picks a driver by revision or names that copy again. A P4
+        with a parallel RGB panel (the CrowPanel Advanced 5) has ESPHome's mipi_rgb instead."""
         self.assertFalse((ROOT / 'components' / 'mipi_dsi_v3').exists())
         p4 = {p.resolve() for p in HARDWARE.glob('*.yaml') if re.search(r'^esp32_hosted:', p.read_text(), re.M)}
         seen = 0
@@ -102,7 +103,7 @@ class P4Core(unittest.TestCase):
             # One display, also on a board that takes its LCD by a substitution (the Waveshare P4 86 panel's
             # DISPLAY_MODEL, hardware/wavesharep4-lcd/): each LCD it may take brings exactly one.
             for files in self.lcd_variants(board):
-                found = sum(len(re.findall(r'(?m)^  - platform: mipi_dsi\s*$', path.read_text())) for path in files)
+                found = sum(len(re.findall(r'(?m)^  - platform: mipi_(?:dsi|rgb)\s*$', path.read_text())) for path in files)
                 self.assertEqual(found, 1, f'{board.name}: {[path.name for path in files]}')
             seen += 1
         self.assertGreaterEqual(seen, 14)

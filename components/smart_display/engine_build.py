@@ -53,3 +53,12 @@ def picture_engine(variant, has_lvgl, has_psram=False, paper=False):
     if variant == "esp32s3" and has_psram:
         return "s3"
     return "software"
+
+
+# An RGB panel on a P4 gets larger bounce buffers (glass_rgb_p4.cpp): beside its engine, as no other P4 has the driver.
+RGB_REFILL = {"define": "RGB_REFILL_P4", "wrap": "esp_lcd_new_rgb_panel"}
+
+
+def rgb_refill(variant, platforms):
+    """Whether a build needs RGB_REFILL: an ESP32-P4 whose display is ESPHome's mipi_rgb. `platforms` are its displays'."""
+    return variant == "esp32p4" and "mipi_rgb" in platforms

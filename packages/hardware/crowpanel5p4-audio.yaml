@@ -1,0 +1,51 @@
+# ESP Screens - the speakers and the microphone of the Elecrow CrowPanel Advanced 5-inch ESP32-P4, as Elecrow's schematic
+# (V1.1) wires them, for its board file.
+#
+# Two NS4168 amplifiers on one I2S bus (LRCLK GPIO21, BCLK GPIO22, data GPIO23), which take I2S as it is and have no
+# volume register or control interface: no audio_dac, and the speaker turns ESPHome's volume down in software, -49 dB at
+# 0 to 0 dB at 1. A PDM microphone on a bus of its own, whose clock is that bus's word clock (GPIO24, data GPIO25).
+#
+# The amplifiers' enable is no pin of the ESP32-P4: the STC8 helper chip on the touch bus (I2C 0x2F, the board file says
+# what else it does) has it as register 0x1A, low for on. It is off from start and follows the sound
+# (features/audio-amplifier.yaml). The host build (tools/render/host.py) has no I2C bus to write to and leaves this file
+# out as audio.
+packages:
+  audio: !include ../features/audio.yaml
+  audio_amplifier: !include ../features/audio-amplifier.yaml
+
+substitutions:
+  AUDIO_DOUT_PIN: GPIO23
+  AUDIO_DIN_PIN: GPIO25
+  AUDIO_DAC_DB_AT_0: "-49"
+  AUDIO_DAC_DB_AT_1: "0"
+  AUDIO_AMPLIFIER: board_speaker_amp
+
+i2s_audio:
+  - id: ts_speaker_bus
+    i2s_lrclk_pin: GPIO21
+    i2s_bclk_pin: GPIO22
+  - id: ts_mic_bus
+    i2s_lrclk_pin: GPIO24
+
+switch:
+  - platform: template
+    id: board_speaker_amp
+    internal: true
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: |-
+          const uint8_t on[2] = {0x1A, 0x00};
+          id(touch_bus)->write(0x2F, on, 2);
+    turn_off_action:
+      - lambda: |-
+          const uint8_t off[2] = {0x1A, 0x01};
+          id(touch_bus)->write(0x2F, off, 2);
+
+speaker:
+  - id: !extend ts_speaker_out
+    audio_dac: !remove
+
+microphone:
+  - id: !extend ts_microphone
+    pdm: true
