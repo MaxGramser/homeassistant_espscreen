@@ -1758,6 +1758,10 @@ class Plugins:
                                          'running': runs(inbox, record, running),
                                          # The version it runs instead, when it was built elsewhere: the editor names it.
                                          'runs_version': runs_version(inbox, record, running),
+                                         # The newest of its own source, what an update of it builds (_entry_asked):
+                                         # the list has one entry of an id, a test's when one screen runs a branch, and a
+                                         # screen on the index release was offered that test as an update for good.
+                                         'newest': self.newest_for(record),
                                          **({'failed_update': record['failed_update']} if record.get('failed_update') else {}),
                                          # Which of its secrets for this screen alone are set (never their values).
                                          'secrets': {item['id']: self.secrets.has(
@@ -2054,6 +2058,15 @@ class Plugins:
         found = [entry for entry in self.listed().values()
                  if feature in entry.manifest['provides'] and not self.fits(entry, screen, deep=False)]
         return sorted(found, key=lambda e: (e.label != 'tessera', e.id))
+
+    def newest_for(self, record):
+        """{version, ref} of the release an update of this installed plugin builds: from the index for one from the index,
+        from its link for a branch or a link; None for a folder (it is always as it is) or one its source no longer has."""
+        source = record.get('source', 'index')
+        if source == 'folder':
+            return None
+        entry = (self.links if source in ('link', 'branch') else self.index).get(record['id'])
+        return {'version': entry.version, 'ref': entry.ref} if entry else None
 
     def _entry_asked(self, item):
         if not isinstance(item, dict) or not isinstance(item.get('id'), str):

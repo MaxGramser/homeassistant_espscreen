@@ -760,6 +760,24 @@ class Links(unittest.IsolatedAsyncioTestCase):
         await service.refresh_links(force=True)
         self.assertEqual(read, [('https://github.com/someone/tessera-bus', '.')])
 
+    def test_each_screen_is_offered_the_newest_of_its_own_source(self):
+        """One screen ran a test branch of a plugin and another the index's release: the list has one entry of an id, the
+        branch's, and the screen on the index was offered the branch's version as an update for good. Each installed
+        record now names the release an update of it builds (newest_for), from its own source."""
+        import plugins as plugin_service
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        manager = type('Manager', (), {'page_senders': {}})()
+        service = plugin_service.Plugins(manager, Path(tmp.name) / 'data', Path(tmp.name) / 'esphome')
+        service.index['bus'] = plugin_service.Entry(manifest(version='0.7.5'), {'en': ENGLISH}, {}, 'index', 'tessera', ref='a' * 40)
+        service.links['bus'] = plugin_service.Entry(manifest(version='0.7.4'), {'en': ENGLISH}, {}, 'branch', 'tessera',
+                                                    repo='https://github.com/someone/tessera-bus', path='.', ref='b' * 40)
+        index_record = {'id': 'bus', 'version': '0.7.5', 'source': 'index', 'ref': 'a' * 40}
+        self.assertEqual(service.newest_for(index_record), {'version': '0.7.5', 'ref': 'a' * 40})
+        self.assertEqual(service.newest_for({**index_record, 'source': 'branch', 'ref': 'b' * 40}), {'version': '0.7.4', 'ref': 'b' * 40})
+        self.assertIsNone(service.newest_for({**index_record, 'source': 'folder'}))
+        self.assertIsNone(service.newest_for({**index_record, 'id': 'gone'}))
+
     async def test_an_update_builds_the_new_release_in(self):
         """#260: the plugins file of an update named the new release, not nothing. A release added with a link is not
         in the index and its snapshot is kept only after the file is written, so the link it was read from stands in."""

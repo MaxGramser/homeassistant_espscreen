@@ -205,8 +205,16 @@ export const usePluginsStore = defineStore("plugins", () => {
   function hasUpdate(screen: Screen, plugin: Plugin) {
     const have = installedOn(screen, plugin.id);
     if (!have || otherOrigin(screen, plugin) || buildingOn(screen, plugin.id) || have.source === "folder") return false;
-    if (have.source === "branch") return Boolean(plugin.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && plugin.ref !== have.ref);
-    return have.version !== plugin.version;
+    const offer = offeredTo(screen, plugin);
+    if (have.source === "branch") return Boolean(offer.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && offer.ref !== have.ref);
+    return have.version !== offer.version;
+  }
+  /** The release an update of this plugin on this screen builds: the newest of the source it came from (Installed.newest),
+   * else the one the list has. One screen running a test branch put the branch in the list, and a screen on the index
+   * release was then offered that test as an update, which built the release it had again and kept offering it. */
+  function offeredTo(screen: Screen, plugin: Plugin): { version: string; ref?: string | null } {
+    const have = installedOn(screen, plugin.id);
+    return have?.newest ?? { version: plugin.version, ref: plugin.ref };
   }
   // Every plugin of this screen with an update: "Update all on this screen" takes them in one build.
   const updatesOn = (screen: Screen) => index.value.filter((plugin) => hasUpdate(screen, plugin));
@@ -322,7 +330,10 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (have?.state === "active" && have.running === false && !have.runs_version)
       return { kind: "missing", label: t("editor.plugins.state.not_running") };
     // An update that did not build says so on its card, until it is tried again.
-    if (hasUpdate(screen, plugin)) return { kind: "update", label: t(have?.failed_update?.version === plugin.version ? "editor.plugins.state.update_failed" : "editor.plugins.state.update", { version: plugin.version }) };
+    if (hasUpdate(screen, plugin)) {
+      const { version } = offeredTo(screen, plugin);
+      return { kind: "update", label: t(have?.failed_update?.version === version ? "editor.plugins.state.update_failed" : "editor.plugins.state.update", { version }) };
+    }
     // It runs, at another version: a firmware built elsewhere (Installed.runs_version). The update above may be the fix.
     if (have?.state === "active" && have.running === false && have.runs_version)
       return { kind: "elsewhere", label: t("editor.plugins.state.runs_other", { version: have.runs_version }) };
@@ -648,7 +659,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** GitHub's comparison of the commit this screen (else the first with the update) runs with the one on offer. */
   function compareFor(plugin: Plugin, screen: Screen | null) {
     const shown = screen || realScreens().find((s) => hasUpdate(s, plugin));
-    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, plugin.ref);
+    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, shown ? offeredTo(shown, plugin).ref : plugin.ref);
   }
   /** A screen's line on the Plugins page: building, a change the box asks for, a test's source, an update, the version it
    * runs, why it does not fit, that its YAML needs the plugins file, or the board it is. `wanted`: its box is ticked. */
@@ -660,7 +671,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (wanted && !have) return t("editor.plugins.pending.add");
     if (!wanted && have) return t("editor.plugins.pending.remove");
     if (isTest(have)) return t(`editor.plugins.source.${have!.source}`);
-    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: plugin.version });
+    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: offeredTo(screen, plugin).version });
     if (have) return t("editor.plugins.screen_version", { version: have.version });
     const result = fits(plugin, screen);
     if (!result.ok) return t(`editor.plugins.misfit_short.${result.reason}`);

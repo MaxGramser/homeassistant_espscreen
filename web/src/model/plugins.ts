@@ -253,6 +253,10 @@ export type Installed = {
   failed_update?: { version: string; ref?: string | null; reason?: string | null; log?: string | null; kind?: Installed["kind"]; waited?: number };
   // Which of its secrets for this screen alone are set (never their values).
   secrets?: Record<string, boolean>;
+  // The newest release of its own source (plugins.py newest_for), what an update of it builds: the index's for one from
+  // the index, its link's for a branch; null for a folder or one its source no longer lists. The list has one entry of an
+  // id, a test's while one screen runs a branch, so it is not what another screen is compared with.
+  newest?: { version: string; ref?: string | null } | null;
   // The fingerprint of the rights the person agreed to when it went on (Plugin.permission_hash then).
   consent?: string | null;
 };

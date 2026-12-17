@@ -431,7 +431,10 @@ A plugin that wakes the screen by what it senses:
   offers it as an update; Build again on a branch asks at once (`rebuildTest`, `plugins?refresh=1`). It finds the repository again by GitHub's number of it, so a rename is followed and a new
   repository that takes the old name is never built.
 - **An update** is a newer version in the index or of a linked repository (for a test: a newer commit), from the same
-  origin: the screen's Plugins tab and the Plugins page offer it, and the build queue takes the screens one by one. A
+  origin: the screen's Plugins tab and the Plugins page offer it, and the build queue takes the screens one by one.
+  Each screen is compared with the newest of the source it installed from (`newest` of its record, `newest_for`), not
+  with the list's one entry of the id: while one screen runs a test branch the list has the branch, and a screen on the
+  index release was offered the test as an update that built the release it had, again and again. A
   screen with more than one update offers "Update all on this screen" (`updateAll`), one request and one build. An
   update keeps what was filled in when the plugin was added. An update whose rights differ from what the person agreed
   to (`permission_hash`) waits for their yes in the editor; the add-on refuses it without (`consent`). A release the
