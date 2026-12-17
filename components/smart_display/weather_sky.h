@@ -68,9 +68,15 @@ inline float rnd(uint32_t i, uint32_t salt) {
 inline float fract(float v) { return v - std::floor(v); }
 
 // ---- the shape of the clouds
+// Flat, torn clouds, as a real sky has them, not round puffs: broad masses say where a cloud is (large ones high on the
+// card, smaller, flatter ones lower down towards the horizon), and noise pushed about by other noise and drawn out
+// sideways gives it its shape, so no two edges are alike. Behind them a soft deck, which only a sky that is nearly
+// covered shows. A byte a pixel: 0 is far from any cloud, 255 its thickest; how much of it is cloud says the sky's cover
+// (Scene::compose), so one strip serves every sky. Its fine grain and its light from above are worked out there.
 struct Clouds {
-  static constexpr int W = 256, H = 64, AROUND = 6;  // AROUND: how many heaps it is until it meets itself
+  static constexpr int W = 512, H = 96, AROUND = 6;  // AROUND: how many heaps wide it is until it meets itself
   static constexpr float ABOVE = 0.16f;              // it begins this far over the card's top: a heap is lit from there
+  static constexpr float TALL = 0.72f;               // the card's heights in one heap's width, near enough on any card
   roomy::List<uint8_t> px;
   int rows = 0;
   bool whole() const { return rows == H; }
@@ -83,23 +89,96 @@ struct Clouds {
     return (p + (q - p) * u) * (1 - v) + (r + (s - r) * u) * v;
   }
   static float per(float v) { return 1.55f - 0.35f * v; }  // heaps on a card as wide as it is high
-  // `many` rows more of it: a screen works it out in pieces, between its frames.
+  // Where a cloud is, not its shape: a broad, low oval, its middle at x (in heaps) and y, `w` half its width in heaps, `r`
+  // half its height in card heights, flatter below. `late`: how much cover it waits for.
+  struct Mass { float x, y, w, r, late; };
+  roomy::List<Mass> masses;
+  roomy::List<float> work;  // how near a row's pixels are to a mass, while it is worked out
+  // The fine grain of a cloud, as a tile that repeats: what a strip as coarse as this cannot hold. Its low byte how much
+  // of a small puff is here (it wears the cloud's edge away where it lacks), its high byte how lit that leaves it from above. Read at twice the strip's
+  // pixels, it moves with the clouds.
+  static constexpr int FINE = 128, GRAIN = 8;      // GRAIN: the tile's rows worked out in one step
+  static constexpr int STEPS = FINE / GRAIN + H;  // make(STEPS) makes all of it at once
+  roomy::List<uint16_t> fine;
+  int grain = 0;  // the tile's rows worked out so far
+  // Cauliflower: the nearness to the closest of points scattered over the tile (Worley's cells, turned over so each point
+  // is a small puff), at three sizes, the tile meeting itself at its edges. It is what wears a cloud's edge into wisps
+  // (Horizon Zero Dawn's clouds: the large shape less a fine one, most where it is thin). Rows [from, from + GRAIN), kept
+  // as how much of a puff is there, 0 to 65535, until all rows are there and `finish` turns them into what is read.
+  void grains(int from) {
+    static constexpr float ALL = 1 + 0.55f + 0.55f * 0.55f;
+    for (int y = from; y < from + GRAIN; ++y)
+      for (int x = 0; x < FINE; ++x) {
+        float here = 0, k = 1;
+        for (int n = 0, cells = 6; n < 3; ++n, cells *= 2, k *= 0.55f) {
+          const float size = float(FINE) / cells;
+          const int cx = int(x / size), cy = int(y / size);
+          float near = 1e9f;  // squared, in the tile's pixels
+          for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) {
+            const int gx = cx + i, gy = cy + j, wx = (gx % cells + cells) % cells, wy = (gy % cells + cells) % cells;
+            const uint32_t at = uint32_t(wy * cells + wx);
+            const float dx = x - (gx + rnd(at, 600 + n)) * size, dy = y - (gy + rnd(at, 610 + n)) * size;
+            near = std::min(near, dx * dx + dy * dy);
+          }
+          here += k * (1 - std::min(1.0f, std::sqrt(near) / size));
+        }
+        fine[size_t(y) * FINE + x] = uint16_t(std::clamp(here / ALL, 0.0f, 1.0f) * 65535 + 0.5f);
+      }
+  }
+  // Each spot's puff in the low byte, and in the high byte how lit the spot two rows above leaves it. From the last row
+  // up, so the row above is still as it was; the first two rows look at the last two, which are kept aside first.
+  void finish() {
+    uint16_t last[2][FINE];
+    for (int x = 0; x < FINE; ++x) { last[0][x] = fine[size_t(FINE - 2) * FINE + x]; last[1][x] = fine[size_t(FINE - 1) * FINE + x]; }
+    for (int y = FINE - 1; y >= 0; --y)
+      for (int x = 0; x < FINE; ++x) {
+        const float here = fine[size_t(y) * FINE + x] / 65535.0f, up = (y < 2 ? last[y][x] : fine[size_t(y - 2) * FINE + x]) / 65535.0f;
+        const int puff = std::clamp(int(here * 1.6f * 255 - 40), 0, 255), lit = std::clamp(int(128 + (here - up) * 900), 0, 255);
+        fine[size_t(y) * FINE + x] = uint16_t(lit << 8 | puff);
+      }
+  }
+  void lay() {
+    masses.clear();
+    // Rows of clouds: where their middles are, how wide and how high, and how many go round. Each a little off.
+    const struct { float y, wide, high; int many; } bands[] = {{0.14f, 1.7f, 0.36f, 4}, {0.44f, 1.3f, 0.28f, 5}, {0.72f, 1.0f, 0.19f, 6}, {0.94f, 0.7f, 0.12f, 8}};
+    uint32_t seed = 1;
+    for (const auto &b : bands)
+      for (int i = 0; i < b.many; ++i, ++seed)
+        masses.push_back({(i + 0.1f + 0.8f * rnd(seed, 4)) * AROUND / b.many, b.y + 0.22f * (rnd(seed, 5) - 0.5f),
+                          0.5f * b.wide * (0.6f + 0.8f * rnd(seed, 3)) * AROUND / b.many * b.many / 6.0f, b.high * (0.7f + 0.6f * rnd(seed, 6)) * 0.5f,
+                          rnd(seed, 7)});
+  }
+  // `many` steps more of it, the fine tile's first: a screen works it out in pieces, between its frames. Where the masses say cloud, its shape
+  // is noise pushed about by other noise (Quilez, "warp"), drawn out sideways as clouds are by the wind.
   void make(int many) {
-    if (px.empty()) px.assign(size_t(W) * H, 0);
+    if (px.empty()) { px.assign(size_t(W) * H, 0); work.assign(size_t(W), 0); fine.assign(size_t(FINE) * FINE, 0); lay(); }
+    for (; many > 0 && grain < FINE; --many, grain += GRAIN) if (grains(grain), grain + GRAIN == FINE) finish();
+    float *best = work.data();
     for (; many > 0 && rows < H; --many, ++rows) {
       const float v = rows / float(H - 1) * (1 + ABOVE) - ABOVE;
-      for (int i = 0; i < W; ++i) {
-        const float x = i * float(AROUND) / W, y = v * per(v) * 1.45f + 9;
-        float a = x + (noise(x * 2, y * 2 + 1, AROUND * 2, 200) - 0.5f) * 0.36f, b = y + (noise(x * 2, y * 2 + 8, AROUND * 2, 230) - 0.5f) * 0.36f;
-        // Heaps: each size of noise folded upward, the small ones faint.
-        float sum = 0, all = 0, k = 1;
-        int around = AROUND;
-        for (int n = 0; n < 4; ++n) {
-          const float m = noise(a, b, around, 260 + n);
-          sum += k * (n ? 1 - std::fabs(2 * m - 1) : m); all += k;
-          k *= n ? 0.46f : 0.40f; a *= 2; b = b * 2 + 1.3f; around *= 2;
+      for (int i = 0; i < W; ++i) best[i] = -1;
+      for (const auto &o : masses) {
+        const float dy = (v - o.y) / (v > o.y ? o.r * 0.65f : o.r);
+        if (std::fabs(dy) > 1.6f) continue;
+        const float reach = o.w * std::sqrt(std::max(0.0f, 2.56f - dy * dy));
+        const int from = int(std::floor((o.x - reach) * W / AROUND)), to = int(std::ceil((o.x + reach) * W / AROUND));
+        for (int j = from; j <= to; ++j) {
+          const float dx = (j * float(AROUND) / W - o.x) / o.w, g = 1 - std::sqrt(dx * dx + dy * dy) - o.late * 1.1f;
+          const int i = j & (W - 1);
+          const float h = std::clamp(0.5f + (g - best[i]) / 0.5f, 0.0f, 1.0f);
+          best[i] = best[i] + (g - best[i]) * h + 0.25f * h * (1 - h);
         }
-        px[size_t(rows) * W + i] = uint8_t(std::clamp(sum / all, 0.0f, 1.0f) * 255 + 0.5f);
+      }
+      for (int i = 0; i < W; ++i) {
+        const float x = i * float(AROUND) / W;
+        const float wx = x + 0.50f * (noise(x * 1.5f, v * 3, int(AROUND * 1.5f), 700) - 0.5f);
+        const float wy = v + 0.24f * (noise(x * 1.5f, v * 3 + 7, int(AROUND * 1.5f), 710) - 0.5f);
+        float f = 0, k = 0.5f, all = 0;
+        for (int n = 0, fx = 2; n < 4; ++n, fx *= 2, k *= 0.5f) { f += k * noise(wx * fx, wy * fx * 2.6f + n * 3.1f, AROUND * fx, 720 + n); all += k; }
+        f /= all;
+        const float deck = 0.16f + 0.22f * noise(x * 1.5f, v * 2.5f + 20, int(AROUND * 1.5f), 320) + 0.10f * noise(x * 4, v * 6, AROUND * 4, 330);
+        const float d = std::max(0.50f + 0.30f * std::clamp(best[i], -1.0f, 1.0f) + (f - 0.5f) * 1.5f, deck + (f - 0.5f) * 0.4f);
+        px[size_t(rows) * W + i] = uint8_t(std::clamp(d, 0.0f, 1.0f) * 255 + 0.5f);
       }
     }
   }
@@ -190,7 +269,7 @@ struct Scene {
     const bool whole = clouds.whole(), any = look.cover > 0.01f && whole;
     const float wide = spec.w / float(spec.h), edge = 0.80f - 0.64f * look.cover;
     uint8_t thick[256];
-    for (int i = 0; i < 256; ++i) thick[i] = uint8_t(smooth(edge, edge + 0.22f, i / 255.0f) * 255);
+    for (int i = 0; i < 256; ++i) thick[i] = uint8_t(std::pow(smooth(edge - 0.10f, edge + 0.34f, i / 255.0f), 1.6f) * 255);
     const int dark[3] = {int(look.shade.r * r1), int(look.shade.g * g1), int(look.shade.b * r1)};
     const int rise[3] = {int(look.top.r * r1) - dark[0], int(look.top.g * g1) - dark[1], int(look.top.b * r1) - dark[2]};
     const int mist[3] = {int(look.mist.r * r1), int(look.mist.g * g1), int(look.mist.b * r1)};
@@ -208,7 +287,7 @@ struct Scene {
       const int veil = int(256 * look.fog * (0.42f + 0.28f * std::min(1.0f, v)));
       // Where this row reads the strip, in 256ths of its pixels.
       const float per = Clouds::per(v), to_row = (Clouds::H - 1) / (1 + Clouds::ABOVE);
-      const int row = int(std::clamp((v + Clouds::ABOVE) * to_row, 0.0f, Clouds::H - 1.01f) * 256), lift = int(0.10f * to_row * 256);
+      const int row = int(std::clamp((v + Clouds::ABOVE) * to_row, 0.0f, Clouds::H - 1.01f) * 256), lift = int(0.09f * (1 - 0.6f * clamp01(v)) * to_row * 256);
       const int above = std::max(0, row - lift);
       const uint32_t step = uint32_t((1 << shift) / float(spec.h) * per * Clouds::W / Clouds::AROUND * 256);
       auto place = [&](float shifted) { return uint32_t(fract((-0.5f * wide * per + shifted) / Clouds::AROUND) * Clouds::W * 256); };
@@ -218,6 +297,8 @@ struct Scene {
       uint32_t sheet = uint32_t(int32_t(fract(fall * 0.11f) * Clouds::W * 256)) * (look.lean < 0 ? 1u : uint32_t(-1)) - uint32_t(int32_t(v * look.lean * 60 * 256));
       uint32_t bank = place(drift * 3 + 1.7f), other = place(-drift * 2 - fall * 0.02f);
       const int most = int(256 * (0.96f - 0.08f * v));
+      // Far clouds, low over the horizon, take on the air in front of them.
+      const int far = int(256 * 0.45f * smooth(0.45f, 1.05f, v));
       // The lightning's own light: widest where it comes out of the cloud, and down along its way.
       const int mid = light ? spine[y] : 0, spread = light ? int(65536 / (cw * (hidden ? 0.34f : 0.20f + 0.16f * (1 - v)))) : 0;
       const int fade = light ? int(256 * (hidden ? 1 - smooth(0.15f, 0.75f, std::fabs(v - 0.3f)) : 1 - 0.45f * v)) : 0;
@@ -234,13 +315,33 @@ struct Scene {
         int close = 0;
         if (light) { close = std::max(0, 256 - (std::abs(x - mid) * spread >> 8)); close = close * close >> 8; close = close * fade >> 8; }
         if (any) {
-          const int d = read(clouds, at, row), a = thick[d] * most >> 8;
+          const int base = int(edge * 255);
+          // The fine puffs, moving with the cloud: they wear its edge away into wisps and stand out a little in its light.
+          int puff, shine;
+          fine(clouds, at + (at >> 1), row + (row >> 1), puff, shine);
+          const int coarse = read(clouds, at, row);
+          // How much the puffs take away: a lot where the cloud is thin, nothing in its middle (remap of the large shape
+          // by the fine one, as Horizon Zero Dawn does).
+          const int wear = (127 - puff) * (255 - std::min(255, std::max(0, coarse - base) * 3)) >> 8;
+          const int d = std::clamp(coarse + 18 - (wear * 110 >> 8), 0, 255), a = thick[d] * most >> 8;
           if (a) {
-            const int up = read(clouds, at + beside, above);
-            int lit = std::clamp(138 + ((d - up) * 486 >> 8) - ((d - int(edge * 255)) * 90 >> 8), 0, 255);
+            // How much cloud the light comes through on its way down to here: the strip read three times further up, each
+            // counting only what stands above a line that rises the further it is (Quilez's clouds seen from below).
+            // Deep in a heap that is a lot, at its crown nothing: a heap shades as one, not billow by billow.
+            int through = std::max(0, d - base);
+            for (int k = 1; k <= 3; ++k)
+              through += std::max(0, read(clouds, at + beside * k, std::max(0, row - lift * k)) - base - 22 * k);
+            // A crown, cloud with open sky just above it, catches the light full.
+            const int crown = std::max(0, coarse - read(clouds, at + beside / 2, std::max(0, row - lift / 2)));
+            // Counted against how much cloud there can be above the edge, and less of it in a sky that is covered: an
+            // overcast is grey all over, not dark in its middle.
+            const int deep = through * 256 / (4 * (256 - base)) * (256 - int(look.cover * look.cover * 140)) >> 8;
+            int lit = std::clamp(160 - (deep * 300 >> 8) + (crown * 380 >> 8), 0, 255);
+            lit = std::clamp(lit + (shine * (20 + lit / 4) >> 8), 0, 255);
             lit = lit * lit * (765 - 2 * lit) / 65025;
             int c[3];
             for (int i = 0; i < 3; ++i) c[i] = dark[i] + (rise[i] * lit >> 8);
+            if (far) { c[0] += (r - c[0]) * far >> 8; c[1] += (g - c[1]) * far >> 8; c[2] += (b - c[2]) * far >> 8; }
             if (light) {
               const int f = light * close / 256 * (70 + lit) / 256;
               c[0] += int(0.72f * r1) * f >> 8; c[1] += int(0.76f * g1) * f >> 8; c[2] += int(0.95f * r1) * f >> 8;
@@ -347,6 +448,18 @@ struct Scene {
   int glow[256], reach[256], ray[256], lens = 0;
 
   static uint32_t grain(int y, int x) { return (BAYER[y & 3][x & 3] * 2 + 1) * 32; }
+  // The small billows where a cell is, one of the tile's pixels to one of the strip's, between its pixels: how far they
+  // stand out and how lit they are, both about 0.
+  static void fine(const Clouds &c, uint32_t at, int row, int &bump, int &shine) {
+    constexpr int M = Clouds::FINE - 1;
+    const int x = at >> 8 & M, fx = at & 255, y = row >> 8 & M, fy = row & 255, x2 = (x + 1) & M, y2 = (y + 1) & M;
+    const uint16_t *p = &c.fine[size_t(y) * Clouds::FINE], *q = &c.fine[size_t(y2) * Clouds::FINE];
+    auto mix = [&](int shift) {
+      const int a = (p[x] >> shift & 255) * (256 - fx) + (p[x2] >> shift & 255) * fx, b = (q[x] >> shift & 255) * (256 - fx) + (q[x2] >> shift & 255) * fx;
+      return (((a >> 8) * (256 - fy) + (b >> 8) * fy) >> 8) - 128;
+    };
+    bump = mix(0); shine = mix(8);
+  }
   static int read(const Clouds &c, uint32_t at, int row) {
     const int x = at >> 8 & (Clouds::W - 1), fx = at & 255, y = row >> 8, fy = row & 255, x2 = (x + 1) & (Clouds::W - 1);
     const uint8_t *p = &c.px[size_t(y) * Clouds::W], *q = p + (y < Clouds::H - 1 ? Clouds::W : 0);
@@ -467,8 +580,8 @@ struct Scene {
     const float scale = fine(), w = float(spec.w), h = float(spec.h), fine_ = look.mizzle, lean = look.lean, side = std::fabs(lean) * h;
     const int many = int(std::clamp(room() / 420.0f, 70.0f, 340.0f) * std::min(1.5f, 0.35f + look.rain * 0.8f + fine_ * 0.5f));
     for (int i = 0; i < many; ++i) {
-      const float z = rnd(i, 10) * rnd(i, 10), speed = (1.1f + 1.4f * z) * (1 - 0.62f * fine_ + 0.25f * look.torrent) * 360 * scale / h;
-      const float len = std::max(3.0f, (10 + 30 * z) * (1 - 0.72f * fine_ + 0.5f * look.torrent) * scale);
+      const float z = rnd(i, 10) * rnd(i, 10), speed = (1.1f + 1.4f * z) * (1 - 0.62f * fine_ + 0.25f * look.torrent) * 165 * scale / h;  // calm: a drop takes one to two seconds down a tile
+      const float len = std::max(3.0f, (8 + 22 * z) * (1 - 0.72f * fine_ + 0.5f * look.torrent) * scale);
       const float y = fract(rnd(i, 12) + fall * speed) * (h + len * 2) - len;
       if (y + len < out.y0 || y > out.y1) continue;
       const float x = rnd(i, 13) * (w + side) - (lean > 0 ? side : 0) + y * lean;
@@ -479,7 +592,7 @@ struct Scene {
     const int rounds = int(std::clamp(w / 9, 14.0f, 70.0f) * hard);
     if (out.y1 < h - 24 * scale) return;
     for (int i = 0; i < rounds; ++i) {
-      const float run = fall * (2.0f + rnd(i, 14)) + rnd(i, 15) * 9, p = fract(run);
+      const float run = fall * (1.0f + 0.6f * rnd(i, 14)) + rnd(i, 15) * 9, p = fract(run);
       const uint32_t n = uint32_t(run) * 131 + i;
       const float x = rnd(n, 16) * w, up = (4 + 8 * rnd(n, 17)) * scale * (1 + 0.4f * look.torrent);
       for (int way = -1; way <= 1; way += 2)
@@ -492,7 +605,7 @@ struct Scene {
     const float scale = fine(), w = float(spec.w), h = float(spec.h);
     const int many = int(std::clamp(w * h / 1500, 26.0f, 110.0f) * look.hail);
     for (int i = 0; i < many; ++i) {
-      const float z = rnd(i, 40), run = fall * (1.0f + 0.5f * z) * std::clamp(300 / h, 0.7f, 2.0f) + rnd(i, 41) * 7, p = fract(run);
+      const float z = rnd(i, 40), run = fall * (0.6f + 0.3f * z) * std::clamp(300 / h, 0.7f, 2.0f) + rnd(i, 41) * 7, p = fract(run);
       const uint32_t n = uint32_t(run) * 97 + i;
       const float land = rnd(n, 42) * w, r = (1.1f + 1.5f * z) * scale;
       if (p < 0.6f) {

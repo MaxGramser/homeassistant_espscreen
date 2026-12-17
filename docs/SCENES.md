@@ -77,6 +77,12 @@ The clouds are worked out once, as a strip that meets itself at its ends, and dr
 eighth on a large one), as is the sun; the glass's dither hides it. Drops, flakes, stars and the lightning are drawn over
 it at full size.
 
+A cloud is flat and torn, not a heap of round puffs. Broad masses say where the clouds are, and their shape is noise
+pushed about by other noise (Inigo Quilez's domain warping), drawn out sideways as the wind does. A fine grain that
+repeats wears their edges into wisps where they are thin (as the clouds of Horizon Zero Dawn are eroded). The light comes
+from above: each spot looks a few steps towards the sun through the strip, so the tops are white and the bellies a
+blue grey, and far clouds fade into the sky's colour. Rain falls calmly: a drop takes one to two seconds down a card.
+
 A lightning is worked out when it strikes (`Scene::lightning`): a line whose halves step aside, and the halves of those, with
 twigs that leave it and fade. It finds its way down faintly, flashes two or three times through the same air, and lights the
 clouds along its way. Four in ten stay inside the cloud.

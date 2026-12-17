@@ -528,7 +528,7 @@ static void fill_spec(View &v, int width, int height, weather_sky::Spec::Words w
     v.air->scene.drift = std::fmod(esphome::millis() * 0.000055f, float(weather_sky::Clouds::AROUND));
   }
   if (!v.air->scene.build({width / each, height / each, tone::DROP, tone::BRIGHT, tone::STAR, tone::SPARK, words, each, FINE})) v.air.reset();
-  else if (screen_motion::rests()) clouds.make(weather_sky::Clouds::H);
+  else if (screen_motion::rests()) clouds.make(weather_sky::Clouds::STEPS);
 }
 
 void render(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
