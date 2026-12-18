@@ -1,0 +1,109 @@
+# Tessera - Sunton ESP32-8048S043
+# Experimental 4.3-inch 800x480 RGB display
+# ESP32-S3, ST7262-class panel, assumed GT911 touch
+
+packages:
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  touch_driver: !include ../features/sunton8048s043-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  BOARD_ID: "sunton8048s043"
+  DEVICE_NAME: "sunton8048s043-new"
+  DEVICE_FRIENDLY_NAME: "My Sunton 4.3"
+
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "216.966"
+
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  GRID_GAP_Y: "13"
+
+  LVGL_BUFFER_SIZE: "12%"
+
+  FLASH_SIZE: "16MB"
+
+  BACKLIGHT_FREQUENCY: "1000Hz"
+
+esp32:
+  flash_size: ${FLASH_SIZE}
+
+logger:
+  hardware_uart: UART0
+  tx_buffer_size: 2048
+
+# GT911 capacitive touchscreen I2C bus
+i2c:
+  id: touch_bus
+  sda: GPIO19
+  scl: GPIO20
+  scan: true
+
+# Backlight PWM
+output:
+  - platform: ledc
+    id: gpio_backlight_pwm
+    pin: GPIO2
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.01
+    zero_means_zero: true
+
+
+# 4.3-inch 800x480 parallel RGB display
+display:
+  - platform: mipi_rgb
+    id: my_display
+    model: RPI
+    dimensions:
+      width: ${PANEL_W}
+      height: ${PANEL_H}
+
+    color_order: RGB
+    update_interval: never
+    auto_clear_enabled: false
+
+    pclk_frequency: 12MHz
+    pclk_inverted: true
+
+    de_pin: GPIO40
+    hsync_pin: GPIO39
+    vsync_pin: GPIO41
+    pclk_pin: GPIO42
+
+    hsync_pulse_width: 4
+    hsync_back_porch: 8
+    hsync_front_porch: 8
+
+    vsync_pulse_width: 4
+    vsync_back_porch: 8
+    vsync_front_porch: 8
+
+    data_pins:
+      red:
+        - GPIO45
+        - GPIO48
+        - GPIO47
+        - GPIO21
+        - GPIO14
+
+      green:
+        - GPIO5
+        - GPIO6
+        - GPIO7
+        - GPIO15
+        - GPIO16
+        - GPIO4
+
+      blue:
+        - GPIO8
+        - GPIO3
+        - GPIO46
+        - GPIO9
+        - GPIO1
