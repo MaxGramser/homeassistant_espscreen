@@ -125,11 +125,11 @@ class TheCleanUp(unittest.IsolatedAsyncioTestCase):
             started = threading.Event()   # set from the clean-up's thread
             real = build_files.remove
 
-            def slow(data, level):
+            def slow(data, level, *keep):
                 started.set()
                 import time
                 time.sleep(0.2)
-                return real(data, level)
+                return real(data, level, *keep)
             build_files.remove = slow
             try:
                 cleaning = asyncio.create_task(owner.build_files.clean('folders'))
@@ -182,10 +182,11 @@ class TheOffer(unittest.IsolatedAsyncioTestCase):
 
 
 class Automatically(unittest.IsolatedAsyncioTestCase):
-    async def quiet_line(self, auto):
+    async def quiet_line(self, auto, keep=None):
         root = tempfile.mkdtemp()
         tree(root)
         owner = Owned(root)
+        owner.build_files.keep = keep or owner.build_files.keep
         owner.build_files.auto = auto
         line = owner.build_queue
         line.add('install', 'hall.yaml', one_step(line, 'hall.yaml'))
@@ -208,6 +209,20 @@ class Automatically(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(list((Path(root) / 'build').iterdir()), [])
         self.assertTrue((Path(root) / 'idf/ccache/a/b.o').exists())
         self.assertTrue(owner.build_files.last['automatic'])
+
+    async def test_on_it_keeps_the_folder_of_an_image_the_page_has_yet_to_fetch(self):
+        # GitHub #591: the browser flasher fetches the image only after the line went quiet.
+        root, owner = await self.quiet_line(True, keep=lambda: {'hall'})
+        self.assertEqual([item.name for item in (Path(root) / 'build').iterdir()], ['hall'])
+        self.assertTrue((Path(root) / 'build/hall/.esphome/build/hall/firmware.bin').exists())
+
+    async def test_the_owner_s_own_clean_up_takes_every_folder_still(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root)
+            owner = Owned(root)
+            owner.build_files.keep = lambda: {'hall'}
+            await owner.build_files.clean('folders')
+            self.assertEqual(list((Path(root) / 'build').iterdir()), [])
 
 
 if __name__ == '__main__':

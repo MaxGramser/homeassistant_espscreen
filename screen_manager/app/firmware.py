@@ -268,6 +268,9 @@ class Firmware:
         # so a download is never older than the profile's latest build. Downloaded ones get their own pairing nudge.
         self.images = {}
         self.downloaded = set()
+        # Images built to be fetched from the page (Download, the browser flasher) that it has not fetched yet: the
+        # automatic clean-up keeps their build folders (build_files.py, GitHub #591).
+        self.unfetched = set()
         self._names = {}  # file -> (stat signature, meta or None); parsed only when the file changes
         self._listed = None  # (the folder and its time, the profiles in it): profiles()
         self.language = None  # the language builds speak: the manager's Settings -> Language & region (app 0.2.90)
@@ -1060,10 +1063,15 @@ packages:
             removed.append(f'build/{profile.stem}')
         self._names.pop(profile.name, None)
         self.images.pop(profile.name, None)
+        self.unfetched.discard(profile.name)
         self.installed.discard(profile.name)
         self.downloaded.discard(profile.name)
         LOG.info('Removed the profile %s and what it built', profile.name)
         return removed
+
+    def unfetched_folders(self):
+        """The build folders (build/<profile>) of images the page has yet to fetch: kept by the automatic clean-up."""
+        return {Path(name).stem for name in self.unfetched}
 
     def factory_image(self, profile):
         """The factory image in this profile's own build folder, or None. The newest wins: a renamed node
@@ -1086,6 +1094,7 @@ packages:
         if not path or not path.is_file():
             raise ValueError(t('addon.errors.firmware.build_first'))
         self.downloaded.add(profile.name)
+        self.unfetched.discard(profile.name)
         return path, profile.stem + '.factory.bin'
 
     def flashed(self, name):
@@ -1213,6 +1222,7 @@ packages:
             collect(yaml.compose(override_file.read_text()))
         if action not in ('widen', 'upload'):
             self.images.pop(profile.name, None)  # until this job succeeds, the old image may no longer match the profile
+            self.unfetched.discard(profile.name)
         self.logs.clear()
         if dropped:
             self.logs.append(f'{profile.name}: the Wi-Fi fallback hotspot and captive portal are left out on this board '
@@ -1425,6 +1435,7 @@ packages:
             self.job['state']='success'; self.logs.append('Succeeded: '+action)
             if action in ('install', 'upload'): self.installed.add(profile.name)
             if image: self.images[profile.name] = image
+            if image and action in ('build', 'download'): self.unfetched.add(profile.name)
         except asyncio.CancelledError:
             self.job['state']='interrupted'
             raise
