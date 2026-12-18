@@ -329,3 +329,11 @@ waveshare43c:
   status: experimental
   # The 4.3's glass with Waveshare's CH32V003 expander in place of the CH422G (website discussion 10): a 4.3C built
   # from the 4.3's board file starts with its touch chip in reset.
+
+waveshare164:
+  file: waveshare-esp32s3-164.yaml
+  name: Waveshare
+  model: ESP32-S3-Touch-AMOLED-1.64
+  status: experimental
+  # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings").
+  settings: [wake_when_moved]
