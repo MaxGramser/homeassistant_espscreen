@@ -94,9 +94,22 @@ inline void event(lv_event_t *event) {
     return;
   }
   // The built-in cards need nothing from Home Assistant: the settings card opens the screen's own page with
-  // the link down too, as its card says (firmware 0.2.49+), and the clock card does nothing under a finger.
+  // the link down too, as its card says (firmware 0.2.49+), and the clock card opens its own page (module clock_page;
+  // without it the clock card does nothing under a finger).
   if (model.tiles[w.index].builtin()) {
     auto &card = model.tiles[w.index];
+#ifdef SD_MOD_CLOCK_PAGE
+    if (card.is_clock()) {
+      // A tap and a hold alike, as the energy tiles' (a tile set to do nothing on a tap still opens it held).
+      if (code == LV_EVENT_SHORT_CLICKED && card.tap == "none") return;
+      if (allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity)) {
+        active_index = static_cast<int>(w.index);
+        clock_view::start();
+        show_detail(w.index);
+      }
+      return;
+    }
+#endif
     if (card.is_button()) {
       if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_LONG_PRESSED)
         button_view::pressed(w.index, code == LV_EVENT_LONG_PRESSED);

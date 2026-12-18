@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0x199D461Fu && screen_text::KEY_COUNT == 637,
+static_assert(screen_text::KEYS_HASH == 0x57E415E7u && screen_text::KEY_COUNT == 670,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -642,7 +642,40 @@ const char *const screen_text::TABLE[] = {
     "In a call",
     "Offline",
     "Missed call",
-    "No other screen can be called"
+    "No other screen can be called",
+    "Clock",
+    "Today",
+    "This week",
+    "day {n} of {total}",
+    "1 day left | {n} days left",
+    "{hours} h {minutes} min left",
+    "Week number",
+    "ISO, of {total}",
+    "Day of the year",
+    "of {total}",
+    "Month",
+    "{month}, quarter {q}",
+    "Leap year",
+    "Yes",
+    "No",
+    "the next is {year}",
+    "{n} days",
+    "Time zone",
+    "{zone}, standard time",
+    "{zone}, summer time",
+    "Summer time",
+    "Standard time",
+    "clock one hour forward",
+    "clock one hour back",
+    "No change",
+    "same time all year",
+    "Synchronized",
+    "Not yet",
+    "Unix time",
+    "seconds since 1970",
+    "Moon",
+    "waxing, full on {date}",
+    "waning, new on {date}"
 };
 const char *const screen_text::LANGUAGE = "en";
 int screen_text::plural_index(int n) { return n == 1 ? 0 : 1; }

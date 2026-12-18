@@ -3888,6 +3888,34 @@ class Run:
         await both('text-settled')
         return 1
 
+    async def clock_page_round(self):
+        """The clock tile's own page (module clock_page): held on the demo's clock, every page of it turned with the
+        pager's forward half, the first page dark too. A lite board has no page: the hold opens nothing."""
+        spots = await self.slots()
+        if 'screen.clock' not in spots:
+            self.warnings.append('clock: the demo\'s clock is not on the glass')
+            return 0
+        width, height = self.canvas
+        await self.hold(*spots['screen.clock'])
+        await asyncio.sleep(1.0)
+        await self.render('clock-page-1')
+        previous = (self.out / 'clock-page-1.png').read_bytes()
+        for n in range(2, 7):
+            # the pager's forward half: the right half of the band across the foot of the glass
+            await self.tap(int(width * 0.8), height - 6)
+            await asyncio.sleep(1.0)
+            await self.render(f'clock-page-{n}')
+            now = (self.out / f'clock-page-{n}.png').read_bytes()
+            if now == previous:
+                (self.out / f'clock-page-{n}.png').unlink()
+                break
+            previous = now
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1.5)
+        await self.render('clock-page-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        return n
+
     async def calendar_panel(self, grid, emoji=False):
         """The calendar card (firmware 0.56.0) on this board: a whole page and smaller cards of three calendars with the
         bench's test events (tests/fixtures/calendar/bench.json) moved to the screen's day, the full screen a finger
@@ -6450,6 +6478,8 @@ class Run:
             return 1, await self.calendar_panel(grid, emoji=True)
         if self.only == 'press':
             return 1, await self.press_panel(grid)
+        if self.only == 'clock':
+            return 1, await self.clock_page_round()
         if self.only == 'todo':
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
@@ -6566,7 +6596,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

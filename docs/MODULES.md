@@ -119,6 +119,9 @@ the add-on and the editor offer a module's options only on boards that have it.
   `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
   The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
   and the four faces of `clock_tile_lvgl.h` on its tiles.
+- **clock_page** (full): the clock tile's own page, which a tap or a hold on a clock tile opens (docs/CLOCK_FACES.md,
+  "The clock's page", `module_clock_page.cpp`, `clock_page.h`). It needs nothing from ESP Screens and says nothing in
+  its hello. Lite keeps a clock tile that does nothing under a finger.
 - **text_card** (full): the template tile, `screen.text` (docs/TEXT_TILE.md, `module_text_card.cpp` with its headers).
   Its screens say `text_card` in their hello, with `text_tiles` and `text_bytes` in their caps, and ESP Screens offers
   the tile and sends its rows (`md`) to those only; the editor offers it where `boards.json` lists the module.

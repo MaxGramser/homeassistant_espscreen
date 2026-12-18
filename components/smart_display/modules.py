@@ -48,6 +48,10 @@ MODULES = {
     # clock_tile_lvgl.h on its tiles. `clock_library` (firmware 0.60.0+): the tile and the screensaver draw its faces.
     "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": True,
                     "hello": ("clock_faces", "clock_library")},
+    # The clock tile's own page (module_clock_page.cpp, docs/CLOCK_FACES.md "The clock's page"): a tap or a hold on a
+    # clock tile opens the time with its seconds, how far the day, week, month and year have come, and the calendar's
+    # facts. It needs nothing from the add-on, so it says nothing in the hello; on lite the clock tile does nothing.
+    "clock_page": {"min_tier": "full", "define": "SD_MOD_CLOCK_PAGE", "preview": False, "hello": ()},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.

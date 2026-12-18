@@ -100,6 +100,9 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "dissolve.h"
 #include "energy_view.h"
 #include "calendar_view.h"
+#ifdef SD_MOD_CLOCK_PAGE
+#include "module_clock_page.h"
+#endif
 #ifdef SD_MOD_TEXT_CARD
 #include "module_text_card_view.h"
 #endif
@@ -325,6 +328,8 @@ inline lv_obj_t *time_label = nullptr;
 inline const lv_font_t *header_text_font = nullptr, *header_icon_font = nullptr;
 inline void render_header();
 SD_GLOBAL std::function<esphome::ESPTime()> now_time;
+// When the clock last took Home Assistant's time (millis; 0: not yet), for the clock's page (packages/core.yaml).
+inline uint32_t time_synced_ms = 0;
 // True while the screen is in use: the profile reports standby (also the night level) as not awake.
 // The analog clock's second hand runs only then; a standby screen stays on its minute redraws.
 SD_GLOBAL std::function<bool()> screen_awake;
@@ -4676,6 +4681,10 @@ inline void tick() {
     int minute=now.is_valid()?now.day_of_year*1440+now.hour*60+now.minute:-1;
     bool new_minute=minute!=last_clock_minute;last_clock_minute=minute;
     if(new_minute)calendar_view::minute();
+#ifdef SD_MOD_CLOCK_PAGE
+    // The clock's page: its seconds move on in place, and a new minute builds it again.
+    if(beat)clock_view::second(new_minute);
+#endif
     for(size_t slot=0;slot<grid.slots();++slot){
       auto &w=widgets[slot];if(!w.tile || w.index>=model.count || lv_obj_has_flag(w.tile,LV_OBJ_FLAG_HIDDEN))continue;
       const auto &t=model.tiles[w.index];

@@ -1128,6 +1128,8 @@ time:
     update_interval: 60s
     on_time_sync:
       then:
+        # When it last synchronised, for the clock's page (module clock_page).
+        - lambda: 'runtime_tiles::time_synced_ms = millis();'
         # Only the time moved on: the night hours, and the cards that show the time (a kept page's once it is back,
         # firmware 0.3.2+), never every card.
         - script.execute:

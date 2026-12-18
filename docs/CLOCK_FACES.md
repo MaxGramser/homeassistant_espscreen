@@ -66,6 +66,35 @@ and in ink). A new clock tile starts with the fan. A screen without the library 
 - The screensaver's card on the screen's settings page holds up to 20 options on a screen with the library
   (`saver_menu.LIBRARY_MAX_OPTIONS`, `MAX_OPTIONS` in `saver_menu.h`), 12 on an older one.
 
+## The clock's page
+
+On a screen with 8 MB of flash or more (module `clock_page`, docs/MODULES.md), a tap or a hold on a clock tile opens
+the clock's own page, as a hold opens any tile's card. A tile whose tap is set to do nothing opens it only when held. A
+screen with 4 MB of flash has no room for it: its clock tile does nothing under a finger.
+
+- **What it shows.** The time as large as its room allows, the seconds beside it in the accent and a scale of 60 ticks
+  under it that fills with the minute's seconds, the day with its year, and the time zone with its offset from UTC.
+  Four slim bars say how far the day, the week, the month and the year have come. Nine facts stand on small cards: the
+  ISO week and how many weeks the year has, the day of the year, the month and its quarter, leap year (with the four
+  years of its cycle), the time zone, the next change of the clock (summer or standard time, the day and which way),
+  when the clock last synchronised with Home Assistant, Unix time, and the moon (how much of it is lit, whether it
+  waxes or wanes, the day it is next full or new). A card with room between its name and its value shows the fact as a
+  picture there: the year's weeks, its months, the day among its days, the leap cycle, the moon's disc.
+- **Where things stand.** Wide glass with room for everything holds one page: the time and the bars at the left, the
+  facts at the right. Elsewhere the page is paged with the pager every page shares (`page_bar.h`), and a swipe turns
+  it too: the time (with the bars beside or under it where they fit), the bars, then the facts, as many rows as a page
+  holds, each page filling the glass. `clock_page::plan` decides, `tests/test_clock_page.cpp` holds it.
+- **Its figures** come from the time alone (`clock_page.h`): the calendar, the moon from its mean cycle (good to a few
+  hours), and the next change of the clock from the screen's own time zone, which Home Assistant gives it with the
+  time. When it last synchronised is `runtime_tiles::time_synced_ms`, set on every time sync in `packages/core.yaml`.
+- **Its sizes and colours.** Only the board's own fonts: the largest digit step the time fits in, never a size of its
+  own. The card's roles from `theme.h`, Home Assistant's orange for the accent and green for a clock in sync, and
+  `CLOCK_GOLD` for the moon's light.
+- **It moves on by itself.** The seconds and their scale change in place every second (every minute on a still glass);
+  a new minute builds the page again on the page it was on.
+- Its texts are `screen.clock_page` in the translations. Its design was drawn first in
+  `tools/render/clock_detail_study.py`, and `tools/render/run.py --only clock` renders the real page of a board.
+
 ## Adding a face
 
 1. Draw it first in the study, `tools/render/clock_study.py` and `.h`, on every board shape, light and dark.
