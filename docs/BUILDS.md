@@ -384,9 +384,11 @@ more to build, when the app starts and after a clean-up, never during a build.
 
 ### Clean up after building
 
-Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time the
-line has nothing more to build. That keeps `/data` small, at the cost the switch says beside it: every next build of a
-screen compiles everything again and takes a few minutes longer. It keeps ESP-IDF and the compile cache.
+Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time
+the line has nothing more to build, but not the folder of an image built to be fetched from the page (Download, This
+computer) that the page has not fetched yet: the next quiet line after the fetch removes it. That keeps `/data` small,
+at the cost the switch says beside it: every next build of a screen compiles everything again and takes a few minutes
+longer. It keeps ESP-IDF and the compile cache.
 
 ### Backups
 

@@ -1347,7 +1347,8 @@ class Manager:
         # The build server builds go to first when it is on (build_server.py, docs/BUILDS.md "On a build server").
         self.build_server = self.firmware.server = build_server.BuildServer(self.path.parent, self.notify)
         # What the builds leave in /data, and the clean-up the owner starts or turns on (build_files.py, docs/BUILDS.md).
-        self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify)
+        self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify,
+                                                  self.firmware.unfetched_folders)
         # Plugins (docs/PLUGINS.md): which exist, which each screen runs, their files and their tiles' data.
         self.plugins = plugins.Plugins(self, self.path.parent, self.firmware.root)
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).

@@ -138,6 +138,22 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((name, path.read_bytes()), ('kitchen.factory.bin', b'\xe9factory-kitchen'))
             self.assertEqual((f.installed, f.downloaded), (set(), {'kitchen.yaml'}))
 
+    async def test_the_automatic_clean_up_keeps_an_image_until_the_page_fetched_it(self):
+        # GitHub #591: built for the page, the image's build folder stays until the page fetched it.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
+            f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
+            f.install({**PROFILE, 'target': 'download'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.image('kitchen.yaml')
+            self.assertEqual(f.unfetched_folders(), set())
+            f.start({'file': 'kitchen.yaml', 'action': 'build'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.start({'file': 'kitchen.yaml', 'action': 'validate'})
+            self.assertEqual(f.unfetched_folders(), set(), 'a new job withdraws the image')
+            await f.task
+
     async def test_a_screen_flashed_from_the_browser_counts_as_installed(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
