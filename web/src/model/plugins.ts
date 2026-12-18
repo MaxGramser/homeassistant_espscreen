@@ -33,10 +33,8 @@ export type PluginTile = {
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
   // Its entity options can be filled from one Home Assistant device (plugin API 0.26, `from_device`: deviceFills).
   from_device?: boolean;
-  // The add-on draws a preview of it from its data (api/plugins/<id>/preview/<tile>): the manifest names one.
-  preview?: boolean;
   // Places for pictures on the tile (plugin API 0.10, the manifest's `pictures`), shown where the screen has the
-  // memory for them; the mockup draws none (it cannot run the plugin's C++).
+  // memory for them.
   pictures?: number;
   // The entities that have every attribute the tile needs (the manifest's `has_attributes`), from the add-on; absent
   // when the tile takes any entity of its domains.
@@ -168,8 +166,6 @@ export const PLUGIN_TYPES: PluginType[] = ["tiles", "screensavers", "functions",
 // What a plugin is about, in its maker's word (plugin_manifest.TOPICS): the chips under the tabs.
 export const PLUGIN_TOPICS = ["time", "weather", "calendar", "home", "energy", "travel", "money", "sports", "news", "media",
   "photos", "fun", "voice", "tech"] as const;
-// What a screen can have that a plugin needs (plugin_manifest.FEATURES): each a promise about one ESPHome id.
-export const PLUGIN_FEATURES = ["speaker", "microphone", "media_player", "camera", "camera_sensor", "bluetooth"] as const;
 export type PluginStage = "stable" | "beta" | "example";
 export type Plugin = {
   id: string;
@@ -257,6 +253,10 @@ export type Installed = {
   failed_update?: { version: string; ref?: string | null; reason?: string | null; log?: string | null; kind?: Installed["kind"]; waited?: number };
   // Which of its secrets for this screen alone are set (never their values).
   secrets?: Record<string, boolean>;
+  // The newest release of its own source (plugins.py newest_for), what an update of it builds: the index's for one from
+  // the index, its link's for a branch; null for a folder or one its source no longer lists. The list has one entry of an
+  // id, a test's while one screen runs a branch, so it is not what another screen is compared with.
+  newest?: { version: string; ref?: string | null } | null;
   // The fingerprint of the rights the person agreed to when it went on (Plugin.permission_hash then).
   consent?: string | null;
 };
@@ -328,9 +328,10 @@ export function barTypesOf(index: Plugin[]) {
   for (const plugin of index) for (const bar of plugin.bar_items || []) types.set(`plugin:${plugin.id}.${bar.id}`, { plugin, ...bar });
   return types;
 }
-/** A known bar item as the editor shows it: its label, icon and example in the editor's language, and its plugin's name. */
-export const barItemView = (known: PluginBarType | undefined) =>
-  known ? { label: text(known.label), icon: known.icon, example: known.example ? text(known.example) : "", plugin: text(known.plugin.name) } : null;
+/** A known bar item as the editor shows it: its label and its plugin's name in the editor's language, its icon, and its
+ * example in the language the screens speak (`screens`), since it stands where the screen's own words do. */
+export const barItemView = (known: PluginBarType | undefined, screens?: string) =>
+  known ? { label: text(known.label), icon: known.icon, example: known.example ? textIn(known.example, screens) : "", plugin: text(known.plugin.name) } : null;
 // A plugin's screensaver by its key (plugin:<plugin>.<saver>), from the same index.
 export type PluginSaverType = { plugin: Plugin; saver: PluginSaver };
 export const pluginSaverKey = (plugin: string, saver: string) => `plugin:${plugin}.${saver}` as const;
@@ -386,6 +387,8 @@ export const optionsFit = (values: Record<string, unknown>) => optionsBytes(valu
 // The words in the editor's language, else English.
 const own = (texts: Texts) => texts[editorLanguage()] ?? texts[editorLanguage().split("-")[0]];
 export const text = (texts: Texts) => own(texts) ?? texts.en ?? "";
+// The words in another language than the editor's (the screens'), else as the editor has them.
+export const textIn = (texts: Texts, language?: string) => (language && (texts[language] ?? texts[language.split("-")[0]])) || text(texts);
 // Whether these words exist in the editor's language, or the page falls back to English and says so.
 export const inEditorLanguage = (texts: Texts) => own(texts) !== undefined;
 

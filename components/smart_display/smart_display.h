@@ -7,6 +7,7 @@
 #include "abort_record.h"
 #include "hw.h"
 #include "hw_hello.h"
+#include "storage_hello.h"
 #include "audio_owner.h"
 #include "esphome/components/text/text.h"
 #include "esphome/core/component.h"
@@ -21,6 +22,7 @@ class DashboardInbox : public text::Text, public Component {
     heap_watch::setup();  // the internal RAM's lowest and its failed allocations, of the previous boot and this one
     // Who may play and listen (audio_owner.h): every change of hands is one INFO line, the proof of the ranking on glass.
     audio_owner::the().log = [](const char *line) { ESP_LOGI("audio", "%s", line); };
+    runtime_tiles::storage_boot();  // what the app hears of a card that comes or goes (storage_link.h)
     this->publish_state("Ready for tile configuration");
   }
   void loop() override { heap_watch::tick(millis()); }

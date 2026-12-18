@@ -22,7 +22,7 @@ struct ImageHooks {
   std::function<std::string()> etag;
 };
 // The page's strip (firmware 0.2.77+) comes through the third.
-inline ImageHooks camera_full, camera_thumb, camera_live;
+SD_GLOBAL ImageHooks camera_full, camera_thumb, camera_live;
 // What the full view shows (firmware 0.2.57+): a camera at its pace, a map, or the screensaver's picture. Its picture goes
 // the way every picture goes (camera_want).
 struct ViewPicture {
@@ -36,7 +36,7 @@ struct ViewPicture {
   void open(const std::string &e) { *this = ViewPicture{}; entity = e; }
   bool open() const { return !entity.empty(); }
 };
-inline ViewPicture camera;
+SD_GLOBAL ViewPicture camera;
 // What a picture costs this board (firmware 0.2.83+). Every picture goes the same way: the app sends a BMP of
 // exactly the pixels the screen asked for and online_image decodes it to RGB565, so the room it takes is
 // `width * height * 2`. ESPHome's RAMAllocator asks for that with PREFER_INTERNAL, which means a picture small
@@ -92,6 +92,68 @@ inline void alert_key(lv_obj_t *button, lv_obj_t *label, uint32_t key, bool quie
   lv_obj_set_style_bg_color(button, theme::rgb(theme::key_pressed(key)), LV_PART_MAIN | LV_STATE_PRESSED);
   if (label) lv_obj_set_style_text_color(label, theme::rgb(theme::key_text(key)), LV_PART_MAIN | LV_STATE_DEFAULT);
 }
+// ---- The pile behind the alert's card (alert_life.h) ----
+// More alerts wait: the edges of the next two stand out under the card, each in its own colour, as a pile of cards.
+// The card keeps its place; the pile's room around both is what the dim of the page keeps off (screen_motion::show).
+inline lv_obj_t *alert_pile_root = nullptr, *alert_edges[2] = {};
+inline size_t alert_behind = 0;
+inline int alert_edge_step() { return ui::px(ui::large() ? 12 : 7); }
+inline lv_obj_t *alert_pile_room() { return alert_pile_root ? alert_pile_root : alert_parts.card; }
+inline void alert_pile_place() {
+  auto *card = alert_parts.card;
+  if (!card || (!alert_pile_root && !alert_behind)) return;
+  if (!alert_pile_root) {
+    const auto plain = [](lv_obj_t *parent) {
+      auto *o = lv_obj_create(parent);
+      lv_obj_remove_style_all(o);
+      lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+      return o;
+    };
+    alert_pile_root = plain(lv_obj_get_parent(card));
+    for (int i = 1; i >= 0; --i) {
+      alert_edges[i] = plain(alert_pile_root);
+      lv_obj_set_style_bg_opa(alert_edges[i], LV_OPA_COVER, 0);
+      lv_obj_set_style_border_opa(alert_edges[i], LV_OPA_COVER, 0);
+      lv_obj_set_style_border_width(alert_edges[i], 1, 0);
+      lv_obj_set_style_radius(alert_edges[i], lv_obj_get_style_radius(card, LV_PART_MAIN), 0);
+    }
+    lv_obj_set_parent(card, alert_pile_root);
+    lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 0);
+  }
+  const int w = lv_obj_get_style_width(card, LV_PART_MAIN), h = lv_obj_get_style_height(card, LV_PART_MAIN);
+  const int edges = std::min<int>(alert_behind, 2);
+  // As far as there is glass under a tall card, one with a picture on square glass.
+  const int under = std::max(0, (overlay_card::screen_height() - h) / 2 - 2);
+  const int step = edges ? std::min(alert_edge_step(), under / edges) : 0;
+  lv_obj_set_size(alert_pile_root, w, h + edges * step);
+  lv_obj_align(alert_pile_root, LV_ALIGN_CENTER, 0, edges * step / 2);
+  for (int i = 0; i < 2; ++i) {
+    if (i >= edges) { lv_obj_add_flag(alert_edges[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    lv_obj_remove_flag(alert_edges[i], LV_OBJ_FLAG_HIDDEN);
+    const int inset = (i + 1) * ui::px(ui::large() ? 18 : 10);
+    lv_obj_set_size(alert_edges[i], w - 2 * inset, h / 2);
+    lv_obj_align(alert_edges[i], LV_ALIGN_TOP_MID, 0, h + (i + 1) * step - h / 2);
+  }
+}
+inline uint32_t alert_edge_colours[2] = {};
+// In the look of now: as the pile changes, and after a change of look (packages/core.yaml, theme::redraw).
+inline void alert_pile_paint() {
+  if (!alert_pile_root) return;
+  for (int i = 0; i < 2; ++i) {
+    // Further back is a little deeper in the shade of the card before it; on a dark look, whose cards are near black
+    // already, half as much.
+    const int shade = i ? 72 : 38;
+    lv_obj_set_style_bg_color(alert_edges[i], lv_color_mix(theme::color(theme::SCRIM), lv_color_hex(theme::surface(alert_edge_colours[i])), theme::dark ? shade / 2 : shade), 0);
+    lv_obj_set_style_border_color(alert_edges[i], theme::color(theme::RAISED_LINE), 0);
+  }
+}
+inline void alert_pile(size_t behind, uint32_t next, uint32_t last) {
+  alert_behind = behind;
+  alert_edge_colours[0] = next;
+  alert_edge_colours[1] = last;
+  alert_pile_place();
+  alert_pile_paint();
+}
 // Lays the alert card out on this screen's glass (screen_alert::layout, firmware 0.2.103+), with room for a picture of
 // `aw` x `ah` proportions or without one: at boot, when an alert comes (with a picture's frame of a camera's 16:9 until
 // the picture is there), and once more when the picture arrives, for that picture's own proportions.
@@ -103,6 +165,7 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
                                       lv_font_get_line_height(lv_obj_get_style_text_font(p.subtitle, LV_PART_MAIN)),
                                       image && alert_frame, aw, ah);
   lv_obj_set_size(p.card, l.card_w, l.card_h);
+  alert_pile_place();
   lv_obj_set_pos(p.icon, l.icon_x, l.icon_y);
   lv_obj_set_pos(p.title, l.text_x, l.title_y);
   lv_obj_set_size(p.title, l.text_w, l.title_h);
@@ -138,8 +201,16 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
   }
   return l;
 }
-inline std::string alert_announced, alert_camera, alert_url;
-inline uint32_t alert_announced_at = 0, alert_shown_at = 0;
+SD_GLOBAL std::string alert_announced, alert_camera, alert_url;
+inline uint32_t alert_announced_at = 0, alert_number = 0;
+// What the store keeps an alert's picture under: its camera and the alert's own number.
+inline std::string alert_key(const std::string &camera, uint32_t number) { return "alert|" + camera + "|" + std::to_string(number); }
+// Whether a picture is an alert's that has not ended: the store keeps it while that alert waits behind another one, as
+// far as its budget goes (the oldest go first then, and the link brings one back for as long as the app keeps it).
+inline bool alert_keeps(const std::string &key) {
+  if (key.rfind("alert|", 0) != 0) return false;
+  return alert_life::the().stands(static_cast<uint32_t>(strtoul(key.c_str() + key.rfind('|') + 1, nullptr, 10)));
+}
 // An alert's picture is worth a few more tries after a failed connection (alert_want). It goes before every other
 // picture: a download on its way finishes first, and one for a page out of sight breaks off for it.
 constexpr uint8_t ALERT_IMAGE_RETRIES = 3;

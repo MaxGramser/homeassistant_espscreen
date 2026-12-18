@@ -36,6 +36,14 @@ struct ClockTones {
   uint32_t face = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, raised = 0;
   bool hands_rimmed = false;  // a hand has a rim of the face's tone around it
 };
+// A button tile's key (docs/BUTTON.md): its face, the low edge it stands on (the key's own colour, deeper), the words
+// and icon on it and the second line, and its line. `sinks`: a finger pushes it down into its edge; where nothing moves
+// it stands.
+struct Cap {
+  uint32_t face = 0, foot = 0, ink = 0, soft = 0, icon = 0, line = 0;
+  uint8_t rim = 0;
+  bool sinks = false;
+};
 // And of Bauhaus: the school's five colours, the clock's hands and marks, and its dial.
 struct BauhausTones { uint32_t cream = 0, black = 0, red = 0, yellow = 0, blue = 0, hand = 0, mark = 0, face = 0; };
 
@@ -69,6 +77,12 @@ inline uint32_t disc(uint32_t color) { return THEME_ON_GLASS(disc(color)); }
 inline uint32_t on_disc(uint32_t color) { return THEME_ON_GLASS(on_disc(color)); }
 // A slider's track under its fill.
 inline uint32_t track(uint32_t color) { return THEME_ON_GLASS(track(color)); }
+// The part of an arc or a line its fill has not reached, on `ground`; `quiet` is what it is where a glass is lit.
+inline uint32_t rail(uint32_t quiet, uint32_t ground) { return THEME_ON_GLASS(rail(quiet, ground)); }
+// A field of a colour over a ground of any colour, with nothing on it to read: the hour so far on a clock.
+inline uint32_t wash(uint32_t color, uint32_t ground, uint8_t amount) { return THEME_ON_GLASS(wash(color, ground, amount)); }
+// What is there but not lit: the other letters of a word clock, the dots between its digits.
+inline uint32_t unlit(uint32_t ink, uint32_t ground, uint8_t amount) { return THEME_ON_GLASS(unlit(ink, ground, amount)); }
 // What a colour marks: a dot before a state, a robot's light bar, a lamp's own colour on its icon, the line of now.
 inline uint32_t mark(uint32_t color) { return THEME_ON_GLASS(mark(color)); }
 // The same on the dark stage (a ring at the door): a mark in a role's colour.
@@ -91,6 +105,11 @@ inline uint32_t key_on(uint32_t card, uint8_t depth) { return THEME_ON_GLASS(key
 // A card under a finger (firmware 0.2.95+).
 inline uint32_t pressed(uint32_t card) { return THEME_ON_GLASS(pressed(card)); }
 inline uint32_t pressed(Face f) { return THEME_ON_GLASS(pressed(f)); }
+// A button's key in its own colour, 0xRRGGBB, or NEUTRAL for the screen's neutral key, standing or under a finger;
+// `bold`: the colour itself as its face, else a pastel of it as the cards have. Pure white and pure black are always
+// themselves.
+constexpr int32_t NEUTRAL = -1;
+inline Cap cap(int32_t color, bool down, bool bold = false) { return THEME_ON_GLASS(cap(color, down, bold)); }
 // The card's colour as this look draws it, and one kept as its light value (a tile's background: a swatch, or 0).
 inline uint32_t surface(Face f) { return THEME_ON_GLASS(surface(f)); }
 inline uint32_t surface(uint32_t own) { return THEME_ON_GLASS(surface(own)); }
@@ -136,8 +155,9 @@ inline uint32_t stage_ink() { return THEME_ON_GLASS(stage_ink()); }
 inline Dress state_disc(uint32_t color, bool available, bool on, uint8_t amount = 38) {
   return THEME_ON_GLASS(state_disc(color, available, on, amount));
 }
-// A tile's own disc and its glyph; `key` for a key tile, whose circle is the tile itself.
-inline Dress tile_disc(uint32_t color, bool available, bool key) { return THEME_ON_GLASS(tile_disc(color, available, key)); }
+// A tile's own disc and its glyph; `key` for a key tile, whose circle is the tile itself, `tight` where the disc is no
+// larger than the glyph (a tile with a large value).
+inline Dress tile_disc(uint32_t color, bool available, bool key, bool tight = false) { return THEME_ON_GLASS(tile_disc(color, available, key, tight)); }
 // The words a key tile carries on its circle.
 inline uint32_t on_key(uint32_t color, bool available) { return THEME_ON_GLASS(on_key(color, available)); }
 // One half of a switch between two views (Daily, Hourly), chosen or not.

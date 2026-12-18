@@ -79,7 +79,7 @@ inline lv_obj_t *climate_ends[2]={nullptr,nullptr};       // the knob of each en
 inline lv_obj_t *climate_now_mark=nullptr;                // the current temperature on the band, while it is outside the range
 inline lv_obj_t *climate_keys[2]={nullptr,nullptr};       // the - and +, which take the chosen side's colour
 inline int climate_track_x=0,climate_track_w=1,climate_track_y=0,climate_knob_d=24;
-inline std::vector<std::string> climate_tick_words;inline std::vector<const char*> climate_tick_src;
+SD_GLOBAL std::vector<std::string> climate_tick_words;SD_GLOBAL std::vector<const char*> climate_tick_src;
 inline lv_style_t climate_sec_style[5];inline bool climate_sec_init=false;   // heat 50 %, cool 50 %, heat full, cool full, the bare track
 // The swatch a side of a range is drawn in: Home Assistant's heat and cool, as the tiles' own card colours.
 inline uint32_t range_tint(uint8_t end){return theme::surface(theme::swatch(end==tile_controls::RANGE_HIGH?"blue":"orange"));}
@@ -218,7 +218,12 @@ inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part)
   const uint32_t colour=tile_controls::thermostat_mode_color(t,part.value);
   set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(theme::chosen(colour)):theme::color(theme::CARD));
   set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
-  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
+  if(auto *glyph=lv_obj_get_child(key,0)){
+    set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
+#ifdef SD_MOD_LIVING_ICONS
+    living_icons::dress(glyph,selected&&tile_controls::at_work(t));
+#endif
+  }
 }
 // A segment of the fan or swing row (arg: the row's kind, value: its choice).
 inline void climate_row_paint(lv_obj_t *segment,const Tile &t,const CardPart &part){
@@ -339,11 +344,10 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   auto l=climate_card::paged_layout(mr,width,top,height,page_bar::height(),climate_page,(int)modes.size(),(int)rows.size(),
                                     columns,range,box,detail_bar_state!=nullptr);
   climate_page=l.page;
-  // A humidifier's ring takes the setpoint's height, its - and + (a mode key's size, as on every card) right beside it.
+  // A humidifier's ring takes the setpoint's height, its - and + (a mode key's height, as on every card) beside it.
   if(tile_controls::humidifier(t)&&!l.setpoint.empty()){
-    const auto &c=l.setpoint;const int key=l.minus.w,ring=c.h-ui::px(large?16:8);
-    const int mx=std::max(c.x+m.key_inset(),c.cx()-ring/2-m.key_gap()-key);
-    l.minus={mx,c.cy()-key/2,key,key};l.plus={2*c.cx()-mx-key,l.minus.y,key,key};
+    const auto &c=l.setpoint;const int key=l.minus.h,ring=c.h-ui::px(large?16:8);
+    climate_card::keys_beside(m,l,c.x,c.w,c.cy()-key/2,key,ring);
     const int block=l.number.h+(l.caption.empty()?0:l.caption.h);
     l.number.y=c.cy()-block/2;if(!l.caption.empty())l.caption.y=l.number.bottom();
   }

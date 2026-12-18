@@ -7,11 +7,24 @@ chosen per screen in the editor: Screen settings, Icons, up to 500 icons in all.
 ## What it costs
 
 An icon is a bitmap in the firmware, once for each font that carries it, so it costs more on a sharper screen. The fonts
-are sized by the glass's density. One hundred extra icons, in the three fonts below, take about 95 KB on a Guition 4848S040
-and more than 250 KB on a Tab5. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
+are sized by the glass's density. One hundred extra icons, in the four fonts below, take about 210 KB on a Guition 4848S040
+and more than 600 KB on a Tab5. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
 
 500 is a limit of its own choice, so the flash stays free for what comes next: it fits every board with 8 MB or more. The
 fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
+
+## The large size
+
+The big icon font (`materialdesign_icons_big`, 64 px at 170 dpi) draws a large icon: on a button set to one (docs/BUTTON.md),
+on a card that fills its page, in a player without a cover. `packages/core.yaml` gives it the domains' own icons alone
+(`BIG_GLYPHS`). A board with more than 4 MB of flash includes `packages/features/large-icons.yaml` as well, written by
+`tools/generate_icons.py`, which adds the rest of the fixed set, so any icon can be large there. `tools/check_packages.py`
+fails on a board with room that lacks it and on a 4 MB board that has it. Where the font lacks an icon, the usual size
+stands in.
+
+The rest of the set costs, with the glyph tables (2026-12-13, 320 icons, worked out with ESPHome 2026.11.1's own glyphs):
+382 KB at 170 dpi (the 4-inch Guition), 237 KB at 133 dpi, 618 KB at 217 dpi, 1,132 KB on the Tab5, 55 and 178 KB on the
+paper boards, whose icons take one bit a pixel.
 
 ## An icon in the fixed set
 
@@ -37,13 +50,10 @@ Then `tools/generate_icons.py` writes what follows from the list, and `--check` 
   sizes reusing it, the big font its own `&tile_icons_big`);
 - `components/smart_display/tile_icon_names.h`: the firmware's table of names, by which a Home Assistant action (an
   alert's `icon: doorbell`) names an icon;
-- `web/src/assets/tile-icons.woff` and `web/src/model/icon-ink.json`: the editor's font of the set and each glyph's
-  outline, where the browser draws it;
-- `web/src/model/icon-glyphs.json`: the box ESPHome builds around each glyph of the set at every board's icon face and
-  keys' face, so the mockup sizes and places an icon in its circle as the screen does (below, "An icon in its circle");
+- `web/src/assets/tile-icons.woff`: the editor's font of the set, for its lists and pickers (a card on a page is the
+  firmware's own drawing);
 - `screen_manager/app/mdi_icons.json` and `web/src/assets/mdi-all.woff`: every icon of the font, for a screen's own
-  icons, and `screen_manager/app/mdi_glyphs.json`, their boxes at the faces of the boards that take icons of their own;
-  they change only with the font, a board's faces or the add-on's ESPHome.
+  icons; they change only with the font.
 
 `tests/test_tile_icons.py` holds the set to the fonts of every board (each glyph once, every icon font carrying it, the
 big font its subset) and every icon the firmware draws by its codepoint to the set; when a domain's own icon or a
@@ -62,7 +72,7 @@ The places an icon in the set touches:
 - `screen_manager/translations/en.json` (`addon.icons.names` for a pickable icon, and its group's under
   `addon.icons.groups` when the group is new)
 - what `tools/generate_icons.py` writes: `packages/core.yaml`, `components/smart_display/tile_icon_names.h`,
-  `web/src/assets/tile-icons.woff`, `web/src/model/icon-ink.json`, `web/src/model/icon-glyphs.json`
+  `web/src/assets/tile-icons.woff`
 - `tests/fixtures/tile-icons.json`, when a domain's own icon or a built-in tile's changed
 - the editor's build, `screen_manager/app/static`
 
@@ -78,37 +88,14 @@ of its width to the right, as every player shows it).
 The ink is the glyph's box as ESPHome built it into the firmware, and nothing else gives that box: FreeType hints the
 Material Design Icons font by itself (the font brings no instructions), a font of 1 or 2 bits a pixel sets fewer
 pixels than one of 4, and since ESPHome 2026.11 a glyph is cropped to the pixels it sets. The box around the glyph's
-outline was a pixel or two apart from it for a third or more of the icons on every board, and for 1 to 42 icons a
-board the editor took another face than the screen. So the box is asked of ESPHome itself:
-`screen_manager/app/glyph_boxes.py` calls ESPHome's `glyph_to_glyphinfo` with the font, the face's size and its bits a
-pixel, and nothing in the repository works it out a second time.
+outline is a pixel or two apart from it for a third or more of the icons on every board. The editor works none of this
+out: the cards it shows are the firmware's own drawing, built with the same fonts (docs/EMULATOR_ARCHITECTURE.md, "The
+page editor's own cards"). A test that needs a glyph's box asks ESPHome's own `glyph_to_glyphinfo` for it, at the
+add-on's version, because another version builds some boxes a pixel apart.
 
-- `tools/generate_icons.py` writes the boxes of the fixed set at every face a board draws an icon in a circle with
-  (`fonts.icon` and `fonts.icon_mini` of `boards.json`, at the board's `icon_bpp`, which `tools/generate_board_shapes.py`
-  reads from `FONT_ICON_BPP`) into `web/src/model/icon-glyphs.json`, and every icon of the font at the faces of the
-  boards that take icons of their own into `screen_manager/app/mdi_glyphs.json`. A box is two characters, its width
-  and its height: the fixed set adds about 23 KB to the editor (13 KB gzipped), the add-on's table is about 440 KB.
-- It needs ESPHome at the add-on's version (`screen_manager/Dockerfile`) and refuses another, because another version
-  builds some boxes a pixel apart: `pip install esphome==<that version>` brings the `freetype-py` it renders with.
-  With 10 cores it takes under a minute, `--check` too. CI's checks job installs that ESPHome.
-- The editor (`circleIcon` in `web/src/model/card-layout.ts`) reads the box for the board's face and bits, takes the
-  face `center_icon` takes and puts the ink where it puts it; the browser draws the glyph from its outline
-  (`icon-ink.json`) and moves it by the difference. For a face the tables do not hold (a shape stored by an older app
-  without its fonts or bits, a board this app has no shape of) it estimates the box from the glyph's outline, and says
-  so (`built` false).
-- A screen's own icons get their boxes from the add-on: the icons page's view (`screen_icons.py`, `glyphs`) carries the
-  part of `mdi_glyphs.json` the screen's board needs, and `web/src/stores/screenIcons.ts` hands it to the editor
-  (`knowGlyphs`). The app's image has ESPHome but not the font file, so the app reads the table and never renders.
-- `tests/test_icon_glyphs.py` holds it: every glyph of the set, on every board's faces and bits, in the board's circle
-  and a small card's, takes the same face and stands at the same place in the editor as in runtime_tiles' own
-  `center_icon`, compiled against a font that answers with the glyph ESPHome builds. `tests/test_editor_parity.py`
-  (`CardHead`) holds the face and the box of the bulb to the WebAssembly preview on every board.
-
-A screen built with another ESPHome than the add-on's (a Device Builder of its own, a build server) can have a box a
-pixel apart, and the editor shows the add-on's.
-
-The places a change of this touches: `glyph_boxes.py`, `tools/generate_icons.py` and what it writes (above),
-`circleIcon` in `card-layout.ts`, `tests/test_icon_glyphs.py`, and the editor's build, `screen_manager/app/static`.
+A button's key has no circle: its icon stands in a square of twice its font's size (`icon_box` in `button_view.cpp`), in
+which no glyph steps down, so every button's icon has one size (docs/BUTTON.md). `tests/test_icon_glyphs.py` holds that
+for the fixed set and the widest icons of the font at every board's icon fonts.
 
 ## An icon in a text
 
@@ -172,7 +159,8 @@ button that does it. A screen shows a chosen icon that it does not have yet as i
 blank. Save, the tile and the layout do not depend on a build.
 
 The icons travel in the screen's plugins file, `<name>.plugins.yaml` (docs/PLUGINS.md), the file this app already writes
-and attaches. It gets a `font:` part that extends the three fonts carrying the whole fixed set:
+and attaches. It gets a `font:` part that extends the fonts carrying the whole fixed set, the big one as well, since a board that takes icons of its own has
+the whole set in it:
 
 ```yaml
 font:
@@ -183,10 +171,11 @@ font:
     glyphs: *own_icons
   - id: !extend watch_icon
     glyphs: *own_icons
+  - id: !extend materialdesign_icons_big
+    glyphs: *own_icons
 ```
 
-A screen without icons of its own has no such part and builds as it always did. The big font of a full-page card keeps
-its short list: a card falls back to the regular icon size there, as it does for any chosen icon.
+A screen without icons of its own has no such part and builds as it always did.
 
 Four things to keep in mind when you change this:
 
@@ -196,9 +185,9 @@ Four things to keep in mind when you change this:
 - A board's own packages can add icons to these fonts too: a board with sound brings a call's keys in
   `packages/features/audio-player.yaml`, to the card font and the small one. `tools/generate_board_shapes.py` reads
   them into `boards.json` (`added_icons`, per font), and the file leaves such an icon out of the fonts that already
-  have it and adds it to the others, so the screen can still use it everywhere. A package that extends one of the
-  three fonts needs nothing more: the generator finds it, and `tests/test_screen_icons.py` holds the two together.
-- The three font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
+  have it and adds it to the others, so the screen can still use it everywhere. A package that extends one of these
+  fonts needs nothing more: the generator finds it, and `tests/test_screen_icons.py` holds the two together.
+- The four font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
   `tests/test_screen_icons.py` checks they exist.
 - A build that fails puts the file back to `built`, so a later update of that screen does not fail on the same list.
 

@@ -114,11 +114,31 @@ class OfflineSaves(unittest.TestCase):
         import text_tile
         sender = Sender(AsyncMock())
         sender.protocol, sender.features, sender.last_features = 2, {'text_card'}, {'text_card'}
-        manager = SimpleNamespace(page_senders={'text.test': sender}, firmware_version=lambda inbox, screen=None: (0, 62, 0))
+        running = [(0, 62, 0)]
+        manager = SimpleNamespace(page_senders={'text.test': sender}, firmware_version=lambda inbox, screen=None: running[0])
+        manager._modules_asked = lambda inbox, layout: Manager._modules_asked(manager, inbox, layout)
         layout = {'tiles': [{'entity': text_tile.TEXT_TILE, 'name': 'Note', 'options': {'template': 'hi'}}]}
         self.assertIsNone(Manager.needs_firmware(manager, 'text.test', layout))
+        self.assertIsNone(Manager.missing_module(manager, 'text.test', layout))
         sender.disconnected()
         self.assertIsNone(Manager.needs_firmware(manager, 'text.test', layout), 'away, it still draws template tiles')
         sender.last_features = set()
-        self.assertEqual(Manager.needs_firmware(manager, 'text.test', layout), text_tile.FIRMWARE, 'a screen that said it cannot')
+        # GitHub #538: a screen on a new firmware that says it cannot has a build without the module (a 4 MB screen,
+        # the lite tier): no firmware helps it, so it is told what the tile needs, not to install one it already runs.
+        self.assertIsNone(Manager.needs_firmware(manager, 'text.test', layout), 'a new firmware without the module')
+        self.assertEqual(Manager.missing_module(manager, 'text.test', layout), 'text')
+        running[0] = (0, 57, 0)
+        self.assertEqual(Manager.needs_firmware(manager, 'text.test', layout), text_tile.FIRMWARE, 'a firmware from before the tile')
+        self.assertIsNone(Manager.missing_module(manager, 'text.test', layout))
+
+    def test_every_tile_of_a_module_names_what_it_needs_in_every_language(self):
+        # GitHub #538: each kind missing_module returns has its message, in every language the app speaks.
+        root = Path(__file__).resolve().parent.parent / 'screen_manager' / 'translations'
+        for path in root.glob('*.json'):
+            if path.name == 'en-GB.json':
+                continue
+            texts = json.loads(path.read_text(encoding='utf-8'))
+            for kind in ('text', 'todo', 'call'):
+                self.assertTrue(texts['addon']['errors']['layout'].get(f'{kind}_not_built'), f'{path.name}: {kind}_not_built')
+            self.assertTrue(texts['addon']['status'].get('not_built'), f'{path.name}: status.not_built')
 

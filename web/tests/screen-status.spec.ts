@@ -2,11 +2,9 @@
 // light, what an update brings and the home page the overview draws, from the screen and the facts handed in.
 import { describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
-import { homeView, SMALLEST } from "../src/model/overview";
 import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenIcon, screenLight,
   screenSubline, updateNotes, updateState, whatsNew, type HeadFacts, type StatusFacts } from "../src/model/screen-status";
 import type { LineBuild, Screen } from "../src/types";
-import { screenFixture } from "./helpers/fixtures";
 
 const NOW = Date.UTC(2026, 9, 10);
 const quiet: StatusFacts = { build: null, asked: false, language: "Nederlands", now: NOW };
@@ -81,33 +79,6 @@ describe("a screen's status", () => {
     expect(whatsNew(screen({ board: "cyd" }), changelog, "0.51.0")).toEqual(["Shared.", "Both.", "CYD only."]);
     expect(whatsNew(screen(), undefined, "0.51.0")).toEqual([]);
     expect(whatsNew(screen(), changelog)).toEqual([]);
-  });
-});
-
-describe("the overview's home page of a screen", () => {
-  it("draws the home page on its own grid and glass, with its keys, its title and the home key", () => {
-    const hall = screenFixture(screen({ firmware: "0.3.0", shape: { width: 800, height: 480, columns: 3, rows: 2, dpi: 133, look: "standard" },
-      layout: { title: "Hall", page_titles: ["", "Lights"], tiles: [{ entity: "light.a", name: "", slot: 0 }, { entity: "light.b", name: "", slot: 6 }] } }));
-    const view = homeView(hall)!;
-    expect(view.tiles.map(({ tile }) => tile.entity)).toEqual(["light.a"]);
-    expect(view.grid).toEqual({ columns: 3, rows: 2, slots: 6 });
-    expect(view.title).toBe("Hall");
-    expect(view.compact).toBe(false);
-    expect(view.style["--mockup-width"]).toBe("500px");
-    expect(view.home).toBe(true);
-    expect(homeView({ ...hall, settings: { values: { home_button: false } } } as unknown as Screen)!.home).toBe(false);
-    expect(homeView({ ...hall, firmware: "0.2.99" })!.home).toBe(false);
-    const record = hall.page_document as any;
-    record.layout.homePageId = record.layout.pages[1].id;
-    expect(homeView(hall)!.tiles.map(({ tile }) => tile.entity)).toEqual(["light.b"]);
-    expect(homeView(hall)!.title).toBe("Lights");
-  });
-
-  it("draws a screen of no known shape as the smallest one, and none without a page document", () => {
-    const bare = screenFixture(screen({ shape: undefined }));
-    expect(homeView(bare)!.shape).toEqual(SMALLEST);
-    expect(homeView(bare)!.compact).toBe(true);
-    expect(homeView(screen())).toBeNull();
   });
 });
 

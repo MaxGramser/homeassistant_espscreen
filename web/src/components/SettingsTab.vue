@@ -2,11 +2,14 @@
 // A screen's Settings tab, in parts (docs/PAGES.md, "Pages of parts"): it opens on a list of them, one row each with what is
 // set now, and a part opens as a page of its own (`?settings=<part>` on the screen's address, model/settings-parts.ts).
 // The rows are the screen's own settings (SettingRows), every change applied at once like on the screen; no Save needed.
+// The screensaver is a part of its own, found by its name in the list (it stood inside Standby & night, where nobody
+// looked for it); Standby keeps a row that leads to it, since standby is what shows it.
 import { computed } from "vue";
 import { t } from "../i18n";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import GridSettings from "./GridSettings.vue";
 import ScreensaverCard from "./ScreensaverCard.vue";
+import SaverGlass from "./SaverGlass.vue";
 import SettingRows from "./SettingRows.vue";
 import PartHead from "./parts/PartHead.vue";
 import PartList from "./parts/PartList.vue";
@@ -25,6 +28,7 @@ import { pageReachWarning } from "../editor/pages";
 import { useSessionStore } from "../stores/session";
 import { useUiStore } from "../stores/ui";
 import { useScreenIconsStore } from "../stores/screenIcons";
+import { useScreensaverStore } from "../stores/screensaver";
 
 const settings = useSettingsStore();
 const plugins = usePluginsStore();
@@ -33,6 +37,7 @@ const doc = useDocumentStore();
 const ui = useUiStore();
 const session = useSessionStore();
 const screenIcons = useScreenIconsStore();
+const screensaver = useScreensaverStore();
 
 const view = computed(() => settings.settingsView());
 const screen = computed(() => scr.currentScreen);
@@ -80,7 +85,6 @@ const gridShown = computed(() => Boolean(grid.value && (doc.gridWay || real.valu
 const displayLine = computed(() => [
   ...(grid.value ? [t("editor.screen_settings.parts.display.grid", { columns: grid.value.columns, rows: grid.value.rows })] : []),
   ...(known("brightness") ? [`${settingLabel(row("brightness"))} ${valueText("brightness")}`] : []),
-  ...(on("dark_mode") ? [settingLabel(row("dark_mode"))] : []),
   ...(has("rotation") && Number(values.value.rotation) ? [valueText("rotation")] : []),
 ].join(" · "));
 const standbyLine = computed(() => [
@@ -90,6 +94,16 @@ const standbyLine = computed(() => [
     : t("editor.screen_settings.parts.standby.off")] : []),
   ...(on("night_enabled") ? [t("editor.screen_settings.parts.standby.night", { start: valueText("night_start"), end: valueText("night_end") })] : []),
 ].join(" · "));
+// The screensaver's row: the steps that are on and have something to show, in the order the screen tries them.
+const saverHere = computed(() => real.value && Boolean(screensaver.saver?.standby));
+const saverSteps = computed(() => (screensaver.saverReady && screensaver.saver?.show
+  ? screensaver.stepsShown(null).filter((step) => screensaver.isOn(step) && !screensaver.summary(step).missing) : []));
+const saverLine = computed(() => (!screensaver.saver ? ""
+  : !screensaver.saverReady || !screensaver.saver.show ? t("editor.screen_settings.screensaver.summary.off")
+    : saverSteps.value.map((step) => screensaver.stepLabel(step)).join(" · ")));
+// At rest the screen shows the first step that has a picture of its own; music shows only while it plays. Where that is
+// the clock, the part opens on the clock as the glass will draw it.
+const clockAtRest = computed(() => saverSteps.value.find((step) => step !== "media") === "clock");
 const navigationLine = computed(() => [
   ...(on("auto_home") ? [t("editor.screen_settings.parts.navigation.home_after", { time: valueText("auto_home_seconds") })] : []),
   ...["swipe_pages", "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
@@ -110,11 +124,12 @@ type Part = { id: ScreenSettingsPart; summary: string };
 const parts = computed<Part[]>(() => [
   ...(gridShown.value || blocks("display").length ? [{ id: "display" as const, summary: displayLine.value }] : []),
   ...(blocks("standby").length ? [{ id: "standby" as const, summary: standbyLine.value }] : []),
+  ...(saverHere.value ? [{ id: "screensaver" as const, summary: saverLine.value }] : []),
   ...(blocks("navigation").length ? [{ id: "navigation" as const, summary: navigationLine.value }] : []),
   ...(real.value && boardLine.value ? [{ id: "board" as const, summary: boardLine.value }] : []),
   ...(helpLine.value ? [{ id: "help" as const, summary: helpLine.value }] : []),
 ]);
-const title = (part: ScreenSettingsPart) => t(`editor.screen_settings.parts.${part}.title`);
+const title = (part: ScreenSettingsPart) => (part === "screensaver" ? t("editor.screen_settings.screensaver.title") : t(`editor.screen_settings.parts.${part}.title`));
 // The rows of the list (model/parts.ts): each part with its title, its icon's colour and card.
 const rows = computed<PartRow<ScreenSettingsPart>[]>(() => parts.value.map((p) => ({ ...p, ...PART_LOOK[p.id], title: title(p.id) })));
 // The part the address names, while this screen has it.
@@ -133,10 +148,14 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
       <PartList id="settings-groups" id-prefix="settings-part" :rows="rows" @open="ui.openScreenSettings">
         <!-- The one thing people change most here needs no page: dark mode, on the row of the display. -->
         <template #control="{ row: p }">
-          <button v-if="p.id === 'display' && has('dark_mode')" type="button" class="switch" role="switch" id="quick-dark-mode"
-            :class="{ unknown: values.dark_mode === null || values.dark_mode === undefined }"
-            :aria-checked="Boolean(values.dark_mode) ? 'true' : 'false'" :aria-label="settingLabel(row('dark_mode'))"
-            :disabled="offline || view?.unavailable.includes('dark_mode')" @click="flipDark"></button>
+          <template v-if="p.id === 'display' && has('dark_mode')">
+            <!-- The switch says what it switches: its name stands beside it, and no longer in the row's line. -->
+            <span class="quick-label" id="quick-dark-label">{{ settingLabel(row('dark_mode')) }}</span>
+            <button type="button" class="switch" role="switch" id="quick-dark-mode"
+              :class="{ unknown: values.dark_mode === null || values.dark_mode === undefined }"
+              :aria-checked="Boolean(values.dark_mode) ? 'true' : 'false'" aria-labelledby="quick-dark-label"
+              :disabled="offline || view?.unavailable.includes('dark_mode')" @click="flipDark"></button>
+          </template>
         </template>
       </PartList>
     </div>
@@ -160,9 +179,17 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
             <h4>{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
             <SettingRows :keys="block.keys" />
           </section>
-          <!-- The screensaver (app 0.4.48) is what standby shows, so it stands right after the rows that turn standby on. -->
-          <ScreensaverCard v-if="block.block === 'standby'" />
+          <!-- The screensaver is what standby shows: its own part, one row away from the rows that turn standby on. -->
+          <button v-if="block.block === 'standby' && saverHere" type="button" class="nav-row saver-link" id="standby-screensaver" @click="ui.openScreenSettings('screensaver')">
+            <span class="tx"><b>{{ t("editor.screen_settings.screensaver.title") }}</b><small v-if="saverLine">{{ saverLine }}</small></span>
+            <Icon name="chevron-right" class="nav-row-chevron" />
+          </button>
         </template>
+      </template>
+
+      <template v-else-if="part.id === 'screensaver'">
+        <div v-if="clockAtRest" class="saver-now" id="screensaver-now"><SaverGlass :height="170" /></div>
+        <ScreensaverCard headless />
       </template>
 
       <template v-else-if="part.id === 'navigation'">
@@ -232,6 +259,9 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
 </template>
 
 <style scoped>
+.quick-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.saver-link { margin: -4px 0 4px; }
+.saver-now { display: grid; place-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 /* An offline screen's rows wait for it; the grid is the draft's and is sent with the next save, so it stays as it is. */
 .set-column.dim > :not(.grid-card):not(.set-head) { opacity: 0.6; }
 </style>

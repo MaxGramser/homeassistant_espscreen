@@ -1,5 +1,7 @@
 export type FirmwarePreviewModule = {
   _preview_init(width: number, height: number, dpi: number, columns: number, rows: number): number;
+  // The room for the fonts of a profile (load.ts), before _preview_init.
+  _preview_fonts(key: number, size: number): number;
   // A board without pictures (firmware 0.46.0); a build from before has no such export.
   _preview_pictures?(on: number): void;
   // The inks of a glass of e-paper (docs/PAPER.md), before _preview_init; a build from before has no such export.
@@ -13,11 +15,20 @@ export type FirmwarePreviewModule = {
   _preview_time(milliseconds: number, epoch: number, offset: number): void;
   _preview_touch(x: number, y: number, pressed: number): void;
   _preview_cancel(): void;
-  _preview_render(): void;
+  // One step: 1 when something on the glass was drawn anew.
+  _preview_render(): number;
   _preview_frame(): number;
+  // The screensaver the app described last (op `saver`) on the glass, or away again.
+  _preview_saver(on: number): number;
   _preview_page(): number;
   // Another page on the glass, as a swipe brings it (the editor reads a page's cards from the frame).
   _preview_show?(page: number): number;
+  // How many pages keep their cards while another is on the glass (docs/KEPT_PAGES.md), and the page around its cards as
+  // one number, another when it looks different. A build from before has neither.
+  _preview_keep_pages?(pages: number): void;
+  _preview_glass?(): number;
+  // 1: names and lines too long for their room stand still at their beginning, 0: they roll by, as on a screen.
+  _preview_still?(on: number): void;
   _preview_image_buffer(id: number, size: number): number;
   _preview_image_ready(id: number, success: number): number;
   ccall(name: string, returns: string | null, types: string[], args: unknown[]): any;

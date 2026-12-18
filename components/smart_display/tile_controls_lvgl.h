@@ -73,15 +73,16 @@ inline lv_obj_t *panel_icon(Widgets &w,unsigned n,const lv_font_t *font) {
 // The chip of a thermostat's range between its - and + (firmware 0.19.0), in the room (x, y, cw, ch) the number would
 // take: the icon of the end they move, heat or cool, in that mode's colour, and its temperature in the largest of
 // `faces` whose line is no taller than `face_h` (the pill's, as the single number's) and fits beside the icon. No digit
-// to spare, as the single number keeps: every tap lays the tile out again. Without a range the chip hides.
-inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int face_h,std::initializer_list<const lv_font_t *> faces){
+// to spare, as the single number keeps: every tap lays the tile out again. Without a range the chip hides. Returns the
+// width its widest temperature takes with the icon it has, 0 without a range.
+inline int range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int face_h,std::initializer_list<const lv_font_t *> faces){
   auto *chip=w.keys[2];
-  if(!chip||t.domain()!="climate")return;
+  if(!chip||t.domain()!="climate")return 0;
   const bool range=tile_controls::climate_range(t);
   set_hidden(chip,!range);
   if(w.pill_value)set_hidden(w.pill_value,range);
   w.key_commands[2]=range?tile_controls::RANGE_SWITCH:tile_controls::NONE;
-  if(!range)return;
+  if(!range)return 0;
   const char *end=t.range_end==tile_controls::RANGE_HIGH?"cool":"heat";
   auto *icon=w.key_icons[2],*value=lv_obj_get_child(chip,1);
   label(icon,tile_controls::climate_mode_icon(end));
@@ -112,27 +113,35 @@ inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int fa
   const int left=std::max(0,(cw-(with_icon?icon_w+pad/2:0)-tw)/2);
   lv_obj_set_align(icon,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(icon,left,(ch-icon_w)/2);
   lv_obj_set_align(value,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(value,left+(with_icon?icon_w+pad/2:0),(ch-(int)lv_font_get_line_height(face))/2);
+  return (with_icon?icon_w+pad/2:0)+text_width(widest,face)+pad;
 }
-// The - and + keys of a stepper as round keys inside its grey pill, the number or a range's chip between them.
-inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_font,const Tile *tile=nullptr){
-  const int in=std::max(2,ui::px(ui::large()?4:3)),d=std::max(1,height-2*in);
-  for(int n=0;n<2;++n){
-    if(!w.keys[n])continue;
-    lv_obj_set_size(w.keys[n],d,d);lv_obj_set_pos(w.keys[n],n?width-in-d:in,in);
-    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);center_icon(w.key_icons[n]);
-  }
-  if(tile)range_chip(w,*tile,in+d+in,in,width-2*(in+d+in),d,height,{watch_value_font,text_font,small_font});
+// The - and + keys of a stepper inside its grey pill, the number or a range's chip between them. The number takes its
+// face between round keys first; then the keys fill what its widest value leaves (ui::wide_key). `taller`: a number on a
+// card of more than one row, whose body already says the value large, so it stays in the controls' face.
+inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_font,const Tile &t,bool taller){
+  const int in=std::max(2,ui::px(ui::large()?4:3)),d=std::max(1,height-2*in),air=2*ui::px(ui::large()?8:4);
+  auto chip=[&](int key){return range_chip(w,t,in+key+in,in,width-2*(in+key+in),d,height,{watch_value_font,text_font,small_font});};
+  int most=chip(d);
   // Measured with a digit to spare, so the number a tap on + makes still fits the face chosen here.
   const std::string widest=std::string(lv_label_get_text(w.pill_value))+"8";
   const int room=width-2*(d+in)-ui::px(4);
   // A thermostat's range is two numbers: the small face before it gives up (never dots: LVGL writes them into the text
   // measured here, lvgl-dots-in-label-text).
   const lv_font_t *face=text_font;
-  for(const auto *candidate:{watch_value_font,text_font,small_font})
+  for(const auto *candidate:{taller?text_font:watch_value_font,text_font,small_font})
     if(candidate&&face_covers(candidate,widest)&&(int)lv_font_get_line_height(candidate)<=height&&text_width(widest,candidate)<=room){face=candidate;break;}
   set_font(w.pill_value,face);
+  const bool range=most>0;
+  if(!range)most=tile_controls::widest_step(t,[&](const std::string &text){return text_width(text,face);});
+  const int key=ui::wide_key(width-2*in,d,most,air);
+  if(range&&key!=d)chip(key);
+  for(int n=0;n<2;++n){
+    if(!w.keys[n])continue;
+    lv_obj_set_size(w.keys[n],key,d);lv_obj_set_pos(w.keys[n],n?width-in-key:in,in);
+    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);key_icon(w.key_icons[n],key,d);
+  }
   const int lh=lv_font_get_line_height(face);
-  lv_obj_set_pos(w.pill_value,in+d,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+d)),lh);
+  lv_obj_set_pos(w.pill_value,in+key,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+key)),lh);
 }
 // Build (once per control set) and lay out the panel; returns the width it takes
 // from the text, including the gap, or 0 when the card shows no panel.
@@ -433,7 +442,12 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
   }
   lv_obj_set_pos(p,r.x,r.y);lv_obj_set_size(p,r.w,r.h);lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
   const bool mode=k.command==tile_controls::HVAC_MODE;
-  lv_obj_set_style_bg_opa(p,k.checked?LV_OPA_COVER:LV_OPA_TRANSP,0);
+#ifdef SD_MOD_LIVING_ICONS
+  const bool own=!living_icons::slides();  // else the bar's pill is under it
+#else
+  constexpr bool own=true;
+#endif
+  lv_obj_set_style_bg_opa(p,k.checked&&own?LV_OPA_COVER:LV_OPA_TRANSP,0);
   if(k.checked)set_color(p,LV_STYLE_BG_COLOR,lv_color_hex(theme::foreground(tile_controls::thermostat_mode_color(t,k.arg))));
   set_color(p,LV_STYLE_BG_COLOR,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
   const auto ink=k.checked?theme::color(theme::ON_ACCENT):theme::color(mode?theme::SLATE:theme::MUTED);
@@ -449,6 +463,9 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
     set_font(word,text);label(word,name);set_color(word,LV_STYLE_TEXT_COLOR,ink);
     const int th=lv_font_get_line_height(text);lv_obj_set_pos(word,x0+gh+space,(r.h-th)/2);lv_obj_set_size(word,tw,th);
   }
+#ifdef SD_MOD_LIVING_ICONS
+  living_icons::dress(icon,k.checked&&mode&&tile_controls::at_work(t));
+#endif
   if(ready)lv_obj_remove_state(p,LV_STATE_DISABLED);else lv_obj_add_state(p,LV_STATE_DISABLED);
 }
 // The whole bar in `bar` of `parent`: its track, and a segment per mode climate_bar_keys picks for `room`, with words
@@ -464,7 +481,7 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
   std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
   const unsigned count=tile_controls::climate_bar_keys(t,modes,std::max(0,room));
   const auto seg=climate_tile::segments(cm,bar,(int)count);
-  const lv_font_t *glyphs=mini_icon_font?mini_icon_font:w.icon_font;
+  const lv_font_t *glyphs=count?key_icon_face(seg[0].w,seg[0].h,tile_controls::glyph::FIRE):(mini_icon_font?mini_icon_font:w.icon_font);
   bool words=count>0;
   for(unsigned n=0;n<count&&words;++n)
     words=modes[n].command!=tile_controls::HVAC_MODE||seg[n].w>=lv_font_get_line_height(glyphs)+ui::px(large?26:14)+
@@ -475,13 +492,28 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
     if(n<count)mode_segment(segments[n],parent,slot*16+n,seg[n],modes[n],words,glyphs,w.value_font,ready,t);
     else if(segments[n])lv_obj_add_flag(segments[n],LV_OBJ_FLAG_HIDDEN);
   }
+#ifdef SD_MOD_LIVING_ICONS
+  int chosen=-1;
+  for(unsigned n=0;n<count;++n)if(modes[n].checked)chosen=(int)n;
+  living_icons::pill(track,t.entity,segments,(int)count,chosen,chosen<0?0:theme::foreground(tile_controls::thermostat_mode_color(t,modes[chosen].arg)),
+                     theme::hex(theme::ON_ACCENT),theme::hex(theme::SLATE));
+#endif
 }
 // The cover cards the cover layout draws (firmware 0.57.0, hello feature cover_rows): any card with its slats chosen,
 // and a card of one cell with a control chosen at all (on large glass a 1x1 holds a bar or a row of keys). The add-on
 // sends a one-row card its slats and a 1x1 its control only to a screen that says cover_rows.
+// A cover's card with the room for it shows the cover itself (cover_tile::window_layout): one of two columns or of two
+// rows, with its position or its keys chosen. A glass of ink has no window.
+inline bool cover_windowed(const Tile &t){
+  if(t.domain()!="cover"||!cover_view::able()||(t.row_span()==1&&t.column_span()==1&&!t.full))return false;
+  const auto kind=tile_controls::panel_kind(t);
+  if(t.row_span()==1&&!t.full)return kind=="position"&&tile_controls::cover_card(t).position;
+  // One that only opens and closes is pulled (cover_motion::Finger).
+  return kind=="buttons"||(kind=="position"&&tile_controls::cover_card(t).position);
+}
 inline bool cover_row_card(const Tile &t){
   if(t.domain()!="cover")return false;
-  if(tile_controls::cover_tilt_selected(t))return true;
+  if(tile_controls::cover_tilt_selected(t)||cover_windowed(t))return true;
   const auto kind=tile_controls::panel_kind(t);
   return t.column_span()==1&&t.row_span()==1&&!t.full&&(kind=="position"||kind=="buttons");
 }
@@ -495,6 +527,17 @@ inline cover_tile::Layout cover_tile_layout(const Tile &t,tall_tile::Rect body,i
   // Slats chosen on a cover that reports none (a motor swapped, a group that lost its venetian blind): a card larger than
   // one cell keeps the card it has without them, as before firmware 0.57.0; a 1x1 still lays out its primary control.
   const bool one_cell=t.column_span()==1&&t.row_span()==1&&!t.full;
+  if(cover_windowed(t)){
+    const bool one_row=t.row_span()==1&&!t.full;
+    // One row high the window stands beside the name, never under it (render_tall asks for both places).
+    if(one_row&&!body.x&&!tilt)return {};
+    const auto window=one_row&&!body.x?cover_tile::Layout{}:cover_tile::window_layout(body,touch,gap,ui::mm(9),card.tilt&&(tilt||!one_row),card.keys?tile_controls::cover_keys(t,keys):0,kind=="buttons",one_row,
+      cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW?3:100,page_bar_takes(t));
+    // Slats a tile chose are never left out for a window: without room beside it the card keeps its bars.
+    const bool slats=tilt&&(card.tilt||card.tilt_keys);
+    if(window.fits&&(!slats||!window.groups[1].control.empty()))return window;
+    if(!tilt)return {};
+  }
   if(tilt&&!card.tilt&&!card.tilt_keys&&!one_cell)return {};
   // A blind worked by its position gets its open, stop and close as well where the card has room for them too.
   return cover_tile::layout(body,touch,gap,caption,2*touch,
@@ -527,6 +570,26 @@ inline void cover_tile_key_event(lv_event_t *e){
   if(part%3>=count||keys[part%3].disabled)return;
   if(!screen_input::touch_guard.accept(esphome::millis(),600+tag))return;
   cover_key(model.tiles[w.index],keys[part%3].command);
+}
+inline bool cover_tile_said(cover_view::View &v,cover_motion::Finger::Result r){
+  const unsigned i=v.tag;
+  if(i>=model.count||!enabled||!fresh())return false;
+  auto &t=model.tiles[i];
+  if(t.domain()!="cover"||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return false;
+  cover_said(t,v,r);
+  return true;
+}
+// While a finger holds it, the tile's second line says the place under the finger.
+inline void cover_tile_held(cover_view::View &v,float position){
+  each_card([&](Widgets &w){
+    if(w.parts[2]!=v.obj&&w.parts[3]!=v.obj)return;
+    if(std::isfinite(position))label(w.value,screen_text::percent((int)std::lround(position)));
+    else refresh_tile(w.index,redraw_log::TileWhy::finger);
+  });
+}
+// A finger that lies still on a tile's window holds the tile: its card opens, as it would beside the window.
+inline void cover_tile_rests(cover_view::View &v){
+  for(auto &w:widgets)if(w.parts[2]==v.obj||w.parts[3]==v.obj){lv_obj_send_event(w.tile,LV_EVENT_LONG_PRESSED,nullptr);return;}
 }
 inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout &l,int width,int height){
   hide_panel(w);
@@ -563,7 +626,11 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
       auto *label=part_label(w,i,w.value_font,g.caption.x,g.caption.y,g.caption.w,LV_TEXT_ALIGN_CENTER,caption);
       set_color(label,LV_STYLE_TEXT_COLOR,theme::color(theme::MUTED));
     }
-    if(g.slider){
+    if(g.slider&&l.tier==cover_tile::WINDOW){
+      auto *&part=w.parts[2+i];
+      if(!part){auto *v=cover_view::make(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,i==1);v->said=cover_tile_said;v->held=cover_tile_held;v->rests=cover_tile_rests;part=v->obj;}
+      if(auto *v=cover_view::of(part)){v->tag=(int)w.index;cover_view::feed(*v,t);}
+    }else if(g.slider){
       auto *&slider=w.parts[2+i];
       if(!slider)slider=g.lying?cover_bar(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle)
                                :cover_slider(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle);

@@ -40,9 +40,10 @@ import plugin_likes
 import plugin_manifest as pm
 import plugin_module
 import plugin_pictures
+import plugin_reads
 import tile_icons
 from build_failures import build_reason, failed_components, failure_kind  # noqa: F401 (also read from here)
-from i18n import screen_t, t
+from i18n import screen_language, screen_t, t
 from plugin_store import PluginSecrets, PluginStore
 
 LOG = logging.getLogger('plugins')
@@ -475,6 +476,7 @@ class Plugins:
         # was checked ((path, time, size) -> why not, or None), so a file is read and checked once, not at every ask.
         self.published = {'abi': None, 'modules': {}, 'etag': None, 'checked': 0.0}
         self.module_checks = {}
+        self.module_reads = {}
         # A plugin's preview.yaml as read ((id, ref or the file's time) -> its mapping, or None for a plugin without one).
         self.example_specs = {}
         self.ready = False
@@ -1126,7 +1128,7 @@ class Plugins:
                        'options': [option(o) for o in tile['options']],
                        # Its entity options can be filled from one device (0.26): the inspector offers the devices.
                        **({'from_device': True} if tile.get('from_device') else {}),
-                       'example': words(tile.get('example')), 'preview': bool(tile.get('preview')),
+                       'example': words(tile.get('example')),
                        # Places for pictures on the tile (0.10), shown only where the screen has the memory for them.
                        'pictures': tile['pictures']}
                       for tile in manifest['tiles']],
@@ -1312,6 +1314,18 @@ class Plugins:
             LOG.info('Plugin %s: its example was not shown (%s: %s)', entry.id, type(error).__name__, error)
             return None
 
+    def bar_examples(self, keys):
+        """{key: {icon, text}} of these plugins' items of the top bar (plugin:<plugin>.<item>), as their manifests show
+        them, in the language the screens speak. A key nobody knows is left out."""
+        found = {}
+        for key in keys[:core.STORE_MAX_BAR_ITEMS * core.STORE_MAX_PAGES]:
+            named = core.plugin_tile(key)
+            entry = self.known(named[0]) if named else None
+            item = next((b for b in entry.manifest['bar_items'] if b['id'] == named[1]), None) if entry else None
+            if item:
+                found[key] = {'icon': tile_icons.GLYPHS.get(item['icon']), 'text': entry.text(item['example'], screen_language()) if item['example'] else ''}
+        return found
+
     def module_files(self, entry, abi):
         """Where the module of a plugin for the preview of this number may be: its own folder first (the one being
         made), then what the app keeps."""
@@ -1333,7 +1347,10 @@ class Plugins:
             key = (str(path), stat.st_mtime_ns, stat.st_size, entry.version, abi)
             if key not in self.module_checks:
                 try:
-                    why = plugin_module.fits(path.read_bytes(), entry.id, entry.version, abi)
+                    body = path.read_bytes()
+                    why = plugin_module.fits(body, entry.id, entry.version, abi)
+                    # What its entities read, kept with the check: asked for with every refresh of a preview.
+                    self.module_reads[str(path)] = [] if why else plugin_module.read(body).get('reads', [])
                 except OSError as error:
                     why = str(error)
                 if len(self.module_checks) > 256:
@@ -1447,6 +1464,29 @@ class Plugins:
                           'url': f'api/plugins/{entry.id}/module?abi={abi}&screen={quote(str(inbox), safe="")}'
                                  f'&v={quote(str(mark), safe="")}'})
         return found
+
+    async def preview_values(self, inbox, plugins, abi, examples=()):
+        """(messages, entities) for a preview that runs the code of these plugins of a screen: what each one's own
+        entities hold now (plugin_reads.py), and the entities of Home Assistant they follow. A plugin whose module
+        names none has no message. `examples`: the plugins whose tile is shown with its own example."""
+        import plugin_examples
+        screen = self.manager.screen(inbox)
+        messages, follows = [], set()
+        if screen is None or not PREVIEW_NUMBER.fullmatch(str(abi or '')):
+            return messages, follows
+        for plugin in plugins[:core.STORE_MAX_TILES]:
+            record = self.store.get(inbox, plugin) if isinstance(plugin, str) else None
+            entry = self.entry_for(record) if record else None
+            path, _ = self.module_file(entry, abi) if entry else (None, 0)
+            reads = self.module_reads.get(str(path)) if path is not None else None
+            if not reads:
+                continue
+            spec = await self.example_spec(entry) if plugin in examples else None
+            values, entities = plugin_reads.values(self.manager, screen, reads, self.variables(entry, record),
+                                                   plugin_examples.states_of(spec) if spec else None)
+            messages += plugin_reads.messages(plugin, values)
+            follows |= entities
+        return messages, follows
 
     # How long after its start the app waits for a screen's address before a plugin build it restarted during counts as
     # failed: Home Assistant names the screens' addresses within a minute of a start.
@@ -1718,6 +1758,10 @@ class Plugins:
                                          'running': runs(inbox, record, running),
                                          # The version it runs instead, when it was built elsewhere: the editor names it.
                                          'runs_version': runs_version(inbox, record, running),
+                                         # The newest of its own source, what an update of it builds (_entry_asked):
+                                         # the list has one entry of an id, a test's when one screen runs a branch, and a
+                                         # screen on the index release was offered that test as an update for good.
+                                         'newest': self.newest_for(record),
                                          **({'failed_update': record['failed_update']} if record.get('failed_update') else {}),
                                          # Which of its secrets for this screen alone are set (never their values).
                                          'secrets': {item['id']: self.secrets.has(
@@ -1755,6 +1799,13 @@ class Plugins:
 
     # ---- A screen's plugins file ----
 
+    @staticmethod
+    def variables(entry, record):
+        """What a person filled in for a plugin on a screen, as its plugin.yaml takes it: {CALENDAR: "calendar.waste"}."""
+        values = record.get('values') or {}
+        return {item['id'].upper(): str(values[item['id']]) for item in entry.manifest['inputs']
+                if item['kind'] != 'secret' and values.get(item['id'], '') not in ('', None)}
+
     def sidecar(self, inbox, records=None, screen=None):
         """The text of `<name>.plugins.yaml` for this screen's records (or the ones it is about to have). A plugin whose
         first build failed is left out, so the screen's next build (an update of the core) does not fail on it."""
@@ -1769,9 +1820,7 @@ class Plugins:
             # brings what the screen's board now brings itself: two of one ESPHome id would stop the build.
             if not entry or self.blocked_record(record) or self.fits(entry, screen, deep=False) == 'built_in':
                 continue
-            values = record.get('values') or {}
-            variables = {item['id'].upper(): str(values.get(item['id'], '')) for item in entry.manifest['inputs']
-                         if item['kind'] != 'secret' and values.get(item['id'], '') != ''}
+            variables = self.variables(entry, record)
             # A part that needs a feature is built only on a screen that has it (a voice answering out loud: a speaker).
             parts = [p['file'] for p in entry.manifest['parts']
                      if p['id'] in (record.get('parts') or []) and set(p['features']) <= have]
@@ -2009,6 +2058,15 @@ class Plugins:
         found = [entry for entry in self.listed().values()
                  if feature in entry.manifest['provides'] and not self.fits(entry, screen, deep=False)]
         return sorted(found, key=lambda e: (e.label != 'tessera', e.id))
+
+    def newest_for(self, record):
+        """{version, ref} of the release an update of this installed plugin builds: from the index for one from the index,
+        from its link for a branch or a link; None for a folder (it is always as it is) or one its source no longer has."""
+        source = record.get('source', 'index')
+        if source == 'folder':
+            return None
+        entry = (self.links if source in ('link', 'branch') else self.index).get(record['id'])
+        return {'version': entry.version, 'ref': entry.ref} if entry else None
 
     def _entry_asked(self, item):
         if not isinstance(item, dict) or not isinstance(item.get('id'), str):
@@ -2729,34 +2787,6 @@ class Plugins:
             return {'choices': [], 'wait': 'failed', 'error': cached['error']}
         return {'choices': plugin_fetch.apply_choices(fetch['map'], cached['data'], clean)}
 
-    async def preview(self, plugin, tile_id, options, inbox=None, entity=None):
-        """What the editor draws for a plugin tile (it cannot run the plugin's C++): the manifest's `preview` filled in
-        from the tile's data, for its first items: [{badge, title, value, at}], `at` a moment the editor counts down to."""
-        entry = self.known(plugin, inbox)
-        kind = entry.tile(tile_id) if entry else None
-        if not kind or not kind.get('preview'):
-            raise ValueError(t('addon.errors.plugins.request'))
-        chosen = self.values_of(entry, kind, options if isinstance(options, dict) else {})
-        if kind.get('data'):
-            data = await self.tile_data(entry, kind, chosen, inbox=inbox)
-        else:
-            _, part = self.entity_part(kind, {'options': {'plugin_entity': entity}})
-            data = {'items': [{**part['attributes'], 'state': part['state'], 'name': part['name']}]} \
-                if part and 'wait' not in part else (part or {'wait': 'no_entity'})
-        if not data or 'wait' in data:
-            return {'items': [], 'wait': (data or {}).get('wait', 'asking')}
-        rows = data.get('items') if isinstance(data.get('items'), list) else [data]
-        spec, out = kind['preview'], []
-        # A list (a day of prices) is the plugin's to draw: a template leaves it out.
-        word = lambda value: '' if value is None or isinstance(value, (list, dict)) else str(value)
-        fill = lambda text, row: pm.PLACEHOLDER.sub(lambda m: word(row.get(m.group(1))), text).strip()
-        for row in rows[:6]:
-            item = {key: fill(spec[key], row) for key in ('badge', 'title', 'value') if key in spec}
-            if 'countdown' in spec:
-                item['at'] = row.get(spec['countdown'])
-            out.append(item)
-        return {'items': out, **({'stale': True} if data.get('stale') else {})}
-
     # ---- A plugin's settings, in its details on the screen's Plugins tab ----
 
     # The rows and their Home Assistant calls are a board's extras' too: entity_settings.py is the one way both go.
@@ -2853,6 +2883,64 @@ class Plugins:
         self.fetch_asks[(inbox, plugin)] = recent + [now]
         return True
 
+    async def ask_home(self, ask, data):
+        """What Home Assistant answers to a command of a plugin (permissions.ha_commands)."""
+        if not ask.startswith('call_service:'):
+            return await self.manager.ha.request(ask, **data)
+        domain, service = ask.split(':', 1)[1].split('.', 1)
+        target = {key: data[key] for key in ('entity_id', 'device_id', 'area_id') if key in data}
+        fields = {key: value for key, value in data.items() if key not in target}
+        result = await self.manager.ha.request('call_service', domain=domain, service=service,
+                                               service_data=fields, target=target, return_response=True)
+        return (result or {}).get('response', result) if isinstance(result, dict) else result
+
+    async def reply(self, inbox, screen, plugin, body, preview=False, example=None):
+        """The answer to one question of a plugin that runs on this screen. `preview`: its code asks from the editor's
+        preview of the screen, where nobody touched anything, so it is answered only what reads (plugin_reads.READS),
+        and its questions are counted apart from the screen's own. `example`: the plugin's preview.yaml, which answers
+        for the entities only it has."""
+        import plugin_examples
+        reply = {'re': body.get('re') if isinstance(body.get('re'), int) else 0}
+        entry = self.entry_for(self.store.get(inbox, plugin))
+        where = 'the preview of ' * preview + (screen.get('name') or inbox)
+        ask = body.get('ask')
+        data = body.get('data') if isinstance(body.get('data'), dict) else {}
+        if entry and isinstance(ask, str) and ask.startswith(FETCH_ASK):
+            # A fetch of its own (0.27): its host is in permissions.network already, so it needs no ha_commands.
+            fetch_id = ask[len(FETCH_ASK):]
+            if not self.fetch_ask_allowed((inbox, 'preview') if preview else inbox, plugin):
+                reply.update(ok=False, error='too_often')
+            else:
+                LOG.info('Plugin %s on %s asks its fetch: %s', plugin, where, fetch_id[:32])
+                reply.update(await self.fetch_reply(entry, fetch_id, body.get('data'), inbox))
+        elif not entry or not isinstance(ask, str) or ask not in entry.manifest['permissions']['ha_commands'] \
+                or preview and not plugin_reads.READS.fullmatch(ask):
+            reply.update(ok=False, error='not_allowed')
+        else:
+            LOG.info('Plugin %s on %s asks Home Assistant: %s', plugin, where, ask)
+            try:
+                result = plugin_examples.command(example, ask, data, getattr(self.manager.ha, 'states', None) or {}) if example else None
+                if result is None:
+                    result = await self.ask_home(ask, data)
+                # An answer the manifest maps (`answers`) goes as its fields, the rest as it came; both bounded.
+                spec = next((a for a in entry.manifest.get('answers') or [] if a['command'] == ask), None)
+                if spec:
+                    result = {name: plugin_fetch.field_value(result, field, self.zone())
+                              for name, field in spec['fields'].items()}
+                reply.update(ok=True, result=bounded(result, mapped=bool(spec)))
+            except Exception as error:   # Home Assistant said no, or did not answer
+                reply.update(ok=False, error=str(error)[:120] or type(error).__name__)
+        return reply
+
+    async def preview_reply(self, inbox, plugin, body, example=False):
+        """The same answer for a plugin's code in the preview of a screen that has it, or None for one that has not.
+        `example`: the preview shows the plugin's tile with its own example."""
+        screen = self.manager.screen(inbox) if isinstance(inbox, str) else None
+        if not screen or not isinstance(plugin, str) or not self.store.get(inbox, plugin) or not isinstance(body, dict):
+            return None
+        entry = self.entry_for(self.store.get(inbox, plugin)) if example else None
+        return await self.reply(inbox, screen, plugin, body, preview=True, example=await self.example_spec(entry) if entry else None)
+
     async def answer(self, request):
         """One question of a plugin on a screen: a Home Assistant command its manifest names, asked on its behalf, or one
         of its own fetches with values of the screen (0.27, `fetch:<id>`, fetch_reply), the answer sent back bounded (op
@@ -2871,40 +2959,7 @@ class Plugins:
             return
         if not isinstance(body, dict):
             return
-        reply = {'re': body.get('re') if isinstance(body.get('re'), int) else 0}
-        entry = self.entry_for(self.store.get(inbox, plugin))
-        ask = body.get('ask')
-        data = body.get('data') if isinstance(body.get('data'), dict) else {}
-        if entry and isinstance(ask, str) and ask.startswith(FETCH_ASK):
-            # A fetch of its own (0.27): its host is in permissions.network already, so it needs no ha_commands.
-            fetch_id = ask[len(FETCH_ASK):]
-            if not self.fetch_ask_allowed(inbox, plugin):
-                reply.update(ok=False, error='too_often')
-            else:
-                LOG.info('Plugin %s on %s asks its fetch: %s', plugin, screen.get('name') or inbox, fetch_id[:32])
-                reply.update(await self.fetch_reply(entry, fetch_id, body.get('data'), inbox))
-        elif not entry or not isinstance(ask, str) or ask not in entry.manifest['permissions']['ha_commands']:
-            reply.update(ok=False, error='not_allowed')
-        else:
-            LOG.info('Plugin %s on %s asks Home Assistant: %s', plugin, screen.get('name') or inbox, ask)
-            try:
-                if ask.startswith('call_service:'):
-                    domain, service = ask.split(':', 1)[1].split('.', 1)
-                    target = {key: data[key] for key in ('entity_id', 'device_id', 'area_id') if key in data}
-                    fields = {key: value for key, value in data.items() if key not in target}
-                    result = await self.manager.ha.request('call_service', domain=domain, service=service,
-                                                           service_data=fields, target=target, return_response=True)
-                    result = (result or {}).get('response', result) if isinstance(result, dict) else result
-                else:
-                    result = await self.manager.ha.request(ask, **data)
-                # An answer the manifest maps (`answers`) goes as its fields, the rest as it came; both bounded.
-                spec = next((a for a in entry.manifest.get('answers') or [] if a['command'] == ask), None)
-                if spec:
-                    result = {name: plugin_fetch.field_value(result, field, self.zone())
-                              for name, field in spec['fields'].items()}
-                reply.update(ok=True, result=bounded(result, mapped=bool(spec)))
-            except Exception as error:   # Home Assistant said no, or did not answer
-                reply.update(ok=False, error=str(error)[:120] or type(error).__name__)
+        reply = await self.reply(inbox, screen, plugin, body)
         action = self.manager.transport(inbox, screen) if hasattr(self.manager, 'transport') else None
         if action:
             await self.manager.send_auxiliary(inbox, {'v': 2, 'op': 'plugin', 'p': plugin, 'm': reply}, action, request)
@@ -2936,7 +2991,8 @@ class Plugins:
 
     def saver_plugins(self, screen, choice, states):
         """What screen_saver.message needs of a screen's plugins: {'faces': {key: step}, 'steps': {key: what the step
-        draws from, None while it has nothing to show}}, or None for a screen without a plugin's screensaver."""
+        draws from, None while it has nothing to show}, 'backdrops': the faces with the step's own picture under them}, or
+        None for a screen without a plugin's screensaver."""
         inbox = screen.get('id')
         kinds = self.saver_kinds(inbox)
         if not kinds:
@@ -2946,7 +3002,8 @@ class Plugins:
             if key in kinds and kinds[key][1]['step'] == 'own':
                 setting = (choice.get('plugins') or {}).get(key) or {}
                 steps[key] = self.saver_step(inbox, key, *kinds[key], setting, states)
-        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps}
+        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps,
+                'backdrops': {key for key, (_, kind) in kinds.items() if kind.get('backdrop')}}
 
     def saver_values(self, inbox, key, options):
         """A plugin saver's options with its manifest's defaults, as a tile's (values_of); as they are for one this screen

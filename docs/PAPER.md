@@ -121,7 +121,10 @@ A camera's still, a cover and a map reach a paper screen the way they reach ever
 a picture of exactly the size they are drawn at. For a glass of ink the app makes that picture in the screen's inks
 before it sends it (`picture_paint.inked`, `core.inks_of`; `tests/test_picture_paint.py`): its tones are spread from
 black to white, and then every pixel becomes one of the inks, with what it lost handed on to its neighbours
-(Floyd-Steinberg). A photo keeps its shades as grain that way. The screen's own raster is made for a tint under a
+(Floyd-Steinberg). A photo keeps its shades as grain that way. The tones are spread three times as far apart at most
+(`SPREAD_MOST`), so a picture that hardly has any, a map of an empty place, stays pale, and only the picture's own tones
+are: the ground in its rounded corners stays the page's, which the screen prints as it prints the page beside it. Until
+2026-12-14 the ground was spread with the picture, and the light grey of a page stood black in the corners of a map. The screen's own raster is made for a tint under a
 word and would lay its pattern over a face, and the app is where the whole picture is known. The screen prints an ink
 as that ink, so what the app made is what stands on the glass, and whatever LVGL draws over a picture (a name on a
 shade) still goes through the ink step.
@@ -188,6 +191,13 @@ What the table says, and why:
   under a graph's line) and the pale share of a state's colour where nothing stands on it (`theme::tint`). **`FIRM`
   is for what is not there**: a tick, a field of a picture. Never a glyph or a word: a tile that cannot be reached
   shows its glyph in ink without its ring, beside the word that says so.
+- **What a fill has not reached is the lighter tone** (`theme::rail`: the rest of a gauge's arc, of a clock's ring), and
+  so is a field with nothing on it (`theme::wash`: the hour so far on a clock). What is there but not lit (`theme::unlit`:
+  the other letters of a word clock) is that tone in four greys and left out in two inks. A disc hardly larger than its
+  glyph (the small icon beside a large value) is no disc: the glyph stands alone. `tests/test_ink_layouts.py` draws every
+  card of the catalogue in two inks and in four, light and dark, and holds that its words and glyphs are ink or paper.
+- **The editor offers on paper what paper shows**: no colours for a tile, a button or a blind's cloth, and no rolling
+  names. What a tile has of them stays with it.
 - **The pale ground under a glyph or under words is paper** (`theme::field`): a module's own disc, a badge, a
   calendar's event. On a lit glass it is the tint; on paper the glyph stands alone, or in a rim where its maker
   gives the ground one. `theme::key_on`, the shade of a key on a card of any colour, is the card's own paper there
@@ -404,7 +414,7 @@ own. On a still glass it does not run:
 An animation that keeps time for something, such as a key held long enough, is not motion and is started with LVGL's
 own call. Whatever else draws again by itself, once a frame or once a second, asks `screen_motion::still()` and leaves
 it: a clock's second hand, the dots that travel on the energy card, the stripe of a cover on its way, a screensaver's
-photo that moves and the drift of its clock face, the glow at the edge of a page, the bars of a doorbell's Talk, and
+photo that moves, the glow at the edge of a page, the bars of a doorbell's Talk, and
 the fade of a card after a press, which is its own colour again at once.
 
 ### What counts time
@@ -522,7 +532,7 @@ A glass that keeps its picture without a light has no dark (`screen_standby.h`, 
   A clock face there is paper with everything on it in ink, or the other way round in its dark look
   (`module_clock_faces.cpp`, `ink()`; the digital clock in `saver_lvgl.h`): a pale face would be a raster over the
   whole glass, and a white hand with a pale rim next to nothing. Its hands are solid with a rim of the face's tone,
-  it has no seconds hand, and it does not drift. A face with hands starts without its minute hand here: it shows its
+  it has no seconds hand. A face with hands starts without its minute hand here: it shows its
   hour hand alone and is printed again every ten minutes, not every minute (`still_glass.h`, `CLOCK_STEP_MINUTES`
   and `clock_minute`). That is the face's own option, Minute hand in the editor, which is off to start with on a
   glass of ink and on everywhere else (docs/SCREENSAVER.md); the clock in numbers keeps its minutes. On Bauhaus the school's black is ink, its cream paper and its
@@ -580,7 +590,7 @@ How it is the real thing:
   from those middles. So the tool reads each pixel's ink back (`paper_ink::level_of`) and writes it as a panel
   shows it (`paper_ink::seen`): 0 and 255 for two inks, 0, 91, 204 and 255 for four. The two greys were measured
   on a reTerminal Sticky against its own paper, from a photograph of four bands (2026-11-30): the light grey at
-  about 80 % of the paper's white, the dark one at about 36 %. The editor's Preview uses the same two functions.
+  about 80 % of the paper's white, the dark one at about 36 %. The editor's firmware preview uses the same two functions.
 - Fonts are the board's own, without soft edges, because the host build reads the same substitutions.
 
 Run it with the ESPHome the board asks for (2026.11.0 for the reTerminal Sticky) and Pillow; uv brings both:
@@ -628,7 +638,7 @@ uv run --no-project --python 3.13 --with pillow \
 
 ### In the editor's Preview
 
-The editor's Preview (and every screen's picture on the overview) is the same firmware in the browser
+What the editor shows of a screen (its pages, its cards and every screen's picture on the overview) is the same firmware in the browser
 (docs/EMULATOR_ARCHITECTURE.md), and a board of e-paper is shown there as its glass prints it:
 
 - The editor hands the preview the screen's inks (a screen's shape, `inksOf` in `web/src/stores/screen.ts`) before
@@ -857,8 +867,6 @@ pictures of Greys on are pixel for pixel those of a program that started in four
 
 - **A picture in ink is as large as a picture in colour.** The app sends it in the format the screen asks for, three
   bytes or one a pixel; a glass of two inks needs one bit.
-- **The editor's own mockup draws such a board in colour.** The page you build on is the editor's drawing of the
-  cards, which knows no inks; the Preview and the overview show the board in ink ("In the editor's Preview").
 - **A lamp of a group** (the group's page of a colour card) still has a hue and a white shade as sliders, which a
   still glass draws as levels of ten steps.
 - **The entities of a light that is not there.** A paper screen still has Home Assistant's entities for a brightness

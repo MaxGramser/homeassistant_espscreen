@@ -46,7 +46,7 @@ jobs:
       # What the add-on image adds to ESPHome's (screen_manager/Dockerfile), Pillow for the camera tests (ESPHome
       # brings it in the image), fontTools for tools/generate_icons.py, and jinja2 for tools/profiles.py, which works
       # out the sizes a look computes the way ESPHome does (ESPHome brings it too). And the add-on's ESPHome itself:
-      # tools/generate_icons.py and tests/test_icon_glyphs.py ask its font component (and the FreeType it brings) for
+      # tests/test_icon_glyphs.py asks its font component (and the FreeType it brings) for
       # the box it builds around each icon, which another ESPHome builds a pixel apart (docs/ICONS.md).
       - name: Python packages
         run: |

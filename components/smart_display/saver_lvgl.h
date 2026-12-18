@@ -14,9 +14,18 @@ namespace runtime_tiles {
 inline void saver_clock_draw() {
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   const auto now = now_time ? now_time() : esphome::ESPTime{};
+  const bool sky = saver_next.face.kind == SaverFace::SKY;
+#ifdef SD_MOD_SCENE_TILES
+  // The digital clock on the weather outside: the sky stays and goes on, and what stands on it is drawn again.
+  if (sky) {
+    scene_tiles::saver(saver_root, saver_next.face);
+    for (int i = int(lv_obj_get_child_count(saver_root)) - 1; i > 0; --i) lv_obj_delete(lv_obj_get_child(saver_root, i));
+    if (saver_next.face.alone) return;
+  }
+#endif
 #ifdef SD_MOD_CLOCK_FACES
   // A face of the module in the place of the digital clock, with the same row of entities (Classic shows it).
-  if (saver_next.face.kind != SaverFace::DIGITAL) { clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather); return; }
+  if (!sky && saver_next.face.kind != SaverFace::DIGITAL) { clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather); return; }
 #endif
   const std::string time = time_text(now), date = date_text(now), ampm = am_pm(now);
   const std::string &degrees = saver_next.weather;
@@ -42,8 +51,8 @@ inline void saver_clock_draw() {
   // the clock stood on the page's own colour, a lit white glass in the light look.
   // The clock stands on the stage (theme::stage_ground): where there is no light to save, that is the page itself.
   lv_obj_set_style_bg_color(saver_root, lv_color_hex(theme::stage_ground(theme::hex(theme::CAMERA_PAGE))), 0);
-  const uint32_t ink = theme::stage_ink();
-  const uint32_t soft = theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);
+  const uint32_t ink = sky ? theme::hex(theme::CAMERA_INK) : theme::stage_ink();
+  const uint32_t soft = sky ? ink : theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);  // a sky is no even ground for a soft ink
   const auto l = saver_view::clock(width, height, digits_h, date.empty() ? 0 : date_h, date.empty() ? 0 : gap);
   const int time_w = digits ? text_width(time, digits) : width;
   const auto row = saver_view::clock_row(width, time_w, ampm_w, space);
@@ -171,7 +180,7 @@ inline void saver_send(const char *service, const char *key = nullptr, const cha
 // (docs/OPTIMISTIC.md): the app's next word that still says the old value keeps the wish in front, the value wished
 // ends it, and silence puts the old value back. The player is no tile of the page (a speaker in another room), so the
 // wish reads and writes the screensaver's word where a tile's wish reads and writes the tile.
-inline optimistic::Pool<2> saver_wishes;
+SD_GLOBAL optimistic::Pool<2> saver_wishes;
 inline std::string saver_read(const SaverChoice &c, optimistic::Field f) {
   if (f == optimistic::Field::PLAYING) return c.state == "playing" ? "1" : "0";
   if (f == optimistic::Field::MUTED) return c.muted ? "1" : "0";
@@ -297,7 +306,7 @@ inline void saver_keys_draw() {
 // screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
 // 2026-11-30, the day this was built).
 inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
-inline std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
+SD_GLOBAL std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
 inline bool saver_covers = false;
 inline void saver_cover(bool on) {
   if (on == saver_covers) return;
@@ -370,7 +379,6 @@ inline void saver_show() {
       camera_open(saver_now.entity, saver_now.name, -1, "");
       if (camera_root) {
         lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
-        for (lv_obj_t **part : {&camera_back, &camera_title, &camera_spinner}) if (*part) { lv_obj_delete(*part); *part = nullptr; }
         lv_obj_move_to_index(camera_root, 0);
         if (saver_now.kind != "camera") camera.once = true;
         else camera.every = SAVER_CAMERA_MS;
@@ -390,13 +398,12 @@ inline void saver_show() {
   }
   saver_pictures = saver_now.kind != "clock";
   if (saver_pictures) {
-    // The full view, asked for as the screensaver's picture (camera_request adds what it shows), then stripped of its
-    // keys, its name and its spinner, and laid under an alert that may come.
+    // The full view, asked for as the screensaver's picture (camera_request adds what it shows): without its bar, its name
+    // and its spinner (camera_open sees saver_camera), and laid under an alert that may come.
     saver_camera = true;
     camera_open(saver_now.entity, saver_now.name, -1, "");
     if (!camera_root) { saver_camera = false; return; }
     lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
-    for (lv_obj_t **part : {&camera_back, &camera_title, &camera_spinner}) if (*part) { lv_obj_delete(*part); *part = nullptr; }
     lv_obj_move_to_index(camera_root, 0);
     // A camera refreshes at its pace; a cover and a photo load once, and the next is a new picture (saver_sync).
     if (saver_now.kind != "camera") camera.once = true;
@@ -451,6 +458,14 @@ inline void saver_sync(bool lit) {
   // The clock too, within its minute: this is asked every minute and again whenever Home Assistant's time arrives,
   // and a clock drawn twice in a minute is a glass drawn for nothing (two prints of a paper glass, seen 2026-11-30).
   if (shown && saver_next == saver_now && saver_minute >= 0 && saver_minute == saver_minute_now()) return;
+  // The weather goes on under its clock: another minute or another weather is no new screensaver.
+  if (saver_root && saver_now.kind == "clock" && saver_next.kind == "clock" && saver_now.face.kind == SaverFace::SKY &&
+      saver_next.face.kind == SaverFace::SKY && !saver_plugin_draws(saver_now) && !saver_plugin_draws(saver_next)) {
+    saver_now = saver_next;
+    saver_minute = saver_minute_now();
+    saver_clock_draw();
+    return;
+  }
   // The same plugin's saver for the same step with a new word: it paints that in place (on_state). Other options make
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {

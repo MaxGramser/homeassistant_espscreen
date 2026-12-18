@@ -15,6 +15,7 @@
 //
 // Compiled on its own, as module_vacuum_tile.cpp is: on Xtensa the literal pool of one object file must stay within
 // reach of all of its code, and the full tier holds S3 boards too.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_DOORBELL
 #include <cmath>
@@ -655,9 +656,12 @@ void ring(const std::string &camera_entity, const std::string &name, const std::
     tick(now);
     return;
   }
-  // Out of standby and Sleep, over any card, the settings page, a camera or another ring.
+  // Out of standby and Sleep, over any card, the settings page, an alert, a camera or another ring. Under the alarm's
+  // keypad the view waits hidden, chimes all the same, and its minute runs on (glass_owner.h).
   if (plugin_host::wake) plugin_host::wake("doorbell", false);
-  settings_screen::close();
+  // Claimed before the old view closes, so nothing that waits shows in between.
+  glass_owner::the().claim(glass_owner::View::DOORBELL);
+  camera_set_aside();  // a camera someone had open comes back after the ring
   camera_close();
   // A ring is to be heard, unless its automation says the screen stands somewhere quiet.
   if (what.sets_sound) camera_muted = what.muted;
@@ -668,7 +672,7 @@ void ring(const std::string &camera_entity, const std::string &name, const std::
   touched = ended = false;
   touch_ms = 0;
   camera_open(camera_entity, name);  // its stream at once when the app made one (link()), else the view asks
-  if (!camera_root) { active = false; return; }
+  if (!camera_root) { active = false; glass_owner::the().release(glass_owner::View::DOORBELL); return; }
   // The ring's view claims the speaker as DOORBELL when its stream opens (runtime_tiles live_begin, audio_owner.h): music
   // pauses, a camera's sound and the voice assistant step back, and nothing takes it from a ring. The chime itself goes
   // through the announcement input and mixes; an automation with `chime: false` rings without it.

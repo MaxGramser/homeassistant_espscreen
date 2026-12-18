@@ -4,6 +4,8 @@ import asyncio
 from pathlib import Path
 import sys
 import tempfile
+import time
+import types
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
@@ -45,6 +47,45 @@ def install(line, file):
     async def run(build):
         return 'success' if await line.step({'file': file, 'action': 'install', 'target': ''}) else 'failed'
     return run
+
+
+class SlowDisk:
+    """A file on a card that is busy: every line takes a while."""
+
+    def __init__(self, handle):
+        self.handle = handle
+
+    def write(self, text):
+        time.sleep(0.05)
+        self.handle.write(text)
+
+    def flush(self):
+        self.handle.flush()
+
+    def close(self):
+        self.handle.close()
+
+
+class BusyCard(unittest.TestCase):
+    """A line never waits for the card it goes to: it held the whole app at home, an alarm's keypad with it."""
+
+    def test_lines_go_to_disk_beside_the_app_and_in_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = BuildLogs(tmp)
+            build = types.SimpleNamespace(by='install', file='hall.yaml', screen=None, plugins={'add': []}, started=None,
+                                          state='success', reason=None, finished=None)
+            build.log = logs.start(build)
+            logs._open[build.log] = SlowDisk(logs._open[build.log])
+            begun = time.monotonic()
+            for n in range(10):
+                logs.line(build.log, f'line {n}')
+            self.assertLess(time.monotonic() - begun, 0.04)
+            # Whoever reads it gets every line so far, and its end comes after them.
+            self.assertIn('line 9', logs.path(build.log).read_text())
+            logs.line(build.log, 'the last')
+            logs.end(build)
+            lines = logs.path(build.log).read_text().splitlines()[1:]
+            self.assertEqual(lines, [f'line {n}' for n in range(10)] + ['the last', '# Ended: success'])
 
 
 class KeptLogs(unittest.IsolatedAsyncioTestCase):

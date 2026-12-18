@@ -2,7 +2,7 @@
 // screen takes it, a plugin's own steps added, moved and taken off, the plugin faces of the clock, the music and the
 // photos, a step's entity and options, the folder chosen by browsing, and the whole choice sent to the add-on.
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ScreensaverCard from "../src/components/ScreensaverCard.vue";
 import SaverClock from "../src/components/SaverClock.vue";
 import SaverInspector from "../src/components/SaverInspector.vue";
@@ -12,9 +12,11 @@ import { useInspectorStore } from "../src/stores/inspector";
 import { useInventoryStore } from "../src/stores/inventory";
 import { usePluginsStore } from "../src/stores/plugins";
 import { useScreenStore } from "../src/stores/screen";
+import { useUiStore } from "../src/stores/ui";
 import { PLUGIN_STEPS_MAX, useScreensaverStore } from "../src/stores/screensaver";
 import type { Screen, ScreensaverView } from "../src/types";
 import { fakeApi } from "./helpers/fake-api";
+import { LIBRARY_FACES } from "../src/model/clock-faces";
 
 const t = (key: string, named: Record<string, unknown> = {}) => i18n.global.t(key, named);
 const T = (key: string, named: Record<string, unknown> = {}) => t(`editor.screen_settings.screensaver.${key}`, named);
@@ -100,6 +102,45 @@ describe("the photos step", () => {
     expect(saver.photos.source).toBe("media-source://media_source/local/Holiday");
     await flushPromises();
     expect(wrapper.find("#saver-folder").text()).toContain("Holiday 2026");
+  });
+});
+
+describe("the photos on the SD card in the screen", () => {
+  it("are the first source where the screen shows them, and nowhere else", async () => {
+    open();
+    const without = mount(SaverInspector, { props: { step: "photos" } });
+    await flushPromises();
+    expect(without.find("#saver-card").exists()).toBe(false);
+    without.unmount();
+
+    const { saver, api } = open({ card_photos: true });
+    const wrapper = mount(SaverInspector, { props: { step: "photos" } });
+    await flushPromises();
+    expect(wrapper.find("#saver-photos-every").exists()).toBe(true);
+    await wrapper.find("#saver-card").trigger("click");
+    await flushPromises();
+    expect(saver.photos.source).toBe("sd-card");
+    expect(saver.summary("photos")).toEqual({ text: T("photos_card") });
+    expect(wrapper.find("#saver-folder").text()).toContain(T("photos_card"));
+    expect(wrapper.text()).toContain(T("photos_card_hint"));
+    // The screen walks the card by itself: no slow motion, and a photo that shows whole stands on black.
+    expect(wrapper.text()).not.toContain(T("photos_motion"));
+    expect(wrapper.text()).toContain(T("photos_fit_auto_card_hint"));
+    // Nothing of it is looked up in Home Assistant's media.
+    expect(api.calls.filter((call: { path: string }) => decodeURIComponent(call.path).includes("sd-card"))).toEqual([]);
+  });
+
+  it("lead to the Storage tab, and back to the folders of Home Assistant", async () => {
+    open({ card_photos: true, photos: { source: "sd-card", every: 60, order: "shuffle", fit: "auto" } });
+    (useInventoryStore().inventory.screens[0] as any).storage = { ready: true, layout: true, card: null };
+    const opened = vi.spyOn(useUiStore(), "openStorage").mockImplementation(async () => undefined);
+    const wrapper = mount(SaverInspector, { props: { step: "photos" } });
+    await wrapper.find("#saver-card-photos").trigger("click");
+    expect(opened).toHaveBeenCalledWith("photos");
+    await wrapper.find("#saver-folder-change").trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll(".saver-folders .item").map((row) => row.find(".tx").text())).toEqual(["My media"]);
+    expect(wrapper.find("#saver-card").exists()).toBe(true);
   });
 });
 
@@ -190,7 +231,7 @@ describe("plugin faces", () => {
   it("stand beside the clock's own faces in its drawer, and as a choice of the music's face", async () => {
     const { saver } = open({ faces: true });
     const clock = mount(SaverClock, { props: { index: -1 } });
-    expect(clock.findAll(".face-pick").map((pick) => pick.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", "plugin:radar.big"]);
+    expect(clock.findAll(".face-pick").map((pick) => pick.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES, "plugin:radar.big"]);
     await clock.find('.face-pick[data-face="plugin:radar.big"]').trigger("click");
     expect(saver.saver?.face).toBe("plugin:radar.big");
     expect(clock.find('.face-pick[data-face="plugin:radar.big"]').attributes("aria-checked")).toBe("true");

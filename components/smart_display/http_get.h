@@ -1,7 +1,8 @@
 #pragma once
 // A plain HTTP GET on the LAN, the one way the screen downloads from ESP Screen Manager (docs/SCREEN_FILES.md). The add-on
 // serves everything a screen fetches on its own port (8098): pictures and streams under /camera/ (picture_fetch.h,
-// live_view.h), files under /files/ (file_fetch.h), and takes a screen's voice there (talk_uplink.h). Each of those
+// live_view.h), files under /files/ (file_fetch.h), and takes a screen's voice there (talk_uplink.h) and its answers
+// about its SD card (storage_link.h). Each of those
 // reads its bytes its own way; what they share is here: the link, the answer's head and the socket.
 //
 // What it knows: http://host[:port]/path and the head of an answer, with the headers the add-on sends. What it does not:
@@ -11,6 +12,7 @@
 // them on a PC; http_get.cpp has the socket (BSD sockets on the ESP32's lwIP and on the host renders alike).
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <string>
 
 namespace http_get {
@@ -155,9 +157,19 @@ inline Head parse_head(const char *data, size_t size) {
   return h;
 }
 
+// ---- what goes up: a POST whose body is sent in chunks as it is made (talk_uplink.cpp, storage_link.cpp) ----
+inline std::string post_head(const Address &a, const std::string &type) {
+  return "POST " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) + "\r\nContent-Type: " + type +
+         "\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+}
+// A chunk's head for `length` bytes: "280\r\n". The bytes follow, then CHUNK_END; LAST_CHUNK ends the body.
+inline int chunk_head(char *out, size_t size, size_t length) { return std::snprintf(out, size, "%zx\r\n", length); }
+constexpr char CHUNK_END[] = "\r\n", LAST_CHUNK[] = "0\r\n\r\n";
+
 // The socket of a download: connected within four seconds with its reads and writes waiting at most `wait_ms`, or -1;
 // and a request sent whole.
 int connect_to(const Address &a, uint32_t wait_ms);
 bool send_all(int fd, const std::string &text);
+bool send_all(int fd, const uint8_t *data, size_t size);
 
 }  // namespace http_get

@@ -12,7 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import (MAX_PAGES, SLOTS_PER_PAGE, TILE_EVENTS, TILE_RESULT_EVENT,  # noqa: E402
-                  apply_tile_event, layout_snapshot, match_screen)
+                  apply_tile_event, event_page_ids, layout_snapshot, match_screen, validate_layout)
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
@@ -152,6 +152,44 @@ class Snapshot(unittest.TestCase):
         self.assertEqual([(t['entity'], t['page'], t['row'], t['column'], t['size']) for t in snapshot['tiles']],
                          [('light.a', 1, 1, 'left', 'single'), ('weather.home', 1, 2, 'left', 'wide'), ('vacuum.s8', 2, 1, 'right', 'single')])
         self.assertEqual(snapshot['tiles'][1]['display'], 'forecast')
+
+
+class Buttons(unittest.TestCase):
+    """A button (docs/BUTTON.md) from an event: what its tap and hold do, its look and its second line, the same as the
+    editor keeps them, and read back from the sensor."""
+    MOVIE = {'tap': {'action': 'scene.turn_on', 'target': 'scene.movie', 'page': 2}, 'hold': {'local': 'settings'},
+             'ask': True, 'color': 'blue', 'bold': True, 'align': 'left'}
+
+    def test_a_button_takes_its_presses_look_and_line(self):
+        result = apply_tile_event(layout(), 'add', {'entity': 'screen.button', 'name': 'Movie', 'icon': 'movie',
+                                                    'button': self.MOVIE, 'line': 'Lights low'})
+        added = result['tiles'][0]
+        self.assertEqual(added['options'], {'icon': 'movie', 'button': self.MOVIE, 'sub': 'text:Lights low'})
+        self.assertEqual(validate_layout(result)['tiles'][0]['options']['button'], self.MOVIE)
+
+    def test_written_as_json_it_is_the_same_button(self):
+        result = apply_tile_event(layout(), 'add', {'entity': 'screen.button', 'name': 'Movie', 'button': json.dumps(self.MOVIE)})
+        self.assertEqual(result['tiles'][0]['options']['button'], self.MOVIE)
+
+    def test_a_page_by_its_id_is_its_number_now(self):
+        ids = ['00000000000000a1', '00000000000000b2']
+        named = event_page_ids({'entity': 'screen.button', 'button': {'tap': {'page': '00000000000000B2'}, 'hold': {'page': 1}}}, ids)
+        self.assertEqual(named['button'], {'tap': {'page': 2}, 'hold': {'page': 1}})
+        with self.assertRaises(ValueError):
+            event_page_ids({'button': {'tap': {'page': '00000000000000c3'}}}, ids)
+
+    def test_a_button_that_does_nothing_or_shows_nothing_is_refused(self):
+        for data in ({'entity': 'screen.button', 'name': 'Movie'},
+                     {'entity': 'screen.button', 'name': 'Movie', 'button': {'tap': {'local': 'nowhere'}}},
+                     {'entity': 'screen.button', 'button': {'tap': {'local': 'home'}}}):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                validate_layout(apply_tile_event(layout(), 'add', data))
+
+    def test_the_sensor_says_what_a_button_does(self):
+        data = layout(tile('screen.button', 0, icon='movie', button=self.MOVIE, sub='text:Lights low'), tile('light.a', 1))
+        tiles = layout_snapshot(SCREENS[1], data)['tiles']
+        self.assertEqual((tiles[0]['button'], tiles[0]['line']), (self.MOVIE, 'Lights low'))
+        self.assertNotIn('button', tiles[1])
 
 
 def fake_ha():

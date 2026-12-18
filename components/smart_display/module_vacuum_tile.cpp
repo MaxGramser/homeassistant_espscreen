@@ -13,6 +13,7 @@
 //
 // Compiled on its own, as module_vacuum_card.cpp is: on Xtensa the literal pool of one object file must stay within
 // reach of all of its code.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_VACUUM_CARD
 #include "esphome/core/log.h"
@@ -20,6 +21,7 @@
 #include "draw_text.h"
 #include "vacuum_tile.h"
 #include "battery_status.h"
+#include "module_vacuum_floor.h"
 
 namespace runtime_tiles {
 namespace vacuum_face {
@@ -37,18 +39,27 @@ struct View {
   vt::Layout plan;
   vt::Hit pressed;             // the part under the finger, drawn pressed
   std::shared_ptr<const vacuum_model::Data> data;
+  vacuum_floor::Scene *scene = nullptr;  // the floor it drives on, or the robot on its map
 };
+static bool floors(const std::string &face) { return face == "floor" || face == "floor_wood"; }
 
 // ---- What the robot has ----
 inline const vacuum_model::Data *data_of(const Tile &t) { return t.extra().vacuum.get(); }
 bool shows(const Tile &t) {
-  return t.domain() == "vacuum" && (t.controls == "map" || t.controls == "rooms" || t.controls == "routines" || t.controls == "map_rooms");
+  return t.domain() == "vacuum" && (floors(t.controls) || t.controls == "map" || t.controls == "rooms" || t.controls == "routines" || t.controls == "map_rooms");
 }
 static bool has_map(const Tile &t) {
   const auto *d = data_of(t);
   return d && d->has_map() && camera_supported() && (t.controls == "map" || t.controls == "map_rooms");
 }
 static vacuum_model::Can can_of(const Tile &t) { return vacuum_model::can(t.supported); }
+static bool starting(const Tile &t) { return vacuum_live::starting(t.entity, t.state); }
+// The second key; while the robot starts it is Dock, so it can still be called back.
+static Key second_of(const Tile &t) {
+  const auto can = can_of(t);
+  const Key k = vacuum_model::tile_second_key(t.state, can);
+  return k == Key::NONE && starting(t) && can.dock ? Key::DOCK : k;
+}
 
 // ---- Words and the board's faces ----
 static const lv_font_t *face(vt::Face f) {
@@ -314,8 +325,8 @@ static void draw_over(lv_event_t *e) {
   // grey, the first in blue, with the rooms picked on it.
   if (!t.available()) return;
   const auto can = can_of(t);
-  const Key first = vacuum_model::first_key(t.state, can), second = vacuum_model::tile_second_key(t.state, can);
-  const bool wait = t.loading(esphome::millis()) || !live;
+  const Key first = vacuum_model::first_key(t.state, can), second = second_of(t);
+  const bool wait = t.loading(esphome::millis()) || !live, begins = starting(t);
   if (!l.pill.empty()) {
     pen.key(l.pill, pressed(track, v->pressed.kind == vt::HIT_PILL), l.pill.h / 2);
     pen.text(vt::LABEL, v->input.pill, l.pill.x, l.pill.y + (l.pill.h - lh) / 2, l.pill.w, ink, LV_TEXT_ALIGN_CENTER);
@@ -325,8 +336,9 @@ static void draw_over(lv_event_t *e) {
     pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : ink);
   }
   if (first != Key::NONE) {
-    pen.box(l.first, wait ? off : pressed(accent, v->pressed.kind == vt::HIT_FIRST), l.first.h / 2);
-    pen.glyph(vt::MINI, key_icon(first), l.first, on_accent);
+    if (begins) pen.key(l.first, track, l.first.h / 2);  // it was pressed: nothing to press until the robot answers
+    else pen.box(l.first, wait ? off : pressed(accent, v->pressed.kind == vt::HIT_FIRST), l.first.h / 2);
+    pen.glyph(vt::MINI, key_icon(first), l.first, begins ? muted : on_accent);
     if (first == Key::START && !v->picks.empty() && (v->input.face == "rooms" || v->input.face == "map_rooms")) {
       const int b = std::max(sh, l.first.h * 2 / 5);
       const vt::Box badge{l.first.x + l.first.w - b, l.first.y, b, b};
@@ -334,6 +346,12 @@ static void draw_over(lv_event_t *e) {
       pen.text(vt::SMALL, std::to_string(v->picks.size()), badge.x, badge.y + (b - sh) / 2, b, accent, LV_TEXT_ALIGN_CENTER);
     }
   }
+}
+
+static void draw_scene(lv_event_t *e) {
+  auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  runtime_tiles::CardScope look(canvas);
+  if (View *v = view_of(canvas)) vacuum_floor::paint(v->scene, e);
 }
 
 // ---- The finger ----
@@ -357,9 +375,22 @@ static void finger(lv_event_t *e) {
   if (!w || !w->vacuum_face || !w->tile) return;
   View &v = *w->vacuum_face;
   const lv_event_code_t code = lv_event_get_code(e);
+  if (code == LV_EVENT_PRESSED) v.pressed = hit_at(*w, canvas);
+  // The robot on its floor may be taken along by the finger; the page and the card keep off it meanwhile.
+  if (w->index < model.count && v.pressed.kind == vt::HIT_NONE && model.tiles[w->index].available()) {
+    const Tile &t = model.tiles[w->index];
+    const auto took = vacuum_floor::finger(v.scene, code, t.state);
+    if (took != vacuum_floor::Took::NOTHING) {
+      captured_slider = code == LV_EVENT_PRESSED || code == LV_EVENT_PRESSING ? canvas : nullptr;
+      if (took == vacuum_floor::Took::START && fresh()) action("vacuum.start", t.entity);
+      if (took == vacuum_floor::Took::HOME && fresh() && can_of(t).dock) action("vacuum.return_to_base", t.entity);
+      return;
+    }
+    if (captured_slider == canvas) captured_slider = nullptr;
+  }
+  if (code == LV_EVENT_PRESSING) return;
   if (code == LV_EVENT_PRESSED) {
     // A part shows its own press; anywhere else the card does, as every card.
-    v.pressed = hit_at(*w, canvas);
     if (v.pressed.kind == vt::HIT_NONE) lv_obj_add_state(w->tile, LV_STATE_PRESSED);
     lv_obj_invalidate(canvas);
     return;
@@ -385,7 +416,7 @@ static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger)
   lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
   if (takes_finger) {
     lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
       lv_obj_add_event_cb(o, finger, code, nullptr);
   } else {
     lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -394,6 +425,7 @@ static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger)
   return o;
 }
 void release(Widgets &w) {
+  if (w.vacuum_face) vacuum_floor::release(w.vacuum_face->scene);
   delete w.vacuum_face;
   w.vacuum_face = nullptr;
 }
@@ -413,7 +445,7 @@ static void replan(Widgets &w, const Tile &t, int width, int height) {
   // Cleaning per room only where the robot can (Home Assistant's CLEAN_AREA).
   if (!can_of(t).by_area) in.rooms.clear();
   in.map = has_map(t);
-  in.second = t.available() && vacuum_model::tile_second_key(t.state, can_of(t)) != Key::NONE;
+  in.second = t.available() && second_of(t) != Key::NONE;
   // Beside a map alone, a word opens the rooms on the card, where the robot cleans by area.
   if (in.face == "map" && d && can_of(t).by_area && d->by_room()) in.pill = tr(txt::vacuum_by_room);
   in.state = t.state;
@@ -424,6 +456,29 @@ static void replan(Widgets &w, const Tile &t, int width, int height) {
   // A low card keeps less padding over and under its content (pad_vertical): the ground reaches the card's edge there.
   in.pad_top = lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN);
   v.plan = vt::plan(measure(), in);
+}
+// What moves in the ground: the floor over all of it, or the robot over its map.
+static void stand_scene(Widgets &w, const Tile &t) {
+  View &v = *w.vacuum_face;
+  auto *scene = w.parts[3];
+  const bool floor = floors(v.input.face);
+  const vt::Box &b = floor ? v.plan.hero : v.plan.map;
+  const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t), v.data && v.data->own_map()};
+  bool shown = false;
+  if (!b.empty()) {
+    lv_obj_remove_flag(scene, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_pos(scene, b.x, b.y);
+    lv_obj_set_size(scene, b.w, b.h);
+    if (floor) { vacuum_floor::floor(v.scene, scene, robot, v.input.face == "floor_wood", v.input.radius); shown = true; }
+    else shown = vacuum_floor::map(v.scene, scene, robot);
+  }
+  if (!shown) lv_obj_add_flag(scene, LV_OBJ_FLAG_HIDDEN);
+}
+// A robot's place came: its maps on this page follow.
+void moved(const std::string &entity) {
+  for (auto &w : widgets)
+    if (w.vacuum_face && w.extra_mode == "vacuum_tile" && w.index < model.count && model.tiles[w.index].entity == entity && !floors(w.vacuum_face->input.face))
+      stand_scene(w, model.tiles[w.index]);
 }
 void render(Widgets &w, const Tile &t, int width, int height) {
   begin_extra(w, "vacuum_tile", width, height);
@@ -443,6 +498,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     lv_obj_add_flag(map, LV_OBJ_FLAG_HIDDEN);
   }
 #endif
+  auto *&scene = w.parts[3];
+  if (!scene) scene = canvas(w.extra, draw_scene, false);
   if (!over) over = canvas(w.extra, draw_over, true);
   replan(w, t, width, height);
   // The ground runs to the card's edges: the canvases take the card's padding too, and the layer shows them there.
@@ -450,6 +507,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   for (auto *o : {under, over}) { lv_obj_set_pos(o, -pad, -top); lv_obj_set_size(o, width + 2 * pad, height + 2 * top); }
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
+  stand_scene(w, t);
   picture_place(w, t);
   lv_obj_invalidate(under);
   lv_obj_invalidate(over);
@@ -543,6 +601,7 @@ bool card_tap(Widgets &w, const Tile &tile) {
       if (d && h.arg < static_cast<int>(d->routines.size())) action("button.press", d->routines[h.arg].entity);
       break;
     case vt::HIT_FIRST: {
+      if (starting(t)) break;
       const Key k = vacuum_model::first_key(t.state, can);
       // Start with rooms picked cleans those, in the order of the taps (vacuum.clean_area, Home Assistant 2026.3+).
       if (k == Key::START && !v->picks.empty() && can.by_area && d) {
@@ -555,7 +614,7 @@ bool card_tap(Widgets &w, const Tile &tile) {
       break;
     }
     case vt::HIT_SECOND: {
-      const Key k = vacuum_model::tile_second_key(t.state, can);
+      const Key k = second_of(t);
       if (k != Key::NONE) action(vacuum_model::service(k), t.entity);
       break;
     }

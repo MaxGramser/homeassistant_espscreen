@@ -12,7 +12,7 @@ inline Tile blind_tile(const Blind &b) {
   Tile t;
   t.entity = b.entity; t.name = b.name; t.state = b.unavailable ? "unavailable" : b.state; t.device_class = b.device_class;
   t.supported = b.supported; t.position = b.position;
-  if (const Tile *group = tile()) t.tilt_middle = group->tilt_middle;
+  if (const Tile *group = tile()) { t.tilt_middle = group->tilt_middle; t.cover_choice = group->cover_choice; }
   if (std::isfinite(b.tilt)) t.edit_extra().tilt = b.tilt;
   return t;
 }
@@ -23,6 +23,11 @@ inline bool blind_panel(const Blind &b) {
   const auto c = tile_controls::cover_card(blind_tile(b));
   return c.tilt || c.tilt_keys;
 }
+
+// The drawing of a cover's bar and a finger on it (cover_view_lvgl.h), which the tile renderer hands in: this page
+// stands before it.
+inline void (*cover_bar)(lv_obj_t *, const Tile &) = nullptr;
+inline void (*cover_bar_finger)(lv_obj_t *, int touch) = nullptr;  // 0 it holds the bar, 1 it lets go, 2 it left
 
 // ---- a cover group's cards (firmware 0.57.0) ----
 // A cover's change: its position or its tilt as a wish (shown at once on its card, MEMBER_POSITION / MEMBER_TILT), its
@@ -54,6 +59,7 @@ inline void paint_blind(Card &c, const Blind &b, bool fresh_card) {
     lv_obj_set_style_bg_opa(c.slider, shut_share > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_KNOB);
     lv_slider_set_value(c.slider, std::max(1, shut_share), LV_ANIM_OFF);
   }
+  if (c.slider && cover_bar) cover_bar(c.slider, t);  // drawn by the way it closes, and gliding there
   std::array<tile_controls::Key, 3> keys;
   const unsigned count = tile_controls::cover_keys(t, keys);
   for (unsigned n = 0; n < c.keys.size(); ++n) {
@@ -79,6 +85,10 @@ inline void blind_slider_event(lv_event_t *e) {
   if (i < 0 || i >= static_cast<int>(cards.size())) return;
   auto &c = cards[i];
   const auto code = lv_event_get_code(e);
+  // The bar counts along the way this cover closes, before its value is read.
+  if (cover_bar_finger && (code == LV_EVENT_PRESSING || code == LV_EVENT_VALUE_CHANGED)) cover_bar_finger(c.slider, 0);
+  if (cover_bar_finger && code == LV_EVENT_RELEASED) cover_bar_finger(c.slider, c.dirty ? 1 : 2);
+  if (cover_bar_finger && code == LV_EVENT_PRESS_LOST) cover_bar_finger(c.slider, 2);
   if (code == LV_EVENT_VALUE_CHANGED) {
     c.dirty = true;
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);

@@ -74,6 +74,9 @@ export function usePointerDrag(options: PointerDragOptions = {}) {
     gesture.begin(() => {
       useEventListener(document, "pointermove", move);
       useEventListener(document, ["pointerup", "pointercancel"], (end: PointerEvent) => { if (end.pointerId === press?.event.pointerId) finish(end); });
+      // A press that may become a drag reads nothing: the mouse selects no text it passes over, also where the press itself
+      // was let through so its row takes the focus.
+      useEventListener(document, "selectstart", (select: Event) => select.preventDefault());
       if (!now && e.pointerType === "touch") hold = useTimeoutFn(begin, HOLD_MS);
     });
     if (now) begin();

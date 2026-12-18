@@ -390,6 +390,11 @@ class Providers:
     # The plugins.
     plugin_refused: object     # (inbox, screen, question, source) -> why a plugin's place may not have it, or None
     plugin_picture: object     # async (inbox, screen, question, source) -> a plugin's picture
+    # A button's own photo for its key's face, its words' place darkened (button_images.ButtonImages.for_place).
+    button_image: object = None  # (image id, width, height, align) -> a picture or None
+    robot_apart: object = None  # (inbox, entity) -> whether the screen was told where the robot is on its map
+    robot_looked: object = None  # (inbox, entity): the screen asks the map for an open card
+    robot_picture: object = None  # (entity, drawing or None) -> (mark, draw(box, ground)) of a floor plan of one's own, or None
 
     @classmethod
     def of(cls, manager):
@@ -416,6 +421,10 @@ class Providers:
             plugin_saver_kind=lambda inbox, key: m.plugin_saver_kind(inbox, key),
             plugin_refused=lambda inbox, screen, question, source: m.plugin_picture_refused(inbox, screen, question, source),
             plugin_picture=lambda inbox, screen, question, source: m.plugin_picture(inbox, screen, question, source),
+            button_image=lambda image, width, height, align: m.button_images.for_place(image, width, height, align),
+            robot_apart=lambda inbox, entity: bool(getattr(m, 'robots_told', {}).get((inbox, entity))),
+            robot_looked=(lambda inbox, entity: m.robots.looked(inbox, entity)) if hasattr(m, 'robots') else None,
+            robot_picture=(lambda entity, drawing=None: m.own_maps.drawn(entity, drawing)) if hasattr(m, 'own_maps') else None,
         )
 
     def state(self, entity):
@@ -435,6 +444,9 @@ class Sources:
         cover, a favourite with a thumbnail, a person's or the screen's map."""
         options = tile.get('options') or {}
         entity, display = tile.get('entity', ''), options.get('display')
+        # A button with a photo of its own (docs/BUTTON.md, button_images.py).
+        if entity == 'screen.button':
+            return bool((options.get('button') or {}).get('image'))
         if display == 'map':
             return entity.startswith('person.') or entity == 'screen.map'
         if display == 'favorite':
@@ -572,6 +584,16 @@ class Sources:
         tile = self._tile(inbox, source)
         options = tile.get('options') or {}
         entity, display = tile['entity'], options.get('display')
+        if entity == 'screen.button':
+            # A button's photo, drawn for its key's face with its words' place darkened (button_images.for_place).
+            button = options.get('button') or {}
+            image, align = button.get('image'), button.get('align', 'center')
+            if m.button_image(image, 1, 1, align) is None:
+                return NONE
+
+            async def draw(width, height):
+                return m.button_image(image, width, height, align)
+            return Resolved(_Drawn(draw), f'button:{image}:{align}')
         if display == 'map':
             mark, draw = m.map_render(tile, pq.shape_of(screen), question.dark)
             return Resolved(_Drawn(draw), f'map:{mark()}')
@@ -617,16 +639,31 @@ class Sources:
         found = vacuum_card.map_entity(source.ref, m.device_entries(source.ref), m.states())
         if not found:
             return NONE
+        if question.owner.kind != 'tile' and m.robot_looked:
+            m.robot_looked(inbox, source.ref)  # an open card: the robot is followed while it is looked at
+        own = m.robot_picture(source.ref) if m.robot_picture else None
+        if own and not (m.robot_apart and m.robot_apart(inbox, source.ref)):
+            # It does not draw the robot itself: the picture has it, where the robot's own map has it now.
+            now = await self.snapshots.vacuum(found['e'], found['m'])
+            own = m.robot_picture(source.ref, now[0] if now else None) or own
+        if own:
+            mark, draw_own = own
+
+            async def drawn(width, height):
+                return await asyncio.get_running_loop().run_in_executor(None, draw_own, (width, height), place.ground)
+            return Resolved(_Drawn(drawn), f'vacuum:{mark}')
         held = await self.snapshots.vacuum(found['e'], found['m'])
         if held is None:
             return NONE
         drawing, digest = held
-        dark, w, h, ground = question.dark, place.w, place.h, place.ground
+        dark, ground = question.dark, place.ground
+        # A screen that draws the robot over the map itself gets the map without one (vacuum_live.py).
+        bare = bool(m.robot_apart) and m.robot_apart(inbox, source.ref)
 
         async def draw(width, height):
             # The map fitted in the middle of its place, on the card's colour (a BMP, read by the painter as any picture).
-            return await asyncio.get_running_loop().run_in_executor(None, vacuum_map.render, drawing, (width, height), ground, dark)
-        return Resolved(_Drawn(draw), f'vacuum:{digest}:{"d" if dark else "l"}')
+            return await asyncio.get_running_loop().run_in_executor(None, vacuum_map.render, drawing, (width, height), ground, dark, bare)
+        return Resolved(_Drawn(draw), f'vacuum:{digest}:{"d" if dark else "l"}{"b" if bare else ""}')
 
 
 class _Drawn:

@@ -2,7 +2,7 @@
 // each as rich as the screen draws it there and only what the add-on saves, and the one of them the shelf shows.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screenFixture } from "./helpers/fixtures";
-import { samplesOf, shelfSample, shelfTile } from "../src/editor/library-tiles";
+import { besideSamples, samplesOf, shelfSample, shelfTile } from "../src/editor/library-tiles";
 import type { ShelfView } from "../src/model/library";
 import { addTile } from "../src/editor/tiles";
 import { optionsSave } from "../src/model/tile-options";
@@ -40,14 +40,35 @@ describe("the tiles the library offers", () => {
   });
 
   it("offers only tiles the add-on saves", () => {
-    for (const id of ["cover.blind", "climate.living", "light.hall", "sensor.power", "media_player.kitchen", "switch.fan"])
-      for (const sample of samplesOf(id)) expect(optionsSave(sample.tile, sample.tile.options ?? {})).toBe(true);
+    for (const id of ["cover.blind", "climate.living", "light.hall", "sensor.power", "media_player.kitchen", "switch.fan", "weather.home", "sun.sun"])
+      for (const sample of samplesOf(id)) expect(optionsSave(sample.tile, sample.tile.options ?? {}), `${id} ${sample.size}`).toBe(true);
+  });
+
+  it("offers a weather or sun tile of one cell as the normal tile, its forecast and day path from two cells (GitHub #506)", () => {
+    for (const [id, face] of [["weather.home", "forecast"], ["sun.sun", "sunpath"]]) {
+      const [one, ...larger] = samplesOf(id);
+      expect([one.size, one.columns, one.rows], id).toEqual(["single", 1, 1]);
+      expect(one.tile.options?.display, id).toBeUndefined();
+      for (const sample of larger) expect(sample.tile.options?.display, `${id} ${sample.size}`).toBe(face);
+    }
   });
 
   it("shows a sensor's curve from two cells up (catalogue showcase)", () => {
     const [one, wide] = samplesOf("sensor.power");
     expect(one.tile.options?.display).not.toBe("graph");
     expect(wide.tile.options?.display).toBe("graph");
+  });
+
+  it("shows a light filled with its light, and the weather as its sky, at every size too, on a screen that draws it (catalogue beside)", () => {
+    useInventoryStore().inventory.screens[0].scene_tiles = true;
+    const usual = samplesOf("light.hall"), filled = besideSamples("light.hall");
+    expect(filled.map((s) => s.size)).toEqual(usual.map((s) => s.size));
+    for (const { tile } of filled) expect([tile.options?.display, optionsSave(tile, tile.options ?? {})]).toEqual(["glow", true]);
+    expect(usual.some((s) => s.tile.options?.display === "glow")).toBe(false);
+    expect(besideSamples("weather.home").map((s) => [s.size, s.tile.options?.display])).toEqual([["single", "sky"], ["wide", "sky"], ["square", "sky"]]);
+    expect(besideSamples("switch.fan")).toEqual([]);
+    useInventoryStore().inventory.screens[0].scene_tiles = false;
+    expect(besideSamples("light.hall")).toEqual([]);
   });
 
   it("leaves out a size the screen does not take", () => {

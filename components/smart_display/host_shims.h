@@ -14,7 +14,12 @@
 
 namespace esphome {
 inline uint32_t host_millis = 1000;
+// How far the host's local time is from UTC, in seconds. 0 for a test and a render, which must not depend on where they
+// run; the editor's preview sets the browser's (web/wasm/firmware_preview.cpp preview_time), so every moment the
+// firmware writes as a time of day (a script's last run, a plugin's clock) reads as the clock beside it does.
+inline int host_utc_offset = 0;
 inline uint32_t millis() { return host_millis; }
+inline uint32_t micros() { return host_millis * 1000; }
 inline uint64_t millis_64() { return host_millis; }
 inline uint32_t random_uint32() {
   static uint32_t value = 0x6d2b79f5;
@@ -30,7 +35,7 @@ struct ESPTime {
   uint32_t timestamp = 0;
   bool is_valid() const { return year >= 2019; }
   static ESPTime from_epoch_local(uint32_t epoch) {
-    time_t time = epoch;
+    time_t time = static_cast<time_t>(epoch) + host_utc_offset;
     auto *t = std::gmtime(&time);
     ESPTime result;
     if (!t) return result;

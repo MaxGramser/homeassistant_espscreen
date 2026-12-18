@@ -24,6 +24,8 @@ bool back();
 void picture_want();
 bool draws(const lv_image_dsc_t *image);
 void forget_pictures();
+// A robot's place on its map came: the open card's map follows it.
+void moved(const std::string &entity);
 // The card's objects are gone (another card is built), and the card closed.
 void card_cleared();
 void closed();

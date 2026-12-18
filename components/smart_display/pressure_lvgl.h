@@ -15,8 +15,8 @@ inline pressure::Governor governor;
 inline std::atomic<uint32_t> wake_word_resets{0}, loop_holds{0};
 inline uint32_t wake_word_seen = 0, loop_holds_seen = 0, glass_misses_seen = 0;
 // What the governor does, in words, for the "Pressure" sensor (core.yaml) and the log, once at every change.
-inline std::function<void(const std::string &)> pressure_told;
-inline std::string pressure_said;
+SD_GLOBAL std::function<void(const std::string &)> pressure_told;
+SD_GLOBAL std::string pressure_said;
 
 // One line of the log, on any task: micro_wake_word's "Not enough free bytes in ring buffer ... Resetting" (its
 // inference fell behind) and ESPHome's "<component> took a long time for an operation" (the main loop held up).
@@ -76,7 +76,12 @@ inline void pressure_tick(uint32_t now) {
   const uint32_t holds = loop_holds.load(std::memory_order_relaxed);
   if (holds != loop_holds_seen) { loop_holds_seen = holds; governor.signal(pressure::SLOW_LOOP, now); }
   // A slider held is a drag, whichever finger holds it (the touch panel's, or the bench's own pointer).
-  if (captured_slider) governor.touching(true, true, now);
+  // Its end is told here too: the panel's release can come a moment before LVGL lets go of the slider, and a tick between
+  // the two would keep a finger on the glass until the next touch, with the cameras and the sky at half.
+  static bool sliding = false;
+  const bool slides = captured_slider != nullptr;
+  if (slides || sliding) governor.touching(slides, slides, now);
+  sliding = slides;
   governor.tick(now);
   glass::note_finger(governor.touched());
   for (int w = 0; w < pressure::WORKS; ++w)

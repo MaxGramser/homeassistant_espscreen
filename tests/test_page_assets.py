@@ -93,6 +93,13 @@ class Guard(unittest.IsolatedAsyncioTestCase):
                     response = await client.put('/api/updates', json={'auto': True}, headers=headers)
                     self.assertEqual((response.status, await response.text()), (403, 'Refresh this page and try again.'))
                 self.assertFalse(manager.updates.auto)
+                # The editor's own service worker (own_worker): a script for the page's own address that answers no
+                # request itself, so Home Assistant's worker no longer stands between the editor and its requests.
+                worker = await client.get('/sw.js')
+                self.assertEqual((worker.status, worker.content_type), (200, 'text/javascript'))
+                text = await worker.text()
+                self.assertIn('clients.claim()', text)
+                self.assertNotIn('fetch', text)
 
 
 if __name__ == '__main__':

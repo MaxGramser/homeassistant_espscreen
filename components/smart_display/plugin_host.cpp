@@ -2,6 +2,7 @@
 // and page_receiver.cpp are: main.cpp's literal pool is close to the S3's l32r range.
 // USE_TESSERA_PLUGINS: set by smart_display.register_plugin() when the build has a plugin. Without one this file holds
 // only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals' start-up.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST  // the WASM preview has no ESPHome defines (and no plugins)
 #include "esphome/core/defines.h"
 #endif
@@ -19,6 +20,9 @@
 #include "pressure.h"
 #include "live_view.h"
 #include "volume_lift.h"
+#include "rolling_line.h"
+#include "dissolve.h"
+#include "sd_files.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -391,12 +395,7 @@ bool popup_shown(const Plugin *plugin) { return plugin_host::popup_of(plugin); }
 
 Point tap_point() { return plugin_host::tapped; }
 
-Point drift(uint32_t when) {
-  if (!when) return {0, 0};
-  const LocalTime t = local_time(when);
-  const auto at = saver_view::drift(t.hour * 60 + t.minute, ::ui::mm(1));
-  return {at.x, at.y};
-}
+Point drift(uint32_t) { return {0, 0}; }  // a saver stands still (plugin_api.h)
 
 uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   static uint32_t next = 0;
@@ -551,49 +550,10 @@ void set_font(lv_obj_t *l, Font f) {
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
 }
-// What a plugin's line stands on. The core's own cards know their picture (on_picture); a plugin lays out what it likes,
-// so this looks at what is drawn under the line: the parts before it, each from its topmost child down, then the parent.
-enum class Under : uint8_t { NOTHING, PLAIN, MIXED };  // MIXED: a picture, a gradient, a part that covers it half
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground);
-static Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  lv_area_t r;
-  lv_obj_get_coords(o, &r);
-  if (r.x1 > line.x2 || line.x1 > r.x2 || r.y1 > line.y2 || line.y1 > r.y2) return Under::NOTHING;
-#if LV_USE_IMAGE
-  if (lv_obj_check_type(o, &lv_image_class)) return Under::MIXED;
-#endif
-  if (lv_obj_get_style_bg_image_src(o, LV_PART_MAIN)) return Under::MIXED;
-  const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
-  if (opa <= LV_OPA_MIN) return Under::NOTHING;
-  // A line that reaches into a rounded corner is not wholly on it: a straight band would draw the corner square.
-  const int corner = std::min<int>(lv_obj_get_style_radius(o, LV_PART_MAIN), std::min(lv_area_get_width(&r), lv_area_get_height(&r)) / 2);
-  const bool straight = line.y1 >= r.y1 + corner && line.y2 <= r.y2 - corner;
-  const int in = straight ? 0 : corner * 3 / 10;  // a corner's arc is this far in on its diagonal
-  const bool whole = r.x1 + in <= line.x1 && line.x2 <= r.x2 - in && r.y1 <= line.y1 && line.y2 <= r.y2;
-  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE) return Under::MIXED;
-  ground = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
-  return Under::PLAIN;
-}
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
-  for (uint32_t i = lv_obj_get_child_count(o); i-- > 0;)
-    if (const Under under = drawn_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
-  return painted(o, line, ground);
-}
-static bool line_ground(lv_obj_t *label, lv_color_t &ground) {
-  lv_area_t line;
-  lv_obj_get_coords(label, &line);
-  for (lv_obj_t *o = label, *parent; (parent = lv_obj_get_parent(o)); o = parent) {
-    for (int32_t i = lv_obj_get_index(o); i-- > 0;)
-      if (const Under under = drawn_under(lv_obj_get_child(parent, i), line, ground); under != Under::NOTHING)
-        return under == Under::PLAIN;
-    if (const Under under = painted(parent, line, ground); under != Under::NOTHING) return under == Under::PLAIN;
-  }
-  return false;
-}
-static void line_edges(lv_event_t *e) { rt::roll_edges(e, line_ground); }
+// A plugin's line rolls as every line does (rolling_line.h): the core's own cards know their picture, a plugin lays out
+// what it likes, so its soft ends stand on what LVGL draws under the line (rolling_line::drawn_under, the default).
 void marquee(lv_obj_t *l, bool on) {
-  if (l && lv_obj_check_type(l, &lv_label_class)) rt::marquee(l, true, on, line_edges);
+  if (l && lv_obj_check_type(l, &lv_label_class)) rolling_line::roll(l, rolling_line::Roll().when(on));
 }
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);
@@ -651,6 +611,11 @@ struct Place {
   bool laid = false;     // its piece of the atlas is on it now
   int8_t told = -1;      // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
   bool live = false;     // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
+  bool by_shape = false;  // tessera::Fit::AUTO (0.33)
+  uint32_t dissolve_ms = 0;  // its next photo comes through the one before it in this time (0.34, ui::dissolve)
+  std::string file_key;  // the photo of the SD card on it now (0.33, "Photos of the SD card" below), "" for none
+  // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
+  bool on_sd() const { return sd_files::is_address(url); }
 };
 struct Card : tessera::InPsram {   // PSRAM first, as the plugin's own objects (roomy.h)
   std::unique_ptr<tessera::Tile> tile;
@@ -832,7 +797,7 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   const int cw = lv_area_get_width(&card), ch = lv_area_get_height(&card);
   int right = 0, bottom = 0;
   for (auto &p : places) {
-    if (p.url.empty() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (p.url.empty() || p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
     lv_area_t at;
     lv_obj_get_coords(p.place, &at);
     tile_picture::Part part;
@@ -871,7 +836,7 @@ void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, cons
 
 bool pictured(const rt::Widgets &w) {
   if (!w.plugin) return false;
-  for (const auto &p : w.plugin->places) if (!p.url.empty() && p.place) return true;
+  for (const auto &p : w.plugin->places) if (!p.url.empty() && !p.on_sd() && p.place) return true;
   return false;
 }
 
@@ -900,6 +865,8 @@ static void place_clear(Place &p) {
   }
 #endif
   p.laid = false;
+  if (!p.file_key.empty()) rt::picture_retire(p.file_key);  // a photo of the SD card: made again when it is asked for again
+  p.file_key.clear();
   if (p.place) rt::set_number(p.place, LV_STYLE_BG_OPA, p.block ? LV_OPA_COVER : LV_OPA_TRANSP);
 }
 
@@ -907,14 +874,14 @@ static void place_clear(Place &p) {
 // `missing` (NONE, FAILED) for a place with an address whose picture did not come. `on` calls the tile, card or saver.
 template <typename On> static void tell_shown(std::vector<Place> &places, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || !p.laid || p.told == static_cast<int8_t>(tessera::PictureState::SHOWN)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || !p.laid || p.told == static_cast<int8_t>(tessera::PictureState::SHOWN)) continue;
     p.told = static_cast<int8_t>(tessera::PictureState::SHOWN);
     on(p.place, tessera::PictureState::SHOWN);
   }
 }
 template <typename On> static void tell_missing(std::vector<Place> &places, tessera::PictureState missing, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
     p.told = static_cast<int8_t>(missing);
     on(p.place, missing);
   }
@@ -941,6 +908,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
   std::vector<Place *> owners;
   const int scale = measure(frame, places, parts, owners);
   for (auto &p : places) {
+    if (p.on_sd()) continue;
     const auto at = std::find(owners.begin(), owners.end(), &p);
     if (!src || !src->data || at == owners.end()) { place_clear(p); continue; }
     const tile_picture::Piece f = tile_picture::piece(parts[at - owners.begin()], scale);
@@ -962,11 +930,12 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     // The block goes under its picture: the piece carries the card's colour behind its corners already.
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     p.laid = true;
+    p.file_key.clear();
     lv_obj_invalidate(p.image);
   }
 #else
   (void) frame;
-  for (auto &p : places) place_clear(p);
+  for (auto &p : places) if (!p.on_sd()) place_clear(p);
   (void) picture;
 #endif
 }
@@ -974,7 +943,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
 static const void *drawn(const std::vector<Place> &places) {
 #if LV_USE_IMAGE
   for (const auto &p : places)
-    if (p.image && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
+    if (p.image && p.file_key.empty() && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
       if (const void *src = lv_image_get_src(p.image)) return src;
 #else
   (void) places;
@@ -1325,7 +1294,9 @@ static void tick_card(uint32_t epoch) {
 // ---- A plugin's popup (plugin API 0.18, docs/PLUGINS.md "A popup") ----
 // The alert's card (screen_alert::plain: its size on this glass; the alert card's corners, its colours) in the middle of
 // the glass over the alert's scrim, on the top layer: over the page, every card, the settings and the screensaver, which
-// lies at the bottom of that layer, and under an alert. The scrim takes every press, so nothing reaches what is under it.
+// lies at the bottom of that layer. It claims the glass (glass_owner.h), so under an alert, a call, a ring and an
+// alarm's keypad it waits, hidden and alive, and is there again after them. The scrim takes every press, so nothing
+// reaches what is under it.
 struct OpenPopup {
   std::unique_ptr<tessera::Popup> popup;
   const tessera::Plugin *plugin = nullptr;
@@ -1414,6 +1385,7 @@ static void popup_end(bool dismissed, const char *why) {
   if (dismissed && !popup_call(open, [](tessera::Popup &p) { p.on_dismiss(); })) return;
   popup_open = nullptr;
   popup_pictures_end(*open);
+  glass_owner::the().release(glass_owner::View::POPUP);
   if (!popup_calling) return popup_destroy(open);
   screen_motion::hide(open->scrim, open->card);
   popup_retired.push_back(open);
@@ -1484,9 +1456,6 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
   lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
-  // Under an alert that shows: the alert's overlay moves up one place.
-  if (rt::alert_parts.card && lv_obj_is_visible(rt::alert_parts.card))
-    lv_obj_move_to_index(open->scrim, lv_obj_get_index(lv_obj_get_parent(rt::alert_parts.card)));
   // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
   // the room's parts: the room grows with them up to the most this glass gives a card (the glass less that edge, at
   // most a little more than the alert's own height), and the card is the room with its edge around it.
@@ -1550,13 +1519,18 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
-  screen_motion::show(open->scrim, open->card);
+  if (glass_owner::the().claim(glass_owner::View::POPUP)) screen_motion::show(open->scrim, open->card);
   lv_area_t key;
   lv_obj_get_coords(open->close, &key);
   ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), width, height,
            (int) (key.x1 + key.x2) / 2, (int) (key.y1 + key.y2) / 2);
   popup_call(open, [](tessera::Popup &p) { p.on_tick(rt::now_epoch()); });
   return true;
+}
+void popup_turn(bool on) {
+  if (!popup_open) return;
+  if (on) screen_motion::show(popup_open->scrim, popup_open->card);
+  else lv_obj_add_flag(popup_open->scrim, LV_OBJ_FLAG_HIDDEN);
 }
 void popup_close(const tessera::Plugin *plugin) {
   if (popup_open && popup_open->plugin == plugin) popup_end(false, "closed by its plugin");
@@ -1609,7 +1583,7 @@ static void pictures_tell(std::vector<Place> &places, tessera::PictureState stat
   const bool shown_state = state == tessera::PictureState::SHOWN;
   for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
     Place &p = places[i];
-    if (!p.place || p.url.empty() || p.laid != shown_state || p.told == static_cast<int8_t>(state)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid != shown_state || p.told == static_cast<int8_t>(state)) continue;
     p.told = static_cast<int8_t>(state);
     lv_obj_t *place = p.place;
     if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
@@ -1783,9 +1757,8 @@ static void card_pictures_end(OpenCard &open) { pictures_end(card_side, open.pla
 
 // ---- A plugin's screensaver (plugin API 0.14, docs/PLUGINS.md "A screensaver") ----
 // runtime_tiles shows the screensaver (saver_show, saver_hide, saver_sync); when the app's word names a plugin's saver
-// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which the host moves a
-// millimetre along a slow circle every minute (saver_view::drift, as the clock's faces), unless the manifest says the
-// saver moves itself. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
+// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which stands still at 0,0,
+// edge to edge. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
 // address "step:" is the step's own picture, which the app cuts to the place, and the key carries the step's
 // mark of it, so the next cover or photo is another picture.
 struct OpenSaver : tessera::InPsram {
@@ -1798,7 +1771,6 @@ struct OpenSaver : tessera::InPsram {
   roomy::Text data;              // the app's word for it ({"o", "x"}), as it came
   std::string mark, entity;      // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
   size_t state = 0;              // the data it was last given (a hash)
-  int minute = -1;
 };
 static OpenSaver *saver_open = nullptr;
 static std::vector<Place> *saver_places() { return saver_open ? &saver_open->places : nullptr; }
@@ -1863,19 +1835,6 @@ static void saver_feed(bool force) {
   saver_call([&](tessera::Saver &saver) { saver.on_state(x); });
 }
 
-// Every minute the stage takes its next spot on the slow circle (nothing stands on the same pixels for hours).
-static void saver_drift() {
-  OpenSaver *open = saver_open;
-  if (!open || !open->stage) return;
-  const int minute = rt::minute_of_day();
-  if (minute == open->minute) return;
-  open->minute = minute;
-  bool moves = false;
-  for (const auto &type : tessera::saver_types()) if (type.key == open->key) moves = type.plugin->moves(type.id);
-  const auto at = moves ? saver_view::Offset{} : saver_view::drift(minute, ::ui::mm(1));
-  lv_obj_set_pos(open->stage, at.x, at.y);
-}
-
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night) {
   saver_hide();
   const tessera::SaverType *type = nullptr;
@@ -1909,7 +1868,6 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   saver_call([&](tessera::Saver &s) { s.show(context); });
   saver_feed(true);
   saver_call([](tessera::Saver &s) { s.on_tick(rt::now_epoch()); });
-  saver_drift();
 }
 
 void saver_state(const roomy::Text &data) {
@@ -1940,7 +1898,6 @@ void saver_hide() {
 static void saver_tick(uint32_t epoch) {
   if (!saver_open) return;
   saver_call([&](tessera::Saver &s) { s.on_tick(epoch); });
-  saver_drift();
 }
 
 // A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in standby.
@@ -2010,6 +1967,172 @@ static void saver_letgo(const void *download) {
   if (!saver_open || !download) return;
   for (auto &p : saver_open->places)
     if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
+}
+
+// ---- Photos of the SD card (plugin API 0.33, docs/SD_CARD.md) ----
+// A place with an address `sd:/...` is no part of its card's question: the board's slot reads and decodes the file beside
+// the main loop (sd_files.h), one at a time, at exactly the place's size and with its corners, and the store keeps the
+// result beside every other picture, within the same budget. So it needs neither the app nor the network, and the place
+// keeps what it showed until the next is here, as every place does.
+struct PhotoMade {
+  std::shared_ptr<sd_files::Job> job;
+  std::string key;
+  bool wanted = false;  // this round: a place still shows this address
+};
+static PhotoMade photo_made;
+// What did not come, with the card it was asked of: asked again only once a card came up anew.
+static sd_files::Missed<tessera::PictureState> photos_missed;
+static void photo_missed(const std::string &key, tessera::PictureState state, bool again = false) {
+  photos_missed.add(key, sd_files::slot ? sd_files::slot->mounts() : 0, state, again, esphome::millis());
+}
+
+static void photo_make(const std::string &key, const std::string &path, const sd_files::Box &box) {
+  auto job = std::make_shared<sd_files::Job>();
+  job->kind = sd_files::Kind::PHOTO;
+  job->path = path;
+  job->box = box;
+  job->done = [key](sd_files::Job &j) {
+    photo_made = {};
+    photos_missed.forget(key);
+    if (j.outcome != sd_files::Outcome::DONE || !j.data) {
+      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED,
+                   j.outcome == sd_files::Outcome::SHORT);
+      return;
+    }
+#if LV_USE_IMAGE
+    lv_image_dsc_t photo{};
+    photo.header.magic = LV_IMAGE_HEADER_MAGIC;
+    photo.header.cf = LV_COLOR_FORMAT_RGB565;
+    photo.header.w = j.box.width;
+    photo.header.h = j.box.height;
+    photo.header.stride = j.box.width * 2;
+    photo.data_size = j.size;
+    photo.data = j.data;
+    if (rt::pictures_kept() && rt::pictures.adopt(key, photo, esphome::millis())) {
+      j.data = nullptr;  // the store's now
+      return;            // the next round lays it on its place
+    }
+#endif
+    photo_missed(key, tessera::PictureState::FAILED, true);  // the store had no room for it
+  };
+  photo_made = {job, key, true};
+  sd_files::slot->submit(std::move(job));
+}
+
+static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
+#if LV_USE_IMAGE
+  if (!p.image) {
+    p.image = lv_image_create(p.place);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
+    lv_image_set_inner_align(p.image, LV_IMAGE_ALIGN_TOP_LEFT);
+  }
+  lv_anim_delete(p.place, nullptr);
+  if (lv_obj_get_style_translate_x(p.place, LV_PART_MAIN)) lv_obj_set_style_translate_x(p.place, 0, 0);
+  const std::string before = p.file_key;
+  const int w = src->header.w, h = src->header.h;
+  const auto change = [&] {
+    lv_image_set_src(p.image, src);
+    lv_image_set_offset_x(p.image, 0);
+    lv_image_set_offset_y(p.image, 0);
+    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
+    lv_obj_set_size(p.image, w, h);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+    lv_obj_invalidate(p.image);
+  };
+  // Only a photo that fills its place to the edge: what lies under a smaller one would come through (dissolve.h).
+  if (p.dissolve_ms && w == lv_obj_get_width(p.place) && h == lv_obj_get_height(p.place))
+    dissolve::run(p.place, lv_obj_get_parent(p.place), p.dissolve_ms, change);
+  else
+    change();
+  p.laid = true;
+  p.file_key = key;
+  // The photo it showed goes now and not when the store runs full: a photo frame would fill it with photos gone by.
+  if (!before.empty() && before != key) rt::picture_retire(before);
+#else
+  (void) p; (void) src; (void) key;
+#endif
+}
+
+// One owner's places: what is here is laid, what is missing is asked for, and the plugin hears what came of each, as
+// for every picture. `tell` says whether the owner is still there after its call.
+template <typename Tell>
+static void photos_want(std::vector<Place> &places, uint32_t ground, Tell &&tell) {
+  for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
+    Place &p = places[i];
+    if (!p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_update_layout(p.place);
+    sd_files::Box box;
+    const int width = lv_obj_get_width(p.place), height = lv_obj_get_height(p.place);
+    if (width <= 0 || height <= 0) continue;
+    // A place over the cap gets a smaller photo in its middle, as a piece of an atlas does.
+    const int scale = picture_store::fit_scale(width, height, rt::picture_cap());
+    box.width = std::max(1, picture_store::scaled(width, scale));
+    box.height = std::max(1, picture_store::scaled(height, scale));
+    box.radius = picture_store::scaled(std::min<int>(lv_obj_get_style_radius(p.place, LV_PART_MAIN), 4096), scale);
+    box.contain = p.contain;
+    box.by_shape = p.by_shape;
+    box.ground = ground;
+    char look[64];
+    snprintf(look, sizeof look, "%dx%d|%d|%d|%06x|", box.width, box.height, box.radius, box.by_shape ? 2 : box.contain ? 1 : 0, (unsigned) ground);
+    const std::string key = "sd|" + std::string(look) + p.url;
+    if (key == photo_made.key) photo_made.wanted = true;
+    lv_obj_t *place = p.place;
+    tessera::PictureState state = tessera::PictureState::SHOWN;
+    if (p.file_key != key) {
+      const std::string path = sd_files::path_of(p.url);
+      const auto card = sd_files::state();
+      if (lv_image_dsc_t *src = rt::picture_of(key)) {
+        photo_lay(p, src, key);
+      } else if (const auto *missed = photos_missed.find(key, sd_files::slot ? sd_files::slot->mounts() : 0, esphome::millis())) {
+        state = *missed;
+      } else if (!sd_files::path_ok(path) || (card != sd_files::State::READY && card != sd_files::State::STARTING)) {
+        state = tessera::PictureState::NONE;
+      } else {
+        if (!photo_made.job) photo_make(key, path, box);
+        continue;
+      }
+    }
+    if (p.told == static_cast<int8_t>(state)) continue;
+    p.told = static_cast<int8_t>(state);
+    if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
+  }
+}
+static bool photos_on(const std::vector<Place> &places) {
+  for (const auto &p : places) if (p.on_sd()) return true;
+  return false;
+}
+
+void photo_picture_want() {
+  if (!rt::tile_pictures_supported()) return;
+  photo_made.wanted = false;
+  if (OpenSaver *open = saver_open; open && photos_on(open->places))
+    photos_want(open->places, theme::hex(theme::CAMERA_PAGE),
+                [open](auto &&on) { saver_call(on); return saver_open == open && !saver_gone; });
+  if (rt::tiles_seen()) {
+    if (OpenPopup *open = popup_open; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::RAISED), [open](auto &&on) { return popup_call(open, on); });
+    if (OpenCard *open = shown; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::PAGE), [open](auto &&on) { return call(open, on); });
+    for (auto &w : rt::widgets) {
+      if (!w.plugin || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
+          !photos_on(w.plugin->places))
+        continue;
+      Card *card = w.plugin;
+      rt::CardScope look(w);
+      const uint32_t ground = rt::model.tiles[w.index].transparent ? rt::card_ground(w) : rt::card_surface(w);
+      photos_want(card->places, ground, [&w, card](auto &&on) {
+        Making making_it(card, &w);
+        on(*card->tile);
+        return w.plugin == card;
+      });
+    }
+  }
+  // Nothing shows it any more (the saver went, the plugin is at the next photo): what is still on its way is dropped.
+  if (photo_made.job && !photo_made.wanted) {
+    photo_made.job->dropped = true;
+    photo_made = {};
+  }
 }
 
 bool tap_action(size_t index) {
@@ -2186,8 +2309,6 @@ static void start() {
   // away from page 1, as a camera full screen does, so Back to page 1 closes it in time.
   screen_hooks::cards_closed().push_back([]() { for (auto *p : tessera::plugins()) p->on_cards_closed(); });
   screen_hooks::alert_show().push_back([]() { for (auto *p : tessera::plugins()) p->on_alert(); });
-  // An alert takes the glass: a popup goes (0.18).
-  screen_hooks::alert_show().push_back([]() { popup_end(true, "an alert"); });
   // Feedback the moment a finger lands or a value under it steps (touch_feedback.h), heard by the plugins only.
   touch_feedback::pressed().push_back([]() { for (auto *p : tessera::plugins()) p->on_press(); });
   touch_feedback::stepped().push_back([](const touch_feedback::Step &s) {
@@ -2521,16 +2642,22 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit, Turn turn, bo
   if (!p) return;
   const bool contain = fit == Fit::CONTAIN;
   const uint8_t turned = static_cast<uint8_t>(turn);
-  if (p->url == url && p->contain == contain && p->turn == turned && p->mirror == mirror) return;
+  const bool by_shape = fit == Fit::AUTO;
+  if (p->url == url && p->contain == contain && p->by_shape == by_shape && p->turn == turned && p->mirror == mirror) return;
   if (p->url != url) p->told = -1;  // another address: what comes of it is told anew (on_picture)
   p->url = url;
   p->contain = contain;
+  p->by_shape = by_shape;
   p->turn = turned;
   p->mirror = mirror;
   // Another picture: the next round asks for it (the address is in the picture's key), and the place keeps what it
   // showed until it is here (tile_picture_place), so a row of posters turns without a flash of blocks; "" takes the
   // picture away at once, and a place that showed none keeps its block.
   if (url.empty()) plugin_host::place_clear(*p);
+}
+
+void dissolve(lv_obj_t *place, uint32_t ms) {
+  if (plugin_host::Place *p = plugin_host::find_place(place)) p->dissolve_ms = ms;
 }
 
 void live(lv_obj_t *place, bool on) {
@@ -2580,6 +2707,7 @@ void card_letgo(const void *) {}
 bool open_card(const std::string &, const std::string &, int, const std::string &) { return false; }
 void close_card() {}
 bool card_open() { return false; }
+void popup_turn(bool) {}
 bool saver_known(const std::string &) { return false; }
 bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}
@@ -2591,6 +2719,7 @@ void wish_shown() {}
 size_t turns_kept() { return 0; }
 void saver_hide() {}
 void saver_picture_want() {}
+void photo_picture_want() {}
 void saver_picture_answer(const std::string &, const std::string &, uint32_t) {}
 bool saver_question(uint32_t) { return false; }
 bool tap_action(size_t) { return false; }

@@ -32,7 +32,7 @@ on the screen itself, and how updates work.
   24 pages on an ESP32-S3 board, 256 on 16 pages on the larger ESP32-P4 boards, firmware 0.34.0+), as many as the screen's memory
   holds; the editor shows how full it is ([TILE_MEMORY.md](docs/TILE_MEMORY.md)): six cells a page on a CYD, a 4-inch Guition or the
   [experimental Waveshare 4B](docs/WAVESHARE4B.md), the [experimental Waveshare 4 V4.0](docs/WAVESHARE4V4.md), the [SenseCAP Indicator](docs/SENSECAP_INDICATOR.md) and the [experimental Waveshare P4](docs/WAVESHAREP4.md) (48 tiles), nine on the
-  [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [experimental Guition 4.3-inch](docs/JC4880P443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch, with either chip revision](docs/WAVESHARE101.md), sixteen on the
+  [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [Guition 4.3-inch](docs/JC4880P443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch, with either chip revision](docs/WAVESHARE101.md), sixteen on the
   [experimental Waveshare 7-inch](docs/WAVESHARE7.md), the [experimental Waveshare 7B](docs/WAVESHARE7B.md), the [experimental Waveshare P4 7B](docs/WAVESHAREP47B.md), the [experimental Waveshare P4 7-inch](docs/WAVESHAREP47.md) and the [experimental Sunton 7-inch](docs/SUNTON8048S070.md), and four on the [Waveshare 3.5-inch](docs/WAVESHARE35.md), the [experimental Freenove 4-inch](docs/FREENOVEFNK0104S.md) and the [experimental WT32-SC01 Plus](docs/WT32SC01PLUS.md) (32), lying down, where each starts (the Grid button gives
   a screen another, below). A page need not be full: every screen has eight pages from firmware 0.18.0, where
   a bigger grid had fewer before (three on the 10.1-inch Guition, then five by four). Firmware 0.2.62+; twenty tiles before.
@@ -423,10 +423,13 @@ a ready-to-paste example, and all fields, icons, and colors. It starts with a wi
 for you, called "Tessera: <name>", or send a test alert now. The same page has **Doorbell**, a doorbell's ring with its
 camera live on the ESP32-P4 screens (docs/DOORBELL.md).
 Home Assistant asks for all seven fields; leave a field empty (`""`, `0`, `false`) if you
-don't use it. A new alert replaces the current one. Every end is reported as the event
+don't use it. Several alerts pile up (firmware 0.78.0+): the newest is in front, the edges of the next two
+stand out under it in their own colours, and OK shows the one behind. There are five at most, and the same
+title again takes the place of the earlier one, so a reminder that repeats never fills the pile. Older firmware
+keeps one alert, the newest. Every end is reported as the event
 **`esphome.screen_alert`** with `action` (`ok`, `button2`, `timeout`, `replaced`, or `remote`), `title`,
 `screen`, and the `device_id` that Home Assistant adds, so an automation can wait for OK.
-**`esphome.<screen>_dismiss_alert`** clears the card remotely. With the event for every screen, the
+**`esphome.<screen>_dismiss_alert`** clears every alert remotely. With the event for every screen, the
 button can also perform a Home Assistant action of your choice (below).
 
 ### All screens at once
@@ -447,8 +450,20 @@ actions:
       flash: true
 ```
 
-**`esp_screens_dismiss_alert`** clears the alert on every screen. The app has to be running
-for these two events; the per-screen actions work without it.
+**`esp_screens_dismiss_alert`** clears the alerts on every screen, or with **`title`** only the one with that
+title, wherever it waits in the pile. An automation that a press on one screen starts (the event
+`esphome.screen_alert` with `action: ok`), so that the alert goes from the others too, needs no title: the app
+sees which press started it and ends that alert alone. The app has to be running for these two events; the
+per-screen actions work without it.
+
+### What goes before an alert
+
+An alert never stands in the way of something that cannot wait. When an alarm counts someone in or goes off, its
+keypad takes the glass, and a doorbell's ring and a call between screens go before an alert as well. The alert
+waits, silent and whole, and is there again as soon as the glass is free: nothing is reported and no other screen
+loses it. Its timeout runs on meanwhile. The order, highest first: the alarm's keypad, a doorbell, a call, an
+alert, a plugin's popup. What you had open yourself, such as a tile's card or the settings, is still there after
+them; only the alarm's keypad closes it (firmware 0.78.0+).
 
 ### One screen through the event
 
@@ -529,7 +544,7 @@ screen) is in [docs/CAMERA.md](docs/CAMERA.md).
 From app 0.2.91 the event takes an **`action`**: a Home Assistant action the app performs when the
 button is pressed, on whichever screen, once per alert. **`data`** gives the action's fields. The
 screen itself only reports the press (the `esphome.screen_alert` event it always sent), so this works
-with every screen from firmware 0.2.31 and needs no update. A timeout, a new alert over it or
+with every screen from firmware 0.2.31 and needs no update. A timeout or
 `esp_screens_dismiss_alert` leaves the action unperformed. The per-screen actions have no `action`
 field; for one screen, add `screen` to the event.
 

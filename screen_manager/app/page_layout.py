@@ -13,6 +13,7 @@ import secrets
 
 from i18n import t
 import tile_icons
+import button as button_tile
 from core import (BUILTIN, NIGHTSTAND, builtin_name, entity_id, plugin_entity, plugin_tile, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, HEADER_MAX_ITEMS, KEY_HOLDERS, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES,
                   STORE_MAX_SECTIONS, STORE_MAX_TILES, Grid, is_key, span_of,
                   span_offered, placed, header_items, page_target, tile_size, validate_header, validate_layout)
@@ -47,11 +48,15 @@ APPEARANCE = {
     # A sensor's meter (firmware 0.56.0, meter.py): a ring, a tape or a bar, its own range and its colours.
     "meterStyle": "meter", "meterMin": "min", "meterMax": "max", "meterSegments": "segments", "meterColors": "colors",
     "meterThresholds": "thresholds",
+    # A cover (docs/COVERS.md): what hangs there, the edge it closes from, its style and the colour of its cloth.
+    "coverKind": "cover_kind", "coverCloses": "closes", "coverLook": "cover_look", "coverFabric": "fabric",
 }
 # A favourite (app 0.4.42) keeps what it plays (`play`, Home Assistant's own ids) and on which speaker (`speaker`), and
 # since app 0.4.84 its own shuffle and repeat.
 INTERACTION = {"tap": "tap", "inline": "inline", "controls": "controls", "action": "action", "guard": "guard", "play": "play", "speaker": "speaker",
                "shuffle": "shuffle", "repeat": "repeat", "tilt_open": "tilt_open",
+               # A button's tap and hold (button.py, docs/BUTTON.md); its pages by their ids here, by number flat.
+               "button": "button",
                # A light's presets (module light_presets, light_presets.py): a brightness with a white shade or a colour each.
                "presets": "presets", "preset_levels": "preset_levels"}
 
@@ -493,6 +498,11 @@ def _tile(tile, page_index, grid, page_indexes, home, seen):
     if size != "single":
         options["size"] = size
     entity = _entity(tile["content"], page_indexes, home)
+    if "button" in options:
+        try:
+            options["button"] = button_tile.ids_to_pages(options["button"], page_indexes)
+        except ValueError as error:
+            raise LayoutError(str(error)) from None
     if tile["content"]["kind"] == "plugin" and "options" in tile["content"]:
         options["plugin"] = deepcopy(tile["content"]["options"])
     # A plugin tile that belongs to an entity (docs/PLUGINS.md): the entity travels beside its options.
@@ -534,7 +544,8 @@ def tile_from_fields(tile, grid, page_ids, id_factory=new_id):
                       "columns": grid.dimensions(size)[0], "rows": grid.dimensions(size)[1]},
         "appearance": {"label": tile["name"], **({"presentation": size} if size != "single" else {}),
                        **{key: deepcopy(options[wire]) for key, wire in APPEARANCE.items() if wire in options}},
-        "interaction": {key: deepcopy(options[wire]) for key, wire in INTERACTION.items() if wire in options},
+        "interaction": {key: (button_tile.pages_to_ids(options[wire], page_ids) if key == "button" else deepcopy(options[wire]))
+                        for key, wire in INTERACTION.items() if wire in options},
     }
 
 
@@ -558,6 +569,22 @@ def compile_tiles(layout, grid):
             keys += under
     # The keys follow the placed tiles, so every placed tile keeps its index on the screen.
     return tiles + keys
+
+
+def refused_tiles(data, grid):
+    """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    firmware_preview), where one card that cannot be drawn is no reason to draw none."""
+    refused = {}
+    for index, page in enumerate(data['pages']):
+        for tile in page['tiles']:
+            alone = {**data, 'pages': [{**other, 'tiles': [tile] if other is page else []} for other in data['pages']]}
+            try:
+                validate_document(alone, grid)
+            except ValueError as error:
+                place = tile['placement']
+                refused[index * grid.columns * grid.rows + place['row'] * grid.columns + place['column']] = str(error)
+    return refused
 
 
 def validate_document(data, grid):

@@ -24,20 +24,20 @@ struct AlarmPad {
   uint16_t note=0;      // a line in place of "Enter code" (Wrong code, Nothing changed), 0 for none
   uint32_t note_at=0, shake_at=0;
 };
-inline AlarmPad alarm_pad;
+SD_GLOBAL AlarmPad alarm_pad;
 inline alarm_panel::Attempt alarm_attempt;
-inline std::string alarm_attempt_entity;
+SD_GLOBAL std::string alarm_attempt_entity;
 inline alarm_panel::Lockout alarm_lock;
 inline uint16_t alarm_card_note=0;   // a line in place of the card's state (a code with letters)
 inline uint32_t alarm_card_note_at=0;
-inline std::string alarm_open;        // what stood open when the panel refused to arm (alarm_told), for the note `ha_binary_opening_on`
+SD_GLOBAL std::string alarm_open;        // what stood open when the panel refused to arm (alarm_told), for the note `ha_binary_opening_on`
 inline uint32_t alarm_told_last=0;    // the last refusal told, so a message sent again is not a second one
 inline esphome::ESPPreferenceObject alarm_preference;
 struct AlarmSaved { uint32_t failures=0, seconds=0; };
 inline lv_obj_t *alarm_dots=nullptr,*alarm_line=nullptr,*alarm_ring=nullptr,*alarm_keys[12]{};
 inline unsigned alarm_dots_shown=0;
 // Set by packages/core.yaml: wake the screen as a touch does (the backlight, the dim overlay, open cards closed).
-inline std::function<void()> alarm_wake;
+SD_GLOBAL std::function<void()> alarm_wake;
 
 // The card is about to be drawn again from nothing: what pointed into the last one points nowhere now.
 inline void alarm_forget_widgets(){alarm_dots=alarm_line=alarm_ring=nullptr;for(auto *&k:alarm_keys)k=nullptr;}
@@ -405,15 +405,15 @@ inline const lv_font_t *largest_digits(const char *text,int width,int height);
 // `top` is right under the card's bar: the keypad's title is the bar's name (Disarm), so the state line gives way and
 // the keys take its room. `red`: the panel goes off or counts someone in, and the whole glass behind it turns red.
 inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int bottom,const lv_font_t *text,const lv_font_t *icons,const lv_font_t *mini,
-                            bool red=false,lv_obj_t *heading=nullptr){
+                            bool red=false){
   using namespace alarm_panel;
   alarm_red=red;
   if(detail_status)detail_bar::drop_state(detail_status);
   if(red){
     // The card's own ground turns red, behind the bar too, so the red reaches every edge of the glass; show_detail
-    // gives it back its page colour with the next card. The name on it turns white.
+    // gives it back its page colour with the next card. The name keeps its ink: it stands on the bar's capsule, a card's
+    // paper on the red as well (white on it, "Disarm" could not be read from app 0.4.113 to 0.4.124).
     lv_obj_set_style_bg_color(detail_root,lv_color_hex(theme::state(alarm_panel::RED)),0);
-    if(heading)lv_obj_set_style_text_color(heading,theme::color(theme::ON_ACCENT),0);
   }
   const unsigned send_after=alarm_send_after();
   const auto l=keypad_layout(m,width,top,bottom,dots_shown(send_after,(unsigned)alarm_pad.code.size()));
@@ -491,7 +491,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
     // The keypad in the card's place, titled as Home Assistant's code dialog: Disarm, Arm away. It starts right under
     // the bar and takes the glass to its bottom edge.
     if(heading)label(heading,alarm_action_text(alarm_pad.mode));
-    render_code_pad(m,width,detail_bar::bottom()+m.gap(),height-m.gap(),text,icons,mini,keypad_first,heading);
+    render_code_pad(m,width,detail_bar::bottom()+m.gap(),height-m.gap(),text,icons,mini,keypad_first);
     return;
   }
   // The card: the shield on its white card, and the modes or the one Disarm key.
@@ -547,13 +547,26 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
     if(!current&&lv_obj_get_child_count(key)>1)lv_obj_set_style_text_color(lv_obj_get_child(key,1),mode==DISARM?theme::color(theme::SLATE):lv_color_hex(theme::foreground(GREEN)),0);
   }
 }
+// The alarm's card claims the glass while its panel goes off or counts someone in (glass_owner.h): an alert, a ring, a
+// call and a popup wait behind it, and come back once the code is in, or the card is closed. Asked wherever the card or
+// the state may have changed, and on every tick.
+inline void alarm_claim(bool by_itself){
+  const bool open=detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count;
+  const bool urgent=open&&model.tiles[detail_index].domain()=="alarm_control_panel"&&alarm_panel::calls_for_attention(model.tiles[detail_index].state);
+  auto &glass=glass_owner::the();
+  if(urgent==glass.held(glass_owner::View::ALARM))return;
+  if(urgent)glass.claim(glass_owner::View::ALARM,glass_owner::Rank::ALARM,!by_itself);
+  else glass.release(glass_owner::View::ALARM);
+}
 // A new state of an alarm panel arrived (page_receiver): an attempt may be settled by it, and someone coming in or
 // the alarm going off wakes the screen with the card open, and the keypad when disarming asks for a code.
 inline void alarm_state_arrived(unsigned index,const std::string &before){
   if(index>=model.count)return;
   auto &t=model.tiles[index];
   if(alarm_attempt.active&&t.entity==alarm_attempt_entity)alarm_settled(alarm_attempt.settle(t.state,esphome::millis()),true);
-  if(!alarm_panel::calls_for_attention(t.state)||alarm_panel::calls_for_attention(before)||!t.available())return;
+  if(!alarm_panel::opens_by_itself(before,t.state)||!t.available())return;
+  // It went off while its keypad stands: that one stays, with what was typed of the code.
+  if(glass_owner::the().held(glass_owner::View::ALARM)&&detail_index<model.count&&model.tiles[detail_index].entity==t.entity)return;
   if(!enabled||!model.ready())return;
   // A screen left out on the Events page (the app's alarm_screens) stays quiet: every tile of the panel says so.
   if(t.alarm_quiet)return;
@@ -570,11 +583,13 @@ inline void alarm_state_arrived(unsigned index,const std::string &before){
   }
   active_index=(int)index;
   show_detail(index);
+  alarm_claim(true);
 }
 // Once a second and on every tick (tick()): an attempt nothing answered runs out, the keypad's lock counts down, the
 // exit delay's ring and the tiles' heartbeats follow the screen's clock and whether it is awake.
 inline void alarm_tick(){
   const uint32_t now=esphome::millis();
+  alarm_claim();
   if(alarm_attempt.active){
     std::string state;
     for(size_t i=0;i<model.count;++i)if(model.tiles[i].entity==alarm_attempt_entity){state=model.tiles[i].state;break;}

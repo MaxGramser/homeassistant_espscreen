@@ -31,6 +31,8 @@ substitutions:
     screen_input::touch_guard.configure(${TOUCH_MOVE_LIMIT_PX}, ${TOUCH_MIN_PRESS_MS});
     screen_input::edge_swipe.configure(${EDGE_SWIPE_BAND_PX}, ${EDGE_SWIPE_TRAVEL_PX});
     screen_input::edge_snap_band = ${SLIDER_EDGE_SNAP_PX};
+    // A GT911 that did not answer while the screen started gets another start (touch_retry.h).
+    touch_retry::watch(id(ts_touch));
     // The page and the tile container take no presses: the theme's pressed style would
     // otherwise repaint nearly the whole screen twice per touch in the empty edge band,
     // starving the touch polling for the whole length of a quick swipe.
@@ -71,8 +73,8 @@ substitutions:
     lv_obj_add_event_cb(id(home_page)->obj, [](lv_event_t *) {
       if (!runtime_tiles::enabled || id(calibration_active) || runtime_tiles::colour_shown() || settings_screen::visible() ||
           (runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN))) return;
-      // A quick drag on a slider is that slider's: the press stays with it (firmware 0.2.68+).
-      if (runtime_tiles::captured_slider) return;
+      // A quick drag on a slider or a dial is that control's, a plugin's too: the press stays with it (firmware 0.2.68+).
+      if (runtime_tiles::touch_input::dragging_control()) return;
       screen_input::touch_guard.consume();
       ESP_LOGI("touch", "flick: no tap");
       if (screen_standby::the().in_standby()) return;

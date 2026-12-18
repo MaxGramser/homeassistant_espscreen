@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import package_yaml  # noqa: E402
 import automations  # noqa: E402
+import calls  # noqa: E402
 import doorbell  # noqa: E402
 import live_stream  # noqa: E402
 import talk_bridge  # noqa: E402
@@ -129,6 +130,11 @@ class TheRings(unittest.TestCase):
         item = {'k': 'ago', 'i': 'F12E6', 'e': 1, 'b': 1}
         self.assertEqual(doorbell.with_missed([{'k': 'clock'}], item, 6), [item, {'k': 'clock'}])
         self.assertEqual(len(doorbell.with_missed([{'k': 'clock'}] * 6, item, 6)), 6)
+        # In a full bar the first item makes room, as on the glass: the clock at the end stays. A board that takes twelve
+        # keeps all eight of its own.
+        own = [{'k': 'text', 't': str(i)} for i in range(7)] + [{'k': 'clock'}]
+        self.assertEqual(doorbell.with_missed(own, item, 8), [item, *own[1:]])
+        self.assertEqual(doorbell.with_missed(own, item, 12), [item, *own])
 
 
 class TheDoor(unittest.TestCase):
@@ -351,7 +357,24 @@ class TheAutomations(unittest.TestCase):
         listed = automations.listed(states)
         self.assertEqual([(item['entity'], item['kind']) for item in listed],
                          [('automation.tessera_doorbell', 'doorbell'), ('automation.by_hand', None)])
-        self.assertEqual([item['entity'] for item in automations.listed(states, 'doorbell')], ['automation.tessera_doorbell'])
+        # One made by hand whose config was not read stays on every kind's list (docs/DOORBELL.md, "Into Home Assistant").
+        self.assertEqual([item['entity'] for item in automations.listed(states, 'doorbell')],
+                         ['automation.tessera_doorbell', 'automation.by_hand'])
+
+    def test_one_made_by_hand_is_on_the_list_of_the_events_it_fires(self):
+        # GitHub #501: a "Tessera: ..." automation of the person's own, firing an alert, was on no list of a kind.
+        states = {'automation.tessera_alert': {'state': 'on', 'attributes': {'id': 'tessera_alert_0a1b2c3d', 'friendly_name': 'Tessera: Washer'}},
+                  'automation.by_hand': {'state': 'off', 'attributes': {'id': 'prova_segnalazione', 'friendly_name': 'Tessera: test'}}}
+        config = {'alias': 'Tessera: test', 'triggers': [{'trigger': 'state'}],
+                  'actions': [{'action': 'switch.turn_on'}, {'choose': [{'sequence': [{'event': 'esp_screens_show_alert'}]}]}]}
+        fired = {'prova_segnalazione': automations.events_of(config)}
+        self.assertEqual(fired['prova_segnalazione'], {'esp_screens_show_alert'})
+        alerts = automations.listed(states, 'alert', fired)
+        self.assertEqual([(item['entity'], item['kind']) for item in alerts],
+                         [('automation.by_hand', None), ('automation.tessera_alert', 'alert')])
+        self.assertEqual(automations.listed(states, 'doorbell', fired), [])
+        self.assertEqual(automations.events_of(None), set())
+        self.assertEqual(automations.events_of({'action': [{'event': 'esp_screens_doorbell'}]}), {'esp_screens_doorbell'})
 
 
 class Screen:
@@ -381,12 +404,14 @@ class TheManager(unittest.TestCase):
         manager.alert_cameras = {}
         manager.doorbells = doorbell.Doorbells()
         manager.sent_messages, manager.broadcasts = [], []
+        manager.calls = calls.Calls()  # no call up: a ring holds none (tests/test_call_door.py)
 
         async def send_auxiliary(inbox, message, action, request):
             manager.sent_messages.append((inbox, message))
             return True
 
-        async def broadcast(event_type, data, sound_kind='alert'):
+        async def broadcast(event_type, data, sound_kind='alert', ring=False):
+            self.assertTrue(ring, 'the app says that the alert stands for a ring (alert_pile.py)')
             manager.broadcasts.append((event_type, data))
             return {'sent': len(data.get('screen') or []), 'skipped': 0, 'failed': 0}
         manager.send_auxiliary, manager.broadcast = send_auxiliary, broadcast

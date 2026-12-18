@@ -107,7 +107,7 @@ app's words). A part opens a page of its own:
 | Part | Rows |
 |---|---|
 | Display | Brightness (dimmable backlight), Dark mode, Rotation (the half turn, or the quarter turns on a square glass) |
-| Standby & night (boards that can go dark; Standby on a glass without a light, which has no night) | Standby: Auto standby, After, Standby brightness or Screen on in standby. Night (a glass with a light): Night mode, Starts, Ends, Night brightness or Screen on at night |
+| Standby & night (boards that can go dark; Standby on a glass without a light, which has no night) | Standby: Auto standby, After, Standby brightness or Screen on in standby. Night (a glass with a light): Night mode, Starts, Ends, Night brightness or Screen on at night. Screensaver (a board with 8 MB of flash or more, once the app sent it): Show in standby, Shows first and a face per step, docs/SCREENSAVER.md "On the screen itself" |
 | Navigation | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Loop pages, Show home button |
 | This screen | Screen, Address, Wi-Fi (network and signal), Firmware, Home Assistant, Tessera; apart from them Debug mode, Calibrate touch (a resistive panel that has a wizard), Restart. The rows say their values again every two seconds while the page is open |
 | Extras (a board with settings of its own) | the board's own rows (below, "A board's own settings") |
@@ -122,14 +122,17 @@ a board's Extras are rows its features add at boot, and a plugin's page is built
 (`plugin_host.cpp`, plugin API). All three are drawn, paged and summed up by the same code, so whatever one of them can
 show, the others can: a `group` row starts the next card, with its words above it (`group()` in the plugin API, 0.32),
 and a part says what is set by the same rule (`said_by_rows`) unless it brings its own facts (Tessera's parts, in the
-app's words) or summary (a plugin's `summary`, 0.32).
+app's words) or summary (a plugin's `summary`, 0.32). A module may add rows after the rows of one of Tessera's parts
+(`settings_screen::add_rows`): the part is then its table and those rows, one `Page` read through `page_at` like any
+other. The screensaver's card under Standby & night is one (module saver_menu); its rows are the app's, which keeps the
+screensaver, so they are no settings of the screen: no key of `set()`, no entity and no line in `SETTING_RULES`.
 
 The standby's time says After on the screen, as the row under Back to Home does: it stands right under Auto standby,
 and the entity's longer name, Standby after, was cut beside its keys on a narrow glass.
 
 Every change is stored on the screen, applied at once and published on its entity, so Home Assistant and
 Tessera show it within a second. The editor's **Screen settings** tab has the same rows, grouped by what a person looks
-for instead of as on the screen (docs/PAGES.md, "Settings"): Display, Standby & night and Navigation, each a part of
+for instead of as on the screen (docs/PAGES.md, "Settings"): Display, Standby & night, Screensaver and Navigation, each a part of
 its own, with a switch for a toggle, `-` and `+` that repeat while held, chips for the rotation. A screen whose device
 has a Calibrate touch button also gets that button under This board.
 The 12 or 24-hour clock is not on this panel: it is Settings → Language & region, for every screen. A change there applies at once, without Save. An offline screen shows its values as

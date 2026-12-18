@@ -22,6 +22,7 @@
 #include "audio_owner.h"
 #include "hw.h"
 #include "roomy.h"
+#include "sd_files.h"
 #include "theme.h"
 #include "ui_scale.h"
 
@@ -39,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 32;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 34;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -289,7 +290,9 @@ class SettingsPage {
 enum class Tone : uint8_t { NORMAL, ACCENT, BUSY, ALERT, GOOD };
 // How a picture fills its place (0.10): COVER fills the place and cuts away what is over (a poster in a poster's
 // frame), CONTAIN shows the whole picture within it, on the card's own colour (a logo, a map).
-enum class Fit : uint8_t { COVER, CONTAIN };
+// AUTO (0.33, a photo of the SD card alone; any other picture covers): it fills the place when it is about the place's
+// shape, neither a quarter wider nor taller, and shows whole when it is not, as Tessera's own photos on the screensaver.
+enum class Fit : uint8_t { COVER, CONTAIN, AUTO };
 
 // A card's own colour (0.26): the named colours a person can give any tile in the editor (theme::SWATCHES). Each is a
 // pastel in the light look and a deep shade of the same hue in the dark one, chosen so the screen's ink reads on it.
@@ -459,12 +462,6 @@ class Plugin {
   void set_identity(const char *id, const char *version) { id_ = id; version_ = version; }
   void set_text(const char *key, const char *text) { texts_.push_back({key, text}); }
   void set_memory(const char *tile, uint16_t bytes) { memory_.push_back({tile, bytes}); }
-  // A screensaver of the manifest's `moves: true` (0.14): it moves itself, and the host leaves it where it draws.
-  void set_moves(const char *saver) { moving_.push_back(saver); }
-  bool moves(const std::string &saver) const {
-    for (const char *id : moving_) if (saver == id) return true;
-    return false;
-  }
   // A screensaver of the manifest's `backdrop: true` (0.14): the screen shows the step's own picture under it.
   void set_backdrop(const char *saver) { backdrops_.push_back(saver); }
   bool backdrop(const std::string &saver) const {
@@ -485,7 +482,7 @@ class Plugin {
  private:
   std::vector<std::pair<const char *, const char *>> texts_;
   std::vector<std::pair<const char *, uint16_t>> memory_;
-  std::vector<const char *> moving_, tapping_, backdrops_;
+  std::vector<const char *> tapping_, backdrops_;
   const char *id_ = "", *version_ = "";
 };
 
@@ -547,9 +544,9 @@ struct Point {
   int x = -1, y = -1;
 };
 Point tap_point();
-// Where Tessera's slow circle against burn-in stands this minute (0.14): an offset of at most a millimetre, another every
-// minute of the day ({0, 0} without a clock). A screensaver of `moves: true` that moves only some of its parts uses it, as
-// a clock over a photo that fills the glass: the photo stays put, the clock walks the circle.
+// Always {0, 0}: a screensaver stands still, edge to edge (0.14 moved it along a slow circle of a millimetre every
+// minute; the screen no longer does, so a saver drawn against this offset stands still too). Kept so a plugin that
+// calls it still builds.
 Point drift(uint32_t epoch);
 // Ask the app something on this plugin's behalf: a Home Assistant command its manifest names under
 // permissions.ha_commands, such as {"ask": "call_service:calendar.get_events", "data": {"entity_id": "calendar.waste",
@@ -672,6 +669,33 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
 // them). False when it was not sent: no such field or value for that domain, or the app is not there.
 bool wish(const std::string &entity, Wish field, const std::string &value);
 
+// The SD card in the board's slot (0.33, docs/SD_CARD.md), for a plugin whose manifest needs the feature `sd_card`. Read
+// only: nothing a plugin asks here writes, deletes or formats. The card is brought up when the first plugin asks, so
+// ask only while you show something of it. FAT32 and exFAT, so a card as a camera, a phone or a computer leaves it.
+//
+//   tessera::sd::Folder folder_;                       // a member of the tile, card or saver
+//   folder_.open("/photos", {"jpg", "jpeg"}, true, [this](bool ok) { ... folder_.entries() ... });
+//   ui::set_picture(place_, tessera::sd::address("/photos/" + roomy::plain(folder_.entries()[0].name)));
+//
+// An answer comes on the screen's loop, once; a Folder or a File that is deleted takes its question along, so `this`
+// in its `done` is always there. A photo of the card is a picture as any other (ui::set_picture, on_picture): the screen
+// reads and decodes it beside the loop, at the place's own size, the right way up, without the app or the network. JPEG
+// alone, progressive ones too; the place keeps the photo it has until the next is ready, a few seconds for one of a phone.
+namespace sd {
+// What the slot holds now: NO_SLOT, EMPTY, STARTING, READY, UNREADABLE. Ask it in on_tick and open the folder once it is
+// READY; a card that was out and comes back is STARTING or EMPTY first, so open the folder again then.
+using Card = sd_files::State;
+inline Card card() { return sd_files::state(); }
+// A file or a folder: `name` from the folder that was asked for, `size` in bytes, `folder`.
+using Entry = sd_files::Entry;
+// What a folder holds, sorted by name, at most 2000 entries, without hidden files; `deep` with the folders below it.
+using Folder = sd_files::Folder;
+// A small file whole, at most 1 MB: read(path, done), then data() and size() (a 0 follows the last byte).
+using File = sd_files::File;
+// The address of a JPEG on the card for ui::set_picture: "/photos/a.jpg" is "sd:/photos/a.jpg".
+inline std::string address(const std::string &path) { return sd_files::address(path); }
+}  // namespace sd
+
 namespace ui {
 // Sizes: a physical size in millimetres of glass, or a size of the reference look in this board's pixels.
 inline int mm(int millimetres) { return ::ui::mm(millimetres); }
@@ -746,7 +770,8 @@ lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
 // /local/...), or (0.17) one of the core's own sources for a place of that entity: `cover:<entity>` what a media player
 // plays (through Home Assistant's own proxy for it, as the media card's cover), `camera:<entity>` a camera's or image
 // entity's still, `entity:<entity>` an entity's own picture (a person's); and `step:` the screensaver step's own picture
-// (docs/PICTURES.md "Sources"). The app fetches nothing else. The manifest's `pictures` of the tile says how many places
+// (docs/PICTURES.md "Sources"); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
+// The app fetches nothing else. The manifest's `pictures` of the tile says how many places
 // it has at most.
 // A card (0.13) does the same in its room (CardContext::parent): its places, made in open(), come as one picture while it
 // is open, the way Tessera's own media card shows its cover, and leave the store when it closes. The manifest's
@@ -768,6 +793,10 @@ lv_obj_t *picture(lv_obj_t *parent, Placeholder placeholder = Placeholder::BLOCK
 // MIRROR_PERCENT of the picture's height, holds it). Places may overlap: they are layers, a place made later lies over
 // one made earlier, and the app paints them so (a cover flow, a stack of photos). An older app draws them flat.
 void set_picture(lv_obj_t *place, const std::string &url, Fit fit = Fit::COVER, Turn turn = Turn::NONE, bool mirror = false);
+// The next photo of the SD card on this place comes through the one before it in `ms` (0.34), instead of at once; 0 for
+// at once. Say it once, after ui::picture. On a screen that can (the ESP32-P4 boards); everywhere else, and for a picture
+// of any other address, the change is made at once. What lies over the place in the same parent (a clock) goes along.
+void dissolve(lv_obj_t *place, uint32_t ms = 1000);
 // Slide every place of the tile `dx` pixels sideways over `ms` (0.10), and keep them there until the tile's next
 // picture is here: then they are back where the tile laid them out, with it, in the same frame. Call it beside the
 // set_picture calls of a change (a cover flow that turns), so the change shows which way it goes while the next picture

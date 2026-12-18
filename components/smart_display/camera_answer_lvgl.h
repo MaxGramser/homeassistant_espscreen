@@ -32,21 +32,32 @@ inline void alert_picture_clear() {
   if (camera_thumb.release) camera_thumb.release();
 }
 
-// alert_show: the card gets its frame when the app announced a camera for it just before. A new alert closes the camera.
-inline void alert_prepare() {
-  camera_close();
-  alert_picture_clear();
-  const bool with_image = camera_supported() && alert_frame && !alert_announced.empty() &&
-                          esphome::millis() - alert_announced_at < camera_view::PENDING_MS;
-  alert_camera = with_image ? alert_announced : std::string();
-  alert_shown_at = esphome::millis();
-  alert_url.clear();
+// An alert arrived (alert_life.h, glass.take): the camera the app announced for it just before is its picture's.
+inline void alert_take(screen_alert::Alert &card) {
+  if (camera_supported() && alert_frame && !alert_announced.empty() &&
+      esphome::millis() - alert_announced_at < camera_view::PENDING_MS)
+    card.camera = alert_announced;
   alert_announced.clear();
+}
+// The card is made for an alert, one that came or one that waited behind it: its frame when it has a picture, and the
+// link where that came already.
+inline void alert_prepare(const screen_alert::Alert &card) {
+  alert_picture_clear();
+  const bool with_image = !card.camera.empty();
+  alert_camera = card.camera;
+  alert_number = card.number;
+  alert_url = card.url;
   if (alert_frame) {
     if (with_image) lv_obj_remove_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
   }
   alert_place(with_image);
+  // One that waited behind another: its picture is in the store still, and is on the card at once.
+  if (!card.url.empty()) pictures_round();
+}
+// An alert ended: its picture goes, also when it waited behind another (picture_rounds_lvgl.h, loader.forget).
+inline void alert_gone(const screen_alert::Alert &card) {
+  if (!card.camera.empty()) picture_retire(alert_key(card.camera, card.number));
 }
 
 // alert_dismiss: the frame goes, and so does its image.
@@ -56,6 +67,11 @@ inline void alert_clear() {
   alert_url.clear();
   if (alert_frame) lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
 }
+
+// The link of an alert's picture, handed to its life (packages/core.yaml binds it), and from there to the card when its
+// alert is on it (glass.picture); alert_want hands it to the loader.
+SD_GLOBAL std::function<void(const std::string &camera, const std::string &url)> alert_link_came;
+inline void alert_link(const std::string &url) { alert_url = url; }
 
 inline std::string camera_tag();
 // The app's answer: a link, or "" when it has no picture. It goes to the picture that asked (picture_loader::answer), and
@@ -106,9 +122,8 @@ inline void camera_answer(const std::string &view, const std::string &entity, co
     alert_announced_at = now;
     return;
   } else {
-    // The alert's link comes by itself; alert_want hands it to the loader.
-    if (entity != alert_camera || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
-    alert_url = url;
+    // The alert's link comes by itself, for the one on the card (alert_link below) or one that waits behind it.
+    if (alert_link_came) alert_link_came(entity, url);
   }
   pictures_round();
 }

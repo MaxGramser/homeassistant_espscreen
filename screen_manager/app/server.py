@@ -1,7 +1,10 @@
 """HA Ingress app. HA writes: text.set_value on discovered inboxes (or the screen_message action on firmware 0.2.33+), each screen's alert actions when an alert event for every screen fires, and one persistent notification when a nightly update stops."""
 import asyncio
+import base64
 from collections import Counter, OrderedDict
 import contextlib
+import functools
+import hashlib
 import io
 import ipaddress
 import json
@@ -14,7 +17,8 @@ import socket
 import time
 from datetime import date, datetime, timedelta, timezone
 import math
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
+import app_memory
 import automations
 import ha_entities
 import calendar_feed
@@ -23,10 +27,13 @@ import todo_feed
 import energy_history
 import value_pace
 import alarm_screens
+import alert_pile
+import loop_watch
 import doorbell
 import durations
 import picture_legacy
 import lan_address
+import node_runtime
 import picture_links
 import picture_paint
 import picture_question
@@ -38,6 +45,11 @@ import talk_bridge
 import calls
 import shops
 import sounds
+import storage
+import button_images
+import face_drawer
+import face_store
+import faces_ahead
 import board_steps
 import screen_files
 import screen_source
@@ -47,9 +59,13 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import button as button_tile
+import saver_menu
 import screen_saver
 import saver_photos
 import feedback
+import plugin_fetch
+import quiet_logs
 import reports
 import build_server
 import build_files
@@ -57,6 +73,7 @@ import build_logs
 import build_memory
 import update_notice
 from build_queue import BuildQueue
+from choice import Choice
 from firmware import Firmware
 import ha_pairing
 import catalogue
@@ -67,6 +84,8 @@ import cover_groups
 import media_library
 import rest_mosaic
 import vacuum_card
+import vacuum_live
+import vacuum_picture
 import speakers
 import map_card
 import energy_flow
@@ -78,7 +97,7 @@ import drawn_text
 import home_facts
 import text_tile
 import template_service
-from updates import Updater
+from updates import Updater, entry_host as esphome_entry_host
 import core
 import entity_settings
 import plugins
@@ -86,7 +105,7 @@ import plugins
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DISMISS, BROADCAST_EVENTS, BROADCAST_SHOW, BUILTIN, CAMERA_DOMAINS, entity_id, SETTINGS_BESIDE_BLOCK, TILE_EVENTS, TILE_RESULT_EVENT, layout_snapshot, match_screen, HEADER_MIN_FIRMWARE, NAME_TILE_SETTINGS, TRANSPORT_MIN_FIRMWARE, alert_action, alert_camera, alert_choice, alert_data, choice_service, ALERT_CHOICE_ACTION, ALERT_CHOICE_MIN_FIRMWARE, parse_firmware, alert_reference, alert_screen_choice, alert_screen_names, alert_service, alert_targets, backgrounds, builtin_name, controls_catalogue, device_prefixes, discover, discover_screens, encode, entity_slug, extras, media_cover, media_extras, forecast_kinds, header_items, inbox_prefix, message_action, min_firmware, name_clash, packets, revision, screen_items, state_message, validate_header, validate_layout, validate_settings
 from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
-from core import BAR_CARDS_FEATURE, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
+from core import BAR_CARDS_FEATURE, COVER_WINDOW, SCENE_TILES, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
                   packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
@@ -95,7 +114,7 @@ import i18n
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, Region, english, screen_t, shown, t
 from zoneinfo import ZoneInfo
 from layout_store import LayoutStore, Conflict
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, screen_grid_of_record,
+from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, refused_tiles, screen_grid_of_record,
                          legacy_projection, legacy_edit, validate_document, bar_items, replace_tiles, CompiledLayouts, fingerprint,
                          flattened)
 from layout_migrations import migrate_legacy
@@ -103,6 +122,7 @@ import page_delivery
 import page_service
 import screen_icons
 import preview_images
+import preview_questions
 import preview_events
 from page_capabilities import CapabilityCache, identity as page_identity
 
@@ -112,6 +132,12 @@ def row_icon(eid, state, attrs, entry):
     return tile_icons.ha_icon(attrs) or tile_icons.default_glyph(eid, state, attrs, entry)
 
 LOG = logging.getLogger('screen_manager')
+
+# The editor's own service worker (create_app own_worker): it takes the page from Home Assistant's at once and answers
+# nothing, so no worker stands between the editor and its requests.
+OWN_WORKER = ("self.addEventListener('install', () => self.skipWaiting());\n"
+              "self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));\n")
+
 
 def editor_bundle(static=Path(__file__).parent / 'static'):
     """The editor's script this app serves, as its index.html names it (`index-<hash>.js`, a new name for every build
@@ -179,6 +205,8 @@ ANSWER_RETRY_SECONDS = 30
 SERVICE_EVENTS = ('service_registered', 'service_removed')
 # A plugin on a screen asks the app something (docs/PLUGINS.md): the event its tessera::send() fires.
 PLUGIN_EVENT = 'esphome.screen_plugin'
+# The reasons a job of an SD card may fail (storage.Fault), each with a sentence (addon.errors.storage).
+STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'enough', 'lost', 'unknown')
 CALL_EVENT = 'esphome.screen_call'
 CALL_FEATURE = 'call'
 CALL_ICON = 'F03F2'  # phone
@@ -294,11 +322,13 @@ class HomeAssistant:
         self.language_of = lambda: 'en'
         self.config_stale = False
         self.on_config = lambda: None
+        self.on_alarm = lambda entity: None  # an alarm panel's state changed: the manager sends it at once (alarm_now)
         # Home Assistant's time zone changed (a screen in a van that crosses one): the manager resyncs the
         # screens' clocks, which Home Assistant's ESPHome integration only tells a screen when it connects.
         self.on_time_zone = lambda: None
         # (event type, data) of alert events for every screen, for Manager.alert_loop.
         self.broadcasts = asyncio.Queue()
+        self.alert_presses = alert_pile.Presses()  # which alert a dismissal is about that a press started
         # (event type, data) of tile events (app 0.2.51+), for Manager.tile_loop.
         self.tile_events = asyncio.Queue()
         # (event type, data) of the doorbell's events (esp_screens_doorbell, esp_screens_dismiss_doorbell) and of a screen's
@@ -338,8 +368,18 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # A tap on the screensaver's card of a screen's settings page (saver_menu.EVENT): {inbox, session, k, v}, for
+        # Manager.saver_menu_loop.
+        self.saver_menu_requests = asyncio.Queue()
+        # A press of a button tile that has a Home Assistant action (button.EVENT): {inbox, session, rev, key, press},
+        # for Manager.button_loop.
+        self.button_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
+        # Somebody has a robot's map before them (vacuum_live.EVENT), for Manager.robot_loop.
+        self.robot_looks = asyncio.Queue()
+        # A screen whose SD card came or went (storage.EVENT), for Manager.storage_loop.
+        self.storage_events = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
         self.media_requests = asyncio.Queue()
         # A plugin's question to the app (docs/PLUGINS.md, tessera::send): answered by Plugins.answer.
@@ -414,12 +454,24 @@ class HomeAssistant:
                 elif event.get('event_type') == calendar_feed.EVENT:
                     if self.calendar_requests.qsize() < 32:
                         self.calendar_requests.put_nowait(body)
+                elif event.get('event_type') == vacuum_live.EVENT:
+                    if self.robot_looks.qsize() < 32:
+                        self.robot_looks.put_nowait(body)
                 elif event.get('event_type') == energy_history.EVENT:
                     if self.energy_requests.qsize() < 32:
                         self.energy_requests.put_nowait(body)
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
+                elif event.get('event_type') == button_tile.EVENT:
+                    if self.button_requests.qsize() < 32:
+                        self.button_requests.put_nowait(body)
+                elif event.get('event_type') == saver_menu.EVENT:
+                    if self.saver_menu_requests.qsize() < 16:
+                        self.saver_menu_requests.put_nowait(body)
+                elif event.get('event_type') == storage.EVENT:
+                    if self.storage_events.qsize() < 32:
+                        self.storage_events.put_nowait(body)
                 elif event.get('event_type') == PLUGIN_EVENT:
                     if self.plugin_requests.qsize() < 32:
                         self.plugin_requests.put_nowait(body)
@@ -433,9 +485,7 @@ class HomeAssistant:
                         self.states.pop(eid, None)
                     # Unsaved/virtual previews also follow entities not used by a physical screen.
                     self.state_events.notify(eid)
-                    if self.relevant is None or eid in self.relevant:
-                        self.dirty.add(eid)
-                        self.changed.set()
+                    self.heard(eid)
                 elif event.get('event_type') in REGISTRY_EVENTS:
                     self.registry_changed.set()
                 elif event.get('event_type') == 'repairs_issue_registry_updated':
@@ -452,6 +502,10 @@ class HomeAssistant:
                 elif event.get('event_type') in BROADCAST_EVENTS or event.get('event_type') == ALERT_EVENT:
                     # Queued, not handled here: the calls wait for results this reader has to deliver. A screen's own
                     # report of an alert's end (app 0.2.91) goes the same way: the button may have an action behind it.
+                    if event['event_type'] == ALERT_EVENT:
+                        self.alert_presses.heard(event)
+                    elif event['event_type'] == BROADCAST_DISMISS:
+                        body = self.alert_presses.meant(event)
                     self.broadcasts.put_nowait((event['event_type'], body))
                 elif event.get('event_type') in TILE_EVENTS:
                     self.tile_events.put_nowait((event['event_type'], body))
@@ -501,9 +555,16 @@ class HomeAssistant:
             return
         for eid in ha_entities.apply(self.states, update):
             self.state_events.notify(eid)
-            if self.relevant is None or eid in self.relevant:
-                self.dirty.add(eid)
-                self.changed.set()
+            self.heard(eid)
+
+    def heard(self, eid):
+        """An entity changed, whichever way Home Assistant said so: the sync loop's next round takes it along when a
+        screen shows it, and an alarm goes out at once beside it."""
+        if self.relevant is None or eid in self.relevant:
+            self.dirty.add(eid)
+            self.changed.set()
+            if alarm_screens.is_alarm(eid):
+                self.on_alarm(eid)
 
     async def subscribe_template(self, template, callback):
         """A render_template subscription (a template tile, template_service.py): `callback(event)` takes each result
@@ -632,8 +693,8 @@ class HomeAssistant:
             language = self.language_of()
             names = await self.request('frontend/get_translations', language=language, category='services')
             if isinstance((names or {}).get('resources'), dict):
-                self.service_names = names['resources']
-                self.service_names_by_language = {language: names['resources']}
+                self.service_names = {**names['resources'], **await self.selector_words(language)}
+                self.service_names_by_language = {language: self.service_names}
             by_language = {}
             for code in dict.fromkeys((language, 'en')):
                 words = {}
@@ -656,6 +717,16 @@ class HomeAssistant:
             # The editor then shows the names services.yaml still carries, and tiles keep their raw states.
             LOG.info('No action names or state words from Home Assistant (%s)', type(error).__name__)
 
+    async def selector_words(self, language):
+        """Home Assistant's words for the choices of an action's lists (component.<domain>.selector.<key>.options.<value>:
+        a light's Flash is Short or Long), which its own action form shows; nothing when it does not answer."""
+        try:
+            found = await self.request('frontend/get_translations', language=language, category='selector')
+        except (Refused, TimeoutError, ConnectionError):
+            return {}
+        resources = (found or {}).get('resources')
+        return resources if isinstance(resources, dict) else {}
+
     async def service_names_in(self, language):
         """Home Assistant's names of actions in `language` (the editor's), fetched once per language; the screens' own
         when Home Assistant doesn't answer."""
@@ -664,7 +735,8 @@ class HomeAssistant:
         if language not in self.service_names_by_language:
             try:
                 names = await self.request('frontend/get_translations', language=language, category='services')
-                self.service_names_by_language[language] = (names or {}).get('resources') or self.service_names
+                found = (names or {}).get('resources')
+                self.service_names_by_language[language] = {**found, **await self.selector_words(language)} if isinstance(found, dict) and found else self.service_names
             except (Refused, TimeoutError, ConnectionError):
                 return self.service_names
         return self.service_names_by_language[language]
@@ -794,8 +866,12 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=saver_menu.EVENT)
+                    await self.request('subscribe_events', event_type=button_tile.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
+                    await self.request('subscribe_events', event_type=vacuum_live.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
+                    await self.request('subscribe_events', event_type=storage.EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
                     await self.request('subscribe_events', event_type=speakers.SPEAKER_EVENT)
@@ -902,20 +978,35 @@ class HomeAssistant:
     PICTURE_LIMITS = {'snapshot': 8 * 1024 * 1024, 'entity': 4 * 1024 * 1024, 'thumbnail': 2 * 1024 * 1024,
                       'photo': saver_photos.MAX_PHOTO_BYTES}
 
+    # How many times a public picture may move before it counts as gone.
+    PICTURE_MOVES = 3
+
     async def picture_bytes(self, url, headers, kind, timeout=None, **options):
-        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS), never through a redirect."""
+        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS). One of Home Assistant's own
+        (sent with the token) never follows a redirect (GitHub #77); a public one follows it to another public address,
+        checked as the first was (_allow_media_url), a few times at most (GitHub #552: a station's logo that moved to
+        another host). A redirect not followed is no picture, never its page handed on as one."""
         limit = self.PICTURE_LIMITS[kind]
-        async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
-                                    allow_redirects=False, **options) as response:
-            response.raise_for_status()
-            if (response.content_length or 0) > limit:
-                raise ValueError('picture too large')
-            raw = bytearray()
-            async for chunk in response.content.iter_chunked(65536):
-                raw += chunk
-                if len(raw) > limit:
+        for _move in range(self.PICTURE_MOVES + 1):
+            async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
+                                        allow_redirects=False, **options) as response:
+                if 300 <= response.status < 400:
+                    location = response.headers.get('Location')
+                    target = urljoin(url, location) if location else ''
+                    if 'Authorization' in headers or not target or not await self._allow_media_url(target):
+                        raise ValueError('picture moved')
+                    url = target
+                    continue
+                response.raise_for_status()
+                if (response.content_length or 0) > limit:
                     raise ValueError('picture too large')
-            return bytes(raw)
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    raw += chunk
+                    if len(raw) > limit:
+                        raise ValueError('picture too large')
+                return bytes(raw)
+        raise ValueError('picture moved too often')
 
     async def picture_address(self, address, allowed, what='picture'):
         """(url, headers) of a picture's address: a path of Home Assistant's own that `allowed(path)` takes, with the
@@ -931,7 +1022,8 @@ class HomeAssistant:
         if address.startswith(('http://', 'https://')):
             if not await self._allow_media_url(address):
                 raise ValueError(f'unsafe {what} address')
-            return address, {}
+            # A User-Agent that names the app and where to find it: Wikimedia and others refuse a library's own (GitHub #552).
+            return address, {'User-Agent': plugin_fetch.USER_AGENT}
         raise ValueError(f'unknown {what} address')
 
     async def camera_image(self, entity):
@@ -1116,6 +1208,20 @@ class HomeAssistant:
                 raise ValueError(t('addon.errors.automations.refused', reason=str((answer or {}).get('message', ''))[:200]))
             response.raise_for_status()
 
+    async def automation_config(self, automation_id):
+        """One automation's config as Home Assistant's own editor reads it, or None when it cannot be read (one in a
+        package, or no administrator token)."""
+        try:
+            async with self.session.get(f'{self.base}/config/automation/config/{automation_id}',
+                                        headers={'Authorization': 'Bearer ' + self.token},
+                                        timeout=ClientTimeout(total=15)) as response:
+                if response.status != 200:
+                    return None
+                answer = await response.json(content_type=None)
+                return answer if isinstance(answer, dict) else None
+        except (ClientError, asyncio.TimeoutError):
+            return None
+
     async def delete_automation(self, automation_id):
         """Remove one automation, as Home Assistant's own editor does."""
         async with self.session.delete(f'{self.base}/config/automation/config/{automation_id}',
@@ -1247,6 +1353,16 @@ class Manager:
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.icons = screen_icons.ScreenIcons(self, self.path.parent)
+        # The buttons' own photos (docs/BUTTON.md, "A picture"), kept in the app's data for good.
+        self.button_images = button_images.ButtonImages(self.path.parent)
+        # What the editor's firmware drew in one browser, for the next one (face_store.py).
+        self.faces = face_store.FaceStore(self.path.parent)
+        # And the app drawing them itself, for a browser that cannot (face_drawer.py), with Node fetched when it is first needed.
+        self.node = node_runtime.NodeRuntime(self.path.parent)
+        self.drawer = face_drawer.FaceDrawer(self.node, Path(__file__).parent / 'static')
+        # What the editor shows, drawn while nobody is there (faces_ahead.py).
+        self.ahead = faces_ahead.FacesAhead(self.path.parent, self.faces, self.node, Path(__file__).parent / 'static',
+                                            busy=lambda: bool(self.listeners) or self.build_queue.busy())
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -1271,6 +1387,8 @@ class Manager:
         # each screen holds, by its session: a screen that starts a new session gets it again.
         self.savers = screen_saver.ScreenSavers(self.path.parent / 'screensavers.json')
         self.saver_sent = {}
+        # The last screensaver card each screen's settings page holds (saver_menu.py), by inbox: (session, message).
+        self.saver_menu_sent = {}
         self.saver_shown = {}  # the player each screen's screensaver shows, by inbox
         # The photos step (app 0.4.89, saver_photos.py): a folder of Home Assistant's media, walked per screen.
         self.photos = saver_photos.Photos(lambda kind, **data: self.ha.request(kind, **data),
@@ -1279,10 +1397,13 @@ class Manager:
         # Settings -> Language & region (app 0.2.90): the language, clock and numbers of every screen.
         self.region = Region(self.path.parent / 'language.json', ha_language=lambda: getattr(self.ha, 'ha_language', None))
         self.ha.language_of = self.region.language
+        # Settings -> Layoutbot: whether the editor shows its bot (docs/LAYOUTBOT.md, "Turning it off").
+        self.layoutbot = Choice(self.path.parent / 'layoutbot.json')
         self.firmware.language = self.region.language
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
         self.ha.on_config = self.language_changed
+        self.ha.on_alarm = self.alarm_now
         self.ha.on_time_zone = self.time_zone_changed
         self._clock_resync = None
         self.set_screens()
@@ -1321,6 +1442,13 @@ class Manager:
         self.snapshots = picture_sources.Snapshots(lambda entity: self.camera_snapshot(entity),
                                                    fetch_cover=lambda entity: self.ha.media_image(self.followed(entity)),
                                                    picture=lambda entity: self.ha.media_picture(self.followed(entity)))
+        # Where the robot vacuums are on their maps (vacuum_live.py), and the screens that were told and draw them there.
+        self.robots_told = {}
+        self.own_maps = vacuum_picture.MapPictures(self.path.parent, self.robot_map)  # floor plans of one's own, by robot and map
+        self.robots = vacuum_live.Robots(self.path.parent, self.robot_asked, self.robot_drawing,
+                                         lambda entity: (self.ha.states.get(entity) or {}).get('state'),
+                                         lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push,
+                                         own=self.own_maps, scope=lambda inbox: tuple(self.page_scope(inbox).values()))
         self.alert_cameras = {}
         # A camera live on a P4 (live_stream.py): its links and the sources behind them, on the camera port.
         # A screen's voice to a doorbell's speaker, through Home Assistant's two-way audio (talk_bridge, docs/DOORBELL.md).
@@ -1329,6 +1457,9 @@ class Manager:
                                        lambda entity: self.ha.camera_streams(entity), live_tiles=self.live_tiles_of,
                                        screen_name=self.name_of)
         self.links = picture_links.Links()
+        # The SD cards of the screens (docs/STORAGE.md): their jobs, and the files on their way.
+        self.storage = storage.Storage(self.storage_send, self.storage_base, self.storage_online, self.storage_glass, self.notify)
+        self.storage.album_changed = lambda: self.ha.changed.set()  # the screensaver may show its photos now, or no more
         self.sources = picture_sources.Sources(picture_sources.Providers.of(self), self.snapshots)
         self.pictures = picture_service.Service(self, self.sources, self.links, self.live)
         # The streets of the map cards (app 0.4.33): one tile source for every screen, through Home Assistant. And the
@@ -1357,10 +1488,16 @@ class Manager:
         # The editor's firmware previews (preview_images): the tiles of each layout one compiled, by its revision (the
         # `rev` its questions carry), the last few kept, and the last one for a question without a known revision.
         self.preview_tiles, self.preview_layouts = [], OrderedDict()
+        # The screen a preview's layout is of, by its revision: whose plugins it runs (plugin_home).
+        self.preview_screens = {}
+        # And its record, whose top bars open their entities' cards (preview_questions.py).
+        self.preview_records = {}
         self.map_pictures = OrderedDict()
         self.map_hits = {}
-        # The action behind an alert's button (app 0.2.91): node -> (key, action, data) of the alert on that screen.
-        self.alert_actions = {}
+        # The actions behind the buttons of the alerts on each screen (app 0.2.91), by its node (alert_pile.py).
+        self.alert_actions = alert_pile.Actions()
+        # Each screen's running pass of the sync loop, and what changed meanwhile for its next (start_pass); None: all of it.
+        self.passes, self.owed = {}, {}
         # The rings of doorbells and the last one nobody answered (doorbell.py, docs/DOORBELL.md).
         self.doorbells = doorbell.Doorbells()
         self.calls = calls.Calls()
@@ -1633,6 +1770,7 @@ class Manager:
                 current = self.screen(inbox) or screen
                 return await self.ha.send(inbox, message, message_action(current.get('node')), respond=True)
             self.page_senders[inbox] = page_delivery.Sender(send, screen.get('name') or inbox)
+            self.page_senders[inbox].on_storage = lambda record: self.storage.heard(inbox, storage.card_of(record))
             self.page_capabilities.restore(inbox, screen, self.page_senders[inbox])
         sender = self.page_senders[inbox]
         marker = page_identity(screen)
@@ -1658,7 +1796,18 @@ class Manager:
             self.page_capabilities.remember(inbox, screen, sender)
         return sender
 
+    def layout_of(self, inbox):
+        """The layout a screen's question is about: its own, or that of the editor's Preview while it asks."""
+        preview = preview_questions.asking(inbox)
+        return preview.layout if preview else self.layouts.get(inbox)
+
     async def send_auxiliary(self, inbox, message, action, request):
+        preview = preview_questions.asking(inbox)
+        if preview:
+            try: view = int(request.get('view') or 0)
+            except (ValueError, TypeError): return False
+            preview.said.append({**message, 'view': view})
+            return True
         sender = self.page_senders.get(inbox)
         if sender and sender.protocol == 2:
             try: view = int(request.get('view', 0))
@@ -1766,6 +1915,9 @@ class Manager:
         return chip_revision.known(screen, override)
 
     def screen(self, inbox):
+        preview = preview_questions.asking(inbox)
+        if preview:
+            return preview.screen
         screens = self.screens()
         inbox = self.aliases.get(inbox, inbox)
         return next((s for s in screens if s['id'] == inbox), None)
@@ -1835,6 +1987,7 @@ class Manager:
         elif old in records:
             LOG.warning('Screen %s already has a layout; the one stored under %s stays untouched', new, old)
         self.page_senders.pop(old, None)
+        self.storage.forget(old)
         self.page_capabilities.forget(old)
         self.page_values.pop(old, None)
         self.icons.renamed(old, new)
@@ -1856,6 +2009,7 @@ class Manager:
         history, and what the sync loop remembered about it. The mirror of `rename_inbox` (app 0.2.112)."""
         self.store.forget(inbox)
         self.page_senders.pop(inbox, None)
+        self.storage.forget(inbox)
         self.page_capabilities.forget(inbox)
         self.page_values.pop(inbox, None)
         self.updates.forget(inbox)
@@ -2160,6 +2314,8 @@ class Manager:
 
     def transport(self, inbox, screen=None):
         """The ESPHome action that takes a whole message (firmware 0.2.33+), or None for the text inbox."""
+        if preview_questions.asking(inbox):
+            return inbox   # told by its answer (send_auxiliary)
         if screen is None:
             screen = self.screen(inbox) or {}
         return message_action(screen.get('node')) if self.supports_ping(inbox, screen) else None
@@ -2397,7 +2553,7 @@ class Manager:
         if not isinstance(request, dict):
             return
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not layout or not screen or not screen.get('online'):
             return
         try:
@@ -2435,7 +2591,7 @@ class Manager:
         if not isinstance(request, dict):
             return
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not layout or not screen:
             return
         try:
@@ -2512,7 +2668,7 @@ class Manager:
             page = int(request.get('page') or 0)
         except (TypeError, ValueError):
             page = 0
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not isinstance(entity, str) or not layout or not screen or not screen.get('online'):
             return
         names = light_effects.options_for(entity, self.ha.states, [tile['entity'] for tile in layout['tiles']], self.device_entries)
@@ -2762,7 +2918,7 @@ class Manager:
             return None
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
         entity = request.get('entity')
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not isinstance(entity, str) or not entity.startswith('media_player.') or not layout or not screen or not screen.get('online'):
             return None
         if entity not in {tile['entity'] for tile in layout['tiles']}:
@@ -2831,7 +2987,7 @@ class Manager:
         # A favourite's tile (firmware 0.24.0) names itself by its index: what it plays and its speaker are the tile's.
         if request.get('tile') not in (None, ''):
             index = self.media_token(request.get('tile'))
-            tiles = self.layouts.get(inbox, {}).get('tiles', [])
+            tiles = (self.layout_of(inbox) or {}).get('tiles', [])
             tile = tiles[index] if index is not None and index < len(tiles) else None
             options = (tile or {}).get('options') or {}
             if not tile or tile['entity'] != entity or options.get('display') != 'favorite':
@@ -2894,13 +3050,13 @@ class Manager:
         if steps or follow is not None:
             LOG.info('%s of %s from %s: %s', op, request.get('speaker'), entity, screen['name'])
 
-    async def preview_picture(self, source, box=(512, 512)):
-        """(etag, BMP) of a camera's or a player's picture for the editor's mockup, at its own proportions within `box`:
-        prepared pixels only, never a Home Assistant token or address. None when there is none."""
-        question = picture_question.Question(picture_question.Owner('view'), (source,), box,
-                                             (picture_question.Place(0, 0, *box, fit='shrink'),), formats=('bmp24',))
-        found = await self.pictures.picture('', None, question)
-        return (found.etag, found.body) if found is not None and found.state == 'ok' else None
+    async def robot_loop(self):
+        """A robot is asked where it is while a screen says that its map is looked at (vacuum_live.py)."""
+        while True:
+            request = await self.ha.robot_looks.get()
+            inbox, entity = self.aliases.get(request.get('inbox'), request.get('inbox')), request.get('entity')
+            if any(tile.get('entity') == entity for tile in (self.layouts.get(inbox) or {}).get('tiles', [])):
+                self.robots.looked(inbox, entity)
 
     async def energy_loop(self):
         """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
@@ -2923,7 +3079,7 @@ class Manager:
         """What a screen may ask the energy history of: a screen that has an energy card or an energy tile on its
         layout may ask for the house, its sources and every device of the Energy settings; any other screen only for
         the devices whose sensor is a tile of its own."""
-        layout = self.layouts.get(inbox) or {}
+        layout = self.layout_of(inbox) or {}
         entities = {tile.get('entity') for tile in layout.get('tiles') or []}
         house = bool(entities & ({ENERGY_TILE} | set(energy_history.TILES)))
         prefs = self.energy_prefs()
@@ -2939,7 +3095,7 @@ class Manager:
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
         asked = energy_history.request(request)
         screen = self.screen(inbox) if isinstance(inbox, str) else None
-        sender = self.page_senders.get(inbox)
+        sender = preview_questions.asking(inbox) or self.page_senders.get(inbox)
         if not asked or not screen or not screen.get('online'):
             return
         if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
@@ -3068,7 +3224,7 @@ class Manager:
             hours = int(request.get('hours'))
         except (TypeError, ValueError):
             return
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if hours not in history_card.RANGES or not layout or not screen or not screen.get('online'):
             return
         # A tile's own entity, or a sensor an energy card on the layout opens from its circles (app 0.4.77).
@@ -3078,7 +3234,8 @@ class Manager:
             summed = energy_flow.sums(self.energy_prefs())
             shown |= set(energy_flow.related_entities(self.energy_prefs())) | set(summed)
         # An entity in a page's top bar opens its card as its tile does (core.BAR_CARDS_FEATURE, firmware 0.56.0).
-        record = self.store.get(inbox)
+        preview = preview_questions.asking(inbox)
+        record = preview.record if preview else self.store.get(inbox)
         if record and record.get('format') == PAGE_FORMAT:
             shown |= {item['entity'] for page in record['layout']['pages'] for item in bar_items(page) if item['type'] == 'entity'}
         if entity not in shown:
@@ -3174,6 +3331,41 @@ class Manager:
                                    getattr(self.ha, 'areas', None), getattr(self.ha, 'floors', None), getattr(self.ha, 'state_words', None),
                                    self.device_name_of(entity), lambda icon: tile_icons.GLYPHS.get(icon[4:]) if icon.startswith('mdi:') else None)
 
+    async def robot_asked(self, domain, service, entity):
+        result = await self.ha.request('call_service', domain=domain, service=service, service_data={}, target={'entity_id': entity}, return_response=True)
+        return (result or {}).get('response') if isinstance(result, dict) else None
+
+    def robot_map(self, entity):
+        """The entity of the map a robot is on now (vacuum_card.map_entity), or None."""
+        return (vacuum_card.map_entity(entity, self.device_entries(entity), self.ha.states) or {}).get('e')
+
+    def robot_maps(self, entity):
+        """How many maps a robot has: one for each floor it was taken to."""
+        return vacuum_card.map_count(self.device_entries(entity), entity)
+
+    def robot_screens(self, entity):
+        """The names of the screens with a tile of this robot."""
+        return [(self.screen(inbox) or {}).get('name') or layout.get('title') or inbox for inbox, layout in list(self.layouts.items())
+                if any(tile.get('entity') == entity for tile in layout.get('tiles', []))]
+
+    async def robot_drawing(self, entity):
+        """(map entity, mark, vacuum_map.Drawing) of the map a robot has now, or None."""
+        found = vacuum_card.map_entity(entity, self.device_entries(entity), self.ha.states)
+        held = await self.snapshots.vacuum(found['e'], found['m']) if found else None
+        return (found['e'], found['m'], held[0]) if held else None
+
+    async def robot_push(self, inbox, message):
+        """A robot's place to a screen. One that was not told yet (its tile went out before the place was known) gets its
+        tile again first, with the map that has no robot on it."""
+        if not self.robots_told.get((inbox, message['e'])):
+            self.ha.dirty.add(message['e'])
+            self.ha.changed.set()
+            return False
+        screen = self.screen(inbox)
+        if not screen or not screen.get('online'):
+            return False
+        return await self.send_auxiliary(inbox, message, self.transport(inbox, screen), self.page_scope(inbox))
+
     def device_entries(self, entity):
         """Registry entries on the device of `entity` (itself included); the index follows the registry object."""
         registry = getattr(self.ha, 'registry', [])
@@ -3252,30 +3444,54 @@ class Manager:
                                    getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None), getattr(self.ha, 'state_words', None))
         return text or ''
 
-    def header_message(self, layout, features=None, cards=None):
+    def header_message(self, layout, features=None, cards=None, examples=None):
         """`features`: the screen's hello (page_delivery.Sender.features); None for this app's own firmware (the preview).
-        `cards`: which tile's card each entity's item opens (core.bar_cards)."""
+        `cards`: which tile's card each entity's item opens (core.bar_cards). `examples`: the plugins' items that show
+        their example (header_bar.plugin_example)."""
         return header_bar.message(layout, self.ha.states, self.registry_index(), getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None),
-                                  getattr(self.ha, 'state_words', None), features, cards)
+                                  getattr(self.ha, 'state_words', None), features, cards, examples)
 
-    def needs_firmware(self, inbox, layout, screen=None):
-        """Version string the screen must run first, or None when the layout can be sent."""
-        needed=min_firmware(layout)
-        if needed and not ((self.firmware_version(inbox, screen) or (0,0,0)) >= needed):
-            return '.'.join(str(part) for part in needed)
-        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+    def _modules_asked(self, inbox, layout):
+        """(firmware, kind) of each tile of the layout that only a screen with a module of its own draws, and that this
+        screen's last hello says it lacks: a template tile, a to-do tile, the Call tile."""
         # Judged by what the screen said in its last hello, also while it is away (GitHub #452: an offline screen's features
         # were an empty set, so every template, to-do and call tile asked for a firmware the screen had long had).
         sender = self.page_senders.get(inbox)
         features = sender.known_features() if sender is not None and hasattr(sender, 'known_features') else getattr(sender, 'features', None)
-        if features is not None and text_tile.unsupported(layout.get('tiles', []), features):
-            return text_tile.FIRMWARE
+        tiles = layout.get('tiles', [])
+        found = []
+        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+        if features is not None and text_tile.unsupported(tiles, features):
+            found.append((text_tile.FIRMWARE, 'text'))
         # A to-do tile: a screen whose hello names todo_card (module todo, a full-tier build) draws it.
-        if features is not None and todo_feed.unsupported(layout.get('tiles', []), features):
-            return todo_feed.FIRMWARE
+        if features is not None and todo_feed.unsupported(tiles, features):
+            found.append((todo_feed.FIRMWARE, 'todo'))
         # The Call tile: a screen whose hello names call (module call, a P4 with a microphone and a speaker) draws it.
-        if calls.unsupported(layout.get('tiles', []), features):
-            return calls.FIRMWARE
+        if calls.unsupported(tiles, features):
+            found.append((calls.FIRMWARE, 'call'))
+        return found
+
+    def needs_firmware(self, inbox, layout, screen=None):
+        """Version string the screen must run first, or None when the layout can be sent."""
+        needed=min_firmware(layout)
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        if needed and not (running >= needed):
+            return '.'.join(str(part) for part in needed)
+        # A tile of a module the screen lacks asks for the firmware that brought the module only while the screen runs
+        # an older one; on a newer one its build has no such module (missing_module).
+        for firmware, _kind in self._modules_asked(inbox, layout):
+            if running < tuple(int(part) for part in firmware.split('.')):
+                return firmware
+        return None
+
+    def missing_module(self, inbox, layout, screen=None):
+        """The kind of tile ('text', 'todo', 'call') a screen with a new enough firmware cannot draw because its build
+        has no module for it (GitHub #538: a 4 MB screen builds the lite tier, without the template tile), or None. A
+        newer firmware would not help it, so it is told what the tile needs instead (addon.errors.layout.<kind>_not_built)."""
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        for firmware, kind in self._modules_asked(inbox, layout):
+            if running >= tuple(int(part) for part in firmware.split('.')):
+                return kind
         return None
 
     def save(self, inbox, data):
@@ -3303,6 +3519,9 @@ class Manager:
         needed = self.needs_firmware(inbox, layout, screen)
         if needed:
             raise ValueError(t('addon.errors.layout.firmware_first', version=needed))
+        missing = self.missing_module(inbox, layout, screen)
+        if missing:
+            raise ValueError(t(f'addon.errors.layout.{missing}_not_built'))
         # Settings change through their own call (change_settings). A page from before app 0.2.57 still sends them
         # with the tiles: a screen that owns its settings ignores them, so a stale form never undoes a change
         # made on the screen; other screens keep taking them, as before.
@@ -3647,12 +3866,11 @@ class Manager:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, vacuum_card_drawn=False):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
         flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
-        `vacuum_card_drawn`: the editor's firmware preview, which is built with the vacuum card's module
-        (components/smart_display/modules.py) and so draws a vacuum's larger tile and card without saying a hello."""
+        The editor's firmware preview says none: it is asked as core.PreviewFeatures of its board."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
@@ -3708,13 +3926,32 @@ class Manager:
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
             # that draws them (its hello says vacuum_card).
-            if vacuum_card_drawn or (features is not None and vacuum_card.FEATURE in features):
+            if features is not None and vacuum_card.FEATURE in features:
                 card=self.vacuum_block(tile['entity'],device)
+                # The robot's place on its map, which a screen with vacuum_live draws itself; its map then comes without a
+                # robot on it, which is another picture (the mark). So is a floor plan of one's own (vacuum_picture.py).
+                if card and isinstance(card.get('map'),dict):
+                    own=self.own_maps.of(tile['entity'])
+                    at=None
+                    if inbox and vacuum_live.FEATURE in features:
+                        at=self.robots.shown(inbox,tile['entity'])
+                        self.robots_told[(inbox,tile['entity'])]=at is not None
+                    elif own and vacuum_live.FEATURE in features:
+                        at=self.robots.at(tile['entity'])  # the editor: where it is as far as it is known, nothing is asked
+                    if at or own:
+                        mark=self.own_maps.mark(own) if own else card['map']['m'][:39]+'~'
+                        if own and not at and inbox:
+                            # A screen that does not draw the robot itself gets it in the picture, anew with each map.
+                            mark+=hashlib.sha1(card['map']['m'].encode()).hexdigest()[:8]
+                        card={**card,'map':{**card['map'],'m':mark},**({'at':at} if at else {})}
+                        warm=None if own else card['map']['m'].rstrip('~')
+                    else:
+                        warm=card['map']['m']
+                    # The map read ahead, so the card that opens only waits for its own size (vacuum_map_warm).
+                    if warm:
+                        self.snapshots.vacuum_warm(card['map']['e'],warm)
                 if card:
                     extra={**(extra or {}),'vc':card}
-                    # The map read ahead, so the card that opens only waits for its own size (vacuum_map_warm).
-                    if isinstance(card.get('map'),dict):
-                        self.snapshots.vacuum_warm(card['map']['e'],card['map']['m'])
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
@@ -3914,6 +4151,9 @@ class Manager:
         if needed:
             self.status[inbox]=english('addon.status.firmware_needed', version=needed)
             return False
+        if self.missing_module(inbox, layout, screen):
+            self.status[inbox] = english('addon.status.not_built')
+            return False
         tiles = layout['tiles']
         layout_msg = self.layout_message(inbox, layout, screen)
         try:
@@ -4048,6 +4288,14 @@ class Manager:
         return not self.value_pace.go(key, set(shown) & dirty, time.monotonic())
 
     async def run(self):
+        try:
+            await self.sync_rounds()
+        finally:
+            for task in list(self.passes.values()):
+                task.cancel()
+
+    async def sync_rounds(self):
+        """The sync loop: what changed in Home Assistant goes to the screens, every screen in a pass of its own."""
         while True:
             try:
                 await asyncio.wait_for(self.ha.changed.wait(), timeout=20)
@@ -4083,53 +4331,117 @@ class Manager:
             settings_key = self.settings_states_key()
             if settings_key != self._settings_key:
                 self._settings_key, changed = settings_key, True
+            # Each screen in a pass of its own, side by side: one that does not answer (unplugged, hung, at the edge of the
+            # Wi-Fi) holds up nobody but itself. In one line it held every screen for its time-out, and the keypad of an
+            # alarm came seconds late on the others (2026-12-13).
             for screen in screens:
-                inbox = screen['id']
-                before = self.status.get(inbox)
-                if not screen['online']:
-                    self.sent.pop(inbox, None)
-                    if inbox in self.page_senders: self.page_senders[inbox].disconnected()
-                    self.status[inbox] = english('addon.status.offline')
-                    changed = changed or self.status[inbox] != before
-                    continue
-                try:
-                    if inbox not in self.layouts:
-                        sender = self.page_senders.get(inbox)
-                        previous_protocol = sender.protocol if sender else None
-                        sender = await self.probe_pages(inbox, screen)
-                        changed = changed or previous_protocol != sender.protocol
-                        changed = await self.sync_pending_legacy(inbox, screen, sender, dirty) or changed
-                        continue
-                    now = time.monotonic()
-                    pings = self.supports_ping(inbox, screen)
-                    # The screen says it lost the layout (restart, mismatched ping, a state that never came).
-                    if inbox in self.sent and screen['status'] in RESEND_STATES and now - self.last.get(inbox, 0) >= RESEND_GUARD_SECONDS:
-                        self.sent.pop(inbox)
-                        if inbox in self.page_senders: self.page_senders[inbox].disconnected()
-                    # An answer said so right after a full send; its wait is over (firmware 0.2.49+).
-                    if inbox in self.retry_at and now >= self.retry_at[inbox]:
-                        del self.retry_at[inbox]
-                        self.sent.pop(inbox, None)
-                    force = now - self.last.get(inbox, 0) >= (FULL_REPEAT_SECONDS if pings else KEEPALIVE_SECONDS)
-                    if await self.sync_one(inbox, self.layouts[inbox], force, screen, dirty):
-                        changed = True
-                    await self.sync_saver(inbox, screen)
-                    if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
-                        await self.ping(inbox, screen)
-                except Exception as error:
-                    self.sent.pop(inbox, None)
-                    if inbox in self.page_senders:
-                        # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
-                        sender = self.page_senders[inbox]
-                        if isinstance(error, TimeoutError): sender.timed_out()
-                        else: sender.disconnected()
-                    self.status[inbox] = english('addon.status.retrying')
-                    LOG.warning('Retrying screen sync (%s)', type(error).__name__)
-                    await asyncio.sleep(1)
-                changed = changed or self.status.get(inbox) != before
+                self.start_pass(screen, dirty)
             await self.publish_layouts()
             if changed:
                 self.notify()
+
+    def alarm_now(self, entity):
+        """An alarm's state goes to every screen that has it the moment Home Assistant says it, beside the sync loop: that
+        one gathers what changes for a quarter of a second, and a round may wait seconds for a forecast."""
+        for inbox, held in list(self.page_values.items()):
+            mine = {i: row for i, row in (held.get('urgent') or {}).items() if row[0]['entity'] == entity}
+            if mine and inbox in self.page_senders:
+                asyncio.ensure_future(self.hurry(inbox, held['rev'], mine, self.ha.states.get(entity) or {}))
+
+    async def hurry(self, inbox, revision, urgent, state):
+        try:
+            # Home Assistant and this app share a clock.
+            late = round((datetime.now(timezone.utc) - datetime.fromisoformat(state.get('last_updated') or state.get('last_changed'))).total_seconds() * 1000)
+        except (TypeError, ValueError):
+            late = -1
+        screen = self.screen(inbox) or {}
+        if not screen.get('online'):
+            return
+        token = i18n.SCREEN.set(i18n.screen_context(screen))
+        try:
+            with self.drawing(inbox, screen):
+                for index, (tile, value) in urgent.items():
+                    went = await self.page_senders[inbox].hurry(index, tile, value, revision)
+                    if went:
+                        LOG.info('Alarm on %s: here after %d ms, its turn %d, made %d, answered %d', screen.get('name') or inbox, late, *went)
+        except Exception as error:
+            # The sync loop has the same change, and what comes of a screen that does not answer is its to settle.
+            LOG.info('An alarm went to %s with the round instead (%s)', screen.get('name') or inbox, type(error).__name__)
+        finally:
+            i18n.SCREEN.reset(token)
+
+    def start_pass(self, screen, dirty):
+        """One screen's pass in a task of its own. While its last one still runs, what changed waits for the next: the
+        running one's end wakes the loop again."""
+        inbox = screen['id']
+        owed = self.owed.pop(inbox, set())
+        mine = None if dirty is None or owed is None else set(dirty) | owed
+        running = self.passes.get(inbox)
+        if running is not None and not running.done():
+            self.owed[inbox] = mine
+            return
+        task = self.passes[inbox] = asyncio.ensure_future(self.screen_pass(screen, mine))
+
+        def over(done):
+            if self.passes.get(inbox) is done:
+                del self.passes[inbox]
+            if done.cancelled():
+                return
+            if done.exception() is not None:
+                LOG.warning('A pass over a screen broke off (%s)', type(done.exception()).__name__)
+            elif done.result():
+                self.notify()
+            if inbox in self.owed:
+                self.ha.changed.set()
+        task.add_done_callback(over)
+
+    async def screen_pass(self, screen, dirty):
+        """Sends one screen what it lacks. True when the editor has something new to show of it."""
+        changed = False
+        inbox = screen['id']
+        before = self.status.get(inbox)
+        if not screen['online']:
+            self.sent.pop(inbox, None)
+            if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+            self.status[inbox] = english('addon.status.offline')
+            changed = changed or self.status[inbox] != before
+            return changed
+        try:
+            if inbox not in self.layouts:
+                sender = self.page_senders.get(inbox)
+                previous_protocol = sender.protocol if sender else None
+                sender = await self.probe_pages(inbox, screen)
+                changed = changed or previous_protocol != sender.protocol
+                changed = await self.sync_pending_legacy(inbox, screen, sender, dirty) or changed
+                return changed
+            now = time.monotonic()
+            pings = self.supports_ping(inbox, screen)
+            # The screen says it lost the layout (restart, mismatched ping, a state that never came).
+            if inbox in self.sent and screen['status'] in RESEND_STATES and now - self.last.get(inbox, 0) >= RESEND_GUARD_SECONDS:
+                self.sent.pop(inbox)
+                if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+            # An answer said so right after a full send; its wait is over (firmware 0.2.49+).
+            if inbox in self.retry_at and now >= self.retry_at[inbox]:
+                del self.retry_at[inbox]
+                self.sent.pop(inbox, None)
+            force = now - self.last.get(inbox, 0) >= (FULL_REPEAT_SECONDS if pings else KEEPALIVE_SECONDS)
+            if await self.sync_one(inbox, self.layouts[inbox], force, screen, dirty):
+                changed = True
+            await self.sync_saver(inbox, screen)
+            if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
+                await self.ping(inbox, screen)
+        except Exception as error:
+            self.sent.pop(inbox, None)
+            if inbox in self.page_senders:
+                # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
+                sender = self.page_senders[inbox]
+                if isinstance(error, TimeoutError): sender.timed_out()
+                else: sender.disconnected()
+            self.status[inbox] = english('addon.status.retrying')
+            LOG.warning('Retrying screen sync (%s)', type(error).__name__)
+            await asyncio.sleep(1)
+        changed = changed or self.status.get(inbox) != before
+        return changed
 
     def history_keys(self):
         """(entity, hours) of every sensor tile on any screen."""
@@ -4209,6 +4521,10 @@ class Manager:
             return self.preview_layouts.get(preview_images.revision_of(inbox), self.preview_tiles)
         return self.layouts.get(inbox, {}).get('tiles', [])
 
+    def plugin_home(self, inbox):
+        """The screen whose plugins an inbox runs: the one a preview shows for a preview, else the screen itself."""
+        return self.preview_screens.get(preview_images.revision_of(inbox)) if preview_images.is_preview(inbox) else inbox
+
     def camera_allowed(self, inbox, entity):
         """A camera on the screen's own layout, or one a recent alert showed; for the editor's preview any entity Home
         Assistant has."""
@@ -4226,34 +4542,57 @@ class Manager:
         device = (self.screen(inbox) or {}).get('device_id')
         return screen_saver.entities(self.savers.get(device), self.ha.states) if device else set()
 
-    def saver_message(self, screen):
-        """What this screen's screensaver shows now (screen_saver.message), for a board that draws pictures or not."""
-        choice = self.savers.get(screen.get('device_id')) if screen.get('device_id') else dict(screen_saver.DEFAULT)
+    def saver_message(self, screen, choice=None):
+        """What this screen's screensaver shows now (screen_saver.message), for a board that draws pictures or not. With a
+        `choice`, what it would show of that one: the editor's preview, whose firmware is this app's own and takes every
+        feature, also while the screen is away."""
+        previewed = choice is not None
+        if not previewed:
+            choice = self.savers.get(screen.get('device_id')) if screen.get('device_id') else dict(screen_saver.DEFAULT)
         pictures = bool(picture_question.box(screen, 'full'))
         # A screen whose screensaver has keys (firmware 0.33.0+) also shows a player paused a short while ago.
         sender = self.page_senders.get(screen.get('id'))
-        keys = screen_saver.KEYS_FEATURE in (getattr(sender, 'features', None) or ())
+        features = screen_saver.FEATURES if previewed else getattr(sender, 'features', None) or ()
+        keys = screen_saver.KEYS_FEATURE in features
         # The player it shows keeps the glass for a while after a pause (screen_saver.HELD_SECONDS).
-        row = screen_saver.ITEMS_FEATURE in (getattr(sender, 'features', None) or ())
+        row = screen_saver.ITEMS_FEATURE in features
         # A player whose cover could not be fetched gives way to the next step (GitHub #229).
         broken = {entity for entity in screen_saver.players(choice) if self.snapshots.cover_broken(entity)}
         # A face other than the digital clock, for a screen whose hello says it draws them (module clock_faces).
-        faces = screen_saver.FACES_FEATURE in (getattr(sender, 'features', None) or ())
+        faces = screen_saver.FACES_FEATURE in features
         # The photos step (app 0.4.89): only for a screen whose hello names it, and only while it may show.
         photos = None
-        if pictures and screen_saver.PHOTOS_FEATURE in (getattr(sender, 'features', None) or ()):
+        if pictures and screen_saver.PHOTOS_FEATURE in features:
             wanted = choice.get('show') and 'photos' not in choice.get('off', ()) and choice['photos'].get('source')
-            photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
-            if not wanted:
+            card = wanted and screen_saver.from_card(choice)
+            if card:
+                # The album on the card in the screen: it counts once the card is in and holds a photo.
+                count = self.storage.photos_there(screen.get('id')) if screen_saver.CARD_FEATURE in features else 0
+                photos = {'ready': bool(count), 'mark': 'card', 'index': 0, 'count': count, 'album': ''}
+            else:
+                photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
+            if not previewed and (not wanted or card):
                 self.photos.forget(screen.get('id'))
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
-                                       paper=is_paper(screen))
+                                       paper=is_paper(screen),
+                                       library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
+                                       hourly=(self.forecasts.get((screen_saver.sky_entity(choice, self.ha.states), 'hourly')) or (0, None))[1],
+                                       zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
         return message
+
+    async def saver_forecast(self, screen):
+        """The hourly forecast of the weather behind a screen's clock, refreshed as a weather tile's: it says how hard it
+        rains this hour, which most integrations do not say on the entity itself."""
+        device = screen.get('device_id')
+        choice = self.savers.get(device) if device else {}
+        entity = screen_saver.sky_entity(choice, self.ha.states) if choice.get('show') else ''
+        if entity and hasattr(self.ha, 'forecast') and 'hourly' in forecast_kinds(self.ha.states[entity].get('attributes') or {}):
+            await self.cached(self.forecasts, (entity, 'hourly'), FORECAST_SECONDS, lambda: self.ha.forecast(entity, 'hourly'))
 
     def saver_plugins(self, screen, choice):
         """The plugins' faces and steps a screen's screensaver may show (plugin API 0.14), or None for a screen without
@@ -4267,7 +4606,8 @@ class Manager:
 
     async def sync_saver(self, inbox, screen):
         with self.drawing(inbox, screen):
-            return await self._sync_saver(inbox, screen)
+            await self._sync_saver(inbox, screen)
+            await self._sync_saver_menu(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
         """Tell a screen that takes a screensaver (its hello lists it, firmware 0.29.0+) what it shows now, whenever that
@@ -4278,6 +4618,7 @@ class Manager:
         if not sender or sender.protocol != 2 or not sender.confirmed \
                 or screen_saver.FEATURE not in (getattr(sender, 'features', None) or ()):
             return
+        await self.saver_forecast(screen)
         message = self.saver_message(screen)
         key = (sender.session, json.dumps(message, sort_keys=True))
         if self.saver_sent.get(inbox) == key:
@@ -4295,6 +4636,170 @@ class Manager:
             self.saver_sent[inbox] = key
             self.saver_shown[inbox] = message.get('e', '') if message['k'] == 'media' else ''
             LOG.info('Screensaver on %s: %s', screen.get('name', inbox), message['k'] or 'dark')
+
+    # ----- The screensaver on a screen's own settings page (saver_menu.py, module saver_menu) -----
+    def saver_menu_screen(self, screen):
+        """What a screen can show in its screensaver, for the card on its settings page: its board's pictures, the steps
+        and faces its hello names, and the savers of the plugins it runs with the step each stands in for."""
+        features = getattr(self.page_senders.get(screen.get('id')), 'features', None) or ()
+        kinds = self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}
+        return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
+                                 photos=screen_saver.PHOTOS_FEATURE in features,
+                                 faces=screen_saver.FACES_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features, skies=screen_saver.SKY_FEATURE in features,
+                                 plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
+
+    def saver_menu_message(self, screen):
+        """The card for this screen in its language (saver_menu.message): the app's words for its rows and options, the
+        plugins' own for their savers."""
+        language = i18n.screen_language()
+        names = {key: entry.text(kind['name'], language)
+                 for key, (entry, kind) in (self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}).items()}
+        return saver_menu.message(self.saver_choice(screen), self.saver_menu_screen(screen),
+                                  lambda key: screen_t(f'addon.screen.saver.{key}'), names)
+
+    async def _sync_saver_menu(self, inbox, screen):
+        """Tell a screen whose hello says saver_menu what its settings page offers for the screensaver: whenever that
+        changes (an edit in the editor, a tap on another screen of the same device, a plugin built in) and once in every
+        new session, the way the screensaver itself is told (_sync_saver)."""
+        sender = self.page_senders.get(inbox)
+        if not sender or sender.protocol != 2 or not sender.confirmed or not screen.get('device_id') \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        message = self.saver_menu_message(screen)
+        key = (sender.session, json.dumps(message, sort_keys=True))
+        if self.saver_menu_sent.get(inbox) == key:
+            return
+        try:
+            delivered = await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+        except Exception as error:
+            self.saver_menu_sent.pop(inbox, None)
+            LOG.info('Screensaver card for %s not delivered (%s)', screen.get('name', inbox), type(error).__name__)
+            return
+        if delivered:
+            self.saver_menu_sent[inbox] = key
+
+    async def button_loop(self):
+        """Take a press of a button tile (button.EVENT) and run the Home Assistant action it keeps."""
+        while True:
+            request = await self.ha.button_requests.get()
+            try:
+                await self.answer_button(request)
+            except Exception as error:   # one press never ends the app
+                LOG.info('A button did not run its action (%s)', type(error).__name__)
+
+    async def answer_button(self, request):
+        """One press: from the screen of this inbox in the session it holds now, on a button of the layout it holds
+        (its key is the tile's slot), so a stale press or a made-up event runs nothing it was not given."""
+        if not isinstance(request, dict) or request.get('press') not in button_tile.PRESSES:
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not preview_questions.asking(inbox) and (not screen or not sender or not sender.session or request.get('session') != sender.session):
+            return
+        try:
+            slot = int(request.get('key'))
+        except (TypeError, ValueError):
+            return
+        flat = self.layout_of(inbox) or {}
+        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
+        press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
+        call = button_tile.call(press)
+        if not call:
+            return
+        domain, service, data, target = call
+        if target:
+            data = {**data, **target}
+        LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
+        await self.ha.call_service(domain, service, data)
+
+    # ----- The SD card (storage.py, docs/STORAGE.md) -----
+    async def storage_send(self, inbox, message):
+        """The knock: a link in the screen's session, as a camera's answer is."""
+        sender = self.page_senders.get(inbox)
+        if not sender or not sender.session or not sender.confirmed:
+            return False
+        return await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+
+    async def storage_base(self, inbox):
+        return await self.link_base(self.screen(inbox))
+
+    def storage_online(self, inbox):
+        sender, screen = self.page_senders.get(inbox), self.screen(inbox)
+        return bool(screen and screen.get('online') and sender and sender.confirmed and storage.FEATURE in sender.features)
+
+    def storage_glass(self, inbox):
+        shape = shape_of(self.screen(inbox) or {})
+        return shape.get('width') or 800, shape.get('height') or 480
+
+    def storage_view(self, screen):
+        """What the editor knows of a screen's SD card before anything is asked of the card: None for a screen without a
+        slot, and for one whose firmware cannot manage it while no firmware that can is out (storage.MIN_FIRMWARE)."""
+        inbox = self.aliases.get(screen.get('id'), screen.get('id'))
+        sender = self.page_senders.get(inbox)
+        known = (sender.known_features() if sender else None) or ()
+        if storage.FEATURE in known:
+            return {'ready': True, 'card': self.storage.desk(inbox).card, 'layout': bool(inbox in self.layouts)}
+        slot = 'sd_card' in (SHAPES.get(board_of(screen), {}).get('features') or ())
+        if slot and storage.MIN_FIRMWARE and (core.parse_firmware(self.updates.target_for(screen)) or (0,)) >= storage.MIN_FIRMWARE:
+            return {'ready': False, 'card': None, 'layout': True}
+        return None
+
+    def storage_screen(self, inbox):
+        """The inbox of a screen whose card can be asked now. Raises storage.Fault."""
+        inbox = self.aliases.get(inbox, inbox)
+        if self.screen(inbox) is None:
+            raise ValueError(t('addon.errors.not_paired'))
+        if not self.storage_online(inbox):
+            raise storage.Fault('layout' if self.screen(inbox).get('online') and inbox not in self.layouts else 'offline')
+        return inbox
+
+    async def storage_loop(self):
+        """A card came or went (storage.EVENT): the screen says the rest when it is pinged."""
+        while True:
+            self.storage.tidy()
+            try:
+                data = await asyncio.wait_for(self.ha.storage_events.get(), 30)
+            except TimeoutError:
+                continue
+            try:
+                device = data.get('device_id') if isinstance(data, dict) else None
+                screen = next((one for one in self.screens() if device and one.get('device_id') == device), None)
+                if screen and self.sent.get(screen['id']):
+                    await self.ping(screen['id'], screen)
+            except Exception as error:  # noqa: BLE001 - the next ping tells as well
+                LOG.info('A change of an SD card was not read (%s)', type(error).__name__)
+
+    async def saver_menu_loop(self):
+        """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
+        while True:
+            request = await self.ha.saver_menu_requests.get()
+            try:
+                self.answer_saver_menu(request)
+            except Exception as error:   # one screen's tap never ends the app
+                LOG.info('A screensaver was not changed from its screen (%s)', type(error).__name__)
+
+    def answer_saver_menu(self, request):
+        """One tap: from the screen of this inbox in the session it holds now, on a row and an option it was offered
+        (saver_menu.apply). The choice is kept as the editor keeps it, every screen of the device hears it on the next
+        pass, this one its next card, and the editor shows it at once."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not screen.get('device_id') or not sender or not sender.session \
+                or request.get('session') != sender.session \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        changed = saver_menu.apply(self.saver_choice(screen), self.saver_menu_screen(screen), request.get('k'), request.get('v'))
+        if changed is None:
+            return
+        self.savers.set(screen['device_id'], changed)
+        LOG.info('Screensaver of %s changed on its screen: %s', screen.get('name', inbox), request.get('k'))
+        self.ha.changed.set()
+        self.notify()
 
     # ----- pictures (docs/PICTURES.md): every question a screen asks, answered by one service -----
     async def answer_camera(self, request):
@@ -4360,16 +4865,16 @@ class Manager:
         whether its card or step shows an entity whose Home Assistant pictures it may have (None for a tile: its manifest
         says). (None, None, False) for a plugin or place this screen does not run."""
         owner = question.owner
-        placed = self.layouts.get(inbox, {}).get('tiles', [])
+        placed, home = self.layout_tiles(inbox), self.plugin_home(inbox)
         if owner.kind == 'plugin_saver':
-            entry, kind = self.plugins.saver_kinds(inbox).get(owner.key, (None, None))
+            entry, kind = self.plugins.saver_kinds(home).get(owner.key, (None, None))
             chosen = ((self.saver_choice(screen).get('plugins') or {}).get(owner.key) or {}).get('entity', '')
             return entry, kind, bool(owner.of) and owner.of == chosen
         parts = core.plugin_tile(owner.key)
         if not parts:
             return None, None, False
         if owner.kind == 'plugin_card':
-            entry = self.plugins.known(parts[0], inbox) if self.plugins.store.get(inbox, parts[0]) else None
+            entry = self.plugins.known(parts[0], home) if self.plugins.store.get(home, parts[0]) else None
             of = bool(owner.of) and any(owner.of in (t['entity'], (t.get('options') or {}).get('plugin_entity')) for t in placed)
             kind = entry.card(parts[1]) if entry else None
             # A popup's places (plugin API 0.27) ask as a card's do; a popup is shown for no entity, so only the hosts of
@@ -4377,7 +4882,7 @@ class Manager:
             return entry, kind, False if (kind or {}).get('popup') else of
         if not (0 <= owner.index < len(placed) and placed[owner.index]['entity'] == owner.key):
             return None, None, False
-        entry = self.plugins.known(parts[0], inbox)
+        entry = self.plugins.known(parts[0], home)
         return entry, (entry.tile(parts[1]) if entry else None), None
 
     def plugin_picture_refused(self, inbox, screen, question, source):
@@ -4612,10 +5117,22 @@ class Manager:
         # measured above, so every screen shows the same moment.
         await asyncio.gather(*(send(key, group) for key, group in groups.items()))
 
-    async def broadcast(self, event_type, data, sound_kind='alert'):
+    def piles_alerts(self, screen):
+        """Whether a screen keeps several alerts and takes the op `alert` (alert_pile.py): its hello said so."""
+        sender = self.page_senders.get(screen['id'])
+        return alert_pile.FEATURE in (getattr(sender, 'features', ()) or ()) and bool(self.transport(screen['id'], screen))
+
+    async def alert_says(self, screens, message):
+        """`message` (alert_pile.message) to each of `screens`: the screens that did not take it."""
+        results = await asyncio.gather(*(self.send_auxiliary(screen['id'], message, self.transport(screen['id'], screen), self.page_scope(screen['id']))
+                                         for screen in screens), return_exceptions=True)
+        return [screen for screen, result in zip(screens, results) if result is not True]
+
+    async def broadcast(self, event_type, data, sound_kind='alert', ring=False):
         """An alert event for every screen, or for the screens its `screen` names (app 0.2.133): the matching action on each
         screen that can show it, all at once. A screen that plays sounds as files hears the sound chosen for `sound_kind`
-        with it (docs/SOUNDS.md): an alert's, a doorbell's chime for a ring shown as an alert, none for None."""
+        with it (docs/SOUNDS.md): an alert's, a doorbell's chime for a ring shown as an alert, none for None. `ring`: the
+        alert stands for a doorbell's ring, or the dismissal is about that one (alert_pile.py)."""
         action = BROADCAST_EVENTS[event_type]
         service_data, unusable = alert_data(data) if action == 'show_alert' else ({}, [])
         camera, usable = alert_camera(data) if event_type == BROADCAST_SHOW else ('', True)
@@ -4659,6 +5176,15 @@ class Manager:
             scopes = {screen['id']: self.page_scope(screen['id']) for screen in viewers}
             await asyncio.gather(*(self.send_auxiliary(screen['id'], pending, self.transport(screen['id'], screen), scopes[screen['id']]) for screen in viewers),
                                  return_exceptions=True)
+        # A screen that keeps several alerts hears which one is meant: a ring before it comes, and a title or a ring to end.
+        title = str(data.get('title') or '') if isinstance(data, dict) else ''
+        piles = [screen for screen in ready if self.piles_alerts(screen)]
+        said = []
+        if piles and event_type == BROADCAST_SHOW and ring:
+            await self.alert_says(piles, alert_pile.message('ring', service_data['title']))
+        elif piles and event_type == BROADCAST_DISMISS and (ring or title):
+            missed = await self.alert_says(piles, alert_pile.message('unring' if ring else 'end', title))
+            said = [screen for screen in piles if screen not in missed]
         # An alert with a choice goes as show_alert_choice to a screen that has it, and as show_alert, with one button, to
         # an older one, which the log names.
         choice_min = parse_firmware(ALERT_CHOICE_MIN_FIRMWARE)
@@ -4666,22 +5192,25 @@ class Manager:
         older = [screen['name'] for screen in ready if choice and screen['node'] not in chooses]
         if older:
             LOG.warning('%s: %s show one button (the second button needs firmware %s)', event_type, ', '.join(older), ALERT_CHOICE_MIN_FIRMWARE)
+        called = [screen for screen in ready if screen not in said]
         calls = [self.ha.call(alert_service(screen['node'], ALERT_CHOICE_ACTION), choice_service(service_data, choice))
-                 if screen['node'] in chooses else self.ha.call(alert_service(screen['node'], action), service_data) for screen in ready]
+                 if screen['node'] in chooses else self.ha.call(alert_service(screen['node'], action), service_data) for screen in called]
         results = await asyncio.gather(*calls, return_exceptions=True)
-        failed = [(screen, type(result).__name__) for screen, result in zip(ready, results) if isinstance(result, BaseException)]
+        failed = [(screen, type(result).__name__) for screen, result in zip(called, results) if isinstance(result, BaseException)]
         notes = [f"{screen['name']} {reason}" for screen, reason in skipped + failed]
         LOG.info('%s: %d of %d screens%s%s', event_type, len(ready) - len(failed), len(ready) + len(skipped),
                  f' for {names}' if names else '', f" (not: {'; '.join(notes)})" if notes else '')
-        shown = [screen for screen, result in zip(ready, results) if not isinstance(result, BaseException)]
-        # The button's action waits on every screen that shows this alert; a dismissal forgets it everywhere.
+        shown = [screen for screen, result in zip(called, results) if not isinstance(result, BaseException)]
+        # The button's action waits on every screen that shows this alert; a dismissal forgets it everywhere. An alert that
+        # comes leaves the others their actions on a screen that keeps them, and takes the place of the one an older one had.
+        key = secrets.token_hex(4)
         for screen in ready:
-            self.alert_actions.pop(screen['node'], None)
-        if (button or button2) and shown:
-            key = secrets.token_hex(4)
-            for screen in shown:
-                # Only a screen that draws the second button can press it.
-                self.alert_actions[screen['node']] = (key, {'ok': button, 'button2': button2 if screen['node'] in chooses else None})
+            if event_type == BROADCAST_DISMISS:
+                self.alert_actions.ends(screen['node'], title if title and screen in piles else None)
+                continue
+            # Only a screen that draws the second button can press it.
+            buttons = {'ok': button, 'button2': button2 if screen['node'] in chooses else None} if (button or button2) and screen in shown else None
+            self.alert_actions.stands(screen['node'], title, key, buttons, screen in piles)
         if viewers and any(screen in shown for screen in viewers):
             await self.alert_images(camera, [screen for screen in viewers if screen in shown])
         if event_type == BROADCAST_SHOW and sound_kind and data.get('sound') is not False:
@@ -4915,6 +5444,7 @@ class Manager:
         if any(links.values()):
             self.live.warm(camera)  # its first picture on its way before the first screen opens its link
         state = self.doorbell_lock_state(door)
+        await self.call_door([screen.get('node') for screen in views], True)
         sent = await self.doorbell_send(views, lambda screen: self.doorbells.message(key, door_state=state, link=links.get(screen['id']),
                                                                                   talk=talks.get(screen['id']), chime=chimes.get(screen['id']))) if views else 0
         if door and door.get('lock') and views:
@@ -4923,7 +5453,7 @@ class Manager:
         if others:
             alerts = await self.broadcast(BROADCAST_SHOW, {'title': name, 'icon': doorbell.ALERT_ICON, 'camera': camera,
                                                            'timeout': timeout, 'screen': [screen['node'] for screen in others]},
-                                          sound_kind='doorbell' if chime is not False else None)
+                                          sound_kind='doorbell' if chime is not False else None, ring=True)
         LOG.info('%s: %s on %d screens with its view, %d with its alert', doorbell.SHOW, camera, sent, alerts.get('sent', 0))
         asyncio.ensure_future(self.doorbell_unanswered(key, timeout))
         result = {'sent': sent, 'alerts': alerts.get('sent', 0), 'skipped': alerts.get('skipped', 0) + len(views) - sent,
@@ -4935,10 +5465,12 @@ class Manager:
     async def doorbell_close(self, key, views, alerts):
         """A ring ends: its view closes on `views` (inboxes), its alert on `alerts` (nodes)."""
         screens = [screen for screen in self.screens() if screen['id'] in set(views) and self.transport(screen['id'], screen)]
-        self.doorbells.gone(key, [screen.get('node') for screen in self.screens() if screen['id'] in set(views)])
+        nodes = [screen.get('node') for screen in self.screens() if screen['id'] in set(views)]
+        self.doorbells.gone(key, nodes)
         closed = await self.doorbell_send(screens, self.doorbells.message(key, close=True)) if screens else 0
+        await self.call_door(nodes, False)
         if alerts:
-            await self.broadcast(BROADCAST_DISMISS, {'screen': list(alerts)})
+            await self.broadcast(BROADCAST_DISMISS, {'screen': list(alerts)}, ring=True)
         return closed
 
     async def doorbell_dismiss(self, data):
@@ -5024,6 +5556,7 @@ class Manager:
             return
         if action in ('closed', 'missed') and isinstance(key, str):
             self.doorbells.gone(key, [node])
+            await self.call_door([node], False)
         if action in doorbell.ANSWERS and isinstance(key, str):
             had_missed = self.doorbells.missed is not None
             first = not (self.doorbells.ring(key) or {'answered': True})['answered']
@@ -5158,6 +5691,18 @@ class Manager:
         key = self.call_api_key(screen)
         return screen_source.rtsp_url(screen['ip'], key) if screen and screen.get('ip') and key else None
 
+    def entry_host(self, screen):
+        """The address Home Assistant's ESPHome integration reaches a screen at (its entry's host), for a screen without the
+        IP address sensor, one on Ethernet (GitHub #551); None when it cannot be read."""
+        device = next((d for d in getattr(self.ha, 'devices', None) or [] if isinstance(d, dict) and d.get('id') == (screen or {}).get('device_id')), None)
+        if not device:
+            return None
+        try:
+            entries = json.loads((Path(os.environ.get('HA_CONFIG', '/homeassistant')) / '.storage/core.config_entries').read_text())
+        except (OSError, ValueError):
+            return None
+        return esphome_entry_host(entries, set(device.get('config_entries') or ()))
+
     def call_api_key(self, screen):
         """A screen's API key: from the profile this app keeps for it, else from Home Assistant's own record of it."""
         if not screen:
@@ -5175,6 +5720,13 @@ class Manager:
             if entry.get('domain') == 'esphome' and data.get('host') == screen.get('ip'):
                 return data.get('noise_psk')
         return None
+
+    async def call_door(self, nodes, rings):
+        """A doorbell's ring goes before a call (docs/CALLS.md): a screen in a call that shows one holds it, muted on both
+        ends, and the call is there again once no ring shows on that screen any more."""
+        for node in nodes:
+            if node and (rings or not self.doorbells.rings_at(node)):
+                await self.call_send(self.calls.door(node, rings))
 
     async def call_send(self, outs):
         """What calls.py said: each state to its screen with what it needs, each event into Home Assistant."""
@@ -5359,12 +5911,12 @@ class Manager:
         """A screen reports how its alert ended (esphome.screen_alert). The button performs the action the alert
         came with, once for the alert however many screens showed it; any other ending forgets it on that screen."""
         node = data.get('screen') if isinstance(data, dict) else None
-        pending = self.alert_actions.pop(node, None) if isinstance(node, str) else None
+        pending = self.alert_actions.ends(node, str(data.get('title') or '')) if isinstance(node, str) else None
         if pending is None:
             return
         key, buttons = pending
-        for other in [n for n, (k, _) in self.alert_actions.items() if k == key]:
-            del self.alert_actions[other]
+        if data.get('action') in buttons:
+            self.alert_actions.done(key)
         chosen = buttons.get(data.get('action')) if isinstance(data.get('action'), str) else None
         if not chosen:
             return
@@ -5378,6 +5930,18 @@ class Manager:
 
 def create_app(manager, development=False):
     csrf = secrets.token_urlsafe(32)
+    said = set()
+
+    def undrawn(request, why):
+        """A layout the editor's preview does not get: its tiles stay undrawn, and it asks again every ten seconds. Each reason
+        once in the log, or a home where it happens shows nothing at all (a tester on dev, 2026-12-16)."""
+        if request.path not in {'/api/firmware-preview', '/api/firmware-preview/draw'} or why in said:
+            return
+        if len(said) >= 50:
+            said.clear()
+        said.add(why)
+        LOG.warning('The editor cannot draw its tiles: %s', why)
+
     @web.middleware
     async def guard(request, handler):
         # The editor's language for the messages this request answers with (app 0.2.90). An EventSource sends no headers of
@@ -5391,20 +5955,27 @@ def create_app(manager, development=False):
         if request.remote not in allowed:
             raise web.HTTPForbidden(text=t('addon.errors.open_through_ha'))
         if request.method not in {'GET', 'HEAD'} and request.headers.get('X-Screen-CSRF') != csrf:
+            undrawn(request, 'the page is from before the app started, reload it')
             raise web.HTTPForbidden(text=t('addon.errors.refresh_page'))
+        manager.ahead.touch()  # somebody is here: nothing is drawn ahead meanwhile
         try:
             response = await handler(request)
         except Conflict as error:
             return web.json_response({'error': str(error), 'conflict': True}, status=409)
+        except storage.Fault as error:
+            return web.json_response({'error': storage_words(error.why), 'why': error.why}, status=409)
         except ValueError as error:
+            undrawn(request, str(error))
             return web.json_response({'error': str(error)}, status=400)
         # Home Assistant said no, or can't be reached (Identify, Try it, a setting): a sentence the page shows, never a
         # bare 500 with a traceback in the log (app 0.2.78). Refused is a ConnectionError, so it comes first.
         except Refused as error:
             return web.json_response({'error': t('addon.errors.ha_refused', reason=error.detail or t('addon.errors.no_reason'))}, status=400)
-        except (ConnectionError, TimeoutError):
+        except (ConnectionError, TimeoutError) as error:
+            undrawn(request, f'Home Assistant does not answer ({type(error).__name__})')
             return web.json_response({'error': t('addon.errors.ha_unreachable')}, status=503)
         except web.HTTPRequestEntityTooLarge:
+            undrawn(request, 'the layout is larger than the app takes')
             return web.json_response({'error': t('addon.errors.too_large')}, status=413)
         except (TypeError, KeyError) as error:
             # Input the handler could not read, or a slip of the app's own that looks just like it: the page gets the
@@ -5455,6 +6026,14 @@ def create_app(manager, development=False):
     async def index(request):
         # SCREEN_DEV reads the file every time, so a fresh `npm run build` shows up without a restart.
         return web.Response(text=(static / 'index.html').read_text() if development else page, content_type='text/html')
+    # A service worker of the editor's own, for the app's own address alone (web/src/own-worker.ts). Home Assistant's
+    # worker, at the root of its site, otherwise stands between the editor and every request it makes, and Safari does
+    # not end a request that goes through a worker when the page gives it up: the connection stays taken until the app
+    # answers, or for good on one that died while the Mac slept. Six of them and nothing of Home Assistant loads any more
+    # (measured in WebKit, 2026-12-17). The narrowest worker is the one that serves a page, and this one answers nothing
+    # itself (it has no fetch handler), so the editor's requests go to the network as they would without any worker.
+    async def own_worker(request):
+        return web.Response(text=OWN_WORKER, content_type='text/javascript')
     # The editor's script the page gets (index above): read again with the page under SCREEN_DEV, so the live answer and
     # the page never name two (a page that runs another reloads itself, web/src/stores/editor-version.ts).
     served_bundle = (lambda: editor_bundle(static)) if development else (lambda: EDITOR_BUNDLE)
@@ -5499,9 +6078,13 @@ def create_app(manager, development=False):
                                      'pictures': bool(picture_question.box(screen, 'full')), 'standby': can_standby(screen),
                                      # The clock's faces where the board has their module (docs/MODULES.md).
                                      'faces': has_module(screen, screen_saver.MODULE),
+                                     # The weather behind it, where the board draws a sky and its glass is lit.
+                                     'skies': has_module(screen, SCENE_TILES) and not is_paper(screen),
                                      # The photos step where the screen's firmware takes it (app 0.4.89); `photos` is the
                                      # choice's own folder, pace, order and fit.
-                                     'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())}
+                                     'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ()),
+                                     # And the album on its SD card, where the firmware shows that too.
+                                     'card_photos': screen_saver.CARD_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())}
             # The delivery and our own word for a screen that reports nothing, in the editor's language (app 0.2.90).
             status = manager.status.get(screen['id'])
             word = PAGE_DELIVERY_WORDS.get(status) if isinstance(status, str) else None
@@ -5560,6 +6143,8 @@ def create_app(manager, development=False):
             # vacuum card's module; the editor offers them there only, and a screen whose hello lacks vacuum_tile gets
             # the keys (catalogue screen else).
             screen['vacuum_tile'] = has_module(screen, 'vacuum_card')
+            # Its floor (docs/VACUUM.md, "A floor") moves, so a glass of ink has none.
+            screen['vacuum_floor'] = screen['vacuum_tile'] and not SHAPES.get(board_of(screen), {}).get('inks')
             # The template tile (docs/TEXT_TILE.md): only a board with the module text_card draws it.
             screen['text_tiles'] = has_module(screen, text_tile.FEATURE)
             # Used today and Solar today (docs/ENERGY_HISTORY.md): only a board with the module energy_history draws them.
@@ -5575,6 +6160,12 @@ def create_app(manager, development=False):
             screen['text_edit'] = has_module(screen, 'text_edit')
             # A light's presets (docs/LIGHT_PRESETS.md): only a board with the module light_presets draws them.
             screen['light_presets'] = has_module(screen, 'light_presets')
+            # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
+            screen['clock_library'] = has_module(screen, screen_saver.MODULE)
+            # A cover drawn as a window (docs/COVERS.md): a board with the module, on a glass that has shades to mix.
+            screen['cover_window'] = has_module(screen, COVER_WINDOW) and not SHAPES.get(board_of(screen), {}).get('inks')
+            # A light as its glow and the weather as its sky (docs/SCENES.md): a tile's choice there, on a lit glass.
+            screen['scene_tiles'] = has_module(screen, SCENE_TILES) and not SHAPES.get(board_of(screen), {}).get('inks')
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.
@@ -5607,6 +6198,8 @@ def create_app(manager, development=False):
             screen['plugin_suggest'] = manager.plugins.suggest_card(screen) if editor_features['plugins'] else None
             # Its board's own steps (docs/BOARD_STEPS.md): what is left to do with it beyond its firmware, and what is done.
             screen['steps'] = manager.steps_of_screen(screen)
+            # Its SD card (docs/STORAGE.md): None where the editor has no Storage tab.
+            screen['storage'] = manager.storage_view(screen)
         return {'csrf': csrf, 'connected': manager.ha.online, 'screens': screens,
                 'editor_features': editor_features,
                 'pending': manager.pending_profiles(screens, profiles),
@@ -5633,6 +6226,8 @@ def create_app(manager, development=False):
                 # The live streams of every screen together against the most the app serves (live_stream.py): the
                 # camera card says them, so whoever adds a ninth knows why it shows its stills.
                 'live_streams': manager.live.usage(),
+                # Whether the editor shows Layoutbot (Settings -> Layoutbot): live, so every open editor follows.
+                'layoutbot_on': manager.layoutbot.on,
                 'language': manager.region.view()}
     async def seen_pending(payload):
         """Marks each screen that waits for pairing that Home Assistant has found on the network (`seen`); the rest is
@@ -5974,6 +6569,10 @@ def create_app(manager, development=False):
         if before != (manager.region.language(), manager.region.clock_24h(), manager.region.number_style()):
             manager.language_changed()
         return web.json_response({'language': manager.region.view()})
+    async def change_layoutbot(request):
+        """Settings -> Layoutbot: show the bot in the editor or not (choice.Choice)."""
+        manager.layoutbot.set((await request.json()).get('on'))
+        return web.json_response({'layoutbot_on': manager.layoutbot.on})
     async def change_settings(request):
         """Screen settings apply one change at a time, like the settings page on the screen (app 0.2.57)."""
         data = await request.json()
@@ -6033,20 +6632,6 @@ def create_app(manager, development=False):
             return web.json_response({'history': None})
         async with preview_history_slots:
             return web.json_response({'history': await manager.card_history(entity, hours, 'line')})
-
-    async def media_art_preview(request):
-        # The browser receives only prepared pixels, never HA tokens or source URLs.
-        entity = request.query.get('entity', '')
-        if not picture_question.valid_entity(entity, picture_question.COVER_DOMAINS) or entity not in manager.ha.states:
-            raise web.HTTPNotFound()
-        result = await manager.preview_picture(picture_question.Source('cover', entity))
-        if result is None:
-            raise web.HTTPNotFound()
-        tag, body = result
-        headers = {'ETag': tag, 'Cache-Control': 'private, max-age=30'}
-        if request.headers.get('If-None-Match') == tag:
-            return web.Response(status=304, headers=headers)
-        return web.Response(body=body, content_type='image/bmp', headers=headers)
 
     async def media_browse(request):
         """A folder of a player's library for the editor's favourite (app 0.4.42): the top (no folder) or a folder by the
@@ -6123,22 +6708,13 @@ def create_app(manager, development=False):
                 raise web.HTTPNotFound() from None
             while len(manager.thumbnails) > 96:
                 manager.thumbnails.popitem(last=False)
-        body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        try:
+            body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        except Exception:  # noqa: BLE001 - whatever Pillow raises for bytes that are no picture
+            # Not a picture (a host's page instead of its logo, GitHub #552): no picture, and the next ask fetches again.
+            manager.thumbnails.pop(url, None)
+            raise web.HTTPNotFound() from None
         return web.Response(body=body, content_type='image/jpeg', headers={'Cache-Control': 'private, max-age=3600'})
-
-    async def camera_preview(request):
-        # A camera that fills a taller card on the mockup (app 0.3.8): prepared pixels only, as for a cover.
-        entity = request.query.get('entity', '')
-        if not picture_question.valid_entity(entity, picture_question.CAMERA_DOMAINS) or entity not in manager.ha.states:
-            raise web.HTTPNotFound()
-        result = await manager.preview_picture(picture_question.Source('camera', entity))
-        if result is None:
-            raise web.HTTPNotFound()
-        tag, body = result
-        headers = {'ETag': tag, 'Cache-Control': 'private, max-age=30'}
-        if request.headers.get('If-None-Match') == tag:
-            return web.Response(status=304, headers=headers)
-        return web.Response(body=body, content_type='image/bmp', headers=headers)
 
     async def states(request):
         """Live values for the editor's mockup (app 0.2.73): the state, Home Assistant's word and the attributes a
@@ -6190,31 +6766,50 @@ def create_app(manager, development=False):
                                                               getattr(manager.ha, 'state_words', None))}
         return web.json_response({'states': result})
     async def firmware_preview(request):
+        return web.json_response(await preview_packets(await request.json()))
+
+    async def preview_packets(data):
         """The device's normal packets, for an unsaved layout. No device registration or HA actions."""
         from core import Grid, PREVIEW_CEILINGS
-        data = await request.json()
         if not isinstance(data, dict) or not isinstance(data.get('shape'), dict):
             raise ValueError('A preview shape is required.')
         shape = data['shape']
         columns, rows = shape.get('columns'), shape.get('rows')
         if any(type(n) is not int or n < 1 or n > 8 for n in (columns, rows)) or columns * rows > 64:
             raise ValueError('Invalid preview grid.')
-        record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': columns, 'rows': rows},
-                  'layout': validate_document(data.get('layout'), Grid(columns, rows, *PREVIEW_CEILINGS))}
+        grid = Grid(columns, rows, *PREVIEW_CEILINGS)
+        try:
+            layout = validate_document(data.get('layout'), grid)
+        except ValueError:
+            # `cards`: the layout is the editor's own cards, each asked for by itself (web/src/components/GlassFaces.vue).
+            # The ones no screen would take are named, and the editor asks again without them.
+            if data.get('cards') is not True:
+                raise
+            try:
+                refused = refused_tiles(data['layout'], grid)
+            except (KeyError, TypeError, AttributeError):
+                refused = {}
+            if not refused:
+                raise
+            return {'refused': refused}
+        record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': columns, 'rows': rows}, 'layout': layout}
         tiles = compile_tiles(record['layout'], grid_of_record(record))
         # The map tiles of the page on the mockup are drawn from these (preview_images), as a screen's from its saved ones.
         manager.preview_tiles = tiles
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
-        # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
-        # The preview is this app's own firmware: it draws an icon that stands in a text (drawn_text.py).
+        # The preview is this app's own firmware, built as the board's own tier is (web/wasm/toolchain.py TIERS): it is
+        # sent what a screen of that board is sent, by the features such a preview draws (core.PreviewFeatures). It
+        # draws an icon that stands in a text (drawn_text.py).
+        board = shape.get('board') if isinstance(shape.get('board'), str) else ''
+        features = core.PreviewFeatures(board)
         with drawn_text.drawing({}, True):
-            values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
+            values = [await manager.tile_message(index, tile, lamps=True, features=features) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").
-        examples = data.get('examples')
+        examples, shown = data.get('examples'), set()
         if isinstance(examples, list) and core.plugins_enabled():
             wanted = {slot for slot in examples if type(slot) is int}
             grid = grid_of_record(record)
@@ -6222,24 +6817,166 @@ def create_app(manager, development=False):
                 if tile.get('slot') in wanted and core.plugin_tile(tile.get('entity')):
                     span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
                     values[index] = await manager.plugins.example_message(index, tile, span) or values[index]
-        bars = [manager.header_message({'header': {'items': bar_items(page)}})['items']
+                    shown.add(core.plugin_tile(tile['entity'])[0])
+        # `bar_examples`: the plugins' items in a top bar that this preview has no code for, so nothing would stand there.
+        # The editor's pages show the example of the plugin in its place (web/src/stores/topbar.ts stoodIn).
+        asked = data.get('bar_examples')
+        bar_examples = manager.plugins.bar_examples(asked) if isinstance(asked, list) and core.plugins_enabled() else None
+        bars = [manager.header_message({'header': {'items': bar_items(page)}}, features, examples=bar_examples)['items']
                 for page in record['layout']['pages']]
         region = manager.page_region()
-        # The preview is this app's own firmware, of the full tier: it draws sections (docs/PAGES.md "Sections").
-        begin, initial_tiles, initial_bars, states = page_delivery.prepare('', record, region, values, bars, (), True,
-                                                                           page_service.section_sums(manager, record['layout']))
+        sections = core.SECTIONS_FEATURE in features
+        begin, initial_tiles, initial_bars, states = page_delivery.prepare('', record, region, values, bars, (), sections,
+                                                                           page_service.section_sums(manager, record['layout']) if sections else None)
         revision = page_delivery.configuration(record, region)
         manager.preview_layouts[revision] = tiles
         manager.preview_layouts.move_to_end(revision)
+        # `plugins`: the plugins whose own code this preview runs, and for which screen ({screen, abi, ids}). Their own
+        # entities get that screen's values (plugin_reads.py), their pictures follow what that screen's plugin may show,
+        # and the editor follows what those values come from.
+        runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
+        manager.preview_screens[revision], manager.preview_records[revision] = str(runs.get('screen') or ''), record
         while len(manager.preview_layouts) > preview_images.LAYOUTS:
-            manager.preview_layouts.popitem(last=False)
-        return web.json_response({'revision': revision,
+            gone = manager.preview_layouts.popitem(last=False)[0]
+            manager.preview_screens.pop(gone, None)
+            manager.preview_records.pop(gone, None)
+            manager.shelves.pop(preview_images.inbox_of(gone), None)
+        own, follows = await manager.plugins.preview_values(str(runs.get('screen') or ''), runs['ids'], runs.get('abi'), shown) \
+            if isinstance(runs.get('ids'), list) else ([], ())
+        return {'revision': revision, 'follows': sorted(follows),
             'configuration': [begin, *initial_bars, *initial_tiles, {'op': 'commit'}],
-            'values': [*states, *[page_delivery.page_message(page, index, items, initial=False)
-                for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]})
+            'values': [*own, *states, *[page_delivery.page_message(page, index, items, initial=False)
+                for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]}
+
+    async def firmware_preview_draw(request):
+        """The same layout as pictures, drawn here for a browser that cannot (face_drawer.py): the question of
+        firmware_preview with the glass beside it. Until Node is in (node_runtime.py) the answer says how far that is."""
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError('A preview shape is required.')
+        if manager.node.path() is None:
+            why = manager.node.want()
+            return web.json_response({'state': 'unable', 'why': why} if why else {'state': 'preparing', 'percent': manager.node.percent()})
+        try:
+            return web.json_response(await drawn_layout(data))
+        except face_drawer.Unable as error:
+            LOG.info('The app draws nothing: %s', error)
+            return web.json_response({'state': 'unable', 'why': str(error)})
+
+    async def drawn_layout(data, cut=False):
+        """The pages of a layout, or with `cut` its cards each as a picture of its own (faces_ahead.py); {'refused'} for
+        tiles no layout takes, as preview_packets says it. Raises Unable when nothing can be drawn."""
+        glass = face_drawer.glass_of(data.get('glass'))
+        made = await preview_packets(data)
+        if 'refused' in made:
+            return made
+        count, only, offset = len(data['layout']['pages']), data.get('only'), data.get('offset')
+        have = data.get('have') if isinstance(data.get('have'), list) else []
+        settings = data.get('settings') if isinstance(data.get('settings'), dict) else {}
+        runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
+        screen, plugins_run, modules = str(runs.get('screen') or ''), [], {}
+        for plugin in runs.get('ids') if isinstance(runs.get('ids'), list) else []:
+            body = await manager.plugins.module(plugin, runs.get('abi'), screen) if isinstance(plugin, str) else None
+            if body:
+                key = f'{plugin}@{hashlib.sha256(body).hexdigest()[:16]}'
+                plugins_run.append({'id': plugin, 'key': key})
+                modules[key] = base64.b64encode(body).decode()
+
+        async def reply(asked):
+            if asked.get('service') == 'esphome.screen_camera':
+                shape = {name: glass[name] for name in ('width', 'height', 'dpi')} | ({'inks': glass['inks']} if glass['inks'] else {})
+                return await preview_images.answer(manager, {'request': asked, 'shape': shape})
+            said = asked.get('data') or {}
+            return await plugin_answer({'screen': screen, 'plugin': said.get('plugin'), 'body': json.loads(said.get('body') or '{}'),
+                                        'example': bool(data.get('examples'))})
+
+        async def picture(url):
+            status, body, _, _ = await manager.links.serve(url.rsplit('/', 1)[-1].partition('.')[0])
+            return body if status == 200 else b''
+        return await manager.drawer.draw(face_drawer.Question(
+            said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run,
+                  'settings': {'name': str(settings.get('name') or ''), 'values': settings.get('values') if isinstance(settings.get('values'), dict) else {}},
+                  'offset': offset if type(offset) is int and abs(offset) <= 15 * 3600 else 0},
+            have=[have[at] if at < len(have) and type(have[at]) is int else 0 for at in range(count)],
+            only=only if type(only) is int and 0 <= only < count else -1, patient=data.get('patient') is True, cut=cut,
+            reply=reply, picture=picture, modules=modules))
+
+    async def versions_on(screen, abi):
+        return {plugin['id']: plugin['version'] for plugin in await manager.plugins.modules_on(screen, abi)}
+    manager.ahead.draw, manager.ahead.versions = lambda data: drawn_layout(data, cut=True), versions_on
+
+    async def firmware_preview_ask(request):
+        return web.json_response(await plugin_answer(await request.json()))
+
+    async def plugin_answer(data):
+        """A question of a plugin's code in the preview (tessera::send), answered as the screen's would be, by what only
+        reads (Plugins.preview_reply)."""
+        body = data.get('body') if isinstance(data, dict) else None
+        reply = await manager.plugins.preview_reply(str(data.get('screen') or ''), data.get('plugin'), body, data.get('example') is True) \
+            if core.plugins_enabled() and isinstance(body, dict) else None
+        if reply is None:
+            raise ValueError(t('addon.errors.plugins.request'))
+        return {'op': 'plugin', 'p': data['plugin'], 'm': reply}
+
+    async def firmware_preview_saver(request):
+        """The screensaver message of a choice that is being made (web/src/wasm/saver.ts): what the screen would be told."""
+        data = await request.json()
+        screen = manager.screen(str(data.get('screen', ''))) if isinstance(data, dict) else None
+        if screen is None:
+            raise ValueError(t('addon.errors.unknown_screen'))
+        return web.json_response(manager.saver_message(screen, screen_saver.validate(data.get('screensaver'))))
+
+    async def firmware_preview_tap(request):
+        """What a tap in the editor's Preview asks or does (preview_questions.py)."""
+        return web.json_response(await preview_questions.answer(manager, await request.json()))
 
     async def firmware_preview_image(request):
         return web.json_response(await preview_images.answer(manager, await request.json()))
+
+    async def faces_look(request):
+        """What the app keeps of the editor's pictures (face_store.py): the names kept for a glass, or with `keys` those
+        pictures themselves. Reading files, so off the loop."""
+        data = await request.json()
+        glass, keys = data.get('glass'), data.get('keys')
+        if not isinstance(glass, str) or not 0 < len(glass) <= 512:
+            raise ValueError('glass')
+        if keys is None:
+            await asyncio.to_thread(manager.ahead.asked, glass)
+            return web.json_response({'have': await asyncio.to_thread(manager.faces.names, glass)})
+        if not isinstance(keys, list):
+            raise ValueError('keys')
+        return web.json_response({'faces': await asyncio.to_thread(manager.faces.look, glass, keys)})
+
+    async def in_parts(request, most):
+        """A request's JSON, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > most:
+                raise web.HTTPRequestEntityTooLarge(max_size=most, actual_size=len(data))
+        return json.loads(data)
+
+    async def faces_keep(request):
+        """Pictures a browser drew."""
+        body = await in_parts(request, face_store.MOST_REQUEST)
+        if not isinstance(body, dict):
+            raise ValueError('faces')
+        return web.json_response({'kept': await asyncio.to_thread(manager.faces.keep, body.get('glass'), body.get('faces'))})
+
+    async def faces_ahead_view(request):
+        """Settings, Drawing the tiles: whether the app draws ahead, and how much of what it was handed stands ready."""
+        return web.json_response(await manager.ahead.view())
+
+    async def faces_ahead_switch(request):
+        manager.ahead.choice.set((await request.json()).get('on'))
+        return web.json_response(await manager.ahead.view())
+
+    async def faces_ahead_take(request):
+        """The layouts an editor would have its firmware draw, to be drawn while nobody is there (faces_ahead.py)."""
+        body = await in_parts(request, faces_ahead.MOST_REQUEST)
+        if not isinstance(body, dict):
+            raise ValueError('ahead')
+        return web.json_response({'faces': await asyncio.to_thread(manager.ahead.take, body)})
 
     async def firmware_preview_events(request):
         return await preview_events.stream(manager.ha.state_events, request)
@@ -6248,32 +6985,6 @@ def create_app(manager, development=False):
         status, body, tag, kind = await manager.links.serve(request.match_info['token'])
         return web.Response(status=status, body=body, content_type=kind or 'image/bmp',
                             headers={'Cache-Control': 'no-store', **({'ETag': tag} if tag else {})})
-
-    async def firmware_preview_action(request):
-        """Relay the firmware's ESPHome service request through this manager's HA connection."""
-        data = await request.json()
-        if not isinstance(data, dict):
-            raise ValueError('A firmware command is required.')
-        service, fields = data.get('service'), data.get('data')
-        if not isinstance(service, str) or len(service) > 120 or not re.fullmatch(r'[a-z0-9_]+\.[a-z0-9_]+', service):
-            raise ValueError('Invalid Home Assistant action.')
-        if data.get('event') or data.get('templates'):
-            raise ValueError('Preview event requests and templated actions are not supported yet.')
-        if not isinstance(fields, dict) or len(fields) > 32 or any(
-                not isinstance(k, str) or not re.fullmatch(r'[a-z0-9_]{1,64}', k) or
-                not isinstance(v, str) or len(v) > 4096 for k, v in fields.items()):
-            raise ValueError('Invalid Home Assistant action data.')
-        target = fields.get('entity_id')
-        if not entity_id(target) or target not in manager.ha.states:
-            raise ValueError('The command must target an existing Home Assistant entity.')
-        # Keep this endpoint scoped to entity controls, not arbitrary HA administration.
-        actions = await manager.ha.entity_actions(target)
-        if actions is None:
-            raise ConnectionError('Home Assistant actions are not available yet.')
-        if service not in actions:
-            raise ValueError('Home Assistant does not offer this action for that entity.')
-        await asyncio.wait_for(manager.ha.call(service, fields), timeout=5)
-        return web.json_response({'success': True})
 
     def one_alert_target(inbox):
         screen = manager.screen(inbox)
@@ -6385,6 +7096,190 @@ def create_app(manager, development=False):
         except ValueError as error:
             raise sound_error(str(error)) from None
         return web.json_response({'id': sound, **manager.sounds.view(manager.sound_screens())})
+    # ----- The SD card of a screen (docs/STORAGE.md). File names go in bodies, never in an address. -----
+    def storage_words(why):
+        return t(f'addon.errors.storage.{why if why in STORAGE_FAULTS else "card"}')
+    async def storage_body(request):
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.invalid_input'))
+        return manager.storage_screen(request.match_info['inbox']), data
+    async def storage_overview(request):
+        return web.json_response(await manager.storage.overview(manager.storage_screen(request.match_info['inbox'])))
+    async def storage_photos(request):
+        return web.json_response({'photos': await manager.storage.photos(manager.storage_screen(request.match_info['inbox']))})
+    async def storage_files(request):
+        inbox, data = await storage_body(request)
+        return web.json_response(await manager.storage.files(inbox, str(data.get('key') or ''), str(data.get('plugin') or '')))
+    async def storage_count(request):
+        inbox, data = await storage_body(request)
+        return web.json_response(await manager.storage.count_of(inbox, str(data.get('key') or '')))
+    async def storage_picture(request):
+        inbox, large = manager.storage_screen(request.match_info['inbox']), request.match_info['size'] == 'large'
+        picture = await (manager.storage.large if large else manager.storage.small)(inbox, request.match_info['key'])
+        if picture is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=picture, content_type='image/jpeg')
+    async def storage_delete(request):
+        inbox, data = await storage_body(request)
+        keys = data.get('keys')
+        if not isinstance(keys, list) or not all(isinstance(key, str) for key in keys) or not keys:
+            raise ValueError(t('addon.errors.invalid_input'))
+        done = await manager.storage.delete(inbox, keys)
+        return web.json_response({'deleted': done['deleted'], 'failed': [{'key': key, 'why': why, 'error': storage_words(why)} for key, why in done['failed']]})
+    async def storage_look(request):
+        """A person has the tab open: the screen looks at its slot often, and says now what is in it."""
+        inbox = manager.storage_screen(request.match_info['inbox'])
+        await manager.storage.knock(inbox)
+        if manager.sent.get(inbox):
+            await manager.ping(inbox, manager.screen(inbox))
+        return web.json_response({'storage': manager.storage_view(manager.screen(inbox))})
+    def storage_upload_view(view):
+        return {**view, 'error': storage_words(view['why']) if view['why'] else ''}
+    async def storage_upload(request):
+        # Also while the screen is away: its file waits here for it, and the page for the files after it.
+        data = await request.json()
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        if manager.screen(inbox) is None or not (manager.storage_view(manager.screen(inbox)) or {}).get('ready'):
+            raise ValueError(t('addon.errors.not_paired'))
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.invalid_input'))
+        view = manager.storage.start(inbox, data.get('name'), data.get('size'), data.get('album') is not False, str(data.get('key') or ''))
+        return web.json_response(storage_upload_view(view))
+    async def storage_piece(request):
+        """A piece of a file, read past the app's limit for a request (128 KB): at most storage.MAX_PIECE."""
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        piece = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            piece += part
+            if len(piece) > storage.MAX_PIECE:
+                raise storage.Fault('large')
+        try:
+            at = int(request.query.get('at', '0'))
+        except ValueError:
+            at = -1
+        if at < 0:
+            raise ValueError(t('addon.errors.invalid_input'))
+        return web.json_response(storage_upload_view(manager.storage.piece(inbox, request.match_info['upload'], at, bytes(piece))))
+    async def storage_watch(request):
+        data = await request.json()
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        uploads = data.get('uploads') if isinstance(data, dict) else None
+        if not isinstance(uploads, list) or len(uploads) > 50 or not all(isinstance(one, str) for one in uploads):
+            raise ValueError(t('addon.errors.invalid_input'))
+        return web.json_response({'uploads': [storage_upload_view(view) for view in manager.storage.watch(inbox, uploads)]})
+    async def storage_cancel(request):
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        manager.storage.cancel(inbox, request.match_info['upload'])
+        return web.json_response({})
+    # ----- A floor plan of one's own under a robot (vacuum_picture.py, docs/VACUUM.md "A map of your own") -----
+    def map_robot(request):
+        entity = request.match_info['entity']
+        if not vacuum_picture.ENTITY.fullmatch(entity) or entity not in manager.ha.states:
+            raise web.HTTPNotFound()
+        return entity
+    def map_picture_answer(entity):
+        own, there = manager.own_maps.of(entity), manager.ha.states
+        name = lambda eid: ((there.get(eid) or {}).get('attributes') or {}).get('friendly_name') or eid.split('.', 1)[1]
+        floor = manager.robot_map(entity)
+        return web.json_response({'robot': name(entity), 'map': name(floor) if floor and manager.robot_maps(entity) > 1 else None,
+                                  'screens': manager.robot_screens(entity), 'own': {key: own[key] for key in ('digest', 'width', 'height', 'fit')} | {'view': own['frame']['view']} if own else None,
+                                  'live': manager.robots.follows(entity), 'frame': list(vacuum_picture.FRAME)})
+    def map_picture_changed(entity):
+        manager.ha.dirty.add(entity)
+        manager.ha.changed.set()
+        manager.ha.state_events.notify(entity)  # the editor's own drawing of the tile
+        return map_picture_answer(entity)
+    async def map_picture_view(request):
+        return map_picture_answer(map_robot(request))
+    async def map_picture_template(request):
+        """The robot's map to draw over, without the robot, as a picture of three to two."""
+        entity = map_robot(request)
+        held = await manager.robot_drawing(entity)
+        if not held:
+            raise web.HTTPNotFound(text=t('addon.errors.map_picture_none'))
+        # Only one that is saved is drawn over: to look at it does not move where the picture that comes back lies.
+        saved = request.query.get('save') == '1'
+        make = functools.partial(manager.own_maps.handed_out, entity, held[2]) if saved else functools.partial(vacuum_picture.template, held[2])
+        data = await asyncio.get_running_loop().run_in_executor(None, make)
+        headers = {'Cache-Control': 'no-store'}
+        if saved:
+            headers['Content-Disposition'] = f'attachment; filename="{entity.split(".")[1]}-map.png"'
+        return web.Response(body=data, content_type='image/png', headers=headers)
+    async def map_picture_file(request):
+        data = manager.own_maps.raw(map_robot(request))
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/png', headers={'Cache-Control': 'no-store'})
+    async def map_picture_add(request):
+        entity = map_robot(request)
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > vacuum_picture.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=vacuum_picture.MOST_BYTES, actual_size=len(data))
+        held = await manager.robot_drawing(entity)
+        if not held:
+            raise web.HTTPNotFound(text=t('addon.errors.map_picture_none'))
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, manager.own_maps.add, entity, data, held[2])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        manager.robots.start(entity)  # laid on the robot's own measure as soon as it says where it is
+        return map_picture_changed(entity)
+    async def map_picture_place(request):
+        entity = map_robot(request)
+        try:
+            manager.own_maps.place(entity, (await request.json()).get('fit'))
+        except (ValueError, AttributeError):
+            raise web.HTTPBadRequest(text=t('addon.errors.pages.fields')) from None
+        return map_picture_changed(entity)
+    async def map_picture_remove(request):
+        entity = map_robot(request)
+        manager.own_maps.remove(entity)
+        return map_picture_changed(entity)
+    async def button_images_view(request):
+        """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
+        return web.json_response({'images': manager.button_images.list()})
+    async def button_image_add(request):
+        """A photo for a button from the editor, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > button_images.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=button_images.MOST_BYTES, actual_size=len(data))
+        try:
+            image = manager.button_images.add(data)
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'id': image, 'images': manager.button_images.list()})
+    async def button_image_file(request):
+        """A kept photo as it is, or (`?w=&h=&align=`) as a screen gets it for a key's face of that size: the editor's
+        mockup and its choices."""
+        image = request.match_info['image']
+        try:
+            width, height = int(request.query.get('w', 0)), int(request.query.get('h', 0))
+        except ValueError:
+            width = height = 0
+        if 0 < width <= 2048 and 0 < height <= 2048:
+            # As a screen gets it for a key's face of that size, its words' place darkened (button_images.for_place).
+            placed = manager.button_images.for_place(image, width, height, request.query.get('align', 'center'))
+            if placed is None:
+                raise web.HTTPNotFound()
+            out = io.BytesIO()
+            placed.save(out, 'JPEG', quality=85)
+            data = out.getvalue()
+        else:
+            data = manager.button_images.raw(image)
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/jpeg', headers={'Cache-Control': 'max-age=31536000, immutable'})
+    async def button_image_remove(request):
+        try:
+            manager.button_images.remove(request.match_info['image'])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'images': manager.button_images.list()})
     async def sound_remove(request):
         try:
             manager.sounds.remove(request.match_info['sound'])
@@ -6433,7 +7328,16 @@ def create_app(manager, development=False):
         return web.json_response(await manager.doorbell_show(data))
     async def list_automations(request):
         """Events: the automations this app put into Home Assistant (automations.py), for the wizard's list."""
-        return web.json_response({'automations': automations.listed(manager.ha.states, request.query.get('kind') or None)})
+        kind = request.query.get('kind') or None
+        states = manager.ha.states
+        fired = {}
+        if kind is not None:
+            # One made by hand ("Tessera: ...", an id not of ours) goes on the list of the events it fires (GitHub #501).
+            by_hand = [item['id'] for item in automations.listed(states) if item['kind'] is None and item['id']]
+            configs = await asyncio.gather(*(manager.ha.automation_config(automation_id) for automation_id in by_hand))
+            fired = {automation_id: automations.events_of(config)
+                     for automation_id, config in zip(by_hand, configs) if config is not None}
+        return web.json_response({'automations': automations.listed(states, kind, fired)})
     async def save_automation(request):
         """Events, Add to Home Assistant: the wizard's automation into Home Assistant, a new one or one of ours again."""
         body = await request.json()
@@ -6768,6 +7672,8 @@ def create_app(manager, development=False):
             with contextlib.suppress(asyncio.CancelledError): await task
         await manager.feedback.close()
         await manager.reports.close()
+        await manager.drawer.close()
+        await manager.node.close()
     app.on_cleanup.append(shutdown)
     app.router.add_get('/api/screens/{inbox}/inspect', inspector)
     app.router.add_post('/api/screens/{inbox}/update', update_screen)
@@ -6776,6 +7682,7 @@ def create_app(manager, development=False):
     app.router.add_post('/api/updates/run', update_all)
     app.router.add_put('/api/updates', update_settings)
     app.router.add_put('/api/language', change_language)
+    app.router.add_put('/api/layoutbot', change_layoutbot)
     app.router.add_get('/api/firmware', firmware_status)
     app.router.add_post('/api/firmware/jobs', firmware_start)
     app.router.add_get('/api/firmware/builds/{build}/log', firmware_build_log)
@@ -6923,13 +7830,6 @@ def create_app(manager, development=False):
         app.on_startup.append(plugins_counting_start)
         app.on_cleanup.append(plugins_counting_stop)
 
-        async def plugins_preview(request):
-            options, screen, data = await plugin_body(request)
-            entity = data.get('entity') if isinstance(data.get('entity'), str) else None
-            return web.json_response(await manager.plugins.preview(request.match_info['plugin'], request.match_info['tile'], options,
-                                                                   screen, entity))
-        app.router.add_post('/api/plugins/{plugin}/preview/{tile}', plugins_preview)
-
         async def plugins_image(request):
             # A plugin's picture for the Plugins page (store.png), served by the app: the editor shows no picture of
             # another address (its img-src is 'self').
@@ -7033,31 +7933,6 @@ def create_app(manager, development=False):
         return web.json_response({'cal': card, 'places': [place for place, _ in places.most_common(24)], 'bookable': sorted(bookable)})
     app.router.add_post('/api/calendar/preview', calendar_preview)
 
-    async def todo_preview(request):
-        """A to-do card as the screen would get it, for the editor's mockup (docs/TODO.md): the list's items in the
-        tile's order. A list no screen shows yet is asked of Home Assistant once (todo/item/list)."""
-        data = await request.json()
-        tile = data.get('tile') if isinstance(data, dict) else None
-        if not isinstance(tile, dict) or not str(tile.get('entity', '')).startswith('todo.'):
-            raise ValueError(t('addon.errors.invalid_input'))
-        try:
-            options = todo_feed.validate({k: v for k, v in (tile.get('options') or {}).items() if k in todo_feed.KEYS})
-        except ValueError:
-            options = {}
-        entity = tile['entity']
-        items = manager.todos.of(entity)
-        if items is None:
-            try:
-                answer = await manager.ha.request('todo/item/list', entity_id=entity)
-                items = [item for item in (answer or {}).get('items') or [] if isinstance(item, dict)]
-            except (ConnectionError, TimeoutError):
-                items = None
-        tz = getattr(manager.ha, 'time_zone', None) or timezone.utc
-        features = ((manager.ha.states.get(entity) or {}).get('attributes') or {}).get('supported_features') or 0
-        numbers = manager.todos.numbers.of(entity) or todo_feed.Numbers().update(entity, items or [])
-        return web.json_response({'todo': todo_feed.card({'entity': entity, 'options': options}, items, numbers, features, tz, datetime.now(tz))})
-    app.router.add_post('/api/todo/preview', todo_preview)
-
     async def text_preview(request):
         """A template tile as a screen would get it, for the editor's inspector (docs/TEXT_TILE.md): Home Assistant's
         rendering of the template once, its rows by the same text_tile.block the screens get, and the bytes they take
@@ -7089,49 +7964,6 @@ def create_app(manager, development=False):
         return web.json_response(text_tile.entity_facts(manager.ha.states[entity]))
     app.router.add_get('/api/text/entity', text_entity)
 
-    def vacuum_of(request):
-        entity = request.query.get('entity', '')
-        if not entity.startswith('vacuum.') or entity not in manager.ha.states:
-            raise ValueError(t('addon.errors.invalid_input'))
-        return entity, manager.vacuum_block(entity) or {}
-
-    async def vacuum_preview(request):
-        """A vacuum's tile as a screen with the card's module gets it, for the editor's mockup: whether it has a map, its
-        rooms (name and icon, in Home Assistant's order) and its routines."""
-        entity, card = vacuum_of(request)
-        rooms = [[row[1], str(row[2] or '')] for row in card.get('rooms') or ()]
-        # The cleaning mode's kinds, one letter per option (core.vacuum_extras 'r'), and the one in use.
-        extras = core.vacuum_extras({'entity': entity}, manager.ha.states, manager.device_entries(entity)) or {}
-        mode = extras.get('mode') or {}
-        current = mode.get('o', []).index(mode['s']) if mode.get('s') in mode.get('o', []) else -1
-        return web.json_response({'modes': mode.get('r', ''), 'mode': current, 'map': isinstance(card.get('map'), dict), 'mark': (card.get('map') or {}).get('m', ''),
-                                  'rooms': rooms, 'routines': [row[1] for row in card.get('rt') or ()], 'unmapped': bool(card.get('unmapped'))})
-
-    async def vacuum_map_picture(request):
-        """The robot's map as the screen draws it (vacuum_map.py), at the size and on the colour the mockup asks for."""
-        import vacuum_map
-        _, card = vacuum_of(request)
-        found = card.get('map') if isinstance(card.get('map'), dict) else None
-        drawing = await manager.snapshots.vacuum(found['e'], found['m']) if found else None
-        if drawing is None:
-            raise web.HTTPNotFound()
-        try:
-            size = (max(16, min(1600, int(request.query.get('w', 0)))), max(16, min(1600, int(request.query.get('h', 0)))))
-            ground = int(request.query.get('ground', 'FFFFFF'), 16) & 0xFFFFFF
-        except ValueError:
-            raise ValueError(t('addon.errors.invalid_input')) from None
-        dark = request.query.get('dark') == '1'
-
-        def draw():
-            from PIL import Image
-            with Image.open(io.BytesIO(vacuum_map.render(drawing[0], size, ground, dark))) as image:
-                out = io.BytesIO()
-                image.save(out, 'PNG')
-                return out.getvalue()
-        body = await asyncio.get_running_loop().run_in_executor(None, draw)
-        return web.Response(body=body, content_type='image/png', headers={'Cache-Control': 'max-age=60'})
-    app.router.add_get('/api/vacuum/preview', vacuum_preview)
-    app.router.add_get('/api/vacuum/map', vacuum_map_picture)
     # The icons a screen takes on top of the fixed set (screen_icons.py, docs/ICONS.md).
     async def icons_all(request):
         return web.json_response({'icons': tile_icons.mdi()})
@@ -7162,21 +7994,28 @@ def create_app(manager, development=False):
     app.router.add_get('/api/screens/{inbox}/extras/events', extras_events)
     app.router.add_post('/api/screens/{inbox}/extras', extra)
     app.router.add_get('/', index)
+    app.router.add_get('/sw.js', own_worker)
     app.router.add_get('/api/inventory', inventory)
     app.router.add_get('/api/capabilities', capabilities)
     app.router.add_get('/api/home-facts', home_facts_view)
     app.router.add_get('/api/states', states)
     app.router.add_get('/api/history-preview', preview_history)
-    app.router.add_get('/api/media-art', media_art_preview)
-    app.router.add_get('/api/camera-preview', camera_preview)
     app.router.add_get('/api/media/browse', media_browse)
     app.router.add_get('/api/media/picture', media_picture)
     app.router.add_get('/api/media/link', media_link)
     app.router.add_post('/api/firmware-preview', firmware_preview)
+    app.router.add_post('/api/firmware-preview/ask', firmware_preview_ask)
+    app.router.add_post('/api/firmware-preview/draw', firmware_preview_draw)
     app.router.add_post('/api/firmware-preview/import', import_document)
-    app.router.add_post('/api/firmware-preview/action', firmware_preview_action)
+    app.router.add_post('/api/firmware-preview/tap', firmware_preview_tap)
+    app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)
     app.router.add_post('/api/firmware-preview/image', firmware_preview_image)
     app.router.add_get('/api/firmware-preview/events', firmware_preview_events)
+    app.router.add_post('/api/faces/look', faces_look)
+    app.router.add_post('/api/faces/keep', faces_keep)
+    app.router.add_get('/api/faces/ahead', faces_ahead_view)
+    app.router.add_put('/api/faces/ahead', faces_ahead_switch)
+    app.router.add_post('/api/faces/ahead', faces_ahead_take)
     app.router.add_get(r'/api/firmware-preview/images/{token:[A-Za-z0-9_-]{16,64}}.bmp', firmware_preview_pixels)
     app.router.add_post('/api/screens/{inbox}/identify', identify)
     app.router.add_post('/api/screens/{inbox}/calibrate', calibrate)
@@ -7184,10 +8023,31 @@ def create_app(manager, development=False):
     app.router.add_post('/api/doorbell/test', test_doorbell)
     app.router.add_get('/api/alarms', alarms_view)
     app.router.add_put('/api/alarms', alarms_change)
+    app.router.add_get('/api/screens/{inbox}/storage', storage_overview)
+    app.router.add_get('/api/screens/{inbox}/storage/photos', storage_photos)
+    app.router.add_post('/api/screens/{inbox}/storage/files', storage_files)
+    app.router.add_post('/api/screens/{inbox}/storage/count', storage_count)
+    app.router.add_get('/api/screens/{inbox}/storage/{size:small|large}/{key:[0-9a-f]{20}}', storage_picture)
+    app.router.add_post('/api/screens/{inbox}/storage/delete', storage_delete)
+    app.router.add_post('/api/screens/{inbox}/storage/look', storage_look)
+    app.router.add_post('/api/screens/{inbox}/storage/uploads', storage_upload)
+    app.router.add_post('/api/screens/{inbox}/storage/uploads/watch', storage_watch)
+    app.router.add_put('/api/screens/{inbox}/storage/uploads/{upload:[0-9a-f]{12}}', storage_piece)
+    app.router.add_delete('/api/screens/{inbox}/storage/uploads/{upload:[0-9a-f]{12}}', storage_cancel)
     app.router.add_post('/api/screens/{inbox}/steps', steps_ask)
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/vacuum-map/{entity}', map_picture_view)
+    app.router.add_post('/api/vacuum-map/{entity}', map_picture_add)
+    app.router.add_put('/api/vacuum-map/{entity}', map_picture_place)
+    app.router.add_delete('/api/vacuum-map/{entity}', map_picture_remove)
+    app.router.add_get('/api/vacuum-map/{entity}/template', map_picture_template)
+    app.router.add_get('/api/vacuum-map/{entity}/picture', map_picture_file)
+    app.router.add_get('/api/button-images', button_images_view)
+    app.router.add_post('/api/button-images', button_image_add)
+    app.router.add_get('/api/button-images/{image}', button_image_file)
+    app.router.add_delete('/api/button-images/{image}', button_image_remove)
     app.router.add_post('/api/sounds', sound_add)
     app.router.add_put('/api/sounds/choice', sound_choose)
     app.router.add_put('/api/sounds/volume', sound_volume)
@@ -7270,13 +8130,13 @@ async def main():
         await runner.setup()
         await web.TCPSite(runner, '127.0.0.1' if development else '0.0.0.0', 8099).start()
         # Camera images for the screens: their own port on the LAN, not the ingress page (docs/CAMERA.md).
-        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files), access_log=None)
+        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage), access_log=None)
         await cameras.setup()
         # A port another program holds turns camera images off, and nothing else.
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.robot_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
@@ -7285,6 +8145,8 @@ async def main():
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
+    quiet_logs.install()
+    app_memory.large_apart()
     # The signal arrives as GracefulExit once everything is cleaned up, as in aiohttp's own run_app: a normal stop.
     with contextlib.suppress(web.GracefulExit):
         asyncio.run(main())

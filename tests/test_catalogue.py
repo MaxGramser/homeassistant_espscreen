@@ -172,9 +172,9 @@ class Offers(unittest.TestCase):
         self.assertTrue(catalogue.offers('light.a', state(), ['light.turn_on'], fields=lambda action, field: True)['inline'])
 
     def test_displays_follow_what_the_entity_has(self):
-        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch', 'hourly'])  # hourly only: no days
-        self.assertEqual(self.offers('weather.a', 1)['displays'], ['standard', 'watch', 'forecast'])
-        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast', 'hourly'])  # unavailable keeps them
+        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch', 'hourly', 'sky'])  # hourly only: no days
+        self.assertEqual(self.offers('weather.a', 1)['displays'], ['standard', 'watch', 'forecast', 'sky'])
+        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast', 'hourly', 'sky'])  # unavailable keeps them
         line = catalogue.offers('sensor.t', state(), [], history=lambda entity, st: 'line')['displays']
         text = catalogue.offers('sensor.s', state(), [], history=lambda entity, st: 'state')['displays']
         self.assertEqual((line, text), (['standard', 'watch', 'graph', 'meter'], ['standard', 'watch']))
@@ -274,6 +274,10 @@ class Screens(unittest.TestCase):
         self.assertEqual(gate('camera.a', display='live'), [(0, 2, 57), (0, 2, 77)])
         # The dial draws as the digital clock on older firmware: it asks for none (`else`).
         self.assertEqual(gate('screen.clock', display='dial'), [(0, 2, 14)])
+        # The clock library's faces (docs/CLOCK_FACES.md): a screen without clock_library draws the face named in `else`.
+        self.assertEqual(catalogue.drawn_display('screen', 'fan', ['clock_faces']), 'dial')
+        self.assertEqual(catalogue.drawn_display('screen', 'stack', []), 'digital')
+        self.assertEqual(catalogue.drawn_display('screen', 'pride', ['clock_library']), 'pride')
         self.assertEqual(gate('light.a'), [])
 
 

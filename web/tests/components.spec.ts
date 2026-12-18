@@ -1,3 +1,4 @@
+import { inSight } from "./helpers/browser";
 import { loadLayout, loadTiles, loadPages, loadTitles, appendTiles, screenFixture, current } from "./helpers/fixtures";
 // The components that draw the state: a tile with live values, the library's filters, the ⌘K search.
 import { readdirSync, readFileSync } from "node:fs";
@@ -6,8 +7,6 @@ import { defineComponent, h, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AppSettingsView from "../src/components/AppSettingsView.vue";
 import CommandPalette from "../src/components/CommandPalette.vue";
-import { tallKeys } from "../src/model/ui-scale";
-import CoverTilePreview from "../src/components/CoverTilePreview.vue";
 import Library from "../src/components/Library.vue";
 import ChoiceField from "../src/components/ChoiceField.vue";
 import FavoritePicker from "../src/components/FavoritePicker.vue";
@@ -16,6 +15,8 @@ import Sidebar from "../src/components/Sidebar.vue";
 import HomeView from "../src/components/HomeView.vue";
 import SettingsTab from "../src/components/SettingsTab.vue";
 import TileCard from "../src/components/TileCard.vue";
+import { useTileAsk } from "../src/composables/useTileAsk";
+import { faceKey } from "../src/stores/faces";
 import TileInspector from "../src/components/TileInspector.vue";
 import TopbarInspector from "../src/components/TopbarInspector.vue";
 import PageInspector from "../src/components/PageInspector.vue";
@@ -27,6 +28,7 @@ import { useUiStore } from "../src/stores/ui";
 import { useEntitiesStore } from "../src/stores/entities";
 import { useSettingsStore } from "../src/stores/settings";
 import { useScreenStore } from "../src/stores/screen";
+import { useFirstDrawingStore } from "../src/stores/first-drawing";
 import { useInventoryStore } from "../src/stores/inventory";
 import { removePage, setScreenTitle } from "../src/editor/pages";
 import { setTileOption } from "../src/editor/tiles";
@@ -59,6 +61,7 @@ function inventory(): Inventory {
     builtin: [
       { id: "screen.clock", name: "Clock", device: "Built into the screen", area: "", state: "ok" },
       { id: "screen.page_1", name: "Go to page 1", device: "Built into the screen", area: "", state: "ok" },
+      { id: "screen.button", name: "Button", device: "Built into the screen", area: "", state: "ok" },
     ],
     icons: { groups: [], weather: { partlycloudy: "F0595" }, sun: { below_horizon: "F0594" }, defaults: { light: "F0335", sensor: "F050F", cover: "F1846" }, fallback: "F0335", builtin: { "screen.clock": "F0150" }, controls: { minus: "F0374", plus: "F0415" } },
     backgrounds: { auto: { label: "Default" }, none: { label: "None" } },
@@ -92,179 +95,6 @@ function placed(tile: Tile) {
 }
 
 describe("TileCard", () => {
-  it("draws a bedside clock's keys round, each with the tile's own remove key (app 0.4.12)", async () => {
-    loadLayout({ title: "Bedroom", tiles: [
-      { entity: "screen.nightstand", name: "", slot: 0, options: { size: "full", background: "none" } },
-      { entity: "light.bedside", name: "Lamp", slot: -1, in: "screen.nightstand", key: 0 },
-      { entity: "lock.front", name: "Front door", slot: -1, in: "screen.nightstand", key: 1 }] });
-    const clock = doc.layout!.tiles[0];
-    const card = mount(TileCard, { props: { tile: clock, at: 0 } });
-    expect(card.findAll(".round-tile")).toHaveLength(2);
-    expect(card.findAll(".key-empty")).toHaveLength(1);
-    await card.findAll(".round-tile .remove")[0].trigger("click");
-    expect(doc.layout!.tiles.map((tile) => tile.entity)).toEqual(["screen.nightstand", "lock.front"]);
-    expect(doc.document!.pages[0].tiles[0].children?.map((child) => child.content.entityId)).toEqual(["lock.front"]);
-  });
-  it("draws a cover's keys and their gaps at the glass's own sizes (runtime_tiles render_tall)", () => {
-    // A 4.3-inch Waveshare at 217 dpi: 61 and 10 pixels of glass, the mockup 500 px wide for its 800.
-    const way = SHAPES.waveshare43.orientations.landscape;
-    useInventoryStore().inventory.screens = [{ id: "living", name: "Living room", online: true, layout: { title: "Living room", tiles: [] },
-      shape: { width: way.width, height: way.height, columns: way.columns, rows: way.rows, dpi: SHAPES.waveshare43.dpi, look: SHAPES.waveshare43.look } } as any];
-    // The preview lays the card out on the glass's own pixels with render_tall's finger and gap (cover-tile.ts, whose
-    // tiers tests/test_editor_parity.py compares with cover_tile.h).
-    expect(tallKeys({ ...useDocumentStore().screenShape, look: SHAPES.waveshare43.look })).toEqual({ touch: 61, gap: 10 });
-    const keys = mount(CoverTilePreview, { props: { primary: "position", entityState: "open", attributes: { current_position: 40 } } });
-    expect(keys.find(".cover-preview").exists() || keys.classes().includes("cover-preview")).toBe(true);
-  });
-  it('keeps the cover primary control when slats are selected or the tile shrinks', async () => {
-    useInventoryStore().inventory.controls!.cover = { default: 'buttons', choices: [
-      { key: 'buttons', label: 'Open, stop, close' }, { key: 'position', label: 'Position' },
-      { key: 'tilt', label: 'Tilt' }, { key: 'position_tilt', label: 'Position and tilt' }, { key: 'none', label: 'None' },
-    ] };
-    useEntitiesStore().capabilities['cover.c'] = { controls: ['buttons', 'position', 'tilt', 'position_tilt', 'buttons_tilt'], toggle: true, inline: true, displays: ['standard'] };
-    useEntitiesStore().liveStates['cover.c'] = { state: 'open', word: 'Open', a: { supported_features: 255, current_position: 45, current_tilt_position: 65 } };
-    const tile: Tile = { entity: 'cover.c', name: '', slot: 0, options: { size: 'square', controls: 'position' } };
-    appendTiles(tile);
-    const settings = inspector(tile);
-    expect(settings.find('.tilt-choice [role=switch]').exists()).toBe(true);
-    await settings.find('.tilt-choice [role=switch]').trigger('click');
-    expect(current(tile)?.options?.controls ?? tile.options?.controls).toBe('position_tilt');
-    await settings.find('.tilt-choice [role=switch]').trigger('click');
-    expect(current(tile)?.options?.controls ?? tile.options?.controls).toBe('position');
-    const card = mount(TileCard, { props: { tile: { ...tile, options: { size: 'tall', controls: 'position_tilt' } }, at: 0 } });
-    expect(card.findComponent({ name: 'CoverTilePreview' }).exists()).toBe(true);
-    // A card one row high lays its slats out by its room (firmware 0.57.0); where they do not fit (here: no room measured)
-    // it keeps its position bar.
-    await card.setProps({ tile: { ...tile, options: { size: 'wide', controls: 'position_tilt' } } });
-    expect(card.find('.ctl.cover-row .cover-preview').exists()).toBe(true);
-    expect(card.find('.ctl .range').exists()).toBe(true);
-    await card.setProps({ tile: { ...tile, options: { size: 'wide', controls: 'none' } } });
-    expect(card.find('.ctl').exists()).toBe(false);
-    await card.setProps({ tile: { ...tile, options: { size: 'wide', controls: 'tilt' } } });
-    expect(card.find('.ctl.cover-row').exists()).toBe(true);
-  });
-
-  it("extends only taller tiles, puts the cover behind every size and waits for actual artwork before using white text", async () => {
-    useInventoryStore().inventory.controls!.media_player = { default: 'playback', choices: [] };
-    useEntitiesStore().liveStates['media_player.a'] = { state: 'playing', word: 'Playing', a: { media_title: 'A track', media_artist: 'An artist', artwork_mark: 'first', supported_features: 49 } };
-    // A screen that draws pictures (app 0.4.42: a CYD's mockup draws no cover it will never show).
-    Object.assign(useInventoryStore().inventory.screens[0], { pictures: true });
-    const card = placed({ entity: 'media_player.a', name: 'Music', slot: 0, options: { size: 'tall', display: 'cover', controls: 'playback' } });
-    expect(card.classes()).toContain('tall');
-    expect(card.find('.track-title').text()).toBe('A track');
-    expect(card.findAll('.glass-row .key')).toHaveLength(3);
-    useEntitiesStore().liveStates['media_player.a'].a.supported_features = 1;
-    await nextTick();
-    expect(card.findAll('.glass-row .key')).toHaveLength(1);
-    expect(card.find('.glass-row .key').classes()).toContain('primary');
-    expect(card.find('img').attributes('src')).toBe('api/media-art?entity=media_player.a&v=first');
-    expect(card.classes()).not.toContain('photo');
-    await card.find('img').trigger('load');
-    expect(card.classes()).toContain('photo');
-    useEntitiesStore().liveStates['media_player.a'].a.artwork_mark = 'second';
-    await nextTick();
-    expect(card.classes()).not.toContain('photo');
-    await card.find('img').trigger('error');
-    expect(card.classes()).not.toContain('photo');
-    await card.setProps({ tile: { entity: 'media_player.a', name: 'Music', slot: 0, options: { size: 'wide', display: 'cover', controls: 'playback' } } });
-    expect(card.classes()).not.toContain('tall');
-    expect(card.find('.tall-body').exists()).toBe(false);
-    // A card of one row has the cover behind it too (runtime_tiles::card_art since the picture system), light words on it
-    // once it is here.
-    expect(card.find('img.line-art').attributes('src')).toBe('api/media-art?entity=media_player.a&v=second');
-    expect(card.classes()).not.toContain('photo');
-    await card.find('img.line-art').trigger('load');
-    expect(card.classes()).toContain('photo');
-    Object.assign(useInventoryStore().inventory.screens[0], { pictures: false });
-    await card.setProps({ tile: { entity: 'media_player.a', name: 'Music', slot: 0, options: { size: 'tall', display: 'cover', controls: 'playback' } } });
-    expect(card.find('img').exists()).toBe(false);
-  });
-  it("shows the selected climate target or modes, and adds no controls to an unconfigured tall tile", () => {
-    useInventoryStore().inventory.controls!.climate = { default: 'setpoint', choices: [] };
-    useEntitiesStore().liveStates['climate.a'] = { state: 'cool', word: 'Cooling', a: { supported_features: 1, current_temperature: 24, temperature: 21, hvac_modes: ['off', 'cool'] } };
-    const plain = placed({ entity: 'climate.a', name: 'Climate', slot: 0, options: { size: 'tall' } });
-    expect(plain.find('.ctl').exists()).toBe(false);
-    expect(plain.find('.glass-tall .number').exists()).toBe(false);
-    // The number with the decimal of a thermostat's half-degree step (climate_tile.h): big between its keys with what it
-    // measures under it on a square card, on one row in a grey pill on a card one column wide, as the Guition draws them.
-    const target = placed({ entity: 'climate.a', name: 'Climate', slot: 0, options: { size: 'square', controls: 'setpoint' } });
-    expect(target.find('.glass-tall .number').text()).toBe('21.0°');
-    expect(target.find('.glass-tall .now').text()).toBe('Now 24°');
-    const narrow = placed({ entity: 'climate.a', name: 'Climate', slot: 0, options: { size: 'tall', controls: 'setpoint' } });
-    expect(narrow.find('.glass-tall .number').text()).toBe('21.0°');
-    expect(narrow.find('.glass-tall .pill').exists()).toBe(true);
-    expect(narrow.find('.glass-tall .now').exists()).toBe(false);
-    useEntitiesStore().liveStates['climate.a'].a.hvac_modes = ['off', 'heat', 'cool', 'dry'];
-    const modes = placed({ entity: 'climate.a', name: 'Climate', slot: 0, options: { size: 'square', controls: 'mode' } });
-    // "Mode" on a taller card is the same bar as under the -/+ of "Temperature and mode".
-    expect(modes.findAll('.glass-row .mode-bar .mode-seg').map((s) => s.classes('on'))).toEqual([false, true, false]);
-    const both = placed({ entity: 'climate.a', name: 'Climate', slot: 0, options: { size: 'square', controls: 'setpoint_mode' } });
-    expect(both.findAll('.mode-bar .mode-seg')).toHaveLength(3);
-  });
-
-  it("draws a humidifier as a thermostat in percent, with its action, its own modes in blue and its slider (firmware 0.42.0)", () => {
-    useInventoryStore().inventory.controls!.humidifier = { default: 'setpoint', choices: [] };
-    const a = { supported_features: 1, current_humidity: 68, humidity: 55, min_humidity: 30, max_humidity: 80, action: 'drying',
-      device_class: 'dehumidifier', available_modes: ['normal', 'eco', 'boost'], mode: 'eco' };
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'on', word: 'On', a };
-    // Home Assistant's word for what it is doing and the humidity now; Off while it is off; On without an action.
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 }).find('.st').text()).toBe('Drying · 68%');
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'on', word: 'On', a: { ...a, action: 'humidifying', current_humidity: 38 } };
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 }).find('.st').text()).toBe('Humidifying · 38%');
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'off', word: 'Off', a: { ...a, action: 'off', current_humidity: 52 } };
-    const off = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 });
-    expect(off.find('.st').text()).toBe('Off · 52%');
-    expect(off.attributes('style')).toContain('--tile-accent: #9e9e9e');
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'on', word: 'On', a: { ...a, action: undefined, current_humidity: undefined } };
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 }).find('.st').text()).toBe('On');
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'on', word: 'On', a: { ...a, current_humidity: 45.5 } };
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 }).find('.st').text()).toBe('Drying · 45.5%');
-    useEntitiesStore().liveStates['humidifier.h'] = { state: 'on', word: 'On', a };
-    // On it is Home Assistant's blue.
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0 }).attributes('style')).toContain('--tile-accent: #2196f3');
-    // The humidity it is set to between - and +, on a wide card and a tall one with the humidity now under it.
-    expect(placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'wide', controls: 'setpoint' } }).find('.stp b').text()).toBe('55%');
-    const tall = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'tall', controls: 'setpoint' } });
-    expect(tall.find('.glass-tall .number').text()).toBe('55%');
-    const square = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'square', controls: 'setpoint' } });
-    expect(square.find('.glass-tall .now').text()).toBe('Now 68%');
-    // Its modes as the mode bar with Home Assistant's icons, the one it is in filled blue.
-    const modes = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'wide', controls: 'mode' } });
-    const segs = modes.findAll('.ctl .mode-bar .mode-seg');
-    expect(segs.map((s) => s.find('.mdi').text())).toEqual([String.fromCodePoint(0xF058E), String.fromCodePoint(0xF032A), String.fromCodePoint(0xF14DE)]);
-    expect(segs.map((s) => s.classes('on'))).toEqual([false, true, false]);
-    expect(segs[1].attributes('style')).toContain('#2196f3');
-    const both = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'square', controls: 'setpoint_mode' } });
-    expect(both.find('.glass-tall .number').text()).toBe('55%');
-    expect(both.findAll('.mode-bar .mode-seg')).toHaveLength(3);
-    // The slider fills to the humidity it is set to over its own range: 55 of 30 to 80 is half.
-    const slider = placed({ entity: 'humidifier.h', name: 'Dryer', slot: 0, options: { size: 'wide', controls: 'slider' } });
-    expect(slider.find('.ctl .range').attributes('style')).toContain('50%');
-  });
-
-  it("writes a thermostat set to a range as Home Assistant does, with the chip for its end between - and + (firmware 0.19.0)", () => {
-    useInventoryStore().inventory.controls!.climate = { default: 'setpoint', choices: [] };
-    useEntitiesStore().liveStates['climate.r'] = { state: 'heat_cool', word: 'Heat/Cool', a: { supported_features: 442, current_temperature: 73, target_temp_low: 70, target_temp_high: 75, target_temp_step: 1 } };
-    expect(placed({ entity: 'climate.r', name: 'Range', slot: 0 }).find('.st').text()).toBe('Heat/Cool · 70 - 75° · Now 73°');
-    // The wide tile's -/+ with the chip between them: the low end, heat, first.
-    const wide = placed({ entity: 'climate.r', name: 'Range', slot: 0, options: { size: 'wide', controls: 'setpoint' } });
-    expect(wide.find('.stp .range-chip b').text()).toBe('70°');
-    expect(wide.findAll('.stp > .mdi')).toHaveLength(2);
-    // Both features: the range only while it reports no single temperature.
-    useEntitiesStore().liveStates['climate.b'] = { state: 'heat_cool', word: 'Heat/Cool', a: { supported_features: 3, current_temperature: 21, target_temp_low: 19, target_temp_high: 23.5, temperature: null } };
-    expect(placed({ entity: 'climate.b', name: 'Both', slot: 0, options: { size: 'tall', controls: 'setpoint' } }).find('.range-chip b').text()).toBe('19.0°');
-    useEntitiesStore().liveStates['climate.b'].a.temperature = 20;
-    const single = placed({ entity: 'climate.b', name: 'Both', slot: 0, options: { size: 'tall', controls: 'setpoint' } });
-    expect(single.find('.range-chip').exists()).toBe(false);
-    expect(single.find('.glass-tall .number').text()).toBe('20.0°');
-    // One set to a single temperature says it as Home Assistant sends it: 68°, 21.5°, never 68.0°.
-    useEntitiesStore().liveStates['climate.s'] = { state: 'heat', word: 'Heat', a: { supported_features: 385, temperature: 68, current_temperature: 77 } };
-    expect(placed({ entity: 'climate.s', name: 'Single', slot: 0 }).find('.st').text()).toBe('Heat · 68° · Now 77°');
-    useEntitiesStore().liveStates['climate.s'].a.temperature = 21.5;
-    expect(placed({ entity: 'climate.s', name: 'Single', slot: 0 }).find('.st').text()).toBe('Heat · 21.5° · Now 77°');
-    useEntitiesStore().liveStates['climate.d'] = { state: 'dry', word: 'Dry', a: { supported_features: 1, current_temperature: 21.5 } };
-    expect(placed({ entity: 'climate.d', name: 'Dry', slot: 0 }).find('.st').text()).toBe('Dry · Now 21.5°');
-  });
   it("draws a range thermostat without its -/+ for a screen before firmware 0.19.0, as that screen gets it", () => {
     useInventoryStore().inventory.controls!.climate = { default: 'setpoint', choices: [] };
     useEntitiesStore().liveStates['climate.r'] = { state: 'heat_cool', word: 'Heat/Cool', a: { supported_features: 442, current_temperature: 73, target_temp_low: 70, target_temp_high: 75 } };
@@ -276,81 +106,6 @@ describe("TileCard", () => {
       expect(wide.find('.stp').exists()).toBe(false);
       expect(wide.find('.range-chip').exists()).toBe(false);
     } finally { screen.climate_range = before; }
-  });
-
-  it("draws a wide card's keys as the screen does for that entity, not a fixed set (app 0.4.32)", () => {
-    useInventoryStore().inventory.controls!.climate = { default: 'setpoint', choices: [] };
-    useEntitiesStore().liveStates['climate.m'] = { state: 'heat', word: 'Heat', a: { supported_features: 1, hvac_modes: ['off', 'heat', 'cool'], temperature: 20 } };
-    const modes = placed({ entity: 'climate.m', name: 'Modes', slot: 0, options: { size: 'wide', controls: 'mode' } });
-    // Its mode bar, as the screen draws it: heat and cool, its own modes; off is the tile's circle.
-    expect(modes.findAll('.ctl .mode-bar .mode-seg')).toHaveLength(2);
-    expect(modes.find('.mode-bar .mode-seg.on').exists()).toBe(true);
-    useEntitiesStore().liveStates['climate.m'].a.hvac_modes = ['off', 'heat'];
-    // One mode besides off makes no bar.
-    expect(placed({ entity: 'climate.m', name: 'Modes', slot: 0, options: { size: 'wide', controls: 'mode' } }).findAll('.mode-bar .mode-seg')).toHaveLength(0);
-    useInventoryStore().inventory.controls!.vacuum = { default: 'buttons', choices: [] };
-    useEntitiesStore().liveStates['vacuum.v'] = { state: 'docked', word: 'Docked', a: { supported_features: 8192 | 8 } };
-    const vacuum = placed({ entity: 'vacuum.v', name: 'Robot', slot: 0, options: { size: 'wide', controls: 'buttons' } });
-    expect(vacuum.findAll('.ctl .key')).toHaveLength(2);   // start and stop: it cannot go back to its base
-  });
-
-  it("shows a sensor's value with its unit and a light that is on as lit", () => {
-    useEntitiesStore().liveStates["sensor.t"] = { state: "21.4", word: null, a: { unit_of_measurement: "°C" } };
-    useEntitiesStore().liveStates["light.a"] = { state: "on", word: "On", a: { brightness: 128 } };
-    const sensor = placed({ entity: "sensor.t", name: "Temp", slot: 0 });
-    expect(sensor.text()).toContain("21.4 °C");
-    const lamp = placed({ entity: "light.a", name: "", slot: 1, options: { inline: "slider" } });
-    expect(lamp.text()).toContain("Lamp A");
-    expect(lamp.find(".ic").classes()).toContain("lit");
-    expect(lamp.find(".mini-slider").attributes("style")).toContain("50%");
-  });
-  it("fills a blind's bar with its closed part, like the screen and its card", () => {
-    useEntitiesStore().liveStates["cover.c"] = { state: "open", word: "Open", a: { current_position: 30 } };
-    const blind = placed({ entity: "cover.c", name: "", slot: 2, options: { inline: "slider" } });
-    expect(blind.find(".mini-slider").attributes("style")).toContain("70%");
-  });
-  it("draws the large value, the wide card's toggle and an unavailable entity in grey", () => {
-    useEntitiesStore().liveStates["sensor.t"] = { state: "1249", word: null, a: { unit_of_measurement: "W" } };
-    const big = placed({ entity: "sensor.t", name: "Power", slot: 0, options: { display: "watch" } });
-    // Numbers as the screens write them (app 0.2.90): "1,234.5" until the add-on names another format.
-    expect(big.find(".watch .big").text()).toBe("1,249");
-    expect(big.find(".watch .unit").text()).toBe("W");
-    useEntitiesStore().liveStates["light.a"] = { state: "off", word: "Off", a: {} };
-    const wide = placed({ entity: "light.a", name: "", slot: 2, options: { size: "wide" } });
-    expect(wide.classes()).toContain("wide");
-    expect(wide.find(".tog").classes()).toContain("off");
-    expect(wide.find(".ic").classes()).not.toContain("lit");
-    const gone = placed({ entity: "light.b", name: "", slot: 4 });
-    expect(gone.find(".st").text()).toBe("Unavailable");
-    expect(gone.find(".st").classes()).toContain("off");
-  });
-  it("draws a single tile as the screen does: the icon left, the name and value beside it", () => {
-    useEntitiesStore().liveStates["sensor.t"] = { state: "1249", word: null, a: { unit_of_measurement: "W" } };
-    const plain = placed({ entity: "sensor.t", name: "Power", slot: 0 });
-    // Each part where the glass puts it (runtime_tiles head_row, model/card-layout.ts).
-    expect(plain.find(".glass-head > .ic").exists()).toBe(true);
-    expect(plain.find(".glass-head > .nm").text()).toBe("Power");
-    expect(plain.find(".glass-head > .st").text()).toBe("1,249 W");
-    // A watch card stands as the glass lays it out (ui-scale watchCard, app 0.4.74): the icon and the name above the
-    // big value where the cell has room for the three, each where the firmware puts it.
-    const watch = placed({ entity: "sensor.t", name: "Power", slot: 1, options: { display: "watch" } });
-    expect(watch.classes()).toContain("watch-card");
-    expect(watch.find(".watch").classes()).toContain("stacked");
-    expect(watch.find(".watch > .ic").exists()).toBe(true);
-    expect(watch.find(".watch > .nm").text()).toBe("Power");
-    expect(watch.find(".watch > .big").text()).toBe("1,249");
-    expect(Number.parseFloat(watch.find(".watch > .big").attributes("style")!.match(/top: ([\d.]+)px/)![1]))
-      .toBeGreaterThan(Number.parseFloat(watch.find(".watch > .nm").attributes("style")!.match(/top: ([\d.]+)px/)![1]));
-    useEntitiesStore().liveStates["light.a"] = { state: "on", word: "On", a: { brightness: 255 } };
-    const lamp = placed({ entity: "light.a", name: "", slot: 2, options: { inline: "slider" } });
-    expect(lamp.find(".head + .mini-slider").exists()).toBe(true);
-  });
-  it("shows the display name when Home Assistant has no value, and nothing for a scene", () => {
-    const graph = placed({ entity: "sensor.x", name: "Unknown sensor", slot: 0, options: { display: "graph" } });
-    expect(graph.find(".st").text()).toBe("graph");
-    useEntitiesStore().liveStates["scene.movie"] = { state: "2026-09-14T19:15:00+00:00", word: null, a: {} };
-    const scene = placed({ entity: "scene.movie", name: "Movie", slot: 1 });
-    expect(scene.find(".st").exists()).toBe(false);
   });
   it("opens the tile's settings on a click", async () => {
     const lamp = placed({ entity: "light.a", name: "", slot: 0 });
@@ -371,7 +126,7 @@ describe("Library", () => {
     const names = () => library.findAll(".ent .tx b").map((b) => b.text());
     // Browsing, the screen's own cards first, then each room under its name (app 0.4.32).
     expect(library.findAll(".lib-group-title").map((h) => h.text())).toEqual(["Screen 2", "Kitchen 1", "Living room 3"]);
-    expect(names()).toEqual(["Clock", "Go to page 1", "Lamp B", "Lamp A", "Temperature", "Curtains"]);
+    expect(names()).toEqual(["Clock", "Button", "Lamp B", "Lamp A", "Temperature", "Curtains"]);
     expect(library.find('.ent[title="light.a"]').attributes("disabled")).toBeDefined();
     expect(library.find('.ent[title="light.a"] .av').classes()).toContain("on");
     expect(library.find('.ent[title="light.b"] .av').classes()).toContain("gone");
@@ -383,7 +138,7 @@ describe("Library", () => {
     await room(library, "Kitchen").trigger("click");
     expect(useUiStore().room).toBe("");
     await library.find("#hide-placed").trigger("click");
-    expect(names()).toEqual(["Clock", "Go to page 1", "Lamp B", "Temperature", "Curtains"]);
+    expect(names()).toEqual(["Clock", "Button", "Lamp B", "Temperature", "Curtains"]);
     useUiStore().filter = "light";
     await library.vm.$nextTick();
     expect(names()).toEqual(["Lamp B"]);
@@ -589,32 +344,20 @@ describe("CommandPalette", () => {
   });
 });
 
-describe("full-page and navigation tiles on the mockup", () => {
-  it("draws a full tile as one big card and a navigation tile with its page", () => {
-    useEntitiesStore().liveStates["light.a"] = { state: "on", word: "On", a: {} };
-    const full = placed({ entity: "light.a", name: "", slot: 0, options: { size: "full" } });
-    expect(full.classes()).toContain("full");
-    expect(full.classes()).not.toContain("wide");
-    expect(full.find(".ic").classes()).toContain("lit");
-    expect(full.find(".tog").exists()).toBe(false);
-    const nav = placed({ entity: "screen.page_3", name: "Go to page 3", slot: 6 });
-    expect(nav.find(".goto").text()).toBe("Page 3 ›");
-  });
-});
-
 describe("several tiles of one entity in the library (firmware 0.2.65 for a page tile, 0.16.0 for any)", () => {
   beforeEach(() => { useUiStore().libraryView = "list"; });
-  it("keeps offering a placed navigation tile when the screen takes several, and adds another copy", async () => {
-    Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.2.65", page_tiles_repeat: true, entity_tiles_repeat: false });
-    appendTiles({ entity: "screen.page_1", name: "", slot: 0 }, { entity: "light.a", name: "", slot: 1 });
+  it("keeps offering the button when one is placed, and adds another that goes to page 1 (docs/BUTTON.md)", async () => {
+    Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.16.0", page_tiles_repeat: true, entity_tiles_repeat: true });
+    appendTiles({ entity: "screen.button", name: "", slot: 0, options: { icon: "power", button: { tap: { local: "home" } } } }, { entity: "light.a", name: "", slot: 1 });
     const library = mount(Library);
-    const row = () => library.find('.ent[title^="screen.page_1 "]');
+    const row = () => library.find('.ent[title^="screen.button "]');
     expect(row().attributes("disabled")).toBeUndefined();
     expect(row().attributes("title")).toContain("add it again");
     expect(row().find(".add").text()).toBe("✓");
-    expect(library.find('.ent[title="light.a"]').attributes("disabled")).toBeDefined();
     await row().trigger("click");
-    expect(doc.layout!.tiles.filter((t) => t.entity === "screen.page_1")).toHaveLength(2);
+    const buttons = doc.layout!.tiles.filter((t) => t.entity === "screen.button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1].options?.button).toEqual({ tap: { local: "home" } });
     expect(row().find(".add").text()).toBe("×2");
     // Hide placed hides what is on the screen, a copy it could take again too.
     await library.find("#hide-placed").trigger("click");
@@ -633,12 +376,97 @@ describe("several tiles of one entity in the library (firmware 0.2.65 for a page
     expect(useScreenStore().repeatable("screen.nightstand")).toBe(false);
     expect(useScreenStore().repeatable("light.b")).toBe(true);
   });
-  it("marks it placed when the screen takes one per page", () => {
-    Object.assign(useInventoryStore().inventory.screens[0], { page_tiles_repeat: false });
-    appendTiles({ entity: "screen.page_1", name: "", slot: 0 });
+  it("offers no Go to page tile: the button goes to a page now", () => {
     const library = mount(Library);
-    expect(library.find('.ent[title="screen.page_1"]').attributes("disabled")).toBeDefined();
-    expect(library.find('.ent[title="screen.page_1"] .add').text()).toBe("✓");
+    expect(library.find('.ent[title^="screen.page_1"]').exists()).toBe(false);
+    expect(library.find('.ent[title^="screen.button"]').exists()).toBe(true);
+  });
+});
+
+describe("TileInspector: a button's press, one question at a time (docs/BUTTON.md)", () => {
+  const press = () => doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!.options!.button!;
+  const click = async (wrapper: { find: (s: string) => any }, selector: string) => { await wrapper.find(selector).trigger("click"); await flushPromises(); };
+  const rowNamed = (wrapper: { findAll: (s: string) => any[] }, name: string) => wrapper.findAll(".wiz-row").find((r) => r.text().includes(name))!;
+  beforeEach(() => {
+    useInventoryStore().inventory.entities.push({ id: "scene.evening", name: "Evening", state: "scening", area: "Living room" } as any);
+    useEntitiesStore().entityActions["light.a"] = [
+      { action: "light.turn_off", name: "Turn off", description: "", fields: [] },
+      { action: "light.turn_on", name: "Turn on", description: "", fields: [
+        { key: "brightness_pct", name: "Brightness", selector: { number: { min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
+        { key: "transition", name: "Transition", selector: { number: { min: 0, max: 300 } }, section: "Additional options", more: true }] },
+      { action: "light.toggle", name: "Toggle", description: "", fields: [] },
+      { action: "homeassistant.update_entity", name: "Update entity", description: "", fields: [] },
+    ];
+    appendTiles({ entity: "screen.button", name: "", slot: 0, options: { icon: "power", button: { tap: { local: "home" } } } });
+  });
+  it("says what a tap does, and sets a device's action with a value and a page after it", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    expect(tap.find(".wiz-summary b").text()).toBe(t("editor.tile.button.kinds.home"));
+    await click(tap, ".wiz-summary");
+    expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.ask_tap"));
+    await click(tap, ".wiz-kind-device");
+    // Only devices, by room: the light, the curtains; no sensor, no scene.
+    expect(tap.findAll(".wiz-room").map((r: any) => r.text())).toEqual(["Kitchen", "Living room"]);
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Lamp B", "Curtains", "Lamp A"]);
+    await tap.find(".wiz-search input").setValue("lamp living");
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Lamp A"]);
+    await rowNamed(tap, "Lamp A").trigger("click"); await flushPromises();
+    // Its own actions, the usual three first; Home Assistant's general one waits behind More.
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Toggle", "Turn on", "Turn off"]);
+    await rowNamed(tap, "Turn on").trigger("click"); await flushPromises();
+    expect(tap.findAll(".wiz-field")).toHaveLength(0);
+    // Home Assistant's usual values to add; what it folds away waits behind More.
+    expect(tap.findAll(".wiz-chip").map((c: any) => c.text().replace(/^\W+/u, ""))).toEqual(["Brightness"]);
+    expect(tap.find(".wiz-more-values").text()).toContain("Additional options (1)");
+    await click(tap, ".wiz-more-values");
+    expect(tap.findAll(".wiz-chip").map((c: any) => c.text().replace(/^\W+/u, ""))).toEqual(["Brightness", "Transition"]);
+    await tap.findAll(".wiz-chip").find((c: any) => c.text().includes("Brightness"))!.trigger("click");
+    // Switched on, it starts where Home Assistant starts it: a number at its lowest.
+    expect((tap.find('.wiz-field input[type="range"]').element as HTMLInputElement).value).toBe("0");
+    await tap.find('.wiz-field input[type="range"]').setValue("30");
+    await click(tap, ".wiz-next");
+    expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.and_then"));
+    await tap.findAll(".wiz-row").at(-1)!.trigger("click"); await flushPromises();
+    const stored = press()!.tap;
+    expect(stored).toMatchObject({ action: "light.turn_on", target: "light.a", data: { brightness_pct: 30 } });
+    expect(stored.page).toBeTruthy();
+    expect(tap.find(".wiz-summary b").text()).toBe("Turn on");
+    expect(tap.find(".wiz-summary small").text()).toBe("Lamp A · Living room");
+    expect(tap.find(".wiz-then").exists()).toBe(true);
+  });
+  it("runs a scene in three steps, and a hold that does nothing is taken away", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    await click(tap, ".wiz-summary");
+    await click(tap, ".wiz-kind-scene");
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Evening"]);
+    await rowNamed(tap, "Evening").trigger("click"); await flushPromises();
+    await click(tap, ".wiz-stay");
+    expect(press()!.tap).toEqual({ action: "scene.turn_on", target: "scene.evening" });
+    const hold = drawer.find(".button-hold");
+    expect(hold.find(".wiz-summary b").text()).toBe(t("editor.tile.button.kinds.none"));
+    await click(hold, ".wiz-summary");
+    await click(hold, ".wiz-kind-settings");
+    expect(press()!.hold).toEqual({ local: "settings" });
+    await click(hold, ".wiz-summary");
+    await click(hold, ".wiz-kind-none");
+    expect(press()!.hold).toBeUndefined();
+  });
+  it("takes Home Assistant's own action and data from who knows them, and says what is wrong", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    await click(tap, ".wiz-summary");
+    await click(tap, ".wiz-kind-custom");
+    await tap.find(".wiz-custom-action").setValue("notify notify");
+    await click(tap, ".wiz-next");
+    expect(tap.find(".warn").text()).toBe(t("editor.tile.button.wizard.custom_wrong"));
+    await tap.find(".wiz-custom-action").setValue("notify.notify");
+    await tap.find("textarea").setValue('{"message": "Hi"}');
+    await click(tap, ".wiz-next");
+    await click(tap, ".wiz-stay");
+    expect(press()!.tap).toEqual({ action: "notify.notify", data: { message: "Hi" } });
+    expect(tap.find(".wiz-summary").text()).toContain("notify.notify");
   });
 });
 
@@ -676,9 +504,6 @@ describe("TileInspector: a live picture on a camera tile (app 0.2.91)", () => {
     // A light has no such choice.
     const lamp = mount(TileInspector, { props: { tile: { entity: "light.a", name: "", slot: 1 } } });
     expect(choices(lamp, "Display")).not.toContain("Live picture");
-    // The mockup draws the add-on's picture over the whole card, one cell high too.
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.find("img.camera-art").attributes("src")).toBe("api/camera-preview?entity=camera.front");
   });
   it("lets a live camera fill its tile, whole or cut, with its name or without, and keeps no defaults (app 0.3.8, every size 0.3.13)", async () => {
     Object.assign(useInventoryStore().inventory, { editor_features: { tall_tiles: true } });
@@ -714,14 +539,8 @@ describe("TileInspector: a live picture on a camera tile (app 0.2.91)", () => {
     await drawer.vm.$nextTick();
     expect(hint(row(drawer, "Display")).warn).toBe(true);
     setTileOption(current(tile), "size", "tall");
-    // The mockup draws the add-on's picture over the whole card, cut as the tile asks.
     setTileOption(current(tile), "fit", "contain");
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    const picture = card.find("img.camera-art");
-    expect(picture.attributes("src")).toBe("api/camera-preview?entity=camera.garden");
-    expect(picture.classes()).toContain("contain");
-    await picture.trigger("load");
-    expect(card.find(".camera-name").text()).toBe("Garden");
+    expect(current(tile).options).toMatchObject({ size: "tall", fit: "contain" });
   });
   it("offers the album cover for a media player on a Guition, not on a full-page tile, and keeps its controls", async () => {
     Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.2.78", pictures: true });  // as the add-on says of a Guition
@@ -737,9 +556,6 @@ describe("TileInspector: a live picture on a camera tile (app 0.2.91)", () => {
     expect(hint(row(drawer, "Display")).text).toMatch(/dimmed background/);
     expect(row(drawer, "Refresh")).toBeUndefined();
     expect(row(drawer, "Direct control on the tile")).toBeDefined();
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.find(".ic").classes()).not.toContain("thumb");
-    expect(card.find(".range").exists()).toBe(true);
     // A board without memory for pictures (a CYD) gets no such choice; a tile over the whole page keeps the card's big cover.
     Object.assign(useInventoryStore().inventory.screens[0], { board: "cyd", pictures: false });
     loadTiles([{ ...current(tile), options: { size: "single" } }]);
@@ -782,19 +598,18 @@ describe("TileInspector: pages (app 0.2.78)", () => {
     await drawer.vm.$nextTick();
     expect(field.get(".seg button").attributes("disabled")).toBeUndefined();
     expect(choices(drawer, "Layout")).toEqual(["Automatic", "Horizontal", "Vertical"]);
+    const askOf = useTileAsk();
+    const previewKey = () => faceKey("test", askOf(current(tile), true)!);
+    const automatic = previewKey();
     await field.findAll(".seg button")[2].trigger("click");
     expect(current(tile).options?.orientation).toBe("vertical");
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.get(".glass-head .nm").attributes("style")).toContain("text-align: center");
-    if (entity === "screen.page_2") expect(card.get(".glass-head .st").text()).toBe("Page 2");
+    const vertical = previewKey();
     await field.findAll(".seg button")[1].trigger("click");
     expect(current(tile).options?.orientation).toBe("horizontal");
+    expect(new Set([automatic, vertical, previewKey()]).size).toBe(3);
     await field.findAll(".seg button")[0].trigger("click");
     expect(current(tile).options?.orientation).toBeUndefined();
-    await field.findAll(".seg button")[1].trigger("click");
-    await card.setProps({ tile: current(tile) });
-    expect(card.find('.nm[style*="text-align: center"]').exists()).toBe(false);
-    if (entity === "screen.page_2") expect(card.get(".goto").text()).toBe("Page 2 ›");
+    expect(previewKey()).toBe(automatic);
   });
   it("lets older firmware clear a stored orientation without offering another unsupported override", async () => {
     const { tile, drawer } = open([{ entity: "switch.test", name: "Test", slot: 0, options: { orientation: "vertical" } }], 0);
@@ -1043,12 +858,8 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     const home = mount(HomeView);
     const cards = home.findAll(".home-card:not(.home-new)");
     expect(cards.map((card) => card.find(".home-name strong").text())).toEqual(["Living room", "Hall"]);
-    // Only the tiles of the home page, on the screen's own grid: the sensor stands on page 2.
-    expect(cards[0].findAll(".tile").map((tile) => tile.text())).toEqual([expect.stringContaining("Reading")]);
-    expect(cards[1].find(".tile").attributes("style")).toContain("grid-column: 2 / span 1");
-    expect(cards[1].find(".home-page").attributes("style")).toContain("--screen-columns: 3");
-    // A tile of the overview is only drawn: not a button, not focusable.
-    expect(cards[0].find(".tile").attributes("tabindex")).toBe("-1");
+    // The firmware draws each home page; the editor draws none of its own (app 0.4.0, every card firmware-drawn since).
+    expect(home.findAll(".home-card .tile")).toHaveLength(0);
     expect(cards[1].classes()).toContain("away");
     expect(cards[1].find(".home-name small").text()).toBe("Offline");
     expect(home.find(".home-head p").text()).toBe("1 of 2 online");
@@ -1058,30 +869,52 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     doc.documentGrid = null;
   });
   // One rule for every owner of a FirmwarePreview: a refresh the app refused or did not answer is not the end (the
-  // preview says so and asks again by itself), only a final failure takes the live picture away. The dialog holds it in
-  // page-editor.spec.ts, the editor's faces in plugin-faces.spec.ts, the overview here.
-  it("keeps a screen's live picture on a refresh that failed, and gives its mockup back only when the firmware stops", async () => {
+  // preview says so and asks again by itself), only a final failure takes the live picture away. The editor's faces are
+  // held to it in plugin-faces.spec.ts, the overview here.
+  it("draws a screen in sight once, keeps its picture and lets the firmware go; a refresh that failed is not the end", async () => {
     useInventoryStore().inventory.screens = [screenFixture({ ...useInventoryStore().inventory.screens[0],
       shape: { width: 480, height: 480, columns: 2, rows: 3, dpi: 124 } } as any)];
     useScreenStore().selected = null;
     loadLayout(null);
-    const home = mount(HomeView, { global: { stubs: { FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
+    inSight();
+    const stubs = { CanvasPicture: { name: "CanvasPicture", template: "<b class=\"last\" />" }, FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "rested", "failed"] } };
+    const home = mount(HomeView, { global: { stubs } });
+    await vi.waitFor(() => expect(home.find(".firmware-stub").exists()).toBe(true));
     const live = home.findComponent({ name: "FirmwarePreview" });
-    expect(live.exists()).toBe(true);
-    live.vm.$emit("ready"); await nextTick();
-    expect(home.find(".home-glass").exists()).toBe(false);
+    // Until the first frame the glass stands empty: the page says once for all of them that they are drawn (FirstDrawing.vue).
+    expect(home.find(".screen-picture.waiting").exists()).toBe(true);
+    expect([home.find(".screen-wait").exists(), useFirstDrawingStore().busy]).toEqual([false, true]);
+    // A refresh the app refused or did not answer is asked again by the preview itself.
     live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(true);
-    expect(home.find(".home-glass").exists()).toBe(false);
-    live.vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    live.vm.$emit("ready", document.createElement("canvas")); await nextTick();
+    expect(home.find(".screen-picture.waiting").exists()).toBe(false);
+    expect(home.find(".last").exists()).toBe(true);
+    // The page stands still: the picture stays and the firmware goes.
+    live.vm.$emit("rested"); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(false);
-    expect(home.find(".home-glass").exists()).toBe(true);
+    expect(home.find(".last").exists()).toBe(true);
+    expect(home.find(".home-empty").exists()).toBe(false);
+    home.unmount();
+    // A firmware that stops is started once more, then the app draws the screen (stores/who-draws.ts), and where that cannot
+    // either, it says so.
+    const app = { name: "AppPreview", template: "<i class=\"app-stub\" />", emits: ["ready", "rested", "failed"] };
+    const broken = mount(HomeView, { global: { stubs: { ...stubs, AppPreview: app } } });
+    for (let time = 0; time < 2; time += 1) {
+      await vi.waitFor(() => expect(broken.find(".firmware-stub").exists()).toBe(true));
+      broken.findComponent({ name: "FirmwarePreview" }).vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    }
+    expect([broken.find(".firmware-stub").exists(), broken.find(".app-stub").exists(), broken.find(".home-empty").exists()]).toEqual([false, true, false]);
+    broken.findComponent(app).vm.$emit("failed", "The app cannot draw", true); await nextTick();
+    expect(broken.find(".app-stub").exists()).toBe(false);
+    expect(broken.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
+    broken.unmount();
     doc.documentGrid = null;
   });
   it("knows every owner of a firmware preview, each held to that rule by a test", () => {
     const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
-      && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
-    expect(owners).toEqual(["GlassFaces.vue", "HomeView.vue", "NavigationPreview.vue"]);
+      && /<FirmwarePreview|AppPreview : FirmwarePreview/.test(readFileSync(`src/components/${name}`, "utf8"))).sort();
+    expect(owners).toEqual(["GlassFaces.vue", "LayoutPictures.vue", "PreviewDialog.vue", "ScreenPicture.vue"]);
   });
 });
 
@@ -1261,16 +1094,18 @@ describe("the title above a page (app 0.2.105, in the page's settings since 0.3.
     loadLayout({ title: "Living room", tiles: [], page_titles: ["Hall"] });
     expect(settings(0).find("#owned-page-title").exists()).toBe(true);
   });
-  it("leaves the title out of the top bar's panel and leads to the page instead", async () => {
+  it("sets the page's title at the left of its top bar's panel, where it was clicked", async () => {
     loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
-    // The left side of the bar at the head of its inspector (app 0.4.89).
+    // The left side of the bar at the head of its inspector (app 0.4.89): the same fields as the page's settings.
     insp.openBar(-1, 1);
     const drawer = mount(TopbarInspector, { props: { index: -1 } });
+    const field = drawer.find("#owned-page-title");
+    expect((field.element as HTMLInputElement).value).toBe("Music");
     expect(drawer.find("#screen-title").exists()).toBe(false);
-    expect(drawer.find("#page-title").exists()).toBe(false);
-    expect(drawer.find(".nav-row").text()).toContain("Music");
-    await drawer.find(".nav-row").trigger("click");
-    expect(insp.inspector).toEqual({ kind: "page", id: doc.document!.pages[1].id });
+    expect(drawer.find(".nav-row").exists()).toBe(false);
+    await field.setValue("Studio");
+    expect(doc.document!.pages[1].topbar.title).toEqual({ source: "text", text: "Studio" });
+    expect(insp.inspector).toEqual({ kind: "bar", index: -1 });
   });
   it("shows the page's own title in that page's mockup bar, and opens that page's field", async () => {
     loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
@@ -1280,6 +1115,24 @@ describe("the title above a page (app 0.2.105, in the page's settings since 0.3.
     expect(mount(DevicePage, { props: { page: 0, ...props } }).find(".bar-wrap").text()).toContain("Living room");
     await second.find(".bar-wrap").trigger("click");
     expect(doc.barPage).toBe(1);
+  });
+  it("is typed on the page's own row: a field that holds the title, and the screen's as its hint on a page without one", async () => {
+    loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
+    const props = { entries: [], pages: 2, moving: null };
+    const second = mount(DevicePage, { props: { page: 1, ...props }, attachTo: document.body });
+    const field = second.find(".page-head .page-title-field");
+    expect((field.element as HTMLInputElement).value).toBe("Music");
+    await field.setValue("Studio");
+    expect(doc.document!.pages[1].topbar.title).toEqual({ source: "text", text: "Studio" });
+    // Typing there opens nothing: the page's settings stay as they were.
+    expect(insp.inspector).toBeNull();
+    const first = mount(DevicePage, { props: { page: 0, ...props } }).find(".page-title-field").element as HTMLInputElement;
+    expect([first.value, first.placeholder]).toEqual(["", "Living room"]);
+    // Rename in the page's menu puts the cursor in that field, and leaves the settings closed.
+    insp.renamePage(doc.document!.pages[1].id);
+    expect(document.activeElement).toBe(field.element);
+    expect(insp.inspector).toBeNull();
+    second.unmount();
   });
 });
 
@@ -1343,42 +1196,6 @@ describe("a page that moves as a whole", () => {
   });
 });
 
-// The home key in the top bar (app 0.2.122, firmware 0.2.100+), the Tessera mark since firmware 0.10.0: the mockup
-// draws what the screen draws.
-describe("the home key on the mockup", () => {
-  const mark = 'fill="#FFC107"';
-  const props = (page: number) => ({ page, pages: 3, entries: [], moving: null });
-  const bar = (page: number) => mount(DevicePage, { props: props(page) }).find(".bar-wrap").html();
-  beforeEach(() => {
-    loadLayout({ title: "Living room", pages: 3, tiles: [] });
-    (useInventoryStore().inventory.screens[0] as any).firmware = "0.2.100";
-    (useInventoryStore().inventory.screens[0] as any).firmware_known = "0.2.100";
-    (useInventoryStore().inventory.screens[0] as any).settings = { owner: "screen", keys: ["home_button"], values: { home_button: true }, unavailable: [] };
-  });
-  it("draws it on every page, as the screens do", () => {
-    expect(bar(0)).toContain(mark);
-    expect(bar(1)).toContain(mark);
-    expect(bar(2)).toContain(mark);
-  });
-  it("leaves it out when the screen's setting is off, and on firmware that has no key", () => {
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = false;
-    expect(bar(1)).not.toContain(mark);
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = true;
-    (useInventoryStore().inventory.screens[0] as any).firmware_known = "0.2.99";
-    expect(bar(1)).not.toContain(mark);
-  });
-  it("gives the name the room the key takes, with the margin of the glass between them", () => {
-    const withKey = mount(DevicePage, { props: props(1) }).findComponent({ name: "TopbarSvg" }).vm as any;
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = false;
-    const without = mount(DevicePage, { props: props(1) }).findComponent({ name: "TopbarSvg" }).vm as any;
-    expect(without.lay.homeShift).toBe(0);
-    // The key is the Tessera mark (firmware 0.10.0+), with the same air as between the edge of the glass and the key.
-    expect(withKey.lay.key.mark).toBe(true);
-    expect(withKey.lay.homeShift).toBe(withKey.lay.metrics.mark + withKey.lay.metrics.inset);
-    expect(withKey.lay.nameRoom).toBe(without.lay.nameRoom - withKey.lay.homeShift);
-  });
-});
-
 describe("Alerts: one screen through the event (app 0.2.133)", () => {
   function alertsInventory() {
     const inv = useInventoryStore().inventory as any;
@@ -1439,10 +1256,8 @@ describe("ChoiceField: the choice under the pointer is drawn on its tile first (
     const field = mount(ChoiceField, { props: { choices, value: "standard", tile: placed, previewKey: "display" } });
     const [, big] = field.findAll("button");
     await big.trigger("pointerenter");
-    expect(insp.optionPreview).toEqual({ tileId: placed.id, key: "display", value: "big" });
-    // The preview is drawn only while that tile's own settings are open, and never during a drag.
-    expect(insp.previewed(placed)).toBe(placed);
-    doc.selectedTileId = placed.id!;
+    // On the tile itself, chosen or not (a tip stands beside a tile nobody opened), and never during a drag.
+    doc.selectedTileId = null;
     expect(insp.previewed(placed).options?.display).toBe("big");
     useDragStore().active = true;
     expect(insp.previewed(placed)).toBe(placed);
@@ -1536,10 +1351,57 @@ describe("a favourite from a pasted link (app 0.4.84)", () => {
 });
 
 describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
-  beforeEach(() => { useUiStore().libraryOpen = true; });
+  // A tile's card stands only while a scroll can reach it (LibraryShelf.vue): here every tile is near.
+  let sight: ReturnType<typeof inSight>;
+  beforeEach(() => { useUiStore().libraryOpen = true; sight = inSight(); });
+
+  it("holds a tile's place alone while it is far from sight, and its card again when it comes near", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
+    const places = library.findAll(".shelf").length;
+    expect(places).toBeGreaterThan(1);
+    expect(library.findAll(".shelf .sample").length).toBe(places);
+    const cells = library.findAll(".shelf").map((place) => place.attributes("style"));
+    sight.see(false);
+    await flushPromises();
+    // Every place keeps its cells in the grid, so nothing on the shelf moves; no card, no name, nothing that watches.
+    expect(library.findAll(".shelf").map((place) => place.attributes("style"))).toEqual(cells);
+    expect([library.find(".sample").exists(), library.find(".shelf-name").exists(), library.find(".tile").exists()]).toEqual([false, false, false]);
+    sight.see(true);
+    await flushPromises();
+    expect(library.findAll(".shelf .sample").length).toBe(places);
+    library.unmount();
+  });
+
+  it("shows All as an overview: each room by its first line, with a key that opens the room where it stands", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
+    const rooms = () => library.findAll(".lib-group").filter((room) => room.find(".lib-group-title").exists());
+    const count = (room: ReturnType<typeof rooms>[number]) => Number(room.find(".lib-group-title small").text());
+    const folded = rooms().find((room) => room.find(".lib-room-all").exists())!;
+    expect(folded).toBeTruthy();
+    const title = folded.find(".lib-group-title").text(), same = () => rooms().find((room) => room.find(".lib-group-title").text().startsWith(title.split(" ")[0]!))!;
+    const held = count(folded), shown = folded.findAll(".shelf").length;
+    // The room's number is the whole room's, and the key says so.
+    expect(shown).toBeLessThan(held);
+    expect(folded.find(".lib-room-all").text()).toContain(`Show all ${held}`);
+    await folded.find(".lib-room-all").trigger("click");
+    await flushPromises();
+    expect(same().findAll(".shelf, .ent").length).toBeGreaterThan(shown);
+    expect(same().find(".lib-room-all").attributes("aria-expanded")).toBe("true");
+    await same().find(".lib-room-all").trigger("click");
+    await flushPromises();
+    expect(same().findAll(".shelf").length).toBe(shown);
+    // A kind shows everything it holds: no key.
+    useUiStore().filter = "light";
+    await flushPromises();
+    expect(library.find(".lib-room-all").exists()).toBe(false);
+    library.unmount();
+  });
 
   it("is the default: every entity as one real tile at the size that suits it, and the list one click away and remembered", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     expect(useUiStore().libraryView).toBe("best");
     const shelf = library.find(".shelf");
     expect(shelf.exists()).toBe(true);
@@ -1566,6 +1428,7 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
 
   it("adds the tile it showed, at its size, on a click: a light as a row of two, and as one cell once that size is chosen", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     const cell = () => library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
     await cell().find(".sample").trigger("click");
     await flushPromises();
@@ -1582,6 +1445,7 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
 
   it("opens a card with all of an entity's sizes over the tile the pointer rests on, and adds the one that is clicked", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     const cell = library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
     await cell.trigger("pointerenter", { pointerType: "mouse" });
     expect(document.body.querySelector(".lib-sizes")).toBeNull();
@@ -1606,27 +1470,4 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
     expect(document.body.querySelector(".lib-sizes")).toBeNull();
     library.unmount();
   });
-});
-
-describe("a device's extras in the library", () => {
-  beforeEach(() => {
-    useUiStore().libraryOpen = true;
-    useInventoryStore().inventory.entities.push(
-      { id: "select.a_power_on", name: "Power-on behaviour", area: "Kitchen", state: "on", category: "config" },
-      { id: "sensor.a_signal", name: "Signal", area: "Kitchen", state: "-60", category: "diagnostic" },
-    );
-  });
-  for (const view of ["best", "list"] as const)
-    it(`stand folded under the rest of their room in the ${view} view, and open on a click`, async () => {
-      useUiStore().libraryView = view;
-      const library = mount(Library, { attachTo: document.body });
-      const fold = library.find(".lib-extras");
-      expect(fold.text()).toContain("2 extras");
-      expect(fold.text()).toContain("Settings");
-      expect(fold.text()).toContain("Diagnosis");
-      expect(library.find("#lib-select\\.a_power_on").exists()).toBe(false);
-      await fold.trigger("click");
-      expect(library.find("#lib-select\\.a_power_on").exists()).toBe(true);
-      library.unmount();
-    });
 });

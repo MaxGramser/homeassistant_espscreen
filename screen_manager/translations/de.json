@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Zum Öffnen",
+      "tap_again": "Erneut tippen",
       "page": "Seite {n}",
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
@@ -286,6 +287,7 @@
       "pause_cleaning": "Reinigung pausieren",
       "pause": "Pause",
       "resume": "Fortsetzen",
+      "starting": "Startet…",
       "start_cleaning": "Reinigung starten",
       "clean": "Reinigen",
       "dock": "Station",
@@ -770,6 +772,41 @@
       "offline": "Offline",
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
+    },
+    "clock_page": {
+      "title": "Uhr",
+      "today": "Heute",
+      "this_week": "Diese Woche",
+      "day_of": "Tag {n} von {total}",
+      "days_left": "noch 1 Tag | noch {n} Tage",
+      "time_left": "noch {hours} Std. {minutes} Min.",
+      "week": "Kalenderwoche",
+      "week_note": "ISO, von {total}",
+      "day_of_year": "Tag des Jahres",
+      "of_total": "von {total}",
+      "month": "Monat",
+      "month_note": "{month}, Quartal {q}",
+      "leap_year": "Schaltjahr",
+      "yes": "Ja",
+      "no": "Nein",
+      "next_leap": "das nächste ist {year}",
+      "year_days": "{n} Tage",
+      "zone": "Zeitzone",
+      "zone_winter": "{zone}, Winterzeit",
+      "zone_summer": "{zone}, Sommerzeit",
+      "summer_time": "Sommerzeit",
+      "winter_time": "Winterzeit",
+      "clock_forward": "Uhr eine Stunde vor",
+      "clock_back": "Uhr eine Stunde zurück",
+      "no_change": "Kein Wechsel",
+      "same_all_year": "ganzjährig gleich",
+      "synced": "Synchronisiert",
+      "not_yet": "Noch nicht",
+      "unix": "Unix-Zeit",
+      "unix_note": "Sekunden seit 1970",
+      "moon": "Mond",
+      "waxing_full": "zunehmend, voll am {date}",
+      "waning_new": "abnehmend, neu am {date}"
     }
   },
   "addon": {
@@ -809,6 +846,7 @@
         "tile_name": "Ein Kachelname darf höchstens 80 Bytes lang sein.",
         "unknown_settings": "Unbekannte Kacheleinstellungen.",
         "navigation_size": "Eine Navigationskachel ist einfach oder doppelt breit.",
+        "button_empty": "Eine Taste zeigt ein Symbol, einen Namen oder eine zweite Zeile.",
         "background": "Wähle eine Pastell-Hintergrundfarbe aus der Palette.",
         "invalid_setting": "Ungültige Kacheleinstellung: {setting}",
         "no_toggle": "Diese Entität lässt sich nicht ein- und ausschalten.",
@@ -828,10 +866,13 @@
         "map_unsupported": "Dieser Bildschirm kann keine Karte anzeigen.",
         "map_entities": "Eine Karte zeigt höchstens {n} Personen und Tracker, jeden einmal, neben der Person der Kachel.",
         "firmware_first": "Installiere für diese Kacheln zuerst Bildschirm-Firmware {version} oder neuer.",
+        "text_not_built": "Die Firmware dieses Bildschirms hat keine Template-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "todo_not_built": "Die Firmware dieses Bildschirms hat keine To-do-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "call_not_built": "Die Firmware dieses Bildschirms hat keine Anrufen-Kachel: Dafür braucht es einen Bildschirm, der Live-Video zeigt und ein Mikrofon und einen Lautsprecher hat.",
         "entity_gone": "Eine gewählte Entität gibt es nicht mehr. Such die neue Entität heraus.",
         "ids_too_long": "Die Entitäts-IDs dieser Kacheln sind zusammen zu lang für eine Nachricht an den Bildschirm; entferne ein paar Kacheln.",
         "favorite_play": "Wähle, was dieser Favorit abspielt.",
-        "text_template": "Eine Template-Kachel braucht ein Template mit höchstens 4000 Zeichen."
+        "text_template": "Eine Template-Kachel braucht ein Template: Schreibe eines in ihr Feld, mit höchstens 4000 Zeichen."
       },
       "top_bar": {
         "invalid": "Ungültige Kopfleiste; lade die Verwaltungsseite neu.",
@@ -1145,12 +1186,32 @@
       },
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
+      },
+      "map_picture_none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
+      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC.",
+      "storage": {
+        "offline": "Der Bildschirm antwortet gerade nicht.",
+        "layout": "Gib diesem Bildschirm zuerst ein Layout, dann lässt sich seine SD-Karte verwalten.",
+        "gone": "Die SD-Karte wurde aus dem Bildschirm genommen.",
+        "missing": "Das ist nicht mehr auf der SD-Karte.",
+        "full": "Auf der SD-Karte ist kein Platz mehr.",
+        "exists": "Auf der SD-Karte gibt es schon eine Datei mit diesem Namen.",
+        "changed": "Die SD-Karte oder die Datei hat sich inzwischen geändert. Sieh noch einmal nach, bevor du löschst.",
+        "broken": "Die Datei kam nicht vollständig an. Versuche es noch einmal.",
+        "card": "Die SD-Karte verweigert das. Vielleicht ist sie verschlissen, gesperrt oder gefälscht.",
+        "large": "Diese Datei ist zu groß. Höchstens 50 MB pro Datei.",
+        "unreadable": "Das ist kein Foto, das Tessera lesen kann.",
+        "busy": "Der Bildschirm ist gerade beschäftigt. Versuche es gleich noch einmal.",
+        "enough": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
+        "lost": "Diese Datei ging verloren, weil die App neu gestartet ist. Füge sie noch einmal hinzu.",
+        "unknown": "Die Firmware dieses Bildschirms kann das noch nicht."
       }
     },
     "status": {
       "first_tiles": "Wähle deine ersten Kacheln",
       "saved": "Gespeichert; warte auf Abgleich",
       "firmware_needed": "Layout gespeichert; diese Kacheln brauchen Firmware {version}+",
+      "not_built": "Layout gespeichert; die Firmware dieses Bildschirms kann einige dieser Kacheln nicht zeichnen",
       "too_large": "Layout gespeichert; zu groß für eine Nachricht an den Bildschirm, entferne ein paar Kacheln",
       "sent": "An Home Assistant gesendet",
       "offline": "Bildschirm offline; Änderungen gespeichert",
@@ -1233,11 +1294,13 @@
           "map": "Karte",
           "rooms": "Räume wählen",
           "routines": "Routinen",
-          "map_rooms": "Karte und Räume"
+          "map_rooms": "Karte und Räume",
+          "floor": "Boden",
+          "floor_wood": "Holzboden"
         },
         "cover": {
           "buttons": "Öffnen, Stopp, Schließen",
-          "position": "Positionsregler",
+          "position": "Position",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -1440,7 +1503,7 @@
         },
         "action": {
           "label": "Aktion",
-          "help": "Eine Home-Assistant-Aktion wie script.open_gate oder light.turn_off, einmal ausgeführt, sobald die Taste auf einem der Bildschirme gedrückt wird. `data` gibt ihre Felder an (entity_id, brightness, ...). Bei einem Timeout oder einem neuen Alarm bleibt sie aus. Nur über das Ereignis esp_screens_show_alert."
+          "help": "Eine Home-Assistant-Aktion wie script.open_gate oder light.turn_off, einmal ausgeführt, sobald die Taste auf einem der Bildschirme gedrückt wird. `data` gibt ihre Felder an (entity_id, brightness, ...). Bei einem Timeout bleibt sie aus. Nur über das Ereignis esp_screens_show_alert."
         },
         "screen": {
           "label": "Bildschirm",
@@ -1468,7 +1531,7 @@
         "ok": "Die Taste wurde gedrückt",
         "button2": "Die zweite Taste wurde gedrückt",
         "timeout": "Das Timeout ist abgelaufen",
-        "replaced": "Eine neue Meldung hat sie ersetzt",
+        "replaced": "Dieselbe Meldung kam erneut, oder es waren mehr als fünf",
         "remote": "dismiss_alert aus Home Assistant"
       }
     },
@@ -1655,7 +1718,8 @@
         "text": "Template",
         "call": "Anrufen",
         "energy_today": "Verbrauch heute",
-        "solar_today": "Solar heute"
+        "solar_today": "Solar heute",
+        "button": "Taste"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -1725,6 +1789,38 @@
         "genre": "Genre",
         "directory": "Ordner",
         "music": "Musik"
+      },
+      "saver": {
+        "title": "Bildschirmschoner",
+        "show": "Im Standby anzeigen",
+        "first": "Zuerst",
+        "face": "Zifferblatt",
+        "media_face": "Musikansicht",
+        "photos_face": "Fotoansicht",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Laufende Musik",
+          "photos": "Fotos",
+          "camera": "Kamera",
+          "clock": "Uhr"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glas",
+          "classic": "Klassisch",
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride",
+          "sky": "Wetter"
+        }
       }
     },
     "doorbell": {
@@ -1825,9 +1921,14 @@
       "ideas": "Ideen"
     },
     "api": {
-      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
+      "no_answer": "Home Assistant hat nicht rechtzeitig geantwortet."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Auftrag kopiert",
+        "selected": "Kopieren hat nicht geklappt. Markiere den Text selbst."
+      },
       "api_key": {
         "copied": "API-Schlüssel kopiert.",
         "selected": "API-Schlüssel ist markiert. Kopiere ihn mit Ctrl+C oder Command+C."
@@ -2053,7 +2154,8 @@
       "tabs": {
         "plugins": "Plugins",
         "layout": "Layout",
-        "settings": "Bildschirmeinstellungen"
+        "settings": "Bildschirmeinstellungen",
+        "storage": "Speicher"
       },
       "sent": "Gespeichert · gesendet",
       "all_saved": "Alles gespeichert",
@@ -2111,17 +2213,18 @@
         "pages_label": "Seiten",
         "pages": "Ziehe eine Seite an ihrer Nummer. Der Rest steckt in ihrem ···-Menü.",
         "map_label": "Karte",
-        "map": "Zeigt, wohin jede Zur Seite-Kachel führt.",
-        "preview_label": "Vorschau",
-        "preview": "Probiere Wischen und die Seiten-Kacheln aus. Zu Hause schaltet nichts."
+        "map": "Zeigt, wohin jede Zur Seite-Kachel führt."
       },
       "copy_needs_migration": "Öffne den Quellbildschirm einmal, damit sein Layout auf Seiten umgestellt wird, und kopiere es dann.",
       "removed_several": "1 Kachel entfernt | {n} Kacheln entfernt"
     },
     "page": {
       "label": "Seite {page}",
+      "updating": "Wird aktualisiert",
+      "updating_hint": "Diese Kacheln sind von deinem letzten Besuch. Sie werden gerade aktualisiert.",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
+      "edit_pager": "Seitennavigation und Dock einstellen",
       "move_title": "Zieh diese Seite an eine andere Stelle in der Reihe, oder nimm ← und →",
       "move_aria": "Seite {page} verschieben",
       "cell": {
@@ -2182,6 +2285,8 @@
       "resize": "Ziehen, um die Bibliothek zu vergrößern oder zu verkleinern",
       "filter_label": "Nach Art filtern",
       "no_room": "Ohne Raum",
+      "room_all": "Alle {n} zeigen",
+      "room_fewer": "Weniger zeigen",
       "tiles": {
         "view": "Wie die Bibliothek Entitäten zeigt",
         "best": "Passend",
@@ -2542,7 +2647,8 @@
         "media_player": "Mediaplayer",
         "camera": "Kamerastream für Home Assistant",
         "camera_sensor": "Kamerasensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-Kartensteckplatz"
       },
       "fitting_only": "Nur was auf meine Bildschirme passt",
       "made_by": {
@@ -2657,6 +2763,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "Diese Kachel siehst du auf dem Bildschirm selbst.",
       "from": "Eine Kachel des Plugins {plugin}",
       "details": "Plugin-Details",
       "options": "Optionen",
@@ -2669,10 +2776,8 @@
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
       "whole_page": "Ganze Seite",
-      "placeholder": "Der Editor zeigt einen Platzhalter: Was das Plugin zeichnet, erscheint auf dem Bildschirm selbst.",
-      "now": "jetzt",
-      "minutes": "{n} Min.",
-      "live": "Der Editor zeichnet sie aus den eigenen Daten des Plugins; der Bildschirm zeichnet sie selbst und zählt mit seiner eigenen Uhr herunter.",
+      "placeholder": "Was das Plugin zeichnet, erscheint auf dem Bildschirm selbst; der Editor zeigt, wo seine Kachel steht.",
+      "live": "Der Editor zeigt, was das Plugin selbst aus seinen eigenen Daten zeichnet.",
       "entity": "Entität",
       "add": "Hinzufügen",
       "change": "Andere wählen",
@@ -2751,6 +2856,8 @@
       "watch": "großer Wert",
       "forecast": "Tagesvorhersage",
       "hourly": "stündliche Vorhersage",
+      "glow": "mit Licht gefüllt",
+      "sky": "Himmel",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -2761,7 +2868,17 @@
       "live": "Livebild",
       "cover": "Albumcover",
       "map": "Karte",
-      "favorite": "Favorit"
+      "favorite": "Favorit",
+      "stack": "Stapel",
+      "corner": "Ecke",
+      "ring": "Ring",
+      "fan": "Fächer",
+      "sun": "Sonne",
+      "words": "Wörter",
+      "lcd": "LCD",
+      "wander": "Wandernde Stunde",
+      "onedot": "Ein Punkt",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2799,6 +2916,11 @@
         "watch": "Großer Wert",
         "forecast": "Tagesvorhersage",
         "hourly": "Stündliche Vorhersage",
+        "glow": "Mit Licht gefüllt",
+        "sky": "Himmel",
+        "glow_hint": "Die ganze Kachel ist das Licht der Lampe, so weit sie gedimmt ist. Zum Dimmen mit dem Finger darüberziehen, zum Schalten tippen, für die Karte halten.",
+        "sky_hint": "Die Kachel ist der Himmel draußen: ziehende Wolken, Regen, Schnee und Sterne, mit der Temperatur darauf.",
+        "scene_needs_board": "Dieser Bildschirm hat nicht genug Speicher dafür und zeigt die Standardkachel.",
         "graph": "Diagramm",
         "meter": "Messanzeige",
         "sunpath": "Sonnenbahn",
@@ -2821,13 +2943,22 @@
         "map_tile_needs_firmware": "Die Kartenkachel braucht Firmware 0.21.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "favorite": "Favorit",
         "favorite_hint": "Eine Playlist, ein Album oder ein Künstler dieses Players, mit einem Tippen auf seinem Lautsprecher gestartet; ein Tippen während der Wiedergabe pausiert, Halten öffnet den Player. Wo der Bildschirm Bilder zeigt, füllt das Cover die Kachel.",
-        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren."
+        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren.",
+        "stack": "Stapel",
+        "corner": "Ecke",
+        "ring": "Ring",
+        "fan": "Fächer",
+        "sun": "Sonne",
+        "words": "Wörter",
+        "lcd": "LCD",
+        "wander": "Wandernde Stunde",
+        "onedot": "Ein Punkt",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
         "live": "Live",
-        "paused": "Live pausiert",
         "cap": "Dieser Bildschirm zeigt {n} Kameras gleichzeitig live; die anderen zeigen alle 15 Sekunden ein Bild. Mit zwei Kameras läuft jede flüssiger als mit vier.",
         "cap_one": "Dieser Bildschirm zeigt eine Kamera gleichzeitig live; die anderen zeigen alle 15 Sekunden ein Bild.",
         "streams": "{used} von {most} Live-Streams in Gebrauch, über alle Bildschirme. Eine Kamera darüber hinaus zeigt alle 15 Sekunden ein Bild."
@@ -2979,6 +3110,67 @@
         "50": "50 %",
         "100_hint": "Wie in Home Assistant: 0 % ist geschlossen, 100 % ganz offen.",
         "50_hint": "Für Lamellen, die bei 50 % offen und bei 0 % und 100 % in die eine und die andere Richtung geschlossen sind, wie der SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Deine eigene Karte",
+        "hint": "Ein eigener Grundriss ersetzt die Karte, die dein Roboter zeichnet. Er gehört zum Roboter: Du legst ihn einmal fest, und jede Kachel auf jedem Bildschirm hat ihn. Der Roboter fährt weiter darauf.",
+        "none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
+        "robots": "Die Karte des Roboters",
+        "download": "Diese Karte herunterladen",
+        "use": "Grundriss für {robot} wählen",
+        "belongs": "Der Standard für {robot}.",
+        "belongs_map": "Der Standard für {robot} auf der Karte {map}.",
+        "screens": "Jetzt auf {screens}. Ein Bildschirm, den du später hinzufügst, zeigt ihn auch.",
+        "another": "Anderes Bild",
+        "place": "Ausrichten",
+        "place_hint": "Ziehe dein Bild, bis seine Wände auf denen des Roboters liegen.",
+        "size": "Größe",
+        "again": "Neu auflegen",
+        "done": "Fertig",
+        "remove": "Karte des Roboters verwenden",
+        "remove_ask": "Wieder die Karte des Roboters verwenden? Dein Bild wird entfernt.",
+        "prompt_title": "Von einer KI zeichnen lassen",
+        "prompt": "Zeichne diesen Grundriss in einem klaren, modernen Stil neu. Lass jede Wand, jede Türöffnung und jeden Raum an genau derselben Stelle und in derselben Größe, und lass das ganze Bild bei 1536 x 1024 Pixeln mit denselben Rändern. Genau von oben gesehen, ohne Perspektive, ohne Text, ohne Beschriftung und ohne Möbel, die hier nicht stehen. Sanfte Farben je Raum, scharfe Wände, ein einfarbiger Hintergrund.",
+        "prompt_copy": "Auftrag kopieren"
+      },
+      "cover": {
+        "title": "Abdeckung",
+        "auto": "Automatisch ({what})",
+        "kind": "Art",
+        "kind_hint": "Aus Home Assistant gelesen. Wähle eine andere, wenn dort etwas anderes hängt.",
+        "kind_unknown": "Home Assistant sagt nicht, was das ist. Wähle es hier.",
+        "kinds": {
+          "curtain": "Vorhang",
+          "shade": "Rollo",
+          "blind": "Jalousie mit Lamellen",
+          "shutter": "Rollladen",
+          "awning": "Markise",
+          "garage": "Garagentor",
+          "gate": "Tor",
+          "panel": "Glatte Fläche"
+        },
+        "closes": "Schließt von",
+        "sides": {
+          "sides": "Beiden Seiten",
+          "left": "Links",
+          "right": "Rechts",
+          "top": "Oben",
+          "bottom": "Unten"
+        },
+        "look": "Stil",
+        "looks": {
+          "flat": "Flach",
+          "window": "Fenster",
+          "real": "Fast echt"
+        },
+        "look_hints": {
+          "flat": "Einfache Farbflächen: ruhig und klar.",
+          "window": "Die Abdeckung vor einem Fenster, draußen das Licht von Tag oder Nacht.",
+          "real": "Gewebter Stoff, eine Wand und draußen ein Garten. Der Raum wird dunkler, wenn sie schließt."
+        },
+        "fabric": "Farbe des Stoffs",
+        "fabric_auto": "Vom Stil selbst",
+        "fabric_aria": "Stoff: {name}"
       },
       "sub": {
         "label": "Zweite Zeile",
@@ -3201,7 +3393,6 @@
           "blue-grey": "Blaugrau"
         }
       },
-      "anchor_hint": "Klicke auf das Symbol, um ein anderes zu wählen, oder auf den Namen, um die Kachel umzubenennen",
       "grow": {
         "title": "Platz für mehr Steuerung",
         "applied": "Bei {columns} × {rows} passt mehr Steuerung. Wähle, was diese Kachel zeigt; ändern kannst du es später unter Steuerung.",
@@ -3314,6 +3505,113 @@
       "text_entity": {
         "edit": "Ein Tippen öffnet den Wert in einem Feld mit der Tastatur des Bildschirms. Ein Passwort erscheint als Punkte.",
         "view_only": "Dieses Board zeigt nur den Wert: Ändern auf dem Bildschirm braucht ein Board mit 8 MB Flash oder mehr."
+      },
+      "button": {
+        "does": "Was sie tut",
+        "tap": "Tippen",
+        "hold": "Halten",
+        "tap_hint": "Was ein kurzes Tippen tut.",
+        "hold_hint": "Was kurzes Halten tut. Optional.",
+        "page_n": "Seite {n}",
+        "no_entities": "Nichts gefunden",
+        "action": "Aktion",
+        "data": "Daten",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Auf dieser Seite bleiben",
+        "ask": "Erst fragen",
+        "ask_hint": "Ein erstes Tippen fragt, ein zweites innerhalb von vier Sekunden führt aus. Für ein Garagentor oder ein Schloss.",
+        "line": "Zweite Zeile",
+        "line_hint": "Worte unter dem Namen. Optional.",
+        "color": "Farbe",
+        "color_hint": "Text und Symbol werden weiß oder dunkel, je nachdem, was lesbar ist.",
+        "neutral": "Neutral",
+        "white": "Weiß",
+        "black": "Schwarz",
+        "bold": "Kräftig",
+        "bold_hint": "Die Farbe selbst, für eine Taste, die auffällt. Aus: ein Pastell davon, wie die anderen Kacheln.",
+        "align": "Symbol und Text",
+        "align_left": "Links",
+        "align_center": "Mitte",
+        "align_right": "Rechts",
+        "size": "Textgröße",
+        "size_hint": "Zu lang für die Taste? Der Name läuft durch.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
+        "icon_size": "Symbolgröße",
+        "icon_size_hint": "Groß, wo die Taste Platz dafür hat.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Groß",
+        "kinds": {
+          "none": "Nichts",
+          "page": "Zu einer Seite",
+          "back": "Zurück",
+          "home": "Zu Seite 1",
+          "standby": "Standby",
+          "settings": "Einstellungen öffnen",
+          "scene": "Szene aktivieren",
+          "script": "Skript ausführen",
+          "automation": "Automation ausführen",
+          "toggle": "Umschalten",
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "press": "Taste drücken",
+          "custom": "Aktion ausführen"
+        },
+        "photo": "Foto",
+        "photo_hint": "Ein eigenes Foto auf der Taste. Zieh eines hierher oder auf die Taste, füge es ein oder lade es hoch. Die Schrift bleibt lesbar: das Foto wird dahinter abgedunkelt.",
+        "photo_none_here": "Dieser Bildschirm zeigt keine Fotos: die Taste behält ihre Farbe.",
+        "photo_off": "Keins",
+        "photo_use": "Dieses Foto verwenden",
+        "photo_remove": "Aus den Fotos entfernen",
+        "photo_remove_ask": "Dieses Foto entfernen? Tasten, die es zeigen, behalten ihre Farbe.",
+        "photo_add": "Foto hinzufügen",
+        "photo_adding": "Wird hinzugefügt…",
+        "photo_too_large": "Dieses Foto ist größer als 16 MB.",
+        "wizard": {
+          "change": "Ändern",
+          "back": "Zurück",
+          "cancel": "Abbrechen",
+          "next": "Weiter",
+          "ask_tap": "Was macht ein Tippen?",
+          "ask_hold": "Was macht Gedrückthalten?",
+          "in_house": "Im Zuhause",
+          "on_screen": "Auf dem Bildschirm",
+          "which_page": "Welche Seite?",
+          "search": "Nach Name oder Raum suchen",
+          "no_room": "Ohne Raum",
+          "more_actions": "{n} weitere Aktionen",
+          "add_value": "Auch einen Wert setzen (optional)",
+          "and_then": "Und dann?",
+          "then_go": "Dann zu einer Seite",
+          "then_line": "Dann zu {page}",
+          "custom_hint": "Für alle, die die Aktionen von Home Assistant kennen: die Aktion als domain.aktion und ihre Daten als JSON.",
+          "custom_wrong": "Schreibe die Aktion als domain.aktion und die Daten als JSON mit Namen und Werten.",
+          "kinds": {
+            "device": "Ein Gerät steuern",
+            "scene": "Szene aktivieren",
+            "script": "Skript starten",
+            "automation": "Automatisierung starten",
+            "press": "Taste drücken",
+            "custom": "Andere Aktion (erweitert)"
+          },
+          "hints": {
+            "device": "Lichter, Schalter, Rollläden, Medien und mehr",
+            "scene": "Eine Stimmung aus Home Assistant",
+            "script": "Mehrere Schritte auf einmal",
+            "automation": "Führt sie jetzt aus, egal welcher Auslöser",
+            "press": "Eine Klingel, ein Neustart, eine Fernbedienung"
+          },
+          "which": {
+            "device": "Welches Gerät?",
+            "scene": "Welche Szene?",
+            "script": "Welches Skript?",
+            "automation": "Welche Automatisierung?",
+            "press": "Welche Taste?"
+          }
+        }
       }
     },
     "precision": {
@@ -3391,10 +3689,8 @@
         "overflow": "Passt nicht neben den Namen",
         "hidden_signal": "Ausgeblendet, solange das Signal gut ist",
         "hidden_link": "Ausgeblendet, solange alles verbunden ist",
+        "hidden_plugin": "Das Plugin ist nicht auf diesem Bildschirm",
         "hidden_battery": "Ausgeblendet, solange der Akku über 20 % ist"
-      },
-      "live": {
-        "looks": "So sieht es auf dem Bildschirm aus"
       },
       "analog_sample": "Kleines Zifferblatt mit der Uhrzeit",
       "content": {
@@ -3422,7 +3718,6 @@
         "none_found": "Keine Entitäten gefunden.",
         "plugins": "Aus Plugins"
       },
-      "left_hint": "Titel und Startseiten-Schaltfläche: in den Seiteneinstellungen",
       "wifi_sample": "Das Signal dieses Bildschirms",
       "link_sample": "Nur wenn Home Assistant oder Tessera fehlt",
       "battery_sample": "Der Akku dieses Bildschirms",
@@ -3432,12 +3727,12 @@
       "battery_hint": "Der Bildschirm liest seinen eigenen Akku, daher bleibt dieses Element in der Leiste, wenn Home Assistant weg ist. Das Symbol folgt dem Ladestand so, wie Home Assistant ihn zeichnet, mit einem Blitz während des Ladens.",
       "battery_show_hint": "Nur wenn niedrig hält die Leiste frei, bis der Akku bei 20 % oder weniger ist.",
       "status_firmware": "Dieses Element erscheint ab Firmware {version}. Bis zu diesem Update lässt der Bildschirm es weg.",
-      "plugin_item": "Zeigt, was sein Plugin sagt, nur solange es etwas zu sagen hat. Auf einem Bildschirm ohne dieses Plugin bleibt es weg.",
+      "plugin_item": "Hier steht, was das Plugin sagt, nur solange es etwas zu sagen hat.",
+      "plugin_example": "„{example}“ ist ein Beispiel. Der Bildschirm zeigt, was das Plugin in dem Moment sagt, und nichts, solange es nichts zu sagen hat.",
       "left_move": "Nach links",
       "right_move": "Nach rechts",
       "strip": {
         "left_title": "Titel und Home-Taste",
-        "left_hint": "Linke Seite · einstellbar in {page}",
         "place": "Element {place} von {count}",
         "hint": "Tippe ein Element in der Leiste an, um es einzustellen. Ziehe es nach links oder rechts, um es zu verschieben, oder aus der Leiste, um es zu entfernen.",
         "copy": "Diese Leiste auf andere Seiten kopieren",
@@ -3509,7 +3804,7 @@
         "standby_off": "Schalte Auto-Standby ein, um ihn zu nutzen.",
         "needs_firmware": "Aktualisiere diesen Bildschirm auf Firmware {version}, um einen Bildschirmschoner zu nutzen.",
         "no_pictures": "Dieser Bildschirm hat keinen Speicher für Bilder und zeigt deshalb die Uhr.",
-        "lead": "Zeigt das erste, das verfügbar ist",
+        "lead": "Von oben nach unten: Der Bildschirm zeigt das Erste, das etwas zu zeigen hat",
         "use": "{name} verwenden",
         "kinds": {
           "media": "Laufende Musik",
@@ -3569,7 +3864,18 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisch",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride",
+          "sky": "Wetter"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",
@@ -3578,6 +3884,8 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "sky_clock": "Uhr anzeigen",
+        "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",
         "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
@@ -3592,6 +3900,12 @@
         "face_standard": "Standard",
         "photos_folder": "Ordner",
         "photos_hint": "Ein Ordner aus den Medien von Home Assistant: ein Ordner unter /media, Immich, Synology Photos.",
+        "photos_card": "SD-Karte in diesem Bildschirm",
+        "photos_card_line": "Die Fotos, die du darauf ablegst",
+        "photos_card_open": "Fotos",
+        "photos_card_hint": "Der Bildschirm zeigt sie selbst, auch wenn Home Assistant gerade weg ist. Ein neues Foto ist beim nächsten Wechsel dabei.",
+        "photos_fit_auto_card_hint": "Ein Foto etwa in der Form des Bildschirms füllt ihn. Andere erscheinen ganz, auf Schwarz.",
+        "photos_fit_whole_card_hint": "Jedes Foto erscheint ganz, auf Schwarz.",
         "photos_sources": "Medien",
         "photos_untitled": "Ohne Titel",
         "photos_loading": "Wird geladen…",
@@ -3669,7 +3983,7 @@
       "phases": {
         "install": "Wird erstellt und installiert…",
         "verify": "Warte, bis der Bildschirm wieder da ist…",
-        "settle": "Prüfe, ob er stabil bleibt…",
+        "settle": "Prüfen, ob er stabil bleibt. Lass ihn noch eine Minute am Strom…",
         "ready": "Vorab erstellt: wird installiert, sobald die Bildschirme davor ihre Prüfung bestanden haben"
       },
       "new_language": "Neue Sprache: {name}",
@@ -3680,7 +3994,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Die Bildschirme aktualisieren sich jetzt nachts automatisch.",
+        "auto_on": "Die Bildschirme aktualisieren sich jetzt jeden Tag automatisch, zur gewählten Stunde.",
         "auto_off": "Automatische Updates sind aus.",
         "title": "Firmware-Updates",
         "busy": "Aktualisiere auf Firmware {version}…",
@@ -3691,7 +4005,7 @@
         "current_mixed": "Alle Bildschirme sind aktuell.",
         "all": "1 Bildschirm aktualisieren | Alle {n} Bildschirme aktualisieren",
         "whats_new": "Neu in Firmware {version}",
-        "auto_label": "Jede Nacht automatisch aktualisieren",
+        "auto_label": "Jeden Tag automatisch aktualisieren",
         "reinstall_all": "1 Bildschirm von Dev neu installieren | Alle {n} Bildschirme von Dev neu installieren",
         "reinstall_all_hint": "Baut für jeden Bildschirm den neuesten Dev-Stand, einen nach dem anderen, und installiert ihn über WLAN. Auf Dev bleibt die Versionsnummer gleich, darum wird ein neuer Dev-Stand nie als Update angeboten.",
         "reinstall_all_confirm": "1 Bildschirm vom neuesten Dev-Stand neu installieren? Er startet neu, sobald die Firmware drauf ist. | {n} Bildschirme vom neuesten Dev-Stand neu installieren? Sie werden nacheinander gebaut, und jeder startet neu, sobald seine Firmware drauf ist.",
@@ -3747,7 +4061,7 @@
         "unchecked": "{name} · noch nicht geprüft, Hilfe willkommen",
         "help": "{name} ist noch nicht geprüft, Hilfe ist willkommen: {guide}",
         "guide": "Anleitung zum Übersetzen",
-        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den nächtlichen Updates.",
+        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den täglichen automatischen Updates.",
         "time": "Uhrzeitformat",
         "time_auto": "Automatisch, folgt der Sprache ({clock})",
         "clock_24": "24 Stunden",
@@ -3858,7 +4172,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Jede Nacht aktualisiert",
+          "nightly": "Jeden Tag aktualisiert",
           "badge": "1 Update | {n} Updates"
         },
         "builds": {
@@ -3879,6 +4193,15 @@
           "asking_on": "Fragt nach Sternen",
           "asking_off": "Fragt nie nach Sternen"
         },
+        "layoutbot": {
+          "on": "Im Editor sichtbar",
+          "off": "Aus"
+        },
+        "drawing": {
+          "title": "Kacheln zeichnen",
+          "browser": "Von diesem Browser",
+          "app": "Von Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3889,6 +4212,24 @@
           "update": "Update bereit",
           "restart": "Neustart nötig"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot ist der Chat in der Ecke des Editors eines Bildschirms. Er ordnet Seiten mit der KI an, die du mit Home Assistant verbunden hast.",
+        "label": "Layoutbot anzeigen",
+        "hint": "Ausgeschaltet verschwinden Schaltfläche und Chat in jedem Browser, der diese App öffnet. Deine Seiten bleiben, wie sie sind.",
+        "on": "Layoutbot ist wieder im Editor.",
+        "off": "Layoutbot ist aus."
+      },
+      "drawing": {
+        "text": "Der Editor zeigt deine Kacheln so, wie deine Bildschirme sie zeichnen. Dieser Browser zeichnet sie selbst, das geht am schnellsten.",
+        "label": "Home Assistant zeichnen lassen",
+        "hint": "Für ein langsames Tablet, und nur für diesen Browser. Eine Änderung siehst du etwas später, und lange Namen stehen still. Beim ersten Mal lädt Home Assistant dafür etwa 31 MB herunter.",
+        "cannot": "Dieser Browser kann deine Kacheln nicht selbst zeichnen, darum übernimmt das Home Assistant.",
+        "ahead_text": "Deine Bibliothek und Seiten können bereitstehen, bevor du den Editor öffnest.",
+        "ahead_label": "Kacheln im Voraus zeichnen",
+        "ahead_hint": "Wenn 20 Minuten lang niemand den Editor benutzt, zeichnet Home Assistant deine Kacheln im Hintergrund. Dann sind sie sofort da, auch nach einem Update. Es hört auf, sobald jemand den Editor öffnet. Beim ersten Mal lädt es dafür etwa 31 MB herunter.",
+        "ahead_ready": "{ready} von {total} Kacheln stehen bereit.",
+        "ahead_none": "Es beginnt, sobald im Editor eine Minute lang ein Bildschirm offen ist, ohne dass du etwas tust."
       }
     },
     "firmware": {
@@ -3908,6 +4249,7 @@
       "download_target": "Datei herunterladen und selbst flashen",
       "host": "IP-Adresse oder Hostname",
       "download_file": "{name} herunterladen",
+      "download_not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts gespeichert. Erstelle die Firmware erneut und lade sie herunter, wenn der Build fertig ist.",
       "download_how": "Spiele sie mit {esphome_web} in Chrome oder Edge auf den Bildschirm: „Connect“ klicken, den USB-Port des Bildschirms wählen, „Install“ klicken und diese Datei auswählen. Sie enthält dein Wi-Fi-Passwort und die Schlüssel des Bildschirms: Behalte sie für dich.",
       "waiting": "wartet, 1 Build zuerst | wartet, {n} Builds zuerst",
       "kept_title": "Build-Protokolle",
@@ -3944,12 +4286,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display-Controller",
         "FLASH_SIZE": "Flash-Speicher",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display-Panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
-        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts."
+        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
+        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4180,7 +4524,7 @@
         "buy": "Kaufen",
         "buy_discount": "Kaufen · {discount}",
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
-        "code": "Für den Rabatt bei {shop}: Nutze beim Bezahlen den Code {code}.",
+        "code": "Für den Rabatt bei {shop}: Melde dich dort in deinem Konto an und nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
       }
     },
@@ -4286,9 +4630,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} lässt die Hintergrundbeleuchtung beim Eintreffen der Meldung viermal blinken (etwa eine Sekunde lang) und lässt den Bildschirm danach an.",
         "blinking_bold": "Blinken.",
-        "replacing": "{bold} Eine neue Meldung ersetzt die aktuelle; es gibt keinen Stapel. Die ersetzte Meldung endet mit {replaced}.",
-        "replacing_bold": "Ersetzen.",
-        "closing": "{bold} {dismiss} entfernt die Karte, zum Beispiel wenn die Tür schon offen ist. Ohne Meldung bewirkt diese Aktion nichts.",
+        "replacing": "{bold} Meldungen stapeln sich hintereinander, die neueste vorn und höchstens fünf. Derselbe Titel noch einmal ersetzt die frühere Meldung, die mit {replaced} endet.",
+        "replacing_bold": "Mehrere zugleich.",
+        "closing": "{bold} {dismiss} entfernt alle Meldungen, zum Beispiel wenn die Tür schon offen ist. Ohne Meldung bewirkt diese Aktion nichts.",
         "closing_bold": "Aus der Ferne schließen.",
         "beside": "{bold} bewirkt nichts; nur die Taste schließt sie. So schließt ein Tippen zum Aufwecken die Meldung nie aus Versehen.",
         "beside_bold": "Tippen neben die Karte"
@@ -4439,22 +4783,13 @@
       "cleared": "Nach dem Speichern ist die Anpassung leer.",
       "checking_waits": "Wartet auf den laufenden Build, dann wird geprüft…"
     },
-    "mockup": {
-      "home": "Zuhause",
-      "unknown": "Unbekannt",
-      "calendar_free": "Frei",
-      "todo_open": "{x} offen",
-      "todo_all_done": "Alles erledigt",
-      "todo_more": "+{x} weitere"
-    },
     "pages": {
       "repaired": "Seite {page}, Kachel „{tile}“: Unpassendes entfernt ({what}).",
       "repaired_tile": "Seite {page}: Kachel „{tile}“ entfernt, sie passte nicht mehr.",
       "mode": "Editormodus",
-      "simple": "Einfach",
-      "advanced": "Erweitert",
       "redo": "Wiederholen",
       "title": "Seitentitel",
+      "rename": "Titel ändern",
       "title_hint": "Leer lassen, um den Bildschirmtitel zu verwenden.",
       "is_home": "Startseite",
       "set_home": "Als Startseite festlegen",
@@ -4477,9 +4812,8 @@
       "dock_hint_hidden": "Die Seite bleibt beim Wischen und in den Seitenpunkten; nur das Dock lässt sie weg.",
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
-      "clock_control": "Uhrzeit",
-      "edit_topbar": "Kopfleiste dieser Seite bearbeiten",
       "order": "Seitenreihenfolge",
+      "every_page": "Jede Seite",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
       "automation_id": "ID für Automatisierungen",
       "automation_id_hint": "Verwende diese ID als Seite in einer Show-page-Aktion. Sie bleibt bei dieser Seite, wenn du Seiten umsortierst oder entfernst; eine Seitennummer nicht.",
@@ -4492,7 +4826,6 @@
       "routes": "Seitenverbindungen",
       "no_routes": "Keine Navigationskacheln führen zu oder von dieser Seite.",
       "edit_page": "Seite bearbeiten",
-      "copy_conflict": "Eine vollständige Kopie würde Entitäten auf diesem Bildschirm duplizieren. Eine leere Seite mit derselben Kopfleiste ist möglich.",
       "duplicate": "Seite duplizieren",
       "empty_copy": "Neue leere Seite mit dieser Kopfleiste",
       "position_occupied": "An dieser Kartenposition liegt bereits eine Seite.",
@@ -4505,7 +4838,6 @@
       "choose_destination": "Zielseite auswählen.",
       "move_map": "{name} auf der Karte verschieben",
       "change_destination": "Ziel einer Navigationskachel auf {name} ändern",
-      "deeplink": "Direktlink",
       "page_settings": "Seiteneinstellungen",
       "back_map": "Zurück zur Karte",
       "wait_grid": "Bildschirm verbinden, um vor dem Bearbeiten sein geprüftes Raster zu laden.",
@@ -4516,14 +4848,6 @@
       "shared_bar": "Dieser Bildschirm verwendet noch gemeinsame Kopfleisten. Änderungen gelten bis zum Firmware-Update für alle Seiten.",
       "unreachable": "Von der Startseite führt kein Weg zu {pages}. Navigationskachel hinzufügen oder die Seite in die Seitennavigation aufnehmen.",
       "no_way_home": "Von {pages} führt kein Weg zurück zur Startseite. Rückkehrkachel hinzufügen oder die Startseiten-Schaltfläche aktivieren.",
-      "navigation": "Seitennavigation",
-      "previous": "Vorherige Seite",
-      "next": "Nächste Seite",
-      "go_home": "Zur Startseite",
-      "try_navigation": "Navigation ausprobieren",
-      "preview_hint": "Nur Vorschau. Seitenlinks funktionieren hier; Entitätsregler steuern keine Geräte.",
-      "swipe_previous": "Zur vorherigen Seite wischen",
-      "swipe_next": "Zur nächsten Seite wischen",
       "copy_bar": "Kopfleiste kopieren",
       "copy_from": "Von Seite",
       "copy_to": "Auf ausgewählte Seiten",
@@ -4531,9 +4855,7 @@
       "copy_items": "Nur Elemente, Titel und Startseiten-Schaltflächen behalten",
       "copy_whole": "Ganze Leiste, einschließlich Titel und Startseiten-Schaltfläche",
       "copy_apply": "Auf ausgewählte Seiten kopieren",
-      "history_label": "Aufgezeichneter Verlauf, {hours} Stunden",
-      "history_loading": "Verlauf wird geladen…",
-      "history_empty": "Kein aufgezeichneter Verlauf",
+      "bar_copied": "Kopfleiste auf {n} Seite kopiert | Kopfleiste auf {n} Seiten kopiert",
       "grid_changed": "Das Bildschirmraster hat sich geändert. Kachelpositionen vor dem Speichern oder Senden prüfen.",
       "grid_review": "Rasteranpassung prüfen",
       "grid_review_hint": "Gespeicherte Positionen links mit dem Vorschlag rechts vergleichen. Kacheln, die nicht mehr passen, rücken auf eine neue Seite direkt hinter ihrer eigenen. Gesendet wird erst nach dem Speichern.",
@@ -4544,7 +4866,6 @@
       "migration_adjusted": "Ungültige alte Einstellungen wurden durch Standardwerte ersetzt: {fields}. Die Originale bleiben in der Migrationssicherung erhalten.",
       "view_row": "Reihe",
       "view_map": "Karte",
-      "preview": "Vorschau",
       "page_menu": "Seite {page}: mehr",
       "home_chip": "Start",
       "detail_chip": "Über eine Kachel",
@@ -4553,7 +4874,6 @@
       "connections": "Verbindungen",
       "connections_selected": "Auswahl",
       "sections": {
-        "title": "Titel",
         "navigation": "Navigation"
       },
       "home_hint": "Die Startseiten-Schaltfläche und Wischen nach oben führen hierher.",
@@ -4561,8 +4881,6 @@
       "actions_blocked": "Home Assistant lässt diesen Bildschirm noch keine Aktionen ausführen, ein Tippen auf eine Kachel bewirkt also nichts.",
       "allow_actions": "Aktionen erlauben",
       "actions_allowed": "{name} darf deine Geräte jetzt steuern.",
-      "part_page": "Die Seite: Titel und Navigation",
-      "part_page_hint": "Titel, Startseite und wie man hierher kommt",
       "home_control_hint": "Setzt die Home-Taste links in die obere Leiste dieser Seite. Sie führt zur Startseite.",
       "place_on_new_page": "Auf eine neue Seite"
     },
@@ -4651,6 +4969,7 @@
         "other_chip": "Dieser Anschluss gehört zum zweiten Chip des Boards (einem RP2040), nicht zu dem Chip, auf dem der Bildschirm läuft. Es wurde nichts installiert. Versuche es erneut und wähle den anderen Anschluss des Boards; bei einem SenseCAP Indicator ist das der mit dem Namen USB Serial.",
         "wrong_chip": "Das Board am Kabel hat einen {found}-Chip, aber die Firmware dieses Bildschirms ist für einen {expected}. Schließe den richtigen Bildschirm an oder wähle sein Board.",
         "wrong_image": "Die Firmware von Tessera ist für einen {expected}, aber das Board am Kabel hat einen {found}. Es wurde nichts geschrieben.",
+        "not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts geschrieben und das Board ist unverändert. Starte neu, damit Tessera die Firmware neu erstellt.",
         "wrong_revision": "Die von Tessera gebaute Firmware ist für die Chip-Revisionen {from} bis {to}, aber der Chip am Kabel ist {found}. Es wurde nichts geschrieben. Fang neu an, damit Tessera für diesen Chip baut.",
         "disconnected": "Der Bildschirm wurde getrennt. Schließe ihn wieder an und versuche es erneut.",
         "download": "Die Firmware konnte nicht von Tessera geholt werden: {error}",
@@ -4666,11 +4985,26 @@
       "group_here": "An diesem Computer angeschlossen",
       "group_wifi": "Über WLAN"
     },
+    "first_drawing": {
+      "tiles": "Deine Kacheln werden aufgebaut",
+      "screens": "Deine Bildschirme werden aufgebaut",
+      "hint": "Das dauert beim ersten Mal und nach einem Update einen Moment. Danach ist alles sofort da.",
+      "fetching": "Lade, was deine Bildschirme zeichnet: {percent} %",
+      "preparing": "Home Assistant lädt einmalig, was es zum Zeichnen braucht: {percent} %",
+      "drawing_tiles": "Deine Kacheln werden gezeichnet…",
+      "drawing_screens": "Deine Bildschirme werden gezeichnet…",
+      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal.",
+      "without": "Deine Kacheln können gerade nicht gezeichnet werden und zeigen deshalb ihren Namen. Alles andere funktioniert, und Tessera versucht es weiter. Grund: {reason}"
+    },
     "preview": {
-      "type": "Typ des neuen Bildschirms",
-      "physical": "Physischer Bildschirm",
+      "title": "Vorschau",
+      "hint": "Die Firmware des Bildschirms selbst, gezeichnet aus dem Layout, das du bearbeitest. Tippe, halte und wische wie auf dem Bildschirm. Änderungen am Layout werden nicht gespeichert.",
+      "control": "Tippen steuert Geräte",
+      "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
+      "action_error": "Home Assistant-Befehl fehlgeschlagen: {message}",
+      "held": "Zu Hause hat sich nichts geändert. Schalte „Tippen steuert Geräte“ ein, um es wirklich zu tun.",
       "virtual": "Virtuelle Vorschau",
-      "intro": "Gestalte einen Bildschirm mit Home Assistant-Entitäten, ohne Hardware zu koppeln. Vorschauen werden in diesem Browser gespeichert. In der Firmware-Vorschau erreicht ein Tippen Home Assistant nur, wenn du das einschaltest.",
+      "intro": "Gestalte einen Bildschirm mit Home Assistant-Entitäten, ohne Hardware zu koppeln. Vorschauen werden in diesem Browser gespeichert.",
       "profile": "Board / Profil",
       "design_only": "Nur ein Vorschauprofil. Damit wird keine Unterstützung für die physische Firmware dieses Boards hinzugefügt.",
       "override": "Auflösung oder Raster anpassen",
@@ -4684,35 +5018,25 @@
       "created": "Virtuelles Gerät \"{name}\" erstellt.",
       "invalid_shape": "Wähle einen Namen, ein unterstütztes Profil, ein Raster mit 1–8 Spalten/Zeilen und eine Zeichenfläche mit 160–2560 Pixeln.",
       "canvas": "LVGL-Firmware-Vorschau",
+      "drawing": "Dein Bildschirm wird gezeichnet…",
+      "no_picture": "Noch kein Bild",
       "packet_error": "Die Firmware hat ein Vorschaupaket abgelehnt: {message}",
       "stopped": "Firmware-Vorschau angehalten: {message}",
-      "action_error": "Home Assistant-Befehl fehlgeschlagen: {message}",
-      "stale": "Diese Vorschau ist älter als die Firmware: Sie wurde am {date} erstellt und die Firmware hat sich seitdem geändert, also zeichnet ein Bildschirm vielleicht etwas, das hier noch nicht zu sehen ist.",
       "remove": "Die Vorschau und ihr gespeichertes Layout in diesem Browser.",
       "save": "Vorschau speichern",
       "saved": "In diesem Browser gespeichert",
-      "hint": "Die Firmware des Bildschirms selbst, gezeichnet aus dem Layout, das du bearbeitest. Tippe, halte und wische wie auf dem Bildschirm. Änderungen am Layout werden nicht gespeichert.",
-      "control": "Tippen steuert Geräte",
-      "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
       "skipped": "Vorschau-Bildschirm {names} ließ sich nicht laden und wurde ausgelassen.",
       "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt.",
       "loading": {
-        "firmware": "Firmware des Bildschirms wird geladen",
-        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 6 MB heruntergeladen.",
-        "slow_firmware": "Wird noch geladen. Auf einem Telefon oder bei einer langsamen Verbindung kann der erste Download bis zu einer Minute dauern.",
-        "pages": "Seiten werden gezeichnet",
-        "pages_text": "Die App sendet das Layout und die Zustände aus Home Assistant.",
-        "slow_pages": "Warte noch auf die App. Ein großes Layout mit vielen Bildern dauert länger.",
-        "no_answer": "Die App antwortet noch nicht ({message}). In zehn Sekunden fragt sie erneut.",
-        "failed": "Die Vorschau konnte nicht starten",
-        "fallback": "Die eigene Firmware des Bildschirms konnte nicht angezeigt werden ({message}), daher siehst du stattdessen die Zeichnung der Seiten aus dem Editor."
+        "failed": "Die Vorschau konnte nicht starten"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Kachel",
         "page": "Seite",
-        "bar": "Kopfleiste"
+        "bar": "Kopfleiste",
+        "pager": "Seitennavigation"
       },
       "back": "Zurück zu {name}"
     },
@@ -5343,6 +5667,7 @@
       "privacy": "Ich nutze {agent} aus Home Assistant. Deine Frage, die Seiten deiner Bildschirme und die IDs, Namen und Bereiche deiner Entitäten gehen dorthin.",
       "model_hint": "Ich arbeite mit einem größeren Modell viel besser als mit dem günstigsten. Füge in Home Assistant deiner KI-Integration einen AI Task für mich hinzu, schalte „Empfohlene Modelleinstellungen“ aus, wähle ein größeres Modell und wähle es dann oben in diesem Chat aus.",
       "model_link": "Integrationen öffnen",
+      "turn_off": "Lieber ohne mich? Schalte mich in den Einstellungen aus",
       "placeholder": "Erstelle eine Seite mit…",
       "ask": "Fragen",
       "send": {
@@ -5680,6 +6005,117 @@
           "title": "Karten aus der Community",
           "text": "Plugins bringen eigene Karten mit: die Flugzeuge über dir mit ihrer Route, neue Musik deiner Künstler, was im Kino läuft, einen Wecker, deine Radiosender.",
           "needs": "Du findest sie unter Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Dateien wählen",
+      "add": "Hinzufügen",
+      "again": "Erneut versuchen",
+      "reading": "Karte wird gelesen…",
+      "room": {
+        "label": "Platz auf der SD-Karte",
+        "free": "{size} frei",
+        "of": "von {size} auf der SD-Karte",
+        "bar": "{free} von {all} frei",
+        "full": "Es passt kein Foto mehr darauf. Lösche etwas oder nimm eine größere Karte."
+      },
+      "photos": {
+        "title": "Fotos",
+        "add": "Fotos hinzufügen",
+        "summary": "1 Foto · {size} | {n} Fotos · {size}",
+        "none": "Noch keine Fotos",
+        "select": "Auswählen",
+        "chosen": "{n} ausgewählt | {n} ausgewählt",
+        "empty_title": "Leg deine ersten Fotos darauf ab",
+        "empty_text": "Zieh Fotos hierher oder wähle sie aus. Tessera bereitet sie für diesen Bildschirm vor, auch HEIC von einem iPhone. Deine Originale bleiben, wo sie sind.",
+        "empty_phone": "Wähle Fotos von deinem Handy. Tessera bereitet sie für diesen Bildschirm vor, auch HEIC von einem iPhone. Deine Originale bleiben, wo sie sind.",
+        "no_picture": "Dieses Foto kann hier nicht gezeigt werden.",
+        "before": "Vorheriges Foto",
+        "after": "Nächstes Foto"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Von einem Plugin zurückgelassen · {size}",
+        "intro": "Dieses Plugin bewahrt hier seine Dateien auf.",
+        "intro_gone": "Das Plugin, das diese Dateien angelegt hat, ist nicht mehr auf diesem Bildschirm."
+      },
+      "files": {
+        "title": "Andere Dateien",
+        "summary": "Nicht von Tessera · {size}",
+        "none": "Hier ist nichts",
+        "intro": "Diese Dateien hast du selbst auf die Karte gelegt.",
+        "add": "Datei hinzufügen",
+        "root": "SD-Karte",
+        "where": "Ordner",
+        "count": "1 Datei | {n} Dateien",
+        "empty": "Dieser Ordner ist leer.",
+        "more": "Nur die ersten {n} werden gezeigt.",
+        "delete": "{name} löschen"
+      },
+      "delete": {
+        "yes": "Löschen",
+        "done": "Gelöscht",
+        "photos": "Dieses Foto von der SD-Karte löschen? | {n} Fotos von der SD-Karte löschen?",
+        "photos_detail": "Das ist eine Kopie für den Bildschirm. Dein Original bleibt, wo es ist. | Das sind Kopien für den Bildschirm. Deine Originale bleiben, wo sie sind.",
+        "photos_done": "1 Foto gelöscht | {n} Fotos gelöscht",
+        "file": "{name} löschen?",
+        "file_detail": "Diese Datei ist nicht von Tessera. Vielleicht ist sie das einzige Exemplar, und sie lässt sich nicht zurückholen.",
+        "folder": "Den Ordner {name} mit 1 Datei löschen? | Den Ordner {name} mit {n} Dateien löschen?",
+        "folder_detail": "Dieser Ordner ist nicht von Tessera. Vielleicht sind das die einzigen Exemplare, und sie lassen sich nicht zurückholen.",
+        "plugin_detail": "Ein Plugin bewahrt hier seine Daten auf. Das lässt sich nicht zurückholen."
+      },
+      "send": {
+        "label": "Dateien unterwegs",
+        "title": "{done} von {all} auf der Karte",
+        "failed": "1 nicht gesendet | {n} nicht gesendet",
+        "keep_open": "Lass diese Seite offen",
+        "stop": "Stopp",
+        "stopped": "Gestoppt. Was auf der Karte ist, bleibt.",
+        "cancel": "{name} nicht senden",
+        "queued": "Wartet",
+        "receiving": "Wird hochgeladen",
+        "making": "Wird für diesen Bildschirm vorbereitet",
+        "waiting": "Wartet",
+        "sending": "Wird gesendet, {percent}%",
+        "checking": "Wird geprüft",
+        "done": "Auf der Karte",
+        "too_large": "Zu groß: höchstens 50 MB",
+        "photos_done": "1 Foto auf der Karte | {n} Fotos auf der Karte",
+        "files_done": "1 Datei auf der Karte | {n} Dateien auf der Karte"
+      },
+      "offline": {
+        "title": "{screen} ist offline",
+        "text": "Das ist der letzte bekannte Stand. Hinzufügen und löschen geht wieder, sobald der Bildschirm zurück ist.",
+        "photos": "Du siehst deine Fotos wieder, sobald der Bildschirm zurück ist. Sie liegen auf der Karte im Bildschirm; Tessera bewahrt sie nicht auf.",
+        "files": "Du siehst die Dateien wieder, sobald der Bildschirm zurück ist."
+      },
+      "invite": {
+        "empty": {
+          "title": "Steck eine SD-Karte in {screen}",
+          "text": "Dann bleiben deine Fotos im Bildschirm selbst, und Plugins können dort etwas aufbewahren. Eine microSD-Karte aus dem Laden funktioniert sofort.",
+          "wait": "Sobald die Karte drin ist, siehst du sie hier"
+        },
+        "starting": {
+          "title": "Die Karte in {screen} wird gelesen",
+          "text": "Das dauert einen Moment.",
+          "wait": "Karte wird gelesen…"
+        },
+        "unreadable": {
+          "title": "Diese Karte ist nicht lesbar",
+          "text": "In {screen} steckt eine Karte, aber sie ist nicht als FAT32 oder exFAT formatiert. Formatiere sie an einem Computer als exFAT. Dabei wird alles darauf gelöscht. Tessera formatiert nie eine Karte."
+        },
+        "update": {
+          "title": "Aktualisiere {screen} für den Speicher",
+          "text": "Dieser Bildschirm hat einen Steckplatz für eine SD-Karte. Mit Firmware {version} verwaltest du hier, was darauf ist."
+        },
+        "layout": {
+          "title": "Gib {screen} ein erstes Layout",
+          "text": "Sobald der Bildschirm seine Kacheln hat, verwaltest du hier seine SD-Karte."
+        },
+        "offline": {
+          "title": "{screen} ist offline",
+          "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
     }

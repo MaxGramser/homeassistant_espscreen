@@ -15,6 +15,7 @@ inline std::string camera_key() {
   std::string key = "camera|" + camera.entity;
   if (camera_map_index >= 0) key += "|" + map_focus + (theme::dark ? "|dark" : "") + (map_move.none() ? "" : "|" + map_move.text());
   // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new picture.
+  if (saver_camera && saver_now.card.on()) return card_photos_key();  // the card's album names its own (card_photos_lvgl.h)
   if (saver_camera) {
     key += "|saver|" + saver_now.picture + (saver_now.motion ? "|moves" : "");
     if (saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill) key += "|" + saver_now.ground;
@@ -60,6 +61,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   if (!camera_root) return;
   if (!shows(outcome)) {
     if (!camera.shown && !saver_camera) camera_note_text(tr(txt::camera_no_image));
+    if (!camera.shown && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }  // none comes now
     if (map_waiting) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);  // no picture comes: nothing to wait for
     saver_follow_pending();
     return;
@@ -71,6 +73,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   const bool first = camera_picture == nullptr;
   camera_show(camera_root, camera_picture, src, outcome == picture_loader::Outcome::LOADED);
   if (camera_picture && saver_camera) saver_motion_start(src);
+  if (camera_picture && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }
   if (first && camera_picture && saver_camera) {
     // The screensaver's picture is the whole glass; one that came smaller (the size cap, picture_store::MAX_BYTES) is
     // scaled to it, the same proportions. Its words lie over it. A photo that moves shows the glass's piece of it.
@@ -86,7 +89,7 @@ inline void view_done(picture_loader::Outcome outcome) {
     if (doorbell::shown()) doorbell::picture_shown(camera_picture);
 #endif
     if (camera_back) lv_obj_move_foreground(camera_back);
-    lv_obj_move_foreground(camera_title);
+    if (camera_title) lv_obj_move_foreground(camera_title);  // a call's view has no name over its picture
     // A map's card (firmware 0.21.0+) may have come before its first picture: it lies over the map as the bar does.
     if (map_card_obj) lv_obj_move_foreground(map_card_obj);
     map_keys_place();
@@ -100,7 +103,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   saver_follow_pending();
 }
 // The alert's picture: its camera, for this alert.
-inline std::string alert_key() { return "alert|" + alert_camera + "|" + std::to_string(alert_shown_at); }
+inline std::string alert_key() { return alert_key(alert_camera, alert_number); }
 inline void alert_done(picture_loader::Outcome outcome) {
   if (!shows(outcome)) { ESP_LOGI("camera", "alert picture failed"); return; }
   // Only for the alert on screen: a picture that arrives after its alert was dismissed or replaced is not shown.
@@ -206,7 +209,9 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
 // ---- What every picture wants, each round ----
 inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
+  if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
   if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
+  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN)) return;  // it waits under another view (glass_owner.h): nobody sees it
   picture_loader::Want w;
   w.key = camera_key();
   w.tag = camera_tag();
@@ -354,7 +359,7 @@ inline void loader_bind() {
     auto &hooks = slot_hooks(slot);
     if (hooks.release) hooks.release();
   };
-  loader.forget = [](const std::string &key) { picture_retire(key); };
+  loader.forget = [](const std::string &key) { if (!alert_keeps(key)) picture_retire(key); };
   // A picture for a page out of sight uses spare room and nothing else (GitHub #415, picture_store fits_ahead).
   loader.room_ahead = [](size_t bytes, size_t coming) { return pictures_kept() && pictures.fits_ahead(bytes, coming); };
 }
@@ -381,6 +386,7 @@ inline void pictures_round() {
   card_picture_wants();
   plugin_host::card_picture_want();
   plugin_host::saver_picture_want();
+  plugin_host::photo_picture_want();
   // Never under a finger, and not between two quick page turns (camera_view::settled): a download that starts then is
   // for a page on its way past. Asking the app is an event and goes at once.
   auto *input = lv_indev_get_next(nullptr);

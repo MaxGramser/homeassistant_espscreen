@@ -1,11 +1,9 @@
 // The grid a layout brings (firmware 0.53.0+): the real receiver changes the screen's grid with begin, makes the cards
 // of the new grid, places the tiles on it, and refuses a grid it does not take without changing anything.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(480, 480, 170, 2, 3), 1);
 let ms = 0;
 const tick = (delta = 32) => { ms += delta; m._preview_time(ms, 1789401840, 7200); m._preview_render(); };

@@ -20,7 +20,7 @@ namespace runtime_tiles {
 // brightness row sends what the tile's own slider sends (commit_slider). Until dev it was built once, kept the values
 // it opened with and sent its changes past the wishes.
 // `colour_entity` is the light it shows, empty while it is closed: the swipe guards and the way home read it.
-inline std::string colour_entity;
+SD_GLOBAL std::string colour_entity;
 inline lv_obj_t *colour_root = nullptr;
 inline detail_bar::Bar colour_bar;  // the back key, the name, the sparkles key and the lamps key
 inline bool colour_shown() { return !colour_entity.empty(); }
@@ -69,7 +69,7 @@ inline void colour_commits() {
 #ifdef SD_MOD_LIGHT_PRESETS
 // The colour card's presets (module light_presets, module_light_presets.cpp draws them): the light's tile's, kept while
 // the card is open, and their keys.
-inline std::shared_ptr<const light_presets::Presets> colour_presets;
+SD_GLOBAL std::shared_ptr<const light_presets::Presets> colour_presets;
 inline std::array<lv_obj_t *, light_presets::MAX> colour_dots{};
 #endif
 // The card drawn anew, for `title` with the values `v`: the page under it covers the glass and takes every press, so
@@ -204,6 +204,12 @@ inline void bind_pages() {
   };
   // Both pages change a lamp or a row as a wish, shown at once and squared with Home Assistant (docs/OPTIMISTIC.md).
   group_page::wish = wish_part;
+#ifdef SD_MOD_COVER_GROUPS
+  if (cover_view::able()) {
+    group_page::cover_bar = cover_view::bar;
+    group_page::cover_bar_finger = [](lv_obj_t *slider, int touch) { cover_view::bar_finger(slider, static_cast<cover_view::Touch>(touch)); };
+  }
+#endif
   effects_page::wish = wish_part;
   effects_page::ask = [](const std::string &entity, unsigned page) { options_request(entity, page); };
   effects_page::drift = []() { return screen_input::touch_guard.distance(); };

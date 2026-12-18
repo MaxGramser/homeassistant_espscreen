@@ -20,8 +20,13 @@ HANDED_IN = {
 }
 # Draw callbacks that need no scope, and why.
 NEEDS_NONE = {
+    ('module_vacuum_card.cpp', 'draw_map_robot'): "the robot on the open card's map, never a grid tile",
+    ('module_living_icons.cpp', 'paint'): 'the moving icon takes the colour its label has, and asks the theme for nothing',
+    ('module_living_icons.cpp', 'pill_paint'): 'the pill\'s colours came with it, worked out in the card\'s look when it was painted',
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
+    ('module_scene_tiles.cpp', 'draw'): 'a lamp\'s colours are worked out in render, inside the card scope; a sky is the same in both looks',
+    ('module_scene_tiles.cpp', 'unseen'): 'it keeps the grounds under a whole-glass sky from being drawn: nothing painted',
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
     ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
     ('module_clock_faces.cpp', 'paint_draw'): 'its colours are captured when render_slot paints the face',
@@ -32,9 +37,10 @@ NEEDS_NONE = {
     ('history_card_lvgl.h', 'history_bar'): 'the history timeline of the open card',
     ('tile_widgets_lvgl.h', 'extra_draw'): 'its fill colour is captured in render_slot, inside the card scope',
     ('ink_audit.h', 'task'): "the host render's recorder of what LVGL draws (docs/GLASS_KINDS.md): it paints nothing",
-    ('media_card_lvgl.h', 'marquee_ease'): "it gives a rolling label's animation its curve: no colour asked, nothing painted",
-    ('media_card_lvgl.h', 'edges'): "marquee()'s parameter: every soft-edge callback handed in (marquee_edges and the "
-                                    "tiles' own) paints through roll_edges, which opens CardScope(label) first",
+    ('rolling_line.h', 'ease'): "it gives a rolling label's animation its curve: no colour asked, nothing painted",
+    ('rolling_line.h', 'edges'): "roll()'s Roll::edges: every soft-edge callback handed in (edges_drawn_under, the "
+                                 "cards' marquee_edges and the tiles' own) paints through rolling_line::edges, which "
+                                 "opens theme::LookOf(label) first",
     ('still_glass_lvgl.h', 'level_hides_under'): "it stops the slider maker's own drawing under a level: nothing painted",
 }
 
@@ -110,7 +116,8 @@ class CardLook(unittest.TestCase):
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",
-            'media_card_lvgl.h': "a rolling label's offset (lv_label_t), which its soft edges follow",
+            'straight_paint.h': "a layer's own pixels (lv_area_intersect), for what paints them itself",
+            'rolling_line.h': "a rolling label's offset (lv_label_t), which its soft edges follow",
         }
         private = sorted(name for name, text in sources().items() if '#include "lvgl_private.h"' in text)
         self.assertEqual(private, sorted(allowed), 'a file includes lvgl_private.h without a reason named in this test')

@@ -99,7 +99,7 @@ export function sequentialTarget(layout: PageLayout, current: string, direction:
 export type NavigationSettings = { pageButtons: boolean; swipe: boolean; homeButton: boolean; loop?: boolean };
 export type NavigationIntent = { kind: "home" | "back" } | { kind: "tile"; tileId: string }
   | { kind: "previous" | "next" | "swipe-previous" | "swipe-next" };
-/** Shared by the preview and reachability checks. Explicit links are independent
+/** What the reachability check follows. Explicit links are independent
  * of the filtered sequence; excluded pages never acquire a sequential neighbour.
  */
 export function navigationTarget(layout: PageLayout, current: string, intent: NavigationIntent, settings: NavigationSettings) {
@@ -113,22 +113,6 @@ export function navigationTarget(layout: PageLayout, current: string, intent: Na
   }
   const allowed = intent.kind.startsWith("swipe-") ? settings.swipe : settings.pageButtons;
   return allowed ? sequentialTarget(layout, current, intent.kind.endsWith("previous") ? -1 : 1, settings.loop) : current;
-}
-/** Same eight-ID route as firmware. Back never pushes another return entry. */
-export function navigationStep(layout: PageLayout, current: string, history: string[], intent: NavigationIntent, settings: NavigationSettings) {
-  const next = history.slice(-8);
-  if (intent.kind === 'back') {
-    if (!layout.pages.find((page) => page.id === current)?.navigation.excludeFromPagination) return { current, history: next };
-    while (next.length) {
-      const target = next.pop()!;
-      if (target !== current && layout.pages.some((page) => page.id === target)) return { current: target, history: next };
-    }
-    return { current: layout.homePageId, history: next };
-  }
-  const target = navigationTarget(layout, current, intent, settings);
-  if (intent.kind === 'home' && target === layout.homePageId) next.length = 0;
-  if (intent.kind === 'tile' && target !== current) { next.push(current); if (next.length > 8) next.shift(); }
-  return { current: target, history: next };
 }
 export const navigationFooter = (layout: PageLayout, settings: NavigationSettings) => layout.pages.length > 1 && settings.pageButtons;
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
@@ -362,7 +346,8 @@ const appearanceKeys = { display: "display", icon: "icon", background: "backgrou
   calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
   calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
   todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds" } as const;
+  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
+  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
 
 /** A render view, never a second saved or editable layout. */
 export function projectLayout(layout: PageLayout, grid: PageGrid): Layout {
@@ -642,7 +627,7 @@ export function arrangeTiles(layout: PageLayout, grid: PageGrid, entries: { tile
         if (options[wire] !== undefined) Object.assign(appearance, { [key]: clone(options[wire]) });
       }
       const interaction: PageTile["interaction"] = {};
-      for (const key of ["tap", "inline", "controls", "action", "guard", "play", "speaker", "shuffle", "repeat", "tilt_open", "presets", "preset_levels"] as const) {
+      for (const key of ["tap", "inline", "controls", "action", "guard", "play", "speaker", "shuffle", "repeat", "tilt_open", "presets", "preset_levels", "button"] as const) {
         if (options[key] !== undefined) Object.assign(interaction, { [key]: clone(options[key]) });
       }
       // A key keeps its id: an edit of one key is not a new key.
@@ -681,6 +666,12 @@ export function remapLayout(layout: PageLayout, grid: PageGrid) {
         if (!id) throw new Error(t("addon.errors.pages.page_missing"));
         tile.content.target.pageId = id;
       }
+      // A button's pages, by their ids (docs/BUTTON.md).
+      for (const press of [tile.interaction.button?.tap, tile.interaction.button?.hold]) if (press?.page !== undefined) {
+        const id = ids.get(press.page);
+        if (!id) throw new Error(t("addon.errors.pages.page_missing"));
+        press.page = id;
+      }
     }
   }
   return validatePages(result, grid);
@@ -688,8 +679,11 @@ export function remapLayout(layout: PageLayout, grid: PageGrid) {
 
 export type PageConnection = { tileId: string; from: string; to: string; home: boolean };
 export function connections(layout: PageLayout): PageConnection[] {
-  return layout.pages.flatMap((page) => allTiles(page).flatMap((tile) => tile.content.kind === "navigation"
-    ? [{ tileId: tile.id, from: page.id, to: destination(layout, tile.content.target), home: tile.content.target.kind === "home" }] : []));
+  return layout.pages.flatMap((page) => allTiles(page).flatMap((tile): PageConnection[] => tile.content.kind === "navigation"
+    ? [{ tileId: tile.id, from: page.id, to: destination(layout, tile.content.target), home: tile.content.target.kind === "home" }]
+    // A button that goes to a page (docs/BUTTON.md) is a way there too, by its tap or its hold.
+    : [...new Set([tile.interaction.button?.tap?.page, tile.interaction.button?.hold?.page].filter((to): to is string => Boolean(to)))]
+      .map((to) => ({ tileId: tile.id, from: page.id, to, home: false }))));
 }
 export function initialPositions(layout: PageLayout): Record<string, { x: number; y: number }> {
   const routes = connections(layout), levels = new Map([[layout.homePageId, 0]]), queue = [layout.homePageId];

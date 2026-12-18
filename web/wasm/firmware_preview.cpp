@@ -33,29 +33,41 @@ const Caps &caps() {
 namespace {
 lv_display_t *display{};
 lv_indev_t *pointer{};
+const FirmwareProfile *profile = nullptr;
 FirmwareUi firmware{};
+std::vector<uint32_t> font_pack;  // words, so every array in it stands as it did in flash
 std::vector<uint32_t> draw_buffer, framebuffer;
 int width{}, height{}, page{};
 lv_point_t position{};
 bool pressed = false, dirty = true;
 uint32_t epoch = 0, epoch_at = 1000;
-int utc_offset = 0;
 std::string last_result, diagnostics, outgoing_action;
+// The passes in which the plugins get their moments ahead of time: the second of their cards on the glass
+// (tessera::Tile::on_tick) and their own quarter of one after it (Plugin::on_interval), in which many ask the app what
+// their cards need. On a screen those come within a second of a card's page or of an answer, which nobody sees pass; the
+// editor looks at a page for a few milliseconds and keeps what it sees. Two, since a page that just came is drawn as its cards asked in the
+// second pass.
+int moments_owed = 0;
 // What each card on the glass last looked like, by its slot in the layout: a count that goes up each time the card's
 // own pixels changed in a frame (preview_cards reports it). The editor copies a card it shows only when its count
-// moved, so a frame in which nothing changed, or in which another card changed, costs it nothing. Told from the
-// pixels, not from what LVGL was asked to redraw: the display redraws whole frames, and a card redrawn the same has
-// not changed.
+// moved, so a frame in which nothing changed, or in which another card changed, costs it nothing. Told from what LVGL
+// drew (`redrawn`): the flush compares as it writes and keeps no area that is drawn the same, so a card that lies in one
+// has changed and none of its pixels is read again. Only in the frames after a page came on the glass, where everything
+// was another page's, is a card told from what it looked like itself (`pixels`, 0 for not known): reading every pixel of
+// the six cards a name rolls on cost two fifths of the step (2026-12-15).
 struct Seen { uint64_t pixels = 0; uint32_t count = 0; };
 std::map<uint16_t, Seen> seen;
-bool flushed = false;
+std::vector<lv_area_t> redrawn;
+int came = 0;  // the frames left in which the page that came is settling
 
 // A glass of ink (docs/PAPER.md, "Seeing it without a screen"): what LVGL drew goes through the paper glass's own ink
 // step before the editor sees it, as on the screen at every flush (components/paper_glass/paper_glass.cpp): cut to the
 // RGB565 the glass is flushed in, then paper_ink::block(), edges, rasters and all. The canvas then shows the panel's
 // inks, the pixels a screen prints and the host render takes.
 std::vector<uint8_t> ink_in, ink_out;
-void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
+// Whether anything looks different for it.
+bool print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
+  uint32_t changed = 0;
   const int columns = area->x2 - area->x1 + 1, rows = area->y2 - area->y1 + 1;
   ink_in.resize(size_t(columns) * rows * 2);
   ink_out.resize(ink_in.size());
@@ -75,26 +87,33 @@ void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
       const uint32_t five = ink_out[i * 2 + 1] >> 3;
       const uint8_t inks = paper::inks();
       const uint32_t g = paper_ink::seen(paper_ink::level_of(uint8_t(five << 3 | five >> 2), inks), inks);
-      framebuffer[size_t(area->y1 + y) * width + area->x1 + x] = g | g << 8 | g << 16 | 0xFF000000u;
+      uint32_t &to = framebuffer[size_t(area->y1 + y) * width + area->x1 + x];
+      const uint32_t now = g | g << 8 | g << 16 | 0xFF000000u;
+      changed |= to ^ now;
+      to = now;
     }
   }
+  return changed != 0;
 }
 
 void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
+  uint32_t changed = 0;
   if (paper::is()) {
-    print_in_ink(area, pixels);
+    changed = print_in_ink(area, pixels);
   } else {
-    // LVGL's native 32-bit pixels are BGRA; ImageData is RGBA. Keep draw memory
-    // separate, otherwise a partial refresh modifies its own input while copying.
-    const int span = area->x2 - area->x1 + 1;
+    // LVGL's native 32-bit pixels are BGRA; ImageData is RGBA. Its draw memory is the glass itself (direct mode): only
+    // what changed was drawn in it, and only that is turned around here, whatever the size of the glass.
     for (int y = area->y1; y <= area->y2; ++y) {
+      const uint32_t *from = draw_buffer.data() + size_t(y) * width;
+      uint32_t *to = framebuffer.data() + size_t(y) * width;
       for (int x = area->x1; x <= area->x2; ++x) {
-        auto *s = pixels + ((y - area->y1) * span + x - area->x1) * 4;
-        framebuffer[y * width + x] = s[2] | uint32_t(s[1]) << 8 | uint32_t(s[0]) << 16 | 0xFF000000u;
+        const uint32_t now = (from[x] & 0x0000FF00u) | (from[x] & 0xFFu) << 16 | (from[x] >> 16 & 0xFFu) | 0xFF000000u;
+        changed |= to[x] ^ now;
+        to[x] = now;
       }
     }
   }
-  flushed = true;
+  if (changed) redrawn.push_back(*area);
   lv_display_flush_ready(d);
 }
 
@@ -105,12 +124,15 @@ void note_cards() {
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     const int x1 = std::max<int>(box.x1, 0), y1 = std::max<int>(box.y1, 0);
     const int x2 = std::min<int>(box.x2, width - 1), y2 = std::min<int>(box.y2, height - 1);
+    if (std::none_of(redrawn.begin(), redrawn.end(), [&](const lv_area_t &a) {
+          return a.x1 <= x2 && a.x2 >= x1 && a.y1 <= y2 && a.y2 >= y1; })) continue;
+    Seen &card = seen[runtime_tiles::model.slots[w.index]];
+    if (!came) { card.pixels = 0; ++card.count; continue; }
     uint64_t pixels = 1469598103934665603ull;  // FNV-1a over the card's own pixels, and its box
     const auto mix = [&pixels](uint32_t value) { pixels = (pixels ^ value) * 1099511628211ull; };
     mix(uint32_t(x1)); mix(uint32_t(y1)); mix(uint32_t(x2)); mix(uint32_t(y2));
     for (int y = y1; y <= y2; ++y)
       for (int x = x1; x <= x2; ++x) mix(framebuffer[size_t(y) * width + x]);
-    Seen &card = seen[runtime_tiles::model.slots[w.index]];
     if (!card.count || card.pixels != pixels) { card.pixels = pixels; ++card.count; }
   }
 }
@@ -120,7 +142,28 @@ void read_pointer(lv_indev_t *, lv_indev_data_t *data) {
   data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
-void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; }
+// Lines too long for their room stand at their beginning instead of rolling by (preview_still): the editor shows a page
+// nobody points at as a picture, and one taken halfway would begin in the middle of a name. Their animation is put far
+// before its start, so no step of the clock brings it on, whatever the time between two frames; let go, each begins
+// its round after a moment. The round itself stays LVGL's and rolling_line.h's.
+bool lines_held = false;
+constexpr int32_t HELD = -0x3FFFFFFF, BEGIN = -500;
+void hold_lines(lv_obj_t *part) {
+  if (lv_obj_check_type(part, &lv_label_class) && lv_label_get_long_mode(part) == LV_LABEL_LONG_SCROLL_CIRCULAR) {
+    if (lv_anim_t *a = lv_anim_get(part, nullptr)) {
+      if (lines_held) {
+        a->act_time = HELD;
+        auto &offset = reinterpret_cast<lv_label_t *>(part)->offset;
+        if (offset.x) { offset.x = 0; lv_obj_invalidate(part); }
+      } else if (a->act_time < HELD / 2) {
+        a->act_time = BEGIN;
+      }
+    }
+  }
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i) hold_lines(lv_obj_get_child(part, i));
+}
+
+void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; came = 3; }
 void nav(lv_event_t *event) {
   int step = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (screen_input::touch_guard.accept_repeat(esphome::millis(), step < 0 ? 11 : 12)) {
@@ -148,8 +191,22 @@ void preview_pictures(int on) {
   runtime_tiles::camera_live = {};
   dirty = true;
 }
+// The profile this preview draws with (web/wasm/preview_profiles.py), by its key, and the room for its font pack
+// (web/src/wasm/fonts), which its owner fills before preview_init. 0 for a key the build does not have, or a pack of
+// another size: one that belongs to another build.
+uint8_t *preview_fonts(const char *key, int size) {
+  if (display || profile) return nullptr;
+  for (const auto &made : firmware_profiles) {
+    if (key && std::string(key) == made.key && size_t(size) == made.fonts) {
+      profile = &made;
+      font_pack.resize((made.fonts + 3) / 4);
+      return reinterpret_cast<uint8_t *>(font_pack.data());
+    }
+  }
+  return nullptr;
+}
 int preview_init(int w, int h, int display_dpi, int columns, int rows) {
-  if (display || w < 160 || h < 160 || w > 2560 || h > 2560 || columns < 1 || rows < 1 ||
+  if (display || !profile || w < 160 || h < 160 || w > 2560 || h > 2560 || columns < 1 || rows < 1 ||
       columns > 8 || rows > 8 || columns * rows > 64) return 0;
   width = w; height = h;
   lv_init();
@@ -159,14 +216,17 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   display = lv_display_create(width, height);
   lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
   lv_display_set_flush_cb(display, flush);
-  lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t), LV_DISPLAY_RENDER_MODE_FULL);
+  // A lit glass keeps its picture and draws what changed into it, as a board with a frame buffer does: a name that rolls
+  // by costs its own strip, not the glass. A glass of ink is printed whole, as its rasters run through the page.
+  lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t),
+                         paper::is() ? LV_DISPLAY_RENDER_MODE_FULL : LV_DISPLAY_RENDER_MODE_DIRECT);
   // The kind of glass, as packages/core.yaml's boot tells the settings and the still glass before anything is drawn.
   settings_screen::lit = glass_kind::lit();
   still_glass::watch();
-  firmware = setup_firmware_ui(lv_screen_active(), display_dpi);
-  if (!firmware.room) return 0;
+  profile->take_fonts(reinterpret_cast<const uint8_t *>(font_pack.data()));
+  firmware = profile->setup(lv_screen_active());
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
-  ui::configure(display_dpi, firmware.look);
+  ui::configure(display_dpi, profile->look, width, height);
   firmware.bind();
   preview_images::bind();
   firmware.cells();
@@ -190,9 +250,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   };
   runtime_tiles::screen_awake = [] { return true; };
   runtime_tiles::now_time = [] {
-    auto now = esphome::ESPTime::from_epoch_local(epoch + (esphome::millis() - epoch_at) / 1000 + utc_offset);
-    now.timestamp -= utc_offset;
-    return now;
+    return esphome::ESPTime::from_epoch_local(epoch + (esphome::millis() - epoch_at) / 1000);
   };
   runtime_tiles::refresh = [] { dirty = true; };
   runtime_tiles::layout_changed = show_page;
@@ -214,6 +272,7 @@ const char *preview_receive(const char *message) {
   // A browser has no HA inbox entity, but firmware image events need an address.
   runtime_tiles::inbox = "preview";
   dirty = true;
+  moments_owed = 2;
   return last_result.c_str();
 }
 // The screen's Dark mode (app 0.4.86), through the same setting and theme::set_dark the screen's own switch takes.
@@ -245,6 +304,15 @@ int preview_language(const char *code) {
   if (runtime_tiles::enabled) theme::redraw();
   return own ? 1 : 0;
 }
+// The screensaver on the glass as a screen in standby shows it, from what the app last said of it (preview_receive, op
+// `saver`): its clock and every face of it, a cover, a plugin's. Asked again while it stands, it follows its minute;
+// 0 takes it away. 1 when one stands there now.
+int preview_saver(int on) {
+  runtime_tiles::saver_sync(on != 0);
+  runtime_tiles::saver_tick(esphome::millis());
+  dirty = true;
+  return runtime_tiles::saver_on() ? 1 : 0;
+}
 // What a hold on tile `index` opens (runtime_tiles::hold_card): 2 for a light's colour card, else the runtime card
 // built anew and 1 when it paints itself (docs/CARD_PARTS.md).
 int preview_card(int index) {
@@ -268,7 +336,8 @@ void preview_action_response(unsigned call_id, int success, const char *error) {
 }
 void preview_time(uint32_t milliseconds, uint32_t unix_seconds, int offset_seconds) {
   esphome::host_millis = milliseconds + 1000;
-  epoch = unix_seconds; epoch_at = esphome::host_millis; utc_offset = offset_seconds;
+  // The browser's own distance from UTC: every time of day the firmware writes is the wall clock's (host_shims.h).
+  epoch = unix_seconds; epoch_at = esphome::host_millis; esphome::host_utc_offset = offset_seconds;
 }
 void preview_touch(int x, int y, int down) {
   const bool was_pressed = pressed;
@@ -307,9 +376,22 @@ int preview_show(int target) {
   if (target < 0 || target >= (int) runtime_tiles::model.pages) return 0;
   page = target;
   show_page();
+  moments_owed = 2;
   return 1;
 }
-void preview_render() {
+// 1: names and lines too long for their room stand still at their beginning; 0: they roll by, as on a screen.
+// What moves by itself (an icon at work, a robot on its floor) stands at its first drawing with them.
+void preview_still(int on) {
+  const bool hold = on != 0;
+  if (hold != screen_motion::held) {
+    screen_motion::held = hold;
+    for (size_t i = 0; i < runtime_tiles::model.count; ++i) runtime_tiles::refresh_tile(i, redraw_log::TileWhy::state);
+    runtime_tiles::redraw_detail();
+  }
+  lines_held = hold;
+}
+// One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
+int preview_render() {
   // The plugins' moments, as packages/core.yaml gives them: ready once the interface is up, then every 250 ms.
   static bool plugins_ready = false;
   if (!plugins_ready) { plugins_ready = true; plugin_host::ready(); }
@@ -323,15 +405,73 @@ void preview_render() {
     image_tick = esphome::millis(); runtime_tiles::camera_tick();
   }
   if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
+  if (moments_owed) {
+    --moments_owed;
+    plugin_host::tick_cards(runtime_tiles::now_epoch());
+    plugin_host::tick(esphome::millis(), false);
+  }
+  hold_lines(lv_screen_active());
   lv_timer_handler();
   lv_refr_now(display);
-  if (flushed) { flushed = false; note_cards(); }
+  const bool drew = !redrawn.empty();
+  if (drew) note_cards();
+  redrawn.clear();
+  if (came) --came;
+  return drew;
 }
 const uint32_t *preview_frame() { return framebuffer.data(); }
 // The cards on the glass now, for the editor's own drawing of the same page: where each stands in the frame, which
 // cell of the layout it is (its slot, page * cells + cell), whether a plugin's own code drew it, and how many times
 // its pixels changed (`n`, above). The editor shows such a card as the firmware drew it, cut from the frame, since it
 // cannot draw what a plugin draws, and cuts it again only when that count moved.
+//
+// The parts the editor answers on a card it shows as a picture (docs/EMULATOR_ARCHITECTURE.md, "Parts of a card"):
+// `icon`, the circle of its icon, and `name`, the label of its name, each [x, y, w, h] in the frame, where the card
+// shows them. A key of a bedside clock is a card of its own: `parent` names its clock's index in the layout and `key`
+// its place under the time, so the editor knows where each key of a clock stands without laying the clock out itself.
+void part_box(JsonObject card, const char *name, lv_obj_t *part) {
+  if (!part || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN) || !lv_obj_is_visible(part)) return;
+  lv_area_t box; lv_obj_get_coords(part, &box);
+  if (box.x2 < box.x1 || box.y2 < box.y1) return;
+  auto out = card[name].to<JsonArray>();
+  out.add(box.x1); out.add(box.y1); out.add(box.x2 - box.x1 + 1); out.add(box.y2 - box.y1 + 1);
+}
+//
+// `wait`: the card stands without its picture and one is still on its way (a camera, a cover, a map, a plugin's), or it
+// shows a spinner, so the editor keeps the picture it has of it. `moves`: something in the card is in motion (a name that rolls by, also while it
+// stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. Both are asked of
+// what LVGL and the picture loader know, never of the kind of tile: a new card and a plugin's answer by themselves.
+bool shows_picture(lv_obj_t *picture) {
+  return picture && !lv_obj_has_flag(picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(picture);
+}
+bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) {
+  using namespace runtime_tiles;
+  if (!tile_pictures_supported() || !fresh()) return false;
+  // As a round of the loader asks (card_picture_wants): a tile's own picture, a plugin's places, a player's cover.
+  const bool cover = w.extra_mode == "media" && !w.cover_mark.empty();
+  if (!(t.pictured() && !keeps_icon(t)) && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
+  if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
+  const auto owner = owners::tile(w.index);
+  return !loader.has(owner) || !loader.settled_for(owner);
+}
+// A spinner that shows in the card: the card waits for something, whatever it is (a map that has none yet, a lock that
+// turns), and says so by turning. A picture of it would be a spinner that stands still.
+bool spins(lv_obj_t *part) {
+  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+#if LV_USE_SPINNER
+  if (lv_obj_check_type(part, &lv_spinner_class)) return true;
+#endif
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i)
+    if (spins(lv_obj_get_child(part, i))) return true;
+  return false;
+}
+bool in_motion(lv_obj_t *part) {
+  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (lv_anim_get(part, nullptr)) return true;
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i)
+    if (in_motion(lv_obj_get_child(part, i))) return true;
+  return false;
+}
 const char *preview_cards() {
   JsonDocument doc;
   auto cards = doc.to<JsonArray>();
@@ -344,11 +484,38 @@ const char *preview_cards() {
     card["x"] = box.x1; card["y"] = box.y1; card["w"] = box.x2 - box.x1 + 1; card["h"] = box.y2 - box.y1 + 1;
     card["r"] = lv_obj_get_style_radius(w.tile, LV_PART_MAIN);
     card["plugin"] = t.is_plugin() && plugin_host::known(t);
+    if (t.is_key()) { card["parent"] = t.parent; card["key"] = t.key; }
+    part_box(card, "icon", w.circle);
+    part_box(card, "name", w.title);
     const auto drawn = seen.find(runtime_tiles::model.slots[w.index]);
     card["n"] = drawn == seen.end() ? 0 : drawn->second.count;
+    if (picture_due(w, t) || spins(w.tile)) card["wait"] = true;
+    if (in_motion(w.tile)) card["moves"] = true;
   }
   diagnostics.clear(); serializeJson(doc, diagnostics);
   return diagnostics.c_str();
+}
+// The glass around the cards as it looks now, as one number: the top bar, the sections' panels and titles, the page bar.
+// Another number is another picture of the page itself (the editor shows a page as the firmware drew it, with its cards
+// cut out of it and laid over it). Worked out when asked for, since a page changes far less often than its cards.
+unsigned preview_glass() {
+  std::vector<lv_area_t> cards;
+  for (auto &w : runtime_tiles::widgets) {
+    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    lv_area_t box; lv_obj_get_coords(w.tile, &box);
+    cards.push_back(box);
+  }
+  uint32_t look = 2166136261u;
+  for (int y = 0; y < height; ++y) {
+    const uint32_t *row = framebuffer.data() + size_t(y) * width;
+    for (int x = 0; x < width; ++x) {
+      const auto under = std::find_if(cards.begin(), cards.end(), [&](const lv_area_t &c) {
+        return x >= c.x1 && x <= c.x2 && y >= c.y1 && y <= c.y2; });
+      if (under != cards.end()) { x = under->x2; continue; }
+      look = (look ^ row[x]) * 16777619u;
+    }
+  }
+  return look;
 }
 int preview_page() { return page; }
 // Pages kept beside the one on the glass, as a board with PSRAM keeps them (docs/KEPT_PAGES.md): the preview keeps none
@@ -416,6 +583,13 @@ const char *preview_layout() {
         o["fill"] = lv_color_to_u32(lv_obj_get_style_bg_color(object, LV_PART_INDICATOR)) & 0xFFFFFF;
       o["type"] = lv_obj_check_type(object, &lv_image_class) ? "image" : lv_obj_check_type(object, &lv_slider_class) ? "slider"
                 : lv_obj_check_type(object, &lv_arc_class) ? "arc" : lv_obj_check_type(object, &lv_button_class) ? "button" : "object";
+      // A cover's window or bar (docs/COVERS.md): where the cover is drawn and where its handle stands, how it is drawn.
+      if (const auto *v = runtime_tiles::cover_view::of(object)) {
+        auto cover = o["cover"].to<JsonObject>();
+        cover["drawn"] = v->motion.drawn; cover["handle"] = v->motion.handle.value; cover["tilt"] = v->tilt.value;
+        cover["turns"] = v->turns; cover["bar"] = v->bar; cover["moving"] = v->moving;
+        cover["kind"] = static_cast<int>(v->kind); cover["way"] = static_cast<int>(v->way); cover["style"] = static_cast<int>(v->style);
+      }
     }
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) walk(lv_obj_get_child(object, i), id, card);
   };

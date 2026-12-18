@@ -4,11 +4,9 @@
 // mode, a speed sends climate.set_fan_mode and brings the card back with it, and Back from the list returns to the card.
 // Its swing row of four stays segments. On the smallest glass, the Guition, the Tab5 and the 10.1 inch.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const BACK = 0xf004d, PREVIOUS = 0xf0141, NEXT = 0xf0142;
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
@@ -24,7 +22,7 @@ const split = { entity: 'climate.split', name: 'Split unit', state: 'cool', slot
        min_temp: 16, max_temp: 30, target_temp_step: 0.5, hvac_action: 'cooling' } };
 
 for (const shape of SHAPES) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   configure(connection(m), 'Room', 1, [split]);
   let ms = 0;

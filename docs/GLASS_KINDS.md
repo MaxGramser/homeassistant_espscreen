@@ -82,6 +82,8 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | a tile's icon in its state's colour | `icon(colour)` | the colour a touch darker (lighter in dark) | ink |
 | a tile's disc and the glyph on it | `disc(colour)`, `on_disc(colour)` | a tint, and the icon's colour | ink with the glyph in paper; off: paper with an ink glyph |
 | a slider's track under its fill | `track(colour)` | a tint | the lighter tone |
+| a field of a colour with nothing on it to read (the hour so far on a clock) | `wash(colour, ground, amount)` | a share of the colour over the ground | the lighter tone |
+| what is there but not lit (the other letters of a word clock) | `unlit(ink, ground, amount)` | a share of the ink over the ground | two inks: not there; four greys: the lighter grey |
 | a mark in a state's colour | `mark(colour)` | the colour | ink |
 | a mark on the dark stage | `stage_mark(role)` | the role's colour | the stage's ink |
 | the glyph of what is off or away | `absent()` | grey | ink |
@@ -91,6 +93,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | the knob of a switch | `toggle_knob(on)` | the knob's role | on: the knob's role; off: ink |
 | keys drawn inside a card of any colour | `key_on(card, depth)` | a shade away from the card | the card itself (its maker gives it a rim) |
 | a card under a finger | `pressed(card)`, `pressed(face)` | an eighth of the way to black (to white in dark) | the card: nothing prints under a finger |
+| a button's key, its edge and its words (docs/BUTTON.md) | `cap(colour, down, bold)` | a pastel of the colour with ink words, or the colour itself with white or dark words that read, as flat as a card on a low edge of it deeper, sinking under a finger | paper with an ink rim on a low edge of ink, standing still |
 | the card's colour in this look | `surface(face)`, `surface(own)` | the card, a swatch or an instrument's face | paper; an instrument's face its own |
 | the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | two inks: ink; four greys: the lighter grey, an even hairline |
 | a key in a colour of its own | `key_swatch(name)` | that colour | none |
@@ -105,7 +108,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | whether that view takes a colour read from a cover | `stage_coloured(own)` | as asked | never |
 | the words and glyphs on that view | `stage_ink()` | near white | ink |
 | a disc that says a state | `state_disc(colour, available, on)` | the colour pale, the glyph in the colour | on: ink with the glyph open; off and unreachable: the glyph in a ring |
-| a tile's own disc | `tile_disc(colour, available, key)` | the same | the same pair; unreachable: the glyph alone, a key tile in its ring |
+| a tile's own disc | `tile_disc(colour, available, key, tight)` | the same | the same pair; unreachable, or `tight` (no larger than its glyph): the glyph alone, a key tile in its ring |
 | the words a key tile carries on its circle | `on_key(colour, available)` | ink | paper on a circle of ink, ink on one of paper |
 | one half of a switch between two views | `half(chosen)` | the card with ink words, or the track with muted ones | ink with its words open, or the track |
 | the soft area under a line (a graph, the sun's arc) | `area(colour)` | a share of the line's colour | two inks: the same share, a raster; four greys: the lighter grey, even |
@@ -113,7 +116,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | how many dots wide the dot of the page on the glass is | `pager_span()` | one: a dot like the others | three: a pill among dots |
 | a key that is a haze | `haze(words, opa)` | the words' colour at that strength | the tone under those words, in a ring |
 | a body in a colour of its own (the sun, the moon) | `orb(colour, full)` | the colour | full: a disc of ink; else a ring |
-| a rail something runs along | `rail(words, ground, amount)` | a share of the words over the ground | the track in a rim of ink |
+| a rail something runs along; the part of an arc its fill has not reached | `rail(words, ground, amount)`, `rail(quiet, ground)` | a share of the words over the ground; the quiet tone its card names | the track in a rim of ink; the lighter tone |
 | what marks a calendar's event | `calendar_key(c)` | Home Assistant's colour for the calendar | ink; paper stays paper |
 | an event's block | `calendar_block(c)` | a pale share of the colour | paper |
 | the words on an event's block | `calendar_ink(c)` | a deep share of the colour | ink |

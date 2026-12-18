@@ -46,6 +46,13 @@ inline uint32_t disc(uint32_t color) { return color == STATE_OFF ? paper() : ink
 inline uint32_t on_disc(uint32_t color) { return color == STATE_OFF ? ink() : paper(); }
 // Under a fill of ink the track is the lighter tone.
 inline uint32_t track(uint32_t) { return ink_value(Ink::SOFT, dark); }
+// So is the part of an arc its fill has not reached, and a field with nothing on it. Paper, as a ground is, it was no
+// arc at all.
+inline uint32_t soft_on(uint32_t ground) { return ink_value(Ink::SOFT, lightness(ground) < 128); }
+inline uint32_t rail(uint32_t, uint32_t ground) { return soft_on(ground); }
+inline uint32_t wash(uint32_t, uint32_t ground, uint8_t) { return soft_on(ground); }
+// Not lit is the lighter grey where the panel has one. In two inks it would be a raster through a letter: it is left out.
+inline uint32_t unlit(uint32_t, uint32_t ground, uint8_t) { return greys() ? soft_on(ground) : ground; }
 // What a colour marks (a dot, a bar, a lamp's own colour on its icon) is ink.
 inline uint32_t mark(uint32_t) { return ink(); }
 // On the dark stage a mark is the stage's own ink.
@@ -77,6 +84,15 @@ inline uint32_t surface(uint32_t) { return paper(); }
 inline uint32_t outline(uint32_t) { return greys() ? ink_value(Ink::SOFT, dark) : hex(LINE); }
 inline uint32_t outline(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT_LINE) : outline(uint32_t{0}); }
 inline uint32_t pressed(Face f) { return surface(f); }
+// A button's key is paper with an ink rim on a low edge of ink, whatever its colour (a colour would be a raster under its
+// words), and it stands still under a finger: nothing prints for a press.
+inline Cap cap(int32_t, bool, bool) {
+  Cap c;
+  c.face = paper();
+  c.foot = c.line = c.ink = c.soft = c.icon = ink();
+  c.rim = PAPER_RIM;
+  return c;
+}
 
 // ---- lines and strengths
 // Only ink is a line, and a line of one pixel is a row of dots on some panels.
@@ -106,7 +122,10 @@ inline Dress state_disc(uint32_t, bool available, bool on, uint8_t) {
 }
 // A tile's own disc: the same pair, but a tile that cannot be reached is its glyph alone. A key tile, whose circle is
 // the tile itself, keeps its ring then.
-inline Dress tile_disc(uint32_t color, bool available, bool key) {
+// `tight`: a disc no larger than its glyph (a tile with a large value), which a disc of ink would cut to a blot and a ring
+// would strike through. The glyph stands alone there, and the value beside it says the state.
+inline Dress tile_disc(uint32_t color, bool available, bool key, bool tight) {
+  if (tight) return {paper(), ink(), 255, 0, ink()};
   Dress d = state_disc(color, available, color != STATE_OFF, 38);
   if (!key && !available) d.rim = 0;
   return d;

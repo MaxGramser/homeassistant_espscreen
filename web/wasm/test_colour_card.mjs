@@ -5,11 +5,9 @@
 // open), its colour and white shade wishes the tile shows at once, its brightness what the tile's own slider sends.
 // On the smallest, a middle and the largest glass.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 3, rows: 3 },
@@ -31,7 +29,7 @@ function hsvRgb(h, s, v) {
 }
 
 for (const shape of SHAPES) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   const receive = connection(m);
   configure(receive, 'Room', 1, [both, warm]);

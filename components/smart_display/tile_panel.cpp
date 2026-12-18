@@ -4,6 +4,7 @@
 // Compiled on its own, as page_receiver.cpp is: on Xtensa the literal pool of one object file must stay within reach of
 // all of its code (docs/RELEASING.md, "The Xtensa literal range"), and main.cpp, where every inline header lands, is at
 // that edge.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 
@@ -158,7 +159,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     for(unsigned n=0;n<3;++n){
       if(n>=count){lv_obj_add_flag(w.keys[n],LV_OBJ_FLAG_HIDDEN);w.key_commands[n]=tile_controls::NONE;continue;}
       lv_obj_remove_flag(w.keys[n],LV_OBJ_FLAG_HIDDEN);lv_obj_set_pos(w.keys[n],key_x+n*(key_w+m.gap),key_y);
-      label(w.key_icons[n],keys[n].icon);center_icon(w.key_icons[n]);w.key_commands[n]=keys[n].command;w.key_args[n]=keys[n].arg;
+      label(w.key_icons[n],keys[n].icon);if(w.full)center_icon(w.key_icons[n]);else key_icon(w.key_icons[n],key_w,m.key_h);w.key_commands[n]=keys[n].command;w.key_args[n]=keys[n].arg;
       // The active mode key carries the accent; "off" stays neutral grey.
       if(keys[n].checked && w.key_checked[n]!=1)lv_obj_set_style_bg_color(w.keys[n],keys[n].arg=="off"?theme::color(theme::OFF):w.panel_accent,LV_STATE_CHECKED);
       set_checked(n,keys[n].checked);set_disabled(n,keys[n].disabled);
@@ -198,7 +199,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     const float step=tile_controls::edit_step(t);
     label(w.pill_value,tile_controls::format_value(tile_controls::climate_range(t)?tile_controls::range_end(t,t.range_end):shown,step,suffix.c_str()));
     panel_w=fill;panel_h=m.key_h+2;
-    if(!taller)stepper_keys(w,fill,panel_h,text_font,&t);
+    if(!taller||mode=="stepper")stepper_keys(w,fill,panel_h,text_font,t,taller);
   }else if(tile_controls::is_slider(mode)){
     bool has_slider=mode!="volume" || (t.supported & tile_controls::feature::MEDIA_VOLUME_SET);
     if(has_slider){
@@ -211,7 +212,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
       bool has_mute=t.supported & tile_controls::feature::MEDIA_VOLUME_MUTE;
       if(has_mute){
         lv_obj_remove_flag(w.keys[0],LV_OBJ_FLAG_HIDDEN);lv_obj_set_pos(w.keys[0],panel_w?panel_w+m.gap:0,0);
-        label(w.key_icons[0],t.muted?tile_controls::glyph::MUTED:tile_controls::glyph::VOLUME);
+        label(w.key_icons[0],t.muted?tile_controls::glyph::MUTED:tile_controls::glyph::VOLUME);if(!w.full)key_icon(w.key_icons[0],m.key_h,m.key_h);
         if(t.muted && w.key_checked[0]!=1)lv_obj_set_style_bg_color(w.keys[0],w.panel_accent,LV_STATE_CHECKED);
         set_checked(0,t.muted);panel_w+=(panel_w?m.gap:0)+m.key_h;
       }else lv_obj_add_flag(w.keys[0],LV_OBJ_FLAG_HIDDEN);

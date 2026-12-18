@@ -46,7 +46,7 @@ sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
 import calendar_feed  # noqa: E402
 import todo_feed  # noqa: E402
-from core import BUILTIN, Grid, drawn_controls, extras, span_of, span_offered, state_message  # noqa: E402
+from core import BUILTIN, Grid, PreviewFeatures, drawn_controls, extras, span_of, span_offered, state_message  # noqa: E402
 
 WASM = ROOT / 'web/src/wasm/firmware_preview.wasm'
 MANIFEST = ROOT / 'web/wasm/generated/firmware_renderer_manifest.h'
@@ -231,11 +231,14 @@ def uncovered(kinds=None, excluded=None):
 
 
 def boards():
-    """The glass and grids of every board as the editor's preview has them, one per distinct shape and density: each
+    """The glass and grids of every board as the editor's preview has them, one per distinct shape and preview profile
+    (web/src/wasm/renderer.json: boards of one density may have fonts and a frame of their own): each
     way's own grid, and the finest the editor offers that way (firmware 0.53.0+, looks/shared/grid.yaml). The finest is
     `finest`: its cells are the smallest a screen can be given, on purpose wider than what reads well (docs/RESPONSIVE.md,
     "The grid a screen is given"), so there it is held to what must never happen (FINEST), not to how well it reads."""
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
+    profiles = {board: profile['key'] for profile in json.loads((ROOT / 'web/src/wasm/renderer.json').read_text())['profiles']
+                for board in profile['boards']}
     wanted = [key for key in os.environ.get('LAYOUT_AUDIT_BOARDS', '').split(',') if key]
     seen, found = {}, []
     for key, shape in shapes.items():
@@ -250,7 +253,7 @@ def boards():
                 # A board without pictures draws its cards without a cover's place (firmware 0.46.0), so it is a shape of
                 # its own even on the glass of a board with them.
                 pictures = bool(shape.get('camera'))
-                shape_key = (o['width'], o['height'], columns, rows, shape['dpi'], pictures)
+                shape_key = (o['width'], o['height'], columns, rows, profiles[shape['board']], pictures)
                 finest = (columns, rows) != (o['columns'], o['rows'])
                 if shape_key in seen:
                     # Another board's own grid is held to every rule.
@@ -259,7 +262,7 @@ def boards():
                 name = (f'{key}-{side}' if not finest else
                         f'{key}-{side}-{rows}rows' if columns == o['columns'] else f'{key}-{side}-{columns}x{rows}')
                 seen[shape_key] = {'key': name, 'width': o['width'], 'height': o['height'], 'columns': columns,
-                                   'rows': rows, 'dpi': shape['dpi'], 'pictures': pictures, 'finest': finest}
+                                   'rows': rows, 'dpi': shape['dpi'], 'board': shape['board'], 'pictures': pictures, 'finest': finest}
                 found.append(seen[shape_key])
     return found
 
@@ -288,9 +291,15 @@ def variants(domain):
     return [('display', item['key'], item) for item in displays[1:]] + [('controls', item['key'], item) for item in controls[1:]]
 
 
-def message(kind, size, name, display=None, controls=None):
+# The tiles only a screen of the full tier is given (docs/MODULES.md), by the feature its hello names for them: a board
+# with 4 MB of flash is laid out by the lite firmware, which refuses them as its screens never get them.
+NEEDS = {'todo': todo_feed.FEATURE}
+
+
+def message(kind, size, name, display=None, controls=None, features=None):
     """The tile as the app sends it to a screen (server.tile_message, page_delivery.tile_message): its state message
-    with the extras and history the app adds, the controls cut to what the entity can draw."""
+    with the extras and history the app adds, the controls cut to what the entity can draw and the screen draws
+    (`features`: what the preview of its board draws, core.PreviewFeatures)."""
     case = KINDS[kind]
     options = {'size': size, **case.get('options', {})}
     if display:
@@ -309,7 +318,7 @@ def message(kind, size, name, display=None, controls=None):
     if case.get('todo'):
         numbers = todo_feed.Numbers().update(case['entity'], case['todo'])
         extra = {**(extra or {}), 'todo': todo_feed.card(tile, case['todo'], numbers, 127, timezone.utc, NOW)}
-    out = drawn_controls(state_message(0, tile, states, extra), None)
+    out = drawn_controls(state_message(0, tile, states, extra), features)
     if case.get('history') and case['entity'].startswith('sensor.'):
         out['history'] = case['history']
     out.pop('v', None)
@@ -336,8 +345,12 @@ def cases():
 
 def layouts(screen):
     grid = Grid(screen['columns'], screen['rows'])
+    features = PreviewFeatures(screen['board'])
+    given = [kind for kind in KINDS if NEEDS.get(type_of(kind), '') in features or type_of(kind) not in NEEDS]
     out, seen = [], set()
     for kind, display, controls, names in cases():
+        if kind not in given:
+            continue
         item = catalogue.option(type_of(kind), 'displays', display) if display else None
         for size in KINDS[kind].get('sizes') or sizes(grid):
             if item and item.get('wide') and not two_columns(size, grid):
@@ -345,7 +358,7 @@ def layouts(screen):
             if item and (item.get('sizes') or {}).get(size) is False:
                 continue
             for name in names:
-                tile = message(kind, size, name, display, controls)
+                tile = message(kind, size, name, display, controls, features)
                 # A control set a card of this size has no room for is the card without one: laid out once is enough.
                 fingerprint = json.dumps(tile, sort_keys=True)
                 if fingerprint in seen:
@@ -355,11 +368,11 @@ def layouts(screen):
                 out.append({'key': f'{label} {size} {"long" if name == LONG else "short"}', 'tiles': [tile],
                             'pages': KINDS[kind].get('pages', 1)})
     # Full pages: a card in every cell, and one wide card a row, the kinds taking turns, every name the long one.
-    kinds = [kind for kind in KINDS if not KINDS[kind].get('sizes') and not KINDS[kind].get('pages')]
+    kinds = [kind for kind in given if not KINDS[kind].get('sizes') and not KINDS[kind].get('pages')]
     cells = grid.columns * grid.rows
-    out.append({'key': 'every cell', 'tiles': [{**message(kinds[i % len(kinds)], 'single', LONG), 'slot': i} for i in range(cells)]})
+    out.append({'key': 'every cell', 'tiles': [{**message(kinds[i % len(kinds)], 'single', LONG, features=features), 'slot': i} for i in range(cells)]})
     if grid.columns >= 2:
-        out.append({'key': 'wide rows', 'tiles': [{**message(kinds[i % len(kinds)], 'wide', LONG), 'slot': i * grid.columns}
+        out.append({'key': 'wide rows', 'tiles': [{**message(kinds[i % len(kinds)], 'wide', LONG, features=features), 'slot': i * grid.columns}
                                                   for i in range(grid.rows)]})
     return out
 
@@ -388,9 +401,22 @@ KNOWN = [
     {'layout': r': [a-z_]+-watch ', 'problem': "^text '[\U000f0000-\U000fffff]' is cut by its object$",
      'cause': 'the watch face\'s circle is half the board\'s icon disc while its glyph keeps '
               'watch_icon_font\'s line: a line box a pixel or two taller than the circle'},
-    {'layout': r': screen-analog ', 'problem': r"^text '\d+' is cut by its object$",
-     'cause': 'the dial\'s numerals stand on a ring 11 px inside it in a box a line high and wide; '
-              'standing up on the 4.3-inch the 3 o\'clock box passes the dial\'s edge by 2 px'},
+    {'layout': r'^reterminald1001-(landscape|portrait): (climate|humidifier|water_heater)-', 'problem': r"^text '[\d.]+[°%]' is cut by its object$",
+     'cause': 'the number between - and + takes the largest step whose digits fit the pill: the font\'s line box is 83 px in '
+              'a pill of 76, its digits are 52 (drawn by the firmware preview 12-12, when it learnt which glass is large)'},
+    # The clock faces of firmware 0.74.0 (module_clock_faces.cpp, docs/CLOCK_FACES.md) size and place their digits by the
+    # ink (fit, digits_h, digits_box); a digit font's line box is taller than its ink, so the boxes pass the card or one
+    # another where the digits do not. Each face was rendered by the real firmware on the 4, 4.3, 7 and 10.1-inch
+    # glass on the sizes the audit names (12-10): every one inside its card, no letters touching.
+    {'layout': r': screen-(corner|stack|ring|sun|dial|wander) ',
+     'problem': r"^text '[\d:]+' (leaves its card by \d+ px|is cut by its object|is -?\d+ px from its card's edge)$",
+     'cause': 'by design: a face\'s time is as large as its room allows, measured on the digits\' ink; the digit font\'s '
+              'line box, taller than the ink, passes the card\'s edge where the digits do not'},
+    {'layout': r': screen-(corner|stack|ring|dial|wander|analog) ', 'problem': r"^texts '[^']+' and '[^']+' lie over each other$",
+     'cause': 'by design: the hours over the minutes (Stack), the day under the time (Ring, Dial, Corner) and the hour '
+              'over the scale (Wandering hour) stand by their ink, inside each other\'s line boxes; the letters do not touch'},
+    {'layout': r': screen-words ', 'problem': r"^texts '[A-Z]' and '[A-Z]' lie over each other$",
+     'cause': 'by design: the word clock\'s grid sets its letters by their ink, closer than their line boxes'},
     {'layout': r': sun-sunpath ', 'problem': r"^text '.+' is cut without dots",
      'cause': 'the sun path\'s name is a part_label (tile_widgets_lvgl.h), which is LV_LABEL_LONG_CLIP: '
               'a long name is cut, not dotted'},
@@ -497,7 +523,7 @@ TOUCH_FLOORS = {
     **{domain: {'floor': 6.0, 'cause': _KEY} for domain in ('button', 'input_button', 'input_select', 'scene', 'script', 'select',
                                                              'timer', 'vacuum')},
     **{domain: {'floor': 5.3, 'cause': _STEPPER} for domain in ('input_number', 'number')},
-    'cover': {'floor': 5.3, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
+    'cover': {'floor': 5.9, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
                                      'grown by m.ext + 2; its keys are the panel\'s (panel_metrics)'},
     'humidifier': {'floor': 4.6, 'cause': 'its on/off switch is the shared toggle (the automation, fan and light entry), its '
                                           'mode bar and -/+ keys the thermostat\'s (the climate entry)'},

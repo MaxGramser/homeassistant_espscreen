@@ -1,10 +1,11 @@
-// The firmware preview's binary ships gzipped (vite.config.ts packedFirmware) and the editor unpacks it itself
+// The firmware preview's files ship gzipped (vite.config.ts packedFirmware) and the editor unpacks it itself
 // (src/wasm/load.ts unpack): the download does not depend on what Home Assistant's ingress compresses, and the bundle
 // carries a third of it. `npm run dev` and the tests hand the file as it is.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { unpack } from "../src/wasm/load";
+import renderer from "../src/wasm/renderer.json";
 import { packFirmware } from "../packed-firmware";
 
 vi.mock("../src/wasm/firmware_preview.js", () => ({ default: vi.fn() }));
@@ -13,7 +14,7 @@ const wasm = () => { const bytes = readFileSync("src/wasm/firmware_preview.wasm"
 
 describe("The firmware preview's binary, packed", () => {
   it("unpacks the gzipped binary a build ships to the very bytes of the firmware", async () => {
-    // The binary's first 2 MB, packed as the build packs it: all 18 MB takes seconds while the other tests run.
+    // The binary's first 2 MB, packed as the build packs it: all of it takes seconds while the other tests run.
     const raw = new Uint8Array(wasm(), 0, 2 * 1024 * 1024);
     const packed = packFirmware(raw);
     expect(packed.byteLength).toBeLessThan(raw.byteLength / 2);
@@ -41,12 +42,19 @@ describe("The firmware preview's binary, packed", () => {
     const packed = packFirmware(input);
     expect([...packed.subarray(4, 8)]).toEqual([0, 0, 0, 0]);
     expect(createHash("sha256").update(packed).digest("hex")).toBe("f498a8a17fc07706898219a17528f968e75446aaa17eb4c8a9b087fe5df9a5c3");
-    expect(readFileSync("vite.config.ts", "utf8")).toContain("packFirmware(readFileSync(FIRMWARE))");
+    expect(readFileSync("vite.config.ts", "utf8")).toContain("packFirmware(readFileSync(path))");
     expect(readFileSync("vite.config.ts", "utf8")).not.toContain("node:zlib");
+  });
+  it("ships the glyphs of each kind of glass on their own, so a screen loads its own alone", () => {
+    const packs = readdirSync("src/wasm/fonts");
+    expect(packs.sort()).toEqual(renderer.profiles.map((profile) => `${profile.key}.bin`).sort());
+    // The binary holds no glyphs: with every board's in it, it was 28 MB, for each screen of the overview again.
+    expect(statSync("src/wasm/firmware_preview.wasm").size).toBeLessThan(8e6);
+    for (const pack of packs) expect(statSync(`src/wasm/fonts/${pack}`).size).toBeLessThan(5e6);
   });
   it("builds the bundle with the binary packed, and without it unpacked", () => {
     const config = readFileSync("vite.config.ts", "utf8");
     expect(config).toMatch(/plugins: \[[^\]]*packedFirmware\(\)/);
-    expect(readFileSync("src/wasm/load.ts", "utf8")).toContain('from "virtual:firmware-preview-wasm"');
+    expect(readFileSync("src/wasm/load.ts", "utf8")).toContain('from "virtual:firmware-preview-files"');
   });
 });

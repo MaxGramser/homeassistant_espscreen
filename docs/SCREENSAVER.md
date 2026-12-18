@@ -56,6 +56,30 @@ goes first, whatever its place in the list, with one exception: the player you p
 for two minutes, so its play key is still there. Ten minutes after the pause the screensaver moves on to the next step,
 the camera or the clock, since a speaker stays paused in Home Assistant for days.
 
+## On the screen itself
+
+A screen with 8 MB of flash or more (every board but the CYD, the CYD with the ILI9342 and the Hosyond 4.0) also has the
+screensaver on its own settings page. Swipe down from the top edge, or hold the top bar, and open **Standby & night**.
+Under Standby and Night stands a **Screensaver** card:
+
+- **Show in standby**, the same switch as in Tessera. It waits while Auto standby is off.
+- **Shows first**: the step the screen tries first. The chosen one moves to the top of the order and is switched on;
+  the others keep their order. Only the steps Tessera has set up are offered: Music playing once a player is chosen,
+  Photos once a folder is, Camera once a camera is, and the Clock always. A plugin's step of its own is offered once it
+  is in the order.
+- **Clock face**: Digital, Glass, Classic, Bauhaus, the faces of the clock library (docs/CLOCK_FACES.md: Stack, Ring, Fan,
+  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), Weather, and the clock face of every plugin this screen runs (Flip clock).
+- **Music face** and **Photos face**: the step's own picture (Standard) or a plugin's face for it (Vinyl deck, Photo
+  clock). A row shows only when there is something to choose: on a screen without such a plugin it is not there.
+
+These rows wait while Show in standby is off. A choice whose words fit beside its name shows them side by side; one with
+more opens its options on a sheet, the chosen one marked. The choice is the one Tessera keeps: a tap shows at once,
+Tessera stores it, and the editor's Screensaver card shows it within a second. Which player, camera or folder, the
+clock's entities and the faces' own options (its numbers, its seconds hand, a plugin's options) stay in Tessera, where
+you choose them from a list. The card needs the app, and appears once the screen is linked to it.
+
+A screen with 4 MB of flash has no room for the card: there the screensaver is chosen in Tessera alone.
+
 ## What you see
 
 - **Music playing**: the cover over the whole glass, with the title and the artist small at the bottom left. On a screen
@@ -95,6 +119,15 @@ choice shown as a small picture of your own glass:
 - **Bauhaus**: the whole glass is a grid of squares, each a circle, a half or quarter circle, a half square or stripes
   in red, yellow, blue, black and cream, with a round clock on top.
 
+- **Weather**: the digital clock on the sky outside, moving as a weather tile's Sky does (docs/SCENES.md): sun, clouds,
+  rain, snow, lightning, a slow sunset, the moon and the stars. The weather is the one chosen under Temperature, and Home
+  Assistant's first when none is. It has the row of entities, as Digital has. With
+  **Show the clock** off the glass is the weather alone: no time, date or temperature. Without a weather in Home Assistant the
+  screen shows Digital.
+- **The clock library** (docs/CLOCK_FACES.md): Stack, Ring, Fan, Sun, Dots, Words, LCD, Wandering hour, One dot and
+  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look** and nothing else to set; none has
+  a seconds hand. Sun shows the daylight of Home Assistant's sun.
+
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
 seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
 alone, which tells the time by where it stands between two hours, and the screen draws the clock again every ten
@@ -104,10 +137,9 @@ on on every other screen; the digital clock always keeps its minutes. Glass and 
 Digital. Every size follows the glass and every letter is one of the screen's own font steps, so a face fills a small
 square screen and a wide 10-inch screen alike.
 
-A face never stands still long enough to mark the glass. Glass and Classic move up to a millimetre every minute, along
-a slow circle; you do not see it, but nothing stays on the same pixels for hours. Bauhaus gives one square a new shape
-every minute and paints a whole new picture every ten minutes, and its clock moves to another spot near the middle
-with each new picture. A face without its minute hand takes the same steps once every ten minutes. The seconds hand
+Every face stands still in the middle of the glass, edge to edge: no screen we make has a glass that burns in, so
+nothing shifts it. Bauhaus gives one square a new shape every minute and paints a whole new picture every ten minutes
+around a clock that stays in the middle. A face without its minute hand takes those steps once every ten minutes. The seconds hand
 redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
 and its kin) have no room for the faces and keep the digital clock, and so does a screen whose firmware predates them.
 
@@ -123,13 +155,21 @@ screens keep their photos still: the larger photo that moving needs does not fit
 words over it. The next photo is fetched and read before its turn, so it changes at once. iPhone photos (HEIC) are read too.
 Google Photos cannot be used: Google lets an app read only the photos that app uploaded itself.
 
+**Photos from the SD card** (docs/STORAGE.md). On a screen with an SD card, Folder offers **SD card in this screen**
+first: the photos you put on the card in the Storage tab. The screen walks them by itself, so they go on while Home
+Assistant, the app or the network is away, and a photo you add joins in at the next change. The pace, the order and the
+fit are those of a folder, with two differences: a photo that shows whole stands on black, and there is no slow motion;
+one photo dissolves into the next where the screen can mix two pictures. In order is by name. Without a card, or with no
+photo on it, the next step shows, as for a folder without photos.
+
 **Faces and steps of plugins** (app 0.4.89, plugin API 0.14). A plugin can bring a face for a step (another clock,
 another player, another way to show a photo), picked under Face in that step's drawer, or a step of its own, added to
 the list with **Add from plugins**. A plugin's face or step shows only on a screen that has the plugin; anywhere else
 the step shows its own face. How to make one is in docs/PLUGINS.md, "A screensaver", and the plugins repository.
 
 The cover and the camera are a little darker everywhere, so the words always read. A camera has nothing else on it,
-and a cover only its three keys: no bar, no spinner.
+and a cover only its three keys: no bar. While the first picture is on its way a small ring
+stands in the middle, after a third of a second and not on e-paper, so the glass does not look as if it went off.
 
 The screensaver shows at **Standby brightness**, the level standby always dimmed to, and during the night hours at
 the night brightness. Raise Standby brightness for a cover that reads from across the room. With a level of 0 the
@@ -164,8 +204,13 @@ has.
   measure and word each item, and `header_bar::centre`, beside the bar's `place`, centres the line with the bar's gaps
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
+- **The weather behind the clock** is the module `scene_tiles`. The choice's `face` is `sky`; a screen whose hello lists
+  `weather_sky` gets `sky` in the clock's message (`screen_saver.sky`): the condition `c`, what is measured beside it `a`
+  (`weather_air.py`, with the hourly forecast the app fetches for it) and today's sunrise and sunset `sr`, `ss`,
+  with `o` 1 for the weather alone (`sky_clock` false in the choice). Any other
+  screen gets the digital clock. `scene_tiles::saver` draws it; the words are the digital clock's own.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
-  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds`,
+  The choice holds `face` (`digital`, `glass`, `classic`, `bauhaus` or a face of the clock library, `LIBRARY_FACES`), `numerals` (0, 4 or 12), `seconds`,
   `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
   the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
   or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
@@ -173,13 +218,15 @@ has.
   `web/src/model/clock-faces.ts`). The app always sends `m`, and `s` as 0 with it; firmware from before the option
   reads past `m`, and firmware that hears no `m` from an older app takes the same default from its own glass
   (`saver_minute_hand_default`). A face without its minute hand is drawn for the step of ten minutes it stands for
-  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`, `stood` in the editor), and the
+  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`), and the
   screensaver draws it again only when that step changes (`SaverFace::drawn_for`, `saver_minute_now`). The firmware
   draws the faces in
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
-  the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
-  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again once for
-  each minute, which moves Glass and Classic (`clock_faces::drift`) and Bauhaus. `apply_screen_settings` asks for it
+  the face's own look), and the editor
+  shows that drawing: its preview gets the very message a screen would (`POST api/firmware-preview/saver`, which is
+  `Manager.saver_message` of the choice as it stands) and puts the screensaver on its glass (`web/src/wasm/saver.ts`,
+  `preview_saver` in `web/wasm/firmware_preview.cpp`), a plugin's face included. The clock is drawn whole again once for
+  each minute, which moves the hands and Bauhaus's squares. `apply_screen_settings` asks for it
   on the minute and once more whenever Home Assistant's time arrives; `saver_sync` keeps the minute the clock on the
   glass was drawn for (`saver_minute`) and leaves a clock that already shows it, since a second drawing in the same
   minute is a second print on a screen of e-paper. `saver_tick` moves the seconds hand every second and invalidates
@@ -189,7 +236,7 @@ has.
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
   walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  never a redirect, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
+  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
   (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
   address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
   Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
@@ -203,10 +250,35 @@ has.
   whose hello lists `saver_photos` (a board that draws pictures). The screen opens the full view under that name, asks
   with the source `photos:`, and the app answers with a still link painted by `picture_paint`: exactly the screen's box,
   not darkened, 8-bit. `photo_loop` starts a pass when a screen's next photo is due. Nothing of a photo is logged.
+- **Photos from the SD card** (`screen_saver.CARD`, the source `sd-card`): only for a screen whose hello lists
+  `saver_card` (a board whose files name its slot, `storage_hello.cpp`). The word is the photos' with how to walk the
+  album, `{"k": "photos", "e": "saver.photos", "x": {"pic": "card", "sd": {"s": 60, "o": 1, "f": 0}}}`: seconds (10 to
+  3600), shuffled, and the fit (0 auto, 1 fill, 2 whole). No photo passes the app. It asks the card once how many photos
+  the album holds, and again after the card changed (`storage.photos_there`), to know whether the step can show. On the
+  screen `card_album.h` is the walk, pure and tested (`tests/test_card_album.cpp`), and `card_photos_lvgl.h` binds it to
+  the store of pictures, the full view and the dissolve. Between two photos it asks the slot nothing, so the card may
+  rest. A plugin's face shows over it only when it has the step's picture under it (`backdrop`).
 - **Faces and steps of plugins** (plugin API 0.14): `media_face`, `photos_face` and `face` may name a plugin's saver,
   `order` may hold up to four plugin steps, and `plugins` keeps their options and entities. The message gains `pf`;
   docs/PLUGINS.md, "A screensaver", has the rest.
-- **The editor** (app 0.4.83): `ScreensaverCard.vue` lists the steps and `SaverInspector.vue` opens one in the drawer;
+- **The card on the screen** (module saver_menu, docs/MODULES.md): `screen_manager/app/saver_menu.py` says what the card
+  offers one screen (`offer`: the steps set up and drawn there in `KINDS` order, then the plugins' steps in the order
+  by their key; `digital`, the module clock_faces' faces where the hello says `clock_faces`, the plugins' faces of the
+  clock; `''` and the plugins' faces of the music and the photos while that step is offered; a row with fewer than two
+  options left out) and what a tap changes (`apply`, through `screen_saver.validate`). A screen whose hello says
+  `saver_menu` gets `{"op": "saver_menu", "t", "sw", "s", "r": [{"k", "n", "o": [[id, words]], "c"}]}` in its
+  session, when it changes and once in every session (`Manager._sync_saver_menu`, beside `_sync_saver`), in its
+  language (`addon.screen.saver`, a plugin's saver by its own name). The options keep one order whatever is chosen,
+  so a tap never moves the words under a finger. On the screen `saver_menu.h` is the model (`tests/test_saver_menu.cpp`)
+  and `module_saver_menu.cpp` makes the rows: a group row, a toggle and a choice per row, settings_screen's own kinds
+  in the Standby & night page (`settings_screen::add_rows`), so they are drawn, paged and greyed as every row is. A tap
+  marks the row at once and fires `esphome.screen_saver_choice` with the screen's inbox and session, `k` and `v`
+  (`library_event`); `Manager.answer_saver_menu` takes it only from that inbox's current session and only for an option
+  `offer` gives this screen, stores it with `ScreenSavers.set` and notifies the editor. The next pass sends the next card,
+  which squares what the row showed. `tests/test_saver_menu.py` covers the offer, the words, a tap and the session.
+- **The editor** (app 0.4.83): the screen's Settings tab has a part of its own for it, **Screensaver**
+  (`?settings=screensaver`, docs/PAGES.md "Pages of parts"), and Standby & night keeps a row that leads there.
+  `ScreensaverCard.vue` lists the steps and `SaverInspector.vue` opens one in the drawer;
   both read and change the choice through `web/src/stores/screensaver.ts`, and drag their lists with
   `web/src/composables/useSortableRows.ts`.
   `SaverGlass.vue` draws the clock in the glass's proportions, and drops the last entities of its line until it fits, as
@@ -214,7 +286,7 @@ has.
 - **The pick.** The app follows the chosen players and camera like a tile's entities (`watched_entities`). After every
   pass of a screen it works out the first step that is on and available (`screen_saver.pick`): the first player of the
   list (`media`, then `more`, `screen_saver.player`) whose state is `playing` with an `entity_picture` (and, where
-  `play_on` names devices for it, whose `source` is one of them: `screen_saver.plays_here`), a camera whose state is not `unavailable` or `unknown`, the clock always. A
+  `play_on` names devices for it, whose `source` is one of them, or whose `app_name` is where a player lists its apps as sources and gives no `source`, as Home Assistant's Apple TV does: `screen_saver.plays_here`), a camera whose state is not `unavailable` or `unknown`, the clock always. A
   board without pictures has only the clock. A player whose cover could not be fetched for its current picture
   (`picture_sources.Snapshots.cover_broken`) counts as one without a cover: a screen told there is no picture keeps a black glass until
   the next track, so the app answers that once and moves on to the next step at once. It fetches the cover again by

@@ -72,7 +72,7 @@ inline void paint_ring(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const int cx = ox + p.cx, cy = oy + p.cy;
   const bool known = std::isfinite(v.value);
   const uint32_t raw = known ? colour_at(v, v.value) : theme::STATE_OFF, c = theme::foreground(raw);
-  arc(layer, cx, cy, p.d, p.thick, 150, 390, theme::hex(theme::TRACK));
+  arc(layer, cx, cy, p.d, p.thick, 150, 390, theme::rail(theme::hex(theme::TRACK), theme::hex(theme::CARD)));
   if (known) {
     const float f = share(v, v.value);
     if (f * 240 < 1.0f) {
@@ -162,7 +162,7 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const lv_value_precise_t base = b.bottom();
   for (int k = 0; k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
-    theme::area_under(layer, lv_color_hex(under.ground), under.opa, a.x, a.y, e.x, e.y, base);
+    theme::area_under(layer, lv_color_hex(under.ground), under.opa, lv_color_hex(v.ground), a.x, a.y, e.x, e.y, base);
   }
   lv_draw_line_dsc_t line;
   lv_draw_line_dsc_init(&line);

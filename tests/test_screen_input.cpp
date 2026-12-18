@@ -252,6 +252,12 @@ int main() {
   assert(ends.update(162, 40) == G::settings);
   ends.begin(3, 236, 320, 240);                 // the bottom left corner: only the bottom band is there
   assert(ends.update(60, 234) == G::none);
+  // A tap on the page dots right after one on a chevron is leafing on (module_dock.h): whose the last tap was, and when.
+  screen_input::TouchGuard leafing;
+  assert(!leafing.just_used(100, 12, 700));
+  leafing.begin(1000);
+  assert(leafing.accept_repeat(1080, 12));
+  assert(leafing.just_used(1500, 12, 700) && !leafing.just_used(1500, 11, 700) && !leafing.just_used(1780, 12, 700));
   screen_input::TouchGuard rollover;
   rollover.begin(std::numeric_limits<uint32_t>::max() - 30);
   assert(rollover.accept(50, 1)); // millis wraps after 49 days

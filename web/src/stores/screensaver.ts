@@ -8,7 +8,7 @@ import { computed, reactive } from "vue";
 import { getJson } from "../api";
 import { t } from "../i18n";
 import { clockSample } from "../model/clock";
-import { minuteHandOf, type SaverFaceKind } from "../model/clock-faces";
+import { facesOn, minuteHandOf, type SaverFaceKind } from "../model/clock-faces";
 import { moved } from "../model/reorder";
 import { itemKey } from "../model/topbar";
 import { pluginDefaults, text, withOption } from "../model/plugins";
@@ -20,6 +20,7 @@ import { usePluginsStore } from "./plugins";
 import { lookups } from "./lookup";
 import { useRegionStore } from "./region";
 import { inksOf, useScreenStore } from "./screen";
+import type { SaverPacket } from "../wasm/saver";
 import { useSettingsStore } from "./settings";
 import { itemList, useTopbarStore } from "./topbar";
 import { useUiStore } from "./ui";
@@ -39,6 +40,8 @@ export const PHOTO_FITS = ["auto", "fill", "whole"] as const;
 // Still, or a photo that fills the glass moving a pixel at a time (picture_motion.h in the firmware).
 export const PHOTO_MOTIONS = ["still", "slow"] as const;
 // The steps a plugin's face can stand in for.
+// The photos step's other source (screen_saver.CARD): the album on the SD card in the screen, which the Storage tab fills.
+export const CARD_PHOTOS = "sd-card";
 export type FaceStep = "clock" | "media" | "photos";
 // One level of Home Assistant's media sources (api/screensaver/photos): its folders and how many photos it holds right there.
 export type PhotoFolder = { id: string; title: string; folders: { id: string; title: string; thumbnail?: boolean }[]; photos: number; failed?: boolean };
@@ -178,6 +181,10 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const chosen = saver.value?.photos;
     return chosen && typeof chosen === "object" ? { ...PHOTOS_DEFAULT, ...chosen } : PHOTOS_DEFAULT;
   });
+  // The album on the SD card in the screen as the source: offered where the firmware shows it, and kept in sight where it
+  // was chosen before.
+  const cardHere = computed(() => Boolean(saver.value?.card_photos));
+  const fromCard = computed(() => photos.value.source === CARD_PHOTOS);
   const setPhotos = (patch: Partial<SaverPhotos>) => changeSaver({ photos: { ...photos.value, ...patch } });
   // The titles of the folders seen while browsing, so the card names the chosen one; asked once for one it never saw.
   const folderTitles = reactive<Record<string, string>>({});
@@ -267,7 +274,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     }
     if (kind === "photos") {
       if (!photos.value.source) return { text: t(key("summary.photos_none")), missing: true };
-      return { text: [faceName("photos"), folderTitle(photos.value.source)].filter(Boolean).join(", ") };
+      return { text: [faceName("photos"), fromCard.value ? t(key("photos_card")) : folderTitle(photos.value.source)].filter(Boolean).join(", ") };
     }
     if (kind === "media") {
       if (!players.value.length) return { text: t(key("summary.media_none")), missing: true };
@@ -283,8 +290,8 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const first = weather === "auto" ? t(key("summary.temperature")) : weather ? entities.entityName(weather) : t(key("summary.time_date"));
     // A plugin's face gets the temperature and the entities as the digital clock has them.
     if (clockPluginFace.value) return { text: [faceName("clock"), first, ...saverItems.value.map((item) => topbar.topbarLabel(item))].join(", ") };
-    // Glass and Bauhaus show the face alone; Classic and the digital clock the temperature and the entities too.
-    if (face.value === "glass" || face.value === "bauhaus") return { text: t(key(`faces.${face.value}`)) };
+    // Classic and the digital clock show the temperature and the entities; every other face is the face alone.
+    if (face.value !== "classic" && face.value !== "digital") return { text: t(key(`faces.${face.value}`)) };
     const named = face.value === "classic" ? [t(key("faces.classic"))] : [];
     return { text: [...named, first, ...saverItems.value.map((item) => topbar.topbarLabel(item))].join(", ") };
   }
@@ -302,11 +309,12 @@ export const useScreensaverStore = defineStore("screensaver", () => {
   });
   // ---- The clock's faces (module clock_faces): only where the board has them, and the digital clock everywhere else.
   const facesHere = computed(() => Boolean(saver.value?.faces));
+  const facesOffered = computed(() => facesOn(facesHere.value, Boolean(saver.value?.skies)));
   // A plugin's face of the clock stands in for the digital one (`face` is the screen's own face then).
   const clockPluginFace = computed(() => faceOf("clock"));
   const face = computed<SaverFaceKind>(() => {
     const chosen = saver.value?.face;
-    return (facesHere.value && chosen && !isPluginKey(chosen) && chosen) || "digital";
+    return (chosen && !isPluginKey(chosen) && facesOffered.value.includes(chosen) && chosen) || "digital";
   });
   /** The name of the plugin face a step shows, '' for the screen's own. */
   function faceName(step: FaceStep) {
@@ -319,13 +327,10 @@ export const useScreensaverStore = defineStore("screensaver", () => {
   });
   // A face's minute hand: as chosen, and where nothing is chosen, none on a screen of e-paper and one on every other.
   const minuteHand = computed(() => minuteHandOf(saver.value?.minute_hand, inksOf(scr.currentScreen ?? undefined) > 0));
-  // The face's own look: dark, light, or the screen's Dark mode.
-  const faceDark = computed(() => {
-    const look = saver.value?.look || "dark";
-    if (look !== "auto") return look === "dark";
-    const dark = settings.settingValues().dark_mode;
-    return dark === true || dark === 1;
-  });
+  /** The message a screen gets for one of its own faces as it is set up now (screen_saver.face): what the small pictures
+   * of the faces are drawn from, which show the time alone. */
+  const facePacket = (kind: SaverFaceKind, seconds = saver.value?.seconds ?? true): SaverPacket => ({ op: "saver", k: "clock",
+    ...(kind === "digital" ? {} : kind === "sky" ? { sky: { c: "partlycloudy", sr: "00:00", ss: "23:59", ...(saver.value?.sky_clock === false ? { o: 1 } : {}) } } : { cf: { f: kind, n: saver.value?.numerals ?? 4, s: minuteHand.value && seconds ? 1 : 0, m: minuteHand.value ? 1 : 0, l: saver.value?.look || "dark" } }) });
   const clockPreview = computed(() => {
     const clock = clockSample(ui.now, region.clock24, region.screenLanguage);
     const degrees = weatherSource.value ? entities.liveOf(weatherSource.value)?.a?.temperature : undefined;
@@ -338,7 +343,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
 
   return {
     saver, saverReady, standbyOn, savedOrder, players, cameraChoices, weatherChoices, saverItems, weatherSource, glassRatio, clockPreview,
-    facesHere, face, glassSize, faceDark, minuteHand, photosHere, photos, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
+    facesHere, facesOffered, face, glassSize, facePacket, minuteHand, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
     // What the card and the drawers read as they draw (stores/lookup.ts).
     ...lookups({ isOn, stepsShown, stepPlace, entityPlace, entitiesOf, summary, stepLabel, stepIcon, pluginHere, pluginSetting, pluginValues,
       facesFor, faceOf, faceName, folderTitle, playOnOf }),

@@ -4,18 +4,16 @@
 // unlocks from the screen; a lock with a code opens the keypad, sends the code with lock.unlock, and a refused code
 // becomes the event esphome.screen_lock_code_refused, which never carries the code.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const BACK = 0xf004d, LOCK = 0xf033e, LOCK_OPEN = 0xf0fc6, LOCK_CLOCK = 0xf097f, LOCK_ALERT = 0xf08ee, OK = 0xf012c;
 const lock = (entity, state, a = {}, o = {}) => ({ entity, name: entity.split('.')[1], state, a: { supported_features: 1, ...a }, o });
 const TILES = [lock('lock.front', 'locked'), lock('lock.back', 'unlocked'), lock('lock.jam', 'jammed'), lock('lock.moving', 'locking'),
   lock('lock.coded', 'locked', { code_format: '^\\d{4}$' }), lock('lock.front', 'locked'), lock('lock.only', 'locked', {}, { guard: 'lock_only' }),
   lock('lock.gate', 'open')].map((t, slot) => ({ ...t, slot }));
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

@@ -131,6 +131,14 @@ inline int through(float *xs, float *ys, unsigned &n, unsigned capacity, float x
   return static_cast<int>(at);
 }
 
+// How many steps a stretch of `spacing` pixels between two samples takes so each step is about `length` long, one to
+// four. The points are whole pixels (LVGL is built without floats) and LVGL rounds the line at every point: many short
+// steps turn a gentle slope into a staircase of rounded beads, a few longer ones keep it a line (12-09).
+inline unsigned curve_steps(float spacing, int length) {
+  if (length < 1) length = 1;
+  return static_cast<unsigned>(std::clamp(std::lround(spacing / length), 1L, 4L));
+}
+
 // A smooth line through points with rising x that never overshoots them (monotone cubic, Fritsch-Carlson): between
 // two points it stays between their values, so a step in a setpoint does not dip below its lowest value and the
 // highest and lowest moment stay on the line. Writes `steps` points per stretch and the last point into `out`

@@ -19,6 +19,8 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
 #endif
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -148,10 +150,37 @@ enum Role : uint8_t {
   BAUHAUS_BLUE,
   BAUHAUS_BLACK,
   BAUHAUS_CREAM,
+  // ---- the clock library's own (module clock_faces, docs/CLOCK_FACES.md): the LCD face's grey-green glass, its digits
+  // and the segments they leave unlit, and the one gold dot of the face with one dot. The same in both looks: a
+  // watch's glass is not the screen's.
+  CLOCK_LCD,
+  CLOCK_LCD_INK,
+  CLOCK_LCD_GHOST,
+  CLOCK_GOLD,
+  // The Progress Pride flag (Daniel Quasar, 2018), for the Pride face, the same in both looks: its six stripes and the
+  // five colours of its chevron.
+  PRIDE_RED,
+  PRIDE_ORANGE,
+  PRIDE_YELLOW,
+  PRIDE_GREEN,
+  PRIDE_BLUE,
+  PRIDE_VIOLET,
+  PRIDE_BLACK,
+  PRIDE_BROWN,
+  PRIDE_LIGHT_BLUE,
+  PRIDE_PINK,
+  PRIDE_WHITE,
   // ---- a light's presets (module light_presets): the brightness on a preset's disc, dark on a pale disc and white on a
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
   PRESET_INK_LIGHT,
+  // ---- what lies over a cover drawn as a window (cover_view_lvgl.h): its round handle and the line where it goes, the
+  // chevrons in the handle, the soft shade under them, and a curtain's rings. Home Assistant's own handle.
+  COVER_KNOB,
+  COVER_MARK,
+  COVER_SHADE,
+  COVER_RING,
+  COVER_RING_DRAWN,
   // ---- an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
   // gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
   // a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
@@ -282,8 +311,28 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* BAUHAUS_BLUE */             {0x2B4E9B, 0x284783},
   /* BAUHAUS_BLACK */            {0x1D1D1B, 0x0B0B0B},
   /* BAUHAUS_CREAM */            {0xF2EBDD, 0x1A1A19},
+  /* CLOCK_LCD */                {0x9FA892, 0x9FA892},
+  /* CLOCK_LCD_INK */            {0x1E2418, 0x1E2418},
+  /* CLOCK_LCD_GHOST */          {0x929B85, 0x929B85},
+  /* CLOCK_GOLD */               {0xB8913A, 0xB8913A},
+  /* PRIDE_RED */                {0xE40303, 0xE40303},
+  /* PRIDE_ORANGE */             {0xFF8C00, 0xFF8C00},
+  /* PRIDE_YELLOW */             {0xFFED00, 0xFFED00},
+  /* PRIDE_GREEN */              {0x008026, 0x008026},
+  /* PRIDE_BLUE */               {0x004DFF, 0x004DFF},
+  /* PRIDE_VIOLET */             {0x750787, 0x750787},
+  /* PRIDE_BLACK */              {0x000000, 0x000000},
+  /* PRIDE_BROWN */              {0x613915, 0x613915},
+  /* PRIDE_LIGHT_BLUE */         {0x74D7EE, 0x74D7EE},
+  /* PRIDE_PINK */               {0xFFAFC8, 0xFFAFC8},
+  /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
+  /* COVER_KNOB */               {0xFFFFFF, 0xF2F4F6},
+  /* COVER_MARK */               {0x5F6A74, 0x3A4149},
+  /* COVER_SHADE */              {0x000000, 0x000000},
+  /* COVER_RING */               {0x77828C, 0x6A747D},
+  /* COVER_RING_DRAWN */         {0xA9B2BA, 0x97A1AA},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
   /* INSTRUMENT_LINE */          {0x2A3A4C, 0x243243},
   /* INSTRUMENT_INK */           {0xEEF3F8, 0xDADFE5},
@@ -329,6 +378,24 @@ constexpr uint32_t ink_value(Ink ink, bool in_dark) {
 constexpr uint32_t lightness(uint32_t color) {
   return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
 }
+// WCAG's contrast between two colours, 1 to 21 (its relative luminance, sRGB): what a word on a coloured key needs to
+// read. 3 is its rule for large or bold words, 4.5 for small ones.
+inline float luminance(uint32_t color) {
+  float out = 0;
+  const float weights[3] = {0.2126f, 0.7152f, 0.0722f};
+  for (int i = 0; i < 3; ++i) {
+    const float c = float(color >> (16 - 8 * i) & 0xFF) / 255.0f;
+    out += weights[i] * (c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f));
+  }
+  return out;
+}
+// A button's key drawn strong (docs/BUTTON.md): bold, or pure white or pure black, which are always themselves; a
+// colour below 0 is the neutral key.
+constexpr bool cap_strong(int32_t color, bool bold) { return color >= 0 && (bold || color == 0xFFFFFF || color == 0); }
+inline float contrast(uint32_t a, uint32_t b) {
+  const float x = luminance(a), y = luminance(b);
+  return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
+}
 // The tone nearest a colour: what a role prints as when nothing below says otherwise. Near white is the paper and near
 // black the ink, so a page of #E7E7E7 is clean paper and not paper with a dot in every sixteenth place.
 constexpr uint32_t nearest_ink(uint32_t color) {
@@ -367,6 +434,8 @@ inline constexpr InkOf INKS[] = {
   // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
   // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
   {ENERGY_BATTERY_OUT, Ink::INK},
+  // The LCD face is paper with digits of ink, its unlit segments the lighter tone; the one dot is ink.
+  {CLOCK_LCD, Ink::PAPER}, {CLOCK_LCD_INK, Ink::INK}, {CLOCK_LCD_GHOST, Ink::SOFT}, {CLOCK_GOLD, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty
@@ -558,6 +627,52 @@ constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C
 // Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
 constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
 }  // namespace ha
+// ---- The view behind a cover and what hangs before it (module cover_window, docs/COVERS.md): a picture's colours, the
+// same in both looks; a dark look only dims the day (palette() in module_cover_window.cpp). The sky, the grass, the
+// metal and the plain cloth keep to the tones of Home Assistant's own cover drawing (its frontend's
+// cover-drawing-styles.ts); the cloth of the drawn style is the purple of every cover here. By day, at dusk, at night.
+namespace scene {
+struct View { uint32_t high, low, far, near, orb, cloud, road; };
+constexpr View DRAWN[] = {{0x7CC0F2, 0xDDF1FD, 0xC3E2BA, 0xA3CF96, 0xFFF3C4, 0xFFFFFF, 0xDDDBD6},
+                          {0x6573B8, 0xFBC796, 0x86799F, 0x645F86, 0xFFE3B0, 0xFBE3D4, 0xB79AA6},
+                          {0x1A2140, 0x2C5490, 0x24375C, 0x1B2A48, 0xF2F4F6, 0xFFFFFF, 0x3A4460}};
+constexpr View SEEN[] = {{0x5CA8E8, 0xE4F1F8, 0x5C8F55, 0x8FBF6A, 0xFFF8E2, 0xFFFFFF, 0xCFCBC4},
+                         {0x5E6CA8, 0xFFB877, 0x4B4468, 0x5A5568, 0xFFDCA0, 0xFFDCC4, 0x9A8C93},
+                         {0x0B1430, 0x2C5490, 0x10182A, 0x141E30, 0xF2F4F6, 0xFFFFFF, 0x2A3040}};
+constexpr uint32_t FRAME = 0xF8F7FA, FRAME_LOW = 0xCACBD2, FRAME_DARK = 0x4A4B54, FRAME_DARK_LOW = 0x34353D;
+constexpr uint32_t ROD = 0x6F7A84, ROD_LIGHT = 0xA9B2BA, ROD_DARK = 0x4A535B;   // its metal
+constexpr uint32_t PLASTER = 0xE4E3E1, PAINT = 0xFAFAF9, STEEL = 0x9AA5B0, CLOTH = 0xE4E0D8, CANVAS = 0xF5F5F5;
+constexpr uint32_t GATE = 0x7B858E, ALUMINIUM = 0xB9BEC3, DOOR = 0xEFEFED;
+constexpr uint32_t LAMP = 0xFFC978;  // a lit window far away at night
+constexpr uint32_t UNLIT = 0x000000, BRIGHT = 0xFFFFFF;  // what a colour is mixed with in shade and in light
+// A weather tile that is the sky (module scene_tiles, docs/SCENES.md), the same in both looks: the sky at its top and at
+// its foot, a cloud's underside and its lit side, and what is far away in rain and fog. By day, at dusk and at night, each
+// fair, grey, with snow, in a thunderstorm and full of dust (weather_mood.h, Kind).
+struct Sky { uint32_t high, deep, shade, top, mist; };
+constexpr Sky SKY[3][5] = {
+    {{0x1E6FC4, 0x8CC4F0, 0x8FA5BF, 0xFFFFFF, 0xA9BACB}, {0x39485A, 0x76879A, 0x2C3746, 0x8795A6, 0x8FA0B2}, {0x6E8299, 0xB9C7D6, 0x5F7085, 0xC3CEDB, 0xC9D5E1},
+     {0x1A2230, 0x4C5C70, 0x121926, 0x5A687E, 0x66788E}, {0x7B6A4C, 0xC6A877, 0x574730, 0xCDB58A, 0xBFA47A}},
+    {{0x3D4F92, 0xF2A36B, 0x5B5578, 0xFFC9A0, 0xB08C92}, {0x343A52, 0x8A6F72, 0x2B2D40, 0x8D7B86, 0x7F7480}, {0x58607E, 0xB79C9C, 0x4C5068, 0xB9AAB2, 0xB3A9AF},
+     {0x191C30, 0x5A4A5E, 0x131424, 0x5F5670, 0x62596E}, {0x5E4638, 0xC07F4C, 0x44332A, 0xC7925F, 0xA87C58}},
+    {{0x060B1E, 0x24335E, 0x111A33, 0x3B4A73, 0x2E3A58}, {0x0A0F1C, 0x232C40, 0x0E1422, 0x364056, 0x323C50}, {0x141B2E, 0x3A4560, 0x1B2336, 0x56617C, 0x56617C},
+     {0x070A14, 0x1C2438, 0x090D18, 0x2C3550, 0x2A3348}, {0x1C1712, 0x4A3B28, 0x16120D, 0x5A4A34, 0x4A3C2A}}};
+constexpr uint32_t SUNLIGHT = 0xFFF2D1, LOW_SUN = 0xFFCE94, DROP = 0xDBE8F7, STAR = 0xF0F5FF, SPARK = 0xB7B4FF;
+constexpr uint32_t LAMPLIGHT = 0xFFC670;      // a lamp's light where Home Assistant names no colour
+constexpr uint32_t ON_LIGHT = 0x1C1408;  // words on a lamp's light
+}  // namespace scene
+// The floor a robot vacuum drives on and the robot itself, seen from above (docs/VACUUM.md, "A floor"), in the light and
+// the dark look: the robot's body, rim, turret and eye, its dock, the shadow, and the planks of the wooden floor, as they
+// lie, under the robot's lanes one way and back, their dust and their joints.
+struct Floor { uint32_t body, rim, top, lens, dock, dock_line, shade, plank, plank_clean, plank_clean_back, plank_dust, plank_shade; };
+constexpr Floor floor_drawn[] = {
+  {0xFFFFFF, 0x9FB1BC, 0xE3EBEF, 0x6F8592, 0x5C6870, 0x8C99A1, 0x1B2A33, 0xDDBE97, 0xFFF3DF, 0xF6E2C4, 0x7A6248, 0x3A2A1A},
+  {0xB4BDC3, 0x727F87, 0xC9D0D4, 0x46525A, 0x2A2E32, 0x6C777E, 0x1B2A33, 0x5A4837, 0x8A7257, 0x7B654C, 0x2A2119, 0x1A120A}};
+constexpr uint32_t FLOOR_LIGHT = 0x17B8A6;  // the robot's own light while it works
+// The cloth of a cover in one of the named colours: the button's full colour, a little quieter, as a dyed cloth is.
+inline uint32_t fabric(const std::string &name) {
+  for (const auto &s : KEY_SWATCHES) if (name == s.name) return mix(name == "purple" ? ha::PURPLE : s.key, 0x8A8A8A, 214);
+  return 0;
+}
 
 // ---- Home Assistant's colours on their way to the glass: state(), foreground(), tint() and icon() are parts
 // (theme_parts.h), since a glass of ink has none of them as a colour.
@@ -578,10 +693,11 @@ inline uint32_t temperature(float celsius) {
 }
 
 constexpr uint32_t STATE_OFF = ha::GREY;
-// The soft area under a graph line: a fifth of the line's colour in light; less over graphite, where the same share
-// turns a large brown or purple block. The same on every glass: where a glass has no shade it is a raster with
-// nothing on it.
-inline uint8_t fill_opacity() { return dark ? 38 : 51; }
+// The soft area under a graph line: an even, light tone, about an eighth of the line's colour in light and a tenth
+// over graphite, where a larger share turns a large brown or purple block. Even, without a fade: in the 16 bits a
+// panel takes, a fade this faint is a few steps of colour, and those read as bands (12-09). The same on every glass:
+// where a glass has no shade it is a raster with nothing on it.
+inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 }  // namespace theme
 
@@ -704,6 +820,13 @@ inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_valu
     dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
     lv_draw_triangle(layer, &dsc);
   }
+}
+// The same on a ground of one colour (a card): the share is mixed into the ground first, so the stretch is an even
+// tone. Two triangles at a share blend their soft pixels twice where they meet, a seam at every stretch, and on a dark
+// card the seams of a graph read as stripes (12-09, tools/render/graph_study.py).
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_color_t ground, lv_value_precise_t ax,
+                       lv_value_precise_t ay, lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  area_under(layer, opa < LV_OPA_COVER ? lv_color_mix(tone, ground, opa) : tone, LV_OPA_COVER, ax, ay, bx, by, base);
 }
 
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a

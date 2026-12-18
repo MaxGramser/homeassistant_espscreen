@@ -6,8 +6,8 @@
 // setpoint with a round - and + key right beside it, a row with one key per mode the device supports, and a white
 // card with a segmented row for everything else the entity can be set to (the fan, the swing). The power key sits
 // in the top bar, across from the back key. The setpoint stands on the glass's ground (since 2026-12): white is
-// what a finger touches, so its - and + are the mode keys' kind and size, a gap from the widest number the
-// thermostat shows, and the number is never the smallest thing on the card.
+// what a finger touches, so its - and + are the mode keys' kind and height, from the column's edge to a gap off the
+// widest number the thermostat shows (ui::wide_key, the tiles' rule), and the number is never the smallest thing on the card.
 //
 // The blocks are a stack, and the stack fits the glass by giving up room in a fixed order: first the spaces
 // between the blocks, then the setpoint's room down to its number, then the mode keys and the rows down to a
@@ -122,6 +122,15 @@ inline int need_height(const Metrics &m, int modes, int rows, bool box = true) {
   return m.min_setpoint(false, true) + keys + settings + gaps;
 }
 
+// The - and + beside what stands `middle` wide in the middle of a column (the number, a humidifier's ring), `key` high
+// with their top at `y`: pills from the column's edges to a gap off it, or round right beside it (ui::wide_key).
+inline void keys_beside(const Metrics &m, Layout &l, int x, int w, int y, int key, int middle) {
+  const int wide = ui::wide_key(w, key, middle, m.key_gap()), cx = x + w / 2;
+  const int mx = wide != key ? x : std::max(x + m.key_inset(), cx - middle / 2 - m.key_gap() - key);
+  l.minus = {mx, y, wide, key};
+  l.plus = {wide != key ? x + w - wide : 2 * cx - mx - key, y, wide, key};
+}
+
 // The card's parts in an area `width` wide, between `top` (under the top bar) and `bottom` (the glass, minus
 // the margin). `modes` is how many hvac modes the device supports apart from off, `rows` how many setting rows
 // it has (the fan, the swing). `columns` comes from overlay_card::columns(). Without `box` (a device with no temperature
@@ -205,19 +214,17 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   y += spare / 2;  // a card that leaves room stands in the middle of what is left
 
   // The - and + stand beside the number, a gap from the widest number this thermostat shows, so they belong to it and
-  // stay put while it changes; as tall as a mode key, so the card has one size of key. A column too narrow for that puts
-  // them at its edges.
-  // Their size: a mode key's height, no taller than their room beside the number and in the setpoint's height.
+  // stay put while it changes; as tall as a mode key, so the card has one height of key. They fill the column from that
+  // gap to its edges, over the ends of the mode keys under them (ui::wide_key); a column with no room for a pill has them
+  // round beside the number.
+  // Their height: a mode key's height, no taller than their room beside the number and in the setpoint's height.
   auto key_for = [&](int height) {
     const int number = l.small_number ? m.small_number_w : m.number_w;
     const int beside = (left_w - number) / 2 - m.key_inset();
     return std::clamp(std::min({mode_h, height, beside}), m.touch, m.key_max());
   };
   auto place_keys = [&](int top_y, int height, int key) {
-    const int number = l.small_number ? m.small_number_w : m.number_w, cx = left_x + left_w / 2;
-    const int mx = std::max(left_x + m.key_inset(), cx - number / 2 - m.key_gap() - key);
-    l.minus = {mx, top_y + (height - key) / 2, key, key};
-    l.plus = {2 * cx - mx - key, l.minus.y, key, key};
+    keys_beside(m, l, left_x, left_w, top_y + (height - key) / 2, key, l.small_number ? m.small_number_w : m.number_w);
   };
   if (box) {
     l.setpoint = {left_x, y, left_w, setpoint_h};
@@ -235,8 +242,8 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
       // Keys taller than the room above the band would stand on it, over its knobs: at the band's ends instead, where
       // a knob rarely is (the CYD).
       if (k > upper - m.pad()) {
-        l.minus.x = left_x + m.key_inset();
-        l.plus.x = left_x + left_w - m.key_inset() - k;
+        l.minus = {left_x + m.key_inset(), l.minus.y, k, k};
+        l.plus = {left_x + left_w - m.key_inset() - k, l.minus.y, k, k};
       }
       const int nx = l.minus.right(), nw = std::max(1, l.plus.x - nx);
       l.number = {nx, l.minus.cy() - number_height() / 2, nw, number_height()};
