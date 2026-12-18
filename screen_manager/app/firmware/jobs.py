@@ -122,6 +122,7 @@ class Jobs:
         self._secret_values = self.secrets_of(profile)
         if action not in SENDS:
             self.images.pop(profile.name, None)  # until this job succeeds, the old image may no longer match the profile
+            self.unfetched.discard(profile.name)
         self.logs.clear()
         for note in notes:
             self.logs.append(note)
@@ -210,6 +211,8 @@ class Jobs:
                 self.installed.add(profile.name)
             if image:
                 self.images[profile.name] = image
+                if action in ('build', 'download'):
+                    self.unfetched.add(profile.name)
         except asyncio.CancelledError:
             self.job['state'] = 'interrupted'
             raise

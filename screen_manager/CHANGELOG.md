@@ -146,6 +146,9 @@
   picks it up where it stopped, with the software that was already made.
 - **A screen's own camera comes back.** A screen that was removed from Home Assistant and added again kept a dead camera
   **Video** there. The app now puts it right by itself, and removing a screen in Tessera takes its video along.
+- **Flashing from this computer works with Clean up after building on.** The clean-up took the new software away before
+  your browser had fetched it, so installing stopped with "Build the firmware first". It now waits until the software
+  was fetched. Thanks to lumpenop. (#591)
 - **Only USB in the list of ports.** When you install a screen from your computer, the browser's list no longer names
   your Bluetooth headphones, on a Mac, Windows and Linux alike. Is your screen not in it? **Show every port** brings the
   whole list back.

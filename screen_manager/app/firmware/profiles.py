@@ -132,6 +132,7 @@ class Profiles:
             removed.append(f'build/{profile.stem}')
         self._names.pop(profile.name, None)
         self.images.pop(profile.name, None)
+        self.unfetched.discard(profile.name)
         self.installed.discard(profile.name)
         self.downloaded.discard(profile.name)
         LOG.info('Removed the profile %s and what it built', profile.name)

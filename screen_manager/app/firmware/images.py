@@ -31,6 +31,10 @@ class Images:
                  if path.is_file() and not path.is_symlink()]
         return max(found, key=lambda path: path.stat().st_mtime_ns) if found else None
 
+    def unfetched_folders(self):
+        """The build folders (build/<profile>) of images the page has yet to fetch: kept by the automatic clean-up."""
+        return {Path(name).stem for name in self.unfetched}
+
     def factory_image(self, profile):
         """The factory image in this profile's own build folder, or None."""
         return self._newest(profile.name, self.FACTORY_IMAGES)
@@ -73,6 +77,7 @@ class Images:
         if not path or not path.is_file():
             raise ValueError(t('addon.errors.firmware.build_first'))
         self.downloaded.add(profile.name)
+        self.unfetched.discard(profile.name)
         return path, profile.stem + '.factory.bin'
 
     def flashed(self, name):

@@ -58,6 +58,9 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         # so a download is never older than the profile's latest build. Downloaded ones get their own pairing nudge.
         self.images = {}
         self.downloaded = set()
+        # Images built to be fetched from the page (Download, the browser flasher) that it has not fetched yet: the
+        # automatic clean-up keeps their build folders (build_files.py, GitHub #591).
+        self.unfetched = set()
         self._names = {}  # file -> (stat signature, meta or None); parsed only when the file changes
         self._listed = None  # (the folder and its time, the profiles in it): profiles()
         self.language = None  # the language builds speak: the manager's Settings -> Language & region (app 0.2.90)
