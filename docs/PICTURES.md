@@ -51,6 +51,10 @@ A plugin uses the same kinds as the core where they make sense for it (`cover`, 
 addresses), with one rule set for both: `screen_manager/app/picture_sources.py` decides, never a list of its own beside it. The core can
 show nothing a plugin of the same entity cannot.
 
+A picture of Home Assistant's `www` folder (`/local/...`) comes, under the Supervisor, from Home Assistant's internal
+address without a token, as a screensaver photo does: the Supervisor's proxy passes `/api/` alone and refused it with a
+403. Home Assistant serves that folder without a login. With Home Assistant's own address (Docker) nothing changes.
+
 ## The question
 
 A screen asks with Home Assistant's event `esphome.screen_camera`, as it always has, with the fields of its session
