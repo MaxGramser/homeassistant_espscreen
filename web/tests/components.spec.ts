@@ -15,6 +15,8 @@ import Sidebar from "../src/components/Sidebar.vue";
 import HomeView from "../src/components/HomeView.vue";
 import SettingsTab from "../src/components/SettingsTab.vue";
 import TileCard from "../src/components/TileCard.vue";
+import { useTileAsk } from "../src/composables/useTileAsk";
+import { faceKey } from "../src/stores/faces";
 import TileInspector from "../src/components/TileInspector.vue";
 import TopbarInspector from "../src/components/TopbarInspector.vue";
 import PageInspector from "../src/components/PageInspector.vue";
@@ -576,6 +578,64 @@ describe("TileInspector: pages (app 0.2.78)", () => {
     const tile = doc.layout!.tiles[index];
     return { tile, drawer: inspector(tile) };
   }
+  it.each(["screen.page_2", "button.test", "script.test", "switch.test"])("offers and previews both orientations for %s", async (entity) => {
+    const screens = useInventoryStore().inventory.screens;
+    screens[0] = screenFixture({
+      ...screens[0],
+      shape: { width: 640, height: 180, dpi: 196, look: "compact", columns: 4, rows: 1 },
+      settings: { owner: "screen", keys: ["page_buttons"], values: { page_buttons: false }, unavailable: [] },
+      layout: { title: "Test", pages: 2, tiles: [{ entity, name: "Test", slot: 0 }] },
+    });
+    doc.loadDocument(screens[0]);
+    const tile = doc.layout!.tiles[0];
+    const drawer = inspector(tile);
+    const field = row(drawer, "Layout");
+    expect(field.find(".help-trigger.help-label").exists()).toBe(true);
+    expect(field.find(".help-trigger").attributes("aria-label")).toContain("Place the icon beside the text");
+    expect(field.get(".seg button").attributes("disabled")).toBeDefined();
+    expect(field.text()).toContain("Update the screen");
+    useInventoryStore().inventory.screens[0].tile_orientation = true;
+    await drawer.vm.$nextTick();
+    expect(field.get(".seg button").attributes("disabled")).toBeUndefined();
+    expect(choices(drawer, "Layout")).toEqual(["Automatic", "Horizontal", "Vertical"]);
+    const askOf = useTileAsk();
+    const previewKey = () => faceKey("test", askOf(current(tile), true)!);
+    const automatic = previewKey();
+    await field.findAll(".seg button")[2].trigger("click");
+    expect(current(tile).options?.orientation).toBe("vertical");
+    const vertical = previewKey();
+    await field.findAll(".seg button")[1].trigger("click");
+    expect(current(tile).options?.orientation).toBe("horizontal");
+    expect(new Set([automatic, vertical, previewKey()]).size).toBe(3);
+    await field.findAll(".seg button")[0].trigger("click");
+    expect(current(tile).options?.orientation).toBeUndefined();
+    expect(previewKey()).toBe(automatic);
+  });
+  it("lets older firmware clear a stored orientation without offering another unsupported override", async () => {
+    const { tile, drawer } = open([{ entity: "switch.test", name: "Test", slot: 0, options: { orientation: "vertical" } }], 0);
+    expect(choices(drawer, "Layout")).toEqual(["Automatic", "Vertical"]);
+    const field = row(drawer, "Layout");
+    await field.findAll(".seg button")[0].trigger("click");
+    expect(current(tile).options?.orientation).toBeUndefined();
+    expect(field.get(".seg button").attributes("disabled")).toBeDefined();
+  });
+  it.each([
+    { entity: "cover.c", options: { controls: "buttons" } },
+    { entity: "light.a", options: { controls: "presets", presets: [{ b: 128 }] } },
+    { entity: "todo.test", options: {} },
+  ])("does not offer orientation for the dedicated single-cell layout of $entity", ({ entity, options }) => {
+    Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.62.0", tile_orientation: true, light_presets: true });
+    const { drawer } = open([{ entity, name: "Test", slot: 0, options }], 0);
+    expect(drawer.text()).not.toContain("Layout");
+  });
+  it.each([
+    { entity: "cover.c", options: { controls: "none" } },
+    { entity: "todo.test", options: {} },
+  ])("offers orientation when $entity uses a plain head", ({ entity, options }) => {
+    Object.assign(useInventoryStore().inventory.screens[0], { tile_orientation: true, todo_lists: false });
+    const { drawer } = open([{ entity, name: "Test", slot: 0, options }], 0);
+    expect(choices(drawer, "Layout")).toEqual(["Automatic", "Horizontal", "Vertical"]);
+  });
   it("offers existing page destinations and creates the next empty page as one edit", async () => {
     Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.2.63", full_page: true });
     const { tile, drawer } = open([
