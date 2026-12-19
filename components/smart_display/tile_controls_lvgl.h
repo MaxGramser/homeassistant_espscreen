@@ -504,8 +504,19 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
 // sends a one-row card its slats and a 1x1 its control only to a screen that says cover_rows.
 // A cover's card with the room for it shows the cover itself (cover_tile::window_layout): one of two columns or of two
 // rows, with its position or its keys chosen. A glass of ink has no window.
+// A blind whose slats are all its tile shows, where the style draws a window (docs/COVERS.md, "A blind that only turns
+// its slats"): they were chosen, it sets their angle, and nothing else that was chosen is something it can do (it has
+// no position and no keys, or only its slats were chosen). Flat keeps its slider with the slats, which is that style's
+// own form of them.
+inline bool cover_slats_alone(const Tile &t){
+  if(!tile_controls::cover_tilt_selected(t)||cover_look::style(t.cover_choice,cover_view::glass())<cover_look::WINDOW)return false;
+  const auto card=tile_controls::cover_card(t);
+  const auto kind=tile_controls::panel_kind(t);
+  return card.tilt&&!(kind=="position"&&card.position)&&!(kind=="buttons"&&card.keys);
+}
 inline bool cover_windowed(const Tile &t){
   if(t.domain()!="cover"||!cover_view::able()||(t.row_span()==1&&t.column_span()==1&&!t.full))return false;
+  if(cover_slats_alone(t))return true;
   const auto kind=tile_controls::panel_kind(t);
   if(t.row_span()==1&&!t.full)return kind=="position"&&tile_controls::cover_card(t).position;
   // One that only opens and closes is pulled (cover_motion::Finger).
@@ -531,7 +542,9 @@ inline cover_tile::Layout cover_tile_layout(const Tile &t,tall_tile::Rect body,i
     const bool one_row=t.row_span()==1&&!t.full;
     // One row high the window stands beside the name, never under it (render_tall asks for both places).
     if(one_row&&!body.x&&!tilt)return {};
-    const auto window=one_row&&!body.x?cover_tile::Layout{}:cover_tile::window_layout(body,touch,gap,ui::mm(9),card.tilt&&(tilt||!one_row),card.keys?tile_controls::cover_keys(t,keys):0,kind=="buttons",one_row,
+    const bool alone=cover_slats_alone(t);
+    const auto window=one_row&&!body.x?cover_tile::Layout{}:alone?cover_tile::window_layout(body,touch,gap,ui::mm(9),true,0,false,one_row,3,0,true)
+      :cover_tile::window_layout(body,touch,gap,ui::mm(9),card.tilt&&(tilt||!one_row),card.keys?tile_controls::cover_keys(t,keys):0,kind=="buttons",one_row,
       cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW?3:100,page_bar_takes(t));
     // Slats a tile chose are never left out for a window: without room beside it the card keeps its bars.
     const bool slats=tilt&&(card.tilt||card.tilt_keys);

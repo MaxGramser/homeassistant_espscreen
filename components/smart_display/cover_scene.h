@@ -888,7 +888,8 @@ class Scene {
     }
   }
   // A blind's slats in `rows` of it: they hang at their own places from the top, and the bottom bar gathers the lowest
-  // ones as it rises (ha: shapes/venetian.ts). Open, a slat is seen on its edge and the view comes through.
+  // ones as it rises (ha: shapes/venetian.ts). Open, a slat is seen on its edge and the view comes through. Slats alone
+  // have no bottom bar: nothing gathers them, and the lowest is as wide as the others, so shut they close the window.
   void slats(int rows, float tilt) {
     slat_.assign(size_t(std::max(1, rows)), 0);
     light_.assign(size_t(std::max(1, rows)), 0);
@@ -900,14 +901,17 @@ class Scene {
     for (int i = 0; i < n; ++i) {
       const float hang = pitch * (i + 0.5f), pushed = rows - (n - i - 0.5f) * stack;
       const float c = std::max(std::min(hang, pushed), (i + 0.5f) * stack * 0.5f);
-      const float next = std::min(pitch * (i + 1.5f), rows - (n - i - 1.5f) * stack), gap = clamp01((next - c - stack) / std::max(0.1f, pitch - stack));
+      const float next = spec.slats ? pitch * (i + 1.5f) : std::min(pitch * (i + 1.5f), rows - (n - i - 1.5f) * stack), gap = clamp01((next - c - stack) / std::max(0.1f, pitch - stack));
       const float thick = std::max(stack, stack + (full - stack) * gap);
       for (int y = std::max(0, int(c - thick / 2) - 1); y < std::min(rows, int(c + thick / 2) + 2); ++y) {
         const float on = clamp01(thick / 2 - std::fabs(y + 0.5f - c) + 0.5f);
         if (on <= 0) continue;
         const float q = clamp01((y + 0.5f - c) / thick + 0.5f);
         const float l = spec.real ? LIT * (0.62f + 0.46f * std::sin(q * PI) + 0.14f * q) : 255 * (0.98f - 0.80f * q);
-        if (on * 32 >= slat_[y]) { slat_[y] = uint8_t(std::min(32.0f, on * 32)); light_[y] = uint8_t(std::clamp(l, 0.0f, 255.0f)); }
+        // Where two slats meet in a row, each covers its part of it: together they cover it all, and no line of the view shows.
+        const int part = int(std::lround(on * 32));
+        if (part >= slat_[y]) light_[y] = uint8_t(std::clamp(l, 0.0f, 255.0f));
+        slat_[y] = uint8_t(std::min(32, slat_[y] + part));
       }
     }
   }

@@ -57,8 +57,16 @@ inline int bar_height(int touch){return touch*85/100;}
 // card keeps its keys. A window is at most `most` times as wide as high: three for one that is drawn, and as wide as the
 // card for the flat form, which has no proportions to keep.
 // `takes`: what a page bar took of the height; whether keys nobody chose come along is decided as without it.
-inline Layout window_layout(Rect body,int touch,int gap,int least,bool tilt,int keys,bool chosen,bool one_row,int most=3,int takes=0) {
+// `alone`: a blind whose slats are all the tile shows (it only turns them, or only they were chosen): their window takes
+// the cover's place, as large and in the same proportions, group 1 with group 0 empty.
+inline Layout window_layout(Rect body,int touch,int gap,int least,bool tilt,int keys,bool chosen,bool one_row,int most=3,int takes=0,bool alone=false) {
   Layout l;
+  if(alone){
+    if(body.h<least||body.w<std::max(least,touch))return l;
+    const int w=std::min(body.w,most*body.h);
+    l.groups[1].slider=true;l.groups[1].area=l.groups[1].control={body.x+(body.w-w)/2,body.y,w,body.h};
+    l.tier=WINDOW;l.fits=true;return l;
+  }
   const int bar=bar_height(touch),row=bar+2*gap,key_w=keys?std::min(body.w,keys*2*touch+(keys-1)*gap):0;
   const bool under=keys&&!one_row&&body.w>=keys*bar+(keys-1)*gap&&body.h-row>=least&&(chosen||body.h+takes-row>=3*touch);
   if(chosen&&!under)return l;

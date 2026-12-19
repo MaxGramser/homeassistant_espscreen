@@ -5819,7 +5819,7 @@ class Run:
     async def cover_panel(self, grid):
         """Covers (`--only cover`, docs/COVERS.md): every kind, side and style as a tile and as its card, and then the
         way one moves, with a finger and with Home Assistant answering it. COVER_ONLY picks the parts (looks, kinds,
-        cards, bars, moves), COVER_LOOK a style for every tile (flat, window, real), COVER_HOUR the time of day."""
+        cards, bars, turns, moves), COVER_LOOK a style for every tile (flat, window, real), COVER_HOUR the time of day."""
         from core import extras, state_message
         if os.environ.get('COVER_HOUR'):
             await self.call('render_time', epoch=int(MOMENT.replace(hour=int(os.environ['COVER_HOUR'])).timestamp()))
@@ -5835,6 +5835,9 @@ class Run:
                   'cover.left': unit('Bedroom', 'curtain', 40), 'cover.right': unit('Office', 'curtain', 40),
                   'cover.shade': unit('Skylight', 'shade', 40), 'cover.up': unit('Bathroom', 'shade', 40),
                   'cover.blind': unit('Kitchen', 'blind', 40, 255, tilt=60), 'cover.slats': unit('Study', 'blind', 0, 255, tilt=10),
+                  # Blinds that only turn their slats (open, close, stop and set the tilt: 240), open and shut.
+                  'cover.turns': unit('Living room', 'blind', None, 240, state='open', tilt=60),
+                  'cover.turnshut': unit('Bedroom', 'blind', None, 240, state='closed', tilt=0),
                   'cover.shutter': unit('Shutter', 'shutter', 40), 'cover.gate': unit('Gate', 'gate', 50),
                   'cover.awning': unit('Awning', 'awning', 60), 'cover.garage': unit('Garage', 'garage', 45),
                   'cover.window': unit('Roof window', 'window', 30), 'cover.motor': unit('Motor', 'curtain', None, 11, state='open'),
@@ -5853,7 +5856,7 @@ class Run:
             await self.render(name + '-dark')
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1.5)
-        only = os.environ.get('COVER_ONLY', 'looks,kinds,cards,bars,moves').split(',')
+        only = os.environ.get('COVER_ONLY', 'looks,kinds,cards,bars,turns,moves').split(',')
         if 'looks' in only:
             for style in ('flat', 'window', 'real'):
                 await both(f'cover-{style}', [e(k, size='wide', controls='position', cover_look=style) for k in ('curtains', 'shade', 'blind')][:grid.rows])
@@ -5870,6 +5873,19 @@ class Run:
             if grid.columns > 1:
                 await show('cover-slats-wide', [e(k, size='wide', controls='position_tilt') for k in ('blind', 'slats', 'curtains')][:max(1, grid.slots // 2)])
             await show('cover-cell', [e(k, controls='position') for k in ('curtains', 'left', 'right', 'shade', 'awning', 'closed')][:grid.slots])
+        if 'turns' in only:
+            # A blind that only turns its slats (docs/COVERS.md): their window alone in the cover's place, in each style,
+            # as large as the tile has room; Flat keeps its slider. A blind with a position too, only its slats chosen.
+            for style in ('window', 'real', 'flat'):
+                await both(f'cover-turns-{style}', [e(k, size=size, controls='tilt', cover_look=style) for k, size in (('turns', 'square'), ('turnshut', 'tall'), ('blind', 'tall'))])
+            if grid.columns > 1:
+                await show('cover-turns-wide', [e(k, size='wide', controls='tilt') for k in ('turns', 'turnshut', 'blind')][:grid.rows])
+            await show('cover-turns-full', [e('turns', size='full', controls='tilt')])
+            await show('cover-turns-real-full', [e('turns', size='full', controls='tilt', cover_look='real')])
+            # Their card: held on a tile without a control, where a Flat tile's slider would take the hold for its own.
+            for style in ('window', 'real', 'flat'):
+                await show('_turns', [e('turns', cover_look=style)])
+                await card(f'cover-card-turns-{style}', 'cover.turns', dark=style == 'real')
         if 'cards' in only:
             kinds = ('curtains', 'left', 'right', 'shade', 'up', 'blind', 'slats', 'shutter', 'awning', 'garage', 'gate', 'window', 'motor', 'unsaid', 'open', 'closed')  # an unavailable tile opens no card
             for at in range(0, len(kinds), grid.slots):
@@ -6362,6 +6378,38 @@ class Run:
         check(near(v['tilt'], 20, 1), f'the window beside it does not turn its slats: {v}')
         cut('cover-moves-card')
         await self.tap(*opened['back'][:2])
+        await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
+        # ---- a blind that only turns its slats: their window alone on the tile (where the style draws one: the host
+        # program draws pictures on a board of the standard look), and a finger turns them
+        standard = json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]['look'] == 'standard'
+        if standard and look.get('cover_look') != 'flat':
+            await place({'controls': 'tilt'}, name='Living room', device_class='blind', position=None, features=240, state='open', tilt=60)
+            found, _ = await self.covers_now()
+            check([x['turns'] for x in found] == [True], f'the tile of slats alone has these views: {found}')
+            v = await view(turns=True)
+            frame = (max(0, v['x'] - 6), max(0, v['y'] - 6), min(self.canvas[0], v['x'] + v['w'] + 6), min(self.canvas[1], v['y'] + v['h'] + 6))
+            check(near(v['drawn'], 60, 0.6) and v['w'] >= v['h'] // 2, f'slats alone at rest: {v}')
+            at = lane(v); since = len(calls)
+            await shot('at 60')
+            await down(at(60)); await move(at(60), at(15)); await asyncio.sleep(0.15)
+            held = await view(turns=True)
+            await shot('finger at 15')
+            check(near(held['finger'], 15, 4) and near(held['drawn'], held['finger'], 0.1), f'the slats alone under a finger: {held}')
+            check(not calls[since:], f'an action went out while the finger was down: {[c.service for c in calls[since:]]}')
+            await up(at(15))
+            call = await sent('cover.set_cover_tilt_position', since)
+            check(near(float(call.data.get('tilt_position', 'nan')), held['finger'], 0.6), f'the slats alone went out as {dict(call.data)}')
+            await asyncio.sleep(0.4)
+            await shot('let go')
+            await push(state='open', current_tilt_position=round(held['finger']))
+            for _ in range(30):  # the spring settles on what Home Assistant says, and then its clock stops
+                await asyncio.sleep(0.1)
+                v = await view(turns=True)
+                if not v['clock']:
+                    break
+            check(near(v['drawn'], round(held['finger']), 0.6) and near(v['handle'], v['drawn'], 0.6) and not v['clock'], f'the slats alone after Home Assistant: {v}')
+            await shot('turned')
+            cut('cover-moves-turns')
         self.failures += [f'cover: {fault}' for fault in faults]
         self.warnings.append(f'cover: {len(strips)} strips, {len(calls)} calls')
 

@@ -589,7 +589,8 @@ void feed(View &v, const Tile &t) {
   if (v.turns) v.motion.real = on_way ? t.travel.real : tilt;
   else v.motion.real = on_way ? stands(t.travel.real, cover_travel::state_word(t.travel.real_state)) : stands(t.position, t.state);
   v.motion.asked = !on_way ? NAN : std::isfinite(t.travel.to) ? t.travel.to : t.travel.dir > 0 ? 100 : 0;
-  const Kind kind = cover_look::kind(t.cover_choice, t.device_class);
+  // Slats are a blind's whatever the cover is called: they turn the same way in every style (docs/COVERS.md).
+  const Kind kind = v.turns ? BLIND : cover_look::kind(t.cover_choice, t.device_class);
   const Way way = v.turns ? DOWN : cover_look::way(t.cover_choice, t.device_class);
   const Style style = cover_look::style(t.cover_choice, glass());
   const Light light = style >= WINDOW ? light_now(t) : DAY;

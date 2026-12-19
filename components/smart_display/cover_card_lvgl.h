@@ -234,24 +234,29 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   const bool beside_fits=n*(slider_w+ui::px(8)+side_label)+(n-1)*slider_gap+2*ui::px(6)<=inner;
   const bool under=large||split||!beside_fits;
   // On a lit glass the card shows the cover itself, as large as it has room, and its slats in a window beside it. A cover
-  // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other.
-  const bool window=cover_view::able()&&(card.position||((t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE)));
+  // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other. A blind
+  // that only turns its slats has their window alone, in the cover's place (docs/COVERS.md), where its style draws one:
+  // Flat keeps its slider with the slats, that style's own form of them.
+  const bool pulls=(t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE);
+  const bool alone=card.tilt&&!card.position&&!pulls&&cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW;
+  const bool window=cover_view::able()&&(card.position||pulls||alone);
   if(window){
     const int value_h=lv_font_get_line_height(big),caption_h=lv_font_get_line_height(text);
-    if(split){
+    if(split&&!rows){box_w=inner;keys_w=0;}  // no keys to keep a hand's width for: the window takes all of it
+    else if(split){
       // The keys keep a hand's width at the right, the window takes the rest.
       const int side=std::clamp(inner/4,ui::mm(22),ui::mm(45));
       box_w=inner-side-ui::column_gap();keys_w=side;keys_x=pad+box_w+ui::column_gap();
     }else if(large){const auto r=overlay_card::reach(width,inner);keys_x=r.x;keys_w=r.w;}
     detail_card(pad,top,box_w,box_h);
     // Its number stands under it where there is height, beside it on a small screen; two windows have theirs in the line
-    // under the name there. One without a position has no number.
-    const bool below=(large||split)&&card.position;
+    // under the name there. One without a position has no number; the slats alone have theirs, with its word.
+    const bool numbered=card.position||alone,below=(large||split)&&numbered,second=card.tilt&&!alone;
     // Both windows start and end on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
     // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
     const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h=(box_h-2*edge-foot)&~1;
-    const int tilt_gap=card.tilt?ui::px(large?28:10)&~1:0,tilt_w=card.tilt?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
-    const int beside=!below&&!card.tilt&&card.position?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
+    const int tilt_gap=second?ui::px(large?28:10)&~1:0,tilt_w=second?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
+    const int beside=!below&&!second&&numbered?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
     const int w=std::min(room,h*21/10)&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+1)&~1;
     auto hold=[&](int at,int width,bool turns){
       auto *v=cover_view::make(detail_root,at,y,width,h,turns);
@@ -276,12 +281,12 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
       // under both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
       if(below){const int own=std::min(width,ui::mm(32));at+=(width-own)/2;width=own;}
       cover_values[tilt?1:0]=card_bind(detail_text(detail_root,"",at,ty,width,big,align,theme::INK),t,cover_value_paint,"",tilt);
-      if(below&&card.tilt)detail_text(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),at,ty+value_h-ui::px(4),width,text,align,theme::SUBTLE);
+      if((below&&card.tilt)||alone)detail_text(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),at,ty+value_h-ui::px(4),width,text,align,theme::SUBTLE);
     };
-    hold(x,w,false);
-    if(below)number(false,x,w,y+h+2,LV_TEXT_ALIGN_CENTER);
-    else if(beside)number(false,x+w+ui::px(8),beside-ui::px(8),top+(box_h-value_h)/2,LV_TEXT_ALIGN_LEFT);
-    if(card.tilt){
+    hold(x,w,alone);
+    if(below)number(alone,x,w,y+h+2,LV_TEXT_ALIGN_CENTER);
+    else if(beside)number(alone,x+w+ui::px(8),beside-ui::px(8),top+(box_h-value_h-(alone?caption_h-ui::px(4):0))/2,LV_TEXT_ALIGN_LEFT);
+    if(second){
       const int tx=x+w+tilt_gap;
       hold(tx,tilt_w,true);
       if(below)number(true,tx-tilt_gap/2,tilt_w+tilt_gap,y+h+2,LV_TEXT_ALIGN_CENTER);

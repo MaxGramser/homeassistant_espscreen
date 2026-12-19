@@ -522,8 +522,11 @@ richest tier that fits, measured in the look's finger (`ui::touch_min`, 7 mm) an
 
 A position is a window where the card has room for one at least 9 mm high (`cover_tile::window_layout`, the tier
 `WINDOW`): the cover drawn as large as fits, the slats in a narrower window beside it, the keys in a row under it
-(docs/COVERS.md). Keys a tile chose are never left out for a window: without room for both the card keeps the tiers
-above. A glass of ink draws no windows and keeps those tiers too.
+(docs/COVERS.md). Where the slats are all the tile shows (a blind that only turns them, or a tile with only them
+chosen) and its style is Window or Almost real, their window takes the cover's place (`window_layout`, `alone`): as
+high as the card's room, at most three times as wide as high, centred, on a tile one row high too. In Flat such a tile
+keeps the tiers above, with the slats drawn on its bar. Keys a tile chose are never left out for a window: without room
+for both the card keeps the tiers above. A glass of ink draws no windows and keeps those tiers too.
 
 A bar or a key may be drawn at 85 % of a finger (`cover_tile::bar_height`, the size of the tile's own bars) where a
 whole finger does not fit; its touch area keeps the finger's size. A card one row high lays its controls only (two thin
