@@ -222,7 +222,7 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   web/wasm/build.sh`, or `.github/workflows/preview.yml` on the branch), and `web/tests/firmware-geometry.spec.ts` then
   holds the editor to the new board's pixels.
 - `tools/render/host.py` `HARDWARE_BLOCKS`, when the board brings a hardware block the host build must take out (the
-  Waveshare 7B's `waveshare_io_ch32v003`).
+  Waveshare 7B's `waveshare_io_ch32v003`), or an ESP32-only light platform such as a WS2812 status LED.
 - A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
   partial refresh on (`full_update_every: 255`, `update_interval: never`), `features/paper-greys.yaml` when the panel prints four
   greys as well (docs/PAPER.md, "Four greys"; `PAPER_GREY_PARTS: "true"` where its driver makes greys in a partial refresh), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own

@@ -68,6 +68,7 @@
 - [WAVESHARE7B.md](WAVESHARE7B.md): the Waveshare ESP32-S3-Touch-LCD-7B.
 - [HOSYOND40.md](HOSYOND40.md): the Hosyond 4-inch ESP32-32E.
 - [FREENOVEFNK0104S.md](FREENOVEFNK0104S.md): the Freenove FNK0104S, 4 inch.
+- [FREENOVEFNK0104B.md](FREENOVEFNK0104B.md): the Freenove FNK0104B, 2.8 inch.
 - [SENSECAP_INDICATOR.md](SENSECAP_INDICATOR.md): the Seeed SenseCAP Indicator D1 series with the GX panel, 4 inch.
 - [RETERMINALD1001.md](RETERMINALD1001.md): the Seeed reTerminal D1001, 8 inch, 800 × 1280, on a battery.
 - [RETERMINAL_STICKY.md](RETERMINAL_STICKY.md): the Seeed reTerminal Sticky, 3.97 inch, 800 × 480, the first board
