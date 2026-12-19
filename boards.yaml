@@ -333,6 +333,9 @@ waveshare43c:
 es3c28p:
   file: es3c28p.yaml
   name: LCDWIKI
-  model: ES3C28P 2.8 inch
-  status: experimental
-  # The Cheap Black Display with ESP32-S3, 2.8" 240x320 IPS (ILI9341V), FT6336G touch, ES8311 audio, LiPo battery monitor.
+  model: ES3C28P
+  status: new
+  # 2.8-inch 240x320 IPS panel (ILI9341V) with FT6336G capacitive touch, ES8311 audio codec,
+  # MEMS microphone, and LiPo battery monitor on an ESP32-S3.
+  settings: [media_player, microphone]
+
