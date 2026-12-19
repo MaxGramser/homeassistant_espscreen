@@ -279,7 +279,7 @@ inline void build_card(Widgets &into, size_t index, int circle_size, const lv_fo
   auto *tile = lv_obj_create(tile_grid);
   if (like) lv_obj_add_flag(tile, LV_OBJ_FLAG_HIDDEN);  // out of the grid's layout from the start
   lv_obj_add_style(tile, card_look.tile, 0);
-  lv_obj_set_size(tile, 1, 1);
+  lv_obj_set_size(tile, tile_picture::UNPLACED, tile_picture::UNPLACED);
   auto *circle = lv_obj_create(tile);
   lv_obj_add_style(circle, card_look.circle, 0);
   lv_obj_set_size(circle, circle_size, circle_size);

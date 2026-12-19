@@ -203,8 +203,9 @@ constexpr Limits limits() { return {0, 256 * 1024, 128 * 1024, 1, false, 8, 6, 0
 // This screen's decoder takes JPEG: its questions name it first (runtime_tiles::picture_ask), the download gathers a
 // JPEG answer whole (picture_fetch::Gather) and a P4's streams are JPEG (live_view.h).
 constexpr bool JPEG = true;
-// The formats the decoder takes whole, not row by row as it streams: named first in every question.
-const std::vector<std::string> &whole_formats();
+// The formats the decoder takes whole, not row by row as it streams: named first in the question for a picture of this
+// size. None for one too small for a P4's decoder (picture_jpeg::p4_takes), which comes as a BMP then.
+const std::vector<std::string> &whole_formats(int width, int height);
 // The decoder made, on the main loop; true while it exists. The streams start it as they open.
 bool start();
 // Stills may be decoded (prepare_stills before): the decoder made, and LVGL holding the glass while it refreshes
@@ -252,7 +253,7 @@ inline int blit(Client, const Block &) { return -1; }
 #if !(defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) || !defined(SCREEN_PICTURES)
 constexpr Limits limits() { return {0, 0, 0, 0, false, 0, 0, 1, 0}; }
 constexpr bool JPEG = false;
-inline const std::vector<std::string> &whole_formats() {
+inline const std::vector<std::string> &whole_formats(int, int) {
   static const std::vector<std::string> none;
   return none;
 }

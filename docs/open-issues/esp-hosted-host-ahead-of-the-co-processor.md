@@ -15,11 +15,15 @@ screen read `ESP-Hosted 2.12.12 (host 2.12.12)` and logged no such line.
 - Flashing a screen does not change the co-processor's firmware (docs/JC8012P4A1.md, "The Wi-Fi chip after a restart"),
   so every P4 screen that moves to the app's ESPHome 2026.11.1 gets this pairing: a host of 3.x on whatever its ESP32-C6
   shipped with.
-- Not measured: a day of running, live camera tiles, a call, a Bluetooth proxy, or a co-processor older than 2.12.
+- A co-processor older than 2.12 does come up with host 3.x (2026-12-15, a CrowPanel Advanced 5 whose ESP32-C6 runs
+  2.3.0, host 3.1.0, ESPHome 2026.11.2): Wi-Fi, Home Assistant, pages, covers and updates over Wi-Fi work. It did cost 31
+  seconds at every start, as such a co-processor joins its stored network by itself and refuses ESPHome's scan meanwhile,
+  an answer ESPHome does not look at; solved in `wifi_chip.h` ("A scan it refuses").
+- Not measured: a day of running, live camera tiles, a call or a Bluetooth proxy.
 
 ## Ruled out
 
-Nothing.
+- Candidate 3 (2026-12-15, above): 2.3.0 comes up.
 
 ## Candidates
 

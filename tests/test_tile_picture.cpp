@@ -27,6 +27,12 @@ int main() {
     const Frame g = frame(40, 40, 30, 99, 0x202020, 0x000000);
     assert(g.shade == 0 && g.radius == 20 && frame(40, 40, 4, SHADE, 0, 0).shade == SHADE);
   }
+  // A card the grid gave no size (build_card's own 1 x 1, also a kept one that lost it) is no place for a picture: asked
+  // for anyway it came as a JPEG of 16 x 16, which a P4's decoder never ends (2026-12-15).
+  {
+    assert(!placed(UNPLACED, UNPLACED) && !placed(0, 0) && !placed(378, UNPLACED) && !placed(UNPLACED, 239));
+    assert(placed(378, 239) && placed(24, 24));
+  }
   // A place over the cap (a camera over the whole 10-inch page) is asked smaller, in its proportions, on the dark.
   {
     const Frame f = frame(1248, 760, 24, 0, 0x202020, 0x0A0A0A);
