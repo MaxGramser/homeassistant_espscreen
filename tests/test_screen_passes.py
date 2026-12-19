@@ -212,5 +212,66 @@ class Lane(unittest.IsolatedAsyncioTestCase):
         self.assertIn((1, 'pending'), [row[1:] for row in self.sent()])
 
 
+@unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
+class Missed(unittest.IsolatedAsyncioTestCase):
+    """What changes in Home Assistant while a screen cannot be told is told once it is back. The values of its last good
+    round are no answer for those: a player showed the song from before its screen's restart until the next song, and a
+    light that changed once would have stood wrong until the hourly repeat (a CrowPanel, 2026-12-16)."""
+    async def asyncSetUp(self):
+        import test_portal
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.m = test_portal.ManagerTests.setup_manager(self, Path(tmp.name) / 'screens.json')
+        self.m.ha.dirty = set()
+        self.m.save('text.screen', {'title': 'Test', 'tiles': [{'entity': 'light.a', 'name': '', 'slot': 0}], 'pages': 2})
+        self.info = {**self.m.screen('text.screen'), 'online': True}
+        self.peer = Screen()
+
+        async def send(message):
+            return {**await self.peer.send(message), 'tile_sizes': ['single', 'wide', 'full', 'tall', 'square']}
+        self.sender = self.m.page_sender('text.screen', self.info)
+        self.sender.send = send
+
+        async def nothing(*_args, **_more):
+            return False
+        self.m.sync_saver = self.m.ping = nothing
+        self.m.supports_ping = lambda *_: True
+        patch = mock.patch.object(self.m, 'answers', return_value=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+        await self.m.probe_pages('text.screen', self.info)
+        await self.round(None)
+        self.assertEqual(self.shown(), 'on')
+
+    async def round(self, dirty, online=True):
+        await self.m.screen_pass({**self.info, 'online': online}, dirty)
+
+    def shown(self):
+        """The light as the screen was last told, in whichever message."""
+        said = [m['state'] for m in self.peer.messages if m['op'] in ('state', 'value', 'tile') and m.get('entity') == 'light.a' and 'state' in m]
+        return said[-1] if said else None
+
+    def restart(self):
+        self.peer.active, self.peer.revision = False, '0' * 16
+        self.peer.messages.clear()
+
+    async def test_a_change_while_it_was_offline(self):
+        await self.round(set(), online=False)
+        self.m.ha.states['light.a']['state'] = 'off'
+        await self.round({'light.a'}, online=False)
+        self.restart()
+        await self.round(set())
+        self.assertEqual(self.shown(), 'off')
+
+    async def test_a_change_in_a_round_that_failed(self):
+        self.m.ha.states['light.a']['state'] = 'off'
+        self.peer.failure = 'state'
+        with self.assertLogs('screen_manager', 'WARNING'), mock.patch('server.asyncio.sleep', new=mock.AsyncMock()):
+            await self.round({'light.a'})
+        self.restart()
+        await self.round(set())
+        self.assertEqual(self.shown(), 'off')
+
+
 if __name__ == '__main__':
     unittest.main()
