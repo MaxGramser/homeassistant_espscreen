@@ -21,6 +21,10 @@ distance from UTC with every tick (`preview_time`, `host_utc_offset`), and every
 as the clock beside it does: the top bar's clock, when a script last ran, a plugin's own clock. Before, only the clock
 was shifted, and a script that ran at 05:36 said 04:36 in the editor. `web/wasm/test_last_run.mjs` holds it.
 
+The host renderer removes ESP32 hardware, audio components and board-only RMT
+status lights from the copied package tree. It keeps the shared display backlight
+through its host output so screenshots include the same screen brightness.
+
 The layers, each knowing only the one below it:
 
 | Layer | Where | What it answers |
