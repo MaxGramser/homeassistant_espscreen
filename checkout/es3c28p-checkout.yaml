@@ -1,0 +1,22 @@
+# Tessera / ESP Screens - Local checkout profile for the LCDWIKI ES3C28P (2.8" ESP32-S3).
+# Combines local packages/core.yaml with packages/boards/es3c28p.yaml for local CI / ESPHome builds.
+
+substitutions:
+  DEVICE_NAME: "es3c28p-checkout"
+  DEVICE_FRIENDLY_NAME: "ES3C28P Checkout"
+  FONT_DIR: "../fonts"
+
+packages:
+  core: !include ../packages/core.yaml
+  board: !include ../packages/boards/es3c28p.yaml
+
+wifi:
+  ssid: "test-ssid"
+  password: "test-password"
+
+api:
+  encryption:
+    key: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+ota:
+  - platform: esphome
