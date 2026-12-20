@@ -126,7 +126,7 @@ inline void show_detail(unsigned index){
 #endif
     render_cover_detail(t,large,width,height,pad,columns);
 #if defined(USE_ESP32)
-    ESP_LOGD("cover","card made in %u ms",(unsigned)(esphome::millis()-built_from));
+    ESP_LOGI("cover","card made in %u ms",(unsigned)(esphome::millis()-built_from));
 #endif
   }else if(d=="remote"){
     render_remote_detail(t,large,width,height,pad,top,bar,bar_x,bar_y);

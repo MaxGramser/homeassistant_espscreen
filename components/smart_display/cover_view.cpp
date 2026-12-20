@@ -260,7 +260,7 @@ static void counted(const View &v, const lv_area_t &a, uint32_t us) {
   ++cost.paints; cost.paint_us += us; cost.most_us = std::max(cost.most_us, us);
   if (now - cost.from < 1000) return;
   const auto h = glass::held_since();
-  ESP_LOGD("cover", "card window %dx%d: in %u ms painted %u times, %.1f ms (at most %.1f); LVGL refreshed %u times, %.1f ms (at most %.1f)",
+  ESP_LOGI("cover", "card window %dx%d: in %u ms painted %u times, %.1f ms (at most %.1f); LVGL refreshed %u times, %.1f ms (at most %.1f)",
            (int) lv_area_get_width(&a), (int) lv_area_get_height(&a), (unsigned) (now - cost.from), (unsigned) cost.paints,
            cost.paint_us / 1000.0f, cost.most_us / 1000.0f, (unsigned) h.refreshes, h.refresh_us / 1000.0f, h.refresh_most_us / 1000.0f);
   cost = {};

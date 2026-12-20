@@ -130,7 +130,7 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
     if (!p->scene.build(spec)) return false;
     p->whole = false;
 #ifndef ESP_SCREEN_HOST
-    ESP_LOGD("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
+    ESP_LOGI("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
 #endif
   }
   const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase, s.quick};
