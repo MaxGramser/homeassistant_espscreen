@@ -212,8 +212,11 @@ TP-Link Tapo works without setting anything:
 
 A camera with a stop (a Reolink) turns while a finger stays on the pad and stops as it lets go; one without (an EZVIZ)
 moves a step a press, and a step every half second while held. The siren sounds while it is held. With privacy on the
-camera sends no picture: its room says so and offers to turn it off, and the pad and zoom dim. Settings of the camera (recording, its volume, its
-motion sensitivity) are never on the panel.
+camera sends no picture: its room says so and offers to turn it off, and the pad and zoom dim. The live stream ends
+while that room is up and starts again after it, so nothing writes over it past LVGL. A camera that makes its other
+parts unavailable meanwhile (a Reolink, its camera entity too) keeps them on the panel, dimmed, and its tile still opens,
+into the privacy room, the one way to end it from the screen. Settings of the camera (recording, its volume, its motion
+sensitivity) are never on the panel.
 
 The tile's Controls section in the editor turns the panel off, leaves out a part, or names another entity where nothing was
 found (any switch for the privacy mode, any light for the light). A tile stores only what differs from this (the option
