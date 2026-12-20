@@ -87,6 +87,19 @@ class Payload(unittest.TestCase):
         states['switch.front_door_privacy_mode']['state'] = 'on'
         self.assertEqual(camera_card.payload(CAM, states, device)['pv'], 1)
 
+    def test_privacy_keeps_the_panel(self):
+        # A Reolink under its privacy mode makes every other part unavailable: they stay, so the rows stay put.
+        states, device = reolink()
+        before = camera_card.payload(CAM, states, device)
+        states['switch.front_door_privacy_mode']['state'] = 'on'
+        for eid, state in states.items():
+            if eid != 'switch.front_door_privacy_mode' and not eid.startswith('camera.'):
+                state['state'] = 'unavailable'
+        block = camera_card.payload(CAM, states, device)
+        self.assertEqual(block['pv'], 1)
+        self.assertEqual((block['mv'], block['st'], block['hm']), (before['mv'], before['st'], before['hm']))
+        self.assertEqual([r[1] for r in block['sw']], [r[1] for r in before['sw']])
+
     def test_unavailable_parts_left_out(self):
         states, device = reolink()
         states['number.front_door_zoom']['state'] = 'unavailable'

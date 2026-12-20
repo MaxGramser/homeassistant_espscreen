@@ -66,7 +66,7 @@ const char *icon_of(const camera_controls::Switch &s) {
 
 struct View {
   std::string entity;
-  std::shared_ptr<const Data> data;
+  std::shared_ptr<const Data> data, source;  // source: the app's block data was made of (follow)
   camera_controls::Plan plan;
   lv_obj_t *root = nullptr, *panel = nullptr, *pad = nullptr, *list = nullptr, *privacy = nullptr;
   lv_obj_t *petals[4] = {}, *arrows[4] = {}, *middle = nullptr;
@@ -486,8 +486,17 @@ void paint() {
 void follow(lv_timer_t *) {
   if (!view.root) return;
   auto next = data_for(view.entity);
-  if (!next || next == view.data) return;
+  if (!next || next == view.source) return;
+  view.source = next;  // the app's block as it came, before the panel kept a part of the one before
   const auto &was = *view.data;
+  if (next->privacy && !next->can_zoom() && was.can_zoom()) {
+    // Under its privacy mode a camera's zoom number is unavailable and says no range (a Reolink): the panel keeps the
+    // zoom it had, locked and dimmed, so the rows stay where a finger left them.
+    auto kept = std::make_shared<Data>(*next);
+    kept->zoom = was.zoom; kept->zoom_min = was.zoom_min; kept->zoom_max = was.zoom_max; kept->zoom_step = was.zoom_step;
+    kept->zoom_value = was.zoom_value; kept->zoom_in = was.zoom_in; kept->zoom_out = was.zoom_out;
+    next = kept;
+  }
   const bool same = next->switches.size() == was.switches.size() && next->modes.size() == was.modes.size() &&
                     next->preset_list.size() == was.preset_list.size() && next->can_zoom() == was.can_zoom() &&
                     next->mode_chosen == was.mode_chosen && next->preset == was.preset;
@@ -745,6 +754,9 @@ bool back() {
 }
 bool page_shown() { return pg.root != nullptr; }
 bool shown() { return view.panel != nullptr || !bare_now.empty(); }
+// The privacy room holds the picture's room: the camera sends nothing, and a live stream there would write its last
+// pictures over the room past LVGL (the PPA's, never under a part of LVGL), so the view's stream ends and waits.
+bool resting() { return view.panel != nullptr && view.privacy != nullptr; }
 // The picture's own room: beside or above the panel, or in fullscreen the glass under the bar. Nothing of LVGL lies on
 // it either way: the bar keeps its keys on the view's black, the picture (and a live stream's PPA) its room.
 live_view::Rect area() {
@@ -755,7 +767,7 @@ live_view::Rect area() {
 
 void build(lv_obj_t *root, const std::string &entity) {
   closing();
-  view.data = data_for(entity);
+  view.data = view.source = data_for(entity);
   if (!view.data) return;
   view.entity = entity;
   view.root = root;

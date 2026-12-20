@@ -202,15 +202,21 @@ def payload(entity, states, device, options=None, registry=None, ha_words=None, 
     slots = chosen(entity, device, options)
     registry = {**{item.get('entity_id'): item for item in device or () if isinstance(item, dict)}, **(registry or {})}
     result = {}
-    move = [slots.get(s, '') if _available(states, slots.get(s, '')) else '' for s in ('up', 'down', 'left', 'right')]
+    # With the privacy mode on, a camera (a Reolink) makes every other part of itself unavailable until it ends: they
+    # stay in the block, so the panel keeps its shape under the finger that turns privacy off again (the screen locks
+    # them meanwhile). Otherwise a part that is unavailable is left out.
+    private = bool(slots.get('privacy')) and _state(states, slots['privacy']).get('state') == 'on'
+    def _ready(states, eid):
+        return bool(eid) and (_available(states, eid) or (private and eid in states))
+    move = [slots.get(s, '') if _ready(states, slots.get(s, '')) else '' for s in ('up', 'down', 'left', 'right')]
     if any(move):
         result['mv'] = move
-        if slots.get('stop') and _available(states, slots['stop']):
+        if slots.get('stop') and _ready(states, slots['stop']):
             result['st'] = slots['stop']
-    if slots.get('home') and _available(states, slots['home']):
+    if slots.get('home') and _ready(states, slots['home']):
         result['hm'] = slots['home']
     zoom = slots.get('zoom')
-    if zoom and _available(states, zoom):
+    if zoom and _ready(states, zoom):
         attrs = _state(states, zoom).get('attributes') or {}
         low, high, step, value = (_number(attrs.get('min')), _number(attrs.get('max')), _number(attrs.get('step')),
                                   _number(_state(states, zoom).get('state')))
@@ -220,7 +226,7 @@ def payload(entity, states, device, options=None, registry=None, ha_words=None, 
         result['zk'] = [slots['zoom_in'], slots['zoom_out']]
     for slot, key in (('presets', 'pr'), ('mode', 'md')):
         eid = slots.get(slot)
-        if not eid or not _available(states, eid):
+        if not eid or not _ready(states, eid):
             continue
         state = _state(states, eid)
         attrs = state.get('attributes') or {}
@@ -238,7 +244,7 @@ def payload(entity, states, device, options=None, registry=None, ha_words=None, 
     switches = []
     for role in SWITCHES:
         eid = slots.get(role)
-        if not eid or not _available(states, eid):
+        if not eid or not _ready(states, eid):
             continue
         entry = registry.get(eid) or {}
         name = strip_device_name(entity_name(eid, entry, states, ha_words), device_name)
@@ -248,7 +254,7 @@ def payload(entity, states, device, options=None, registry=None, ha_words=None, 
         result['sw'] = switches
     if not result:
         return None
-    if slots.get('privacy') and _state(states, slots['privacy']).get('state') == 'on':
+    if private:
         result['pv'] = 1
     if not panel:
         result['pn'] = 0
