@@ -368,6 +368,12 @@ class Scene {
     const Palette &c = spec.colors;
     const Box &g = at.glass;
     const bool night = spec.light == cover_look::NIGHT;
+    // A hill that covers the pixel whole hides what stands behind it: the sky, the sun and the hills further away.
+    const float k_far = clamp01(y - far[col] + 0.5f), k_mid = clamp01(y - mid[col] + 0.5f), k_near = clamp01(y - near[col] + 0.5f);
+    if (k_near >= 1) p = rgb(c.near);
+    else if (k_mid >= 1) p = mix(mix(rgb(c.near), rgb(c.far), 0.5f), rgb(c.near), k_near);
+    else if (k_far >= 1) p = mix(mix(rgb(c.far), mix(rgb(c.near), rgb(c.far), 0.5f), k_mid), rgb(c.near), k_near);
+    if (k_far >= 1 || k_mid >= 1 || k_near >= 1) return on_road(x, y, p);
     const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * (night ? 0.26f : 0.30f);
     const float d = std::fabs(x - ox) < r * 3.4f && std::fabs(y - oy) < r * 3.4f ? std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy)) : r * 3.4f;
     if (d < r * 3.4f) {
@@ -398,13 +404,16 @@ class Scene {
       cloud(0.36f, 0.30f, g.h * 0.07f);
       cloud(0.80f, 0.46f, g.h * 0.05f);
     }
-    p = mix(p, rgb(c.far), clamp01(y - far[col] + 0.5f));
-    p = mix(p, mix(rgb(c.near), rgb(c.far), 0.5f), clamp01(y - mid[col] + 0.5f));
-    p = mix(p, rgb(c.near), clamp01(y - near[col] + 0.5f));
-    if (road()) {
-      const float along = (y - g.y - g.h * 0.80f) / (g.h * 0.20f);
-      if (along > 0) p = mix(p, rgb(c.road), clamp01(g.w * (0.03f + 0.17f * along) - std::fabs(x - g.x - g.w / 2) + 0.5f));
-    }
+    p = mix(p, rgb(c.far), k_far);
+    if (k_mid > 0) p = mix(p, mix(rgb(c.near), rgb(c.far), 0.5f), k_mid);
+    p = mix(p, rgb(c.near), k_near);
+    return on_road(x, y, p);
+  }
+  Rgb on_road(float x, float y, Rgb p) const {
+    if (!road()) return p;
+    const Box &g = at.glass;
+    const float along = (y - g.y - g.h * 0.80f) / (g.h * 0.20f);
+    if (along > 0) p = mix(p, rgb(spec.colors.road), clamp01(g.w * (0.03f + 0.17f * along) - std::fabs(x - g.x - g.w / 2) + 0.5f));
     return p;
   }
   bool road() const { return spec.kind == cover_look::GATE || spec.kind == cover_look::GARAGE; }
