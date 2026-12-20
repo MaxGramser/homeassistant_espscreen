@@ -1,0 +1,32 @@
+# ESP Screens - Elecrow ESP32 Terminal 3.5-inch RGB checkout build.
+substitutions:
+  FONT_DIR: "../fonts"
+
+packages:
+  core: !include ../packages/core.yaml
+  board: !include ../packages/boards/elecrow-terminal-35-rgb.yaml
+  hotspot: !include ../packages/features/hotspot.yaml
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [smart_display, elecrow_parallel16]
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  ap:
+    ssid: "Tessera ${DEVICE_FRIENDLY_NAME}"
+    password: !secret ap_password
+
+captive_portal:

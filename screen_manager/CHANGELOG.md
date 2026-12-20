@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Elecrow ESP32 Terminal 3.5 RGB, experimental.** New screen can list the Elecrow ESP32 Terminal 3.5 RGB. Its 480 x 320 ILI9488 panel and FT6236 touch are supported through the board's parallel display and touch components. This needs a firmware build and physical touch/picture checks on the screen.
+
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 
 - **The SenseCAP Indicator keeps its colours.** Since app 0.4.111 a SenseCAP Indicator could start with wrong or pale colours after its power had been off, with an earlier picture behind the page, and a restart did not help. Its panel was no longer reset before it was set up; now it is. Press Update on your SenseCAP to get it: the colours come back as the screen restarts. Tested on a D1 by taking its power away before and after. GitHub #512.

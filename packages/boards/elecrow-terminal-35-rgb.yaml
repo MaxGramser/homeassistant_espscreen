@@ -1,0 +1,74 @@
+# ESP Screens - Elecrow CrowPanel ESP32 Terminal 3.5-inch RGB/parallel, EXPERIMENTAL:
+# 480 x 320 ILI9488 16-bit parallel panel (ESP32-S3) with FT6236 capacitive touch.
+
+esphome:
+  min_version: 2026.11.1
+
+packages:
+  build: !include ../hardware/esp-idf.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+
+substitutions:
+  BOARD_ID: "elecrow-terminal-35-rgb"
+  DEVICE_NAME: "elecrow-terminal-35-rgb-new"
+  DEVICE_FRIENDLY_NAME: "My Elecrow 3.5"
+
+  PANEL_W: "480"
+  PANEL_H: "320"
+  DISPLAY_DPI: "164.825"
+  ROTATION_LANDSCAPE: "0"
+  TOUCH_SWAP_XY: "true"
+  TOUCH_MIRROR_X: "true"
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "3"
+
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "12%"
+  BACKLIGHT_FREQUENCY: "150Hz"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  id: touch_bus
+  sda: GPIO38
+  scl: GPIO39
+  frequency: 400kHz
+
+output:
+  - platform: ledc
+    pin: GPIO46
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.01
+    zero_means_zero: true
+
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+
+display:
+  - platform: elecrow_parallel16
+    id: my_display
+    width: 480
+    height: 320
+    update_interval: never
+    auto_clear_enabled: false
