@@ -336,6 +336,18 @@ class Scene {
   }
 
   // ---- the picture behind it ----
+  // Whether sky_drawn leaves a pixel the sky of its row: no sun, cloud, hill or road near it (by day and at dusk). The same
+  // tests as there, so that a row of plain sky is a pattern of four pixels instead of the sum of every part of it.
+  bool sky_plain(float x, float y, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
+    const Box &g = at.glass;
+    if (spec.light == cover_look::NIGHT) return false;
+    const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * 0.30f;
+    if (std::fabs(x - ox) < r * 3.4f && std::fabs(y - oy) < r * 3.4f) return false;
+    auto cloud = [&](float cx, float cy, float k) { return std::fabs(x - g.x - g.w * cx) <= 2 * k && std::fabs(y - g.y - g.h * cy) <= 1.6f * k; };
+    if (cloud(0.36f, 0.30f, g.h * 0.07f) || cloud(0.80f, 0.46f, g.h * 0.05f)) return false;
+    if (y - far[col] + 0.5f > 0 || y - mid[col] + 0.5f > 0 || y - near[col] + 0.5f > 0) return false;
+    return !road() || (y - g.y - g.h * 0.80f) / (g.h * 0.20f) <= 0;
+  }
   // `p`: the sky of its row, high to low.
   Rgb sky_drawn(float x, float y, Rgb p, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
     const Palette &c = spec.colors;
@@ -420,7 +432,7 @@ class Scene {
     // The wall, or the card.
     for (int y = 0; y < h; ++y) {
       uint16_t *row = back_ + size_t(y) * w;
-      if (!spec.real) { for (int x = 0; x < w; ++x) row[x] = bare(ground); continue; }
+      if (!spec.real) { std::fill(row, row + w, bare(ground)); continue; }
       const int base = int(LIT * (0.99f - 0.13f * y / h));
       for (int x = 0; x < w; ++x) {
         const float out = std::max({f.x - x, x - f.right(), f.y - y, y - f.bottom()});
@@ -440,7 +452,12 @@ class Scene {
     }
     // The frame: lit at the top and the left, in its own shade where it faces the room.
     const int fx0 = std::max(0, int(std::lround(f.x))), fx1 = std::min(w, int(std::lround(f.right()))), fy0 = std::max(0, int(std::lround(f.y))), fy1 = std::min(h, int(std::lround(f.bottom())));
+    // The view below covers all of the glass: the frame is not worked out under it.
+    const int gx0 = std::max(0, int(std::lround(g.x))), gx1 = std::min(w, int(std::lround(g.right()))), gy0 = std::max(0, int(std::lround(g.y))), gy1 = std::min(h, int(std::lround(g.bottom())));
+    const int gw = gx1 - gx0, gh = gy1 - gy0;
+    const bool viewed = gw > 1 && gh > 1;
     for (int y = fy0; y < fy1 && at.sash > 0; ++y) for (int x = fx0; x < fx1; ++x) {
+      if (viewed && y >= gy0 && y < gy1 && x >= gx0 && x < gx1) { x = gx1 - 1; continue; }
       const float edge = std::min({x + 0.5f - f.x, f.right() - x - 0.5f, y + 0.5f - f.y, f.bottom() - y - 0.5f});
       int l = spec.real ? int(LIT * (edge < 1.2f ? 1.06f : 0.96f)) : 128;
       if (edge > at.sash * 0.45f) {  // the reveal, facing the light
@@ -450,9 +467,7 @@ class Scene {
       back_[size_t(y) * w + x] = wood_[std::clamp(l + dither(x, y), 0, 255)];
     }
     // The view.
-    const int gx0 = std::max(0, int(std::lround(g.x))), gx1 = std::min(w, int(std::lround(g.right()))), gy0 = std::max(0, int(std::lround(g.y))), gy1 = std::min(h, int(std::lround(g.bottom())));
-    const int gw = gx1 - gx0, gh = gy1 - gy0;
-    if (gw > 1 && gh > 1) {
+    if (viewed) {
       if (spec.real) {
         // Out of focus, so worked out on a coarse net and drawn between its knots.
         const int step = std::max(3, gh / 56), nx = gw / step + 2, ny = gh / step + 2;
@@ -496,7 +511,12 @@ class Scene {
         }
         for (int y = 0; y < gh; ++y) {
           const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
-          for (int x = 0; x < gw; ++x) put(gx0 + x, gy0 + y, sky_drawn(gx0 + x + 0.5f, gy0 + y + 0.5f, sky, far, mid, near, x));
+          const uint16_t plain[4] = {pack(sky, 0, gy0 + y), pack(sky, 1, gy0 + y), pack(sky, 2, gy0 + y), pack(sky, 3, gy0 + y)};
+          uint16_t *row = back_ + size_t(gy0 + y) * w;
+          for (int x = 0; x < gw; ++x) {
+            const float px = gx0 + x + 0.5f, py = gy0 + y + 0.5f;
+            row[gx0 + x] = sky_plain(px, py, far, mid, near, x) ? plain[(gx0 + x) & 3] : pack(sky_drawn(px, py, sky, far, mid, near, x), gx0 + x, gy0 + y);
+          }
         }
       }
       // The bars between the panes, and the glass's own shade at its top and left.

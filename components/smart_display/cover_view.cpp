@@ -256,7 +256,7 @@ static void counted(const View &v, const lv_area_t &a, uint32_t us) {
 #if defined(USE_ESP32)
   if (!v.on_card) return;
   const uint32_t now = esphome::millis();
-  if (!cost.from) { cost = {}; cost.from = now; glass::held_since(); }
+  if (!cost.from || now - cost.from > 3000) { cost = {}; cost.from = now; glass::held_since(); }  // a card opened again: a count of its own
   ++cost.paints; cost.paint_us += us; cost.most_us = std::max(cost.most_us, us);
   if (now - cost.from < 1000) return;
   const auto h = glass::held_since();
