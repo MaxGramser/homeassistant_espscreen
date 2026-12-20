@@ -199,6 +199,13 @@ inline void event(lv_event_t *event) {
     if (code == LV_EVENT_SHORT_CLICKED && finger_at(at) && drawn_part(w, tile, at, part, radius)) guard = part_touch(part.x1, part.y1);
     if (!(switches ? allowed_wish(esphome::millis(), guard, tile.entity) : allowed(esphome::millis(), guard, tile.entity))) return;
   }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera that its privacy mode made unavailable still opens: into its privacy room, the one way to end it here.
+  if (d == "camera" && !tile.available() && tile.tap != "none" && camera_supported() && camera_panel::opens_resting(tile.entity)) {
+    camera_open(tile.entity, tile.name);
+    return;
+  }
+#endif
   // Scenes/scripts often have timestamps or 'off'; unavailable devices never act.
   if (!tile.available() || tile.waiting(esphome::millis()) || tile.tap=="none") return;
   // A camera or an image entity opens full screen on a board that draws images (firmware 0.2.57+).

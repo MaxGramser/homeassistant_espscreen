@@ -19,7 +19,8 @@ bool wanted(const std::string &entity);
 // The view has its panel (from build to closing).
 bool shown();
 bool back();
-bool resting();  // the privacy room holds the picture's room: no live stream there
+bool resting();
+bool opens_resting(const std::string &entity);  // a camera unavailable under its privacy mode opens into the privacy room  // the privacy room holds the picture's room: no live stream there
 int bar_keys();  // the keys it put at the right of the view's bar: the sound key and the spinner stand beside them
 void bare(lv_obj_t *root, const std::string &entity);  // camera_open without the panel: fullscreen, its key back  // the bar's back key: a page of the panel returns (true), else the view closes
 void build(lv_obj_t *root, const std::string &entity);  // camera_open: the panel, under the top bar

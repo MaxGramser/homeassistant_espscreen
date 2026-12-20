@@ -756,6 +756,12 @@ bool page_shown() { return pg.root != nullptr; }
 bool shown() { return view.panel != nullptr || !bare_now.empty(); }
 // The privacy room holds the picture's room: the camera sends nothing, and a live stream there would write its last
 // pictures over the room past LVGL (the PPA's, never under a part of LVGL), so the view's stream ends and waits.
+// A camera under its privacy mode is unavailable in Home Assistant (a Reolink): its tile still opens, into the privacy
+// room, as the one way back on the screen.
+bool opens_resting(const std::string &entity) {
+  auto d = data_for(entity);
+  return d && d->privacy && d->has_privacy() && d->panel;
+}
 bool resting() { return view.panel != nullptr && view.privacy != nullptr; }
 // The picture's own room: beside or above the panel, or in fullscreen the glass under the bar. Nothing of LVGL lies on
 // it either way: the bar keeps its keys on the view's black, the picture (and a live stream's PPA) its room.
