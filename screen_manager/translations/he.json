@@ -795,7 +795,7 @@
       "leap_year": "שנה מעוברת",
       "yes": "כן",
       "no": "לא",
-      "next_leap": "הבאה ב־{year}",
+      "next_leap": "הבאה בשנת {year}",
       "year_days": "{n} ימים",
       "zone": "אזור זמן",
       "zone_winter": "{zone}, שעון חורף",
@@ -811,8 +811,8 @@
       "unix": "זמן Unix",
       "unix_note": "שניות מאז 1970",
       "moon": "ירח",
-      "waxing_full": "מתמלא, ירח מלא ב־{date}",
-      "waning_new": "מתמעט, מולד הירח ב־{date}"
+      "waxing_full": "מתמלא, ירח מלא: {date}",
+      "waning_new": "מתמעט, מולד הירח: {date}"
     }
   },
   "addon": {

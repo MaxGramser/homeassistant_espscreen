@@ -80,3 +80,6 @@ PREVIEW_WIDTH=480 PREVIEW_HEIGHT=800 node web/wasm/test_runtime.mjs
 # loaded into the preview and read back. Building the probe needs Emscripten; where em++ is not on the PATH the test
 # says so and passes, and the job that rebuilds the preview, which has just used it, runs it whole.
 node web/wasm/test_plugin_module.mjs
+
+# Hebrew logical labels, mixed-direction runs and font ink on both confirmed profiles.
+node web/wasm/test_hebrew_preview.mjs
