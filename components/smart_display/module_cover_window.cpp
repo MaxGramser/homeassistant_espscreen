@@ -14,6 +14,9 @@
 #endif
 #ifdef USE_ESP32
 #include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include "psram_task.h"
 // The loops over the pixels are most of what a moving cover costs: this unit is built for speed.
 #pragma GCC optimize("O2")
 #endif
@@ -115,6 +118,37 @@ static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const c
   lv_draw_image(layer, &d, &area);
   return true;
 }
+#if defined(USE_ESP32) && !CONFIG_FREERTOS_UNICORE
+// The view of a window worked out by both cores (cover_scene's Scene::split): its first half on the other core, in a task
+// of its own while it runs, the second here. A card's window of 656 by 416 on the 10-inch glass took 231 ms for its view
+// on one core (2026-12-20). Where the task cannot start, this core does all of it.
+struct Band {
+  cover_scene::Scene::Rows fn = nullptr;
+  void *ctx = nullptr;
+  int to = 0;
+  SemaphoreHandle_t done = nullptr;
+  psram_task::Task task;
+};
+static Band band;
+static void band_main(void *) {
+  band.fn(band.ctx, 0, band.to);
+  const bool in_psram = psram_task::in_psram(band.task);
+  xSemaphoreGive(band.done);
+  psram_task::finish(in_psram);
+}
+static void both_cores(cover_scene::Scene::Rows fn, void *ctx, int n) {
+  if (!band.done) band.done = xSemaphoreCreateBinary();
+  band.fn = fn; band.ctx = ctx; band.to = n / 2;
+  const BaseType_t other = xPortGetCoreID() == 0 ? 1 : 0;
+  if (!band.done || !psram_task::start(band.task, band_main, "cover_view", 4096, nullptr, uxTaskPriorityGet(nullptr), other)) {
+    fn(ctx, 0, n);
+    return;
+  }
+  fn(ctx, n / 2, n);
+  xSemaphoreTake(band.done, portMAX_DELAY);
+  psram_task::reap(band.task);
+}
+#endif
 // The last picture whose window went, kept for the next one that asks for the same: a cover's card closed and opened
 // again shows at once, without working its picture out anew (a 10-inch glass: 200 ms and more). One at most, the larger,
 // and given up as soon as a picture finds no memory.
@@ -123,6 +157,9 @@ static void forget_spare() { delete spare; spare = nullptr; }
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s, Marks &marks) {
 #ifdef USE_ESP32
   cover_scene::Scene::clock = [] { return uint32_t(esp_timer_get_time()); };
+#if !CONFIG_FREERTOS_UNICORE
+  cover_scene::Scene::split = both_cores;
+#endif
 #endif
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
   const auto spec = spec_of(w, h, s);

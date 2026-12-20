@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 #include "cover_look.h"
 #include "rgb565.h"
@@ -195,6 +196,16 @@ class Scene {
     const uint32_t now = clock();
     if (part >= 0) took[part] = now - last;
     last = now;
+  }
+  // Rows of the view worked out by two at once where the caller gave a way (module_cover_window.cpp: the other core of a
+  // chip with two), else here: `fn(ctx, from, to)` for every row from 0 to n, each once. Each row is written by one
+  // alone, and all of them only read what stands still.
+  using Rows = void (*)(void *ctx, int from, int to);
+  static inline void (*split)(Rows fn, void *ctx, int n) = nullptr;
+  template <class F> static void rows(int n, F &&f) {
+    using G = std::remove_reference_t<F>;
+    if (!split || n < 64) { f(0, n); return; }
+    split([](void *c, int from, int to) { (*static_cast<G *>(c))(from, to); }, static_cast<void *>(&f), n);
   }
   // Works out what stands still. False when there is no memory for it.
   bool build(const Spec &s) {
@@ -499,13 +510,15 @@ class Scene {
         const int step = std::max(3, gh / 56), nx = gw / step + 2, ny = gh / step + 2;
         roomy::List<Rgb> net(size_t(nx) * ny);
         for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) net[size_t(j) * nx + i] = seen(garden(float(i * step) / gw, float(j * step) / gh, float(gw) / gh));
-        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) {
-          const int i = x / step, j = y / step;
-          const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
-          const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
-          auto lerp = [&](uint8_t Rgb::*c) { const int t = a[0].*c * (256 - fx) + a[1].*c * fx, u = b[0].*c * (256 - fx) + b[1].*c * fx; return uint8_t((t * (256 - fy) + u * fy) >> 16); };
-          put(gx0 + x, gy0 + y, {lerp(&Rgb::r), lerp(&Rgb::g), lerp(&Rgb::b)});
-        }
+        rows(gh, [&](int from, int to) {
+          for (int y = from; y < to; ++y) for (int x = 0; x < gw; ++x) {
+            const int i = x / step, j = y / step;
+            const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
+            const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
+            auto lerp = [&](uint8_t Rgb::*c) { const int t = a[0].*c * (256 - fx) + a[1].*c * fx, u = b[0].*c * (256 - fx) + b[1].*c * fx; return uint8_t((t * (256 - fy) + u * fy) >> 16); };
+            put(gx0 + x, gy0 + y, {lerp(&Rgb::r), lerp(&Rgb::g), lerp(&Rgb::b)});
+          }
+        });
         // The moon, windows far away and the stars are sharp: a net this coarse would lose them.
         if (spec.light == NIGHT) {
           const float a = float(gw) / gh;
@@ -535,15 +548,17 @@ class Scene {
           const float at_x = gx0 + x + 0.5f;
           far[x] = hill(0.22f, 0.66f, R, at_x); mid[x] = hill(0.86f, 0.70f, R * 0.8f, at_x); near[x] = hill(0.45f, 0.82f, R * 1.5f, at_x);
         }
-        for (int y = 0; y < gh; ++y) {
-          const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
-          const uint16_t plain[4] = {pack(sky, 0, gy0 + y), pack(sky, 1, gy0 + y), pack(sky, 2, gy0 + y), pack(sky, 3, gy0 + y)};
-          uint16_t *row = back_ + size_t(gy0 + y) * w;
-          for (int x = 0; x < gw; ++x) {
-            const float px = gx0 + x + 0.5f, py = gy0 + y + 0.5f;
-            row[gx0 + x] = sky_plain(px, py, far, mid, near, x) ? plain[(gx0 + x) & 3] : pack(sky_drawn(px, py, sky, far, mid, near, x), gx0 + x, gy0 + y);
+        rows(gh, [&](int from, int to) {
+          for (int y = from; y < to; ++y) {
+            const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
+            const uint16_t plain[4] = {pack(sky, 0, gy0 + y), pack(sky, 1, gy0 + y), pack(sky, 2, gy0 + y), pack(sky, 3, gy0 + y)};
+            uint16_t *row = back_ + size_t(gy0 + y) * w;
+            for (int x = 0; x < gw; ++x) {
+              const float px = gx0 + x + 0.5f, py = gy0 + y + 0.5f;
+              row[gx0 + x] = sky_plain(px, py, far, mid, near, x) ? plain[(gx0 + x) & 3] : pack(sky_drawn(px, py, sky, far, mid, near, x), gx0 + x, gy0 + y);
+            }
           }
-        }
+        });
       }
       // The bars between the panes, and the glass's own shade at its top and left.
       const int bar = std::max(2, int(std::lround(at.sash * (spec.real ? 1.05f : 0.9f))));
