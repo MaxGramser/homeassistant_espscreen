@@ -60,6 +60,9 @@ A glass of ink draws no window: a slider there is a level and nothing moves by i
 - **On the cover's own card**: the window, the slats beside it, the keys under it, with arrows that point the way the
   cover goes. A blind that only turns its slats has their window alone, with their angle under it. On a wide, low glass the keys stand beside the window in one stack (`cover_tile::card_keys`): a little
   lower where three whole keys just miss, and a blind's slat keys in a second stack, never narrower than a finger.
+  The window is at most 110 by 70 mm, in the middle of the room it leaves: a larger one is no clearer, and every frame
+  of a move draws all of it. Where the card has room for that and a stack of keys beside it (a 10-inch glass), the keys
+  stand there, and a blind's slats get Home Assistant's open, stop and close of them too, under the cover's own.
 - **On a cover group's page**: each cover's bar.
 
 ## How it moves

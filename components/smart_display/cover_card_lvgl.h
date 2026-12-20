@@ -197,6 +197,11 @@ inline uint32_t cover_card_shape(const Tile &t){
 }
 inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,int columns=1){
   auto card=tile_controls::cover_card(t);
+  // Glass with room past the window's largest and a stack of keys (`roomy`, below) gives a blind's slats their keys too, Home Assistant's
+  // open, stop and close of them, beside their window (docs/COVERS.md).
+  namespace f=tile_controls::feature;
+  if(card.tilt&&!card.tilt_keys&&cover_view::able()&&large&&width-2*pad>=ui::mm(110+45+20)&&(t.supported&(f::COVER_OPEN_TILT|f::COVER_CLOSE_TILT|f::COVER_STOP_TILT)))
+    card.tilt_keys=true;
   cover_battery(t,large,width);
   // A cover group's key (firmware 0.57.0): in the top bar at the right, where a light group's lamps key stands, it opens
   // the group's page with a card per cover (group_page.h); after the battery where the cover has one.
@@ -214,7 +219,17 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   const int n=(card.position?1:0)+(card.tilt?1:0);
   // Two columns on glass that is wide and short: the sliders keep the whole height on the left, the keys
   // stand beside them. A card in one column is the stack it has always been.
-  const bool split=columns>=2 && n>0;
+  // On a lit glass the card shows the cover itself, as large as it has room, and its slats in a window beside it. A cover
+  // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other. A blind
+  // that only turns its slats has their window alone, in the cover's place (docs/COVERS.md), where its style draws one:
+  // Flat keeps its slider with the slats, that style's own form of them.
+  const bool pulls=(t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE);
+  const bool alone=card.tilt&&!card.position&&!pulls&&cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW;
+  const bool window=cover_view::able()&&(card.position||pulls||alone);
+  // A window at its largest with room for a stack of keys beside it (a 10-inch glass) has them there, as on a card of two
+  // columns, instead of in rows under a window that leaves its sides empty.
+  const bool roomy=window&&large&&rows&&inner>=ui::mm(110+45+20);
+  const bool split=(columns>=2||roomy) && n>0;
   const int edge=split?ui::px(16):(large?16:6);
   const int slider_w=split?ui::px(76):ui::px(large?(n==2?120:140):(n==2?48:56));
   const int slider_gap=split?ui::px(32):(large?ui::px(48):(n==2?16:0));
@@ -233,13 +248,6 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   const int side_label=ui::px(n==2?76:96);
   const bool beside_fits=n*(slider_w+ui::px(8)+side_label)+(n-1)*slider_gap+2*ui::px(6)<=inner;
   const bool under=large||split||!beside_fits;
-  // On a lit glass the card shows the cover itself, as large as it has room, and its slats in a window beside it. A cover
-  // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other. A blind
-  // that only turns its slats has their window alone, in the cover's place (docs/COVERS.md), where its style draws one:
-  // Flat keeps its slider with the slats, that style's own form of them.
-  const bool pulls=(t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE);
-  const bool alone=card.tilt&&!card.position&&!pulls&&cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW;
-  const bool window=cover_view::able()&&(card.position||pulls||alone);
   if(window){
     const int value_h=lv_font_get_line_height(big),caption_h=lv_font_get_line_height(text);
     if(split&&!rows){box_w=inner;keys_w=0;}  // no keys to keep a hand's width for: the window takes all of it
@@ -254,10 +262,13 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
     const bool numbered=card.position||alone,below=(large||split)&&numbered,second=card.tilt&&!alone;
     // Both windows start and end on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
     // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
-    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h=(box_h-2*edge-foot)&~1;
+    // At most a window worth looking at, 110 by 70 mm (docs/COVERS.md): a larger one is no clearer, and LVGL draws all
+    // of it, every slat on the sky, with each frame a finger or the cover moves (10-inch glass, 2026-12-20: 1190 by
+    // 580 pixels, slow to come and to move). It stands in the middle of the room it leaves.
+    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h_room=(box_h-2*edge-foot)&~1,h=std::min(h_room,ui::mm(70))&~1;
     const int tilt_gap=second?ui::px(large?28:10)&~1:0,tilt_w=second?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
     const int beside=!below&&!second&&numbered?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
-    const int w=std::min(room,h*21/10)&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+1)&~1;
+    const int w=std::min({room,h*21/10,ui::mm(110)})&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+(h_room-h)/2+1)&~1;
     auto hold=[&](int at,int width,bool turns){
       auto *v=cover_view::make(detail_root,at,y,width,h,turns);
       v->on_card=true;
