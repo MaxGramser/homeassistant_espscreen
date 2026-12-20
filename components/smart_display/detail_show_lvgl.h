@@ -121,7 +121,13 @@ inline void show_detail(unsigned index){
     render_climate_detail(t,large,width,height,columns);
   }else if(d=="cover"){
     if(detail_status && !detail_bar_state && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}
+#if defined(USE_ESP32)
+    const uint32_t built_from=esphome::millis();
+#endif
     render_cover_detail(t,large,width,height,pad,columns);
+#if defined(USE_ESP32)
+    ESP_LOGD("cover","card made in %u ms",(unsigned)(esphome::millis()-built_from));
+#endif
   }else if(d=="remote"){
     render_remote_detail(t,large,width,height,pad,top,bar,bar_x,bar_y);
   }else if(d=="select"||d=="input_select"){
