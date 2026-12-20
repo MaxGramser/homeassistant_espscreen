@@ -58,7 +58,9 @@ INTERACTION = {"tap": "tap", "inline": "inline", "controls": "controls", "action
                # A button's tap and hold (button.py, docs/BUTTON.md); its pages by their ids here, by number flat.
                "button": "button",
                # A light's presets (module light_presets, light_presets.py): a brightness with a white shade or a colour each.
-               "presets": "presets", "preset_levels": "preset_levels"}
+               "presets": "presets", "preset_levels": "preset_levels",
+               # A camera's keys on its tile and the panel beside its full view (camera_card.py).
+               "camera": "camera"}
 
 
 class LayoutError(ValueError):

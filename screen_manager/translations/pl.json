@@ -367,7 +367,13 @@
       "live": "Na żywo",
       "recording": "Nagrywanie",
       "tap_to_view": "Zobacz",
-      "no_image_yet": "Brak obrazu"
+      "no_image_yet": "Brak obrazu",
+      "zoom": "Zoom",
+      "privacy_on": "Tryb prywatności jest włączony",
+      "privacy_hint": "Kamera nic nie widzi i nie słyszy",
+      "privacy_end": "Wyłącz",
+      "controls": "Sterowanie",
+      "hold": "Przytrzymaj"
     },
     "calibration": {
       "title": "Postępuj według kalibracji",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Ten kafelek zobaczysz na samym ekranie.",
+      "on_screen": "Na ekranie",
       "from": "Kafelek wtyczki {plugin}",
       "details": "Szczegóły wtyczki",
       "options": "Opcje",
@@ -2770,7 +2776,6 @@
       "less": "Mniej",
       "more": "Więcej",
       "from_fetch": "Opcje pochodzą z własnego źródła danych wtyczki, przez Tessera.",
-      "on_screen": "Na ekranie",
       "sizes": "Od {min} do {max}; przeciągnij krawędź kafelka, aby zmienić jego rozmiar.",
       "sizes_or_page": "Od {min} do {max} albo cała strona; przeciągnij krawędź kafelka, aby zmienić jego rozmiar.",
       "sizes_only_page": "Ten kafelek zawsze zajmuje całą stronę.",
@@ -3603,6 +3608,29 @@
             "automation": "Która automatyzacja?",
             "press": "Który przycisk?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Sterowanie",
+        "panel": "Panel w pełnym widoku",
+        "panel_hint": "Obok lub pod obrazem po otwarciu kamery: kierunki, zoom i tryb prywatności. Pozostałe przełączniki mają własną stronę.",
+        "found": "Znaleziono na {device}: wszystko ustawia się samo. Wyłącz to, czego nie chcesz, lub wybierz inną encję.",
+        "none": "Na urządzeniu tej kamery nie znaleziono niczego do jej obracania ani przełączania. Wybierz encję dla każdej części, którą chcesz.",
+        "auto": "Jak znaleziono: {name}",
+        "auto_none": "Nie znaleziono",
+        "off": "Wył.",
+        "roles": {
+          "move": "Kierunki",
+          "home": "Pozycja strażnika",
+          "zoom": "Zoom",
+          "presets": "Pozycje",
+          "mode": "Dzień i noc",
+          "privacy": "Tryb prywatności",
+          "tracking": "Śledzenie",
+          "ir": "Podczerwień",
+          "light": "Światło",
+          "sleep": "Uśpienie",
+          "siren": "Syrena"
         }
       }
     },

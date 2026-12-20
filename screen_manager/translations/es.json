@@ -367,7 +367,13 @@
       "live": "En directo",
       "recording": "Grabando",
       "tap_to_view": "Toca para ver",
-      "no_image_yet": "Sin imagen"
+      "no_image_yet": "Sin imagen",
+      "zoom": "Zoom",
+      "privacy_on": "El modo privacidad está activado",
+      "privacy_hint": "La cámara no ve ni oye nada",
+      "privacy_end": "Desactivar",
+      "controls": "Controles",
+      "hold": "Mantener"
     },
     "calibration": {
       "title": "Sigue la calibración",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Esta tarjeta se ve en la propia pantalla.",
+      "on_screen": "En la pantalla",
       "from": "Un mosaico del plugin {plugin}",
       "details": "Detalles del plugin",
       "options": "Opciones",
@@ -2770,7 +2776,6 @@
       "less": "Menos",
       "more": "Más",
       "from_fetch": "Las opciones vienen de la propia fuente de datos del plugin, a través de Tessera.",
-      "on_screen": "En la pantalla",
       "sizes": "De {min} a {max}; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_or_page": "De {min} a {max}, o la página entera; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_only_page": "Este mosaico ocupa siempre una página entera.",
@@ -3603,6 +3608,29 @@
             "automation": "¿Qué automatización?",
             "press": "¿Qué botón?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Controles",
+        "panel": "Panel en la vista completa",
+        "panel_hint": "Junto o debajo de la imagen al abrir la cámara: las direcciones, el zoom y el modo privacidad. Los demás interruptores están en una página propia.",
+        "found": "Encontrado en {device}: todo se configura solo. Desactiva lo que no quieras o elige otra entidad.",
+        "none": "No se encontró nada en el dispositivo de esta cámara para moverla o conmutarla. Elige una entidad para cada parte que quieras.",
+        "auto": "Como se encontró: {name}",
+        "auto_none": "No encontrado",
+        "off": "Apagado",
+        "roles": {
+          "move": "Direcciones",
+          "home": "Posición de guardia",
+          "zoom": "Zoom",
+          "presets": "Posiciones",
+          "mode": "Día y noche",
+          "privacy": "Modo privacidad",
+          "tracking": "Seguimiento",
+          "ir": "Infrarrojo",
+          "light": "Luz",
+          "sleep": "Reposo",
+          "siren": "Sirena"
         }
       }
     },

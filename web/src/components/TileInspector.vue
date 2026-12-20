@@ -18,6 +18,7 @@ import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../mod
 import ChoiceField from "./ChoiceField.vue";
 import ButtonSection from "./inspector/ButtonSection.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
+import CameraSection from "./inspector/CameraSection.vue";
 import CoverSection from "./inspector/CoverSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
@@ -380,6 +381,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     <CoverSection v-if="domain === 'cover' && !goesTo && !key" :tile="tile" />
 
     <!-- A robot on its map (docs/VACUUM.md): the map as a picture to draw over, and one's own in its place. -->
+    <CameraSection v-if="domain === 'camera' && !goesTo && !key" :tile="tile" />
     <VacuumMapSection v-if="domain === 'vacuum' && ['map', 'map_rooms'].includes(controls) && !goesTo && !key" :tile="tile" />
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->

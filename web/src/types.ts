@@ -48,6 +48,8 @@ export type TileOptions = {
   // colour, and whether each disc shows its brightness (stored only when it does).
   presets?: LightPreset[];
   preset_levels?: boolean;
+  // A camera's controls (docs/CAMERA.md, "Controls", camera_card.py): the panel off, roles left out, entities named by hand.
+  camera?: CameraControls;
   tap?: string;
   icon?: string;
   background?: string;
@@ -158,7 +160,7 @@ export type PageTile = {
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
     coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
-    presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions };
+    presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };
   children?: ChildTile[];
 };
 export type Page = {
@@ -629,3 +631,5 @@ export type EntityAction = {
     /** Home Assistant's words for a list's choices (its selector's translation_key). */
     labels?: Record<string, string> }[];
 };
+// A camera's controls as a tile keeps them (camera_card.validate): no default is stored.
+export type CameraControls = { tile?: "move" | "move_privacy"; panel?: false; hide?: string[]; pick?: Record<string, string> };

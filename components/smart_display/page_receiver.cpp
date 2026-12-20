@@ -1783,6 +1783,58 @@ std::string receive(const std::string &payload) {
       next.todo = std::move(d);
     }
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+    // A camera's controls (module camera_controls, camera_controls.h, app camera_card.py): the entities its device is
+    // steered and switched with, each checked here, and where its keys and its panel stand.
+    if (tile.domain() == "camera" && extra["cc"].is<JsonObject>()) {
+      JsonVariant c = extra["cc"];
+      auto d = std::make_shared<camera_controls::Data>();
+      auto entity_in = [&](JsonVariant v, const char *domain) {
+        std::string e = string(v, 120);
+        return e.rfind(domain, 0) == 0 && valid_entity(e) ? e : std::string();
+      };
+      if (c["mv"].is<JsonArray>()) for (size_t i = 0; i < 4 && i < c["mv"].size(); ++i) d->move[i] = entity_in(c["mv"][i], "button.");
+      d->stop = entity_in(c["st"], "button.");
+      d->home = entity_in(c["hm"], "button.");
+      if (c["z"].is<JsonArray>() && c["z"].size() >= 5) {
+        d->zoom = entity_in(c["z"][0], "number.");
+        d->zoom_min = c["z"][1] | 0.0f; d->zoom_max = c["z"][2] | 0.0f;
+        d->zoom_step = c["z"][3] | 1.0f; d->zoom_value = c["z"][4] | 0.0f;
+      }
+      if (c["zk"].is<JsonArray>() && c["zk"].size() >= 2) { d->zoom_in = entity_in(c["zk"][0], "button."); d->zoom_out = entity_in(c["zk"][1], "button."); }
+      auto select = [&](JsonVariant v, std::string &entity, int &chosen, std::vector<camera_controls::Choice> &list, std::string &name, bool pairs) {
+        if (!v.is<JsonArray>() || v.size() < 3 || !v[2].is<JsonArray>()) return;
+        entity = entity_in(v[0], "select.");
+        if (entity.empty()) return;
+        for (JsonVariant o : v[2].as<JsonArray>()) {
+          if (list.size() == camera_controls::MOST_CHOICES) break;
+          if (pairs) list.push_back({string(o[0], 40), string(o[1], 24)});
+          else list.push_back({string(o, 24), string(o, 24)});
+        }
+        chosen = std::clamp(v[1] | -1, -1, (int) list.size() - 1);
+        name = string(v[3], 32);
+      };
+      select(c["pr"], d->presets, d->preset, d->preset_list, d->presets_name, false);
+      select(c["md"], d->mode, d->mode_chosen, d->modes, d->mode_name, true);
+      if (c["sw"].is<JsonArray>()) for (JsonVariant r : c["sw"].as<JsonArray>()) {
+        if (d->switches.size() == camera_controls::MOST_SWITCHES) break;
+        camera_controls::Switch sw;
+        sw.entity = string(r[0], 120);
+        // A switch of the panel: a switch, a light or a siren of the camera's device (a siren is no tile's domain).
+        const auto domain = sw.entity.substr(0, sw.entity.find('.'));
+        if (!entity_id(sw.entity) || (domain != "switch" && domain != "input_boolean" && domain != "light" && domain != "siren")) continue;
+        sw.role = string(r[1], 12);
+        sw.name = string(r[2], 32);
+        sw.on = (r[3] | 0) == 1;
+        sw.kind = static_cast<camera_controls::Kind>(std::clamp(r[4] | 0, 0, 3));
+        d->switches.push_back(std::move(sw));
+      }
+      d->privacy = (c["pv"] | 0) == 1;
+      d->panel = (c["pn"] | 1) != 0;
+      d->tile_keys = static_cast<uint8_t>(std::clamp(c["tk"] | 0, 0, 2));
+      if (d->any()) next.camera_controls = std::move(d);
+    }
+#endif
 #ifdef SD_MOD_VACUUM_CARD
     // A vacuum's card of the module (module_vacuum_card.h, vacuum_model.h, app vacuum_card.py): its map and its mark, the areas
     // linked to its segments with their icons and floors, its routines, and why it stopped or how far it is.

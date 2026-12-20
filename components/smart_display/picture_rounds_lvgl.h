@@ -88,6 +88,9 @@ inline void view_done(picture_loader::Outcome outcome) {
 #ifdef SD_MOD_DOORBELL
     if (doorbell::shown()) doorbell::picture_shown(camera_picture);
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+    if (camera_panel::shown()) camera_panel::picture_shown(camera_picture);
+#endif
     if (camera_back) lv_obj_move_foreground(camera_back);
     if (camera_title) lv_obj_move_foreground(camera_title);  // a call's view has no name over its picture
     // A map's card (firmware 0.21.0+) may have come before its first picture: it lies over the map as the bar does.

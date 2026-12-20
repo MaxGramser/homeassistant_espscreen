@@ -367,7 +367,13 @@
       "live": "Live",
       "recording": "Recording",
       "tap_to_view": "Tap to view",
-      "no_image_yet": "No image yet"
+      "no_image_yet": "No image yet",
+      "zoom": "Zoom",
+      "privacy_on": "Privacy mode is on",
+      "privacy_hint": "The camera sees and hears nothing",
+      "privacy_end": "Turn off",
+      "controls": "Controls",
+      "hold": "Hold"
     },
     "calibration": {
       "title": "Follow the calibration wizard",
@@ -2631,6 +2637,29 @@
         "prompt_title": "Have it drawn by an AI",
         "prompt": "Redraw this floor plan in a clean, modern style of your own. Keep every wall, door opening and room in exactly the same place and at the same size, and keep the whole picture at 1536 x 1024 pixels with the same margins. Seen straight from above, no perspective, no text, no labels, no furniture unless it is drawn here. Soft colors per room, crisp walls, a plain background.",
         "prompt_copy": "Copy this request"
+      },
+      "camera_controls": {
+        "title": "Controls",
+        "panel": "Panel in the full view",
+        "panel_hint": "Beside or under the picture when the camera is opened: the directions, the zoom and the privacy mode. The other switches are on a page of their own.",
+        "found": "Found on {device}: everything is set by itself. Turn off what you do not want, or choose another entity.",
+        "none": "Nothing found on this camera's device to steer or switch it with. Choose an entity for each part you want.",
+        "auto": "As found: {name}",
+        "auto_none": "Not found",
+        "off": "Off",
+        "roles": {
+          "move": "Directions",
+          "home": "Guard point",
+          "zoom": "Zoom",
+          "presets": "Positions",
+          "mode": "Day and night",
+          "privacy": "Privacy mode",
+          "tracking": "Tracking",
+          "ir": "Infrared",
+          "light": "Light",
+          "sleep": "Sleep",
+          "siren": "Siren"
+        }
       },
       "cover": {
         "title": "Cover",
@@ -5116,7 +5145,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "You see this tile on the screen itself.",
+      "on_screen": "On the screen",
       "from": "A tile of the plugin {plugin}",
       "details": "Plugin details",
       "options": "Options",
@@ -5124,7 +5153,6 @@
       "less": "Less",
       "more": "More",
       "from_fetch": "The choices come from the plugin's own data source, through Tessera.",
-      "on_screen": "On the screen",
       "sizes": "From {min} to {max}; drag an edge of the tile to change its size.",
       "sizes_or_page": "From {min} to {max}, or the whole page; drag an edge of the tile to change its size.",
       "sizes_only_page": "This tile always takes a whole page.",

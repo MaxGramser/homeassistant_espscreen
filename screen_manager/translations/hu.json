@@ -367,7 +367,13 @@
       "live": "Élő",
       "recording": "Felvétel",
       "tap_to_view": "Megtekintés",
-      "no_image_yet": "Még nincs kép"
+      "no_image_yet": "Még nincs kép",
+      "zoom": "Zoom",
+      "privacy_on": "Az adatvédelmi mód be van kapcsolva",
+      "privacy_hint": "A kamera nem lát és nem hall semmit",
+      "privacy_end": "Kikapcsolás",
+      "controls": "Vezérlés",
+      "hold": "Nyomva tartás"
     },
     "calibration": {
       "title": "Kövesd a kalibráló varázslót",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Ezt a csempét magán a kijelzőn látod.",
+      "on_screen": "A kijelzőn",
       "from": "A(z) {plugin} bővítmény csempéje",
       "details": "A bővítmény részletei",
       "options": "Opciók",
@@ -2770,7 +2776,6 @@
       "less": "Kevesebb",
       "more": "Több",
       "from_fetch": "A választható elemek a bővítmény saját adatforrásából érkeznek, a Tesserán keresztül.",
-      "on_screen": "A kijelzőn",
       "sizes": "{min} és {max} között; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
@@ -3603,6 +3608,29 @@
             "automation": "Melyik automatizálás?",
             "press": "Melyik gomb?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Vezérlés",
+        "panel": "Panel a teljes nézetben",
+        "panel_hint": "A kép mellett vagy alatt, amikor a kamera megnyílik: az irányok, a zoom és az adatvédelmi mód. A többi kapcsoló saját oldalon van.",
+        "found": "Megtalálva itt: {device}: minden magától beáll. Kapcsold ki, amit nem szeretnél, vagy válassz másik entitást.",
+        "none": "A kamera eszközén nem található semmi a mozgatásához vagy kapcsolásához. Válassz entitást minden kívánt részhez.",
+        "auto": "Ahogy megtalálva: {name}",
+        "auto_none": "Nem található",
+        "off": "Ki",
+        "roles": {
+          "move": "Irányok",
+          "home": "Őrpozíció",
+          "zoom": "Zoom",
+          "presets": "Pozíciók",
+          "mode": "Nappal és éjjel",
+          "privacy": "Adatvédelmi mód",
+          "tracking": "Követés",
+          "ir": "Infravörös",
+          "light": "Fény",
+          "sleep": "Alvás",
+          "siren": "Sziréna"
         }
       }
     },

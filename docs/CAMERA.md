@@ -183,6 +183,47 @@ shows a spinner; a camera that has no picture for Home Assistant (a camera that 
 icon and name as any tile does. Firmware before 0.3.7 ignores both settings on a single, double-width
 or full-page tile and keeps the small picture in the icon's place there.
 
+## Controls
+
+A camera that turns, zooms or has switches of its own gets controls in its full view. Beside the picture (on a screen
+lying down) or under it (on one that is square or stands up) stands a panel with only what shows on the picture at once:
+the directions, the zoom and the privacy mode. Everything else is a page of its own over the whole glass, reached by the
+key in the top bar's corner, as a light reaches its lamps: a card a row, paged with the shared pager where they do not
+fit, day and night and the saved positions each opening a page of their choices. The page closes the camera's view, and
+its back key opens it again. Beside that key is the fullscreen key: the view without the panel, its picture over the
+whole room under the bar, until the same key or the back key brings the panel back. A live stream's sound key and
+spinner stand beside these keys.
+
+The picture keeps a room of its own, with the panel and in fullscreen alike: nothing of LVGL lies on it, not the
+panel, not the bar, not the name. On a P4 a live stream is scaled into that room by the PPA, which must have it alone.
+
+Home Assistant gives a camera no turn or zoom of its own. They are entities of the camera's device, and ESP Screen Manager
+finds them by the names Home Assistant's integrations give them (`camera_card.py`), so a Reolink, an EZVIZ, an Imou or a
+TP-Link Tapo works without setting anything:
+
+| On the panel | Found as |
+|---|---|
+| Directions (a pad) | the buttons `ptz_up`, `ptz_down`, `ptz_left`, `ptz_right` (or `tilt_*`, `pan_*`), and `ptz_stop` |
+| Guard point (the pad's middle) | the button `guard_go_to` or `ptz_home` |
+| Zoom | the number `zoom` or `zoom_level`, or the buttons `ptz_zoom_in` and `ptz_zoom_out` |
+| Positions | the select `ptz_preset` |
+| Day and night | the select `day_night_mode` |
+| Privacy mode, Tracking, Infrared, Light, Sleep, Siren | the switch `privacy_mode`, `auto_tracking`, `ir_lights`, the light `floodlight`, the switch `sleep`, the siren |
+
+A camera with a stop (a Reolink) turns while a finger stays on the pad and stops as it lets go; one without (an EZVIZ)
+moves a step a press, and a step every half second while held. The siren sounds while it is held. With privacy on the
+camera sends no picture: its room says so and offers to turn it off, and the pad and zoom dim. Settings of the camera (recording, its volume, its
+motion sensitivity) are never on the panel.
+
+The tile's Controls section in the editor turns the panel off, leaves out a part, or names another entity where nothing was
+found (any switch for the privacy mode, any light for the light). A tile stores only what differs from this (the option
+`camera`: `panel`, `hide`, `pick`).
+
+The panel is a module of the full tier (`module_camera_controls.cpp`, `camera_controls.h` for its plan), on every screen
+that shows a camera full screen. On a low glass the zoom stands beside the pad as two keys, so a 4.3 inch screen
+lying down keeps its pad a finger wide. A glass too small for that keeps the picture alone, and everything the camera
+has goes on the page. A screen says `camera_controls` in its hello, and gets the `cc` block in the camera's state message.
+
 ## A doorbell
 
 The doorbell's own event, `esp_screens_doorbell`, opens its camera live with its sound on the ESP32-P4 screens and shows

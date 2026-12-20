@@ -54,6 +54,10 @@ MODULES = {
     "clock_page": {"min_tier": "full", "define": "SD_MOD_CLOCK_PAGE", "preview": False, "hello": ()},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
+    # A camera's controls (docs/CAMERA.md, "Controls"): a panel beside or under the picture of its full view with the
+    # directions, the zoom, the day and night mode and its switches, as the app found them on the camera's device; lite
+    # opens the picture alone. Its screens say `camera_controls` where they draw camera pictures at all.
+    "camera_controls": {"min_tier": "full", "define": "SD_MOD_CAMERA_CONTROLS", "preview": False, "hello": ("camera_controls",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.
     "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False, "hello": ("call", "call_direct")},
     # The template tile: a text Home Assistant renders from a template, as rows the app sends; lite is not offered it.

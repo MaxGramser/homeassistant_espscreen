@@ -140,6 +140,9 @@ font:
       - "\U000F00E2" # broom
       - "\U000F1126" # diabetes
       - "\U000F0A66" # puzzle-outline
+      - "\U000F0209" # eye-off
+      - "\U000F0293" # fullscreen
+      - "\U000F0294" # fullscreen-exit
       - "\U000F05A8" # white-balance-sunny
       - "\U000F0D76" # gesture-swipe
       - "\U000F061A" # chip

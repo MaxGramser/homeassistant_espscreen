@@ -18,6 +18,7 @@ import light_presets
 import meter
 import button as button_tile
 import text_tile
+import camera_card
 import catalogue
 import tile_icons
 import weather_air
@@ -2144,7 +2145,7 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
         # is refused for what it lacks: one rule for every way in.
         if 'options' in tile or tile['entity'] in (NIGHTSTAND, button_tile.ENTITY):
             options = tile.get('options', {})
-            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
+            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'button', camera_card.OPTION, light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
             if tile['entity'].startswith('calendar.'):
@@ -2252,6 +2253,17 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     raise ValueError(t('addon.errors.layout.invalid_setting', setting=key))
                 if options[key] == values[0]:
                     options = {k: v for k, v in options.items() if k != key}
+            # A camera's keys and panel (camera_card.py): no other tile has them, and a default is never stored.
+            if camera_card.OPTION in options:
+                try:
+                    own = camera_card.validate(options[camera_card.OPTION])
+                except ValueError as error:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=str(error))) from None
+                if domain != 'camera' and own:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=camera_card.OPTION))
+                options = {k: v for k, v in options.items() if k != camera_card.OPTION}
+                if own:
+                    options[camera_card.OPTION] = own
             # An alarm's code length is the alarm's, set on the Events page (alarm_screens), never a tile's: a layout
             # saved while dev had it on the tile drops it.
             options = {k: v for k, v in options.items() if k not in ('send_after', 'alarm_wake')}

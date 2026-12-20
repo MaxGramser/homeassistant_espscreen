@@ -31,6 +31,9 @@
 #ifdef SD_MOD_ENERGY_HISTORY
 #include "energy_history.h"
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+#include "camera_controls.h"
+#endif
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -392,6 +395,10 @@ struct Extra {
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
   std::shared_ptr<const todo::Data> todo;
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // What a camera is steered and switched with (module camera_controls, camera_controls.h): its own block too.
+  std::shared_ptr<const camera_controls::Data> camera_controls;
+#endif
   // A vacuum card's map, rooms and routines (module vacuum, vacuum_model.h): its own block too.
   std::shared_ptr<const vacuum_model::Data> vacuum;
   uint32_t media_duration = 0, media_position = 0, media_position_at = 0;
@@ -481,6 +488,9 @@ struct Extra {
 #endif
 #ifdef SD_MOD_TODO
            && !todo
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+           && !camera_controls
 #endif
            ;
   }

@@ -121,6 +121,9 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #ifdef SD_MOD_SAVER_MENU
 #include "module_saver_menu.h"
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+#include "module_camera_controls.h"
+#endif
 #ifdef SD_MOD_DOORBELL
 #include "module_doorbell.h"
 #ifdef SD_MOD_CALL

@@ -83,6 +83,7 @@ import light_groups
 import cover_groups
 import media_library
 import rest_mosaic
+import camera_card
 import vacuum_card
 import vacuum_live
 import vacuum_picture
@@ -3325,6 +3326,17 @@ class Manager:
             return bool(vacuum_card.routines(entity, device, self.ha.states, getattr(self.ha, 'state_words', None), self.device_name_of(entity)))
         return True
 
+    def camera_block(self, tile):
+        """The `cc` block of a camera (camera_card.payload): what its device can be steered and switched with."""
+        entity = tile['entity']
+        return camera_card.payload(entity, self.ha.states, self.device_entries(entity), tile.get('options') or {},
+                                   self.registry_index(), getattr(self.ha, 'state_words', None), self.device_name_of(entity))
+
+    def camera_offer(self, entity):
+        """What the editor offers for a camera's controls (camera_card.offer)."""
+        return camera_card.offer(entity, self.device_entries(entity), self.ha.states, self.registry_index(),
+                                 getattr(self.ha, 'state_words', None), self.device_name_of(entity))
+
     def vacuum_block(self, entity, device=None):
         """The `vc` block of a vacuum (vacuum_card.payload): its map, its rooms, its routines and why it stopped."""
         return vacuum_card.payload(entity, self.ha.states, device if device is not None else self.device_entries(entity), self.registry_index(),
@@ -3397,6 +3409,8 @@ class Manager:
             device = self.device_entries(tile['entity'])
             return tuple(dict.fromkeys((*vacuum_related(tile['entity'], device, self.ha.states).values(),
                                         *vacuum_card.related(tile['entity'], device, self.ha.states))))
+        if tile['entity'].startswith('camera.'):
+            return tuple(camera_card.related(tile['entity'], self.device_entries(tile['entity']), tile.get('options')))
         if tile['entity'].startswith('cover.'):
             # Its device's battery, and a group's covers (its page, firmware 0.57.0).
             return (tuple(cover_related(tile['entity'], self.device_entries(tile['entity']), self.ha.states).values()) +
@@ -3952,6 +3966,11 @@ class Manager:
                         self.snapshots.vacuum_warm(card['map']['e'],warm)
                 if card:
                     extra={**(extra or {}),'vc':card}
+        # A camera's keys and its panel (camera_card.py): to a screen that draws them (its hello says camera_controls).
+        if tile['entity'].startswith('camera.') and (features is None or camera_card.FEATURE in features):
+            block = self.camera_block(tile)
+            if block:
+                extra = {**(extra or {}), 'cc': block}
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
@@ -7189,6 +7208,13 @@ def create_app(manager, development=False):
         manager.ha.changed.set()
         manager.ha.state_events.notify(entity)  # the editor's own drawing of the tile
         return map_picture_answer(entity)
+    # A camera's controls (camera_card.py): what the editor's section offers for one camera, each role as recognised on
+    # its device and the entities of that device it may name instead.
+    async def camera_controls_view(request):
+        entity = request.match_info['entity']
+        if not entity.startswith('camera.') or entity not in manager.ha.states:
+            raise web.HTTPNotFound()
+        return web.json_response(manager.camera_offer(entity))
     async def map_picture_view(request):
         return map_picture_answer(map_robot(request))
     async def map_picture_template(request):
@@ -8037,6 +8063,7 @@ def create_app(manager, development=False):
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/camera-controls/{entity}', camera_controls_view)
     app.router.add_get('/api/vacuum-map/{entity}', map_picture_view)
     app.router.add_post('/api/vacuum-map/{entity}', map_picture_add)
     app.router.add_put('/api/vacuum-map/{entity}', map_picture_place)

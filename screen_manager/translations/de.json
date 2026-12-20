@@ -367,7 +367,13 @@
       "live": "Live",
       "recording": "Aufnahme",
       "tap_to_view": "Ansehen",
-      "no_image_yet": "Noch kein Bild"
+      "no_image_yet": "Noch kein Bild",
+      "zoom": "Zoom",
+      "privacy_on": "Privatsphäre-Modus ist an",
+      "privacy_hint": "Die Kamera sieht und hört nichts",
+      "privacy_end": "Ausschalten",
+      "controls": "Steuerung",
+      "hold": "Halten"
     },
     "calibration": {
       "title": "Folge der Kalibrierung",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Diese Kachel siehst du auf dem Bildschirm selbst.",
+      "on_screen": "Auf dem Bildschirm",
       "from": "Eine Kachel des Plugins {plugin}",
       "details": "Plugin-Details",
       "options": "Optionen",
@@ -2770,7 +2776,6 @@
       "less": "Weniger",
       "more": "Mehr",
       "from_fetch": "Die Auswahl kommt aus der eigenen Datenquelle des Plugins, über Tessera.",
-      "on_screen": "Auf dem Bildschirm",
       "sizes": "Von {min} bis {max}; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
@@ -3603,6 +3608,29 @@
             "automation": "Welche Automatisierung?",
             "press": "Welche Taste?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Steuerung",
+        "panel": "Bedienfeld in der Vollansicht",
+        "panel_hint": "Neben oder unter dem Bild, wenn die Kamera geöffnet wird: die Richtungen, der Zoom und der Privatsphäre-Modus. Die anderen Schalter stehen auf einer eigenen Seite.",
+        "found": "Gefunden auf {device}: alles ist von selbst eingestellt. Schalte aus, was du nicht willst, oder wähle eine andere Entität.",
+        "none": "Am Gerät dieser Kamera wurde nichts zum Steuern oder Schalten gefunden. Wähle für jeden gewünschten Teil eine Entität.",
+        "auto": "Wie gefunden: {name}",
+        "auto_none": "Nicht gefunden",
+        "off": "Aus",
+        "roles": {
+          "move": "Richtungen",
+          "home": "Wachposition",
+          "zoom": "Zoom",
+          "presets": "Positionen",
+          "mode": "Tag und Nacht",
+          "privacy": "Privatsphäre-Modus",
+          "tracking": "Verfolgung",
+          "ir": "Infrarot",
+          "light": "Licht",
+          "sleep": "Ruhemodus",
+          "siren": "Sirene"
         }
       }
     },

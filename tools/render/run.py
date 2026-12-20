@@ -4818,6 +4818,139 @@ class Run:
             self.failures.append('doorbell: a ring closed from elsewhere reported again')
         return 1
 
+    async def camera_controls_round(self, grid):
+        """A camera's controls (module camera_controls, docs/CAMERA.md "Controls"): the full view of a camera whose device
+        turns, zooms and switches, as the app finds them on a Reolink (camera_card.py), with its picture in the room beside
+        or above the panel; a finger held on the pad turns it until it lets go; the privacy mode on; and a camera that
+        moves a step a press (EZVIZ), with fewer switches."""
+        from core import state_message
+        calls = []
+        self.client.subscribe_service_calls(calls.append)
+        if 'camera' not in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]:
+            self.warnings.append('camera controls: this board draws no pictures')
+            return 0
+        ENTITY = 'camera.front_door'
+        # CAMERA_STILLS=reolink.jpg,ezviz.jpg: real stills (a JPEG of each camera) in place of the drawn porch, the
+        # first for the Reolink scenes, the second for the EZVIZ ones; NAME_* their names. Off by default: nothing of
+        # one home goes into the committed renders.
+        stills = [Path(p) for p in os.environ.get('CAMERA_STILLS', '').split(',') if p]
+        still = {'now': stills[0] if stills else None}
+        name = {'now': os.environ.get('CAMERA_NAME', 'Front door')}
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        record = send_layout.migrate_legacy(dict(title='Camera', tiles=[dict(entity=ENTITY, name=os.environ.get('CAMERA_NAME', 'Front door'), options={}, slot=0)]), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+        b = 'button.front_door_ptz_'
+        reolink = {'mv': [b + 'up', b + 'down', b + 'left', b + 'right'], 'st': b + 'stop', 'hm': 'button.front_door_guard_go_to',
+                   'z': ['number.front_door_zoom', 0, 32, 1, 8],
+                   'md': ['select.front_door_day_night_mode', 0, [['auto', 'Auto'], ['color', 'Color'], ['blackwhite', 'Black & white']], 'Day night mode'],
+                   'sw': [['switch.front_door_privacy_mode', 'privacy', 'Privacy mode', 0, 2],
+                          ['switch.front_door_auto_tracking', 'tracking', 'Auto tracking', 1, 0],
+                          ['switch.front_door_ir_lights', 'ir', 'Infrared lights in night mode', 1, 0],
+                          ['light.front_door_floodlight', 'light', 'Floodlight', 0, 3],
+                          ['siren.front_door_siren', 'siren', 'Siren', 0, 1]]}
+        ezviz = {'mv': ['button.cam_ptz_up', 'button.cam_ptz_down', 'button.cam_ptz_left', 'button.cam_ptz_right'],
+                 'sw': [['switch.cam_privacy', 'privacy', 'Privacy', 0, 2], ['switch.cam_motion_tracking', 'tracking', 'Motion tracking', 0, 0],
+                        ['switch.cam_sleep', 'sleep', 'Sleep', 0, 0]]}
+        async def push(cc):
+            state = {'state': 'idle', 'attributes': {'friendly_name': name['now'], 'supported_features': 2}}
+            await self.sender.synchronize(self.inbox.object_id, record, region, [state_message(0, tiles[0], {ENTITY: state}, {'cc': cc})], bars)
+            await asyncio.sleep(0.8)
+        async def answer(since):
+            end = time.monotonic() + 8
+            while time.monotonic() < end:
+                for call, read in self.unanswered(calls, since):
+                    body, _ = painted(read.question, [still['now'].read_bytes() if still['now'] else porch(*self.camera)], [{}])
+                    await self.reply(read, self.pictures.url(f'{self.item.key}-cc-{len(calls)}.bmp', body))
+                    call.data['_answered'] = '1'
+                    self.warnings.append(f'camera controls: picture asked at {read.question.box[0]} x {read.question.box[1]}')
+                    return True
+                await asyncio.sleep(0.05)
+            return False
+        async def open_view(name, cc):
+            await push(cc)
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            await asyncio.sleep(0.6)
+            spots = await self.slots()
+            since, start = len(calls), len(self.lines)
+            await self.tap(*spots[ENTITY])
+            await self.until(lambda l: 'panel for camera.front_door' in l, 10, f'{name}: the panel never came', start)
+            if not await answer(since):
+                self.failures.append(f'{name}: the view asked for no picture')
+            await asyncio.sleep(1.2)
+            line = next(l for l in self.lines[start:] if 'panel for camera.front_door' in l)
+            return line
+        line = await open_view('camera-controls', reolink)
+        await self.render('camera-controls')
+        # The pad: the middle of its upper quarter, held, turns the camera up, and letting go stops it.
+        x, y, side = (int(n) for n in re.search(r'pad (\d+),(\d+),(\d+)', line).groups())
+        since = len(calls)
+        await self.call('render_finger', x=x + side // 2, y=y + side // 6, down=True)
+        await asyncio.sleep(0.6)
+        await self.render('camera-controls-held')
+        await self.call('render_finger', x=x + side // 2, y=y + side // 6, down=False)
+        await asyncio.sleep(0.5)
+        pressed = [c.data.get('entity_id') for c in calls[since:] if c.service == 'button.press']
+        if pressed != [b + 'up', b + 'stop']:
+            self.failures.append(f'camera controls: a held up should press up then stop, pressed {pressed}')
+        # The rest: the tune key in the bar closes the view and opens its page over the glass; its first row (the day
+        # and night mode) opens its choices; back returns to the page, and back again to the camera.
+        rest = tuple(int(n) for n in re.search(r'rest (-?\d+),(-?\d+)', line).groups())
+        if rest[0] < 0:
+            self.failures.append('camera controls: no key to the rest')
+        else:
+            start = len(self.lines)
+            await self.tap(*rest)
+            page = await self.until(lambda l: 'page of camera.front_door' in l, 10, 'the page of the rest', start)
+            await asyncio.sleep(0.6)
+            await self.render('camera-controls-rest')
+            first = tuple(int(n) for n in re.search(r'first (\d+),(\d+)', page).groups())
+            back = tuple(int(n) for n in re.search(r'back (\d+),(\d+)', page).groups())
+            await self.tap(*first)
+            await asyncio.sleep(0.8)
+            await self.render('camera-controls-modes')
+            await self.tap(*back)
+            await asyncio.sleep(0.8)
+            start = len(self.lines)
+            await self.tap(*back)
+            await self.until(lambda l: 'panel for camera.front_door' in l, 10, 'back to the camera', start)
+            await asyncio.sleep(1.5)
+            await self.render('camera-controls-back')
+        # Fullscreen: the key beside the name opens the view again without the panel, its picture over the glass;
+        # the back key brings the panel back.
+        full = next((l for l in reversed(self.lines) if 'full ' in l and 'camera_panel' in l), None)
+        if not full:
+            self.failures.append('camera controls: no fullscreen key')
+        else:
+            since, start = len(calls), len(self.lines)
+            await self.tap(*(int(n) for n in re.search(r'full (\d+),(\d+)', full).groups()))
+            await asyncio.sleep(1.0)
+            await answer(since)
+            await asyncio.sleep(1.2)
+            await self.render('camera-controls-fullscreen')
+            start = len(self.lines)
+            await self.tap(*(int(n) for n in re.search(r'back (\d+),(\d+)', line).groups()))
+            await self.until(lambda l: 'panel for camera.front_door' in l, 10, 'out of fullscreen', start)
+            await asyncio.sleep(1.2)
+        async def close_view():
+            await self.tap(*(int(n) for n in re.search(r'back (\d+),(\d+)', line).groups()))
+            await asyncio.sleep(0.8)
+        await close_view()
+        line = await open_view('camera-controls-privacy', {**reolink, 'pv': 1, 'sw': [[*reolink['sw'][0][:3], 1, 2], *reolink['sw'][1:]]})
+        await self.render('camera-controls-privacy')
+        await close_view()
+        if len(stills) > 1: still['now'] = stills[1]
+        name['now'] = os.environ.get('CAMERA_NAME_EZVIZ', name['now'])
+        line = await open_view('camera-controls-ezviz', ezviz)
+        await self.render('camera-controls-ezviz')
+        rest = tuple(int(n) for n in re.search(r'rest (-?\d+),(-?\d+)', line).groups())
+        if rest[0] >= 0:
+            await self.tap(*rest)
+            await asyncio.sleep(1.0)
+            await self.render('camera-controls-ezviz-rest')
+        return 1
+
     async def saver_panel(self):
         """The screensaver (firmware 0.29.0+) over the demo layout in standby: a cover that plays, a camera and the clock,
         each as ESP Screens says it (screen_saver.py) and with its picture as ESP Screens paints it (picture_paint)."""
@@ -6502,6 +6635,8 @@ class Run:
             return 1, await self.saver_panel()
         if self.only == 'doorbell':
             return 1, await self.doorbell_round()
+        if self.only == 'cameracontrols':
+            return 1, await self.camera_controls_round(grid)
         if self.only == 'climate':
             return 1, await self.climate_panel(grid)
         if self.only == 'humidifier':
@@ -6644,7 +6779,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

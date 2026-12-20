@@ -367,7 +367,13 @@
       "live": "Live",
       "recording": "Neemt op",
       "tap_to_view": "Tik om te kijken",
-      "no_image_yet": "Nog geen beeld"
+      "no_image_yet": "Nog geen beeld",
+      "zoom": "Zoom",
+      "privacy_on": "Privacymodus staat aan",
+      "privacy_hint": "De camera ziet en hoort niets",
+      "privacy_end": "Uitzetten",
+      "controls": "Bediening",
+      "hold": "Vasthouden"
     },
     "calibration": {
       "title": "Volg de kalibratie",
@@ -2631,6 +2637,29 @@
         "prompt_title": "Laat hem tekenen door een AI",
         "prompt": "Teken deze plattegrond opnieuw in een strakke, moderne stijl. Houd elke muur, deuropening en kamer op precies dezelfde plek en even groot, en houd het hele plaatje op 1536 x 1024 pixels met dezelfde marges. Recht van boven gezien, geen perspectief, geen tekst, geen labels en geen meubels die hier niet staan. Zachte kleuren per kamer, scherpe muren, een effen achtergrond.",
         "prompt_copy": "Deze opdracht kopiëren"
+      },
+      "camera_controls": {
+        "title": "Bediening",
+        "panel": "Paneel in het volledige beeld",
+        "panel_hint": "Naast of onder het beeld als de camera opent: de richtingen, de zoom en de privacymodus. De andere schakelaars staan op een eigen pagina.",
+        "found": "Gevonden op {device}: alles staat vanzelf goed. Zet uit wat je niet wilt, of kies een andere entiteit.",
+        "none": "Niets gevonden op het apparaat van deze camera om hem mee te sturen of te schakelen. Kies een entiteit voor elk onderdeel dat je wilt.",
+        "auto": "Zoals gevonden: {name}",
+        "auto_none": "Niet gevonden",
+        "off": "Uit",
+        "roles": {
+          "move": "Richtingen",
+          "home": "Bewakingspunt",
+          "zoom": "Zoom",
+          "presets": "Posities",
+          "mode": "Dag en nacht",
+          "privacy": "Privacymodus",
+          "tracking": "Volgen",
+          "ir": "Infrarood",
+          "light": "Lamp",
+          "sleep": "Slapen",
+          "siren": "Sirene"
+        }
       },
       "cover": {
         "title": "Raambekleding",
@@ -5116,7 +5145,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Deze tegel zie je op het scherm zelf.",
+      "on_screen": "Op het scherm",
       "from": "Een tegel van de plugin {plugin}",
       "details": "Details van de plugin",
       "options": "Opties",
@@ -5124,7 +5153,6 @@
       "less": "Minder",
       "more": "Meer",
       "from_fetch": "De keuzes komen uit de eigen gegevensbron van de plugin, via Tessera.",
-      "on_screen": "Op het scherm",
       "sizes": "Van {min} tot {max}; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_or_page": "Van {min} tot {max}, of de hele pagina; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_only_page": "Deze tegel neemt altijd een hele pagina in.",

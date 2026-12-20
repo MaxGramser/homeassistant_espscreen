@@ -1014,6 +1014,12 @@ api:
                     #ifdef SD_MOD_DOORBELL
                     if (live_view::available()) features.add("doorbell");
                     #endif
+                    // camera_controls (module camera_controls, docs/CAMERA.md "Controls"): a camera's full view has a panel
+                    // with its directions, zoom, mode and switches, so ESP Screens sends what its device has (the `cc`
+                    // block, screen_manager/app/camera_card.py). Only a screen that shows camera pictures.
+                    #if defined(SD_MOD_CAMERA_CONTROLS) && defined(SCREEN_PICTURES)
+                    features.add("camera_controls");
+                    #endif
                     // sounds (docs/SOUNDS.md): this screen plays sounds the app chose as files it downloads (kept_sound.h),
                     // so ESP Screens sends a doorbell's ring its chime (`ch`) and an alert its tone (the op "sound").
                     // A speaker on a second chip counts while that chip answers (hw::speaker_now).
@@ -1495,6 +1501,9 @@ font:
       - "\U000F1126" # diabetes
       - "\U000F05D6" # alert-circle-outline
       - "\U000F0A66" # puzzle-outline
+      - "\U000F0209" # eye-off
+      - "\U000F0293" # fullscreen
+      - "\U000F0294" # fullscreen-exit
       - "\U000F05A8" # white-balance-sunny
       - "\U000F0D76" # gesture-swipe
       - "\U000F061A" # chip

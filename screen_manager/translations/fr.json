@@ -367,7 +367,13 @@
       "live": "En direct",
       "recording": "Enregistrement",
       "tap_to_view": "Touchez pour voir",
-      "no_image_yet": "Pas d'image"
+      "no_image_yet": "Pas d'image",
+      "zoom": "Zoom",
+      "privacy_on": "Le mode confidentialité est activé",
+      "privacy_hint": "La caméra ne voit et n’entend rien",
+      "privacy_end": "Désactiver",
+      "controls": "Commandes",
+      "hold": "Maintenir"
     },
     "calibration": {
       "title": "Suivez l'étalonnage",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Cette tuile s’affiche sur l’écran lui-même.",
+      "on_screen": "Sur l'écran",
       "from": "Une tuile du plugin {plugin}",
       "details": "Détails du plugin",
       "options": "Options",
@@ -2770,7 +2776,6 @@
       "less": "Moins",
       "more": "Plus",
       "from_fetch": "Les choix viennent de la propre source de données du plugin, via Tessera.",
-      "on_screen": "Sur l'écran",
       "sizes": "De {min} à {max} ; faites glisser un bord de la tuile pour changer sa taille.",
       "sizes_or_page": "De {min} à {max}, ou la page entière ; faites glisser un bord de la tuile pour changer sa taille.",
       "sizes_only_page": "Cette tuile prend toujours une page entière.",
@@ -3603,6 +3608,29 @@
             "automation": "Quelle automatisation ?",
             "press": "Quel bouton ?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Commandes",
+        "panel": "Panneau dans la vue complète",
+        "panel_hint": "À côté ou sous l’image à l’ouverture de la caméra : les directions, le zoom et le mode confidentialité. Les autres interrupteurs ont leur propre page.",
+        "found": "Trouvé sur {device} : tout se règle tout seul. Désactivez ce que vous ne voulez pas, ou choisissez une autre entité.",
+        "none": "Rien trouvé sur l’appareil de cette caméra pour l’orienter ou la commuter. Choisissez une entité pour chaque partie voulue.",
+        "auto": "Comme trouvé : {name}",
+        "auto_none": "Non trouvé",
+        "off": "Désactivé",
+        "roles": {
+          "move": "Directions",
+          "home": "Position de garde",
+          "zoom": "Zoom",
+          "presets": "Positions",
+          "mode": "Jour et nuit",
+          "privacy": "Mode confidentialité",
+          "tracking": "Suivi",
+          "ir": "Infrarouge",
+          "light": "Lumière",
+          "sleep": "Veille",
+          "siren": "Sirène"
         }
       }
     },

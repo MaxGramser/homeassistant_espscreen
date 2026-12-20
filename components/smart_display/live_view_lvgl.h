@@ -68,6 +68,10 @@ inline live_view::Rect live_area() {
   // A ring's view (module doorbell): the room beside or above its keys.
   if (doorbell::shown()) return doorbell::area();
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera with its panel (module camera_controls): the room beside or above the panel.
+  if (camera_panel::shown()) return camera_panel::area();
+#endif
   const int top = detail_bar::bottom();
   return {0, top, overlay_card::screen_width(), overlay_card::screen_height() - top};
 }
@@ -124,7 +128,11 @@ inline void camera_sound_show() {
 #ifdef SD_MOD_CALL
   if (call::shown()) return;  // a call's keys are its own
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  const auto slot = detail_bar::right_slot(camera_root, camera_panel::bar_keys());  // beside the controls' keys
+#else
   const auto slot = detail_bar::right_slot(camera_root);
+#endif
   camera_sound_key = view_key(camera_root, slot.h, camera_muted ? "\U000F0581" : "\U000F057E", false);
   lv_obj_set_pos(camera_sound_key, slot.x, slot.y);
   lv_obj_add_event_cb(camera_sound_key, [](lv_event_t *) {
@@ -160,7 +168,11 @@ inline void camera_warm(bool on) {
 #ifdef SD_MOD_CALL
   if (call::shown()) return;  // no spinner in a call: its keys and the ground are there at once
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  const auto slot = detail_bar::right_slot(camera_root, camera_panel::bar_keys());  // beside the controls' keys
+#else
   const auto slot = detail_bar::right_slot(camera_root);
+#endif
   lv_obj_set_pos(camera_warm_spinner, slot.x + (slot.w - size) / 2, slot.y + (slot.h - size) / 2);
   lv_obj_remove_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
 }

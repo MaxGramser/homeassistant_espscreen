@@ -135,6 +135,9 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **doorbell** (full): a doorbell's ring (the event `esp_screens_doorbell`) opens its camera full screen, live with its
   sound and a chime (docs/DOORBELL.md, `module_doorbell.cpp` with its header). Its screens say `doorbell` in their hello
   when they stream (a P4), and ESP Screens sends them the op `doorbell`; every other screen gets the camera's alert.
+- **camera_controls** (full): a camera's directions, zoom and switches in a panel beside or under the picture of its full
+  view (docs/CAMERA.md, "Controls", `module_camera_controls.cpp` with its header, `camera_controls.h`). Its screens say
+  `camera_controls` in their hello when they show pictures, and ESP Screens sends them the `cc` block of a camera.
 - **todo** (full): the to-do card, a Home Assistant to-do list as a list to tick, its full screen, and the keyboard that
   adds an item (docs/TODO.md, `module_todo.cpp` with its headers). Its screens say `todo_card` in their hello, with
   `todo_items` in their caps, and ESP Screens sends them the list's items (`todo`); the editor offers to-do lists where

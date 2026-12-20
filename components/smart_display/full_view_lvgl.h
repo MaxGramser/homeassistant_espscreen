@@ -38,6 +38,10 @@ inline void camera_request(const std::string &entity, int size, uint32_t backgro
 #ifdef SD_MOD_CALL
   if (call::shown() && camera_map_index < 0 && !saver_camera) { glass_w = call::area().w; glass_h = call::area().h; }
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera with its panel: its picture fills the room beside or above the panel.
+  if (camera_panel::shown() && camera_map_index < 0 && !saver_camera) { glass_w = camera_panel::area().w; glass_h = camera_panel::area().h; }
+#endif
   const int scale = picture_store::fit_scale(glass_w, glass_h, cap);
   q.w = place.w = std::max(1, picture_store::scaled(glass_w, scale));
   q.h = place.h = std::max(1, picture_store::scaled(glass_h, scale));
@@ -162,6 +166,9 @@ inline void camera_close() {
 #endif
 #ifdef SD_MOD_CALL
   call::closing();
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  camera_panel::closing();  // a direction held stops
 #endif
   // A live picture stops first: nothing of it writes the glass once LVGL draws the page there again.
   live_view::close(camera.stream.handle);
@@ -486,6 +493,10 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   lv_obj_add_event_cb(camera_back, [](lv_event_t *) {
     // A map focused on someone goes back to everyone first (firmware 0.21.0+); then the key closes the view.
     if (!map_focus.empty() && !map_pinned) { map_focus_on(""); return; }
+#ifdef SD_MOD_CAMERA_CONTROLS
+    // A page of a camera's controls returns to its panel first, as a view of the vacuum card does.
+    if (camera_panel::back()) return;
+#endif
     // Closed after this event: the key that sends it goes with the view.
     lv_async_call([](void *) { camera_close(); }, nullptr);
   }, LV_EVENT_SHORT_CLICKED, nullptr);
@@ -533,6 +544,13 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     lv_obj_align(camera_title, LV_ALIGN_TOP_MID, 0, bar_y);
     map_keys_create();
   }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera the app found controls for (module camera_controls): its panel, beside or under its picture's room.
+  if (map_index < 0 && entity.rfind("camera.", 0) == 0) {
+    if (camera_panel::wanted(entity)) camera_panel::build(camera_root, entity);
+    else camera_panel::bare(camera_root, entity);
+  }
+#endif
   ESP_LOGI("camera", "open %s", entity.c_str());
   // Asked for now rather than on the next tick (firmware 0.2.73+): the answer is most of the wait.
   pictures_round();

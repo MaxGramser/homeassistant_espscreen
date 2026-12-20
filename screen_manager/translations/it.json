@@ -367,7 +367,13 @@
       "live": "Dal vivo",
       "recording": "Registrazione",
       "tap_to_view": "Tocca per vedere",
-      "no_image_yet": "Niente immagine"
+      "no_image_yet": "Niente immagine",
+      "zoom": "Zoom",
+      "privacy_on": "La modalità privacy è attiva",
+      "privacy_hint": "La telecamera non vede e non sente nulla",
+      "privacy_end": "Disattiva",
+      "controls": "Comandi",
+      "hold": "Tieni premuto"
     },
     "calibration": {
       "title": "Segui la calibrazione",
@@ -2762,7 +2768,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Questo riquadro si vede sullo schermo stesso.",
+      "on_screen": "Sullo schermo",
       "from": "Un riquadro del plugin {plugin}",
       "details": "Dettagli del plugin",
       "options": "Opzioni",
@@ -2770,7 +2776,6 @@
       "less": "Meno",
       "more": "Più",
       "from_fetch": "Le scelte vengono dalla fonte di dati del plugin stesso, tramite Tessera.",
-      "on_screen": "Sullo schermo",
       "sizes": "Da {min} a {max}; trascina un bordo del riquadro per cambiarne le dimensioni.",
       "sizes_or_page": "Da {min} a {max}, o l'intera pagina; trascina un bordo del riquadro per cambiarne le dimensioni.",
       "sizes_only_page": "Questo riquadro occupa sempre un'intera pagina.",
@@ -3603,6 +3608,29 @@
             "automation": "Quale automazione?",
             "press": "Quale pulsante?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Comandi",
+        "panel": "Pannello nella vista completa",
+        "panel_hint": "Accanto o sotto l’immagine quando si apre la telecamera: le direzioni, lo zoom e la modalità privacy. Gli altri interruttori sono in una pagina propria.",
+        "found": "Trovato su {device}: tutto si imposta da sé. Disattiva ciò che non vuoi o scegli un’altra entità.",
+        "none": "Sul dispositivo di questa telecamera non è stato trovato nulla per muoverla o commutarla. Scegli un’entità per ogni parte che vuoi.",
+        "auto": "Come trovato: {name}",
+        "auto_none": "Non trovato",
+        "off": "Spento",
+        "roles": {
+          "move": "Direzioni",
+          "home": "Posizione di guardia",
+          "zoom": "Zoom",
+          "presets": "Posizioni",
+          "mode": "Giorno e notte",
+          "privacy": "Modalità privacy",
+          "tracking": "Inseguimento",
+          "ir": "Infrarossi",
+          "light": "Luce",
+          "sleep": "Riposo",
+          "siren": "Sirena"
         }
       }
     },
