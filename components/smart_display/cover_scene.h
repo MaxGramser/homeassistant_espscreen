@@ -336,14 +336,13 @@ class Scene {
   }
 
   // ---- the picture behind it ----
-  Rgb sky_drawn(float x, float y, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
+  // `p`: the sky of its row, high to low.
+  Rgb sky_drawn(float x, float y, Rgb p, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
     const Palette &c = spec.colors;
     const Box &g = at.glass;
-    const float v = (y - g.y) / g.h;
-    Rgb p = mix(rgb(c.high), rgb(c.low), v);
     const bool night = spec.light == cover_look::NIGHT;
     const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * (night ? 0.26f : 0.30f);
-    const float d = std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy));
+    const float d = std::fabs(x - ox) < r * 3.4f && std::fabs(y - oy) < r * 3.4f ? std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy)) : r * 3.4f;
     if (d < r * 3.4f) {
       if (night) {
         p = mix(p, rgb(c.orb), 0.10f * clamp01(r * 1.9f - d + 0.5f));
@@ -434,6 +433,7 @@ class Scene {
       const float soft = std::max(2.0f, m * 0.9f);
       for (int y = std::max(0, int(f.y - 3 * soft)); y < std::min<int>(h, f.bottom() + 3 * soft); ++y)
         for (int x = std::max(0, int(f.x - 3 * soft)); x < std::min<int>(w, f.right() + 3 * soft); ++x) {
+          if (x >= f.x && x <= f.right() && y >= f.y && y - 1 <= f.bottom()) { x = std::max(x, int(f.right())); continue; }  // under the window: no shade
           const float dx = std::max({f.x - x, x - f.right(), 0.0f}), dy = std::max({f.y - y, y - 1 - f.bottom(), 0.0f}), d = std::sqrt(dx * dx + dy * dy);
           if (d > 0) put(x, y, mix(ground, rgb(spec.colors.frame_low), 0.55f * std::exp(-d / soft)));
         }
@@ -494,7 +494,10 @@ class Scene {
           const float at_x = gx0 + x + 0.5f;
           far[x] = hill(0.22f, 0.66f, R, at_x); mid[x] = hill(0.86f, 0.70f, R * 0.8f, at_x); near[x] = hill(0.45f, 0.82f, R * 1.5f, at_x);
         }
-        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) put(gx0 + x, gy0 + y, sky_drawn(gx0 + x + 0.5f, gy0 + y + 0.5f, far, mid, near, x));
+        for (int y = 0; y < gh; ++y) {
+          const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
+          for (int x = 0; x < gw; ++x) put(gx0 + x, gy0 + y, sky_drawn(gx0 + x + 0.5f, gy0 + y + 0.5f, sky, far, mid, near, x));
+        }
       }
       // The bars between the panes, and the glass's own shade at its top and left.
       const int bar = std::max(2, int(std::lround(at.sash * (spec.real ? 1.05f : 0.9f))));

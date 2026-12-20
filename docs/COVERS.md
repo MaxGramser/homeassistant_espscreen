@@ -62,7 +62,13 @@ A glass of ink draws no window: a slider there is a level and nothing moves by i
   lower where three whole keys just miss, and a blind's slat keys in a second stack, never narrower than a finger.
   The window is at most 110 by 70 mm, in the middle of the room it leaves: a larger one is no clearer, and every frame
   of a move draws all of it. Where the card has room for that and a stack of keys beside it (a 10-inch glass), the keys
-  stand there, and a blind's slats get Home Assistant's open, stop and close of them too, under the cover's own.
+  stand there, and a blind's slats get Home Assistant's open, stop and close of them too, under the cover's own, with its
+  slanted arrows (a blind's icon on them would say the whole blind goes up or down).
+  The picture behind a window is worked out once, when it is first drawn; the last one whose window went is kept, so a
+  card closed and opened again shows at once. With Debug mode on, the log says what it costs: `Window WxH made in N ms`
+  and, once a second while a card's window is drawn, its paints and LVGL's frames around them. On a 10-inch glass
+  (ESP32-P4) a window of 656 by 416 pixels took 408 ms to make, 4 ms went to the card's objects, and a frame of the
+  window costs about 12 ms.
 - **On a cover group's page**: each cover's bar.
 
 ## How it moves

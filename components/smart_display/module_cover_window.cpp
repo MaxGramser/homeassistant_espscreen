@@ -114,10 +114,16 @@ static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const c
   lv_draw_image(layer, &d, &area);
   return true;
 }
+// The last picture whose window went, kept for the next one that asks for the same: a cover's card closed and opened
+// again shows at once, without working its picture out anew (a 10-inch glass: 200 ms and more). One at most, the larger,
+// and given up as soon as a picture finds no memory.
+static Picture *spare = nullptr;
+static void forget_spare() { delete spare; spare = nullptr; }
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s, Marks &marks) {
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
-  if (!p) p = new Picture();
   const auto spec = spec_of(w, h, s);
+  if (!p && spare && spare->scene.back() && spare->scene.spec == spec) { p = spare; spare = nullptr; }
+  if (!p) p = new Picture();
   if (p->scene.back() && p->scene.spec.ground != spec.ground) {
     auto same = spec;
     same.ground = p->scene.spec.ground;
@@ -127,7 +133,11 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
 #ifndef ESP_SCREEN_HOST
     const uint32_t from = esphome::millis();
 #endif
-    if (!p->scene.build(spec)) return false;
+    if (!p->scene.build(spec)) {
+      if (!spare) return false;
+      forget_spare();
+      if (!p->scene.build(spec)) return false;
+    }
     p->whole = false;
 #ifndef ESP_SCREEN_HOST
     ESP_LOGI("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
@@ -160,6 +170,11 @@ int changed(int w, int h, const Shown &a, const Shown &b, lv_area_t *parts) {
     default: parts[0] = {0, near, w - 1, h - 1}; return near > 0 ? 1 : -1;
   }
 }
-void release(Picture *&p) { delete p; p = nullptr; }
+void release(Picture *&p) {
+  if (!p) return;
+  // The larger of two is kept: a card's window costs the most to make again, a tile's going with it should not push it out.
+  if (p->scene.back() && (!spare || p->scene.bytes() >= spare->scene.bytes())) { forget_spare(); spare = p; } else delete p;
+  p = nullptr;
+}
 }  // namespace cover_window
 #endif  // SD_MOD_COVER_WINDOW
