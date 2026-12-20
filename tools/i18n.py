@@ -16,6 +16,7 @@
 """
 import argparse
 import importlib.util
+from itertools import groupby
 import json
 import re
 import subprocess
@@ -60,7 +61,7 @@ def header(check):
 
 
 PLACEHOLDER = re.compile(r'\{([a-z_]+)\}')
-FORMS = {'one_other': 2, 'one_upto_1': 2, 'slavic_pl': 3, 'east_slavic': 3, 'none': 1}
+FORMS = {'one_other': 2, 'one_upto_1': 2, 'slavic_pl': 3, 'east_slavic': 3, 'hebrew': 3, 'none': 1}
 
 
 def font_letters():
@@ -144,9 +145,10 @@ def check():
                     for name, sample in TILE_SAMPLES.items():
                         shown_text = shown_text.replace('{' + name + '}', sample)
                     for board, (size, room) in TILE_LINES[key].items():
-                        if width(size, shown_text) > room:
+                        pixels = width(size, shown_text, meta.get('script'))
+                        if pixels > room:
                             problems.append(f'{code}: {key} "{shown_text}" is too wide for a tile on the {board} '
-                                            f'({width(size, shown_text):.0f} of {room} px); make it shorter')
+                                            f'({pixels:.0f} of {room} px); make it shorter')
                 # The weather columns of the CYD hold a day of two letters beside its icon.
                 if key.startswith('screen.date.weekdays_min.') and len(text) > 2:
                     problems.append(f'{code}: {key} "{text}" is longer than two letters; the CYD\'s weather columns cut it')
@@ -173,16 +175,27 @@ TILE_SAMPLES = {'time': '9:15 PM'}
 
 
 def text_width():
-    """(size, text) -> pixels in the screens' Roboto 400, or None without Pillow (the check then skips widths)."""
+    """(size, text, script) -> approximate pixels in the screen fonts, or None without Pillow."""
     try:
         from PIL import ImageFont
     except ImportError:
         return None
     fonts = {}
-    def width(size, text):
-        if size not in fonts:
-            fonts[size] = ImageFont.truetype(str(ROOT / 'fonts' / 'Roboto-400.ttf'), size)
-        return fonts[size].getlength(text)
+    hebrew = script_letters('hebrew')
+
+    def measure(size, name, text):
+        key = (size, name)
+        if key not in fonts:
+            fonts[key] = ImageFont.truetype(str(ROOT / 'fonts' / name), size)
+        return fonts[key].getlength(text)
+
+    def width(size, text, script=None):
+        if script != 'hebrew':
+            return measure(size, 'Roboto-400.ttf', text)
+        # The Hebrew build draws precisely this extra glyph set from Noto, and other glyphs from Roboto.
+        # Measure each same-font run; this is a font estimate, not a rendered LVGL line.
+        return sum(measure(size, 'NotoSansHebrew-Regular.ttf' if extra else 'Roboto-400.ttf', ''.join(run))
+                   for extra, run in groupby(text, key=lambda char: char in hebrew))
     return width
 
 

@@ -239,7 +239,7 @@ inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
 inline lv_obj_t *text(lv_obj_t *parent, const std::string &value, const lv_font_t *font, theme::Role color,
                       lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
   auto *label = lv_label_create(parent);
-  lv_label_set_text(label, value.c_str());
+  screen_text_direction::label(label, value, true);
   lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
   lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_text_font(label, font, 0);
@@ -310,7 +310,7 @@ inline void choose(const std::string &name) {
     else for (auto &r : t->extra().option_rows) if (r.entity == row.entity) current = r.current;
   }
   if (name == current) return;
-  if (row.value) lv_label_set_text(row.value, name.c_str());
+  if (row.value) screen_text_direction::label(row.value, name, true);
   ESP_LOGI("effects", "%s: %s", row.entity.c_str(), name.c_str());
   // A wish shows it at once and squares it with Home Assistant; the bare action where the runtime takes none.
   if (wish) {
@@ -548,7 +548,7 @@ inline void updated(const Tile &t) {
     std::string current;
     if (row.light) current = t.extra().effect;
     else for (auto &r : t.extra().option_rows) if (r.entity == row.entity) current = r.current;
-    if (row.value && row_text(current) != lv_label_get_text(row.value)) lv_label_set_text(row.value, row_text(current).c_str());
+    if (row.value) screen_text_direction::label(row.value, row_text(current));
   }
   for (auto &n : numbers) {
     if (!n.slider || lv_obj_has_state(n.slider, LV_STATE_PRESSED) || n.dirty) continue;

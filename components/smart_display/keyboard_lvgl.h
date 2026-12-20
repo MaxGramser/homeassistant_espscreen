@@ -13,6 +13,10 @@
 #include "lvgl.h"
 #include "calendar_paint.h"
 #include "keyboard.h"
+#include "screen_text_caret.h"
+#if LV_USE_BIDI
+#include "src/misc/lv_bidi_private.h"  // LVGL 9.6: the same position table the label painter uses.
+#endif
 #include "theme.h"
 #include "ui_scale.h"
 
@@ -21,6 +25,33 @@
 
 namespace keyboard::lvgl {
 namespace cc = calendar_card;
+
+// The label painter uses the same AUTO BiDi and the same display-only markers (draw_text.h).
+// Keep the caret's logical byte offset in the Entry, and ask LVGL once per visible line for its visual positions.
+inline CaretMap caret_map(const calendar_paint::Faces &faces) {
+#if LV_USE_BIDI
+  if (screen_text::right_to_left(screen_text::LANGUAGE)) {
+    return [faces](cc::Face face, const std::string &text) -> std::vector<int> {
+      if (!faces[face] || !screen_text_runs::has_hebrew(text)) return {};
+      const std::string marked = screen_text_runs::mark_ltr_runs(text);
+      const auto codes = screen_text_caret::codepoints(marked);
+      if (codes.empty() || codes.size() > screen_text_caret::INDEX) return {};
+      for (auto cp : codes) if (!cp || cp == '\r' || cp == '\n' || cp == 0xfffd) return {};
+      std::string visual(marked.size() + 1, '\0');
+      std::vector<uint16_t> conversion(codes.size(), UINT16_MAX);
+      lv_bidi_process_paragraph(marked.c_str(), visual.data(), marked.size(), LV_BASE_DIR_AUTO,
+                                conversion.data(), conversion.size());
+      visual.resize(marked.size());
+      return screen_text_caret::offsets(text, marked, visual, conversion, [font = faces[face]](uint32_t cp, uint32_t next) {
+        return int(lv_font_get_glyph_width(font, cp, next));
+      });
+    };
+  }
+#else
+  (void) faces;
+#endif
+  return {};
+}
 
 struct Callbacks {
   // Asked before a tap acts, with the kind of place it hit (a key, the send key, a suggestion, the close key, the
@@ -101,7 +132,7 @@ class Sheet {
   }
   void plan_now() {
     scene_.clear();
-    place_ = plan(scene_, measure_, W_, H_, top_, *entry_, spec_);
+    place_ = plan(scene_, measure_, W_, H_, top_, *entry_, spec_, caret_map(faces_));
   }
   // The object covers the sheet alone, so the caller's page above it keeps its own touches.
   void place_obj() {
@@ -215,7 +246,7 @@ class Sheet {
     if (hit.arg == K_BACK) {
       press(*k->entry_, K_BACK, k->spec_);
       if (k->on.changed) k->on.changed(k->entry_->text);
-    } else if (repeat || hit.arg < 0 || hit.arg >= keys(layout_of(k->spec_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
+    } else if (repeat || hit.arg < 0 || hit.arg >= keys(active_layout(k->spec_, *k->entry_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
       return;
     }
     k->pressed_clear();

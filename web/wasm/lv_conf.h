@@ -4,6 +4,8 @@
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_XRGB8888
 #define LV_USE_ARC 1
 #define LV_USE_LABEL 1
+// One preview serves every language; screen_text_direction selects AUTO or LTR at runtime.
+#define LV_USE_BIDI 1
 #define LV_FONT_MONTSERRAT_14 1
 #define LV_FONT_MONTSERRAT_28 1
 #define LV_FONT_FMT_TXT_LARGE 1

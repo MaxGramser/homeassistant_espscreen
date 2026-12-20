@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onKeyStroke } from "@vueuse/core";
 import { computed, useTemplateRef, watch } from "vue";
-import { t } from "./i18n";
+import { editorDir, t } from "./i18n";
+import { ConfigProvider } from "reka-ui";
 import Icon from "./components/ui/Icon.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FirstDrawing from "./components/FirstDrawing.vue";
@@ -74,6 +75,7 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
 </script>
 
 <template>
+  <ConfigProvider :dir="editorDir()">
   <div class="app" :class="{ dragging: dragging.active, phone: ui.phone, 'side-folded': sidebar.folded, 'side-resizing': sidebar.resizing }"
     :style="{ '--side-w': `${sidebar.shownWidth}px` }">
     <!-- On a phone the sidebar is a sheet from the left, everything it holds on a wider page, behind the menu key of
@@ -94,4 +96,5 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
     <ConfirmDialog />
     <WelcomeTour />
   </div>
+  </ConfigProvider>
 </template>

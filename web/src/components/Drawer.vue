@@ -3,7 +3,8 @@
 // covers the pages or the library. Its content follows what is selected. It glides open and shut (app 0.4.32): the
 // column grows while its content keeps its own width, so the pages beside it make room once instead of reflowing.
 import { computed, ref } from "vue";
-import { t } from "../i18n";
+import { editorDir, t } from "../i18n";
+import { paneWidth, paneWidthDelta } from "../model/editor-direction";
 import { useResizeHandle } from "../composables/useResizeHandle";
 import { DRAWER_MAX, DRAWER_MIN, useDrawerStore } from "../stores/drawer";
 import TileInspector from "./TileInspector.vue";
@@ -28,17 +29,24 @@ const open = computed(() => Boolean(insp.inspector && (insp.inspector.kind !== "
 // steps), or back to its width with a double click (stores/drawer.ts).
 const drawer = useDrawerStore();
 const aside = ref<HTMLElement | null>(null);
-let right = 0;
+let bounds = { left: 0, right: 0 };
+let dragDir = editorDir();
 const edge = useResizeHandle({
-  onStart: () => { right = aside.value?.getBoundingClientRect().right || window.innerWidth; drawer.resizing = true; },
-  onMove: (e) => drawer.drag(right - e.clientX),
+  onStart: () => {
+    bounds = aside.value?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+    dragDir = editorDir();
+    drawer.resizing = true;
+  },
+  onMove: (e) => drawer.drag(paneWidth("drawer", dragDir, bounds, e.clientX)),
   onEnd: () => { drawer.resizing = false; },
   selectNothing: true,
 });
 function resizeKey(event: KeyboardEvent) {
   const by = event.shiftKey ? 48 : 16;
-  if (event.key === "ArrowLeft") drawer.drag(drawer.width + by);
-  else if (event.key === "ArrowRight") drawer.drag(drawer.width - by);
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const delta = paneWidthDelta("drawer", editorDir(), event.key, by);
+    drawer.drag(drawer.width + delta);
+  }
   else if (event.key === "Home") drawer.reset();
   else return;
   event.preventDefault();

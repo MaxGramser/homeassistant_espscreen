@@ -30,6 +30,9 @@ substitutions:
   # translation file says `"script": "cyrillic"` (a test as well).
   SCRIPT_GLYPHS_CYRILLIC: "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№"
   SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else "" }'
+  # Hebrew is in its own extra face, not in Roboto. Keep its glyphs out of non-Hebrew firmware.
+  SCRIPT_GLYPHS_HEBREW: "אבגדהוזחטיךכלםמןנסעףפץצקרשת׳״₪"
+  HEBREW_GLYPHS: '${ SCRIPT_GLYPHS_HEBREW if LANGUAGE.split("-")[0] in ["he"] else "" }'
   # Swipe between pages on a screen that has stored no choice of its own: off, as every screen set up before had it, so
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
@@ -145,6 +148,8 @@ esphome:
       - -DLV_USE_SLIDER=1
       # The band of a heat/cool range in the thermostat card (firmware 0.25.0) is LVGL's scale; the YAML names none.
       - -DLV_USE_SCALE=1
+      # Bidirectional drawing is needed on Hebrew firmware only. Other languages keep the previous LVGL footprint.
+      - -DLV_USE_BIDI=${ 1 if LANGUAGE.split("-")[0] == "he" else 0 }
       - -DGRID_COLS=${GRID_COLS}
       - -DGRID_ROWS=${GRID_ROWS}
       # The cells of a page when this screen stands up (firmware 0.2.92+). A board states both grids and the
@@ -165,6 +170,7 @@ esphome:
   includes:
     - <esphome/components/smart_display/screen_input.h>
     - <esphome/components/smart_display/touch_retry.h>
+    - <esphome/components/smart_display/screen_text_direction.h>
     - <esphome/components/smart_display/light_controls.h>
     - <esphome/components/smart_display/alert_overlay.h>
     - <esphome/components/smart_display/screen_motion.h>
@@ -186,6 +192,10 @@ esphome:
           // Which way the glass hangs (firmware 0.53.0+): as it was built, or as ESP Screens stood it up or laid it down
           // since. Before anything else measures the canvas: the touch filter, the grid, the top bar, the alert card.
           runtime_tiles::hang_at_boot(${ROTATION_LANDSCAPE}, ${LVGL_ROTATION}, ${PANEL_W} == ${PANEL_H});
+          // Set text direction on both LVGL pages and the layers that carry the overlays.
+          screen_text_direction::apply(id(home_page)->obj);
+          screen_text_direction::apply(id(touch_cal_page)->obj);
+          screen_text_direction::apply_layers();
           const auto hung = static_cast<esphome::display::DisplayRotation>(runtime_tiles::base_turn);
           if (id(screen_lvgl).get_rotation() != hung) id(screen_lvgl).set_rotation(hung);
       - lambda: |-
@@ -1185,7 +1195,7 @@ font:
   # and the letters European languages write with. Roboto has no heart, so ♡, ♥ and ❤ come from
   # NotoSansSymbols2-hearts.ttf (OFL): Noto Sans Symbols 2 cut to those three with fontTools' pyftsubset, its U+2764 given
   # the U+2665 heart, as Noto's own is a squat one lying on its side. tools/profiles.py glyphs() reads both lists.
-  # The last entry, ${SCRIPT_GLYPHS}, is empty on every screen but one built in a language of another script.
+  # The last entry, ${SCRIPT_GLYPHS}, is for scripts Roboto carries. Hebrew uses its own extra face below.
   - file: "${FONT_DIR}/Roboto-500.ttf"
     id: headline
     size: ${FONT_HEADLINE_SIZE}
@@ -1206,6 +1216,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Bold.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-500.ttf"
     id: watch_value
@@ -1227,6 +1239,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Bold.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   # Clock card digits only; the date line reuses the tile title font.
   - file: "${FONT_DIR}/Roboto-500.ttf"
@@ -1287,6 +1301,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Bold.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: sublabel
@@ -1308,6 +1324,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Regular.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: sublabel_big
@@ -1329,6 +1347,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Regular.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   # The name in the starting screen's Tessera lockup (firmware 0.3.8+): only its own letters, a few hundred bytes.
   - file: "${FONT_DIR}/Roboto-700.ttf"

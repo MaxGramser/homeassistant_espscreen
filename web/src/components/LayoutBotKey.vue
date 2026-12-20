@@ -6,7 +6,7 @@
 import { t } from "../i18n";
 import { useLayoutbotStore } from "../stores/layoutbot";
 
-// `beside`: the inspector is open. On a wide page the key stands left of it (`--bot-right`, LayoutBot.vue); where the
+// `beside`: the inspector is open. On a wide page the key stands left of it (`--bot-end`, LayoutBot.vue); where the
 // inspector covers the page the key is not shown over it.
 defineProps<{ docked?: boolean; beside?: boolean }>();
 const bot = useLayoutbotStore();
@@ -33,7 +33,7 @@ function toggle() { bot.open = !bot.open; }
    It says hello for some ten seconds when the page comes and then stands still. An animation that never ends has the browser
    make a picture of the page sixty times a second for as long as it is open: this one key was a third of what an editor
    at rest took of a computer (2026-12-15). Only while it thinks does it keep moving. */
-.bot-fab { position: fixed; z-index: 60; right: var(--bot-right, 24px); bottom: 24px; width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
+.bot-fab { position: fixed; z-index: 60; inset-inline-end: var(--bot-end, 24px); bottom: 24px; width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
   display: grid; place-items: center; color: white; background: linear-gradient(140deg, var(--bot-a), var(--bot-b));
   box-shadow: 0 10px 28px color-mix(in srgb, var(--bot-b) 38%, transparent), 0 2px 6px rgba(20, 24, 40, .18);
   animation: bot-float 3.6s ease-in-out 3; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s; }
