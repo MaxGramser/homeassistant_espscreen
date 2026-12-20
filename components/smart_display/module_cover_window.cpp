@@ -13,6 +13,7 @@
 #include "esphome/core/hal.h"
 #endif
 #ifdef USE_ESP32
+#include <esp_timer.h>
 // The loops over the pixels are most of what a moving cover costs: this unit is built for speed.
 #pragma GCC optimize("O2")
 #endif
@@ -120,6 +121,9 @@ static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const c
 static Picture *spare = nullptr;
 static void forget_spare() { delete spare; spare = nullptr; }
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s, Marks &marks) {
+#ifdef USE_ESP32
+  cover_scene::Scene::clock = [] { return uint32_t(esp_timer_get_time()); };
+#endif
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
   const auto spec = spec_of(w, h, s);
   if (!p && spare && spare->scene.back() && spare->scene.spec == spec) { p = spare; spare = nullptr; }
@@ -140,7 +144,10 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
     }
     p->whole = false;
 #ifndef ESP_SCREEN_HOST
-    ESP_LOGI("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
+    const auto &t = p->scene.took;
+    ESP_LOGI("cover", "Window %dx%d made in %u ms, %u KB (memory %u, tables %u, wall %u, frame %u, view %u, the rest %u ms)", w, h,
+             (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024), (unsigned) (t[0] / 1000), (unsigned) (t[1] / 1000),
+             (unsigned) (t[2] / 1000), (unsigned) (t[3] / 1000), (unsigned) (t[4] / 1000), (unsigned) (t[5] / 1000));
 #endif
   }
   const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase, s.quick};

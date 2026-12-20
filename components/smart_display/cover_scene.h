@@ -185,9 +185,21 @@ class Scene {
  public:
   Spec spec;
   Geometry at;
+  // How long the last build took for each of its parts, in microseconds, where the caller gave a clock (the screen's log,
+  // module_cover_window.cpp): the memory, the tables, the wall, the frame, the view, the rest.
+  static inline uint32_t (*clock)() = nullptr;
+  uint32_t took[6]{};
+  void lap(int part) {
+    if (!clock) return;
+    static uint32_t last = 0;
+    const uint32_t now = clock();
+    if (part >= 0) took[part] = now - last;
+    last = now;
+  }
   // Works out what stands still. False when there is no memory for it.
   bool build(const Spec &s) {
     spec = s;
+    lap(-1);
     at = layout(s);
     const size_t pixels = size_t(s.w) * s.h;
     if (at.glass.w < 4 || at.glass.h < 4 || s.w < 5 * s.mm || s.h < 5 * s.mm) return false;  // no room for a window
@@ -197,8 +209,11 @@ class Scene {
       room_ = back_ ? pixels : 0;
       if (!back_) return false;
     }
+    lap(0);
     tables();
+    lap(1);
     paint_back();
+    lap(5);
     return true;
   }
   // The card under it changed its colour (a finger on the card): the pixels that are the card follow, without building
@@ -450,6 +465,7 @@ class Scene {
           if (d > 0) put(x, y, mix(ground, rgb(spec.colors.frame_low), 0.55f * std::exp(-d / soft)));
         }
     }
+    lap(2);
     // The frame: lit at the top and the left, in its own shade where it faces the room.
     const int fx0 = std::max(0, int(std::lround(f.x))), fx1 = std::min(w, int(std::lround(f.right()))), fy0 = std::max(0, int(std::lround(f.y))), fy1 = std::min(h, int(std::lround(f.bottom())));
     // The view below covers all of the glass: the frame is not worked out under it.
@@ -467,6 +483,7 @@ class Scene {
       back_[size_t(y) * w + x] = wood_[std::clamp(l + dither(x, y), 0, 255)];
     }
     // The view.
+    lap(3);
     if (viewed) {
       if (spec.real) {
         // Out of focus, so worked out on a coarse net and drawn between its knots.
@@ -533,6 +550,7 @@ class Scene {
         if (gx0 + k < gx1) for (int y = gy0; y < gy1; ++y) { auto &p = back_[size_t(y) * w + gx0 + k]; p = dim(p, keep, k, y); }
       }
     }
+    lap(4);
     if (spec.slats) return;
     // The sill.
     if (at.sill > 0) {
