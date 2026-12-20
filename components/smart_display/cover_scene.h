@@ -198,14 +198,15 @@ class Scene {
     last = now;
   }
   // Rows of the view worked out by two at once where the caller gave a way (module_cover_window.cpp: the other core of a
-  // chip with two), else here: `fn(ctx, from, to)` for every row from 0 to n, each once. Each row is written by one
-  // alone, and all of them only read what stands still.
-  using Rows = void (*)(void *ctx, int from, int to);
-  static inline void (*split)(Rows fn, void *ctx, int n) = nullptr;
+  // chip with two), else here: `fn(ctx, first, step)` for the rows first, first + step, ... below n, every row once.
+  // Each takes every other row, so both have as much of the sun and the hills. A row is written by one alone, and all of
+  // them only read what stands still.
+  using Rows = void (*)(void *ctx, int first, int step);
+  static inline void (*split)(Rows fn, void *ctx) = nullptr;
   template <class F> static void rows(int n, F &&f) {
     using G = std::remove_reference_t<F>;
-    if (!split || n < 64) { f(0, n); return; }
-    split([](void *c, int from, int to) { (*static_cast<G *>(c))(from, to); }, static_cast<void *>(&f), n);
+    if (!split || n < 64) { f(0, 1); return; }
+    split([](void *c, int first, int step) { (*static_cast<G *>(c))(first, step); }, static_cast<void *>(&f));
   }
   // Works out what stands still. False when there is no memory for it.
   bool build(const Spec &s) {
@@ -510,8 +511,8 @@ class Scene {
         const int step = std::max(3, gh / 56), nx = gw / step + 2, ny = gh / step + 2;
         roomy::List<Rgb> net(size_t(nx) * ny);
         for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) net[size_t(j) * nx + i] = seen(garden(float(i * step) / gw, float(j * step) / gh, float(gw) / gh));
-        rows(gh, [&](int from, int to) {
-          for (int y = from; y < to; ++y) for (int x = 0; x < gw; ++x) {
+        rows(gh, [&](int first, int every) {
+          for (int y = first; y < gh; y += every) for (int x = 0; x < gw; ++x) {
             const int i = x / step, j = y / step;
             const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
             const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
@@ -548,8 +549,8 @@ class Scene {
           const float at_x = gx0 + x + 0.5f;
           far[x] = hill(0.22f, 0.66f, R, at_x); mid[x] = hill(0.86f, 0.70f, R * 0.8f, at_x); near[x] = hill(0.45f, 0.82f, R * 1.5f, at_x);
         }
-        rows(gh, [&](int from, int to) {
-          for (int y = from; y < to; ++y) {
+        rows(gh, [&](int first, int every) {
+          for (int y = first; y < gh; y += every) {
             const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
             const uint16_t plain[4] = {pack(sky, 0, gy0 + y), pack(sky, 1, gy0 + y), pack(sky, 2, gy0 + y), pack(sky, 3, gy0 + y)};
             uint16_t *row = back_ + size_t(gy0 + y) * w;

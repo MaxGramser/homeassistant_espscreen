@@ -119,32 +119,31 @@ static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const c
   return true;
 }
 #if defined(USE_ESP32) && !CONFIG_FREERTOS_UNICORE
-// The view of a window worked out by both cores (cover_scene's Scene::split): its first half on the other core, in a task
-// of its own while it runs, the second here. A card's window of 656 by 416 on the 10-inch glass took 231 ms for its view
+// The view of a window worked out by both cores (cover_scene's Scene::split): every other row on the other core, in a task
+// of its own while it runs, the rest here. A card's window of 656 by 416 on the 10-inch glass took 231 ms for its view
 // on one core (2026-12-20). Where the task cannot start, this core does all of it.
 struct Band {
   cover_scene::Scene::Rows fn = nullptr;
   void *ctx = nullptr;
-  int to = 0;
   SemaphoreHandle_t done = nullptr;
   psram_task::Task task;
 };
 static Band band;
 static void band_main(void *) {
-  band.fn(band.ctx, 0, band.to);
+  band.fn(band.ctx, 0, 2);
   const bool in_psram = psram_task::in_psram(band.task);
   xSemaphoreGive(band.done);
   psram_task::finish(in_psram);
 }
-static void both_cores(cover_scene::Scene::Rows fn, void *ctx, int n) {
+static void both_cores(cover_scene::Scene::Rows fn, void *ctx) {
   if (!band.done) band.done = xSemaphoreCreateBinary();
-  band.fn = fn; band.ctx = ctx; band.to = n / 2;
+  band.fn = fn; band.ctx = ctx;
   const BaseType_t other = xPortGetCoreID() == 0 ? 1 : 0;
   if (!band.done || !psram_task::start(band.task, band_main, "cover_view", 4096, nullptr, uxTaskPriorityGet(nullptr), other)) {
-    fn(ctx, 0, n);
+    fn(ctx, 0, 1);
     return;
   }
-  fn(ctx, n / 2, n);
+  fn(ctx, 1, 2);
   xSemaphoreTake(band.done, portMAX_DELAY);
   psram_task::reap(band.task);
 }
