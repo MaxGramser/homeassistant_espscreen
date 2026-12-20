@@ -1,6 +1,7 @@
 #pragma once
 // A caret in a logical UTF-8 line, from LVGL's *visual* paragraph and its position conversion table.
 // The text that goes to Home Assistant never contains the inserted display markers. See docs/KEYBOARD.md.
+// tests/test_screen_text_caret.cpp proves the logical-to-visual caret mapping.
 #include "screen_text_runs.h"
 
 #include <cstdint>
