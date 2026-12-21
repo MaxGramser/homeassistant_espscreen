@@ -9,12 +9,14 @@
 #include <vector>
 #include "button_press.h"
 #include "cover_travel.h"
+#include "cover_look.h"
 #include "screen_text.h"
 #include "ui_scale.h"
 #include "page_protocol.h"
 #include "optimistic.h"
 #include "energy_card.h"
 #include "calendar_card.h"
+#include "vacuum_live.h"
 #include "vacuum_model.h"
 #include "roomy.h"
 #ifdef SD_MOD_TEXT_CARD
@@ -29,6 +31,9 @@
 #ifdef SD_MOD_ENERGY_HISTORY
 #include "energy_history.h"
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+#include "camera_controls.h"
+#endif
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -41,6 +46,9 @@
 // Its test: tests/test_runtime_model.cpp.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
+#endif
+#ifdef SD_MOD_SCENE_TILES
+#include "weather_mood.h"
 #endif
 #ifdef USE_ESP32
 #include "esp_heap_caps.h"
@@ -356,6 +364,9 @@ struct Extra {
   std::vector<Forecast> forecast;
   std::vector<Hour> hours;
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
+#ifdef SD_MOD_SCENE_TILES
+  weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
+#endif
   std::string wind_unit, pressure_unit, visibility_unit, rain_unit;
   std::string sunrise, sunset, duration, remaining;
   uint32_t timer_end = 0;
@@ -383,6 +394,10 @@ struct Extra {
 #ifdef SD_MOD_TODO
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
   std::shared_ptr<const todo::Data> todo;
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // What a camera is steered and switched with (module camera_controls, camera_controls.h): its own block too.
+  std::shared_ptr<const camera_controls::Data> camera_controls;
 #endif
   // A vacuum card's map, rooms and routines (module vacuum, vacuum_model.h): its own block too.
   std::shared_ptr<const vacuum_model::Data> vacuum;
@@ -463,7 +478,8 @@ struct Extra {
            media_source.empty() && media_repeat.empty() && media_sources.empty() && media_shuffle < 0 && !media_features &&
            speaker_flags.empty() && speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
            !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() && fav_mark.empty() &&
-           fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
+           fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty() &&
+           !vacuum  // a robot that is not charging and has no rows of its own still has its map and its rooms
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
 #endif
@@ -472,6 +488,9 @@ struct Extra {
 #endif
 #ifdef SD_MOD_TODO
            && !todo
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+           && !camera_controls
 #endif
            ;
   }
@@ -579,6 +598,8 @@ struct Tile {
   bool overlay = true;
   // The energy card drawn calm: lines that grow with the power and an arrow on each, no running dots ("flow": "lines").
   bool energy_lines = false;
+  // A clock tile shows its seconds (`"seconds": true`), on a face of the library that has them (docs/CLOCK_FACES.md).
+  bool clock_seconds = false;
   // A calendar card's choices (firmware 0.56.0+): "Free or busy" words in its head, minutes that count as starting
   // soon, and the view its full screen opens on.
   bool calendar_busy_free = false;
@@ -620,6 +641,7 @@ struct Tile {
     // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
     // 3 the large value, 4 the large title (the large value on a board without one).
     uint8_t size = 0;
+    bool large_icon = false;  // its icon at the big icon font's size where that fits (`is`); the tile's icon size without
     std::string key;      // the tile's own key in the app, sent back with the press
     std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
   };
@@ -691,6 +713,9 @@ struct Tile {
   // Where the slats stand open (the tile's tilt_open option): at 100 as Home Assistant's rule has it, or at 50 for a blind
   // that reports 0 and 100 as closed one way and the other.
   bool tilt_middle = false;
+  // How a cover's tile wants it drawn (cover_look.h): its kind, the side it closes from, its style and its cloth, each
+  // by itself unless the tile chose.
+  cover_look::Choice cover_choice;
   // An alarm panel's tile: how many digits send the code by themselves (4 to 8, the alarm's choice on the Events page,
   // which the app gives every tile of it), 0 for the OK key. Home Assistant never says how long a code is.
   uint8_t send_after = 0;
@@ -894,7 +919,7 @@ struct Tile {
     if (d == "cover") return state != "closed";
     if (d == "person") return state != "not_home";
     if (d == "media_player") return state != "standby";
-    if (d == "vacuum") return state != "idle" && state != "docked" && state != "paused";
+    if (d == "vacuum") return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
     if (d == "timer") return state == "active";
     if (d == "camera") return state == "streaming" || state == "recording";
     if (d == "alarm_control_panel") return state != "disarmed";

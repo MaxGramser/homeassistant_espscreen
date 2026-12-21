@@ -94,9 +94,22 @@ inline void event(lv_event_t *event) {
     return;
   }
   // The built-in cards need nothing from Home Assistant: the settings card opens the screen's own page with
-  // the link down too, as its card says (firmware 0.2.49+), and the clock card does nothing under a finger.
+  // the link down too, as its card says (firmware 0.2.49+), and the clock card opens its own page (module clock_page;
+  // without it the clock card does nothing under a finger).
   if (model.tiles[w.index].builtin()) {
     auto &card = model.tiles[w.index];
+#ifdef SD_MOD_CLOCK_PAGE
+    if (card.is_clock()) {
+      // A tap and a hold alike, as the energy tiles' (a tile set to do nothing on a tap still opens it held).
+      if (code == LV_EVENT_SHORT_CLICKED && card.tap == "none") return;
+      if (allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity)) {
+        active_index = static_cast<int>(w.index);
+        clock_view::start();
+        show_detail(w.index);
+      }
+      return;
+    }
+#endif
     if (card.is_button()) {
       if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_LONG_PRESSED)
         button_view::pressed(w.index, code == LV_EVENT_LONG_PRESSED);
@@ -186,6 +199,13 @@ inline void event(lv_event_t *event) {
     if (code == LV_EVENT_SHORT_CLICKED && finger_at(at) && drawn_part(w, tile, at, part, radius)) guard = part_touch(part.x1, part.y1);
     if (!(switches ? allowed_wish(esphome::millis(), guard, tile.entity) : allowed(esphome::millis(), guard, tile.entity))) return;
   }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera that its privacy mode made unavailable still opens: into its privacy room, the one way to end it here.
+  if (d == "camera" && !tile.available() && tile.tap != "none" && camera_supported() && camera_panel::opens_resting(tile.entity)) {
+    camera_open(tile.entity, tile.name);
+    return;
+  }
+#endif
   // Scenes/scripts often have timestamps or 'off'; unavailable devices never act.
   if (!tile.available() || tile.waiting(esphome::millis()) || tile.tap=="none") return;
   // A camera or an image entity opens full screen on a board that draws images (firmware 0.2.57+).

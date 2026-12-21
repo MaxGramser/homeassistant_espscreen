@@ -73,24 +73,6 @@ describe("live values", () => {
     expect(entities.liveOf("light.gone")).toBeNull();
   });
 
-  it("draws the overview with the states of every home page and each bar's values, one bar at a time", async () => {
-    const page = (id: string, tiles: string[], bar: string[]) => ({ id, navigation: { excludeFromPagination: false },
-      topbar: { leading: [], title: { source: "screen" }, trailing: bar.map((entity, i) => ({ id: `${id}${i}`, type: "entity", entity })) },
-      tiles: tiles.map((entity, i) => ({ id: `${id}t${i}`, content: { kind: "entity", entityId: entity }, appearance: { label: "" }, interaction: {},
-        placement: { row: 0, column: i, columns: 1, rows: 1 } })) });
-    const screen = (id: string, tiles: string[], bar: string[]) => ({ id, name: id, layout: { title: id, tiles: [], pages: 1 }, shape: { columns: 2, rows: 2, width: 480, height: 480 },
-      page_document: { format: "pages-v2", revision: "r", sourceGrid: { columns: 2, rows: 2 }, layout: { title: id, homePageId: `${id}p`, pages: [page(`${id}p`, tiles, bar)] } } });
-    useInventoryStore().inventory = { screens: [screen("hall", ["light.a"], ["sensor.out"]), screen("desk", ["light.b"], ["sensor.out", "sensor.in"])], entities: [] } as any;
-    const api = fakeApi({
-      "GET states": { states: { "light.a": { state: "on", a: {} } } },
-      "POST header-preview": (request) => ({ items: request.body.header.items.map((item: any) => ({ t: item.entity })) }),
-    });
-    const entities = useEntitiesStore();
-    await entities.loadOverview();
-    expect(entities.liveStates["light.a"]).toEqual({ state: "on", a: {} });
-    expect(api.asked("POST header-preview").map((r) => r.body.header.items.map((item: any) => item.entity))).toEqual([["sensor.out"], ["sensor.in"]]);
-    expect(Object.values(entities.topbarPreviews).map((p) => p.t).sort()).toEqual(["sensor.in", "sensor.out"]);
-  });
 });
 
 describe("a sensor's history", () => {

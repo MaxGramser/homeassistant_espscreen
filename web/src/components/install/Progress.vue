@@ -110,6 +110,7 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
     <!-- Ready: what is now true of it, each checked by Home Assistant, not assumed. -->
     <ul v-if="ready" class="ob-recap" id="ready-recap">
       <li v-for="key in ['wifi', 'ha', 'actions']" :key="key"><Icon name="check" />{{ t(`editor.installer.flow.recap.${key}`) }}</li>
+      <li v-if="install.made?.area" id="ready-room"><Icon name="check" />{{ install.made.area }}</li>
     </ul>
 
     <!-- A file the person puts on the screen: the file and the three steps, until Home Assistant sees the screen. -->

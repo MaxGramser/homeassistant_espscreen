@@ -30,3 +30,10 @@ the call turns live, it is the firmware's; if not, the host's.
 
 ## Pointers
 tools/render/features.py (the calls round, `send_call`), components/smart_display/module_call.cpp, picture_loader.h.
+
+## Solved
+
+2026-12-13: a real fault of the firmware, the second candidate. A full view's first still lifts the view's name over the
+picture (`picture_rounds_lvgl.h`), and a call's view has no name: LVGL was handed a null pointer. A call on a P4 streams, so
+it met this only when its stream had failed and the view fell back to stills; then the screen restarted. `features.py
+jc8012p4a1` runs to its end now (30 pictures), and `tools/render/run.py guition --only owner` answers a call with a still.

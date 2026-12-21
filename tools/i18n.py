@@ -226,6 +226,9 @@ LINT_KEEP = {
     'a key of the board',
     'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
     'Standby from %s ignored: touch calibration is running', 'Standby from %s',
+    # The glass owner's log of which view makes way for which (glass_owner.h).
+    'a popup', 'the list to call', 'a camera', 'an alert', 'a call', 'the doorbell', 'the alarm',
+    '%s waits: %s has the glass', '%s makes way for %s', '%s has the glass again', 'a view that came before it',
     # An alert's log line on a board without a backlight to blink (alert_life.h, through the glass's say()).
     'no backlight blinks on this board',
     # The picture loader's log of a picture's steps (picture_loader.h, note()).

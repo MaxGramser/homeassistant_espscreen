@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 
+#include "dissolve.h"
 #include "glass.h"
 #include "glass_kind.h"
 #include "hw.h"
@@ -34,6 +35,11 @@ inline bool able() { return hw::caps().motion; }
 // part of a second, so nothing on it moves. Whoever draws again by itself, once a second or once a frame, asks still()
 // and does it at a pace a print keeps up with (still_glass.h) or not at all.
 GLASS_KIND_ANSWER bool still() { return glass_kind::still(); }
+// The editor shows a page nobody points at as a picture (web/wasm: preview_still): what would move stands at its first
+// drawing, so the picture is the same each time. A screen never holds.
+inline bool held = false;
+// Whether what moves by itself stands: a still glass, or a picture being taken.
+inline bool rests() { return held || still(); }
 // An animation, started the way this glass does it: LVGL's own on a glass that is lit. On a still glass it does not
 // run: what would run for ever (a heartbeat, a ring that turns) is left standing as it was made, and what would end
 // stands at its end at once, with its last call made, so whatever the end hides or opens still happens. An animation
@@ -87,6 +93,7 @@ inline bool dims() { return able() && glass::veilable(); }
 // The dim of `over`'s colour at `opa` goes on the glass or comes off it, all of it but `keep`; false, with nothing
 // done, when it cannot. The caller tells LVGL (quietly).
 inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) {
+  dissolve::finish();  // a picture on its way into the next stands first: its steps would paint over the dim
   if (!able() || !glass::veil(keep, lv_color_to_u16(lv_obj_get_style_bg_color(over, LV_PART_MAIN)), opa, on)) return false;
   redraw_above(over);
   return true;
@@ -96,6 +103,7 @@ inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) 
 // in pieces of it.
 inline void show(lv_obj_t *over, lv_obj_t *card) {
   if (!lv_obj_has_flag(over, LV_OBJ_FLAG_HIDDEN)) return;
+  dissolve::finish();  // a picture on its way into the next stands before the card comes over it
   if (!dims()) {
     lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN);
     return;

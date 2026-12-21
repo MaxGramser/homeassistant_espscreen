@@ -35,6 +35,12 @@ this screen's layout, and it is older than firmware 0.64.0.
    list of harmless reasons (`HARMLESS_RESETS` in `screen_manager/app/reports.py`) lacks a case, for this chip only.
 3. Only this screen: one of its plugins holds the restart.
 
+2026-12-12: ESPHome names candidate 2 itself. `debug_esp32.cpp` of 2026.11.1 says that on some ESP32-S3
+configurations (PSRAM with instructions and rodata fetched from it) `esp_restart()` now and then gives a watchdog
+reset instead of a software reset, and it reads the stored reboot source for both. Two reports of a Waveshare
+ESP32-S3-Touch-LCD-7B (firmware 0.71.0 and 0.75.0) show the same reason; the one on 0.75.0 right after an update, out
+of a firmware that had run for eleven hours. Not changed yet: our own crash reading still counts it as a crash.
+
 ## The deciding experiment
 
 Update a second Guition 4 inch without plugins and read its log over USB through the restart: the time between

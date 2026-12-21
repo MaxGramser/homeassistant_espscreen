@@ -287,6 +287,7 @@
       "pause_cleaning": "Schoonmaken pauzeren",
       "pause": "Pauze",
       "resume": "Hervatten",
+      "starting": "Starten…",
       "start_cleaning": "Schoonmaken starten",
       "clean": "Schoonmaken",
       "dock": "Dock",
@@ -366,7 +367,13 @@
       "live": "Live",
       "recording": "Neemt op",
       "tap_to_view": "Tik om te kijken",
-      "no_image_yet": "Nog geen beeld"
+      "no_image_yet": "Nog geen beeld",
+      "zoom": "Zoom",
+      "privacy_on": "Privacymodus staat aan",
+      "privacy_hint": "De camera ziet en hoort niets",
+      "privacy_end": "Uitzetten",
+      "controls": "Bediening",
+      "hold": "Vasthouden"
     },
     "calibration": {
       "title": "Volg de kalibratie",
@@ -771,6 +778,41 @@
       "offline": "Offline",
       "missed_at": "Gemist gesprek",
       "no_screens": "Geen ander scherm om te bellen"
+    },
+    "clock_page": {
+      "title": "Klok",
+      "today": "Vandaag",
+      "this_week": "Deze week",
+      "day_of": "dag {n} van {total}",
+      "days_left": "nog 1 dag | nog {n} dagen",
+      "time_left": "nog {hours} u {minutes} min",
+      "week": "Weeknummer",
+      "week_note": "ISO, van de {total}",
+      "day_of_year": "Dag van het jaar",
+      "of_total": "van de {total}",
+      "month": "Maand",
+      "month_note": "{month}, kwartaal {q}",
+      "leap_year": "Schrikkeljaar",
+      "yes": "Ja",
+      "no": "Nee",
+      "next_leap": "het volgende is {year}",
+      "year_days": "{n} dagen",
+      "zone": "Tijdzone",
+      "zone_winter": "{zone}, wintertijd",
+      "zone_summer": "{zone}, zomertijd",
+      "summer_time": "Zomertijd",
+      "winter_time": "Wintertijd",
+      "clock_forward": "klok een uur vooruit",
+      "clock_back": "klok een uur terug",
+      "no_change": "Geen wissel",
+      "same_all_year": "het hele jaar gelijk",
+      "synced": "Gesynchroniseerd",
+      "not_yet": "Nog niet",
+      "unix": "Unix-tijd",
+      "unix_note": "seconden sinds 1970",
+      "moon": "Maan",
+      "waxing_full": "wassend, vol op {date}",
+      "waning_new": "afnemend, nieuw op {date}"
     }
   },
   "addon": {
@@ -1150,7 +1192,25 @@
       "steps": {
         "request": "Deze stap bestaat niet op dit scherm."
       },
-      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC."
+      "map_picture_none": "De kaart van deze robot is nu niet te lezen.",
+      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC.",
+      "storage": {
+        "offline": "Het scherm antwoordt nu niet.",
+        "layout": "Geef dit scherm eerst een indeling, dan kun je de SD-kaart beheren.",
+        "gone": "De SD-kaart is uit het scherm gehaald.",
+        "missing": "Dat staat niet meer op de SD-kaart.",
+        "full": "Er is geen ruimte meer op de SD-kaart.",
+        "exists": "Er staat al een bestand met die naam op de SD-kaart.",
+        "changed": "De SD-kaart of het bestand is intussen veranderd. Kijk opnieuw voordat je verwijdert.",
+        "broken": "Het bestand is niet heel aangekomen. Probeer het opnieuw.",
+        "card": "De SD-kaart weigert het. Misschien is hij versleten, vergrendeld of nep.",
+        "large": "Dit bestand is te groot. Per bestand kan maximaal 50 MB.",
+        "unreadable": "Dit is geen foto die Tessera kan lezen.",
+        "busy": "Het scherm heeft het nu even te druk. Probeer het zo opnieuw.",
+        "enough": "Er zijn al twee bestanden onderweg. Probeer het zo opnieuw.",
+        "lost": "Dit bestand is losgelaten omdat de app opnieuw startte. Voeg het opnieuw toe.",
+        "unknown": "De firmware van dit scherm kan dat nog niet."
+      }
     },
     "status": {
       "first_tiles": "Kies je eerste tegels",
@@ -1239,11 +1299,13 @@
           "map": "Kaart",
           "rooms": "Kamers kiezen",
           "routines": "Routines",
-          "map_rooms": "Kaart en kamers"
+          "map_rooms": "Kaart en kamers",
+          "floor": "Vloer",
+          "floor_wood": "Houten vloer"
         },
         "cover": {
           "buttons": "Open, stop, dicht",
-          "position": "Positieslider",
+          "position": "Positie",
           "tilt": "Lamellen",
           "buttons_tilt": "Open, stop, dicht en lamellen",
           "position_tilt": "Positie en lamellen"
@@ -1446,7 +1508,7 @@
         },
         "action": {
           "label": "Actie",
-          "help": "Een Home Assistant-actie, zoals script.open_gate of light.turn_off, eenmaal uitgevoerd zodra de knop op een van de schermen wordt ingedrukt. `data` geeft de velden (entity_id, brightness, ...). Bij een time-out of een nieuwe alert blijft hij achterwege. Alleen via de gebeurtenis esp_screens_show_alert."
+          "help": "Een Home Assistant-actie, zoals script.open_gate of light.turn_off, eenmaal uitgevoerd zodra de knop op een van de schermen wordt ingedrukt. `data` geeft de velden (entity_id, brightness, ...). Bij een time-out blijft hij achterwege. Alleen via de gebeurtenis esp_screens_show_alert."
         },
         "screen": {
           "label": "Scherm",
@@ -1474,7 +1536,7 @@
         "ok": "De knop is ingedrukt",
         "button2": "De tweede knop is ingedrukt",
         "timeout": "De timeout is verstreken",
-        "replaced": "Een nieuwe alert kwam eroverheen",
+        "replaced": "Dezelfde alert kwam opnieuw, of er stonden er meer dan vijf",
         "remote": "dismiss_alert vanuit Home Assistant"
       }
     },
@@ -1761,7 +1823,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         }
       }
     },
@@ -1863,9 +1926,14 @@
       "ideas": "Ideeën"
     },
     "api": {
-      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
+      "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw.",
+      "no_answer": "Home Assistant gaf niet op tijd antwoord."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Opdracht gekopieerd",
+        "selected": "Kopiëren lukte niet. Selecteer de tekst zelf."
+      },
       "api_key": {
         "copied": "API-sleutel gekopieerd.",
         "selected": "API-sleutel is geselecteerd. Kopieer met Ctrl+C of Command+C."
@@ -2091,7 +2159,8 @@
       "tabs": {
         "layout": "Indeling",
         "settings": "Scherminstellingen",
-        "plugins": "Plugins"
+        "plugins": "Plugins",
+        "storage": "Opslag"
       },
       "sent": "Opgeslagen · naar scherm verstuurd",
       "all_saved": "Alles opgeslagen",
@@ -2149,17 +2218,18 @@
         "pages_label": "Pagina’s",
         "pages": "Sleep een pagina aan zijn nummer. De rest zit in zijn ···-menu.",
         "map_label": "Kaart",
-        "map": "Laat zien waar elke Ga naar pagina-tegel heen gaat.",
-        "preview_label": "Voorvertoning",
-        "preview": "Probeer vegen en de pagina-tegels. Er schakelt niets in huis."
+        "map": "Laat zien waar elke Ga naar pagina-tegel heen gaat."
       },
       "copy_needs_migration": "Open het bronscherm één keer zodat zijn indeling naar pagina's kan overgaan, en kopieer het dan.",
       "removed_several": "1 tegel verwijderd | {n} tegels verwijderd"
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Bijwerken",
+      "updating_hint": "Deze tegels zijn van je vorige bezoek. Ze worden nu bijgewerkt.",
       "remove": "Pagina weghalen",
       "edit_bar": "Bovenbalk aanpassen",
+      "edit_pager": "Paginabalk en Dock instellen",
       "move_title": "Sleep deze pagina naar een andere plek in de rij, of gebruik ← en →",
       "move_aria": "Pagina {page} verplaatsen",
       "cell": {
@@ -2219,6 +2289,8 @@
       "resize": "Sleep om de bibliotheek groter of kleiner te maken",
       "filter_label": "Filter op soort",
       "no_room": "Zonder ruimte",
+      "room_all": "Toon alle {n}",
+      "room_fewer": "Toon minder",
       "plugins": "Plugins",
       "tiles": {
         "view": "Hoe de bibliotheek entities toont",
@@ -2296,6 +2368,8 @@
       "watch": "grote waarde",
       "forecast": "verwachting per dag",
       "hourly": "verwachting per uur",
+      "glow": "gevuld met licht",
+      "sky": "lucht",
       "graph": "grafiek",
       "meter": "meter",
       "digital": "digitale klok",
@@ -2347,6 +2421,11 @@
         "watch": "Grote waarde",
         "forecast": "Verwachting per dag",
         "hourly": "Verwachting per uur",
+        "glow": "Gevuld met licht",
+        "sky": "Lucht",
+        "glow_hint": "De hele tegel is het licht van de lamp, zo ver als hij gedimd is. Sleep met je vinger om te dimmen, tik om te schakelen, houd vast voor de kaart.",
+        "sky_hint": "De tegel is de lucht buiten: wolken die drijven, regen, sneeuw en sterren, met de temperatuur erop.",
+        "scene_needs_board": "Dit scherm heeft niet genoeg geheugen om dit te tekenen en toont de standaardtegel.",
         "graph": "Grafiek",
         "meter": "Meter",
         "sunpath": "Zonnebaan",
@@ -2381,11 +2460,11 @@
         "onedot": "Eén stip",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconden",
       "refresh": {
         "label": "Verversen",
         "seconds": "Elke {n} s",
         "live": "Live",
-        "paused": "Live gepauzeerd",
         "cap": "Dit scherm speelt {n} camera's tegelijk live; de andere tonen elke 15 seconden een plaatje. Met twee camera's loopt elke camera vloeiender dan met vier.",
         "cap_one": "Dit scherm speelt één camera tegelijk live; de andere tonen elke 15 seconden een plaatje.",
         "streams": "{used} van {most} live streams in gebruik, over alle schermen. Een camera daarboven toont elke 15 seconden een plaatje."
@@ -2537,6 +2616,90 @@
         "50": "50 %",
         "100_hint": "Zoals Home Assistant het doet: 0 % is dicht, 100 % helemaal open.",
         "50_hint": "Voor lamellen die open zijn bij 50 % en dicht bij 0 % en 100 %, de ene en de andere kant op, zoals de SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Je eigen kaart",
+        "hint": "Een eigen plattegrond komt in de plaats van de kaart die je robot tekent. Hij hoort bij de robot: je stelt hem één keer in en elke tegel op elk scherm heeft hem. De robot blijft er gewoon overheen rijden.",
+        "none": "De kaart van deze robot is nu niet te lezen.",
+        "robots": "De kaart van de robot zelf",
+        "download": "Deze kaart downloaden",
+        "use": "Plattegrond kiezen voor {robot}",
+        "belongs": "De standaard voor {robot}.",
+        "belongs_map": "De standaard voor {robot} op de kaart {map}.",
+        "screens": "Nu op {screens}. Een scherm dat je later toevoegt, toont hem ook.",
+        "another": "Ander plaatje",
+        "place": "Op zijn plek leggen",
+        "place_hint": "Sleep je plaatje tot de muren op die van de robot liggen.",
+        "size": "Grootte",
+        "again": "Opnieuw neerleggen",
+        "done": "Klaar",
+        "remove": "De kaart van de robot gebruiken",
+        "remove_ask": "Weer de kaart van de robot zelf gebruiken? Je plaatje wordt verwijderd.",
+        "prompt_title": "Laat hem tekenen door een AI",
+        "prompt": "Teken deze plattegrond opnieuw in een strakke, moderne stijl. Houd elke muur, deuropening en kamer op precies dezelfde plek en even groot, en houd het hele plaatje op 1536 x 1024 pixels met dezelfde marges. Recht van boven gezien, geen perspectief, geen tekst, geen labels en geen meubels die hier niet staan. Zachte kleuren per kamer, scherpe muren, een effen achtergrond.",
+        "prompt_copy": "Deze opdracht kopiëren"
+      },
+      "camera_controls": {
+        "title": "Bediening",
+        "panel": "Paneel in het volledige beeld",
+        "panel_hint": "Naast of onder het beeld als de camera opent: de richtingen, de zoom en de privacymodus. De andere schakelaars staan op een eigen pagina.",
+        "found": "Gevonden op {device}: alles staat vanzelf goed. Zet uit wat je niet wilt, of kies een andere entiteit.",
+        "none": "Niets gevonden op het apparaat van deze camera om hem mee te sturen of te schakelen. Kies een entiteit voor elk onderdeel dat je wilt.",
+        "auto": "Zoals gevonden: {name}",
+        "auto_none": "Niet gevonden",
+        "off": "Uit",
+        "roles": {
+          "move": "Richtingen",
+          "home": "Bewakingspunt",
+          "zoom": "Zoom",
+          "presets": "Posities",
+          "mode": "Dag en nacht",
+          "privacy": "Privacymodus",
+          "tracking": "Volgen",
+          "ir": "Infrarood",
+          "light": "Lamp",
+          "sleep": "Slapen",
+          "siren": "Sirene"
+        }
+      },
+      "cover": {
+        "title": "Raambekleding",
+        "auto": "Automatisch ({what})",
+        "kind": "Soort",
+        "kind_hint": "Gelezen uit Home Assistant. Kies een andere als er iets anders hangt.",
+        "kind_unknown": "Home Assistant zegt niet wat dit is. Kies het hier.",
+        "kinds": {
+          "curtain": "Gordijn",
+          "shade": "Rolgordijn",
+          "blind": "Jaloezie met lamellen",
+          "shutter": "Rolluik",
+          "awning": "Zonwering",
+          "garage": "Garagedeur",
+          "gate": "Poort",
+          "panel": "Effen paneel"
+        },
+        "closes": "Sluit vanaf",
+        "sides": {
+          "sides": "Beide kanten",
+          "left": "Links",
+          "right": "Rechts",
+          "top": "Boven",
+          "bottom": "Onder"
+        },
+        "look": "Stijl",
+        "looks": {
+          "flat": "Vlak",
+          "window": "Raam",
+          "real": "Bijna echt"
+        },
+        "look_hints": {
+          "flat": "Effen kleurvlakken: rustig en duidelijk.",
+          "window": "De raambekleding voor een raam, met buiten het licht van dag of nacht.",
+          "real": "Geweven stof, een muur en een tuin buiten. De kamer wordt donkerder als hij sluit."
+        },
+        "fabric": "Kleur van de stof",
+        "fabric_auto": "Van de stijl zelf",
+        "fabric_aria": "Stof: {name}"
       },
       "sub": {
         "label": "Tweede regel",
@@ -2759,7 +2922,6 @@
           "blue-grey": "Blauwgrijs"
         }
       },
-      "anchor_hint": "Klik op het icoon om een ander te kiezen, of op de naam om de tegel een andere naam te geven",
       "grow": {
         "title": "Ruimte voor meer bediening",
         "applied": "Op {columns} × {rows} past meer bediening. Kies wat deze tegel laat zien; later aanpassen kan bij Bediening.",
@@ -2907,6 +3069,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Icoongrootte",
+        "icon_size_hint": "Groot waar de knop er ruimte voor heeft.",
+        "icon_size_normal": "Normaal",
+        "icon_size_large": "Groot",
         "kinds": {
           "none": "Niets",
           "page": "Naar een pagina",
@@ -3030,21 +3196,21 @@
     },
     "topbar": {
       "removed": "{name} uit de bovenbalk gehaald",
-      "full": "De bovenbalk heeft plaats voor 1 onderdeel. | De bovenbalk heeft plaats voor {n} onderdelen.",
+      "full": "De bovenbalk heeft plaats voor 1 item. | De bovenbalk heeft plaats voor {n} items.",
       "already": "Dit staat al in de bovenbalk.",
       "title": "Bovenbalk",
       "aria": "Bovenbalk: {name}",
-      "items": "{used} van {n} onderdeel | {used} van {n} onderdelen",
+      "items": "{used} van {n} item | {used} van {n} items",
       "name": "Titel boven de pagina",
       "name_placeholder": "Bijvoorbeeld: Woonkamer",
       "screen_name": "Titel van het scherm",
       "screen_name_hint": "Elke pagina zonder eigen titel zegt dit.",
       "no_title_hint": "Laat leeg om alleen het logo te tonen.",
       "item_label": "{name}, plek {slot}. Enter: instellen, pijltjes: verplaatsen",
-      "max": "Maximaal 1 onderdeel | Maximaal {n} onderdelen",
+      "max": "Maximaal 1 item | Maximaal {n} items",
       "add_title": "Tijd, datum, analoge klok of een entiteit toevoegen",
       "hint": {
-        "overflow": "Niet alles past naast de naam: het scherm laat de gestreepte onderdelen weg. Haal er een weg of kies een kortere naam.",
+        "overflow": "Niet alles past naast de naam: het scherm laat de gestreepte items weg. Haal er een weg of kies een kortere naam.",
         "needs_firmware": "Sensoren, de datum en de analoge klok verschijnen vanaf firmware {version}; tot die update toont dit scherm de naam en, als de tijd in de balk staat, de klok."
       },
       "detail": {
@@ -3052,10 +3218,8 @@
         "overflow": "Past niet naast de naam",
         "hidden_signal": "Verborgen zolang het signaal goed is",
         "hidden_link": "Verborgen zolang alles verbonden is",
+        "hidden_plugin": "De plugin staat niet op dit scherm",
         "hidden_battery": "Verborgen zolang de accu boven 20 % is"
-      },
-      "live": {
-        "looks": "Zo staat het op het scherm"
       },
       "analog_sample": "Kleine wijzerplaat met de tijd",
       "content": {
@@ -3065,7 +3229,7 @@
       "auto_icon": "Automatisch (zoals Home Assistant)",
       "show": {
         "label": "Tonen",
-        "hint": "“Alleen als actief” verbergt het onderdeel zolang het uit, dicht, afwezig of 0 is. Handig voor een open deur, een draaiende wasmachine of wie er thuis is."
+        "hint": "“Alleen als actief” verbergt het item zolang het uit, dicht, afwezig of 0 is. Handig voor een open deur, een draaiende wasmachine of wie er thuis is."
       },
       "clock_24": "24-uursklok · wijzigen onder {settings}",
       "clock_12": "12-uursklok · wijzigen onder {settings}",
@@ -3083,7 +3247,6 @@
         "none_found": "Geen entiteiten gevonden.",
         "plugins": "Van plugins"
       },
-      "left_hint": "Titel en thuisknop: in de pagina-instellingen",
       "wifi_sample": "Het signaal van dit scherm zelf",
       "link_sample": "Alleen als Home Assistant of Tessera weg is",
       "battery_sample": "De accu van dit scherm zelf",
@@ -3093,12 +3256,12 @@
       "battery_hint": "Het scherm leest zijn eigen accu, dus dit item blijft in de balk als Home Assistant weg is. Het icoon volgt het niveau zoals Home Assistant het tekent, met een bliksemschicht tijdens het laden.",
       "battery_show_hint": "Alleen als laag houdt de balk leeg tot de accu op 20 % of minder staat.",
       "status_firmware": "Dit item verschijnt vanaf firmware {version}. Tot die update laat het scherm het weg.",
-      "plugin_item": "Toont wat de plugin zegt, alleen als hij iets te zeggen heeft. Op een scherm zonder die plugin blijft het weg.",
+      "plugin_item": "Hier staat wat de plugin zegt, alleen als hij iets te zeggen heeft.",
+      "plugin_example": "“{example}” is een voorbeeld. Het scherm toont wat de plugin op dat moment zegt, en niets als hij niets te zeggen heeft.",
       "left_move": "Naar links",
       "right_move": "Naar rechts",
       "strip": {
-        "left_title": "Titel en Home-knop",
-        "left_hint": "Linkerkant · in te stellen bij {page}",
+        "left_title": "Titel en thuisknop",
         "place": "Item {place} van {count}",
         "hint": "Tik een item in de balk om het in te stellen. Sleep het naar links of rechts om het te verplaatsen, of uit de balk om het te verwijderen.",
         "copy": "Deze balk naar andere pagina's kopiëren",
@@ -3170,7 +3333,7 @@
         "standby_off": "Zet Automatisch stand-by aan om hem te gebruiken.",
         "needs_firmware": "Werk dit scherm bij naar firmware {version} om een screensaver te gebruiken.",
         "no_pictures": "Dit scherm heeft geen geheugen voor afbeeldingen en toont daarom de klok.",
-        "lead": "Toont de eerste die er is",
+        "lead": "Van boven naar beneden: het scherm toont de eerste die iets te tonen heeft",
         "use": "{name} gebruiken",
         "kinds": {
           "media": "Muziek die speelt",
@@ -3240,7 +3403,8 @@
           "lcd": "LCD",
           "wander": "Zwervend uur",
           "onedot": "Eén stip",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weer"
         },
         "look": "Uiterlijk",
         "look_dark": "Donker",
@@ -3249,6 +3413,9 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "library_seconds": "Seconden",
+        "sky_clock": "Klok tonen",
+        "sky_clock_hint": "Uit laat alleen het weer over op het hele scherm: geen tijd, datum of temperatuur.",
         "minute_hand": "Minutenwijzer",
         "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",
@@ -3263,6 +3430,12 @@
         "face_standard": "Standaard",
         "photos_folder": "Map",
         "photos_hint": "Een map van de media van Home Assistant: een map onder /media, Immich, Synology Photos.",
+        "photos_card": "SD-kaart in dit scherm",
+        "photos_card_line": "De foto's die je erop zet",
+        "photos_card_open": "Foto's",
+        "photos_card_hint": "Het scherm toont deze zelf, ook als Home Assistant even weg is. Een foto die je toevoegt, doet bij de volgende wissel mee.",
+        "photos_fit_auto_card_hint": "Een foto van ongeveer de vorm van het scherm vult het. Andere staan er geheel op, op zwart.",
+        "photos_fit_whole_card_hint": "Elke foto staat er geheel op, op zwart.",
         "photos_sources": "Media",
         "photos_untitled": "Zonder titel",
         "photos_loading": "Laden…",
@@ -3340,7 +3513,7 @@
       "phases": {
         "install": "Bouwen en installeren…",
         "verify": "Wachten tot het scherm terug is…",
-        "settle": "Controleren of het stabiel blijft…",
+        "settle": "Controleren of het stabiel blijft. Laat de stekker er nog een minuut in…",
         "ready": "Vooruit gebouwd: installeert zodra de schermen ervoor hun controle hebben gehaald"
       },
       "new_language": "Nieuwe taal: {name}",
@@ -3550,6 +3723,15 @@
           "asking_on": "Vraagt om sterren",
           "asking_off": "Vraagt nooit om sterren"
         },
+        "layoutbot": {
+          "on": "Zichtbaar in de editor",
+          "off": "Uit"
+        },
+        "drawing": {
+          "title": "Tegels tekenen",
+          "browser": "Door deze browser",
+          "app": "Door Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3560,6 +3742,24 @@
           "update": "update klaar",
           "restart": "herstart nodig"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is de chat in de hoek van de editor van een scherm. Hij deelt pagina's in met de AI die je aan Home Assistant hebt gekoppeld.",
+        "label": "Layoutbot tonen",
+        "hint": "Uit: de knop en de chat zijn weg in elke browser die deze app opent. Je pagina's blijven zoals ze zijn.",
+        "on": "Layoutbot staat weer in de editor.",
+        "off": "Layoutbot staat uit."
+      },
+      "drawing": {
+        "text": "De editor toont je tegels zoals je schermen ze tekenen. Deze browser tekent ze zelf, dat is het snelst.",
+        "label": "Laat Home Assistant tekenen",
+        "hint": "Voor een trage tablet, en alleen voor deze browser. Een wijziging zie je iets later en lange namen staan stil. De eerste keer downloadt Home Assistant er ongeveer 31 MB voor.",
+        "cannot": "Deze browser kan je tegels niet zelf tekenen, dus Home Assistant doet het.",
+        "ahead_text": "Je bibliotheek en pagina's kunnen al klaarstaan voordat je de editor opent.",
+        "ahead_label": "Tegels vooraf tekenen",
+        "ahead_hint": "Als 20 minuten niemand de editor gebruikt, tekent Home Assistant je tegels op de achtergrond. Ze staan er dan meteen, ook na een update. Het stopt zodra iemand de editor opent. De eerste keer downloadt het er ongeveer 31 MB voor.",
+        "ahead_ready": "{ready} van {total} tegels staan klaar.",
+        "ahead_none": "Het begint zodra er in de editor een minuut een scherm openstaat zonder dat je iets doet."
       }
     },
     "firmware": {
@@ -3729,9 +3929,6 @@
         "limit_title": "Te weinig geheugen om de firmware te bouwen",
         "limit": "Het geheugen was op, ook met één compiler tegelijk. Stop een paar add-ons tijdelijk of geef de machine meer geheugen en probeer het dan opnieuw."
       },
-      "grid": "Raster",
-      "grid_hint": "Het voorgestelde raster is het beste voor dit scherm. Je kunt het, en hoe het hangt, later naast de pagina’s in de editor aanpassen, zonder opnieuw te bouwen.",
-      "grid_best": "Terug naar het beste",
       "waits_turn": "Er wordt nu een ander scherm gebouwd. Dit scherm wacht op zijn beurt en begint daarna vanzelf.",
       "name_quote": "Een naam mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
       "flow": {
@@ -3764,6 +3961,14 @@
         "name_lead": "Meestal de ruimte waar hij komt te hangen.",
         "name_placeholder": "Keuken",
         "rooms": "Ruimtes in Home Assistant",
+        "room": "In welke ruimte staat hij?",
+        "room_choose": "Kies een ruimte",
+        "room_none": "Geen ruimte",
+        "room_search": "Zoek, of typ een nieuwe ruimte",
+        "room_add": "“{name}” toevoegen",
+        "room_new": "Nieuw",
+        "room_empty": "Nog geen ruimtes in Home Assistant. Typ een naam om er een toe te voegen.",
+        "room_hint": "Home Assistant zet het scherm in deze ruimte en weet dan waar je bent als je ertegen praat.",
         "hang_title": "Hoe hangt hij?",
         "hang_lead": "Je kunt dit later nog veranderen, zonder opnieuw te installeren.",
         "tiles_a_page": "{n} tegel per pagina | {n} tegels per pagina",
@@ -3960,9 +4165,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} laat de backlight vier keer knipperen als de alert binnenkomt (ongeveer een seconde) en laat het scherm daarna aan.",
         "blinking_bold": "Knipperen.",
-        "replacing": "{bold} Een nieuwe alert vervangt de huidige; er is geen stapel. De vervangen alert meldt zich als {replaced}.",
-        "replacing_bold": "Vervangen.",
-        "closing": "{bold} {dismiss} haalt de kaart weg, bijvoorbeeld als de deur al open is. Zonder alert doet die actie niets.",
+        "replacing": "{bold} Alerts stapelen zich achter elkaar op, de nieuwste vooraan en hoogstens vijf. Dezelfde titel opnieuw neemt de plaats in van de eerdere, die zich meldt als {replaced}.",
+        "replacing_bold": "Meerdere tegelijk.",
+        "closing": "{bold} {dismiss} haalt alle alerts weg, bijvoorbeeld als de deur al open is. Zonder alert doet die actie niets.",
         "closing_bold": "Op afstand sluiten.",
         "beside": "{bold} doet niets; alleen de knop sluit hem. Zo drukt een tik om het scherm te wekken de alert nooit per ongeluk weg.",
         "beside_bold": "Tikken naast de kaart"
@@ -4113,22 +4318,13 @@
       "cleared": "Na opslaan is de override leeg.",
       "checking_waits": "Wacht op de build die nu loopt, daarna controleren…"
     },
-    "mockup": {
-      "home": "Thuis",
-      "unknown": "Onbekend",
-      "calendar_free": "Vrij",
-      "todo_open": "{x} open",
-      "todo_all_done": "Alles gedaan",
-      "todo_more": "+{x} meer"
-    },
     "pages": {
       "repaired": "Pagina {page}, tegel “{tile}”: weggehaald wat niet klopte ({what}).",
       "repaired_tile": "Pagina {page}: tegel “{tile}” weggehaald, die klopte niet meer.",
       "mode": "Editormodus",
-      "simple": "Eenvoudig",
-      "advanced": "Geavanceerd",
       "redo": "Opnieuw",
       "title": "Paginatitel",
+      "rename": "Titel wijzigen",
       "title_hint": "Laat leeg om de schermtitel te gebruiken.",
       "is_home": "Thuispagina",
       "set_home": "Instellen als thuis",
@@ -4151,9 +4347,8 @@
       "dock_hint_hidden": "De pagina blijft in vegen en paginabolletjes; alleen het Dock laat hem weg.",
       "wizard_home": "Thuisknop",
       "home_control": "Toon een thuisknop op deze pagina",
-      "clock_control": "Tijd",
-      "edit_topbar": "Bewerk de topbalk van deze pagina",
       "order": "Paginavolgorde",
+      "every_page": "Elke pagina",
       "order_hint": "Show page-acties met een nummer volgen deze volgorde. Paginategels blijven naar dezelfde pagina wijzen.",
       "automation_id": "Id voor automatiseringen",
       "automation_id_hint": "Gebruik deze id als pagina in een Show page-actie. Hij blijft bij deze pagina als je pagina's herordent of verwijdert; een paginanummer niet.",
@@ -4166,9 +4361,8 @@
       "routes": "Paginaverbindingen",
       "no_routes": "Er leiden geen navigatietegels naar of vanaf deze pagina.",
       "edit_page": "Pagina bewerken",
-      "copy_conflict": "Deze pagina bevat entiteiten die al op dit scherm staan. Maak een lege pagina met dezelfde topbalk.",
       "duplicate": "Pagina dupliceren",
-      "empty_copy": "Nieuwe lege pagina met deze topbalk",
+      "empty_copy": "Nieuwe lege pagina met deze bovenbalk",
       "position_occupied": "Op deze plek staat al een pagina. Kies een vrije plek.",
       "map_hint": "Verplaats pagina’s om de kaart in te delen. De paginavolgorde blijft gelijk.",
       "arrange": "Ordenen vanaf Thuis",
@@ -4179,35 +4373,24 @@
       "choose_destination": "Kies de bestemmingspagina voor deze navigatietegel.",
       "move_map": "Verplaats {name} op de kaart",
       "change_destination": "Wijzig de bestemming van een navigatietegel op {name}",
-      "deeplink": "Deeplink",
       "page_settings": "Pagina-instellingen",
       "back_map": "Terug naar de kaart",
       "wait_grid": "Verbind het scherm om het tegelraster vast te stellen.",
-      "update_notice": "Werk het scherm bij om de nieuwe topbalk en indeling te gebruiken",
+      "update_notice": "Werk het scherm bij om de nieuwe bovenbalk en indeling te gebruiken",
       "conflict": "Een andere editor heeft wijzigingen opgeslagen. Laad de opgeslagen versie om je ontwerp te verwerpen, of behoud je eigen ontwerp en vervang de opgeslagen indeling.",
       "reload_saved": "Opgeslagen versie laden",
       "keep_mine": "Mijn ontwerp behouden en opslaan",
       "shared_bar": "Dit scherm gebruikt nog gedeelde bovenbalkitems. Wijzigingen gelden voor alle pagina’s totdat de firmware is bijgewerkt.",
       "unreachable": "Vanaf Thuis is er geen route naar {pages}. Voeg een navigatietegel toe of toon de pagina in de paginanavigatie.",
       "no_way_home": "Vanaf {pages} is er geen route terug naar Thuis. Voeg een terugkeertegel toe of zet de thuisknop aan.",
-      "navigation": "Paginanavigatie",
-      "previous": "Vorige pagina",
-      "next": "Volgende pagina",
-      "go_home": "Naar Home",
-      "try_navigation": "Navigatie uitproberen",
-      "preview_hint": "Alleen een voorbeeld. Paginalinks werken hier; entiteiten bedienen geen apparaten.",
-      "swipe_previous": "Veeg naar vorige pagina",
-      "swipe_next": "Veeg naar volgende pagina",
-      "copy_bar": "Topbalk kopiëren",
+      "copy_bar": "Bovenbalk kopiëren",
       "copy_from": "Van pagina",
       "copy_to": "Naar geselecteerde pagina’s",
       "copy_content": "Kopiëren",
-      "copy_items": "Alleen items, behoud titels en Home-knoppen",
-      "copy_whole": "Hele balk, inclusief titel en Home-knop",
+      "copy_items": "Alleen items, behoud titels en thuisknoppen",
+      "copy_whole": "Hele balk, inclusief titel en thuisknop",
       "copy_apply": "Kopieer naar geselecteerde pagina’s",
-      "history_label": "Geschiedenis, {hours} uur",
-      "history_loading": "Geschiedenis laden…",
-      "history_empty": "Geen geschiedenis beschikbaar",
+      "bar_copied": "Bovenbalk gekopieerd naar {n} pagina | Bovenbalk gekopieerd naar {n} pagina's",
       "grid_changed": "Het raster van het scherm is gewijzigd. Bekijk de tegelposities voor je opslaat of verstuurt.",
       "grid_review": "Rasteraanpassing bekijken",
       "grid_review_hint": "Vergelijk de opgeslagen posities links met het voorstel rechts. Tegels die niet meer passen, schuiven door naar een nieuwe pagina direct na hun eigen pagina. Pas na opslaan wordt de indeling verstuurd.",
@@ -4218,7 +4401,6 @@
       "migration_adjusted": "Ongeldige oude instellingen zijn vervangen door standaardwaarden: {fields}. De originelen blijven in de migratieback-up bewaard.",
       "view_row": "Rij",
       "view_map": "Kaart",
-      "preview": "Voorvertoning",
       "page_menu": "Pagina {page}: meer",
       "home_chip": "Thuis",
       "detail_chip": "Via een tegel",
@@ -4227,7 +4409,6 @@
       "connections": "Verbindingen",
       "connections_selected": "Selectie",
       "sections": {
-        "title": "Titel",
         "navigation": "Navigatie"
       },
       "home_hint": "De thuisknop en omhoog vegen leiden hierheen.",
@@ -4235,9 +4416,7 @@
       "actions_blocked": "Home Assistant laat dit scherm nog geen acties uitvoeren, dus een tik op een tegel doet niets.",
       "allow_actions": "Acties toestaan",
       "actions_allowed": "{name} mag je apparaten nu bedienen.",
-      "part_page": "De pagina: titel en navigatie",
-      "part_page_hint": "Titel, startpagina en hoe je hier komt",
-      "home_control_hint": "Zet de Home-knop links in de topbar van deze pagina. Hij gaat naar de startpagina.",
+      "home_control_hint": "Zet de thuisknop links in de bovenbalk van deze pagina. Hij gaat naar de thuispagina.",
       "place_on_new_page": "Op een nieuwe pagina"
     },
     "feedback": {
@@ -4341,11 +4520,26 @@
       "group_here": "Aangesloten op deze computer",
       "group_wifi": "Via wifi"
     },
+    "first_drawing": {
+      "tiles": "Je tegels worden opgebouwd",
+      "screens": "Je schermen worden opgebouwd",
+      "hint": "Dit duurt even, de eerste keer en na een update. Daarna staat alles er meteen.",
+      "fetching": "Ophalen wat je schermen tekent: {percent}%",
+      "preparing": "Home Assistant downloadt eenmalig wat het nodig heeft om te tekenen: {percent}%",
+      "drawing_tiles": "Je tegels worden getekend…",
+      "drawing_screens": "Je schermen worden getekend…",
+      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw.",
+      "without": "Je tegels kunnen nu niet worden getekend, dus je ziet hun naam. Al het andere werkt, en Tessera blijft het proberen. Reden: {reason}"
+    },
     "preview": {
-      "type": "Type nieuw scherm",
-      "physical": "Fysiek scherm",
+      "title": "Voorvertoning",
+      "hint": "De eigen firmware van het scherm, getekend uit de indeling die je bewerkt. Tik, houd vast en veeg zoals op het scherm. Wijzigingen aan de indeling worden niet opgeslagen.",
+      "control": "Tikken bedienen apparaten",
+      "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
+      "action_error": "Home Assistant-opdracht mislukt: {message}",
+      "held": "Thuis is er niets veranderd. Zet \"Tikken bedienen apparaten\" aan om het echt te doen.",
       "virtual": "Virtueel voorbeeld",
-      "intro": "Ontwerp een scherm met Home Assistant-entiteiten zonder hardware te koppelen. Voorbeelden worden in deze browser opgeslagen. In het firmwarevoorbeeld bereiken tikken Home Assistant alleen als je dat aanzet.",
+      "intro": "Ontwerp een scherm met Home Assistant-entiteiten zonder hardware te koppelen. Voorbeelden worden in deze browser opgeslagen.",
       "profile": "Bord / profiel",
       "design_only": "Alleen een voorbeeldprofiel. Dit voegt geen ondersteuning voor fysieke firmware voor dit bord toe.",
       "override": "Resolutie of raster aanpassen",
@@ -4359,35 +4553,25 @@
       "created": "Virtueel apparaat \"{name}\" gemaakt.",
       "invalid_shape": "Kies een naam, een ondersteund profiel, een raster van 1–8 kolommen/rijen en een canvas van 160–2560 pixels.",
       "canvas": "LVGL-firmwarevoorbeeld",
+      "drawing": "Je scherm wordt getekend…",
+      "no_picture": "Nog geen beeld",
       "packet_error": "Firmware heeft een voorbeeldpakket geweigerd: {message}",
       "stopped": "Firmwarevoorbeeld gestopt: {message}",
-      "action_error": "Home Assistant-opdracht mislukt: {message}",
-      "stale": "Deze voorvertoning is ouder dan de firmware: ze is gebouwd op {date} en de firmware is sindsdien veranderd, dus een scherm kan iets tekenen dat je hier nog niet ziet.",
       "remove": "Het voorbeeld en de opgeslagen indeling in deze browser.",
       "save": "Voorbeeld opslaan",
       "saved": "Opgeslagen in deze browser",
-      "hint": "De eigen firmware van het scherm, getekend uit de indeling die je bewerkt. Tik, houd vast en veeg zoals op het scherm. Wijzigingen aan de indeling worden niet opgeslagen.",
-      "control": "Tikken bedienen apparaten",
-      "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
       "skipped": "Voorbeeldscherm {names} kon niet worden geladen en is overgeslagen.",
       "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd.",
       "loading": {
-        "firmware": "Firmware van het scherm laden",
-        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 6 MB gedownload.",
-        "slow_firmware": "Nog bezig met laden. Op een telefoon of een trage verbinding kan de eerste download tot een minuut duren.",
-        "pages": "Pagina's tekenen",
-        "pages_text": "De app stuurt de indeling en de standen uit Home Assistant.",
-        "slow_pages": "Nog aan het wachten op de app. Een grote indeling met veel afbeeldingen duurt langer.",
-        "no_answer": "De app antwoordt nog niet ({message}). Over tien seconden vraagt hij het opnieuw.",
-        "failed": "De voorvertoning kon niet starten",
-        "fallback": "De eigen firmware van het scherm kon niet worden getoond ({message}), dus je ziet in plaats daarvan de tekening van de pagina's uit de editor."
+        "failed": "De voorvertoning kon niet starten"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Tegel",
         "page": "Pagina",
-        "bar": "Bovenbalk"
+        "bar": "Bovenbalk",
+        "pager": "Paginabalk"
       },
       "back": "Terug naar {name}"
     },
@@ -4853,7 +5037,8 @@
         "media_player": "mediaspeler",
         "camera": "camerabeeld in Home Assistant",
         "camera_sensor": "camerasensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-kaartslot"
       },
       "fitting_only": "Alleen wat op mijn schermen past",
       "made_by": {
@@ -4967,6 +5152,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "Op het scherm",
       "from": "Een tegel van de plugin {plugin}",
       "details": "Details van de plugin",
       "options": "Opties",
@@ -4974,15 +5160,12 @@
       "less": "Minder",
       "more": "Meer",
       "from_fetch": "De keuzes komen uit de eigen gegevensbron van de plugin, via Tessera.",
-      "on_screen": "Op het scherm",
       "sizes": "Van {min} tot {max}; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_or_page": "Van {min} tot {max}, of de hele pagina; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_only_page": "Deze tegel neemt altijd een hele pagina in.",
       "whole_page": "Hele pagina",
-      "placeholder": "De editor toont een plaatshouder: wat de plugin tekent, zie je op het scherm zelf.",
-      "now": "nu",
-      "minutes": "{n} min",
-      "live": "De editor tekent hem met de eigen data van de plugin; het scherm tekent hem zelf en telt af op zijn eigen klok.",
+      "placeholder": "Wat de plugin tekent, zie je op het scherm zelf; de editor toont waar zijn tegel staat.",
+      "live": "De editor toont wat de plugin zelf tekent, met zijn eigen data.",
       "entity": "Entiteit",
       "add": "Toevoegen",
       "change": "Kies een andere",
@@ -5490,6 +5673,7 @@
       "summary": "{pages} pagina · {tiles} tegels | {pages} pagina's · {tiles} tegels",
       "summary_sections": "{n} sectie | {n} secties",
       "from_rooms": "uit één ruimte | uit {n} ruimtes",
+      "own_room": "Begint met {room}, de ruimte waar dit scherm staat.",
       "left_out": "Nog één entiteit kreeg geen plek op dit scherm; je vindt hem in de bibliotheek. | Nog {n} entiteiten kregen geen plek op dit scherm; je vindt ze in de bibliotheek.",
       "replace": "De pagina's vervangen",
       "replace_hint": "Het scherm krijgt deze pagina's in plaats van de huidige.",
@@ -5500,6 +5684,7 @@
       "made": "Een indeling van {pages} pagina staat klaar. Ongedaan maken draait het terug. | Een indeling van {pages} pagina's staat klaar. Ongedaan maken draait het terug.",
       "offer_title": "Zal ik een eerste indeling voor je maken?",
       "offer_text": "Tessera kan dit scherm indelen met je ruimtes en apparaten uit Home Assistant. Daarna kun je alles aanpassen.",
+      "offer_room": "Tessera begint met {room}, waar dit scherm staat, en neemt daarna de rest van je huis. Daarna kun je alles aanpassen.",
       "offer_make": "Eerste indeling maken",
       "offer_empty": "Leeg beginnen"
     },
@@ -5511,6 +5696,7 @@
       "privacy": "Ik gebruik {agent} uit Home Assistant. Je vraag, de pagina's van je schermen en de id's, namen en ruimtes van je entiteiten gaan daarheen.",
       "model_hint": "Ik werk veel beter met een groter model dan met het goedkoopste. Voeg in Home Assistant een AI Task voor mij toe aan je AI-integratie, zet 'Aanbevolen modelinstellingen' uit, kies een groter model en kies het dan bovenaan deze chat.",
       "model_link": "Integraties openen",
+      "turn_off": "Liever zonder mij? Zet me uit in Instellingen",
       "placeholder": "Maak een pagina met…",
       "ask": "Vragen",
       "send": {
@@ -5848,6 +6034,117 @@
           "title": "Kaarten gemaakt door de community",
           "text": "Plugins brengen eigen kaarten mee: de vliegtuigen boven je huis met hun route, nieuwe muziek van je artiesten, wat er in de bioscoop draait, een wekker, je radiozenders.",
           "needs": "Je vindt ze onder Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Bestanden kiezen",
+      "add": "Toevoegen",
+      "again": "Opnieuw proberen",
+      "reading": "De kaart wordt gelezen…",
+      "room": {
+        "label": "Ruimte op de SD-kaart",
+        "free": "{size} vrij",
+        "of": "van {size} op de SD-kaart",
+        "bar": "{free} vrij van {all}",
+        "full": "Er past geen foto meer bij. Verwijder iets, of neem een grotere kaart."
+      },
+      "photos": {
+        "title": "Foto's",
+        "add": "Foto's toevoegen",
+        "summary": "1 foto · {size} | {n} foto's · {size}",
+        "none": "Nog geen foto's",
+        "select": "Selecteren",
+        "chosen": "{n} gekozen | {n} gekozen",
+        "empty_title": "Zet je eerste foto's erop",
+        "empty_text": "Sleep foto's hierheen, of kies ze zelf. Tessera maakt ze klaar voor dit scherm, ook HEIC van een iPhone. Je originelen blijven waar ze zijn.",
+        "empty_phone": "Kies foto's van je telefoon. Tessera maakt ze klaar voor dit scherm, ook HEIC van een iPhone. Je originelen blijven waar ze zijn.",
+        "no_picture": "Deze foto kan hier niet getoond worden.",
+        "before": "Vorige foto",
+        "after": "Volgende foto"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Achtergelaten door een plugin · {size}",
+        "intro": "Deze plugin bewaart hier zijn bestanden.",
+        "intro_gone": "De plugin die deze bestanden bewaarde, staat niet meer op dit scherm."
+      },
+      "files": {
+        "title": "Andere bestanden",
+        "summary": "Niet van Tessera · {size}",
+        "none": "Hier staat niets",
+        "intro": "Deze bestanden heb je zelf op de kaart gezet.",
+        "add": "Bestand toevoegen",
+        "root": "SD-kaart",
+        "where": "Map",
+        "count": "1 bestand | {n} bestanden",
+        "empty": "Deze map is leeg.",
+        "more": "Alleen de eerste {n} staan hier.",
+        "delete": "{name} verwijderen"
+      },
+      "delete": {
+        "yes": "Verwijderen",
+        "done": "Verwijderd",
+        "photos": "Deze foto van de SD-kaart verwijderen? | {n} foto's van de SD-kaart verwijderen?",
+        "photos_detail": "Dit is een kopie voor het scherm. Je origineel blijft waar het is. | Dit zijn kopieën voor het scherm. Je originelen blijven waar ze zijn.",
+        "photos_done": "1 foto verwijderd | {n} foto's verwijderd",
+        "file": "{name} verwijderen?",
+        "file_detail": "Dit bestand is niet van Tessera. Misschien is het het enige exemplaar, en terughalen kan niet.",
+        "folder": "De map {name} met 1 bestand verwijderen? | De map {name} met {n} bestanden verwijderen?",
+        "folder_detail": "Deze map is niet van Tessera. Misschien zijn dit de enige exemplaren, en terughalen kan niet.",
+        "plugin_detail": "Een plugin bewaart hier zijn gegevens in. Terughalen kan niet."
+      },
+      "send": {
+        "label": "Bestanden onderweg",
+        "title": "{done} van {all} op de kaart",
+        "failed": "1 niet verstuurd | {n} niet verstuurd",
+        "keep_open": "Laat deze pagina open",
+        "stop": "Stoppen",
+        "stopped": "Gestopt. Wat op de kaart staat, blijft.",
+        "cancel": "{name} niet versturen",
+        "queued": "Wacht",
+        "receiving": "Uploaden",
+        "making": "Klaarmaken voor dit scherm",
+        "waiting": "Wacht",
+        "sending": "Versturen, {percent}%",
+        "checking": "Controleren",
+        "done": "Op de kaart",
+        "too_large": "Te groot: maximaal 50 MB",
+        "photos_done": "1 foto op de kaart | {n} foto's op de kaart",
+        "files_done": "1 bestand op de kaart | {n} bestanden op de kaart"
+      },
+      "offline": {
+        "title": "{screen} is offline",
+        "text": "Dit is wat het laatst bekend was. Toevoegen en verwijderen kan weer zodra het scherm terug is.",
+        "photos": "Je ziet je foto's weer zodra het scherm terug is. Ze staan op de kaart in het scherm; Tessera bewaart ze niet.",
+        "files": "Je ziet de bestanden weer zodra het scherm terug is."
+      },
+      "invite": {
+        "empty": {
+          "title": "Stop een SD-kaart in {screen}",
+          "text": "Dan blijven je foto's in het scherm zelf staan, en kunnen plugins er iets bewaren. Een microSD-kaart uit de winkel werkt meteen.",
+          "wait": "Zodra de kaart erin zit, zie je hem hier"
+        },
+        "starting": {
+          "title": "De kaart in {screen} wordt gelezen",
+          "text": "Dit duurt even.",
+          "wait": "De kaart wordt gelezen…"
+        },
+        "unreadable": {
+          "title": "Deze kaart is niet te lezen",
+          "text": "Er zit een kaart in {screen}, maar geen FAT32 of exFAT. Formatteer hem op een computer als exFAT. Daarmee wis je alles wat erop staat. Tessera formatteert nooit een kaart."
+        },
+        "update": {
+          "title": "Werk {screen} bij voor opslag",
+          "text": "Dit scherm heeft een plek voor een SD-kaart. Met firmware {version} beheer je hier wat erop staat."
+        },
+        "layout": {
+          "title": "Geef {screen} een eerste indeling",
+          "text": "Zodra het scherm zijn tegels heeft, beheer je hier de SD-kaart."
+        },
+        "offline": {
+          "title": "{screen} is offline",
+          "text": "Je ziet wat er op de SD-kaart staat zodra het scherm terug is."
         }
       }
     }

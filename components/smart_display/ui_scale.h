@@ -58,6 +58,13 @@ inline int grown_key(int base, int room, int across, bool taller) {
   const int grown = std::clamp(room * (taller ? 30 : 50) / 100, base, std::max(base, mm(12)));
   return std::min(grown, std::max(base, across / (taller ? 6 : 4)));
 }
+// The width of the - and + beside a number (docs/RESPONSIVE.md, "Wide - and +"): keys `key` high at the two ends of `reach`,
+// the number, at most `text` wide, in the middle. A pill up to `air` off the number, or round where that is less than a
+// quarter wider than it is high. The one rule for every row with a number between two keys.
+inline int wide_key(int reach, int key, int text, int air) {
+  const int w = (reach - text) / 2 - air;
+  return w * 4 >= key * 5 ? w : key;
+}
 // The space between two columns of a card that stands in two (overlay_card::columns).
 inline int column_gap() { return mm(6); }
 // A card is a stack of blocks that has to fit the glass it lands on. `shrink` takes `over` pixels from the

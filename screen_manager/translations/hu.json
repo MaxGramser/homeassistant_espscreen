@@ -287,6 +287,7 @@
       "pause_cleaning": "Takarítás szüneteltetése",
       "pause": "Szünet",
       "resume": "Folytatás",
+      "starting": "Indítás…",
       "start_cleaning": "Takarítás indítása",
       "clean": "Takarítás",
       "dock": "Dokkoló",
@@ -366,7 +367,13 @@
       "live": "Élő",
       "recording": "Felvétel",
       "tap_to_view": "Megtekintés",
-      "no_image_yet": "Még nincs kép"
+      "no_image_yet": "Még nincs kép",
+      "zoom": "Zoom",
+      "privacy_on": "Az adatvédelmi mód be van kapcsolva",
+      "privacy_hint": "A kamera nem lát és nem hall semmit",
+      "privacy_end": "Kikapcsolás",
+      "controls": "Vezérlés",
+      "hold": "Nyomva tartás"
     },
     "calibration": {
       "title": "Kövesd a kalibráló varázslót",
@@ -771,6 +778,41 @@
       "offline": "Offline",
       "missed_at": "Nem fogadott hívás",
       "no_screens": "Nincs másik hívható kijelző"
+    },
+    "clock_page": {
+      "title": "Óra",
+      "today": "Ma",
+      "this_week": "Ez a hét",
+      "day_of": "{total}/{n}. nap",
+      "days_left": "még 1 nap | még {n} nap",
+      "time_left": "még {hours} ó {minutes} perc",
+      "week": "Hét száma",
+      "week_note": "ISO, {total} közül",
+      "day_of_year": "Az év napja",
+      "of_total": "{total} közül",
+      "month": "Hónap",
+      "month_note": "{month}, {q}. negyedév",
+      "leap_year": "Szökőév",
+      "yes": "Igen",
+      "no": "Nem",
+      "next_leap": "a következő {year}",
+      "year_days": "{n} nap",
+      "zone": "Időzóna",
+      "zone_winter": "{zone}, téli idő",
+      "zone_summer": "{zone}, nyári idő",
+      "summer_time": "Nyári idő",
+      "winter_time": "Téli idő",
+      "clock_forward": "óra egy órával előre",
+      "clock_back": "óra egy órával vissza",
+      "no_change": "Nincs váltás",
+      "same_all_year": "egész évben azonos",
+      "synced": "Szinkronizálva",
+      "not_yet": "Még nem",
+      "unix": "Unix-idő",
+      "unix_note": "másodperc 1970 óta",
+      "moon": "Hold",
+      "waxing_full": "növő, telihold {date}",
+      "waning_new": "fogyó, újhold {date}"
     }
   },
   "addon": {
@@ -1150,7 +1192,25 @@
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
       },
-      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt."
+      "map_picture_none": "A robot térképe most nem olvasható.",
+      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt.",
+      "storage": {
+        "offline": "A kijelző most nem válaszol.",
+        "layout": "Előbb adj elrendezést ennek a kijelzőnek, utána kezelheted az SD-kártyáját.",
+        "gone": "Az SD-kártyát kivették a kijelzőből.",
+        "missing": "Ez már nincs az SD-kártyán.",
+        "full": "Nincs több hely az SD-kártyán.",
+        "exists": "Már van ilyen nevű fájl az SD-kártyán.",
+        "changed": "Az SD-kártya vagy a fájl időközben megváltozott. Nézd meg újra, mielőtt törölsz.",
+        "broken": "A fájl nem érkezett meg hiánytalanul. Próbáld újra.",
+        "card": "Az SD-kártya nem fogadja el. Lehet, hogy elhasználódott, zárolt vagy hamis.",
+        "large": "Ez a fájl túl nagy. Fájlonként legfeljebb 50 MB.",
+        "unreadable": "Ez nem olyan fotó, amit a Tessera be tud olvasni.",
+        "busy": "A kijelző most elfoglalt. Próbáld újra egy pillanat múlva.",
+        "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
+        "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
+        "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      }
     },
     "status": {
       "first_tiles": "Válaszd ki az első csempéidet",
@@ -1239,11 +1299,13 @@
           "map": "Térkép",
           "rooms": "Szobák kiválasztása",
           "routines": "Rutinok",
-          "map_rooms": "Térkép és szobák"
+          "map_rooms": "Térkép és szobák",
+          "floor": "Padló",
+          "floor_wood": "Fapadló"
         },
         "cover": {
           "buttons": "Nyitás, állj, zárás",
-          "position": "Pozíció-csúszka",
+          "position": "Pozíció",
           "tilt": "Lamella dőlése",
           "buttons_tilt": "Nyitás, állj, zárás és lamelladőlés",
           "position_tilt": "Pozíció és lamelladőlés"
@@ -1446,7 +1508,7 @@
         },
         "action": {
           "label": "Művelet",
-          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát vagy új figyelmeztetés esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
+          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
         },
         "screen": {
           "label": "Kijelző",
@@ -1474,7 +1536,7 @@
         "ok": "Megnyomták a gombot",
         "button2": "Megnyomták a második gombot",
         "timeout": "Lejárt az időkorlát",
-        "replaced": "Új figyelmeztetés érkezett helyette",
+        "replaced": "Ugyanaz a figyelmeztetés jött újra, vagy ötnél több volt",
         "remote": "dismiss_alert a Home Assistantból"
       }
     },
@@ -1761,7 +1823,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         }
       }
     },
@@ -1863,9 +1926,14 @@
       "ideas": "Ötletek"
     },
     "api": {
-      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
+      "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra.",
+      "no_answer": "A Home Assistant nem válaszolt időben."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Kérés másolva",
+        "selected": "A másolás nem sikerült. Jelöld ki a szöveget."
+      },
       "api_key": {
         "copied": "API-kulcs kimásolva.",
         "selected": "Az API-kulcs ki van jelölve. Másold Ctrl+C-vel vagy Command+C-vel."
@@ -2091,7 +2159,8 @@
       "tabs": {
         "plugins": "Bővítmények",
         "layout": "Elrendezés",
-        "settings": "Kijelzőbeállítások"
+        "settings": "Kijelzőbeállítások",
+        "storage": "Tárhely"
       },
       "sent": "Mentve · elküldve a kijelzőre",
       "all_saved": "Minden mentve",
@@ -2149,17 +2218,18 @@
         "pages_label": "Oldalak",
         "pages": "Egy oldalt a számánál fogva húzhatsz. A többi a ··· menüjében van.",
         "map_label": "Térkép",
-        "map": "Megmutatja, hová vezetnek az Ugrás oldalra csempék.",
-        "preview_label": "Előnézet",
-        "preview": "Próbáld ki a lapozást és az oldalcsempéket. Otthon semmi sem kapcsol át."
+        "map": "Megmutatja, hová vezetnek az Ugrás oldalra csempék."
       },
       "copy_needs_migration": "Nyisd meg egyszer a forráskijelzőt, hogy az elrendezése oldalakra költözhessen, aztán másold.",
       "removed_several": "1 csempe eltávolítva | {n} csempe eltávolítva"
     },
     "page": {
       "label": "{page}. oldal",
+      "updating": "Frissítés",
+      "updating_hint": "Ezek a csempék az előző látogatásodból valók. Most frissülnek.",
       "remove": "Oldal eltávolítása",
       "edit_bar": "Felső sáv szerkesztése",
+      "edit_pager": "Az oldalak sávja és a Dock beállítása",
       "move_title": "Húzd ezt az oldalt máshová a sorban, vagy használd a ← és → billentyűket",
       "move_aria": "A(z) {page}. oldal áthelyezése",
       "cell": {
@@ -2220,6 +2290,8 @@
       "resize": "Húzd a könyvtár átméretezéséhez",
       "filter_label": "Szűrés típus szerint",
       "no_room": "Helyiség nélkül",
+      "room_all": "Összes megjelenítése ({n})",
+      "room_fewer": "Kevesebb megjelenítése",
       "tiles": {
         "view": "Hogyan mutatja a könyvtár az entitásokat",
         "best": "Legjobb",
@@ -2580,7 +2652,8 @@
         "media_player": "médialejátszó",
         "camera": "kamerakép a Home Assistantban",
         "camera_sensor": "kameraszenzor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-kártyahely"
       },
       "fitting_only": "Csak ami a kijelzőimre jó",
       "made_by": {
@@ -2695,6 +2768,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "A kijelzőn",
       "from": "A(z) {plugin} bővítmény csempéje",
       "details": "A bővítmény részletei",
       "options": "Opciók",
@@ -2702,15 +2776,12 @@
       "less": "Kevesebb",
       "more": "Több",
       "from_fetch": "A választható elemek a bővítmény saját adatforrásából érkeznek, a Tesserán keresztül.",
-      "on_screen": "A kijelzőn",
       "sizes": "{min} és {max} között; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
       "whole_page": "Egész oldal",
-      "placeholder": "A szerkesztő helyőrzőt mutat: amit a bővítmény rajzol, az magán a kijelzőn jelenik meg.",
-      "now": "most",
-      "minutes": "{n} perc",
-      "live": "A szerkesztő a bővítmény saját adataiból rajzolja meg; a képernyő maga rajzolja, és a saját órája szerint számol vissza.",
+      "placeholder": "Amit a bővítmény rajzol, az magán a kijelzőn jelenik meg; a szerkesztő azt mutatja, hol áll a csempéje.",
+      "live": "A szerkesztő azt mutatja, amit maga a bővítmény rajzol a saját adataiból.",
       "entity": "Entitás",
       "add": "Hozzáadás",
       "change": "Másik választása",
@@ -2789,6 +2860,8 @@
       "watch": "nagy érték",
       "forecast": "napi előrejelzés",
       "hourly": "óránkénti előrejelzés",
+      "glow": "fénnyel kitöltve",
+      "sky": "égbolt",
       "graph": "grafikon",
       "meter": "mérő",
       "digital": "digitális óra",
@@ -2840,6 +2913,11 @@
         "watch": "Nagy érték",
         "forecast": "Napi előrejelzés",
         "hourly": "Óránkénti előrejelzés",
+        "glow": "Fénnyel kitöltve",
+        "sky": "Égbolt",
+        "glow_hint": "Az egész csempe a lámpa fénye, a fényerő mértékéig. Húzd az ujjad a fényerőhöz, koppints a kapcsoláshoz, tartsd nyomva a kártyához.",
+        "sky_hint": "A csempe a kinti égbolt: vonuló felhők, eső, hó és csillagok, rajta a hőmérséklettel.",
+        "scene_needs_board": "Ennek a kijelzőnek nincs elég memóriája ehhez, ezért a normál csempét mutatja.",
         "graph": "Grafikon",
         "meter": "Mérő",
         "sunpath": "Napút",
@@ -2874,11 +2952,11 @@
         "onedot": "Egy pont",
         "pride": "Pride"
       },
+      "clock_seconds": "Másodpercek",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
         "live": "Élő",
-        "paused": "Élő szünetel",
         "cap": "Ez a képernyő egyszerre {n} kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet. Két kamerával mindegyik gördülékenyebben fut, mint néggyel.",
         "cap_one": "Ez a képernyő egyszerre egy kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet.",
         "streams": "{most} élő közvetítésből {used} használatban, az összes képernyőn. Az ezen felüli kamera 15 másodpercenként mutat egy képet."
@@ -3030,6 +3108,67 @@
         "50": "50 %",
         "100_hint": "Ahogy a Home Assistant: 0 % zárva, 100 % teljesen nyitva.",
         "50_hint": "Olyan redőnyökhöz, amelyek 50 %-nál nyitva, 0 %-nál és 100 %-nál az egyik és a másik irányba zárva vannak, mint a SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Saját térkép",
+        "hint": "A saját alaprajzod a robot által rajzolt térkép helyére kerül. A robothoz tartozik: egyszer állítod be, és minden kijelző minden csempéjén megjelenik. A robot továbbra is ezen közlekedik.",
+        "none": "A robot térképe most nem olvasható.",
+        "robots": "A robot térképe",
+        "download": "Térkép letöltése",
+        "use": "Alaprajz választása ehhez: {robot}",
+        "belongs": "Alapértelmezett ehhez: {robot}.",
+        "belongs_map": "Alapértelmezett ehhez: {robot}, ezen a térképen: {map}.",
+        "screens": "Most itt látható: {screens}. A később hozzáadott kijelzőn is megjelenik.",
+        "another": "Másik kép",
+        "place": "Igazítás",
+        "place_hint": "Húzd a képet, amíg a falai a robot falaira nem esnek.",
+        "size": "Méret",
+        "again": "Újrahelyezés",
+        "done": "Kész",
+        "remove": "A robot térképe",
+        "remove_ask": "Visszaállítod a robot térképét? A saját képed törlődik.",
+        "prompt_title": "Rajzoltasd meg egy MI-vel",
+        "prompt": "Rajzold újra ezt az alaprajzot letisztult, modern stílusban. Minden fal, ajtónyílás és helyiség maradjon pontosan ugyanott és ugyanakkora, a teljes kép pedig maradjon 1536 x 1024 képpont ugyanazokkal a margókkal. Pontosan felülnézetből, perspektíva, szöveg és feliratok nélkül, és olyan bútor nélkül, amely itt nincs. Lágy színek helyiségenként, éles falak, egyszínű háttér.",
+        "prompt_copy": "Kérés másolása"
+      },
+      "cover": {
+        "title": "Árnyékoló",
+        "auto": "Automatikus ({what})",
+        "kind": "Fajta",
+        "kind_hint": "A Home Assistantból olvasva. Válassz másikat, ha nem ez van felszerelve.",
+        "kind_unknown": "A Home Assistant nem mondja meg, mi ez. Itt választhatod ki.",
+        "kinds": {
+          "curtain": "Függöny",
+          "shade": "Roló",
+          "blind": "Lamellás reluxa",
+          "shutter": "Redőny",
+          "awning": "Napellenző",
+          "garage": "Garázskapu",
+          "gate": "Kapu",
+          "panel": "Sima felület"
+        },
+        "closes": "Innen záródik",
+        "sides": {
+          "sides": "Mindkét oldalról",
+          "left": "Balról",
+          "right": "Jobbról",
+          "top": "Felülről",
+          "bottom": "Alulról"
+        },
+        "look": "Stílus",
+        "looks": {
+          "flat": "Lapos",
+          "window": "Ablak",
+          "real": "Majdnem valódi"
+        },
+        "look_hints": {
+          "flat": "Egyszerű színfelületek: nyugodt és világos.",
+          "window": "Egy ablak előtt, kint a nappal vagy az éjszaka fényével.",
+          "real": "Szőtt anyag, fal és kert odakint. A szoba elsötétül, ahogy záródik."
+        },
+        "fabric": "Az anyag színe",
+        "fabric_auto": "A stílusé",
+        "fabric_aria": "Anyag: {name}"
       },
       "sub": {
         "label": "Második sor",
@@ -3252,7 +3391,6 @@
           "blue-grey": "Kékesszürke"
         }
       },
-      "anchor_hint": "Kattints az ikonra egy másik választásához, vagy a névre a csempe átnevezéséhez",
       "grow": {
         "title": "Hely több vezérlőnek",
         "applied": "{columns} × {rows} méretben több vezérlő fér el. Válaszd ki, mit mutasson a csempe; később a Vezérlők alatt módosíthatod.",
@@ -3400,6 +3538,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Ikon mérete",
+        "icon_size_hint": "Nagy, ahol a gombon elfér.",
+        "icon_size_normal": "Normál",
+        "icon_size_large": "Nagy",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
@@ -3467,6 +3609,29 @@
             "automation": "Melyik automatizálás?",
             "press": "Melyik gomb?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Vezérlés",
+        "panel": "Panel a teljes nézetben",
+        "panel_hint": "A kép mellett vagy alatt, amikor a kamera megnyílik: az irányok, a zoom és az adatvédelmi mód. A többi kapcsoló saját oldalon van.",
+        "found": "Megtalálva itt: {device}: minden magától beáll. Kapcsold ki, amit nem szeretnél, vagy válassz másik entitást.",
+        "none": "A kamera eszközén nem található semmi a mozgatásához vagy kapcsolásához. Válassz entitást minden kívánt részhez.",
+        "auto": "Ahogy megtalálva: {name}",
+        "auto_none": "Nem található",
+        "off": "Ki",
+        "roles": {
+          "move": "Irányok",
+          "home": "Őrpozíció",
+          "zoom": "Zoom",
+          "presets": "Pozíciók",
+          "mode": "Nappal és éjjel",
+          "privacy": "Adatvédelmi mód",
+          "tracking": "Követés",
+          "ir": "Infravörös",
+          "light": "Fény",
+          "sleep": "Alvás",
+          "siren": "Sziréna"
         }
       }
     },
@@ -3545,10 +3710,8 @@
         "overflow": "Nem fér el a név mellett",
         "hidden_signal": "Rejtve, amíg a jel jó",
         "hidden_link": "Rejtve, amíg minden csatlakoztatva van",
+        "hidden_plugin": "A bővítmény nincs ezen a kijelzőn",
         "hidden_battery": "Rejtve, amíg az akkumulátor 20 % fölött van"
-      },
-      "live": {
-        "looks": "Így néz ki a kijelzőn"
       },
       "analog_sample": "Kis számlap az idővel",
       "content": {
@@ -3576,7 +3739,6 @@
         "none_found": "Nincs találat.",
         "plugins": "Bővítményekből"
       },
-      "left_hint": "Cím és kezdőlap gomb: az oldal beállításaiban",
       "wifi_sample": "A kijelző saját jele",
       "link_sample": "Csak ha a Home Assistant vagy a Tessera nem elérhető",
       "battery_sample": "A kijelző saját akkumulátora",
@@ -3586,12 +3748,12 @@
       "battery_hint": "A kijelző maga olvassa az akkumulátorát, így ez az elem a sávon marad, amikor a Home Assistant nem elérhető. Az ikon úgy követi a töltöttséget, ahogy a Home Assistant rajzolja, töltés közben villámmal.",
       "battery_show_hint": "A Csak ha alacsony üresen hagyja a sávot, amíg az akkumulátor 20 % vagy kevesebb nem lesz.",
       "status_firmware": "Ez az elem a(z) {version} firmware-től jelenik meg. A frissítésig a kijelző kihagyja.",
-      "plugin_item": "Azt mutatja, amit a bővítménye mond, csak amíg van mit mondania. Egy képernyőn e bővítmény nélkül nem jelenik meg.",
+      "plugin_item": "Azt mutatja, amit a bővítmény mond, csak amíg van mondanivalója.",
+      "plugin_example": "A(z) „{example}” egy példa. A kijelző azt mutatja, amit a bővítmény épp mond, és semmit, ha nincs mondanivalója.",
       "left_move": "Balra",
       "right_move": "Jobbra",
       "strip": {
         "left_title": "Cím és Kezdőlap gomb",
-        "left_hint": "Bal oldal · itt állítható: {page}",
         "place": "{place}. elem / {count}",
         "hint": "Koppints egy elemre a sávban a beállításához. Húzd balra vagy jobbra az áthelyezéshez, vagy ki a sávból az eltávolításhoz.",
         "copy": "Sáv másolása más oldalakra",
@@ -3663,7 +3825,7 @@
         "standby_off": "Kapcsold be az Automatikus készenlétet a használatához.",
         "needs_firmware": "Frissítsd ezt a képernyőt a(z) {version} firmware-re a képernyővédő használatához.",
         "no_pictures": "Ennek a képernyőnek nincs memóriája képekhez, ezért az órát mutatja.",
-        "lead": "Az elsőt mutatja, amelyik elérhető",
+        "lead": "Fentről lefelé: a kijelző az elsőt mutatja, amelyiknek van mit mutatnia",
         "use": "{name} használata",
         "kinds": {
           "media": "Szóló zene",
@@ -3733,7 +3895,8 @@
           "lcd": "LCD",
           "wander": "Vándorló óra",
           "onedot": "Egy pont",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Időjárás"
         },
         "look": "Megjelenés",
         "look_dark": "Sötét",
@@ -3742,6 +3905,9 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "library_seconds": "Másodpercek",
+        "sky_clock": "Óra megjelenítése",
+        "sky_clock_hint": "Kikapcsolva csak az időjárás marad az egész képernyőn: idő, dátum és hőmérséklet nélkül.",
         "minute_hand": "Percmutató",
         "minute_hand_hint": "Nélküle az óra csak az óramutatót mutatja, és tízpercenként változik: ez kíméli az akkumulátort, és nyugodtan hagyja az e-papír kijelzőt.",
         "face_alone_hint": "Ez a számlap csak az időt mutatja. A hőmérséklet és az entitások a Klasszikus és a Digitális számlapon látszanak.",
@@ -3756,6 +3922,12 @@
         "face_standard": "Alapértelmezett",
         "photos_folder": "Mappa",
         "photos_hint": "Egy mappa a Home Assistant médiájából: egy mappa a /media alatt, Immich, Synology Photos.",
+        "photos_card": "SD-kártya ebben a kijelzőben",
+        "photos_card_line": "A fotók, amelyeket ráteszel",
+        "photos_card_open": "Fotók",
+        "photos_card_hint": "A kijelző ezeket magától mutatja, akkor is, ha a Home Assistant épp nem elérhető. Az új fotó a következő váltásnál csatlakozik.",
+        "photos_fit_auto_card_hint": "A kijelzőhöz hasonló alakú fotó kitölti azt. A többi egészben látszik, feketén.",
+        "photos_fit_whole_card_hint": "Minden fotó egészben látszik, feketén.",
         "photos_sources": "Média",
         "photos_untitled": "Névtelen",
         "photos_loading": "Betöltés…",
@@ -3833,7 +4005,7 @@
       "phases": {
         "install": "Fordítás és telepítés…",
         "verify": "Várakozás, hogy a kijelző visszatérjen…",
-        "settle": "Stabilitás ellenőrzése…",
+        "settle": "Stabilitás ellenőrzése. Még egy percig ne húzd ki az áramból…",
         "ready": "Előre lefordítva: települ, amint az előtte lévő kijelzők átmentek az ellenőrzésen"
       },
       "new_language": "Új nyelv: {name}",
@@ -4043,6 +4215,15 @@
           "asking_on": "Csillagokat kér",
           "asking_off": "Soha nem kér csillagot"
         },
+        "layoutbot": {
+          "on": "Látható a szerkesztőben",
+          "off": "Kikapcsolva"
+        },
+        "drawing": {
+          "title": "A csempék rajzolása",
+          "browser": "Ez a böngésző",
+          "app": "A Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Videó: {state}",
@@ -4053,6 +4234,24 @@
           "update": "frissítés kész",
           "restart": "újraindítás kell"
         }
+      },
+      "layoutbot": {
+        "text": "A Layoutbot a csevegés a kijelző szerkesztőjének sarkában. A Home Assistanthoz csatlakoztatott MI-vel rendezi el az oldalakat.",
+        "label": "Layoutbot megjelenítése",
+        "hint": "Kikapcsolva a gombja és a csevegése eltűnik minden böngészőben, amely megnyitja ezt az alkalmazást. Az oldalaid változatlanok maradnak.",
+        "on": "A Layoutbot újra a szerkesztőben van.",
+        "off": "A Layoutbot ki van kapcsolva."
+      },
+      "drawing": {
+        "text": "A szerkesztő úgy mutatja a csempéidet, ahogy a képernyőid rajzolják őket. Ez a böngésző maga rajzolja meg őket, ez a leggyorsabb.",
+        "label": "Rajzolja meg a Home Assistant",
+        "hint": "Lassú táblagéphez, és csak ebben a böngészőben. A változás kicsit később látszik, a hosszú nevek pedig nem gördülnek. Első alkalommal a Home Assistant körülbelül 31 MB-ot tölt le hozzá.",
+        "cannot": "Ez a böngésző nem tudja megrajzolni a csempéidet, ezért a Home Assistant teszi meg.",
+        "ahead_text": "A könyvtárad és az oldalaid már készen állhatnak, mielőtt megnyitod a szerkesztőt.",
+        "ahead_label": "Csempék előre rajzolása",
+        "ahead_hint": "Ha 20 percig senki sem használja a szerkesztőt, a Home Assistant a háttérben megrajzolja a csempéidet. Így azonnal megjelennek, frissítés után is. Leáll, amint valaki megnyitja a szerkesztőt. Első alkalommal körülbelül 31 MB-ot tölt le hozzá.",
+        "ahead_ready": "{total} csempéből {ready} készen áll.",
+        "ahead_none": "Akkor kezdődik, amikor egy kijelző egy perce nyitva van a szerkesztőben, de senki sem használja."
       }
     },
     "firmware": {
@@ -4222,9 +4421,6 @@
         "limit_title": "Nincs elég memória a firmware fordításához",
         "limit": "Elfogyott a memória, egy fordítóval is. Állíts le néhány kiegészítőt egy időre, vagy adj több memóriát a gépnek, majd próbáld újra."
       },
-      "grid": "Rács",
-      "grid_hint": "A javasolt rács a legjobb ehhez a kijelzőhöz. Később a szerkesztőben, az oldalak mellett, újrafordítás nélkül módosíthatod, a tájolással együtt.",
-      "grid_best": "Vissza a legjobbhoz",
       "waits_turn": "Most egy másik kijelző fordítása fut. Ez kivárja a sorát, és utána magától elindul.",
       "name_quote": "A név nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
       "flow": {
@@ -4257,6 +4453,14 @@
         "name_lead": "Általában a szoba neve, ahol lógni fog.",
         "name_placeholder": "Konyha",
         "rooms": "Szobák a Home Assistantban",
+        "room": "Melyik helyiségben van?",
+        "room_choose": "Válassz helyiséget",
+        "room_none": "Nincs helyiség",
+        "room_search": "Keress, vagy írj be egy újat",
+        "room_add": "„{name}” hozzáadása",
+        "room_new": "Új",
+        "room_empty": "Még nincs helyiség a Home Assistantban. Írj be egy nevet a hozzáadáshoz.",
+        "room_hint": "A Home Assistant ebbe a helyiségbe teszi a kijelzőt, így tudja, hol vagy, amikor beszélsz hozzá.",
         "hang_title": "Hogyan fog lógni?",
         "hang_lead": "Ezt később is megváltoztathatod, újratelepítés nélkül.",
         "tiles_a_page": "{n} csempe oldalanként | {n} csempe oldalanként",
@@ -4453,9 +4657,9 @@
         "timeout_bold": "Időkorlát.",
         "blinking": "{bold} A(z) {flash} négyszer felvillantja a háttérvilágítást, amikor a figyelmeztetés megérkezik (kb. egy másodperc), utána a kijelző bekapcsolva marad.",
         "blinking_bold": "Villogás.",
-        "replacing": "{bold} Az új figyelmeztetés lecseréli az aktuálisat; nincs sorban állás. A lecserélt figyelmeztetés {replaced} állapottal jelentkezik.",
-        "replacing_bold": "Csere.",
-        "closing": "{bold} A(z) {dismiss} eltünteti a kártyát, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
+        "replacing": "{bold} A figyelmeztetések egymás mögé kerülnek, a legújabb elöl, legfeljebb öt. Ugyanaz a cím újra a korábbi helyére lép, amely {replaced} állapottal jelentkezik.",
+        "replacing_bold": "Egyszerre több.",
+        "closing": "{bold} A(z) {dismiss} minden figyelmeztetést eltüntet, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
         "closing_bold": "Távoli bezárás.",
         "beside": "{bold} nem csinál semmit; csak a gomb zárja be. Így egy ébresztő koppintás sosem veti el véletlenül a figyelmeztetést.",
         "beside_bold": "A kártya mellé koppintás"
@@ -4606,22 +4810,13 @@
       "cleared": "Mentés után a felülírás üres lesz.",
       "checking_waits": "Várakozás a most futó fordításra, utána ellenőrzés…"
     },
-    "mockup": {
-      "home": "Kezdőlap",
-      "unknown": "Ismeretlen",
-      "calendar_free": "Szabad",
-      "todo_open": "{x} nyitott",
-      "todo_all_done": "Minden kész",
-      "todo_more": "+{x} további"
-    },
     "pages": {
       "repaired": "{page}. oldal, „{tile}” csempe: ami nem illett, eltávolítva ({what}).",
       "repaired_tile": "{page}. oldal: a „{tile}” csempe eltávolítva, már nem illett.",
       "mode": "Szerkesztő mód",
-      "simple": "Egyszerű",
-      "advanced": "Haladó",
       "redo": "Újra",
       "title": "Oldal címe",
+      "rename": "Cím módosítása",
       "title_hint": "Hagyd üresen a kijelző címének használatához.",
       "is_home": "Kezdőlap",
       "set_home": "Beállítás kezdőlapnak",
@@ -4644,9 +4839,8 @@
       "dock_hint_hidden": "Az oldal megmarad a lapozásban és az oldalpontokban; csak a Dock hagyja ki.",
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
-      "clock_control": "Idő",
-      "edit_topbar": "Az oldal felső sávjának szerkesztése",
       "order": "Oldalsorrend",
+      "every_page": "Minden oldal",
       "order_hint": "A számozott Oldal megjelenítése parancsok ezt a sorrendet követik. A névvel megadott oldalhivatkozások megtartják a céljukat.",
       "automation_id": "Azonosító automatizálásokhoz",
       "automation_id_hint": "Ezt az azonosítót add meg oldalként a Show page műveletben. Az oldallal marad, ha átrendezed vagy törlöd az oldalakat; az oldalszám nem.",
@@ -4659,7 +4853,6 @@
       "routes": "Oldalkapcsolatok",
       "no_routes": "Egyetlen navigációs csempe sem vezet erre az oldalra vagy innen máshová.",
       "edit_page": "Oldal szerkesztése",
-      "copy_conflict": "A teljes másolat megkettőzné a kijelzőn már szereplő entitásokat. Létrehozhatsz egy üres oldalt ugyanezzel a felső sávval.",
       "duplicate": "Oldal megkettőzése",
       "empty_copy": "Új üres oldal ezzel a felső sávval",
       "position_occupied": "Ezen a térképpozíción már van oldal.",
@@ -4672,7 +4865,6 @@
       "choose_destination": "Válaszd ki a céloldalt.",
       "move_map": "{name} mozgatása a térképen",
       "change_destination": "Navigációs csempe céljának módosítása itt: {name}",
-      "deeplink": "Közvetlen hivatkozás",
       "page_settings": "Oldalbeállítások",
       "back_map": "Vissza a térképhez",
       "wait_grid": "Szerkesztés előtt csatlakoztasd a kijelzőt, hogy betöltődjön az ellenőrzött rácsa.",
@@ -4683,14 +4875,6 @@
       "shared_bar": "Ez a kijelző még közös felsősáv-elemeket használ. Ezek módosítása a firmware frissítéséig minden oldalra érvényes.",
       "unreachable": "A kezdőlapról nem vezet út ide: {pages}. Adj hozzá navigációs csempét, vagy vedd fel az oldalt az oldalnavigációba.",
       "no_way_home": "Innen nem vezet vissza út a kezdőlapra: {pages}. Adj hozzá visszatérő csempét, vagy kapcsold be a Kezdőlap gombot.",
-      "navigation": "Oldalnavigáció",
-      "previous": "Előző oldal",
-      "next": "Következő oldal",
-      "go_home": "Ugrás a kezdőlapra",
-      "try_navigation": "Navigáció kipróbálása",
-      "preview_hint": "Csak előnézet. Az oldalhivatkozások itt működnek; az entitásvezérlők nem kapcsolnak eszközöket.",
-      "swipe_previous": "Lapozás az előző oldalra",
-      "swipe_next": "Lapozás a következő oldalra",
       "copy_bar": "Felső sáv másolása",
       "copy_from": "Erről az oldalról",
       "copy_to": "A kijelölt oldalakra",
@@ -4698,9 +4882,7 @@
       "copy_items": "Csak az elemek, a címek és a Kezdőlap gombok maradnak",
       "copy_whole": "Teljes sáv, a címmel és a Kezdőlap gombbal együtt",
       "copy_apply": "Másolás a kijelölt oldalakra",
-      "history_label": "Rögzítő előzményei, {hours} óra",
-      "history_loading": "Előzmények betöltése…",
-      "history_empty": "Nincsenek rögzített előzmények",
+      "bar_copied": "A felső sáv átmásolva {n} oldalra | A felső sáv átmásolva {n} oldalra",
       "grid_changed": "A kijelző rácsa megváltozott. Mentés vagy küldés előtt nézd át a csempék pozícióit.",
       "grid_review": "Rácsigazítás áttekintése",
       "grid_review_hint": "Hasonlítsd össze a bal oldali mentett pozíciókat a jobb oldali javasolt pozíciókkal. A már nem férő csempék egy új oldalra kerülnek közvetlenül a saját oldaluk után. Mentésig semmi sem lesz elküldve.",
@@ -4711,7 +4893,6 @@
       "migration_adjusted": "Az érvénytelen régi beállítások az alapértékekre cserélődtek: {fields}. Az eredetiek a migrációs biztonsági mentésben megmaradtak.",
       "view_row": "Sor",
       "view_map": "Térkép",
-      "preview": "Előnézet",
       "page_menu": "{page}. oldal: továbbiak",
       "home_chip": "Kezdőlap",
       "detail_chip": "Csempén keresztül",
@@ -4720,7 +4901,6 @@
       "connections": "Kapcsolatok",
       "connections_selected": "Kijelölt",
       "sections": {
-        "title": "Cím",
         "navigation": "Navigáció"
       },
       "home_hint": "A kezdőlap gomb és a felfelé húzás ide vezet.",
@@ -4728,8 +4908,6 @@
       "actions_blocked": "A Home Assistant még nem engedi, hogy ez a kijelző műveleteket hajtson végre, így egy csempe megérintése nem csinál semmit.",
       "allow_actions": "Műveletek engedélyezése",
       "actions_allowed": "{name} mostantól vezérelheti az eszközeidet.",
-      "part_page": "Az oldal: cím és navigáció",
-      "part_page_hint": "Cím, kezdőlap és hogyan jutsz ide",
       "home_control_hint": "A Kezdőlap gombot az oldal felső sávjának bal szélére teszi. A kezdőlapra visz.",
       "place_on_new_page": "Új oldalra"
     },
@@ -4834,11 +5012,26 @@
       "group_here": "Ehhez a számítógéphez csatlakoztatva",
       "group_wifi": "Wi-Fi-n keresztül"
     },
+    "first_drawing": {
+      "tiles": "A csempék előkészítése",
+      "screens": "A képernyők előkészítése",
+      "hint": "Első alkalommal és frissítés után ez eltart egy pillanatig. Utána minden azonnal megjelenik.",
+      "fetching": "A képernyők rajzolójának letöltése: {percent}%",
+      "preparing": "A Home Assistant egyszer letölti, ami a rajzoláshoz kell: {percent}%",
+      "drawing_tiles": "A csempék rajzolása…",
+      "drawing_screens": "A képernyők rajzolása…",
+      "again": "Ez nem sikerült. A Tessera magától újra próbálja.",
+      "without": "A csempéket most nem lehet megrajzolni, ezért a nevük látszik. Minden más működik, és a Tessera tovább próbálkozik. Ok: {reason}"
+    },
     "preview": {
-      "type": "Új kijelző típusa",
-      "physical": "Fizikai kijelző",
+      "title": "Előnézet",
+      "hint": "A kijelző saját firmware-e, a szerkesztett elrendezésből rajzolva. Koppints, tartsd lenyomva és húzd, mint a kijelzőn. Az elrendezés módosításai nem mentődnek.",
+      "control": "A koppintások vezérlik az eszközöket",
+      "control_hint": "Bekapcsolva az érintések vezérelhetik a Home Assistant eszközeit és módosíthatják a panel beállításait. Kikapcsolva a hardverbeállítások csak olvashatók, az egyéb módosítások pedig az előnézetben maradnak.",
+      "action_error": "A Home Assistant parancs sikertelen: {message}",
+      "held": "Otthon semmi sem változott. Kapcsold be ezt: „A koppintások vezérlik az eszközöket”, hogy tényleg megtörténjen.",
       "virtual": "Virtuális előnézet",
-      "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek. A firmware-előnézetben a koppintások csak akkor érik el a Home Assistantet, ha ezt bekapcsolod.",
+      "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek.",
       "profile": "Kártya / profil",
       "design_only": "Csak előnézeti profil. Ez nem ad fizikai firmware-támogatást ehhez a kártyához.",
       "override": "Felbontás vagy rács felülírása",
@@ -4852,35 +5045,25 @@
       "created": "A(z) \"{name}\" virtuális eszköz létrejött.",
       "invalid_shape": "Válassz nevet, támogatott profilt, 1–8 oszlopos/soros rácsot és 160–2560 pixeles vásznat.",
       "canvas": "LVGL firmware-előnézet",
+      "drawing": "A képernyő rajzolása…",
+      "no_picture": "Még nincs kép",
       "packet_error": "A firmware elutasított egy előnézeti csomagot: {message}",
       "stopped": "A firmware-előnézet leállt: {message}",
-      "action_error": "A Home Assistant parancs sikertelen: {message}",
-      "stale": "Ez az előnézet régebbi a firmware-nél: ekkor készült: {date}, és a firmware azóta változott, így egy kijelző olyat is rajzolhat, amit ez még nem mutat.",
       "remove": "Az előnézet és a böngészőben mentett elrendezése.",
       "save": "Előnézet mentése",
       "saved": "Mentve ebben a böngészőben",
-      "hint": "A kijelző saját firmware-e, a szerkesztett elrendezésből rajzolva. Koppints, tartsd lenyomva és húzd, mint a kijelzőn. Az elrendezés módosításai nem mentődnek.",
-      "control": "A koppintások vezérlik az eszközöket",
-      "control_hint": "Bekapcsolva az érintések vezérelhetik a Home Assistant eszközeit és módosíthatják a panel beállításait. Kikapcsolva a hardverbeállítások csak olvashatók, az egyéb módosítások pedig az előnézetben maradnak.",
       "skipped": "A(z) {names} előnézeti kijelző nem tölthető be, kimaradt.",
       "not_kept": "Ez a böngésző nem tudta tárolni az előnézeti kijelzőt: a tárhelye megtelt vagy le van tiltva.",
       "loading": {
-        "firmware": "A képernyő firmware-ének betöltése",
-        "firmware_text": "Az előnézet a képernyő saját firmware-ét futtatja a böngésződben. Először körülbelül 6 MB-ot tölt le.",
-        "slow_firmware": "Még tölt. Telefonon vagy lassú kapcsolaton az első letöltés akár egy percig is tarthat.",
-        "pages": "Az oldalak rajzolása",
-        "pages_text": "Az alkalmazás elküldi az elrendezést és az állapotokat a Home Assistantból.",
-        "slow_pages": "Még vár az alkalmazásra. Egy nagy, sok képet tartalmazó elrendezés tovább tart.",
-        "no_answer": "Az alkalmazás még nem válaszol ({message}). Tíz másodperc múlva újra kérdezi.",
-        "failed": "Az előnézet nem tudott elindulni",
-        "fallback": "A képernyő saját firmware-ét nem sikerült megjeleníteni ({message}), ezért helyette a szerkesztő rajzát látod az oldalakról."
+        "failed": "Az előnézet nem tudott elindulni"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Csempe",
         "page": "Oldal",
-        "bar": "Felső sáv"
+        "bar": "Felső sáv",
+        "pager": "Oldalak sávja"
       },
       "back": "Vissza ide: {name}"
     },
@@ -5490,6 +5673,7 @@
       "summary": "{pages} oldal · {tiles} csempe | {pages} oldal · {tiles} csempe",
       "summary_sections": "{n} szakasz | {n} szakasz",
       "from_rooms": "egy helyiségből | {n} helyiségből",
+      "own_room": "Ezzel kezdődik: {room}, ahol ez a kijelző van.",
       "left_out": "Még egy entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod. | Még {n} entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod őket.",
       "replace": "Oldalak cseréje",
       "replace_hint": "A kijelző ezeket az oldalakat kapja a mostaniak helyett.",
@@ -5500,6 +5684,7 @@
       "made": "Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja. | Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja.",
       "offer_title": "Készítsek neked egy első elrendezést?",
       "offer_text": "A Tessera elrendezheti ezt a kijelzőt a Home Assistant területeid és eszközeid alapján. Utána mindent módosíthatsz.",
+      "offer_room": "A Tessera ezzel kezdi: {room}, ahol ez a kijelző van, majd az otthonod többi részével folytatja. Utána mindent módosíthatsz.",
       "offer_make": "Első elrendezés készítése",
       "offer_empty": "Üres kezdés"
     },
@@ -5511,6 +5696,7 @@
       "privacy": "A Home Assistant {agent} szolgáltatását használom. A kérdésed, a kijelzőid oldalai és az entitásaid azonosítói, nevei és területei oda kerülnek.",
       "model_hint": "Sokkal jobban dolgozom egy nagyobb modellel, mint a legolcsóbbal. A Home Assistantben add hozzá nekem az AI-integrációdhoz egy AI Taskot, kapcsold ki az „Ajánlott modellbeállítások” opciót, válassz egy nagyobb modellt, majd jelöld ki a chat tetején.",
       "model_link": "Integrációk megnyitása",
+      "turn_off": "Inkább nélkülem? Kapcsolj ki a beállításokban",
       "placeholder": "Készíts egy oldalt, amelyen…",
       "ask": "Kérdezés",
       "send": {
@@ -5848,6 +6034,117 @@
           "title": "A közösség által készített kártyák",
           "text": "A bővítmények saját kártyákat hoznak: a fejed fölött repülő gépeket az útvonalukkal, kedvenc előadóid új zenéit, a mozik műsorát, egy ébresztőórát, a rádióállomásaidat.",
           "needs": "A Bővítmények alatt találod őket."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Fájlok kiválasztása",
+      "add": "Hozzáadás",
+      "again": "Próbáld újra",
+      "reading": "A kártya beolvasása…",
+      "room": {
+        "label": "Hely az SD-kártyán",
+        "free": "{size} szabad",
+        "of": "ennyiből: {size} az SD-kártyán",
+        "bar": "{free} szabad ennyiből: {all}",
+        "full": "Nem fér rá több fotó. Törölj valamit, vagy használj nagyobb kártyát."
+      },
+      "photos": {
+        "title": "Fotók",
+        "add": "Fotók hozzáadása",
+        "summary": "1 fotó · {size} | {n} fotó · {size}",
+        "none": "Még nincsenek fotók",
+        "select": "Kijelölés",
+        "chosen": "{n} kijelölve | {n} kijelölve",
+        "empty_title": "Tedd rá az első fotóidat",
+        "empty_text": "Húzz ide fotókat, vagy válaszd ki őket. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "empty_phone": "Válassz fotókat a telefonodról. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "no_picture": "Ez a fotó itt nem jeleníthető meg.",
+        "before": "Előző fotó",
+        "after": "Következő fotó"
+      },
+      "plugin": {
+        "summary": "Bővítmény · {size}",
+        "summary_gone": "Egy bővítmény hagyta itt · {size}",
+        "intro": "Ez a bővítmény itt tartja a fájljait.",
+        "intro_gone": "A bővítmény, amelyé ezek a fájlok voltak, már nincs ezen a kijelzőn."
+      },
+      "files": {
+        "title": "Egyéb fájlok",
+        "summary": "Nem a Tesseráé · {size}",
+        "none": "Itt nincs semmi",
+        "intro": "Ezeket a fájlokat te tetted a kártyára.",
+        "add": "Fájl hozzáadása",
+        "root": "SD-kártya",
+        "where": "Mappa",
+        "count": "1 fájl | {n} fájl",
+        "empty": "Ez a mappa üres.",
+        "more": "Csak az első {n} látható.",
+        "delete": "{name} törlése"
+      },
+      "delete": {
+        "yes": "Törlés",
+        "done": "Törölve",
+        "photos": "Törlöd ezt a fotót az SD-kártyáról? | Törölsz {n} fotót az SD-kártyáról?",
+        "photos_detail": "Ez a kijelzőnek készült másolat. Az eredeti ott marad, ahol van. | Ezek a kijelzőnek készült másolatok. Az eredetik ott maradnak, ahol vannak.",
+        "photos_done": "1 fotó törölve | {n} fotó törölve",
+        "file": "Törlöd ezt: {name}?",
+        "file_detail": "Ez a fájl nem a Tesseráé. Lehet, hogy ez az egyetlen példány, és nem állítható vissza.",
+        "folder": "Törlöd a(z) {name} mappát 1 fájllal együtt? | Törlöd a(z) {name} mappát {n} fájllal együtt?",
+        "folder_detail": "Ez a mappa nem a Tesseráé. Lehet, hogy ezek az egyetlen példányok, és nem állíthatók vissza.",
+        "plugin_detail": "Egy bővítmény itt tartja az adatait. Ez nem állítható vissza."
+      },
+      "send": {
+        "label": "Úton lévő fájlok",
+        "title": "{done} / {all} a kártyán",
+        "failed": "1 nem lett elküldve | {n} nem lett elküldve",
+        "keep_open": "Hagyd nyitva ezt az oldalt",
+        "stop": "Leállítás",
+        "stopped": "Leállítva. Ami a kártyán van, ott marad.",
+        "cancel": "Ne küldd el: {name}",
+        "queued": "Várakozik",
+        "receiving": "Feltöltés",
+        "making": "Előkészítés ehhez a kijelzőhöz",
+        "waiting": "Várakozik",
+        "sending": "Küldés, {percent}%",
+        "checking": "Ellenőrzés",
+        "done": "A kártyán",
+        "too_large": "Túl nagy: legfeljebb 50 MB",
+        "photos_done": "1 fotó a kártyán | {n} fotó a kártyán",
+        "files_done": "1 fájl a kártyán | {n} fájl a kártyán"
+      },
+      "offline": {
+        "title": "{screen} offline",
+        "text": "Ez az utolsó ismert állapot. Hozzáadni és törölni újra lehet, amint a kijelző visszatér.",
+        "photos": "Újra látod a fotóidat, amint a kijelző visszatér. A kijelzőben lévő kártyán vannak; a Tessera nem őrzi meg őket.",
+        "files": "Újra látod a fájlokat, amint a kijelző visszatér."
+      },
+      "invite": {
+        "empty": {
+          "title": "Tegyél SD-kártyát ide: {screen}",
+          "text": "Így a fotóid magában a kijelzőben maradnak, és a bővítmények is tárolhatnak ott dolgokat. Egy boltban vett microSD-kártya azonnal működik.",
+          "wait": "Amint a kártya benne van, itt megjelenik"
+        },
+        "starting": {
+          "title": "A kártya beolvasása: {screen}",
+          "text": "Ez eltart egy pillanatig.",
+          "wait": "A kártya beolvasása…"
+        },
+        "unreadable": {
+          "title": "Ez a kártya nem olvasható",
+          "text": "Van kártya itt: {screen}, de nem FAT32 vagy exFAT formátumú. Formázd exFAT-ra egy számítógépen. Ez mindent töröl róla. A Tessera soha nem formáz kártyát."
+        },
+        "update": {
+          "title": "Frissítsd a tárhelyhez: {screen}",
+          "text": "Ennek a kijelzőnek van SD-kártya-helye. A(z) {version} firmware-rel itt kezelheted, mi van rajta."
+        },
+        "layout": {
+          "title": "Adj első elrendezést ennek: {screen}",
+          "text": "Amint a kijelzőnek vannak csempéi, itt kezelheted az SD-kártyáját."
+        },
+        "offline": {
+          "title": "{screen} offline",
+          "text": "Látod, mi van az SD-kártyáján, amint a kijelző visszatér."
         }
       }
     }

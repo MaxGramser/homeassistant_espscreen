@@ -132,7 +132,7 @@ and the entity's longer name, Standby after, was cut beside its keys on a narrow
 
 Every change is stored on the screen, applied at once and published on its entity, so Home Assistant and
 Tessera show it within a second. The editor's **Screen settings** tab has the same rows, grouped by what a person looks
-for instead of as on the screen (docs/PAGES.md, "Settings"): Display, Standby & night and Navigation, each a part of
+for instead of as on the screen (docs/PAGES.md, "Settings"): Display, Standby & night, Screensaver and Navigation, each a part of
 its own, with a switch for a toggle, `-` and `+` that repeat while held, chips for the rotation. A screen whose device
 has a Calibrate touch button also gets that button under This board.
 The 12 or 24-hour clock is not on this panel: it is Settings → Language & region, for every screen. A change there applies at once, without Save. An offline screen shows its values as

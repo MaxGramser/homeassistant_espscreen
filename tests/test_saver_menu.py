@@ -114,6 +114,9 @@ class Message(unittest.TestCase):
         library = rows(CHOICE, Screen(faces=True, library=True, plugins=many))['face'][0]
         self.assertEqual(len(library), saver_menu.LIBRARY_MAX_OPTIONS)
         self.assertEqual(library[:14], ('digital', 'glass', 'classic', 'bauhaus', *screen_saver.LIBRARY_FACES))
+        # The weather behind the clock, only on a screen that draws a sky.
+        self.assertNotIn('sky', library)
+        self.assertEqual(rows(CHOICE, Screen(faces=True, library=True, skies=True))['face'][0][-1], 'sky')
         # A card of many plugins with long names stays within one message: the last options go that are not chosen,
         # and the chosen one stays wherever it stands.
         # The longest keys a plugin's saver has (72 bytes, screen_saver.PLUGIN_KEY) and names past the screen's 48.

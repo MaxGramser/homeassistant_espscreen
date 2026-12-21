@@ -35,7 +35,7 @@ PLAYING = {'state': 'playing', 'attributes': {'friendly_name': 'Living room', 'm
                                               'media_duration': 200, 'entity_picture': '/api/media_player_proxy/x?cache=1'}}
 DOOR = {'state': 'idle', 'attributes': {'friendly_name': 'Front door'}}
 CHOICE = {'show': True, 'media': PLAYER, 'camera': CAMERA, 'order': ['media', 'photos', 'camera', 'clock'], 'off': [], 'weather': 'auto', 'more': [], 'items': [],
-          'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
+          'face': 'digital', 'numerals': 4, 'seconds': True, 'library_seconds': False, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
           'photos': {'source': '', 'every': 60, 'order': 'shuffle', 'fit': 'auto', 'motion': 'still'}, 'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 
 
@@ -238,6 +238,28 @@ class Choice(unittest.TestCase):
         # A face is the clock's: a cover or a camera carries none.
         self.assertNotIn('cf', screen_saver.message({**CHOICE, 'face': 'glass'}, {PLAYER: PLAYING}, True, short, media_extras, faces=True))
 
+    def test_the_weather_behind_the_clock_goes_to_a_screen_that_draws_a_sky(self):
+        clock = screen_saver.validate({**CHOICE, 'off': ['media', 'camera'], 'face': 'sky', 'weather': 'weather.home'})
+        states = {'weather.home': {'state': 'rainy', 'attributes': {'temperature': 11.6, 'cloud_coverage': 96, 'wind_speed': 36, 'wind_speed_unit': 'km/h'}},
+                  'weather.other': {'state': 'sunny', 'attributes': {'temperature': 20}},
+                  'sun.sun': {'attributes': {'next_rising': '2026-12-17T07:45:00+00:00', 'next_setting': '2026-12-17T15:28:00+00:00'}}}
+        say = lambda choice, states=states, **more: screen_saver.message(choice, states, True, short, media_extras, faces=True, library=True, **more)
+        told = say(clock, skies=True)
+        self.assertEqual(told['sky'], {'c': 'rainy', 'a': {'c': 96, 'w': 10, 't': 12}, 'sr': '07:45', 'ss': '15:28'})
+        self.assertEqual((told['w'], 'cf' in told), ('12°', False))
+        # A screen without it keeps the digital clock, and so does a house whose weather is gone or that has none.
+        self.assertFalse({'sky', 'cf'} & set(say(clock)))
+        self.assertNotIn('sky', say(clock, {**states, 'weather.home': {'state': 'unavailable', 'attributes': {}}}, skies=True))
+        self.assertNotIn('sky', say(clock, {}, skies=True))
+        # No temperature chosen is no weather chosen: the sky is the house's own.
+        bare = say({**clock, 'weather': ''}, skies=True)
+        self.assertEqual((bare['sky']['c'], 'w' in bare), ('rainy', False))
+        self.assertNotIn('sky', say({**clock, 'face': 'digital'}, skies=True))
+        # The weather alone, without the clock on it.
+        self.assertEqual(say(screen_saver.validate({**clock, 'sky_clock': False}), skies=True)['sky']['o'], 1)
+        with self.assertRaises(ValueError):
+            screen_saver.validate({'sky_clock': 1})
+
     def test_a_face_of_the_clock_library_goes_to_a_screen_that_draws_it(self):
         """The clock library (docs/CLOCK_FACES.md): its faces only to a screen whose hello says clock_library, any other
         keeps the digital clock; the sun face carries today's sunrise and sunset from Home Assistant's sun."""
@@ -250,6 +272,32 @@ class Choice(unittest.TestCase):
         sun = {'sun.sun': {'state': 'above_horizon', 'attributes': {'next_rising': '2026-12-11T07:41:00+00:00', 'next_setting': '2026-12-10T15:29:00+00:00'}}}
         drawn = screen_saver.message({**clock, 'face': 'sun'}, sun, True, short, media_extras, faces=True, library=True)
         self.assertEqual((drawn['cf']['f'], drawn['cf']['sr'], drawn['cf']['ss']), ('sun', '07:41', '15:29'))
+
+    def test_a_face_of_the_library_shows_its_seconds_when_chosen(self):
+        """The seconds of a face of the library (docs/CLOCK_FACES.md, "Seconds"): off until chosen (`library_seconds`),
+        then on the faces that have them alone, whatever Glass's `seconds` says, and never on e-paper."""
+        self.assertEqual(screen_saver.LIBRARY_SECONDS, ('stack', 'fan', 'lcd', 'onedot', 'pride'))
+        self.assertIs(screen_saver.DEFAULT['library_seconds'], False)
+        with self.assertRaises(ValueError):
+            screen_saver.validate({'library_seconds': 1})
+        clock = {**CHOICE, 'off': ['media', 'camera']}
+
+        def seconds(face, paper=False, **choice):
+            drawn = screen_saver.message({**clock, 'face': face, **choice}, {}, True, short, media_extras, faces=True, library=True, paper=paper)
+            return drawn['cf']['s']
+        # A choice saved before the option keeps its faces as they were: no seconds on the library's.
+        self.assertEqual(seconds('lcd'), 0)
+        self.assertEqual(seconds('lcd', seconds=True), 0)
+        for face in screen_saver.LIBRARY_SECONDS:
+            self.assertEqual(seconds(face, library_seconds=True), 1, face)
+            # Its own choice: Glass's minute hand and seconds have no say.
+            self.assertEqual(seconds(face, library_seconds=True, seconds=False, minute_hand=False), 1, face)
+            self.assertEqual(seconds(face, paper=True, library_seconds=True), 0, face)
+        for face in ('ring', 'sun', 'dots', 'words', 'wander'):
+            self.assertEqual(seconds(face, library_seconds=True), 0, face)
+        # Glass keeps its own seconds hand, on from the start.
+        self.assertEqual(seconds('glass'), 1)
+        self.assertEqual(seconds('glass', seconds=False, library_seconds=True), 0)
 
     def test_a_face_has_its_minute_hand_or_its_hour_hand_alone(self):
         """The face's minute hand (`m` in `cf`): the editor's choice, and where it made none, none on e-paper and one on
@@ -631,6 +679,34 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.saver_entities('text.d1_tiles'), {PLAYER, CAMERA})
             self.assertEqual(m.saver_message(screen)['k'], 'media')
 
+    async def test_the_album_on_the_sd_card_is_walked_by_the_screen(self):
+        """The source `sd-card`: the word says how to walk the album, never a photo, and the step shows only where the
+        firmware can, with a card that holds one."""
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            count = 3
+            m.storage.photos_there = lambda inbox: count
+            m.photos.state = lambda *_: self.fail('no folder of Home Assistant is read for it')
+            sender = m.page_senders[screen['id']] = SimpleNamespace(features={screen_saver.PHOTOS_FEATURE})
+            m.savers.set('d1', {'show': True, 'order': ['photos', 'media', 'camera', 'clock'], 'off': ['media', 'camera'],
+                                'photos': {'source': 'sd-card', 'every': 300, 'order': 'in_order', 'fit': 'whole', 'motion': 'slow'}})
+            self.assertEqual(m.saver_message(screen)['k'], 'clock', 'firmware that does not know it')
+            sender.features.add(screen_saver.CARD_FEATURE)
+            self.assertEqual(m.saver_message(screen), {'op': 'saver', 'k': 'photos', 'e': 'saver.photos', 'n': '',
+                                                       'x': {'pic': 'card', 'sd': {'s': 300, 'o': 0, 'f': 2}}})
+            count = 0
+            self.assertEqual(m.saver_message(screen)['k'], 'clock', 'no card, or no photo on it')
+
+    def test_only_a_face_with_the_photo_under_it_shows_over_the_card(self):
+        choice = {**CHOICE, 'photos': {**CHOICE['photos'], 'source': screen_saver.CARD}, 'photos_face': 'plugin:p.frame'}
+        faces = {'faces': {'plugin:p.frame': 'photos'}, 'steps': {}}
+        self.assertEqual(screen_saver.face_of('photos', choice, {**faces, 'backdrops': set()}), '')
+        self.assertEqual(screen_saver.face_of('photos', choice, {**faces, 'backdrops': {'plugin:p.frame'}}), 'plugin:p.frame')
+        folder = {**choice, 'photos': {**choice['photos'], 'source': 'media-source://a/b'}}
+        self.assertEqual(screen_saver.face_of('photos', folder, faces), 'plugin:p.frame')
+
     async def test_a_face_starts_without_its_minute_hand_on_a_screen_of_e_paper(self):
         """The app knows the glass (core.is_paper): a choice that says nothing of the minute hand goes out with one to a
         glass that is lit and without one to e-paper, and what the editor set goes out as it is."""
@@ -646,6 +722,30 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (1, 1))
             m.savers.set('d1', {**m.savers.get('d1'), 'minute_hand': False})
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (0, 0))
+
+
+    async def test_the_editor_previews_a_choice_that_is_not_saved(self):
+        """Manager.saver_message of a choice (api/firmware-preview/saver): every feature of this app's own firmware, for a
+        screen that is away too, and nothing of what the screen itself shows changes with it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            m.savers.set('d1', {'show': True, 'face': 'digital', 'off': ['media', 'photos', 'camera']})
+            chosen = screen_saver.validate({'show': True, 'face': 'stack', 'off': ['media', 'photos', 'camera']})
+            self.assertEqual(m.saver_message(screen, chosen)['cf']['f'], 'stack')
+            self.assertNotIn('cf', m.saver_message(screen), 'the screen keeps its own')
+
+
+class TheGlassToItself(unittest.TestCase):
+    """The screensaver's picture is the full view without its bar: an empty bar stood on the black glass until the first
+    photo came, once the bar was made by a part the screensaver did not know of (2026-12-13)."""
+
+    def test_the_view_makes_no_bar_for_a_screensaver(self):
+        view = (Path(__file__).resolve().parents[1] / 'components/smart_display/full_view_lvgl.h').read_text()
+        opening = view[view.index('camera_note_text("");'):]
+        ready = opening.index('if (saver_camera) {')
+        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title = '):
+            self.assertLess(ready, opening.index(part), part)
 
 
 if __name__ == '__main__':

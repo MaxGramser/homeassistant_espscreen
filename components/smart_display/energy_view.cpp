@@ -21,24 +21,27 @@ using runtime_tiles::Widgets;
 namespace rt = runtime_tiles;
 namespace ec = energy_card;
 
-static lv_color_t paint(ec::Paint p) {
+static theme::Role role(ec::Paint p) {
   switch (p) {
-    case ec::Paint::SOLAR: return theme::color(theme::ENERGY_SOLAR);
-    case ec::Paint::GRID_IN: return theme::color(theme::ENERGY_GRID);
-    case ec::Paint::GRID_OUT: return theme::color(theme::ENERGY_RETURN);
-    case ec::Paint::BATTERY_OUT: return theme::color(theme::ENERGY_BATTERY_OUT);
-    case ec::Paint::BATTERY_IN: return theme::color(theme::ENERGY_BATTERY_IN);
-    case ec::Paint::DEVICE0: return theme::color(theme::ENERGY_DEVICE_1);
-    case ec::Paint::DEVICE1: return theme::color(theme::ENERGY_DEVICE_2);
-    case ec::Paint::DEVICE2: return theme::color(theme::ENERGY_DEVICE_3);
-    case ec::Paint::DEVICE3: return theme::color(theme::ENERGY_DEVICE_4);
-    case ec::Paint::REST: return theme::color(theme::ENERGY_REST);
-    case ec::Paint::MUTED: return theme::color(theme::MUTED);
-    case ec::Paint::IDLE: return theme::color(theme::LINE);
-    case ec::Paint::ACCENT: return theme::color(theme::ACCENT);
-    case ec::Paint::INK: default: return theme::color(theme::INK);
+    case ec::Paint::SOLAR: return theme::ENERGY_SOLAR;
+    case ec::Paint::GRID_IN: return theme::ENERGY_GRID;
+    case ec::Paint::GRID_OUT: return theme::ENERGY_RETURN;
+    case ec::Paint::BATTERY_OUT: return theme::ENERGY_BATTERY_OUT;
+    case ec::Paint::BATTERY_IN: return theme::ENERGY_BATTERY_IN;
+    case ec::Paint::DEVICE0: return theme::ENERGY_DEVICE_1;
+    case ec::Paint::DEVICE1: return theme::ENERGY_DEVICE_2;
+    case ec::Paint::DEVICE2: return theme::ENERGY_DEVICE_3;
+    case ec::Paint::DEVICE3: return theme::ENERGY_DEVICE_4;
+    case ec::Paint::REST: return theme::ENERGY_REST;
+    case ec::Paint::MUTED: return theme::MUTED;
+    case ec::Paint::IDLE: return theme::LINE;
+    case ec::Paint::ACCENT: return theme::ACCENT;
+    case ec::Paint::INK: default: return theme::INK;
   }
 }
+static lv_color_t paint(ec::Paint p) { return theme::color(role(p)); }
+// The same for a glyph or words, which are ink on a glass of ink: a circle's ring may be a tone, its number may not.
+static lv_color_t words(ec::Paint p) { return lv_color_hex(theme::mark(theme::hex(role(p)))); }
 
 static bool meets(const lv_area_t &clip, int x1, int y1, int x2, int y2) {
   return x1 <= clip.x2 && x2 >= clip.x1 && y1 <= clip.y2 && y2 >= clip.y1;
@@ -96,7 +99,7 @@ static void draw(lv_event_t *e) {
     if (t.w <= 0 || !meets(clip, x1, y1, x1 + t.w - 1, y1 + h - 1)) continue;
     lv_draw_label_dsc_t dsc;
     lv_draw_label_dsc_init(&dsc);
-    dsc.font = font; dsc.color = paint(t.paint); dsc.text = t.s.c_str();
+    dsc.font = font; dsc.color = words(t.paint); dsc.text = t.s.c_str();
     dsc.align = t.centre ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
     lv_area_t box{x1, y1, x1 + t.w - 1, y1 + h - 1};
     draw_text::label(layer, dsc, box);

@@ -212,12 +212,9 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   detail_card(l.hero.x,l.hero.y,l.hero.w,l.hero.h);
   // The lock itself is the big key, as Apple's Home and Home Assistant's own lock dialog make the lock the control:
   // a round key in its state's colour, and under it the word of what a tap does (Lock, Unlock, Confirm).
-  const int icon_h=m.icon_h,ring_w=ui::px(large?8:5),ring_gap=ui::px(large?8:5),word_h=m.text_h,inner=ui::px(large?10:6);
-  const int room_h=l.hero.h-2*inner-word_h-ui::px(large?8:4);
-  int d=std::min({room_h-2*(ring_w+ring_gap),l.hero.w*11/20,icon_h*4});
-  d=std::max(d,std::max(icon_h+ui::px(8),m.least_key()));
-  const int block=d+2*(ring_w+ring_gap)+ui::px(large?8:4)+word_h;
-  const int cx=l.hero.cx(),cy=l.hero.y+(l.hero.h-block)/2+ring_w+ring_gap+d/2;
+  const int ring_w=ui::px(large?8:5),ring_gap=ui::px(large?8:5),inner=ui::px(large?10:6);
+  const HeroKey k=hero_key({l.hero.x,l.hero.y,l.hero.w,l.hero.h},m.text_h,ring_w+ring_gap);
+  const int d=k.d,cx=k.cx,cy=k.cy;
   const bool waits_open=lock_asking(t,true,lock_panel::OPEN);
   const uint32_t colour=asking&&!waits_open?lock_panel::ORANGE:lock_panel::color(t.state);
   auto *big=detail_button("",cx-d/2,cy-d/2,d,d,LOCK_KEY_FIRST+(int)(primary==lock_panel::NONE?lock_panel::LOCK:primary));
@@ -230,16 +227,7 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   theme::rim(big,hero.rim>0);
   lv_obj_set_style_bg_color(big,lv_color_hex(theme::pressed(ground)),LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(big,lv_color_hex(ground),LV_STATE_DISABLED);lv_obj_set_style_bg_opa(big,LV_OPA_COVER,LV_STATE_DISABLED);
-  if(icons){
-    auto *face=lv_obj_get_child(big,0);
-    const char *glyph=asking&&!waits_open?lock_panel::glyph::LOCK_OPEN:(t.icon.empty()?lock_panel::icon(t.state):t.icon.c_str());
-    // The large icon face where the key has room for it and it carries the glyph.
-    const lv_font_t *face_font=big_icon_font&&font_has(big_icon_font,glyph)&&lv_font_get_line_height(big_icon_font)<=d*3/5?big_icon_font:icons;
-    lv_obj_set_style_text_font(face,face_font,0);lv_label_set_text(face,glyph);
-    lv_obj_set_style_text_color(face,lv_color_hex(face_ink),0);
-    lv_obj_set_style_text_color(face,lv_color_hex(face_ink),LV_STATE_DISABLED);
-    lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
-  }
+  hero_key_face(big,asking&&!waits_open?lock_panel::glyph::LOCK_OPEN:(t.icon.empty()?lock_panel::icon(t.state):t.icon.c_str()),face_ink);
   if(primary==lock_panel::NONE||!lock_panel::can(lock,primary,guard))lv_obj_add_state(big,LV_STATE_DISABLED);
   // The word under the key: what a tap does, "Confirm" in orange while it waits, the state while it moves, and why a
   // lock-only tile's locked lock does nothing.
@@ -249,8 +237,7 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   else if(lock_panel::moving(t.state))word=lock_state_text(t.state);
   else if(primary==lock_panel::NONE&&guard==lock_panel::Guard::LOCK_ONLY)word=tr(txt::lock_lock_only);
   else if(primary!=lock_panel::NONE)word=lock_action_text(primary);
-  const int word_y=cy+d/2+ring_w+ring_gap+ui::px(large?8:4);
-  auto *caption=detail_text(detail_root,word,l.hero.x+inner,word_y,l.hero.w-2*inner,text,LV_TEXT_ALIGN_CENTER,ink);
+  auto *caption=detail_text(detail_root,word,l.hero.x+inner,k.word_y,l.hero.w-2*inner,text,LV_TEXT_ALIGN_CENTER,ink);
   lv_label_set_long_mode(caption,LV_LABEL_LONG_DOT);
   lock_card_ring(t,cx,cy,d+2*(ring_w+ring_gap),ring_w);
   if(awake()&&available){

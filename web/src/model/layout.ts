@@ -20,8 +20,7 @@ import type { Inventory, Layout, Tile, PageGrid } from "../types";
 export const FIRMWARE_MAX_PAGES = 8;
 export const FIRMWARE_MAX_TILES = 64;
 export const STORE_MAX_PAGES = 32;
-// The items one page's top bar takes: six, or what the screen says (firmware 0.34.0+); the most any board states.
-export const FIRMWARE_MAX_BAR_ITEMS = 6;
+// The items one page's top bar takes: what the screen says (firmware 0.34.0+); the most any board states.
 export const STORE_MAX_BAR_ITEMS = 16;
 export const DEFAULT_GRID = { columns: 2, rows: 3 };
 /** The pages firmware before 0.18.0 takes on a grid: as many as 64 tiles fill, eight at most. */
@@ -343,7 +342,7 @@ export const supportsFirmware = (firmware: string | undefined | null, major: num
 
 // What a tile shows and how big it is, in a few words (editor.displays, editor.sizes); a key it doesn't know stays as it is.
 export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter",
-  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"];
+  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride", "glow", "sky"];
 export const displayName = (display: string) => (DISPLAYS.includes(display) ? t(`editor.displays.${display}`) : display);
 export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.includes(size as Size) ? size : "single"}`);
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];

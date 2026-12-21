@@ -47,6 +47,8 @@ int main() {
   blind.state = "closing";
   assert(cover_keys(blind, keys) == 3 && keys[2].checked && !keys[0].checked);
   assert(cover_tilt_keys(blind, keys) == 3 && keys[0].command == COVER_OPEN_TILT && keys[2].command == COVER_CLOSE_TILT);
+  // Home Assistant's own tilt keys (ha-cover-tilt-controls): arrows, never a blind that seems to go up or down.
+  assert(std::string(keys[0].icon) == glyph::TILT_OPEN && std::string(keys[2].icon) == glyph::TILT_CLOSE);
   assert(key_action(blind, COVER_OPEN_TILT).service == "cover.open_cover_tilt");
   assert(key_action(blind, COVER_STOP_TILT).service == "cover.stop_cover_tilt" && key_action(blind, COVER_CLOSE_TILT).service == "cover.close_cover_tilt");
   CoverCard curtain_card = cover_card(curtain);
@@ -59,7 +61,13 @@ int main() {
   assert(cover_keys(garage, keys) == 3 && keys[2].disabled && !keys[0].disabled);
   // An awning that only assumes its state (a Somfy RTS motor): open and close both stay, as in Home Assistant.
   Tile awning = make("cover.awning", "closed", 11); awning.device_class = "awning"; awning.edit_extra().assumed = true;
-  assert(cover_keys(awning, keys) == 3 && !keys[0].disabled && !keys[2].disabled && !strcmp(keys[0].icon, glyph::EXPAND));
+  assert(cover_keys(awning, keys) == 3 && !keys[0].disabled && !keys[2].disabled);
+  // It opens by coming down (docs/COVERS.md), a door keeps Home Assistant's pair, a curtain of one half points its way.
+  assert(!strcmp(keys[0].icon, glyph::DOWN) && !strcmp(keys[2].icon, glyph::UP));
+  Tile door = make("cover.door", "open", 11); door.device_class = "door";
+  assert(cover_keys(door, keys) == 3 && !strcmp(keys[0].icon, glyph::EXPAND) && !strcmp(keys[2].icon, glyph::COLLAPSE));
+  Tile half = curtain; half.cover_choice = cover_look::choice_of("", "left", "");
+  assert(cover_keys(half, keys) >= 2 && !strcmp(keys[0].icon, glyph::ARROW_LEFT));
   awning.state = "unknown";
   awning.controls = "buttons";
   assert(awning.available() && panel_available(awning));
@@ -309,6 +317,21 @@ int main() {
   assert(climate_off(cold) && !cold.active() && climate_power(cold) == ClimatePower::TURN_ON);
   assert(climate_tile_line(cold, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 48.5°");
   cold.supported = 3; assert(climate_power(cold) == ClimatePower::NONE && climate_rows(cold).empty());
+  // Off and one mode (an ESPHome heater with an element and no is_on): neither the tile nor the card has a key for a
+  // single mode, so the power key starts it in that mode, with ON_OFF as well (ESPHome's turn_on leaves the mode at off).
+  Tile whale = cold; whale.edit_extra().hvac_modes = "[\"off\",\"electric\"]";
+  assert(climate_bar_keys(whale, mode_row) == 0);
+  for (uint32_t flags : {3u, 11u}) {
+    whale.supported = flags; whale.state = "off";
+    assert(climate_power(whale) == ClimatePower::MODE_ON && only_mode(whale) == "electric");
+    whale.state = "unavailable"; assert(climate_power(whale) != ClimatePower::MODE_ON);
+    whale.state = "electric"; assert(climate_power(whale) == ClimatePower::MODE_OFF);
+  }
+  // A list without off is no such heater, and one with more modes is started by its mode keys.
+  whale.supported = 3; whale.state = "off"; whale.edit_extra().hvac_modes = "[\"electric\"]";
+  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE);
+  whale.edit_extra().hvac_modes = "[\"off\",\"electric\",\"eco\"]";
+  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE && climate_bar_keys(whale, mode_row) == 2);
   // Only on and off (Midea): the line says On, the key turns it off by its action.
   Tile simple = make("water_heater.midea", "on", 9); simple.target = 50;
   assert(climate_power(simple) == ClimatePower::TURN_OFF && climate_modes(simple).empty() && climate_rows(simple).empty());
@@ -518,6 +541,12 @@ int main() {
     tap = tap_route(automation, false); held = tap_route(automation, true);
     assert(tap.route == TapRoute::ACTION && tap.service == "automation.trigger");
     assert(held.route == TapRoute::ACTION && held.service == "automation.toggle");
+    // The key of its card, and of a script's, a scene's and a button's (run_card_lvgl.h), runs what a tap runs; only a
+    // script that runs can be stopped.
+    for (const char *domain : {"script", "scene", "button", "input_button"})
+      assert(runnable(domain) && tap_route(make((std::string(domain) + ".x").c_str(), "off"), false).service == run_action(domain));
+    assert(run_action("automation") == "automation.trigger" && runnable("automation") && !runnable("switch"));
+    assert(run_stops(make("script.x", "on")) && !run_stops(make("script.x", "off")) && !run_stops(make("automation.x", "on")));
     automation.tap = "none";
     assert(tap_route(automation, false).route == TapRoute::NONE && tap_route(automation, true).route == TapRoute::NONE);
     automation.tap = "detail";
@@ -694,6 +723,10 @@ int main() {
     ac.state = "unavailable"; assert(climate_power(ac) == P::NONE);
     ac.supported = 1; ac.state = "heat"; ac.edit_extra().hvac_modes = "[\"heat\"]";
     assert(climate_power(ac) == P::NONE);
+    // Off and one mode without TURN_ON: that mode, which has no key of its own. With TURN_ON Home Assistant's action.
+    ac.state = "off"; ac.edit_extra().hvac_modes = "[\"off\",\"heat\"]";
+    assert(climate_power(ac) == P::MODE_ON && only_mode(ac) == "heat");
+    ac.supported = feature::CLIMATE_ON | 1; assert(climate_power(ac) == P::TURN_ON);
     // A humidifier's on and off have no flag: its key is always there.
     Tile wet = make("humidifier.cellar", "on"); assert(climate_power(wet) == P::TURN_OFF);
     wet.state = "off"; assert(climate_power(wet) == P::TURN_ON);

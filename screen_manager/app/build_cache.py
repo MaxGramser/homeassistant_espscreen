@@ -8,6 +8,7 @@ and builds as it always did: ccache only answers a compile it has the exact inpu
 costs time and never makes different firmware. A board without a cache, a cache of another ESPHome, no network or a
 download over TIME_LIMIT: the build simply runs without it, as before.
 """
+import functools
 import asyncio
 import hashlib
 import json
@@ -41,6 +42,7 @@ def asset_name(board, esphome):
     return f'ccache-{board}-esphome-{esphome}.tar.gz'
 
 
+@functools.lru_cache(maxsize=1)  # it never changes while the app runs, and looking it up reads every package
 def esphome_version():
     try:
         from importlib.metadata import version

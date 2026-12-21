@@ -45,6 +45,9 @@ inline uint32_t icon(uint32_t color) {
 inline uint32_t disc(uint32_t color) { return tint(color, 38); }
 inline uint32_t on_disc(uint32_t color) { return icon(color); }
 inline uint32_t track(uint32_t color) { return tint(color, 51); }
+inline uint32_t rail(uint32_t quiet, uint32_t) { return quiet; }
+inline uint32_t wash(uint32_t color, uint32_t ground, uint8_t amount) { return mix(color, ground, amount); }
+inline uint32_t unlit(uint32_t ink, uint32_t ground, uint8_t amount) { return mix(ink, ground, amount); }
 inline uint32_t mark(uint32_t color) { return color; }
 inline uint32_t stage_mark(Role role) { return hex(role); }
 inline uint32_t absent() { return hex(OFF); }
@@ -154,7 +157,7 @@ inline uint32_t stage_ink() { return hex(CAMERA_INK); }
 inline Dress state_disc(uint32_t color, bool available, bool, uint8_t amount) {
   return {available ? tint(color, amount) : hex(TRACK), available ? icon(color) : hex(OFF)};
 }
-inline Dress tile_disc(uint32_t color, bool available, bool) { return state_disc(color, available, true, 38); }
+inline Dress tile_disc(uint32_t color, bool available, bool, bool) { return state_disc(color, available, true, 38); }
 inline uint32_t on_key(uint32_t, bool) { return hex(INK); }
 inline Dress half(bool chosen) { return {hex(chosen ? CARD : TRACK), hex(chosen ? INK : MUTED)}; }
 inline Dress pager_dot(bool current, Role rest, uint8_t rest_opa) {

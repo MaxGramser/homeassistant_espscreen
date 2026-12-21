@@ -1,7 +1,7 @@
 #pragma once
 // A player's cover tile grown large (a 10-inch panel's tile over most of its page): where its parts go. Pure
 // arithmetic, free of LVGL and ESPHome, so tests/test_media_large.cpp checks every size on a PC; media_large_lvgl.h
-// draws it, web/src/model/media-large.ts ports it for the editor's mockup (tests/test_editor_parity.py compares them).
+// draws it, in the editor too (its firmware preview).
 //
 // A tile that shows its album cover over the whole card keeps the picture free: what it says stands at the corners, as
 // on the media screensaver. The speaker at the top left, the volume at the top right, the track at the bottom left, the

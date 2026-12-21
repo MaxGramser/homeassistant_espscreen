@@ -17,10 +17,9 @@ import BarStrip, { type StripFace } from "./BarStrip.vue";
 import EntityItemPicker from "./EntityItemPicker.vue";
 import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
-import SaverFace from "./SaverFace.vue";
+import SaverPicture from "./SaverPicture.vue";
 import SaverGlass from "./SaverGlass.vue";
-import { SAVER_FACES, isLibraryFace, twelveFits, type SaverFaceKind } from "../model/clock-faces";
-import { useUiStore } from "../stores/ui";
+import { hasSeconds, isLibraryFace, twelveFits, type SaverFaceKind } from "../model/clock-faces";
 import Segmented from "./Segmented.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -81,19 +80,23 @@ const taken = (it: HeaderItem) => screensaver.saverItems.some((other) => other.e
 
 // ---- The clock's faces (module clock_faces): the face, its look, Glass's numerals, the minute hand and the seconds
 // hand, which a face without its minute hand does not have.
-const ui = useUiStore();
-const at = computed(() => new Date(ui.now));
 const faceKind = computed(() => screensaver.face);
 // A plugin's face of the clock, when one is chosen: the screen's own face settings step aside for its options.
 const pluginFace = computed(() => screensaver.clockPluginFace);
 const pluginFaceKind = computed(() => (pluginFace.value ? plugins.saverOf(pluginFace.value) : undefined));
 // Glass, Classic and Bauhaus have hands to set; a face of the clock library (Stack, Fan, Words...) has its look alone.
 const library = computed(() => !pluginFace.value && isLibraryFace(faceKind.value));
-const analog = computed(() => !pluginFace.value && faceKind.value !== "digital" && !library.value);
+// A face of the library that can show its seconds (the faces with hands, Stack and LCD) offers them, off to start with;
+// a screen of e-paper prints the minute.
+const librarySeconds = computed(() => library.value && hasSeconds(faceKind.value) && !screensaver.paper);
+// The weather, with the clock on it or alone.
+const sky = computed(() => !pluginFace.value && faceKind.value === "sky");
+const skyClock = computed(() => screensaver.saver?.sky_clock ?? true);
+const analog = computed(() => !pluginFace.value && faceKind.value !== "digital" && faceKind.value !== "sky" && !library.value);
 // The screen's own faces where its board has them (the digital clock elsewhere), and the faces of its plugins.
-const faceChoices = computed(() => (screensaver.facesHere ? SAVER_FACES : (["digital"] as SaverFaceKind[])).map((kind) => ({ kind, label: T(`faces.${kind}`) })));
+const faceChoices = computed(() => screensaver.facesOffered.map((kind) => ({ kind, label: T(`faces.${kind}`) })));
 const pluginFaces = computed(() => screensaver.facesFor("clock"));
-const facesShown = computed(() => screensaver.facesHere || pluginFaces.value.length > 0);
+const facesShown = computed(() => screensaver.facesOffered.length > 1 || pluginFaces.value.length > 0);
 const pickPluginFace = (key: PluginSaverKey) => screensaver.setFace("clock", key);
 const setFaceOption = (option: PluginTileOption, value: PluginValue | undefined) => pluginFace.value && screensaver.setPluginOption(pluginFace.value, option.id, value);
 const looks2 = computed<[string, string][]>(() => [["dark", T("look_dark")], ["light", T("look_light")], ["auto", T("look_auto")]]);
@@ -107,7 +110,7 @@ const numerals = computed(() => {
 const pickFace = (kind: SaverFaceKind) => screensaver.changeSaver({ face: kind });
 // Glass and Bauhaus show the face alone; the temperature and the entities stand on Classic and the digital clock, and a
 // plugin's face gets them as the digital clock has them.
-const withRow = computed(() => Boolean(pluginFace.value) || faceKind.value === "digital" || faceKind.value === "classic");
+const withRow = computed(() => Boolean(pluginFace.value) || faceKind.value === "digital" || faceKind.value === "classic" || (sky.value && skyClock.value));
 
 // The clock's place among the steps, as its own drawer had it.
 const place = computed(() => screensaver.stepPlace("clock"));
@@ -127,14 +130,15 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
 <template>
   <InspectorHead :title="saverLabel('clock')" :code="SAVER_ICONS.clock" :crumbs="crumbs" />
   <div v-if="screensaver.saver" class="dr-body bar-body">
-    <!-- The clock's row stays at the head while what is under it scrolls. -->
-    <div class="bar-anchor">
+    <!-- The clock's row stays at the head while what is under it scrolls. A face that draws the time alone has no row:
+         it shows none here, so nothing is offered that the glass would leave out. -->
+    <div v-if="withRow || item || adding" class="bar-anchor">
       <BarStrip id="saver-strip" saver :items="items" :selected="selected" :overflow="new Set()" :title="stripTitle" :home="false"
         :full="items.length >= SAVER_ITEMS_MAX" :max="SAVER_ITEMS_MAX" :dragging="drag.active ? drag.index : -1" :leaving="drag.away" :face="face"
         :label="T('items_title')" :left-title="T('clock_part')" :add-title="T('items_add')" add-id="screensaver-add-item"
         @select="choose" @press="(e, i) => sort.down(e, i)" @remove="screensaver.removeSaverItem" />
-      <!-- What is chosen in the row, named once. -->
-      <div class="bar-cap" id="saver-live">
+      <!-- What is chosen in the row, named once; the clock itself is named by the head. -->
+      <div v-if="item || adding" class="bar-cap" id="saver-live">
         <span class="bar-cap-av">
           <Icon v-if="adding" name="plus" />
           <span v-else-if="item && face(item).glyph" class="mdi" aria-hidden="true">{{ face(item).glyph }}</span>
@@ -168,21 +172,21 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
       <!-- The clock itself: whether it is used, how it looks on the glass, and the temperature beside its entities. -->
       <template v-else>
         <SwitchRow :label="T('on')" :model-value="screensaver.isOn('clock')" @update:model-value="(on: boolean) => screensaver.toggleStep('clock', on)" />
+        <!-- The glass as it will stand, above the faces to choose from: a face picked shows there at once. -->
+        <SaverGlass :height="150" />
         <PropRow v-if="facesShown" :label="T('face')" icon="clock-outline" stack>
           <div class="face-picks" id="saver-faces" role="radiogroup" :aria-label="T('face')">
             <button v-for="c in faceChoices" :key="c.kind" type="button" role="radio" class="face-pick" :data-face="c.kind"
               :aria-checked="!pluginFace && faceKind === c.kind ? 'true' : 'false'" @click="pickFace(c.kind)">
               <span class="face-thumb" :style="{ aspectRatio: screensaver.glassRatio }">
-                <span v-if="c.kind === 'digital'" class="face-digital">{{ screensaver.clockPreview.time }}</span>
-                <SaverFace v-else :kind="c.kind" :dark="screensaver.faceDark" :numerals="numerals" :seconds="false" :minute-hand="screensaver.minuteHand"
-                  :width="screensaver.glassSize.width" :height="screensaver.glassSize.height" :at="at" />
+                <SaverPicture :packet="screensaver.facePacket(c.kind, false)" />
               </span>
               <span class="face-name">{{ c.label }}</span>
             </button>
-            <!-- A plugin's face: no picture of it here (it is the plugin's own drawing), so its icon and name. -->
+            <!-- A plugin's face, drawn by the plugin's own code. -->
             <button v-for="p in pluginFaces" :key="p.key" type="button" role="radio" class="face-pick" :data-face="p.key"
               :aria-checked="pluginFace === p.key ? 'true' : 'false'" :title="text(p.plugin.name)" @click="pickPluginFace(p.key)">
-              <span class="face-thumb face-plugin" :style="{ aspectRatio: screensaver.glassRatio }"><span class="mdi">{{ glyph(p.saver.icon || p.plugin.icon) }}</span></span>
+              <span class="face-thumb"><SaverGlass :face="p.key" /></span>
               <span class="face-name">{{ text(p.saver.name) }}</span>
             </button>
           </div>
@@ -192,10 +196,11 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
           <PluginOptions v-if="pluginFaceKind.saver.options?.length" :plugin="pluginFaceKind.plugin" :options="pluginFaceKind.saver.options"
             :values="screensaver.pluginValues(pluginFace)" @change="setFaceOption" />
         </template>
-        <SaverGlass :height="150" />
         <PropRow v-if="library" :label="T('look')" icon="theme-light-dark" stack>
           <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
         </PropRow>
+        <SwitchRow v-if="librarySeconds" id="saver-library-seconds" :label="T('library_seconds')" :model-value="screensaver.saver.library_seconds ?? false"
+          @update:model-value="(on: boolean) => screensaver.changeSaver({ library_seconds: on })" />
         <template v-if="analog">
           <PropRow :label="T('look')" icon="theme-light-dark" stack>
             <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
@@ -208,10 +213,12 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
           <SwitchRow id="saver-seconds" :label="T('seconds')" :model-value="screensaver.minuteHand && (screensaver.saver.seconds ?? true)" :disabled="!screensaver.minuteHand"
             @update:model-value="(on: boolean) => screensaver.changeSaver({ seconds: on })" />
         </template>
-        <PropRow v-if="withRow" :label="T('temperature')" stack>
+        <SwitchRow v-if="sky" id="saver-sky-clock" :label="T('sky_clock')" :description="T('sky_clock_hint')" :model-value="skyClock"
+          @update:model-value="(on: boolean) => screensaver.changeSaver({ sky_clock: on })" />
+        <PropRow v-if="withRow || sky" :label="sky ? T('faces.sky') : T('temperature')" stack>
           <UiSelect id="saver-weather" :model-value="screensaver.saver.weather ?? 'auto'" :options="screensaver.weatherChoices" @update:model-value="(value: string) => screensaver.changeSaver({ weather: value })" />
         </PropRow>
-        <small class="help">{{ withRow ? T("row_hint") : T("face_alone_hint") }}</small>
+        <small v-if="withRow || !sky" class="help">{{ withRow ? T("row_hint") : T("face_alone_hint") }}</small>
         <small v-if="analog" class="help">{{ T("face_moves_hint") }}</small>
       </template>
     </div>
@@ -240,7 +247,5 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
 .face-pick[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); }
 .face-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .face-thumb { display: grid; place-items: center; width: 100%; max-height: 72px; border-radius: 4px; overflow: hidden; background: #000; }
-.face-plugin { color: #fff; font-size: 20px; }
-.face-digital { color: #fff; font-size: 13px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .face-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 </style>

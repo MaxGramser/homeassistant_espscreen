@@ -9,6 +9,7 @@ from copy import deepcopy
 import json
 import logging
 import re
+import time
 
 from core import (BAR_CARDS_FEATURE, SECTIONS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
                   NIGHTSTAND_MIN_FIRMWARE, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, STORE_MAX_TILES, is_key, repeated_entities, sizes_on)
@@ -391,6 +392,9 @@ class Sender:
         # The board's own steps the screen sees done, {step: what it found} (steps_of), from its hello and every ping;
         # None until it said, and for a firmware that says nothing of steps.
         self.steps = None
+        # Told the `storage` record of every hello and ping (docs/STORAGE.md): what is in the screen's slot, None for a
+        # firmware that says nothing of one. Set by the manager.
+        self.on_storage = None
         # The features of its last hello, kept while it is offline (page_capabilities keeps them across restarts of the
         # app): what a save is judged by while the screen is away, so a template, to-do or call tile is not refused as
         # "needs newer firmware" only because the screen is off (GitHub #452). None until a hello named them.
@@ -524,6 +528,8 @@ class Sender:
         if isinstance(record, dict) and isinstance(getattr(self, "caps", None), dict):
             self.caps["speaker"] = record.get("speaker") is True
         self.steps = steps_of(answer)
+        if self.on_storage:
+            self.on_storage(answer.get("storage"))
 
     async def probe(self, empty=False):
         async with self.lock:
@@ -556,7 +562,40 @@ class Sender:
             raise DeliveryError(answer.get("status") or "Screen requested synchronization")
         return answer
 
-    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=(), sums=None, alarms=None):
+    async def _value(self, index, message, revision):
+        """One tile's value to the screen, when it has another one. The lock is the caller's."""
+        if message == self.values[index]:
+            return False
+        short = SHORT_VALUES_FEATURE in (getattr(self, "features", None) or ())
+        packet = (short_value(message, self.values[index]) if short else None) or message
+        # Unknown until its answer: lost, or on the screen with only the answer lost.
+        self.values[index] = None
+        await self._packet(packet, revision)
+        self.values[index] = deepcopy(message)
+        return True
+
+    async def hurry(self, index, tile, value, revision):
+        """A value that waits for no round (Manager.alarm_now), to a screen that holds this layout. `value` makes it, at
+        the moment it goes. A round that runs sends it itself between two of its messages (synchronize, `urgent`)."""
+        came = time.monotonic()
+        async with self.lock:
+            if not self.session or self.confirmed != revision or index >= len(self.values):
+                return None
+            mine = time.monotonic()
+            try:
+                message = tile_message(await value(), tile, initial=False)
+                made = time.monotonic()
+                # Where its time went, in milliseconds: its turn, making it, the screen's answer. None: it had it already.
+                return (round((mine - came) * 1000), round((made - mine) * 1000),
+                        round((time.monotonic() - made) * 1000)) if await self._value(index, message, revision) else None
+            except TimeoutError:
+                self.timed_out()
+                raise
+            except (Exception, asyncio.CancelledError):
+                self.disconnected()
+                raise
+
+    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=(), sums=None, alarms=None, urgent=None):
         """values and bars are resolved snapshots for this validated document,
         `bar` the tiles of the top bar the values end with (prepare).
 
@@ -679,15 +718,16 @@ class Sender:
                 # The layout is on the screen: from here on each value counts as held once it is acknowledged.
                 self.held = revision
                 self.values = [*self.values[:len(live_values)], *[None] * (len(live_values) - len(self.values))]
-                short = SHORT_VALUES_FEATURE in self.features
+                # `urgent` ({index: (tile, makes its value)}: an alarm's tiles): first, and again after every message, each
+                # time as it is at that moment. What this round worked out earlier may be behind by now.
+                async def alarms_first():
+                    for i, (tile, value) in (urgent or {}).items():
+                        await self._value(i, tile_message(await value(), tile, initial=False), revision)
+                await alarms_first()
                 for i, message in enumerate(live_values):
-                    if message != self.values[i]:
-                        packet = (short_value(message, self.values[i]) if short else None) or message
-                        # Unknown until its answer: lost, or on the screen with only the answer lost.
-                        self.values[i] = None
-                        await self._packet(packet, revision)
-                        self.values[i] = deepcopy(message)
+                    if i not in (urgent or {}) and await self._value(i, message, revision):
                         current()
+                        await alarms_first()
                 updates = bar_value_messages(bars, self.bars, self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS) if self.bar_values else (
                     page_message(page, i, items, initial=False)
                     for i, (page, items) in enumerate(zip(pages, bars))

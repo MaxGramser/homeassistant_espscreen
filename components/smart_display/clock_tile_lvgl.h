@@ -310,7 +310,12 @@ inline void paint_face(Widgets &w,lv_color_t ink,lv_color_t muted,lv_color_t acc
   for(unsigned i=0;i<w.parts.size();++i){
     auto *p=w.parts[i];if(!p)continue;
     if(lv_obj_check_type(p,&lv_label_class)){set_color(p,LV_STYLE_TEXT_COLOR,(flip?(i==6||i==16):(i==16||i==17))?muted:ink);continue;}
-    if(flip){set_color(p,LV_STYLE_BG_COLOR,i==4||i==5?card:block);continue;}
+    if(flip){
+      // The two blocks are a shape by their colour on a lit glass and by their rim on one of ink (theme::rim).
+      set_color(p,LV_STYLE_BG_COLOR,i==4||i==5?card:block);
+      if(i!=4&&i!=5)theme::rim(p,true);
+      continue;
+    }
     // The calm dial is the card turned round: a disc in the ink's colour, its strokes and hour hand in the card's
     // (dark on a light card, light on a dark one), so it stands out instead of fading into the card.
     if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i==13?accent:card);
@@ -454,7 +459,8 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   if(!stage){stage=lv_obj_create(w.extra);lv_obj_remove_style_all(stage);lv_obj_remove_flag(stage,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(stage,LV_OBJ_FLAG_SCROLLABLE);}
   lv_obj_clean(stage);
   const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
-  lv_obj_set_pos(stage,-pad,-top);lv_obj_set_size(stage,W,H);
+  // `pad` and `top` are LVGL's space, the border with the padding: the room begins inside the border, as W and H say.
+  lv_obj_set_pos(stage,border-pad,border-top);lv_obj_set_size(stage,W,H);
   // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
   // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the
   // boards with this module, which all have PSRAM (tests/test_layer_free.py names it).
@@ -464,10 +470,10 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   const uint32_t ground=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP?card_ground(w):(uint32_t)bg.red<<16|(uint32_t)bg.green<<8|bg.blue;
   clock_faces::Tones k;
   k.ground=ground;k.ink=theme::hex(theme::INK);k.soft=theme::hex(theme::MUTED);
-  k.tick=theme::mix(k.ink,ground,235);k.minor=theme::mix(k.ink,ground,95);k.hand=k.ink;k.edge=ground;
-  k.accent=theme::foreground(theme::ha::ORANGE);k.track=theme::hex(theme::TRACK);k.dark=theme::dark;
+  k.tick=theme::soft(k.ink,ground,235);k.minor=theme::soft(k.ink,ground,95);k.hand=k.ink;k.edge=ground;
+  k.accent=theme::foreground(theme::ha::ORANGE);k.track=theme::hex(theme::TRACK);k.rail=theme::rail(k.track,ground);k.dark=theme::dark;
   auto now=now_time?now_time():esphome::ESPTime{};
-  clock_faces::draw_face(stage,face,clock_faces::Room{W,H,std::max(pad,top),radius},k,now,clock_faces::SunTimes{t.extra().sunrise,t.extra().sunset});
+  clock_faces::draw_face(stage,face,clock_faces::Room{W,H,std::max(pad,top),radius},k,now,clock_faces::SunTimes{t.extra().sunrise,t.extra().sunset},t.clock_seconds);
   return true;
 }
 #endif

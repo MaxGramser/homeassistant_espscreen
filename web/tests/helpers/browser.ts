@@ -173,3 +173,17 @@ export function liveListeners(target: EventTarget) {
   });
   return () => [...live.entries()].filter(([, set]) => set.size).map(([name]) => name).sort();
 }
+
+/** Every watched element is in sight, as jsdom has no layout to say it; `see(false)` takes them all out of it. */
+export function inSight() {
+  type Tell = (entries: { isIntersecting: boolean; time: number; target?: Element }[]) => void;
+  const told = new Map<Tell, Set<Element>>();
+  let now = true, time = 0;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private tell: Tell) {}
+    observe(target: Element) { told.set(this.tell, (told.get(this.tell) ?? new Set()).add(target)); this.tell([{ isIntersecting: now, time: ++time, target }]); }
+    unobserve(target: Element) { told.get(this.tell)?.delete(target); }
+    disconnect() { told.delete(this.tell); }
+  });
+  return { see(on: boolean) { now = on; for (const [tell, seen] of told) for (const target of seen) tell([{ isIntersecting: on, time: ++time, target }]); } };
+}

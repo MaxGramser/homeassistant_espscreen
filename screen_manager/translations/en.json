@@ -287,6 +287,7 @@
       "pause_cleaning": "Pause cleaning",
       "pause": "Pause",
       "resume": "Resume",
+      "starting": "Starting…",
       "start_cleaning": "Start cleaning",
       "clean": "Clean",
       "dock": "Dock",
@@ -366,7 +367,13 @@
       "live": "Live",
       "recording": "Recording",
       "tap_to_view": "Tap to view",
-      "no_image_yet": "No image yet"
+      "no_image_yet": "No image yet",
+      "zoom": "Zoom",
+      "privacy_on": "Privacy mode is on",
+      "privacy_hint": "The camera sees and hears nothing",
+      "privacy_end": "Turn off",
+      "controls": "Controls",
+      "hold": "Hold"
     },
     "calibration": {
       "title": "Follow the calibration wizard",
@@ -771,6 +778,41 @@
       "offline": "Offline",
       "missed_at": "Missed call",
       "no_screens": "No other screen can be called"
+    },
+    "clock_page": {
+      "title": "Clock",
+      "today": "Today",
+      "this_week": "This week",
+      "day_of": "day {n} of {total}",
+      "days_left": "1 day left | {n} days left",
+      "time_left": "{hours} h {minutes} min left",
+      "week": "Week number",
+      "week_note": "ISO, of {total}",
+      "day_of_year": "Day of the year",
+      "of_total": "of {total}",
+      "month": "Month",
+      "month_note": "{month}, quarter {q}",
+      "leap_year": "Leap year",
+      "yes": "Yes",
+      "no": "No",
+      "next_leap": "the next is {year}",
+      "year_days": "{n} days",
+      "zone": "Time zone",
+      "zone_winter": "{zone}, standard time",
+      "zone_summer": "{zone}, summer time",
+      "summer_time": "Summer time",
+      "winter_time": "Standard time",
+      "clock_forward": "clock one hour forward",
+      "clock_back": "clock one hour back",
+      "no_change": "No change",
+      "same_all_year": "same time all year",
+      "synced": "Synchronized",
+      "not_yet": "Not yet",
+      "unix": "Unix time",
+      "unix_note": "seconds since 1970",
+      "moon": "Moon",
+      "waxing_full": "waxing, full on {date}",
+      "waning_new": "waning, new on {date}"
     }
   },
   "addon": {
@@ -1150,7 +1192,25 @@
       "steps": {
         "request": "This step does not exist on this screen."
       },
-      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC."
+      "map_picture_none": "The map of this robot cannot be read right now.",
+      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC.",
+      "storage": {
+        "offline": "The screen isn't answering right now.",
+        "layout": "Give this screen a first layout, then its SD card can be managed.",
+        "gone": "The SD card was taken out of the screen.",
+        "missing": "That is no longer on the SD card.",
+        "full": "No more room on the SD card.",
+        "exists": "A file with that name is already on the SD card.",
+        "changed": "The SD card or the file changed meanwhile. Look again before you delete.",
+        "broken": "The file didn't arrive in one piece. Try again.",
+        "card": "The SD card refuses it. It may be worn, locked or fake.",
+        "large": "This file is too large. At most 50 MB fits in one go.",
+        "unreadable": "This isn't a photo Tessera can read.",
+        "busy": "The screen has its hands full right now. Try again in a moment.",
+        "enough": "Two files are already on their way. Try again in a moment.",
+        "lost": "This file was let go because the app restarted. Add it again.",
+        "unknown": "This screen's firmware can't do that yet."
+      }
     },
     "status": {
       "first_tiles": "Choose your first tiles",
@@ -1239,11 +1299,13 @@
           "map": "Map",
           "rooms": "Rooms to pick",
           "routines": "Routines",
-          "map_rooms": "Map and rooms"
+          "map_rooms": "Map and rooms",
+          "floor": "Floor",
+          "floor_wood": "Wooden floor"
         },
         "cover": {
           "buttons": "Open, stop, close",
-          "position": "Position slider",
+          "position": "Position",
           "tilt": "Slat tilt",
           "buttons_tilt": "Open, stop, close and slat tilt",
           "position_tilt": "Position and slat tilt"
@@ -1446,7 +1508,7 @@
         },
         "action": {
           "label": "Action",
-          "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout or a new alert leaves it unperformed. Only through the esp_screens_show_alert event."
+          "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout leaves it unperformed. Only through the esp_screens_show_alert event."
         },
         "screen": {
           "label": "Screen",
@@ -1474,7 +1536,7 @@
         "ok": "The button was pressed",
         "button2": "The second button was pressed",
         "timeout": "The timeout ran out",
-        "replaced": "A new alert came over it",
+        "replaced": "The same alert came again, or more than five stood",
         "remote": "dismiss_alert from Home Assistant"
       }
     },
@@ -1761,7 +1823,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         }
       }
     },
@@ -1863,9 +1926,14 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "That didn't work. Refresh the page and try again."
+      "failed": "That didn't work. Refresh the page and try again.",
+      "no_answer": "Home Assistant gave no answer in time."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Request copied",
+        "selected": "Copying did not work. Select the text yourself."
+      },
       "api_key": {
         "copied": "API key copied.",
         "selected": "API key is selected. Copy with Ctrl+C or Command+C."
@@ -2091,7 +2159,8 @@
       "tabs": {
         "layout": "Layout",
         "settings": "Screen settings",
-        "plugins": "Plugins"
+        "plugins": "Plugins",
+        "storage": "Storage"
       },
       "sent": "Saved · sent to screen",
       "all_saved": "All saved",
@@ -2149,17 +2218,18 @@
         "pages_label": "Pages",
         "pages": "Drag a page by its number. Its ··· menu has the rest.",
         "map_label": "Map",
-        "map": "Shows where each Go to page tile leads.",
-        "preview_label": "Preview",
-        "preview": "Try swiping and the page tiles. Nothing at home switches."
+        "map": "Shows where each Go to page tile leads."
       },
       "copy_needs_migration": "Open the source screen once so its layout can move to pages, then copy it.",
       "removed_several": "1 tile removed | {n} tiles removed"
     },
     "page": {
       "label": "Page {page}",
+      "updating": "Updating",
+      "updating_hint": "These tiles are from your last visit. They are being updated.",
       "remove": "Remove page",
       "edit_bar": "Edit top bar",
+      "edit_pager": "Page bar and Dock settings",
       "move_title": "Drag this page to another place in the row, or use ← and →",
       "move_aria": "Move page {page}",
       "cell": {
@@ -2219,6 +2289,8 @@
       "resize": "Drag to resize the library",
       "filter_label": "Filter by type",
       "no_room": "No room",
+      "room_all": "Show all {n}",
+      "room_fewer": "Show fewer",
       "plugins": "Plugins",
       "tiles": {
         "view": "How the library shows entities",
@@ -2296,6 +2368,8 @@
       "watch": "large value",
       "forecast": "daily forecast",
       "hourly": "hourly forecast",
+      "glow": "filled with light",
+      "sky": "sky",
       "graph": "graph",
       "meter": "meter",
       "digital": "digital clock",
@@ -2347,6 +2421,11 @@
         "watch": "Large value",
         "forecast": "Daily forecast",
         "hourly": "Hourly forecast",
+        "glow": "Filled with light",
+        "sky": "Sky",
+        "glow_hint": "The whole tile is the lamp's light, as far as it is dimmed. Drag a finger across it to dim, tap to switch, hold for its card.",
+        "sky_hint": "The tile is the sky outside: clouds that drift, rain, snow and stars, with the temperature on it.",
+        "scene_needs_board": "This screen does not have the memory to draw this, so it shows the standard tile.",
         "graph": "Graph",
         "meter": "Meter",
         "sunpath": "Sun path",
@@ -2381,11 +2460,11 @@
         "onedot": "One dot",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconds",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",
         "live": "Live",
-        "paused": "Live paused",
         "cap": "This screen plays {n} cameras live at once; the others show a picture every 15 seconds. With two cameras, each one runs more smoothly than with four.",
         "cap_one": "This screen plays one camera live at a time; the others show a picture every 15 seconds.",
         "streams": "{used} of {most} live streams in use, across all screens. A camera beyond them shows a picture every 15 seconds."
@@ -2537,6 +2616,90 @@
         "50": "50 %",
         "100_hint": "Home Assistant's rule: 0 % is closed, 100 % is fully open.",
         "50_hint": "For blinds that are open at 50 % and closed at 0 % and 100 %, one way and the other, such as the SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Your own map",
+        "hint": "A floor plan of your own takes the place of the map your robot draws. It belongs to the robot: you set it once and every tile on every screen has it. The robot keeps driving on it.",
+        "none": "The map of this robot cannot be read right now.",
+        "robots": "The robot's own map",
+        "download": "Download this map",
+        "use": "Choose a floor plan for {robot}",
+        "belongs": "The standard for {robot}.",
+        "belongs_map": "The standard for {robot} on the map {map}.",
+        "screens": "Now on {screens}. A screen you add later shows it too.",
+        "another": "Another picture",
+        "place": "Place it",
+        "place_hint": "Drag your picture until its walls lie on those of the robot.",
+        "size": "Size",
+        "again": "Lay it again",
+        "done": "Done",
+        "remove": "Use the robot's map",
+        "remove_ask": "Use the robot's own map again? Your picture is removed.",
+        "prompt_title": "Have it drawn by an AI",
+        "prompt": "Redraw this floor plan in a clean, modern style of your own. Keep every wall, door opening and room in exactly the same place and at the same size, and keep the whole picture at 1536 x 1024 pixels with the same margins. Seen straight from above, no perspective, no text, no labels, no furniture unless it is drawn here. Soft colors per room, crisp walls, a plain background.",
+        "prompt_copy": "Copy this request"
+      },
+      "camera_controls": {
+        "title": "Controls",
+        "panel": "Panel in the full view",
+        "panel_hint": "Beside or under the picture when the camera is opened: the directions, the zoom and the privacy mode. The other switches are on a page of their own.",
+        "found": "Found on {device}: everything is set by itself. Turn off what you do not want, or choose another entity.",
+        "none": "Nothing found on this camera's device to steer or switch it with. Choose an entity for each part you want.",
+        "auto": "As found: {name}",
+        "auto_none": "Not found",
+        "off": "Off",
+        "roles": {
+          "move": "Directions",
+          "home": "Guard point",
+          "zoom": "Zoom",
+          "presets": "Positions",
+          "mode": "Day and night",
+          "privacy": "Privacy mode",
+          "tracking": "Tracking",
+          "ir": "Infrared",
+          "light": "Light",
+          "sleep": "Sleep",
+          "siren": "Siren"
+        }
+      },
+      "cover": {
+        "title": "Cover",
+        "auto": "Automatic ({what})",
+        "kind": "What it is",
+        "kind_hint": "Read from Home Assistant. Choose another where that is not what hangs there.",
+        "kind_unknown": "Home Assistant doesn't say what this cover is. Choose it here.",
+        "kinds": {
+          "curtain": "Curtain",
+          "shade": "Roller shade",
+          "blind": "Blind with slats",
+          "shutter": "Shutter",
+          "awning": "Awning",
+          "garage": "Garage door",
+          "gate": "Gate",
+          "panel": "Plain panel"
+        },
+        "closes": "Closes from",
+        "sides": {
+          "sides": "Both sides",
+          "left": "The left",
+          "right": "The right",
+          "top": "The top",
+          "bottom": "The bottom"
+        },
+        "look": "Style",
+        "looks": {
+          "flat": "Flat",
+          "window": "Window",
+          "real": "Almost real"
+        },
+        "look_hints": {
+          "flat": "Plain areas of colour: calm and clear.",
+          "window": "The cover before a window, with the light outside by day and by night.",
+          "real": "Woven cloth, a wall and a garden outside. The room darkens as it closes."
+        },
+        "fabric": "Colour of the cloth",
+        "fabric_auto": "The style's own",
+        "fabric_aria": "Cloth: {name}"
       },
       "sub": {
         "label": "Second line",
@@ -2759,7 +2922,6 @@
           "blue-grey": "Blue grey"
         }
       },
-      "anchor_hint": "Click its icon to choose another, or its name to rename the tile",
       "grow": {
         "title": "Room for more controls",
         "applied": "This tile fits more controls at {columns} × {rows}. Pick what it shows; you can change it later under Controls.",
@@ -2907,6 +3069,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Icon size",
+        "icon_size_hint": "Large where the key has room for it.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Large",
         "kinds": {
           "none": "Nothing",
           "page": "Go to a page",
@@ -3052,10 +3218,8 @@
         "overflow": "Doesn't fit next to the name",
         "hidden_signal": "Hidden while the signal is good",
         "hidden_link": "Hidden while everything is connected",
+        "hidden_plugin": "The plugin is not on this screen",
         "hidden_battery": "Hidden while the battery is above 20 %"
-      },
-      "live": {
-        "looks": "How it looks on the screen"
       },
       "analog_sample": "Small dial with the time",
       "content": {
@@ -3083,7 +3247,6 @@
         "none_found": "No entities found.",
         "plugins": "From plugins"
       },
-      "left_hint": "Title and home button: in the page settings",
       "wifi_sample": "This screen's own signal",
       "link_sample": "Only when Home Assistant or Tessera is away",
       "battery_sample": "This screen's own battery",
@@ -3093,12 +3256,12 @@
       "battery_hint": "The screen reads its own battery, so this item stays in the bar when Home Assistant is away. The icon follows the level the way Home Assistant draws it, with a lightning bolt while it charges.",
       "battery_show_hint": "Only when low keeps the bar clear until the battery is at 20 % or less.",
       "status_firmware": "This item shows from firmware {version}. Until that update, the screen leaves it out.",
-      "plugin_item": "Shows what its plugin says, only while it has something to say. On a screen without that plugin it stays away.",
+      "plugin_item": "What its plugin says shows here, only while it has something to say.",
+      "plugin_example": "“{example}” is an example. The screen shows what the plugin says at that moment, and nothing while it has nothing to say.",
       "left_move": "Move left",
       "right_move": "Move right",
       "strip": {
         "left_title": "Title and Home button",
-        "left_hint": "Left side · set in the settings of {page}",
         "place": "Item {place} of {count}",
         "hint": "Tap an item in the bar to set it up. Drag it left or right to move it, or off the bar to remove it.",
         "copy": "Copy this bar to other pages",
@@ -3170,7 +3333,7 @@
         "standby_off": "Turn on Auto standby to use it.",
         "needs_firmware": "Update this screen to firmware {version} to use a screensaver.",
         "no_pictures": "This screen has no memory for pictures, so it shows the clock.",
-        "lead": "Shows the first one that is available",
+        "lead": "From top to bottom: the screen shows the first one that has something to show",
         "use": "Use {name}",
         "kinds": {
           "media": "Music playing",
@@ -3240,7 +3403,8 @@
           "lcd": "LCD",
           "wander": "Wandering hour",
           "onedot": "One dot",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Weather"
         },
         "look": "Look",
         "look_dark": "Dark",
@@ -3249,6 +3413,9 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "library_seconds": "Seconds",
+        "sky_clock": "Show the clock",
+        "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",
         "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
@@ -3263,6 +3430,12 @@
         "face_standard": "Standard",
         "photos_folder": "Folder",
         "photos_hint": "A folder of Home Assistant's media: a folder under /media, Immich, Synology Photos.",
+        "photos_card": "SD card in this screen",
+        "photos_card_line": "The photos you put on it",
+        "photos_card_open": "Photos",
+        "photos_card_hint": "The screen shows these by itself, also while Home Assistant is away. A photo you add joins in at the next change.",
+        "photos_fit_auto_card_hint": "A photo of about the screen's shape fills it. Others show whole, on black.",
+        "photos_fit_whole_card_hint": "Every photo shows whole, on black.",
         "photos_sources": "Media",
         "photos_untitled": "Untitled",
         "photos_loading": "Loading…",
@@ -3340,7 +3513,7 @@
       "phases": {
         "install": "Building and installing…",
         "verify": "Waiting for the screen to come back…",
-        "settle": "Checking that it stays stable…",
+        "settle": "Checking that it stays stable. Leave its power on for a minute…",
         "ready": "Built ahead: installs once the screens before it passed their check"
       },
       "new_language": "New language: {name}",
@@ -3550,6 +3723,15 @@
           "asking_on": "Asks for stars",
           "asking_off": "Never asks for stars"
         },
+        "layoutbot": {
+          "on": "Shown in the editor",
+          "off": "Off"
+        },
+        "drawing": {
+          "title": "Drawing the tiles",
+          "browser": "By this browser",
+          "app": "By Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3560,6 +3742,24 @@
           "update": "update ready",
           "restart": "restart needed"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is the chat in the corner of a screen's editor. It arranges pages with the AI you connected to Home Assistant.",
+        "label": "Show Layoutbot",
+        "hint": "When off, its button and its chat are gone in every browser that opens this app. Your pages stay as they are.",
+        "on": "Layoutbot is back in the editor.",
+        "off": "Layoutbot is off."
+      },
+      "drawing": {
+        "text": "The editor shows your tiles as your screens draw them. This browser draws them itself, which is quickest.",
+        "label": "Let Home Assistant draw them",
+        "hint": "For a slow tablet, and for this browser only. A change shows a moment later and long names stand still. The first time, Home Assistant downloads about 31 MB for it.",
+        "cannot": "This browser cannot draw your tiles itself, so Home Assistant does.",
+        "ahead_text": "Your library and pages can stand ready before you open the editor.",
+        "ahead_label": "Draw tiles ahead",
+        "ahead_hint": "When nobody has used the editor for 20 minutes, Home Assistant draws your tiles in the background, so they are there at once, also after an update. It stops as soon as somebody opens the editor. The first time, it downloads about 31 MB for it.",
+        "ahead_ready": "{ready} of {total} tiles are ready.",
+        "ahead_none": "It begins once a screen has been open in the editor for a minute without being used."
       }
     },
     "firmware": {
@@ -3729,9 +3929,6 @@
         "limit_title": "Not enough memory to build the firmware",
         "limit": "The build ran out of memory, also with one compiler at a time. Stop a few add-ons for a while or give the machine more memory, then try again."
       },
-      "grid": "Grid",
-      "grid_hint": "The suggested grid is the best for this screen. You can change it, and which way it hangs, later beside the pages in the editor, without a new build.",
-      "grid_best": "Back to the best",
       "waits_turn": "Another screen is being built now. This one waits its turn and starts by itself right after.",
       "name_quote": "A name cannot hold \" or \\. Write 4 inch as 4in, for example.",
       "flow": {
@@ -3764,6 +3961,14 @@
         "name_lead": "Usually the room it will hang in.",
         "name_placeholder": "Kitchen",
         "rooms": "Rooms in Home Assistant",
+        "room": "Which room is it in?",
+        "room_choose": "Choose a room",
+        "room_none": "No room",
+        "room_search": "Search, or type a new room",
+        "room_add": "Add “{name}”",
+        "room_new": "New",
+        "room_empty": "No rooms in Home Assistant yet. Type a name to add one.",
+        "room_hint": "Home Assistant puts the screen in this room, so it knows where you are when you talk to it.",
         "hang_title": "How will it hang?",
         "hang_lead": "You can change this later, without installing it again.",
         "tiles_a_page": "{n} tile per page | {n} tiles per page",
@@ -3960,9 +4165,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} blinks the backlight four times when the alert arrives (about a second) and leaves the screen on afterward.",
         "blinking_bold": "Blinking.",
-        "replacing": "{bold} A new alert replaces the current one; there's no stack. The replaced alert reports itself as {replaced}.",
-        "replacing_bold": "Replacing.",
-        "closing": "{bold} {dismiss} clears the card, for example if the door is already open. Without an alert, that action does nothing.",
+        "replacing": "{bold} Alerts pile up behind each other, the newest in front and five at most. The same title again takes the place of the earlier one, which reports itself as {replaced}.",
+        "replacing_bold": "Several at once.",
+        "closing": "{bold} {dismiss} clears every alert, for example if the door is already open. Without an alert, that action does nothing.",
         "closing_bold": "Closing remotely.",
         "beside": "{bold} does nothing; only the button closes it. That way a wake-up tap never accidentally dismisses the alert.",
         "beside_bold": "Tapping beside the card"
@@ -4113,22 +4318,13 @@
       "cleared": "The override will be empty after you save.",
       "checking_waits": "Waiting for the build that runs now, then checking…"
     },
-    "mockup": {
-      "home": "Home",
-      "unknown": "Unknown",
-      "calendar_free": "Free",
-      "todo_open": "{x} open",
-      "todo_all_done": "All done",
-      "todo_more": "+{x} more"
-    },
     "pages": {
       "repaired": "Page {page}, tile “{tile}”: took out what did not fit ({what}).",
       "repaired_tile": "Page {page}: took the tile “{tile}” off, it did not fit any more.",
       "mode": "Editor mode",
-      "simple": "Simple",
-      "advanced": "Advanced",
       "redo": "Redo",
       "title": "Page title",
+      "rename": "Change title",
       "title_hint": "Leave empty to use the screen title.",
       "is_home": "Home page",
       "set_home": "Set as Home",
@@ -4151,9 +4347,8 @@
       "dock_hint_hidden": "The page stays in swipes and page dots; only the Dock leaves it out.",
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
-      "clock_control": "Time",
-      "edit_topbar": "Edit this page’s top bar",
       "order": "Page order",
+      "every_page": "Every page",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
       "automation_id": "Id for automations",
       "automation_id_hint": "Use this id as the page in a Show page action. It stays with this page when you reorder or remove pages; a page number does not.",
@@ -4166,7 +4361,6 @@
       "routes": "Page connections",
       "no_routes": "No navigation tiles link to or from this page.",
       "edit_page": "Edit page",
-      "copy_conflict": "A full copy would duplicate entities already on this screen. You can create an empty page with the same top bar.",
       "duplicate": "Duplicate page",
       "empty_copy": "New empty page with this top bar",
       "position_occupied": "A page is already in that map position.",
@@ -4179,7 +4373,6 @@
       "choose_destination": "Choose the destination page.",
       "move_map": "Move {name} on the map",
       "change_destination": "Change a navigation tile’s destination on {name}",
-      "deeplink": "Deeplink",
       "page_settings": "Page settings",
       "back_map": "Back to map",
       "wait_grid": "Connect this screen to load its verified grid before editing.",
@@ -4190,14 +4383,6 @@
       "shared_bar": "This screen still uses shared top-bar items. Changes to these items apply to every page until the firmware is updated.",
       "unreachable": "From Home there is no route to {pages}. Add a navigation tile or include the page in page navigation.",
       "no_way_home": "From {pages} there is no route back to Home. Add a return tile or enable the Home control.",
-      "navigation": "Page navigation",
-      "previous": "Previous page",
-      "next": "Next page",
-      "go_home": "Go Home",
-      "try_navigation": "Try navigation",
-      "preview_hint": "Preview only. Page links work here; entity controls do not operate devices.",
-      "swipe_previous": "Swipe to previous page",
-      "swipe_next": "Swipe to next page",
       "copy_bar": "Copy a top bar",
       "copy_from": "From page",
       "copy_to": "To selected pages",
@@ -4205,9 +4390,7 @@
       "copy_items": "Items only, keep titles and Home controls",
       "copy_whole": "Whole bar, including title and Home control",
       "copy_apply": "Copy to selected pages",
-      "history_label": "Recorder history, {hours} hours",
-      "history_loading": "Loading history…",
-      "history_empty": "No recorded history",
+      "bar_copied": "Top bar copied to {n} page | Top bar copied to {n} pages",
       "grid_changed": "The screen grid has changed. Review tile positions before saving or sending.",
       "grid_review": "Review grid adaptation",
       "grid_review_hint": "Compare the saved positions on the left with the proposed positions on the right. Tiles that no longer fit move on to a new page right after their own. Nothing is sent until you save.",
@@ -4218,7 +4401,6 @@
       "migration_adjusted": "Invalid legacy settings were replaced with defaults: {fields}. The originals remain in the migration backup.",
       "view_row": "Row",
       "view_map": "Map",
-      "preview": "Preview",
       "page_menu": "Page {page}: more",
       "home_chip": "Home",
       "detail_chip": "Via a tile",
@@ -4227,7 +4409,6 @@
       "connections": "Connections",
       "connections_selected": "Selected",
       "sections": {
-        "title": "Title",
         "navigation": "Navigation"
       },
       "home_hint": "The home button and a swipe up lead here.",
@@ -4235,8 +4416,6 @@
       "actions_blocked": "Home Assistant doesn't let this screen perform actions yet, so a tap on a tile does nothing.",
       "allow_actions": "Allow actions",
       "actions_allowed": "{name} may now control your devices.",
-      "part_page": "The page: title and navigation",
-      "part_page_hint": "Title, home page and how you get here",
       "home_control_hint": "Puts the Home button at the left of this page's top bar. It leads to the home page.",
       "place_on_new_page": "On a new page"
     },
@@ -4341,11 +4520,26 @@
       "group_here": "Plugged into this computer",
       "group_wifi": "Over Wi-Fi"
     },
+    "first_drawing": {
+      "tiles": "Building your tiles",
+      "screens": "Building your screens",
+      "hint": "This takes a moment the first time and after an update. Then everything is there at once.",
+      "fetching": "Fetching what draws your screens: {percent}%",
+      "preparing": "Home Assistant downloads what it needs to draw, once: {percent}%",
+      "drawing_tiles": "Drawing your tiles…",
+      "drawing_screens": "Drawing your screens…",
+      "again": "That didn't work. Tessera tries again by itself.",
+      "without": "Your tiles can't be drawn right now, so they show their names. Everything else works, and Tessera keeps trying. Reason: {reason}"
+    },
     "preview": {
-      "type": "New screen type",
-      "physical": "Physical screen",
+      "title": "Preview",
+      "hint": "The screen's own firmware, drawn from the layout you are editing. Tap, hold and swipe as on the screen. Layout edits are not saved.",
+      "control": "Taps control devices",
+      "control_hint": "When on, taps can control Home Assistant devices and change this panel's settings. When off, hardware settings are read-only and other changes stay in the preview.",
+      "action_error": "Home Assistant command failed: {message}",
+      "held": "Nothing at home changed. Switch on \"Taps control devices\" to do it for real.",
       "virtual": "Virtual preview",
-      "intro": "Design a screen using Home Assistant entities without pairing hardware. Previews are saved in this browser. In the firmware preview, taps reach Home Assistant only when you switch that on.",
+      "intro": "Design a screen using Home Assistant entities without pairing hardware. Previews are saved in this browser.",
       "profile": "Board / profile",
       "design_only": "Preview profile only. This does not add physical firmware support for this board.",
       "override": "Override resolution or grid",
@@ -4359,35 +4553,25 @@
       "created": "Virtual device \"{name}\" created.",
       "invalid_shape": "Choose a name, a supported profile, a 1–8 column/row grid and a 160–2560 pixel canvas.",
       "canvas": "LVGL firmware preview",
+      "drawing": "Drawing your screen…",
+      "no_picture": "No picture yet",
       "packet_error": "Firmware rejected a preview packet: {message}",
       "stopped": "Firmware preview stopped: {message}",
-      "action_error": "Home Assistant command failed: {message}",
-      "stale": "This preview is older than the firmware: it was built on {date} and the firmware has changed since, so a screen may draw something this does not show yet.",
       "remove": "The preview and its saved layout in this browser.",
       "save": "Save preview",
       "saved": "Saved in this browser",
-      "hint": "The screen's own firmware, drawn from the layout you are editing. Tap, hold and swipe as on the screen. Layout edits are not saved.",
-      "control": "Taps control devices",
-      "control_hint": "When on, taps can control Home Assistant devices and change this panel's settings. When off, hardware settings are read-only and other changes stay in the preview.",
       "skipped": "Preview screen {names} could not be loaded and was left out.",
       "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
       "loading": {
-        "firmware": "Loading the screen's firmware",
-        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 6 MB.",
-        "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
-        "pages": "Drawing the pages",
-        "pages_text": "The app sends the layout and the states from Home Assistant.",
-        "slow_pages": "Still waiting for the app. A large layout with many pictures takes longer.",
-        "no_answer": "The app does not answer yet ({message}). It asks again in ten seconds.",
-        "failed": "The preview could not start",
-        "fallback": "The screen's own firmware could not be shown ({message}), so you see the editor's drawing of the pages instead."
+        "failed": "The preview could not start"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Tile",
         "page": "Page",
-        "bar": "Top bar"
+        "bar": "Top bar",
+        "pager": "Page bar"
       },
       "back": "Back to {name}"
     },
@@ -4853,7 +5037,8 @@
         "media_player": "media player",
         "camera": "camera stream for Home Assistant",
         "camera_sensor": "camera sensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD card slot"
       },
       "fitting_only": "Only what fits my screens",
       "made_by": {
@@ -4967,6 +5152,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "On the screen",
       "from": "A tile of the plugin {plugin}",
       "details": "Plugin details",
       "options": "Options",
@@ -4974,15 +5160,12 @@
       "less": "Less",
       "more": "More",
       "from_fetch": "The choices come from the plugin's own data source, through Tessera.",
-      "on_screen": "On the screen",
       "sizes": "From {min} to {max}; drag an edge of the tile to change its size.",
       "sizes_or_page": "From {min} to {max}, or the whole page; drag an edge of the tile to change its size.",
       "sizes_only_page": "This tile always takes a whole page.",
       "whole_page": "Whole page",
-      "placeholder": "The editor shows a placeholder: what the plugin draws appears on the screen itself.",
-      "now": "now",
-      "minutes": "{n} min",
-      "live": "The editor draws it from the plugin's own data; the screen draws it itself and counts down on its own clock.",
+      "placeholder": "What the plugin draws appears on the screen itself; the editor shows where its tile stands.",
+      "live": "The editor shows what the plugin itself draws, from its own data.",
       "entity": "Entity",
       "add": "Add",
       "change": "Choose another",
@@ -5490,6 +5673,7 @@
       "summary": "{pages} page · {tiles} tiles | {pages} pages · {tiles} tiles",
       "summary_sections": "{n} section in it | {n} sections in it",
       "from_rooms": "from one room | from {n} rooms",
+      "own_room": "Starts with {room}, the room this screen is in.",
       "left_out": "One more entity found no room on this screen; the library has it. | {n} more entities found no room on this screen; the library has them.",
       "replace": "Replace the pages",
       "replace_hint": "The screen gets these pages instead of the ones it has now.",
@@ -5500,6 +5684,7 @@
       "made": "A layout of {pages} page is ready. Undo takes it back. | A layout of {pages} pages is ready. Undo takes it back.",
       "offer_title": "Shall I make a first layout for you?",
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
+      "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
       "offer_empty": "Start empty"
     },
@@ -5511,6 +5696,7 @@
       "privacy": "I use {agent} from Home Assistant. Your question, the pages of your screens and the ids, names and areas of your entities go to it.",
       "model_hint": "I work much better with a larger model than the cheapest one. In Home Assistant, add an AI Task for me to your AI integration, turn off Recommended model settings and choose a larger model, then pick it at the top of this chat.",
       "model_link": "Open integrations",
+      "turn_off": "Rather without me? Turn me off in Settings",
       "placeholder": "Make a page with…",
       "ask": "Ask",
       "send": {
@@ -5848,6 +6034,117 @@
           "title": "Cards made by the community",
           "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
           "needs": "Find them under Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Choose files",
+      "add": "Add",
+      "again": "Try again",
+      "reading": "Reading the card…",
+      "room": {
+        "label": "Room on the SD card",
+        "free": "{size} free",
+        "of": "of {size} on the SD card",
+        "bar": "{free} free of {all}",
+        "full": "No more photos fit. Delete something, or use a larger card."
+      },
+      "photos": {
+        "title": "Photos",
+        "add": "Add photos",
+        "summary": "1 photo · {size} | {n} photos · {size}",
+        "none": "No photos yet",
+        "select": "Select",
+        "chosen": "{n} chosen | {n} chosen",
+        "empty_title": "Put your first photos on it",
+        "empty_text": "Drag photos here, or choose them. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "empty_phone": "Choose photos from your phone. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "no_picture": "This photo can't be shown here.",
+        "before": "Previous photo",
+        "after": "Next photo"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Left by a plugin · {size}",
+        "intro": "This plugin keeps its files here.",
+        "intro_gone": "The plugin that kept these files is no longer on this screen."
+      },
+      "files": {
+        "title": "Other files",
+        "summary": "Not from Tessera · {size}",
+        "none": "Nothing here",
+        "intro": "You put these files on the card yourself.",
+        "add": "Add a file",
+        "root": "SD card",
+        "where": "Folder",
+        "count": "1 file | {n} files",
+        "empty": "This folder is empty.",
+        "more": "Only the first {n} are shown.",
+        "delete": "Delete {name}"
+      },
+      "delete": {
+        "yes": "Delete",
+        "done": "Deleted",
+        "photos": "Delete this photo from the SD card? | Delete {n} photos from the SD card?",
+        "photos_detail": "This is a copy for the screen. Your original stays where it is. | These are copies for the screen. Your originals stay where they are.",
+        "photos_done": "1 photo deleted | {n} photos deleted",
+        "file": "Delete {name}?",
+        "file_detail": "This file isn't from Tessera. It may be the only copy, and it can't be brought back.",
+        "folder": "Delete the folder {name} with 1 file? | Delete the folder {name} with {n} files?",
+        "folder_detail": "This folder isn't from Tessera. These may be the only copies, and they can't be brought back.",
+        "plugin_detail": "A plugin keeps its things in here. It can't be brought back."
+      },
+      "send": {
+        "label": "Files on their way",
+        "title": "{done} of {all} on the card",
+        "failed": "1 not sent | {n} not sent",
+        "keep_open": "Keep this page open",
+        "stop": "Stop",
+        "stopped": "Stopped. What is on the card stays.",
+        "cancel": "Don't send {name}",
+        "queued": "Waiting",
+        "receiving": "Uploading",
+        "making": "Making it ready for this screen",
+        "waiting": "Waiting",
+        "sending": "Sending, {percent}%",
+        "checking": "Checking",
+        "done": "On the card",
+        "too_large": "Too large: at most 50 MB",
+        "photos_done": "1 photo on the card | {n} photos on the card",
+        "files_done": "1 file on the card | {n} files on the card"
+      },
+      "offline": {
+        "title": "{screen} is offline",
+        "text": "This is what was last known. You can add and delete again once the screen is back.",
+        "photos": "You see your photos again once the screen is back. They are on the card in the screen; Tessera doesn't keep them.",
+        "files": "You see the files again once the screen is back."
+      },
+      "invite": {
+        "empty": {
+          "title": "Put an SD card in {screen}",
+          "text": "Your photos then stay in the screen itself, and plugins can keep things there. A microSD card works straight from the shop.",
+          "wait": "You'll see the card here as soon as it is in"
+        },
+        "starting": {
+          "title": "Reading the card in {screen}",
+          "text": "This takes a moment.",
+          "wait": "Reading the card…"
+        },
+        "unreadable": {
+          "title": "This card can't be read",
+          "text": "There is a card in {screen}, but it isn't formatted as FAT32 or exFAT. Format it as exFAT on a computer. That erases everything on it. Tessera never formats a card."
+        },
+        "update": {
+          "title": "Update {screen} for storage",
+          "text": "This screen has a slot for an SD card. With firmware {version} you manage what is on it here."
+        },
+        "layout": {
+          "title": "Give {screen} a first layout",
+          "text": "Once the screen has its tiles, you manage its SD card here."
+        },
+        "offline": {
+          "title": "{screen} is offline",
+          "text": "You see what is on its SD card once the screen is back."
         }
       }
     }

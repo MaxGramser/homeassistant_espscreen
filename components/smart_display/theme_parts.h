@@ -77,6 +77,12 @@ inline uint32_t disc(uint32_t color) { return THEME_ON_GLASS(disc(color)); }
 inline uint32_t on_disc(uint32_t color) { return THEME_ON_GLASS(on_disc(color)); }
 // A slider's track under its fill.
 inline uint32_t track(uint32_t color) { return THEME_ON_GLASS(track(color)); }
+// The part of an arc or a line its fill has not reached, on `ground`; `quiet` is what it is where a glass is lit.
+inline uint32_t rail(uint32_t quiet, uint32_t ground) { return THEME_ON_GLASS(rail(quiet, ground)); }
+// A field of a colour over a ground of any colour, with nothing on it to read: the hour so far on a clock.
+inline uint32_t wash(uint32_t color, uint32_t ground, uint8_t amount) { return THEME_ON_GLASS(wash(color, ground, amount)); }
+// What is there but not lit: the other letters of a word clock, the dots between its digits.
+inline uint32_t unlit(uint32_t ink, uint32_t ground, uint8_t amount) { return THEME_ON_GLASS(unlit(ink, ground, amount)); }
 // What a colour marks: a dot before a state, a robot's light bar, a lamp's own colour on its icon, the line of now.
 inline uint32_t mark(uint32_t color) { return THEME_ON_GLASS(mark(color)); }
 // The same on the dark stage (a ring at the door): a mark in a role's colour.
@@ -149,8 +155,9 @@ inline uint32_t stage_ink() { return THEME_ON_GLASS(stage_ink()); }
 inline Dress state_disc(uint32_t color, bool available, bool on, uint8_t amount = 38) {
   return THEME_ON_GLASS(state_disc(color, available, on, amount));
 }
-// A tile's own disc and its glyph; `key` for a key tile, whose circle is the tile itself.
-inline Dress tile_disc(uint32_t color, bool available, bool key) { return THEME_ON_GLASS(tile_disc(color, available, key)); }
+// A tile's own disc and its glyph; `key` for a key tile, whose circle is the tile itself, `tight` where the disc is no
+// larger than the glyph (a tile with a large value).
+inline Dress tile_disc(uint32_t color, bool available, bool key, bool tight = false) { return THEME_ON_GLASS(tile_disc(color, available, key, tight)); }
 // The words a key tile carries on its circle.
 inline uint32_t on_key(uint32_t color, bool available) { return THEME_ON_GLASS(on_key(color, available)); }
 // One half of a switch between two views (Daily, Hourly), chosen or not.

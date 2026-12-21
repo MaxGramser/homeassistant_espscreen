@@ -40,7 +40,7 @@ import profiles  # noqa: E402
 # Top-level blocks that are ESP32 hardware wherever they live (board file or hardware package).
 HARDWARE_BLOCKS = ('esp32', 'psram', 'spi', 'i2c', 'ch422g', 'pca9554', 'tca9554', 'waveshare_io_ch32v003', 'esp_ldo',
                    'esp32_hosted', 'display', 'esp32_rmt', 'i2s_audio', 'flash_layout', 'xl9535', 'motion',
-                   'pi4ioe5v6408', 'power_management', 'chip_link')
+                   'pi4ioe5v6408', 'power_management', 'chip_link', 'sd_card')
 # An item anywhere that stands on a chip of the I2C bus the host leaves out (a clock, a motion sensor, an expander's pin)
 # goes with it, and so does an item that names one of those (a clock's write).
 ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408|pca9554|tca9554|ch422g): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
@@ -755,6 +755,35 @@ PROBES = '''    - action: render_finger
               out += runtime_tiles::model.tiles[w.index].entity + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
             }
             ESP_LOGI("render", "slots %s", out.c_str());
+    # Every cover's view on the glass (cover_view_lvgl.h) as it is this moment: where it stands, what it is drawn at,
+    # where its handle is, what Home Assistant said and what is asked, and the run of its edge in pixels.
+    - action: render_covers
+      then:
+        - lambda: |-
+            std::string out;
+            for (auto *v : runtime_tiles::cover_view::views) {
+              if (!lv_obj_is_visible(v->obj)) continue;
+              lv_area_t a; lv_obj_get_coords(v->obj, &a);
+              const auto at = runtime_tiles::cover_view::lane(*v);
+              const auto &t = at.track;
+              const float middle = at.middle;
+              char line[320];
+              snprintf(line, sizeof(line), "%d:%d:%d:%d,%d,%d,%d:%d:%d:%.1f,%.1f,%.1f,%.1f:%.1f,%.1f,%.1f,%.1f,%.1f:%d:%d:%.1f;", v->tag, (int) v->bar, (int) v->turns,
+                       (int) a.x1, (int) a.y1, (int) lv_area_get_width(&a), (int) lv_area_get_height(&a), (int) at.way, (int) v->style,
+                       t.open, t.shut, t.length, middle, v->motion.drawn, v->motion.handle.value, v->motion.real, v->motion.asked, v->motion.finger,
+                       (int) v->moving, (int) v->ready, v->tilt.value);
+              out += line;
+            }
+            ESP_LOGI("render", "covers clock=%d %s", runtime_tiles::cover_view::clock != nullptr, out.c_str());
+    # The lights and skies on the glass (module_scene_tiles.cpp, docs/SCENES.md) as they are this moment.
+    - action: render_scenes
+      then:
+        - lambda: |-
+            #ifdef SD_MOD_SCENE_TILES
+            ESP_LOGI("render", "scenes card=%d %s", (int) runtime_tiles::card_open(), runtime_tiles::scene_tiles::describe().c_str());
+            #else
+            ESP_LOGI("render", "scenes none");
+            #endif
     # What each card on the glass says and how it is coloured, read back from its labels (a moment, not a picture):
     # entity|second line|icon codepoint|icon colour|circle colour|the card's box.
     - action: render_cards
@@ -812,7 +841,7 @@ PROBES = '''    - action: render_finger
                      runtime_tiles::header_name.c_str(), room ? lv_label_get_text(room) : "", (int) name.x1, (int) name.y1,
                      (int) name.x2, (int) name.y2);
             const auto &p = runtime_tiles::alert_parts;
-            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(p.card), LV_OBJ_FLAG_HIDDEN);
+            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(runtime_tiles::alert_pile_room()), LV_OBJ_FLAG_HIDDEN);
             // The words of the card as its labels hold them (LVGL ends a DOT label's text in dots where it is cut), before
             // the boxes: the harness reads both once the boxes' line is in.
             const auto words = [](lv_obj_t *label) { return label ? lv_label_get_text(label) : ""; };

@@ -85,7 +85,6 @@ asks an older screen to update first. The screen plans each card in `components/
 it in one object per card (`meter_paint.h`, `meter_view.cpp`), so a bar of 60 cells or a ruler of 50 marks costs one
 object, and draws every text through `draw_text::label`, which has LVGL keep a copy until it draws. `tools/render/meter_firmware.py` renders the same planner and painter on every board's grid, every span and
 both looks, and counts any word that had to be shortened and anything outside its card; `tests/test_meter_card.cpp`
-checks the plans on every span of the boards' grids. The editor's mockup takes the same plan: `meterPlan` in
-`web/src/model/meter.ts` is meter_card.h line by line, in the board's faces (`meterFaces`), and `TileMeter.vue` draws it
-as meter_paint.h paints it; `tests/test_editor_parity_faces.py` compiles meter_card.h and compares the two plans on
-every board's shape.
+checks the plans on every span of the boards' grids. The editor shows the firmware's own drawing of the meter, cut from
+its firmware preview like every card (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"), so there is no
+second plan to keep the same.

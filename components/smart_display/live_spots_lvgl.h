@@ -359,8 +359,9 @@ inline void live_stop_covered() {
   }
   if (camera_root && camera.stream.live && camera.stream.handle >= 0) {
     const auto area = live_area();
-    if (drawn_over(camera_root, area.x, area.y, area.w, area.h)) {
-      ESP_LOGI("camera", "the camera stops streaming: %s over it", drawn_over_by ? drawn_over_by : "nothing");
+    const bool resting = camera_resting();
+    if (resting || drawn_over(camera_root, area.x, area.y, area.w, area.h)) {
+      ESP_LOGI("camera", "the camera stops streaming: %s", resting ? "its privacy mode is on" : drawn_over_by ? drawn_over_by : "something over it");
       live_view::close(camera.stream.handle);
       camera.stream.stopped();
       camera_warm(false);

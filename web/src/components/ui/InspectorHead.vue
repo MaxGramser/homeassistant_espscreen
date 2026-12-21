@@ -11,10 +11,10 @@ import type { Crumb } from "./types";
 import { useInspectorStore } from "../../stores/inspector";
 
 const insp = useInspectorStore();
-// `kind` says which of the three things is open (app 0.4.32): a tile, a page or the top bar, each with its own colour,
+// `kind` says which thing is open (app 0.4.32): a tile, a page, its top bar or the page bar under it, each with its own colour,
 // shown here as a word over the title and a line along the top, and on the canvas as the ring around what is chosen.
-defineProps<{ title: string; icon?: IconName; code?: string; tone?: { color?: string; background?: string }; crumbs?: Crumb[]; kind?: "tile" | "page" | "bar"; back?: { text: string; open: () => void } }>();
-const KIND_ICONS = { tile: "view-dashboard-outline", page: "view-column-outline", bar: "page-layout-header" } as const;
+defineProps<{ title: string; icon?: IconName; code?: string; tone?: { color?: string; background?: string }; crumbs?: Crumb[]; kind?: "tile" | "page" | "bar" | "pager"; back?: { text: string; open: () => void } }>();
+const KIND_ICONS = { tile: "view-dashboard-outline", page: "view-column-outline", bar: "page-layout-header", pager: "gesture-swipe-horizontal" } as const;
 </script>
 
 <template>

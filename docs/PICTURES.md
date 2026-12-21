@@ -43,6 +43,7 @@ A source is a short text. The kinds:
 | `library:<entity>/<page>` | a page of a player's library, its covers in one picture | the library of that player on this screen |
 | `photos:` | the photo the screensaver's photos step shows now | the screensaver |
 | `step:` | the screensaver step's own picture (the cover of the music step, the photo of the photos step) | a screensaver face of that step (a plugin's `backdrop` or place) |
+| `sd:/...` | a JPEG on the SD card in the screen: read and decoded by the screen itself, never asked of the app (docs/SD_CARD.md) | a place of a plugin, on a board with a slot |
 | `https://...` | a picture on the internet | a plugin whose manifest names that host under `permissions.network` |
 | `/api/image/serve/...`, `/api/image_proxy/...`, `/local/...` | a picture Home Assistant serves | a plugin tile or card of an entity |
 

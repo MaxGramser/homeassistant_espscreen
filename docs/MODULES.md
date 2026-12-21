@@ -50,7 +50,7 @@ preview's build compiles each (`modules.units_of`); ESPHome compiles every file 
 screen's hello (`features.add(...)`) inside the module's `#ifdef`, and nowhere else, so a lite screen never says one.
 The add-on checks the feature before it sends what only the module draws. A feature is named for what the screen does,
 not always for its module: the module todo says `todo_card`, cover_groups says `group_covers`, and vacuum_card says
-`vacuum_card` and `vacuum_tile`. A module that needs no answer of its own says none: dock, whose page left out of it
+`vacuum_card`, `vacuum_tile`, `vacuum_floor` and `vacuum_live`. A module that needs no answer of its own says none: dock, whose page left out of it
 says `"dock": false` in its own message, which a screen without the module reads past.
 
 Its code lives in `components/smart_display/module_<name>.h` (and a `module_<name>.cpp` if it needs one, wrapped
@@ -95,18 +95,33 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **vacuum_card** (full): the vacuum card with the robot's map, cleaning per room and the robot's routines
   (docs/VACUUM.md, `module_vacuum_card.cpp` with its header). Its screens say `vacuum_card` in their hello and ESP Screens sends them the
   card's block (`vc`); lite keeps the card it had (`render_vacuum_detail`). The same module draws a robot's larger tile
-  (`module_vacuum_tile.cpp`): its hello says `vacuum_tile` too, and any other screen gets the tile's keys instead.
+  (`module_vacuum_tile.cpp`): its hello says `vacuum_tile` too, and any other screen gets the tile's keys instead. What
+  moves on that tile is its third unit, `module_vacuum_floor.cpp`: the floor a robot drives on (`vacuum_floor`) and the
+  robot over its own map (`vacuum_live`). A glass of ink says neither (`MOVING` in `modules.py`).
+- **living_icons** (full): an icon that moves while what it stands for is at work, and the pill that slides along a
+  thermostat's modes (docs/MOTION.md, "An icon that moves", `module_living_icons.cpp` with its header). It says nothing in
+  its hello: the app sends both the same. Lite keeps the font's letters and a pill that stands, pixel for pixel as before.
 - **cover_groups** (full): a cover group's page, a card per cover (`module_cover_groups.h`, included by
   `group_page.h`), behind a key on the group's cover card where a light group's lamps key stands (on its colour card,
   or beside the power key on its light card when the group only dims or switches, GitHub #458) (docs/RESPONSIVE.md,
   "A cover's controls by its room"). Its screens say `group_covers` in their hello and ESP Screens sends them the
   group's covers (`covers`, `cover_groups.py`); lite keeps the cover card alone.
+- **cover_window** (full): a cover drawn as a window, in the styles Window and Almost real (docs/COVERS.md,
+  `module_cover_window.cpp` with its header, which keeps the picture `cover_scene.h` draws). Its screens say
+  `cover_window` in their hello, and the editor offers the styles only there. Lite draws every cover flat, with the same
+  sides and the same movement.
+- **scene_tiles** (full): a light's card filled with its light and a weather card that is the sky (docs/SCENES.md,
+  `module_scene_tiles.cpp` with its header, `light_glow.h` and `weather_sky.h`). Its screens say `light_glow` and
+  `weather_sky` in their hello; any other gets the standard tile.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
   `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
   `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
   The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
   and the four faces of `clock_tile_lvgl.h` on its tiles.
+- **clock_page** (full): the clock tile's own page, which a tap or a hold on a clock tile opens (docs/CLOCK_FACES.md,
+  "The clock's page", `module_clock_page.cpp`, `clock_page.h`). It needs nothing from ESP Screens and says nothing in
+  its hello. Lite keeps a clock tile that does nothing under a finger.
 - **text_card** (full): the template tile, `screen.text` (docs/TEXT_TILE.md, `module_text_card.cpp` with its headers).
   Its screens say `text_card` in their hello, with `text_tiles` and `text_bytes` in their caps, and ESP Screens offers
   the tile and sends its rows (`md`) to those only; the editor offers it where `boards.json` lists the module.
@@ -120,6 +135,9 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **doorbell** (full): a doorbell's ring (the event `esp_screens_doorbell`) opens its camera full screen, live with its
   sound and a chime (docs/DOORBELL.md, `module_doorbell.cpp` with its header). Its screens say `doorbell` in their hello
   when they stream (a P4), and ESP Screens sends them the op `doorbell`; every other screen gets the camera's alert.
+- **camera_controls** (full): a camera's directions, zoom and switches in a panel beside or under the picture of its full
+  view (docs/CAMERA.md, "Controls", `module_camera_controls.cpp` with its header, `camera_controls.h`). Its screens say
+  `camera_controls` in their hello when they show pictures, and ESP Screens sends them the `cc` block of a camera.
 - **todo** (full): the to-do card, a Home Assistant to-do list as a list to tick, its full screen, and the keyboard that
   adds an item (docs/TODO.md, `module_todo.cpp` with its headers). Its screens say `todo_card` in their hello, with
   `todo_items` in their caps, and ESP Screens sends them the list's items (`todo`); the editor offers to-do lists where
@@ -147,7 +165,10 @@ the add-on and the editor offer a module's options only on boards that have it.
   they are (`screen_motion.h`, to the bit what LVGL would draw), so no tile is drawn again; elsewhere, or while a stream
   writes the glass, LVGL draws the dim once the drawer stands open.
   A tap on the page dots in the middle of the page bar opens it too: the dots are a key of their own over the inner
-  ends of the two halves, so the chevrons keep the outer parts of the bar.
+  ends of the two halves, as wide as the dots it shows (or "3 / 12") and never less than a finger needs
+  (`dock::dots_fit`), so all the rest of the bar is the chevrons'. It was a fixed third of a 4-inch glass, and someone
+  leafing quickly, whose taps land well inside the chevron, opened the Dock. For the same reason a tap on the dots
+  within `LEAFING_MS` of one on a chevron is that chevron's.
   Sideways leafs through the pages when they do not all fit, a tap goes to a page, a tap above the Dock or a drag
   down closes it, and a second swipe up goes home. Where the pages do not all fit, the row of dots under them has a
   key at each end, a third of the drawer wide, that leafs a drawer's width back or on (`leaf` in `module_dock.h`,

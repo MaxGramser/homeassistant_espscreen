@@ -76,7 +76,12 @@ inline void pressure_tick(uint32_t now) {
   const uint32_t holds = loop_holds.load(std::memory_order_relaxed);
   if (holds != loop_holds_seen) { loop_holds_seen = holds; governor.signal(pressure::SLOW_LOOP, now); }
   // A slider held is a drag, whichever finger holds it (the touch panel's, or the bench's own pointer).
-  if (captured_slider) governor.touching(true, true, now);
+  // Its end is told here too: the panel's release can come a moment before LVGL lets go of the slider, and a tick between
+  // the two would keep a finger on the glass until the next touch, with the cameras and the sky at half.
+  static bool sliding = false;
+  const bool slides = captured_slider != nullptr;
+  if (slides || sliding) governor.touching(slides, slides, now);
+  sliding = slides;
   governor.tick(now);
   glass::note_finger(governor.touched());
   for (int w = 0; w < pressure::WORKS; ++w)

@@ -132,13 +132,17 @@ describe("a step in the drawer", () => {
     expect(useScreenStore().currentScreen!.screensaver!.order).toEqual(["camera", "media", "clock"]);
   });
 
-  it("shows the clock in the glass's own shape, without a temperature when none is chosen", async () => {
+  it("shows the clock in the glass's own shape, as the message for this choice says it", async () => {
+    useScreenStore().currentScreen!.virtual = false;
     useScreenStore().currentScreen!.screensaver = saver({ weather: "" });
     const wrapper = mount(SaverClock, { props: { index: -1 } });
     const glass = wrapper.find(".saver-glass");
     expect((glass.element as HTMLElement).style.aspectRatio).toBe("480 / 480");
-    expect(glass.find(".saver-glass-time").text()).toMatch(/\d/);
-    expect(glass.find(".saver-glass-line").text()).toBe("");
+    // The firmware draws it (wasm/saver.ts): the add-on is asked what a screen would be told, of the clock alone.
+    expect(glass.find(".saver-picture").exists()).toBe(true);
+    await flushPromises();
+    const asked = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("firmware-preview/saver")).map(([, init]) => JSON.parse(String(init?.body)));
+    expect(asked.at(-1)).toMatchObject({ screensaver: { weather: "", off: ["media", "camera"], show: true } });
   });
 
   it("closes when the layout comes back", async () => {

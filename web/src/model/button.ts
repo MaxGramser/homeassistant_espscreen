@@ -4,7 +4,6 @@
 import type { ButtonLocal, ButtonPress } from "../types";
 
 export type PressKind = "none" | "page" | ButtonLocal | "scene" | "script" | "automation" | "toggle" | "turn_on" | "turn_off" | "press" | "custom";
-export const PRESS_KINDS: PressKind[] = ["page", "back", "home", "scene", "script", "automation", "toggle", "turn_on", "turn_off", "press", "custom", "standby", "settings"];
 /** The kinds that act on an entity, the domains whose entities they offer, and the action each calls. */
 export const ENTITY_KINDS: Partial<Record<PressKind, { domains: string[]; action: (entity: string) => string }>> = {
   scene: { domains: ["scene"], action: () => "scene.turn_on" },

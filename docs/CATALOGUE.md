@@ -72,19 +72,23 @@ flag of its own, such as a select's `options`, is always kept.
 The thermostat's card follows the flags for its two other parts as well. Its power key (in the card's top bar, and the
 circle of its tile) exists only while it can do something, decided once in `tile_controls::climate_power`: while the
 device runs it calls `climate.turn_off` with `TURN_OFF`, else sets the mode `off` where `hvac_modes` lists it; while it
-is off it calls `climate.turn_on`, which needs `TURN_ON`. Home Assistant refuses both actions without their flag (its
-service registration names them as required features). The card's box with the temperature between - and + is there
-only with `TARGET_TEMPERATURE` or `TARGET_TEMPERATURE_RANGE` (`tile_controls::climate_setpoint`); without either the
-line under the name says what the device does and the temperature it measures, and the modes and rows close up
-(`climate_card::layout` without its box). A humidifier's on and off and its humidity have no flag.
+is off it calls `climate.turn_on`, which needs `TURN_ON`, else sets its mode where `hvac_modes` lists `off` and one mode
+(`tile_controls::only_mode`: a single mode has no key on the tile or the card, so nothing else would start it). Home
+Assistant refuses both actions without their flag (its service registration names them as required features). The card's
+box with the temperature between - and + is there only with `TARGET_TEMPERATURE` or `TARGET_TEMPERATURE_RANGE`
+(`tile_controls::climate_setpoint`); without either the line under the name says what the device does and the
+temperature it measures, and the modes and rows close up (`climate_card::layout` without its box). A humidifier's on and
+off and its humidity have no flag.
 
 A water heater is a thermostat in degrees (`tile_controls::degrees`): its operation mode is its state, and its tile says
 the parts its tile chose. Its flags are its own bits, not a thermostat's of the same name. Its power key sets the mode
 `off` where `operation_list` has it, as Home Assistant's dialog does, else calls `water_heater.turn_off` with `ON_OFF`;
-while it is off it calls `water_heater.turn_on`, which needs `ON_OFF`. Its modes stand in the order of Home Assistant's
-dialog, its `away_mode` is a row with `AWAY_MODE`, and an integration's own modes are a row of words, as a humidifier's
-(`tile_controls::named_modes`). What asks for anything with a thermostat's parts asks `tile_controls::thermostat`, and in
-the editor `isThermostat` and `isDegrees` (`model/tall-controls.ts`), never a list of types of its own.
+while it is off it sets the one mode beside `off` where there is one, whatever its flags (ESPHome reports no `ON_OFF`
+for a heater without `is_on`, and its `turn_on` leaves the mode at `off`), else it calls `water_heater.turn_on`, which
+needs `ON_OFF`. Its modes stand in the order of Home Assistant's dialog, its `away_mode` is a row with `AWAY_MODE`, and
+an integration's own modes are a row of words, as a humidifier's (`tile_controls::named_modes`). What asks for anything
+with a thermostat's parts asks `tile_controls::thermostat`, and in the editor `isDegrees` (`model/tile-text.ts`), never
+a list of types of its own.
 
 ## The files are the list of types
 
@@ -119,6 +123,7 @@ controls:                     # direct controls on a card; the first is the defa
     room: {feature: cover_rows}           # a screen with this feature lays the control out by its card's room (cover_tile.h)
 grow: [setpoint_mode]         # what a tile that grows suggests first, the richest first (see "A tile that grows")
 showcase: graph               # the face the library shows it in from two cells up (see "The library's tiles")
+beside: glow                  # a second face the library shows beside the usual tiles (see "The library's tiles")
 shelf: wide                   # the size the library's shelf shows it at: single, wide or square (see "The library's tiles")
 inline:                       # the small slider beside the name
   control: brightness         # which of the type's controls it is: the screen and the editor draw that control's slider
@@ -127,6 +132,8 @@ toggle: {actions: [lock.lock]}   # what On / off as a tap needs; without this ke
 taps: [run]                   # taps of this type beyond every tile's
 guards: [confirm, lock_only]  # a lock's guard choices
 tilt_open: ['100', '50']      # where a cover's slats stand open, the first the default (Home Assistant's rule)
+drawn: {cover_kind: [...], closes: [...], cover_look: [...], fabric: [...], sides: {curtain: [sides, left, right], ...}}
+                              # how a cover is drawn, the first of each the default and never stored; the sides each kind has (docs/COVERS.md)
 send_after: ['off', '4', ...]  # the code lengths an alarm may send itself after, the first the default (Events, Alarm; docs/ALARM_PANEL.md)
 picture: {fit: [...], overlay: [...], refresh: [...]}   # how a live picture sits on its tile
 map: {framing: [...], distance: [...], ...}             # a map card's choices, the first of each the default; needs the map display (docs/MAP.md)
@@ -139,17 +146,17 @@ favorite:                     # what a favourite sets as it starts, each where t
   shuffle: {needs: {actions: [media_player.shuffle_set]}}
 ```
 
-A type's `grow` names only its own controls, and its `showcase` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
+A type's `grow` names only its own controls, and its `showcase` and `beside` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
 `screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
 the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
 
 Which controls a type has and which of them its small slider is reach the firmware as two tables in
 `tile_catalogue.h` (`CONTROLS`, `INLINE`): `tile_controls::panel_available` draws a panel only for a control of the
 tile's own type (`has_control`) and adds what the entity must be able to do (a flag, a list of modes), the switch of a
-toggle panel asks the same table, and `inline_kind` reads the small slider from it. The editor asks `controlKeys` and
-`inlineKind` in `model/catalogue.ts` (`availableControl` in `model/tall-controls.ts`, `inlineControlKind` in
-`model/layout.ts`). `tests/test_catalogue_controls.cpp` and `web/tests/catalogue.spec.ts` run every type against every
-control and fail where either draws a control its file does not name. A `keypad` has up, down, left, right and OK for every integration it names and the other
+toggle panel asks the same table, and `inline_kind` reads the small slider from it. `tests/test_catalogue_controls.cpp`
+runs every type against every control and fails where the firmware draws a control its file does not name. The editor asks
+`controlKeys` and `inlineKind` in `model/catalogue.ts` (`inlineControlKind` in `model/layout.ts`), held to the files by
+`web/tests/catalogue.spec.ts`. A `keypad` has up, down, left, right and OK for every integration it names and the other
 keys (`back`, `home`, `play`, `volume_up`, `volume_down`, `mute`) where the remote has them, and every command must be
 one `catalogue/_remote_commands.json` lists for that integration.
 
@@ -227,7 +234,9 @@ sizes, each as rich as the screen draws it there:
   scene), and one row high where it can be. Two rows of two is a size to choose, never the shelf's own: a home has
   hundreds of sensors, and a shelf of curves and covers reads as none. On a screen that has no such size the entity
   stands at the largest it takes under it.
-- A type without `showcase` keeps its usual face. A weather has none yet: the editor's mockup does not draw a forecast.
+- A type without `showcase` keeps its usual face.
+- A type with `beside` (a light: filled with its light; the weather: the sky outside, docs/SCENES.md) shows that face too in the card with all sizes,
+  at each of them, on a screen that draws it. The shelf's one tile stays the usual one.
 
 `web/src/editor/library-tiles.ts` holds the rule. It only chooses among what the catalogue and the add-on's rules
 already offer, so it adds no capability of its own.
@@ -237,9 +246,9 @@ already offer, so it adds no capability of its own.
 1. **The firmware first**: how a tile and its card draw the type (`components/smart_display`), with tests. A card
    says what a thing is and never asks which glass it is on: read docs/GLASS_KINDS.md, "Rules for a card", and
    docs/PAPER.md, "The rule for whoever makes a control", before the first line of it.
-2. **The editor's mockup**: how the tile looks in the editor. Its words and whether it counts as on are
-   `web/src/model/tile-text.ts`; a face of its own, where it has one, is a kind in `web/src/model/tile-face.ts` and a
-   component under `web/src/components/tile/`, which `TileCard.vue` picks by that kind.
+2. **The editor**: nothing to draw. The editor shows the firmware's own drawing of every card, cut from its firmware
+   preview (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"), so a new type looks right there as soon
+   as the firmware draws it.
 3. **Home Assistant's facts**: make sure `catalogue/_ha.json` has the type (see below).
 4. **The file**: `catalogue/<type>.yaml` with `firmware:` set to the firmware that first draws it (the next shared
    number, which `tools/affected_boards.py` prints), its displays and controls, its `memory` (an example state in
@@ -279,10 +288,9 @@ marked *generated* is written by the tool named and never edited by hand.
   `web/src/model/page-rules.json`, held by `tests/test_page_conformance.py`).
 - **Editor** (`web/src`): `model/library.ts` (`FILTERS`, `ALIAS`, `entryTone`), `model/layout.ts` (`domains` for its
   sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does, held to `tap_route` by
-  `tests/test_editor_parity.py`), `model/tile-text.ts` (`stateText`, `isOn`), `model/tile-palette.ts` (its domain
-  lists), `model/tall-controls.ts` when a control of the type needs a flag or a list (its controls themselves come
-  from the catalogue); `model/tile-face.ts` and a component under `components/tile/` when the type has a face of its
-  own, and `model/auto-layout.ts` when Auto layout should treat it as more than a plain tile.
+  `tests/test_editor_parity.py`), `model/tile-palette.ts` (its domain
+  lists), and `model/auto-layout.ts` when Auto layout should treat it as more than a plain tile. A card's
+  face needs nothing in the editor: the firmware preview draws it.
   `web/tests/catalogue.spec.ts` fails on a type without its sign or its place in the library. Then
   `npm test && npm run build`, and commit `screen_manager/app/static` (generated) with it.
 - **Translations**: in every full language under `screen_manager/translations/` (`tools/i18n.py check` fails on a
@@ -309,6 +317,13 @@ git clone --depth 1 https://github.com/home-assistant/core /tmp/ha-core
 uv run --no-project --python 3.14 python tools/read_ha_source.py /tmp/ha-core
 git diff catalogue/_ha.json
 ```
+
+Until 2026.11 Home Assistant names its actions by constants (`SERVICE_TURN_ON`), from 2026.12 by enum members
+(`WaterHeaterService.TURN_ON`). The reader takes both, and stops at an action whose name it cannot resolve instead of
+leaving it out (`tests/test_read_ha_source.py`). People run older releases too: read the previous one with
+`--check --release` as well, and where it lacks something (`newer:` lines), no keypad may need it, and no option without
+its `needs`: the app holds an option's `needs` against the actions and flags of the Home Assistant it runs in. Measured on
+2026-12-03: 2026.10.0 and 2026.12.0 give the same flags and actions for every type.
 
 A remote's commands are read the same way, from Home Assistant and the exact library versions its integrations pin
 (fetched from PyPI into `.esphome/remote-libs/`):

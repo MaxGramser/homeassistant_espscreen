@@ -111,7 +111,7 @@ Made by ESP Screen Manager (ESP Screens → Settings → Claude). Installing it 
 
 Four things Home Assistant can do with the screens: choose what a screen shows ([Tiles](#tiles-on-a-screen)), show an alert (below), open a page ([Open a page on a screen](#open-a-page-on-a-screen)), and wake a screen, put it to sleep or keep it awake ([Standby and brightness](#standby-and-brightness)).
 
-An alert is a card over the whole screen with an icon, a title, a subtitle and one button, or two for a choice. It wakes the screen and stays until someone presses the button or the timeout runs out. A new alert replaces the one showing.
+An alert is a card over the whole screen with an icon, a title, a subtitle and one button, or two for a choice. It wakes the screen and stays until someone presses the button or the timeout runs out. Several alerts pile up, the newest in front and five at most; the same title again takes the place of the earlier one, so keep a reminder's title the same. An alarm's keypad, a doorbell's ring and a call go before an alert, which waits and comes back by itself (firmware 0.78.0; older firmware keeps one alert, the newest).
 
 ## Tiles on a screen
 
@@ -162,7 +162,7 @@ A button (`screen.button`, firmware 0.74.0 or newer) is a tile of the screen's o
 | `tap`, `hold` | What a tap does (required) and what holding it for a moment does (leave it out for nothing): one press each, below. |
 | `ask` | `true`: a first tap asks ("Tap again"), a second within four seconds acts. For a garage door, a gate or a lock. |
 | `color`, `bold` | The key's colour: {_and(f'`{name}`' for name in button_tile.COLORS)}; without it the neutral grey of the cards. The words and the icon turn white or dark, whichever reads. A soft pastel of the colour like the other tiles, or with `bold: true` the colour itself, for a key that stands out (not with `white` or `black`). |
-| `align`, `size` | `align` is `left` or `right`: where the icon and the words stand, without it in the middle. `size` is how large the name is: `s` (a tile's name), `m`, `l` or `xl` (the largest the screen has), without it the screen chooses; a name too long for the key rolls by. |
+| `align`, `size`, `icon_size` | `align` is `left` or `right`: where the icon and the words stand, without it in the middle. `size` is how large the name is: `s` (a tile's name), `m`, `l` or `xl` (the largest the screen has), without it the screen chooses; a name too long for the key rolls by. `icon_size` `l` shows the icon large, on a board with more than 4 MB of flash and where the key has room. |
 
 A press is one of these:
 - **An action**: `action` is any action Home Assistant has (`scene.turn_on`, `script.turn_on`, `automation.trigger`, `button.press`, `light.turn_on`, `cover.open_cover`, `notify.notify` ...), `target` the one entity it acts on (leave it out for an action that needs none) and `data` its fields, such as `brightness_pct: 30`. ESP Screen Manager runs it in Home Assistant when the key is pressed, so the screen needs no permission of its own. Use a real entity ID and an action Home Assistant lists for it; never invent one.
@@ -249,7 +249,7 @@ actions:
       flash: true
 ```
 
-`{BROADCAST_DISMISS}` (no data, or only a `screen`) takes the alert off every screen, or off the screens it names. Every field of the event is optional: a missing or unusable value becomes empty text, `0` or off. Templates in `event_data` work as usual. For an alert right now, without an automation, fire the same event through Home Assistant's REST API (`POST /api/events/{BROADCAST_SHOW}` with the fields as JSON; inside a Home Assistant app such as Claude Code that is `http://supervisor/core/api/events/{BROADCAST_SHOW}` with `$SUPERVISOR_TOKEN` as the bearer token) or under Developer tools → Events. The ESP Screen Manager log tells how many screens got it.
+`{BROADCAST_DISMISS}` takes the alerts off every screen, or off the screens its `screen` names; with `title` only the alert of that title. Every field of the event is optional: a missing or unusable value becomes empty text, `0` or off. Templates in `event_data` work as usual. For an alert right now, without an automation, fire the same event through Home Assistant's REST API (`POST /api/events/{BROADCAST_SHOW}` with the fields as JSON; inside a Home Assistant app such as Claude Code that is `http://supervisor/core/api/events/{BROADCAST_SHOW}` with `$SUPERVISOR_TOKEN` as the bearer token) or under Developer tools → Events. The ESP Screen Manager log tells how many screens got it.
 
 ## One screen: the event with `{ALERT_SCREEN_FIELD[0]}`, or its action
 
@@ -265,8 +265,6 @@ actions:
       color: orange
       {ALERT_CAMERA_FIELD[0]}: camera.front_door
 ```
-
-A plain alert on one screen can also use its own action:
 
 Every screen also has its own actions, `esphome.<device_name>_show_alert` and `esphome.<device_name>_dismiss_alert` (dashes in the device name become underscores). List Home Assistant's `esphome` actions to see which screens exist. These actions need all seven fields; send `""`, `0` or `false` for the ones you don't use.
 
@@ -347,9 +345,8 @@ Each screen fires `{ALERT_EVENT}` with `action`: {endings}. The event also carri
 
 1. Find the real trigger in Home Assistant, such as the mailbox sensor. Never invent an entity ID; ask when several entities could fit.
 2. All screens: the `{BROADCAST_SHOW}` event. One screen the user names: that screen's own action.
-3. When the situation clears (mailbox emptied, door closed), fire `{BROADCAST_DISMISS}` from the same automation.
-4. Take the icon and color from the lists above.
-5. Ask before sending a test alert: it lights up the screens around the house.
+3. When the situation clears (mailbox emptied, door closed), fire `{BROADCAST_DISMISS}` with the alert's `title` from the same automation, so another alert that waits stays.
+4. Take the icon and color from the lists above, and ask before sending a test alert: it lights up the screens around the house.
 
 Example, with the user's own entity in place of `binary_sensor.mailbox`:
 
@@ -383,6 +380,7 @@ actions:
             id: emptied
         sequence:
           - event: {BROADCAST_DISMISS}
+            event_data: {{title: "Mail!"}}
 ```
 
 ## Open a page on a screen

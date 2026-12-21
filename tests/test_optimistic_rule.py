@@ -63,7 +63,8 @@ class CardParts(unittest.TestCase):
                   'render_light_detail': 'light_card_shape', 'render_cover_detail': 'cover_card_shape',
                   'render_select_detail': 'select_card_shape', 'render_remote_detail': 'select_card_shape', 'render_vacuum_detail': 'vacuum_card_shape',
                   'render_lock_detail': 'security_card_shape', 'render_alarm_detail': 'security_card_shape',
-                  'render_weather_detail': 'picture_card_shape', 'render_history_detail': 'picture_card_shape'}
+                  'render_weather_detail': 'picture_card_shape', 'render_history_detail': 'picture_card_shape',
+                  'render_run_detail': 'entity_shape'}
         for card in re.findall(r'^inline void (render_[a-z]+_detail)\(', TILES, re.M):
             self.assertIn(card, shapes, f'{card} is a card without a shape (docs/CARD_PARTS.md)')
         # A card built in a unit of its own for the Xtensa literal range (docs/RELEASING.md) is read there.
@@ -76,6 +77,7 @@ class CardParts(unittest.TestCase):
         # The cards of the modules (a calendar's and a to-do list's full screen, a text's field, the robot's card) are
         # built in their own files, which show_detail hands the glass to: each names its shape there as well.
         shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
+                  ('clock_view', 'open'): 'rt::card_shaped(t, page_shape);',
                   ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
                   ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',

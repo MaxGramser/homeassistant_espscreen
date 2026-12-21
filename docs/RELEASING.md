@@ -352,6 +352,9 @@ Sticky, 24.2 KB on the E1001, 29.3 KB on the Waveshare 4-inch and the SenseCAP, 
 480 bytes smaller. Such a unit costs a little flash, because GCC makes
 its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
 CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
+On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Guition: their views went to
+`cover_view.cpp`, and the tightest margin is `render_flip`, 27.9 KB there and 19.0 KB on the Sticky. They cost the CYD
+15.0 KB of flash.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own
@@ -433,6 +436,11 @@ new one and stopped at "CMake configure failed", on packages that had built the 
   screensaver's HEIC) are one version each, with everything they take in that the image lacks. The image's own
   packages are a constraint of that install, so nothing of the image moves either, and a later image whose packages no
   longer fit fails the build instead. aiohttp and PyYAML, which the app runs on, come with the image.
+- **Node**, with which the app draws the editor's tiles for a browser that cannot (docs/EMULATOR_ARCHITECTURE.md, "Who
+  draws" and "Drawn ahead"), is fetched from nodejs.org by each home the first time there is something to draw, at one version with the SHA-256 of each machine's file
+  (`screen_manager/app/node_runtime.py`); another file is never run. To move it: the version, and per machine the digest from that
+  version's `SHASUMS256.txt` and the size of the file; then draw with it on a Raspberry Pi. It builds nothing, so it moves
+  only when something needs it to, and a home that cannot fetch it keeps an editor that works.
 - **ESP-IDF's own Python packages** (esptool, the component manager that picks every registry version, the size and
   monitor tools) are installed by ESPHome at a machine's first build, under a list of constraints it downloads.
   Espressif's list moves (between 2026-10-23 and 2026-12-07 it raised the component manager and esptool), so the app

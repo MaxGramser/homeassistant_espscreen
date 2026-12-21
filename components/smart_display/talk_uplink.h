@@ -20,6 +20,8 @@
 #include "esphome/core/defines.h"
 #endif
 
+#include "http_get.h"
+
 namespace esphome {
 namespace microphone {
 class Microphone;
@@ -47,8 +49,7 @@ inline std::string request_head(const std::string &host, const std::string &path
          "\r\nContent-Type: audio/x-s16le;rate=16000\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
 }
 
-// A chunk's head for `length` bytes: "280\r\n". The bytes follow, then "\r\n".
-inline int chunk_head(char *out, size_t size, size_t length) { return std::snprintf(out, size, "%zx\r\n", length); }
+using http_get::chunk_head;
 
 // dB of a 16-bit part's RMS, below full scale; -120 for silence.
 inline float level_db(const int16_t *samples, size_t count) {

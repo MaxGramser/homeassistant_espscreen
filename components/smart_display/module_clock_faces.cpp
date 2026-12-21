@@ -198,20 +198,26 @@ inline lv_area_t second_box(const Hands &h, int second) {
   return {(int) std::floor(std::min({x1, x2, h.cx})) - grow, (int) std::floor(std::min({y1, y2, h.cy})) - grow,
           (int) std::ceil(std::max({x1, x2, h.cx})) + grow, (int) std::ceil(std::max({y1, y2, h.cy})) + grow};
 }
+// The seconds hand one step on in its layer `o`: the strip it leaves and the strip it takes drawn again, nothing else.
+inline void move_hand(lv_obj_t *o, Paint &p, const Hands &h, int was, int second) {
+  lv_area_t coords;
+  lv_obj_get_coords(o, &coords);
+  for (int s : {was, second}) {
+    if (s < 0) continue;
+    lv_area_t box = second_box(h, s);
+    lv_area_move(&box, coords.x1, coords.y1);
+    lv_obj_invalidate_area(o, &box);
+  }
+  second_marks(p, h, second);
+}
 // Every second (saver_tick): the seconds hand one step on, only its old and its new strip drawn again.
+inline void tick_library(const esphome::ESPTime &t, bool saver);
 void tick(const esphome::ESPTime &t) {
+  tick_library(t, true);
   if (!hands_obj || !shown.seconds || !t.is_valid() || t.second == shown_second) return;
   auto *p = static_cast<Paint *>(lv_obj_get_user_data(hands_obj));
   if (!p) return;
-  lv_area_t coords;
-  lv_obj_get_coords(hands_obj, &coords);
-  for (int second : {shown_second, (int) t.second}) {
-    if (second < 0) continue;
-    lv_area_t box = second_box(shown, second);
-    lv_area_move(&box, coords.x1, coords.y1);
-    lv_obj_invalidate_area(hands_obj, &box);
-  }
-  second_marks(*p, shown, t.second);
+  move_hand(hands_obj, *p, shown, shown_second, t.second);
   shown_second = t.second;
 }
 void forget() { hands_obj = nullptr; shown_second = -1; }
@@ -614,6 +620,48 @@ inline Rim rim_of(const Room &room, float m) {
   return {room.W / 2.f, room.H / 2.f, room.W / 2.f - m, room.H / 2.f - m, std::max(0.f, room.radius - m * 0.8f)};
 }
 
+// ---- the seconds of a face of the library (catalogue/screen.yaml `clock: {seconds}`): what this draw asks for, and the
+// layers that move on every second. A layer goes off the list as LVGL deletes it (a tile drawn again on the minute, a
+// page turned away, the screensaver hidden), so the list holds what is on the glass and nothing else.
+struct Drawing { bool seconds = false, saver = false; };
+inline Drawing drawing;
+struct Ticker { lv_obj_t *layer; bool saver; int shown; std::function<void(int was, int second)> step; };
+inline std::vector<Ticker> tickers;
+inline void ticker_gone(lv_event_t *e) {
+  auto *o = static_cast<lv_obj_t *>(lv_event_get_target(e));
+  tickers.erase(std::remove_if(tickers.begin(), tickers.end(), [o](const Ticker &k) { return k.layer == o; }), tickers.end());
+}
+inline void keep_ticking(lv_obj_t *layer, int second, std::function<void(int, int)> step) {
+  tickers.push_back({layer, drawing.saver, second, std::move(step)});
+  lv_obj_add_event_cb(layer, ticker_gone, LV_EVENT_DELETE, nullptr);
+}
+inline void tick_library(const esphome::ESPTime &t, bool saver) {
+  if (!t.is_valid() || screen_motion::still()) return;
+  for (auto &k : tickers) {
+    if (k.saver != saver || k.shown == t.second || (!saver && !lv_obj_is_visible(k.layer))) continue;
+    const int was = k.shown;
+    k.shown = t.second;
+    k.step(was, t.second);
+  }
+}
+void tick_tiles(const esphome::ESPTime &t) { tick_library(t, false); }
+// A seconds hand over a face's hands, in the accent: its marks last in the hands' layer, so only its strips are drawn
+// again as it moves. `len` reaches as far as the minute hand or a little past it, `tail` behind the middle.
+inline void seconds_hand(lv_obj_t *layer, Paint &p, Hands h, const esphome::ESPTime &now, float len, float tail) {
+  h.second = len; h.tail = tail; h.seconds = true;
+  h.sec = std::max(1, (int) std::lround(h.blade * 0.3f));
+  second_marks(p, h, now.second);
+  Paint *paint = &p;
+  keep_ticking(layer, now.second, [layer, paint, h](int was, int second) { move_hand(layer, *paint, h, was, second); });
+}
+// A part of a layer drawn again: (x1, y1)-(x2, y2) in the layer's own coordinates.
+inline void redraw_box(lv_obj_t *o, float x1, float y1, float x2, float y2) {
+  lv_area_t coords;
+  lv_obj_get_coords(o, &coords);
+  lv_area_t box{coords.x1 + (int) std::floor(x1) - 2, coords.y1 + (int) std::floor(y1) - 2, coords.x1 + (int) std::ceil(x2) + 2, coords.y1 + (int) std::ceil(y2) + 2};
+  lv_obj_invalidate_area(o, &box);
+}
+
 // ---- Rim (a tile's analog clock): the card is the dial. Ticks follow its rounded outline, the hands reach the ticks.
 inline void face_rim(lv_obj_t *s, const Room &room, const Tones &k, const esphome::ESPTime &now) {
   const int S = std::min(room.W, room.H);
@@ -649,9 +697,13 @@ inline void face_rim(lv_obj_t *s, const Room &room, const Tones &k, const esphom
   if (!now.is_valid()) return;
   const int blade = std::max(ui::px(4), (int) std::lround(S * 0.038f));
   const float ah = hour_angle(now), am = minute_angle(now);
-  auto &hp = painter(s);
-  hands(hp, plain_hands(k, o.cx, o.cy, std::min(inner * 0.75f, (ring_edge(ah, o.hx, o.hy, o.r) - major) * 0.58f),
-                        ring_edge(am, o.hx, o.hy, o.r) - major * (numerals ? 1.6f : 1.15f), blade), now);
+  lv_obj_t *layer = nullptr;
+  auto &hp = painter(s, &layer);
+  const Hands h = plain_hands(k, o.cx, o.cy, std::min(inner * 0.75f, (ring_edge(ah, o.hx, o.hy, o.r) - major) * 0.58f),
+                              ring_edge(am, o.hx, o.hy, o.r) - major * (numerals ? 1.6f : 1.15f), blade);
+  hands(hp, h, now);
+  // The seconds hand reaches the inner ends of the ticks across the card's short side.
+  if (drawing.seconds) seconds_hand(layer, hp, h, now, inner - major * 1.05f, inner * 0.16f);
 }
 
 // ---- Round (a tile's dial, Braun's calm): a round dial, the day beside it on a long room and under it on a tall one.
@@ -698,22 +750,36 @@ inline void face_round(lv_obj_t *s, const Room &room, const Tones &k, const esph
     digits_mid(s, t, (int) (cx + dx * d), (int) (cy + dy * d), nf, k.ink);
   }
   if (!now.is_valid()) return;
-  auto &hp = painter(s);
-  hands(hp, plain_hands(k, cx, cy, R * 0.5f, R * 0.76f, std::max(ui::px(4), (int) (R * 0.075f))), now);
+  lv_obj_t *layer = nullptr;
+  auto &hp = painter(s, &layer);
+  const Hands h = plain_hands(k, cx, cy, R * 0.5f, R * 0.76f, std::max(ui::px(4), (int) (R * 0.075f)));
+  hands(hp, h, now);
+  if (drawing.seconds) seconds_hand(layer, hp, h, now, R * 0.86f, R * 0.16f);
 }
 
 // ---- Stack: the time as large as the room allows, the hours over the minutes on a room that is about as tall as wide.
+// With its seconds, they stand small in the accent after the minutes, on the digits' foot.
+// The step for the seconds beside digits of `g`: the largest whose digits are at most half as tall.
+inline const lv_font_t *seconds_font(const lv_font_t *g) {
+  const int most = digits_h(g) * 48 / 100;
+  for (auto *f : face_steps()) if (f != g && digits_h(f) <= most && draws(f, "00")) return f;
+  for (auto *f : {control_font, label_font}) if (f && digits_h(f) <= most) return f;
+  return label_font ? label_font : watch_font;
+}
 inline void face_stack(lv_obj_t *s, const Room &room, const Tones &k, const esphome::ESPTime &now) {
   const int W = room.W - 2 * room.pad, H = room.H - 2 * room.pad, x0 = room.pad, y0 = room.pad;
   const std::string hh = hours_of(now), mm = minutes_of(now), line = time_of(now);
   const lv_font_t *df = label_font ? label_font : small_font;
   const int dl = line_h(df) + ui::px(4);
+  const bool sec = drawing.seconds && now.is_valid();
+  // What the seconds take after the digits: their gap and their width.
+  auto beside = [&](const lv_font_t *g) { return sec ? std::max(ui::px(3), digits_h(g) / 8) + text_width("00", seconds_font(g)) + 2 : 0; };
   auto plan = [&](bool stacked, int top, const lv_font_t *&font, int &gap) {
     font = nullptr; gap = 0;
     for (auto *g : face_steps()) {
       const int dh = digits_h(g), gp = std::max(ui::px(2), dh / 7);
       if (!stacked && !draws(g, line)) continue;
-      if ((stacked ? text_width("00", g) : text_width(line, g)) <= W && (stacked ? 2 * dh + gp : dh) <= H - top) { font = g; gap = gp; return; }
+      if ((stacked ? text_width("00", g) : text_width(line, g)) + beside(g) <= W && (stacked ? 2 * dh + gp : dh) <= H - top) { font = g; gap = gp; return; }
     }
   };
   const lv_font_t *one, *two_rows; int g1, g2;
@@ -739,6 +805,13 @@ inline void face_stack(lv_obj_t *s, const Room &room, const Tones &k, const esph
   } else {
     digits_box(s, line, x0, y, W, font, k.ink);
   }
+  if (!sec) return;
+  // The seconds beside the last row, their foot on the digits' foot: one label, its text changed every second.
+  const lv_font_t *sf = seconds_font(font);
+  const int last = stacked ? text_width(mm, font) : text_width(line, font), foot = y + block;
+  const int sw = text_width("00", sf) + 2, sx = x0 + last + std::max(ui::px(3), dh / 8);
+  auto *label = digits_box(s, two(now.second), sx, foot - digits_h(sf), sw, sf, k.accent);
+  keep_ticking(label, now.second, [label](int, int second) { lv_label_set_text(label, two(second).c_str()); });
 }
 
 // ---- Corner (a tile's): a card like every other, the day where a card has its name, the time where it has its value.
@@ -769,7 +842,7 @@ inline void face_ring(lv_obj_t *s, const Room &room, const Tones &k, const espho
   const float tw = std::max<float>(ui::px(4), S * 0.03f), in = std::max<float>(ui::px(4), room.pad * 0.45f);
   const float done = now.is_valid() ? (now.minute + now.second / 60.f) / 60.f : 0;
   auto &p = painter(s);
-  track(p, room, in, tw, done, k.accent, k.track);
+  track(p, room, in, tw, done, k.accent, k.rail);
   const Rim o = rim_of(room, in + tw / 2);
   float ex, ey;
   outline_at(done, o.hx, o.hy, std::max(tw, room.radius - in - tw / 2), ex, ey);
@@ -792,24 +865,28 @@ inline void face_ring(lv_obj_t *s, const Room &room, const Tones &k, const espho
   }
 }
 
-// A field from the middle to beyond the room's corners, from angle a0 to a1 in steps, each running under the next so no
-// seam of the ground shows between them.
-inline void fan_field(Paint &p, float cx, float cy, float R, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
-  const float step = (a1 - a0) / steps;
+// A field from the middle to the room's edge, from angle a0 to a1 in steps, each running under the next so no seam of the
+// ground shows between them. In a room with rounded corners (a tile's card) it ends on their curve, as the card does:
+// drawn to beyond them, it stood out of the card onto the page (until firmware 0.78.0). A square room is filled to
+// beyond its corners, which cut it.
+inline void fan_field(Paint &p, const Room &room, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
+  const float step = (a1 - a0) / steps, cx = room.W / 2.f, cy = room.H / 2.f, beyond = std::hypot(cx, cy) + 2;
+  const auto edge = [&](float a) { return room.radius > 0 ? ring_edge(a, cx, cy, (float) room.radius) : beyond; };
   for (int i = 0; i < steps; ++i) {
     const float b0 = a0 + i * step, b1 = std::min(a1, b0 + 2 * step);
-    p.tri(cx, cy, cx + std::sin(b0) * R, cy - std::cos(b0) * R, cx + std::sin(b1) * R, cy - std::cos(b1) * R, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
+    const float r0 = edge(b0), r1 = edge(b1);
+    p.tri(cx, cy, cx + std::sin(b0) * r0, cy - std::cos(b0) * r0, cx + std::sin(b1) * r1, cy - std::cos(b1) * r1, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
   }
 }
 // ---- Fan (Apple's Palette): the hour so far as a soft field that sweeps from 12 to the minute hand, to the corners.
 inline void face_fan(lv_obj_t *s, const Room &room, const Tones &k, const esphome::ESPTime &now) {
   const int S = std::min(room.W, room.H);
-  const float cx = room.W / 2.f, cy = room.H / 2.f, R = std::hypot(cx, cy) + 2;
+  const float cx = room.W / 2.f, cy = room.H / 2.f;
   const Rim o = rim_of(room, std::max<float>(ui::px(5), room.pad * 0.55f));
   auto &p = painter(s);
   if (now.is_valid() && now.minute > 0) {
     const float end = minute_angle(now);
-    fan_field(p, cx, cy, R, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::mix(k.accent, k.ground, k.dark ? 70 : 48));
+    fan_field(p, room, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::wash(k.accent, k.ground, k.dark ? 70 : 48));
   }
   for (int i = 0; i < 12; ++i) {
     const float a = i * PI / 6, e = ring_edge(a, o.hx, o.hy, o.r), len = std::max<float>(ui::px(5), S * 0.05f);
@@ -818,9 +895,12 @@ inline void face_fan(lv_obj_t *s, const Room &room, const Tones &k, const esphom
   }
   if (!now.is_valid()) return;
   const float inner = std::min(o.hx, o.hy), ah = hour_angle(now), am = minute_angle(now);
-  auto &hp = painter(s);
-  hands(hp, plain_hands(k, cx, cy, std::min(inner * 0.7f, ring_edge(ah, o.hx, o.hy, o.r) * 0.55f), ring_edge(am, o.hx, o.hy, o.r) - ui::px(4),
-                        std::max(ui::px(4), (int) std::lround(S * 0.04f))), now);
+  lv_obj_t *layer = nullptr;
+  auto &hp = painter(s, &layer);
+  const Hands h = plain_hands(k, cx, cy, std::min(inner * 0.7f, ring_edge(ah, o.hx, o.hy, o.r) * 0.55f), ring_edge(am, o.hx, o.hy, o.r) - ui::px(4),
+                              std::max(ui::px(4), (int) std::lround(S * 0.04f)));
+  hands(hp, h, now);
+  if (drawing.seconds) seconds_hand(layer, hp, h, now, inner - ui::px(4), inner * 0.16f);
 }
 
 // Minutes of the day of "HH:MM", -1 when it is none.
@@ -839,7 +919,7 @@ inline void face_sun(lv_obj_t *s, const Room &room, const Tones &k, const esphom
   const float r = std::max(tw, room.radius - in - tw / 2);
   auto at = [](float minutes) { float u = (minutes / 60.f - 12) / 24.f; return u - std::floor(u); };
   const int rise = day_minutes(day.rise), set = day_minutes(day.set);
-  const uint32_t sun = theme::foreground(theme::ha::AMBER), light = theme::mix(sun, k.ground, 120);
+  const uint32_t sun = theme::foreground(theme::ha::AMBER), light = theme::soft(sun, k.ground, 120);
   auto &p = painter(s);
   const float L = 4 * (o.hx - r) + 4 * (o.hy - r) + 2 * PI * r;
   const int n = std::max(90, (int) (L / std::max(2, ui::px(3))));
@@ -851,7 +931,7 @@ inline void face_sun(lv_obj_t *s, const Room &room, const Tones &k, const esphom
     const float u = i / (float) n;
     outline_at(u, o.hx, o.hy, r, x, y);
     const bool lit = rise >= 0 && set >= 0 && (u >= ur || u <= us);
-    p.line(o.cx + px, o.cy + py, o.cx + x, o.cy + y, lit ? (int) tw : std::max(2, (int) (tw * 0.45f)), lit ? light : k.track, true);
+    p.line(o.cx + px, o.cy + py, o.cx + x, o.cy + y, lit ? (int) tw : std::max(2, (int) (tw * 0.45f)), lit ? light : k.rail, true);
     px = x; py = y;
   }
   if (now.is_valid()) {
@@ -911,7 +991,7 @@ inline void face_dots(lv_obj_t *s, const Room &room, const Tones &k, const espho
     else { put(hh[0], x0, y0); put(hh[1], x0 + 6, y0); put(':', x0 + 12, y0); put(mm[0], x0 + 14, y0); put(mm[1], x0 + 20, y0); }
   }
   auto &p = painter(s);
-  const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 28 : 18);
+  const uint32_t off = theme::unlit(k.ink, k.ground, k.dark ? 28 : 18);
   p.marks.reserve(size_t(gc) * gr);  // once, not grown by doubling
   for (int y = 0; y < gr; ++y)
     for (int x = 0; x < gc; ++x) {
@@ -998,7 +1078,7 @@ inline void face_words(lv_obj_t *s, const Room &room, const Tones &k, const esph
   const lv_font_t *lf = nullptr;
   for (auto *g : {large_title_font, watch_value_font, watch_font, control_font, label_font})
     if (g && text_width("W", g) <= cw * 0.92f && digits_h(g) <= ch * 0.8f) { lf = g; break; }
-  const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 45 : 32);
+  const uint32_t off = theme::unlit(k.ink, k.ground, k.dark ? 45 : 32);
   if (!lf) {
     // Too small for the grid: the words alone, as large as the room takes them, on two lines.
     const auto cut = spoken.rfind(' ');
@@ -1041,16 +1121,37 @@ inline void face_lcd(lv_obj_t *s, const Room &room, const Tones &k, const esphom
   const float pad = std::max<float>(room.pad, std::min(room.W, room.H) * 0.08f);
   const bool top = room.H >= ui::mm(16) && label_font;
   const float head = top ? line_h(label_font) + ui::px(4) : 0;
-  // No seconds: a tile and the screensaver draw a face once a minute, and seconds that stand still are wrong.
-  const float unit = (room.W - 2 * pad) / (4 * 1.18f + 0.5f);
+  // With its seconds (the option, on a glass that moves), they stand small after the minutes on the digits' foot, as
+  // on the F-91W, in a layer of their own whose box alone is drawn again every second.
+  const bool sec = drawing.seconds && now.is_valid();
+  constexpr float SMALL = 0.55f;
+  const float wide = 4 * 1.18f + 0.5f + (sec ? 0.2f + 2 * 1.18f * SMALL : 0);
+  const float unit = (room.W - 2 * pad) / wide;
   const float dh = std::min(unit * 1.75f, room.H - 2 * pad - head), dw = dh / 1.75f, th = std::max(2.f, dw * 0.16f);
-  float x = (room.W - (4 * 1.18f * dw + 0.5f * dw)) / 2;
+  float x = (room.W - wide * dw) / 2;
   const float y = pad + head + (room.H - 2 * pad - head - dh) / 2;
   auto &p = painter(s);
   for (char ch : digits) {
     if (ch == ':') { p.dot(x + dw * 0.2f, y + dh * 0.3f, th * 0.55f, on); p.dot(x + dw * 0.2f, y + dh * 0.7f, th * 0.55f, on); x += dw * 0.5f; continue; }
     seven(p, ch, x, y, dw, dh, th, on, off);
     x += dw * 1.18f;
+  }
+  if (sec) {
+    const float sw = dw * SMALL, sh = dh * SMALL, st = std::max(2.f, th * SMALL), sx = x + dw * 0.2f, sy = y + dh - sh;
+    lv_obj_t *layer = nullptr;
+    auto &sp = painter(s, &layer);
+    Paint *paint = &sp;
+    auto draw = [=](int second) {
+      paint->marks.clear();
+      const std::string t = two(second);
+      seven(*paint, t[0], sx, sy, sw, sh, st, on, off);
+      seven(*paint, t[1], sx + sw * 1.18f, sy, sw, sh, st, on, off);
+    };
+    draw(now.second);
+    keep_ticking(layer, now.second, [layer, draw, sx, sy, sw, sh](int, int second) {
+      draw(second);
+      redraw_box(layer, sx, sy, sx + sw * 2.2f, sy + sh);
+    });
   }
   if (top && now.is_valid() && now.day_of_week >= 1) {
     const std::string day = tr(txt::date_weekdays_short + now.day_of_week - 1), date = two(now.day_of_month) + "-" + two(now.month);
@@ -1110,11 +1211,18 @@ inline void face_onedot(lv_obj_t *s, const Room &room, const Tones &k, const esp
   auto &p = painter(s);
   p.dot(cx, cy - R * 0.82f, R * 0.11f, theme::hex(theme::CLOCK_GOLD));
   if (!now.is_valid()) return;
-  auto &hp = painter(s);
+  lv_obj_t *layer = nullptr;
+  auto &hp = painter(s, &layer);
   auto hand = [&](float a, float l, float w) { hp.line(cx, cy, cx + std::sin(a) * l, cy - std::cos(a) * l, (int) w, k.ink, true); };
   hand(hour_angle(now), R * 0.5f, std::max(2.f, R * 0.035f));
   hand(minute_angle(now), R * 0.8f, std::max(2.f, R * 0.025f));
   hp.dot(cx, cy, std::max(2.f, R * 0.04f), k.ink);
+  // Its seconds hand is a hair of the dot's gold, out to where the dot stands.
+  if (drawing.seconds) {
+    const int blade = std::max(4, (int) std::lround(R * 0.085f));
+    const Hands h{cx, cy, 0, 0, 0, 0, blade, 0, 1, k.ink, k.ink, theme::hex(theme::CLOCK_GOLD), k.ground, false, true, true};
+    seconds_hand(layer, hp, h, now, R * 0.82f, R * 0.14f);
+  }
 }
 
 // ---- Pride: the Progress Pride flag (Daniel Quasar, 2018) behind the hands, over the whole room: its six stripes
@@ -1140,7 +1248,8 @@ inline void face_pride(lv_obj_t *s, const Room &room, const Tones &k, const esph
   const uint32_t white = theme::hex(theme::CLOCK_HAND), dark = theme::hex(theme::PRIDE_BLACK);
   const float r = S / 2.f - room.pad, off = std::max(1.f, S * 0.008f);
   const int blade = std::max(ui::px(4), (int) std::lround(S * 0.045f)), stem = std::max(2, blade / 3);
-  auto &hp = painter(s);
+  lv_obj_t *pride_layer = nullptr;
+  auto &hp = painter(s, &pride_layer);
   auto hand = [&](float a, float len, int w, bool shadow) {
     const float dx = std::sin(a), dy = -std::cos(a), from = std::max<float>(ui::px(5), len * 0.18f);
     if (shadow) {
@@ -1157,6 +1266,8 @@ inline void face_pride(lv_obj_t *s, const Room &room, const Tones &k, const esph
   hand(am, r * 0.84f, blade * 3 / 4, false);
   hp.dot(cx, cy, blade * 0.7f, white);
   hp.dot(cx, cy, std::max(1.f, blade * 0.22f), dark);
+  // A white seconds hand, slim, over the cap with its dark pin.
+  if (drawing.seconds) seconds_hand(pride_layer, hp, Hands{cx, cy, 0, 0, 0, 0, blade, stem, 1, white, white, white, dark, false, true, true}, now, r * 0.9f, r * 0.15f);
 }
 
 Face face_of(const std::string &key) {
@@ -1166,7 +1277,16 @@ Face face_of(const std::string &key) {
   if (key == "dots") return DIGITS;
   return NONE;
 }
-void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &k, const esphome::ESPTime &now, const SunTimes &day) {
+// The faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`, generated).
+bool has_seconds(Face face) {
+  static const char *const KEYS[] = {"analog", "dial", "digital", "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"};
+  if (face >= FACE_COUNT) return false;
+  for (const char *key : tile_catalogue::CLOCK_SECONDS) if (strcmp(key, KEYS[face]) == 0) return true;
+  return false;
+}
+void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &k, const esphome::ESPTime &now, const SunTimes &day, bool seconds) {
+  // Seconds only where the face has them and the glass moves; a still glass prints the minute.
+  drawing.seconds = seconds && has_seconds(face) && !screen_motion::still();
   switch (face) {
     case RIM: face_rim(stage, room, k, now); break;
     case ROUND: face_round(stage, room, k, now); break;
@@ -1183,6 +1303,7 @@ void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &k, con
     case PRIDE: face_pride(stage, room, k, now); break;
     default: break;
   }
+  drawing = Drawing{};
 }
 
 // ---- the face on the glass: drawn whole into the screensaver's root, every minute
@@ -1204,9 +1325,10 @@ void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const 
     // A face of the library over the whole glass, in the face's look; the glass has square corners.
     Tones t;
     t.ground = k.face; t.ink = k.ink; t.soft = k.soft; t.tick = k.tick; t.minor = k.minor; t.hand = k.ink; t.edge = k.edge;
-    t.accent = k.accent; t.track = k.raised; t.dark = k.dark;
+    t.accent = k.accent; t.track = k.raised; t.rail = theme::rail(k.raised, k.face); t.dark = k.dark;
     const int S = std::min(W, Hh);
-    draw_face(stage, static_cast<Face>(f.library), Room{W, Hh, std::max<int>(ui::mm(3), S * 0.05f), 0}, t, now, SunTimes{f.rise, f.set});
+    drawing.saver = true;
+    draw_face(stage, static_cast<Face>(f.library), Room{W, Hh, std::max<int>(ui::mm(3), S * 0.05f), 0}, t, now, SunTimes{f.rise, f.set}, f.seconds);
     return;
   }
   if (f.kind == SaverFace::GLASS) glass(stage, f, k, W, Hh, now);

@@ -13,6 +13,7 @@ import LayoutView from "./LayoutView.vue";
 import SettingsTab from "./SettingsTab.vue";
 import ScreenStatus from "./ScreenStatus.vue";
 import ScreenPluginsTab from "./ScreenPluginsTab.vue";
+import StorageTab from "./StorageTab.vue";
 import Drawer from "./Drawer.vue";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import PluginRatingCard from "./PluginRatingCard.vue";
@@ -27,17 +28,22 @@ import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiMenuSub from "./ui/UiMenuSub.vue";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
+import { useLayoutbotStore } from "../stores/layoutbot";
 import { removeTile } from "../editor/tiles";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
+const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
 // A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
@@ -53,6 +59,12 @@ const doc = useDocumentStore();
 const insp = useInspectorStore();
 
 const screen = computed(() => scr.currentScreen!);
+// The Storage tab's parts are in the address the same way (docs/STORAGE.md). A screen without the tab shows its layout.
+watch(() => ui.storagePart, (part) => { if (part) ui.tab = "storage"; }, { immediate: true });
+watch(() => [ui.tab, Boolean(screen.value.storage)] as const, ([tab, there]) => {
+  if (tab === "storage" && !there) ui.tab = "layout";
+  if (tab !== "storage" && ui.storagePart) ui.openStorage(null, { replace: true });
+}, { immediate: true });
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`
   : restarting(screen.value, builds.building(screen.value)) ? restartingText() : t("editor.screen_view.offline"));
@@ -199,6 +211,10 @@ useEventListener(document, "keydown", onKey);
         <Icon name="puzzle-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.plugins") }}</span>
         <span v-if="builds.buildOf(screen)?.by === 'plugins'" class="spin small" role="img" :aria-label="t('editor.build.plugins')"></span>
       </button>
+      <button v-if="screen.storage" type="button" id="tab-storage" role="tab" :aria-pressed="ui.tab === 'storage' ? 'true' : 'false'" :aria-selected="ui.tab === 'storage'"
+        :aria-label="t('editor.screen_view.tabs.storage')" :title="t('editor.screen_view.tabs.storage')" @click="ui.tab = 'storage'; insp.closeInspector()">
+        <Icon name="micro-sd" /><span class="tab-word">{{ t("editor.screen_view.tabs.storage") }}</span>
+      </button>
     </div>
     <div class="head-right">
       <!-- One pill for the screen's state, the worst that is going on; the rest is behind it (ScreenStatus.vue). -->
@@ -212,16 +228,17 @@ useEventListener(document, "keydown", onKey);
         </template>
         <template v-if="ui.phone && doc.layout">
           <div class="phone-menu-row" role="group">
-            <button type="button" role="menuitem" @click="closeMenu(); ui.tab = 'layout'; ui.previewOpen = true"><Icon name="play" />{{ t("editor.pages.preview") }}</button>
             <button type="button" role="menuitem" :disabled="!doc.undoCount" :title="doc.undoWhat ? t('editor.undo.undo', { what: doc.undoWhat }) : undefined" @click="doc.undo"><Icon name="undo" />{{ t("editor.common.undo") }}</button>
             <button type="button" role="menuitem" :disabled="!doc.redoCount" :title="doc.redoWhat ? t('editor.undo.redo', { what: doc.redoWhat }) : undefined" @click="doc.redo"><Icon name="redo" />{{ t("editor.pages.redo") }}</button>
           </div>
+          <UiMenuItem v-if="who.able" id="phone-preview" icon="play" @select="ui.tab = 'layout'; ui.previewOpen = true">{{ t("editor.preview.title") }}</UiMenuItem>
           <UiMenuItem icon="file-plus-outline" @select="ui.tab = 'layout'; ui.pageWizardOpen = true">{{ t("editor.layout.add_page") }}</UiMenuItem>
           <UiMenuItem icon="view-column-outline" @select="ui.tab = 'layout'; ui.pagesSheet = true">{{ t("editor.phone.pages_order") }}</UiMenuItem>
           <UiMenuItem icon="page-layout-header" @select="ui.tab = 'layout'; insp.openBar(0, doc.barPage)">{{ t("editor.page.edit_bar") }}</UiMenuItem>
           <UiMenuSeparator />
           <UiMenuItem v-if="!screen.virtual || doc.gridWay" icon="cog-outline" @select="phoneSettings">{{ t("editor.screen_view.tabs.settings") }}</UiMenuItem>
           <UiMenuItem v-if="!screen.virtual && plugins.pluginsEnabled" icon="puzzle-outline" @select="closeMenu(); insp.closeInspector(); ui.tab = 'plugins'">{{ t("editor.screen_view.tabs.plugins") }}</UiMenuItem>
+          <UiMenuItem v-if="screen.storage" id="phone-storage" icon="micro-sd" @select="closeMenu(); insp.closeInspector(); ui.tab = 'storage'">{{ t("editor.screen_view.tabs.storage") }}</UiMenuItem>
           <UiMenuItem v-if="!screen.virtual" icon="pencil-outline" @select="phoneRename">{{ t("editor.sidebar.rename.button") }}</UiMenuItem>
           <UiMenuSeparator />
         </template>
@@ -264,6 +281,7 @@ useEventListener(document, "keydown", onKey);
     <div class="work">
       <LayoutView v-if="ui.tab === 'layout'" />
       <SettingsTab v-else-if="ui.tab === 'settings'" />
+      <StorageTab v-else-if="ui.tab === 'storage'" />
       <ScreenPluginsTab v-else />
     </div>
   </div>
@@ -274,7 +292,7 @@ useEventListener(document, "keydown", onKey);
   <!-- The phone's one button (app 0.4.40): add a tile, and once something changed, send it to the screen. Layoutbot's key
        stands before it (docs/LAYOUTBOT.md). -->
   <div v-if="ui.phone && ui.tab === 'layout' && doc.layout" class="phone-dock">
-    <LayoutBotKey v-if="!ui.previewOpen" docked />
+    <LayoutBotKey v-if="bot.shown" docked />
     <button type="button" id="phone-add" class="btn" :class="doc.dirty ? 'soft square' : 'primary'" :disabled="full"
       :aria-label="t('editor.phone.add_tile')" :title="full ? t('editor.library.full', doc.tileLimit) : ''" @click="phoneAdd">
       <Icon name="plus" /><span v-if="!doc.dirty">{{ t("editor.phone.add_tile") }}</span>

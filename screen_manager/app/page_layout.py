@@ -33,6 +33,8 @@ APPEARANCE = {
     "mapLook": "look",
     # How the energy card shows power along a line: running dots or calm lines (catalogue/screen.yaml `energy`).
     "callTo": "call_to", "callKind": "call_kind", "energyFlow": "flow",
+    # Whether a clock tile shows its seconds, on a face that has them (catalogue/screen.yaml `clock`).
+    "clockSeconds": "seconds",
     # The template tile (docs/TEXT_TILE.md): its template, as typed. Home Assistant renders it; it never reaches a screen.
     "textTemplate": "template",
     # A calendar card (firmware 0.56.0, calendar_feed.py): its look, its calendars and filters, how far it looks, when an
@@ -48,6 +50,8 @@ APPEARANCE = {
     # A sensor's meter (firmware 0.56.0, meter.py): a ring, a tape or a bar, its own range and its colours.
     "meterStyle": "meter", "meterMin": "min", "meterMax": "max", "meterSegments": "segments", "meterColors": "colors",
     "meterThresholds": "thresholds",
+    # A cover (docs/COVERS.md): what hangs there, the edge it closes from, its style and the colour of its cloth.
+    "coverKind": "cover_kind", "coverCloses": "closes", "coverLook": "cover_look", "coverFabric": "fabric",
 }
 # A favourite (app 0.4.42) keeps what it plays (`play`, Home Assistant's own ids) and on which speaker (`speaker`), and
 # since app 0.4.84 its own shuffle and repeat.
@@ -56,7 +60,9 @@ INTERACTION = {"tap": "tap", "inline": "inline", "controls": "controls", "action
                # A button's tap and hold (button.py, docs/BUTTON.md); its pages by their ids here, by number flat.
                "button": "button",
                # A light's presets (module light_presets, light_presets.py): a brightness with a white shade or a colour each.
-               "presets": "presets", "preset_levels": "preset_levels"}
+               "presets": "presets", "preset_levels": "preset_levels",
+               # A camera's keys on its tile and the panel beside its full view (camera_card.py).
+               "camera": "camera"}
 
 
 class LayoutError(ValueError):
@@ -567,6 +573,22 @@ def compile_tiles(layout, grid):
             keys += under
     # The keys follow the placed tiles, so every placed tile keeps its index on the screen.
     return tiles + keys
+
+
+def refused_tiles(data, grid):
+    """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    firmware_preview), where one card that cannot be drawn is no reason to draw none."""
+    refused = {}
+    for index, page in enumerate(data['pages']):
+        for tile in page['tiles']:
+            alone = {**data, 'pages': [{**other, 'tiles': [tile] if other is page else []} for other in data['pages']]}
+            try:
+                validate_document(alone, grid)
+            except ValueError as error:
+                place = tile['placement']
+                refused[index * grid.columns * grid.rows + place['row'] * grid.columns + place['column']] = str(error)
+    return refused
 
 
 def validate_document(data, grid):

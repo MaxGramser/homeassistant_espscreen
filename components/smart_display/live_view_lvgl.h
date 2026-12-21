@@ -38,6 +38,8 @@ inline bool drawn_over(lv_obj_t *owner, int x, int y, int w, int h) {
   lv_obj_t *sys = lv_layer_sys(), *top = lv_layer_top();
   lv_obj_t *at = owner;
   while (lv_obj_t *parent = lv_obj_get_parent(at)) {
+    // A view that made way for a higher one (glass_owner.h) is not on the glass at all.
+    if (lv_obj_has_flag(at, LV_OBJ_FLAG_HIDDEN)) { drawn_over_by = "a view that came before it"; return true; }
     const uint32_t count = lv_obj_get_child_count(parent);
     for (uint32_t i = static_cast<uint32_t>(lv_obj_get_index(at)) + 1; i < count; ++i)
       if (drawn_over_covers(lv_obj_get_child(parent, i), x, y, w, h)) {
@@ -66,17 +68,29 @@ inline live_view::Rect live_area() {
   // A ring's view (module doorbell): the room beside or above its keys.
   if (doorbell::shown()) return doorbell::area();
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera with its panel (module camera_controls): the room beside or above the panel.
+  if (camera_panel::shown()) return camera_panel::area();
+#endif
   const int top = detail_bar::bottom();
   return {0, top, overlay_card::screen_width(), overlay_card::screen_height() - top};
 }
 // A camera opened by itself (not a map, an image or the screensaver), on a board that streams, until its streams
 // failed TRIES times for this opening.
+// A camera whose privacy room holds the picture's room (module camera_controls): no stream writes there.
+inline bool camera_resting() {
+#ifdef SD_MOD_CAMERA_CONTROLS
+  return camera_panel::resting();
+#else
+  return false;
+#endif
+}
 inline bool live_wanted() {
   if (!live_view::full_view() || !camera.open() || camera.entity.rfind("camera.", 0) != 0 || camera_map_index >= 0 ||
       saver_camera || !camera.stream.may() || boot_trial::on(esphome::millis()))
     return false;
   const auto area = live_area();
-  return !drawn_over(camera_root, area.x, area.y, area.w, area.h);
+  return !camera_resting() && !drawn_over(camera_root, area.x, area.y, area.w, area.h);
 }
 inline uint32_t camera_opened_at = 0;  // when the view opened, for the log of a live camera's first picture
 inline bool camera_ram_watched = false;  // the lowest internal RAM is watched from the view's opening (camera_ram_low)
@@ -122,7 +136,11 @@ inline void camera_sound_show() {
 #ifdef SD_MOD_CALL
   if (call::shown()) return;  // a call's keys are its own
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  const auto slot = detail_bar::right_slot(camera_root, camera_panel::bar_keys());  // beside the controls' keys
+#else
   const auto slot = detail_bar::right_slot(camera_root);
+#endif
   camera_sound_key = view_key(camera_root, slot.h, camera_muted ? "\U000F0581" : "\U000F057E", false);
   lv_obj_set_pos(camera_sound_key, slot.x, slot.y);
   lv_obj_add_event_cb(camera_sound_key, [](lv_event_t *) {
@@ -158,7 +176,11 @@ inline void camera_warm(bool on) {
 #ifdef SD_MOD_CALL
   if (call::shown()) return;  // no spinner in a call: its keys and the ground are there at once
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  const auto slot = detail_bar::right_slot(camera_root, camera_panel::bar_keys());  // beside the controls' keys
+#else
   const auto slot = detail_bar::right_slot(camera_root);
+#endif
   lv_obj_set_pos(camera_warm_spinner, slot.x + (slot.w - size) / 2, slot.y + (slot.h - size) / 2);
   lv_obj_remove_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
 }

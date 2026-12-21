@@ -4,11 +4,9 @@
 // state line into the card once the gaps had given way. On the smallest glass, the Guition, the dense P4 and Tab5,
 // and the largest glass.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 2, rows: 3 },
@@ -24,7 +22,7 @@ const heatPump = { entity: 'climate.heat_pump', name: 'Heat pump', state: 'heat'
        current_humidity: 48, min_temp: 45, max_temp: 95, target_temp_step: 1, hvac_action: 'heating' } };
 
 for (const shape of SHAPES) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   const receive = connection(m);
   configure(receive, 'Room', 1, [heatPump]);
@@ -70,7 +68,7 @@ const range = { entity: 'climate.living', name: 'Living room', state: 'heat_cool
   a: { supported_features: 394, hvac_modes: ['off', 'heat_cool', 'cool', 'heat'], fan_modes: ['auto', 'low', 'high'], fan_mode: 'auto',
        target_temp_low: 19, target_temp_high: 24, current_temperature: 21.5, min_temp: 7, max_temp: 35, target_temp_step: 0.5, hvac_action: 'idle' } };
 for (const shape of [SHAPES[0], SHAPES[1]]) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   configure(connection(m), 'Room', 1, [range]);
   let ms = 0;

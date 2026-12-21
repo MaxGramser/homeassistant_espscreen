@@ -59,6 +59,10 @@ namespace glyph {
 constexpr const char *PLAY = "\U000F040A", *PAUSE = "\U000F03E4", *STOP = "\U000F04DB", *NEXT = "\U000F04AD", *PREVIOUS = "\U000F04AE";
 constexpr const char *VOLUME = "\U000F057E", *MUTED = "\U000F0581", *UP = "\U000F005D", *DOWN = "\U000F0045";
 constexpr const char *EXPAND = "\U000F084E", *COLLAPSE = "\U000F084C", *DOCK = "\U000F05F8", *PLUS = "\U000F0415", *MINUS = "\U000F0374";
+constexpr const char *ARROW_LEFT = "\U000F004D", *ARROW_RIGHT = "\U000F0054";
+// The slats' open and close, as Home Assistant's own tilt keys have them (ha-cover-tilt-controls): a blind's icon there would
+// say the whole blind goes up or down.
+constexpr const char *TILT_OPEN = "\U000F005C", *TILT_CLOSE = "\U000F0042";
 constexpr const char *LEFT = "\U000F0141", *RIGHT = "\U000F0142", *CLOSE = "\U000F0156", *POWER = "\U000F0425", *STANDBY = "\U000F0906", *FIRE = "\U000F0238";
 constexpr const char *SNOWFLAKE = "\U000F0717", *HEAT_COOL = "\U000F1A79", *AUTO = "\U000F1B17", *DRY = "\U000F058E", *FAN = "\U000F0210";
 constexpr const char *BLINDS_OPEN = "\U000F1011", *BLINDS = "\U000F00AC", *MORE = "\U000F01D8";
@@ -342,9 +346,17 @@ inline const char *mode_icon(const std::string &mode) {
   if (mode == "dry") return glyph::DRY;
   return glyph::FAN;
 }
-// Covers that move sideways get the horizontal arrows, like Home Assistant.
-inline bool sideways_cover(const std::string &device_class) {
-  return device_class == "curtain" || device_class == "awning" || device_class == "door" || device_class == "gate";
+// The arrow on a cover's open or close key: the way its edge goes (cover_look::arrow). A curtain of two halves has Home
+// Assistant's horizontal pair, an awning opens down.
+inline const char *cover_arrow(cover_look::Kind kind, cover_look::Way way, bool open) {
+  switch (cover_look::arrow(kind, way, open)) {
+    case cover_look::Arrow::APART: return glyph::EXPAND;
+    case cover_look::Arrow::TOGETHER: return glyph::COLLAPSE;
+    case cover_look::Arrow::LEFT: return glyph::ARROW_LEFT;
+    case cover_look::Arrow::RIGHT: return glyph::ARROW_RIGHT;
+    case cover_look::Arrow::DOWN: return glyph::DOWN;
+    default: return glyph::UP;
+  }
 }
 inline float numeric_state(const Tile &t) {
   char *end; float value = std::strtof(t.state.c_str(), &end);
@@ -477,19 +489,37 @@ inline bool climate_off(const Tile &t) {
   const std::string mode = lower_case(t.state);
   return mode == "off" || mode.empty() || mode == "unknown" || mode == "unavailable";
 }
+// The one mode a device has besides off ("off" and "electric"), as its integration writes it; empty where it lists no off,
+// or more modes than one. Its mode bar and its card show no key for a single mode, so the power key is all it has.
+inline std::string only_mode(const Tile &t) {
+  std::string only;
+  bool off = false;
+  for (const auto &mode : list_values(t.extra().hvac_modes, 8)) {
+    if (lower_case(mode) == "off") off = true;
+    else if (only.empty()) only = water_heater(t) ? mode : lower_case(mode);
+    else return "";
+  }
+  return off ? only : "";
+}
 // What the power key of a thermostat does now (the card's key in the top bar and the circle of its tile), and whether
 // there is one: a key exists only while it can do something. While the device runs it turns it off, with
 // climate.turn_off where the entity has TURN_OFF, else by the mode "off" where hvac_modes lists it (what Home
 // Assistant's own turn_off falls back to); while it is off it turns it on with climate.turn_on, which needs TURN_ON,
-// since which mode to start is Home Assistant's to know (the mode keys switch it on otherwise). A humidifier's on and
-// off have no flag. A water heater's two actions share one flag (ON_OFF), and where "off" is one of its operation modes
-// that mode is what turns it off: it is what Home Assistant's own dialog sets, and its state then says off, where an
-// integration may keep reporting the mode after water_heater.turn_off (ESPHome, MELCloud).
-enum class ClimatePower : uint8_t { NONE, TURN_OFF, MODE_OFF, TURN_ON };
+// since which mode to start is Home Assistant's to know. Without TURN_ON a device with one mode besides off starts in
+// that mode (only_mode), and one with more is started by its mode keys. A humidifier's on and off have no flag.
+// A water heater's two actions share one flag (ON_OFF), and where "off" is one of its operation modes that mode is what
+// turns it off: it is what Home Assistant's own dialog sets, and its state then says off, where an integration may keep
+// reporting the mode after water_heater.turn_off (ESPHome, MELCloud). For the same reason its one mode is what turns it
+// on again, whatever its flags: ESPHome's turn_on leaves the mode at off.
+enum class ClimatePower : uint8_t { NONE, TURN_OFF, MODE_OFF, TURN_ON, MODE_ON };
 inline ClimatePower climate_power(const Tile &t) {
   if (humidifier(t)) return climate_off(t) ? ClimatePower::TURN_ON : ClimatePower::TURN_OFF;
   const bool water = water_heater(t);
-  if (climate_off(t)) return (t.supported & (water ? feature::WATER_ON_OFF : feature::CLIMATE_ON)) ? ClimatePower::TURN_ON : ClimatePower::NONE;
+  if (climate_off(t)) {
+    const bool turn_on = t.supported & (water ? feature::WATER_ON_OFF : feature::CLIMATE_ON);
+    if ((water || !turn_on) && t.available() && !only_mode(t).empty()) return ClimatePower::MODE_ON;
+    return turn_on ? ClimatePower::TURN_ON : ClimatePower::NONE;
+  }
   if (!water && (t.supported & feature::CLIMATE_OFF)) return ClimatePower::TURN_OFF;
   for (unsigned i = 0; i < 8; ++i) {
     const std::string mode = lower_case(screen_input::list_item(t.extra().hvac_modes, i));
@@ -505,6 +535,15 @@ inline ClimatePower climate_power(const Tile &t) {
 inline bool climate_setpoint(const Tile &t) {
   if (water_heater(t)) return t.supported & feature::WATER_TEMPERATURE;
   return humidifier(t) || (t.supported & (feature::CLIMATE_TEMPERATURE | feature::CLIMATE_RANGE));
+}
+// Whether a thermostat or a robot is at work, which its icon shows by moving: what Home Assistant says it does, and for a
+// device that does not say (no `hvac_action`) the mode it is in. A room at its temperature rests.
+inline bool at_work(const Tile &t) {
+  const auto d = t.domain();
+  if (d == "vacuum") return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.entity, t.state);
+  if (d != "climate" || t.state == "off" || !t.available()) return false;
+  const auto &does = t.extra().hvac_action;
+  return does.empty() || (does != "idle" && does != "off");
 }
 // The icon of a mode, as Home Assistant's own thermostat card draws it.
 inline const char *climate_mode_icon(const std::string &mode) {
@@ -878,6 +917,7 @@ inline const char *binary_state_text(const std::string &device_class, bool on) {
 // Status line beside a control panel: what Home Assistant shows under the name.
 inline std::string status_text(const Tile &t) {
   auto d = t.domain();
+  if (d == "vacuum" && vacuum_live::starting(t.entity, t.state)) return screen_text::tr(screen_text::txt::vacuum_starting);
   if (d == "humidifier") return climate_card_status(t, true);
   if (degrees(t)) {
     std::string text = climate_action_text(t.extra().hvac_action);
@@ -925,14 +965,17 @@ inline std::string cover_card_status(const Tile &t) {
 inline unsigned cover_keys(const Tile &t, std::array<Key, 3> &out) {
   unsigned n = 0;
   const uint32_t f = t.supported ? t.supported : feature::COVER_OPEN | feature::COVER_STOP | feature::COVER_CLOSE;
-  bool sideways = sideways_cover(t.device_class);
+  const auto kind = cover_look::kind(t.cover_choice, t.device_class);
+  const auto way = cover_look::way(t.cover_choice, t.device_class);
+  // A door nobody said more about has Home Assistant's pair: it swings, whatever its plain panel does.
+  const bool door = t.cover_choice == cover_look::Choice{} && t.device_class == "door";
   // A cover that only assumes its state (assumed_state, firmware 0.57.0) keeps open and close, as Home Assistant does.
   const bool assumed = t.extra().assumed;
   bool fully_open = !assumed && (std::isfinite(t.position) ? t.position >= 99.5f : t.state == "open");
   bool fully_closed = !assumed && (std::isfinite(t.position) ? t.position <= 0.5f : t.state == "closed");
-  if (f & feature::COVER_OPEN) out[n++] = Key{sideways ? glyph::EXPAND : glyph::UP, COVER_OPEN, "", t.state == "opening", fully_open && t.state != "closing"};
+  if (f & feature::COVER_OPEN) out[n++] = Key{door ? glyph::EXPAND : cover_arrow(kind, way, true), COVER_OPEN, "", t.state == "opening", fully_open && t.state != "closing"};
   if (f & feature::COVER_STOP) out[n++] = Key{glyph::STOP, COVER_STOP, "", false, false};
-  if (f & feature::COVER_CLOSE) out[n++] = Key{sideways ? glyph::COLLAPSE : glyph::DOWN, COVER_CLOSE, "", t.state == "closing", fully_closed && t.state != "opening"};
+  if (f & feature::COVER_CLOSE) out[n++] = Key{door ? glyph::COLLAPSE : cover_arrow(kind, way, false), COVER_CLOSE, "", t.state == "closing", fully_closed && t.state != "opening"};
   return n;
 }
 inline unsigned cover_tilt_keys(const Tile &t, std::array<Key, 3> &out) {
@@ -942,9 +985,9 @@ inline unsigned cover_tilt_keys(const Tile &t, std::array<Key, 3> &out) {
   const bool middle = t.tilt_middle, known = std::isfinite(tilt);
   const bool open = known && (middle ? std::fabs(tilt - 50.0f) <= 0.5f : tilt >= 99.5f);
   const bool closed = known && (tilt <= 0.5f || (middle && tilt >= 99.5f));
-  if (t.supported & feature::COVER_OPEN_TILT) out[n++] = Key{glyph::BLINDS_OPEN, COVER_OPEN_TILT, "", false, open};
+  if (t.supported & feature::COVER_OPEN_TILT) out[n++] = Key{glyph::TILT_OPEN, COVER_OPEN_TILT, "", false, open};
   if (t.supported & feature::COVER_STOP_TILT) out[n++] = Key{glyph::STOP, COVER_STOP_TILT, "", false, false};
-  if (t.supported & feature::COVER_CLOSE_TILT) out[n++] = Key{glyph::BLINDS, COVER_CLOSE_TILT, "", false, closed};
+  if (t.supported & feature::COVER_CLOSE_TILT) out[n++] = Key{glyph::TILT_CLOSE, COVER_CLOSE_TILT, "", false, closed};
   return n;
 }
 // The same percentage direction and capability guard for overlay and tile. A cover whose features Home Assistant did
@@ -1047,6 +1090,16 @@ inline const char *run_label(const std::string &domain) {
   if (domain == "script" || domain == "automation") return screen_text::tr(screen_text::txt::ha_button_run);
   return screen_text::tr(screen_text::txt::ha_button_press);
 }
+// What is run rather than switched: a tap starts it, and it keeps the time it last ran.
+inline bool runnable(const std::string &domain) {
+  return domain == "script" || domain == "scene" || domain == "button" || domain == "input_button" || domain == "automation";
+}
+// The Home Assistant action that runs it, by a tap on its tile and by the key of its card (run_card_lvgl.h).
+inline std::string run_action(const std::string &domain) {
+  return domain + (domain == "automation" ? ".trigger" : domain == "button" || domain == "input_button" ? ".press" : ".turn_on");
+}
+// A script that is running: the key of its card stops it. Home Assistant stops nothing else it runs.
+inline bool run_stops(const Tile &t) { return t.domain() == "script" && t.state == "on"; }
 // The Home Assistant action behind a key. STEP_* are handled locally (debounced) and return nothing.
 // Play or pause by what the player shows, as Home Assistant's media player row does (hui-media-player-entity-row): the
 // action of its own where the player has it, so a pause that follows a play is a pause, whatever the player said last.
@@ -1192,7 +1245,18 @@ inline std::string widest_setpoint(const Tile &t) {
   for (int whole = static_cast<int>(reach); whole >= 10; whole /= 10) eights = eights * 10 + 8;
   const float step = edit_step(t);
   if (step < 1) eights += 0.8f;
-  return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, "°");
+  return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, setpoint_suffix(t));
+}
+// What a stepper says: its value with its unit, a thermostat's as its own number.
+inline std::string step_text(const Tile &t, float value) {
+  return format_value(value, edit_step(t), thermostat(t) ? setpoint_suffix(t) : screen_text::unit_suffix(t.unit).c_str());
+}
+// The widest a stepper's number gets between its ends, as `width` measures a text: what its - and + stay clear of.
+template <class F> inline int widest_step(const Tile &t, F &&width) {
+  int most = width(step_text(t, std::isfinite(t.edit_value) ? t.edit_value : edit_target(t)));
+  if (thermostat(t)) return std::max<int>(most, width(widest_setpoint(t)));
+  for (const float end : {t.minimum, t.maximum}) if (std::isfinite(end)) most = std::max<int>(most, width(step_text(t, end)));
+  return most;
 }
 // A value as a service call takes it: a point, and no trailing zeros ("21.5", "70").
 inline std::string format_number(float value) {
@@ -1296,7 +1360,7 @@ inline Tap tap_route(const Tile &t, bool hold) {
   if (!hold && t.tap == "toggle") return {TapRoute::ACTION, d + ".toggle"};
   // An automation (firmware 0.7.0+): a tap switches it on or off and holding runs its actions, or the other way round
   // when the tile is set to run (Tile::runs). Home Assistant's tile card toggles it too (DOMAINS_TOGGLE).
-  if (d == "automation" && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? "automation.trigger" : "automation.toggle"};
+  if (d == "automation" && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? run_action(d) : "automation.toggle"};
   // A lock opens its card when held or set to; a tap locks or asks for the second tap that unlocks.
   if (d == "lock") return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
   bool open = hold || t.tap == "detail" || d == "vacuum" || d == "cover";
@@ -1308,8 +1372,7 @@ inline Tap tap_route(const Tile &t, bool hold) {
   if (open) return light_colour(t) ? Tap{TapRoute::OVERLAY, "", true}
                                    : d == "light" || d == "fan" ? Tap{TapRoute::CARD, "", true} : Tap{TapRoute::CARD, "", false};
   if (d == "light" || d == "switch" || d == "input_boolean" || d == "fan") return {TapRoute::ACTION, d + ".toggle"};
-  if (d == "scene" || d == "script") return {TapRoute::ACTION, d + ".turn_on"};
-  if (d == "button" || d == "input_button") return {TapRoute::ACTION, d + ".press"};
+  if (runnable(d)) return {TapRoute::ACTION, run_action(d)};
   return {};
 }
 }  // namespace tile_controls

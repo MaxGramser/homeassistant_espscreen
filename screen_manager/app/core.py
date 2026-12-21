@@ -18,8 +18,10 @@ import light_presets
 import meter
 import button as button_tile
 import text_tile
+import camera_card
 import catalogue
 import tile_icons
+import weather_air
 from drawn_text import STEERING, one_mu, short, words  # noqa: F401 (others read them from here)
 import chip_revision
 
@@ -216,6 +218,13 @@ LOCK_GUARDS = tuple(catalogue.of_type('lock')['guards'])
 # Where a cover's slats stand open (the `tilt_open` option): 100 as Home Assistant's rule has it, the default and never
 # stored, or 50 for a blind that reports 0 and 100 as closed one way and the other (catalogue/cover.yaml).
 COVER_TILT_OPEN = tuple(catalogue.of_type('cover')['tilt_open'])
+# How a cover is drawn (docs/COVERS.md): its kind, the edge it closes from, its style and its cloth. `auto`, the first
+# of each, is never stored; firmware that does not know an option reads past it.
+COVER_DRAWN = {key: tuple(values) for key, values in catalogue.of_type('cover')['drawn'].items() if key != 'sides'}
+# The hello flag of a screen that draws a cover as a window (module cover_window): it gets the sun's times for the light.
+COVER_WINDOW = 'cover_window'
+# The module of a screen that draws a light as its glow and the weather as its sky (docs/SCENES.md).
+SCENE_TILES = 'scene_tiles'
 # An automation as a tile (GitHub #62): a tap switches it on or off and holding runs its actions, or with the tap option
 # `run` the other way round. Older firmware refuses the domain, so a layout with one waits for the update.
 AUTOMATION_MIN_FIRMWARE = catalogue.parse_version(catalogue.of_type('automation')['firmware'])
@@ -285,6 +294,8 @@ ENERGY_MIN_FIRMWARE = (0, 47, 0)
 # How the energy card shows power along a line (catalogue/screen.yaml `energy`): running dots, the default and never
 # stored, or calm lines with an arrow. A firmware that doesn't know the choice keeps the dots.
 ENERGY_FLOWS = tuple(catalogue.of_type('screen')['energy']['flow'])
+# The clock's faces that can show their seconds, a tile's choice (`"seconds": true`, docs/CLOCK_FACES.md "Seconds").
+CLOCK_SECONDS = tuple(catalogue.of_type('screen').get('clock', {}).get('seconds', ()))
 MAP_DOMAINS = frozenset(MAP_CARD['with'])
 MAP_MAX_ENTITIES = MAP_CARD['max']
 MAP_OWN = ('map', *MAP_OPTIONS)
@@ -768,6 +779,28 @@ def has_battery(screen, said=()):
     if BATTERY_FEATURE in (features_of(screen) or ()) or BATTERY_FEATURE in (said or ()):
         return True
     return bool(SHAPES.get(board_of(screen), {}).get('battery'))
+
+# What a browser has none of, whatever the board: a live stream, a battery, a speaker, a buzzer, a card of photos.
+PREVIEW_WITHOUT = frozenset(('live', 'battery', 'sounds', 'buzzer', 'saver_card'))
+
+
+class PreviewFeatures:
+    """What the editor's firmware preview of a board says for a hello: every feature of this app's own firmware, less
+    what a preview of that board is built without (boards.json `preview_lacks`) and what a browser lacks. Read as the
+    list a screen's hello gives (`feature in features`), so the preview is sent what a screen of the board is."""
+
+    def __init__(self, board):
+        self.lacks = PREVIEW_WITHOUT | frozenset(SHAPES.get(board, {}).get('preview_lacks', ()))
+
+    def __contains__(self, feature):
+        return feature not in self.lacks
+
+    def __eq__(self, other):
+        return isinstance(other, PreviewFeatures) and other.lacks == self.lacks
+
+    def __hash__(self):
+        return hash(self.lacks)
+
 
 def has_module(screen, name):
     """Whether this screen's board has the firmware module `name` (docs/MODULES.md): boards.json's `modules`, worked
@@ -1459,6 +1492,9 @@ TILE_EVENT_OPTIONS = {'size': 'size', 'controls': 'controls', 'display': 'displa
                       'name_scroll': 'name_scroll', 'sub_scroll': 'sub_scroll',
                       # Where a cover's slats stand open: 100 (Home Assistant's rule) or 50.
                       'tilt_open': 'tilt_open',
+                      # How a cover is drawn: its kind (curtain, shade, blind, ...), the edge it closes from (sides, left,
+                      # right, top, bottom), its style (flat, window, real) and the colour of its cloth.
+                      'cover_kind': 'cover_kind', 'closes': 'closes', 'cover_look': 'cover_look', 'fabric': 'fabric',
                       # A light's presets: a list of at most four, each {"b": 1-100} with "k" kelvin or "h" and "s".
                       'presets': 'presets',
                       # Whether the presets show their brightness on their discs (off unless asked).
@@ -1471,6 +1507,8 @@ TILE_EVENT_OPTIONS = {'size': 'size', 'controls': 'controls', 'display': 'displa
                       'shuffle': 'shuffle', 'repeat': 'repeat',
                       # How the energy card shows power along a line: dots or lines.
                       'flow': 'flow',
+                      # Whether a clock tile shows its seconds, on a face that has them: true or false.
+                      'seconds': 'seconds',
                       # A calendar card (firmware 0.56.0): its calendars, filters and look (calendar_feed.validate).
                       **{key: key for key in calendar_feed.KEYS},
                       # A to-do card: its order and what it shows and offers (todo_feed.validate).
@@ -1593,7 +1631,7 @@ def tile_options(data, current=None):
                 except ValueError:
                     pass
             options[name] = value
-        elif name == 'preset_levels':
+        elif name in ('preset_levels', 'seconds'):
             options[name] = value if isinstance(value, bool) else loose(value) in ('true', 'yes', 'on', '1')
         elif name in ('calendars', 'places', 'words', 'hide_words'):
             # A calendar card's lists (firmware 0.56.0): a list, or words split at commas as people write them.
@@ -2111,7 +2149,7 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
         # is refused for what it lacks: one rule for every way in.
         if 'options' in tile or tile['entity'] in (NIGHTSTAND, button_tile.ENTITY):
             options = tile.get('options', {})
-            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
+            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'seconds', 'button', camera_card.OPTION, light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
             if tile['entity'].startswith('calendar.'):
@@ -2174,6 +2212,12 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {k: v for k, v in options.items() if k != 'flow'}
             elif 'flow' in options:
                 options = {k: v for k, v in options.items() if k != 'flow'}
+            # A clock's seconds: stored as true on a face that has them, and nowhere else.
+            if 'seconds' in options:
+                if not isinstance(options['seconds'], bool):
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting='seconds'))
+                if options['seconds'] is not True or tile['entity'] != 'screen.clock' or options.get('display') not in CLOCK_SECONDS:
+                    options = {k: v for k, v in options.items() if k != 'seconds'}
             # Used today and Solar today (module energy_history) draw today's hours and open the energy history: no face,
             # second line or action of their own.
             if tile['entity'] in ('screen.energy_today', 'screen.solar_today'):
@@ -2211,6 +2255,25 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                 options = {k: v for k, v in options.items() if k != 'tilt_open'}
                 if value != COVER_TILT_OPEN[0]:
                     options['tilt_open'] = value
+            # How a cover is drawn (docs/COVERS.md): no other tile has these, and the default of each is never stored.
+            for key, values in COVER_DRAWN.items():
+                if key not in options:
+                    continue
+                if domain != 'cover' or options[key] not in values:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=key))
+                if options[key] == values[0]:
+                    options = {k: v for k, v in options.items() if k != key}
+            # A camera's keys and panel (camera_card.py): no other tile has them, and a default is never stored.
+            if camera_card.OPTION in options:
+                try:
+                    own = camera_card.validate(options[camera_card.OPTION])
+                except ValueError as error:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=str(error))) from None
+                if domain != 'camera' and own:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=camera_card.OPTION))
+                options = {k: v for k, v in options.items() if k != camera_card.OPTION}
+                if own:
+                    options[camera_card.OPTION] = own
             # An alarm's code length is the alarm's, set on the Events page (alarm_screens), never a tile's: a layout
             # saved while dev had it on the tile drops it.
             options = {k: v for k, v in options.items() if k not in ('send_after', 'alarm_wake')}
@@ -2702,11 +2765,27 @@ def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=N
     if domain == 'vacuum':
         return vacuum_extras(tile, states, device)
     if domain == 'cover':
-        return device_power(attrs, cover_related(tile['entity'], device, states), states) or None
+        # A cover's window shows the light outside (docs/COVERS.md): today's sunrise and sunset, as the clock's sun face
+        # gets them. A screen without the window reads past them.
+        sun = states.get('sun.sun', {}).get('attributes', {})
+        rise, down = local_clock(sun.get('next_rising'), tz), local_clock(sun.get('next_setting'), tz)
+        return {**device_power(attrs, cover_related(tile['entity'], device, states), states),
+                **({'rise': rise, 'set': down} if rise and down else {})} or None
     if domain == 'media_player':
         return media_extras(attrs)
+    if domain == 'weather' and (tile.get('options') or {}).get('display') == 'sky':
+        # The sky of a weather tile is the one outside (docs/SCENES.md): by day, at dusk or at night, as a cover's window.
+        sun = states.get('sun.sun', {}).get('attributes', {})
+        rise, down = local_clock(sun.get('next_rising'), tz), local_clock(sun.get('next_setting'), tz)
+        # How hard it rains, how it blows and what is covered: the condition alone does not say (weather_air.py).
+        air = weather_air.of(attrs, hourly, now)
+        light = {**({'rise': rise, 'set': down} if rise and down else {}), **({'air': air} if air else {})} or None
+        if not (forecast or hourly):
+            return light
+    else:
+        light = None
     if domain == 'weather' and (forecast or hourly):
-        result = {}
+        result = dict(light or {})
         days = []
         # A screen that draws the week (week) takes seven days, each with its weekday (w, Sunday 0), and the next 48
         # hours, each with its hour since today's midnight (o) in place of its time and chance; an older one five days
@@ -2957,7 +3036,7 @@ def message_action(node):
 ALERT_MIN_FIRMWARE = '0.2.31'
 ALERT_EVENT = 'esphome.screen_alert'
 ALERT_ENDINGS = (('ok', 'The button was pressed'), ('button2', 'The second button was pressed'), ('timeout', 'The timeout ran out'),
-                 ('replaced', 'A new alert came over it'), ('remote', 'dismiss_alert from Home Assistant'))
+                 ('replaced', 'The same alert came again, or more than five stood'), ('remote', 'dismiss_alert from Home Assistant'))
 ALERT_FALLBACK_ICON = 'alert-outline'
 # (field, ESPHome type, label, explanation, example) in the order Home Assistant shows them.
 ALERT_FIELDS = (
@@ -2983,7 +3062,7 @@ ALERT_CAMERA_FIELD = ('camera', 'Camera', 'A camera or image entity. Every scree
 # An action behind the button (app 0.2.91): the event names a Home Assistant action, with data for its fields, that the
 # app performs when the button is pressed on any screen, once per alert. Not an argument of show_alert either: the
 # screen only reports the press (ALERT_EVENT, action "ok") and the app does the rest, so every firmware from 0.2.31 has it.
-ALERT_ACTION_FIELD = ('action', 'Action', 'A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout or a new alert leaves it unperformed. Only through the esp_screens_show_alert event.', 'script.open_gate')
+ALERT_ACTION_FIELD = ('action', 'Action', 'A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout leaves it unperformed. Only through the esp_screens_show_alert event.', 'script.open_gate')
 ALERT_ACTION_MAX_BYTES = 4096
 # Who gets it (app 0.2.133): without a `screen` the event goes to every screen, as it always did; with one, only to the
 # screens it names. That is how one screen gets a camera picture or a button action, which its own show_alert action cannot

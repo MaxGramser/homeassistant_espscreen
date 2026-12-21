@@ -12,6 +12,7 @@ packages:
   hardware: !include ../hardware/esp32s3-rgb.yaml
   # Every size of the standard look, scaled to DISPLAY_DPI below. This glass is where that look was drawn.
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   # The backlight's own settings, Backlight PWM and Dimmest level (Extras; their rows are BOOT_BOARD_SETTINGS below).
@@ -19,6 +20,7 @@ packages:
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
+  sd_card: !include ../hardware/parts/sd-card.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -46,6 +48,14 @@ substitutions:
   # a layout of nine pages 29 KB, under the 43 KB a camera stream opens with; an eighth left it 112 KB and the tile live
   # at 5 to 6 pictures a second (docs/GUITION.md, "The draw buffer", 2026-12-04).
   LVGL_BUFFER_SIZE: "12%"
+
+  # The microSD slot (docs/SD_CARD.md). Its clock and data in are the wires the panel is set up over; the panel lets go of
+  # them once it runs (st7701s: spi_teardown), and the card takes them with the chip's other SPI controller.
+  SD_CLK_PIN: {number: 48, allow_other_uses: true}
+  SD_CMD_PIN: {number: 47, allow_other_uses: true}
+  SD_D0_PIN: "41"
+  SD_LDO_CHANNEL: "0"
+  SD_SPI_HOST: "3"
 
   # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
   BACKLIGHT_FREQUENCY: "150 Hz"                 # the backlight's PWM at boot; the Backlight PWM extra below changes it
@@ -83,8 +93,9 @@ text_sensor:
 # Pinout from ESPHome's GUITION-4848S040 preset. No relay outputs are configured.
 spi:
   id: lcd
-  clk_pin: GPIO48
-  mosi_pin: GPIO47
+  # Only while the panel starts: the SD card has both wires after that (SD_CLK_PIN, SD_CMD_PIN above).
+  clk_pin: {number: GPIO48, allow_other_uses: true}
+  mosi_pin: {number: GPIO47, allow_other_uses: true}
 
 i2c:
   id: touch_bus

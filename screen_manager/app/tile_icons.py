@@ -201,6 +201,9 @@ GROUPS = (
 FIXED = (
     ('alert-circle-outline', 'F05D6'),
     ('puzzle-outline', 'F0A66'),  # a plugin: the settings page's Plugins row, a plugin tile's placeholder
+    ('eye-off', 'F0209'),  # a camera's privacy mode (module camera_controls): its switch and the picture's room
+    ('fullscreen', 'F0293'),  # a camera's view with its controls: the picture over the whole glass, and back
+    ('fullscreen-exit', 'F0294'),
     # The settings' parts on the screen, with the app's glyphs for the same parts (PART_LOOK in
     # web/src/model/settings-parts.ts): Display, Navigation, This screen and Extras (settings_screen.h, menu_rows).
     ('white-balance-sunny', 'F05A8'),

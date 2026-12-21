@@ -38,6 +38,10 @@ inline void camera_request(const std::string &entity, int size, uint32_t backgro
 #ifdef SD_MOD_CALL
   if (call::shown() && camera_map_index < 0 && !saver_camera) { glass_w = call::area().w; glass_h = call::area().h; }
 #endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera with its panel: its picture fills the room beside or above the panel.
+  if (camera_panel::shown() && camera_map_index < 0 && !saver_camera) { glass_w = camera_panel::area().w; glass_h = camera_panel::area().h; }
+#endif
   const int scale = picture_store::fit_scale(glass_w, glass_h, cap);
   q.w = place.w = std::max(1, picture_store::scaled(glass_w, scale));
   q.h = place.h = std::max(1, picture_store::scaled(glass_h, scale));
@@ -102,13 +106,69 @@ inline void camera_release() {
 }
 
 
+SD_GLOBAL std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
+// Whose the full view is, for the glass's owner (glass_owner.h): a ring's, a call's, or a camera someone opened; set as it
+// opens. The screensaver's own picture is no view: it lies under everything and goes with the wake.
+inline glass_owner::View full_view = glass_owner::View::CAMERA;
+inline glass_owner::View full_view_asked() {
+#ifdef SD_MOD_DOORBELL
+  if (doorbell::shown()) return glass_owner::View::DOORBELL;
+#endif
+#ifdef SD_MOD_CALL
+  if (call::shown()) return glass_owner::View::CALL;
+#endif
+  return glass_owner::View::CAMERA;
+}
+// Whether a ring or a call has the full view: nothing else may open in it then.
+inline bool full_view_taken() { return camera_root && !saver_camera && full_view != glass_owner::View::CAMERA; }
+// The glass's owner gave the view the glass (again), or took it. Hidden, its live picture stops by itself (drawn_over);
+// shown, it asks for a new one, with the stream the app made for it first.
+inline void full_view_turn(bool on) {
+  if (!camera_root) return;
+  if (!on) {
+    lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+  lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+#ifdef SD_MOD_CALL
+  if (full_view == glass_owner::View::CALL && !call::link().empty()) camera_link_now(call::link());
+#endif
+#ifdef SD_MOD_DOORBELL
+  if (full_view == glass_owner::View::DOORBELL && !doorbell::link().empty()) camera_link_now(doorbell::link());
+#endif
+  pictures_round();
+}
+// A camera someone had open when a ring or a call took the one full view: it opens again when that view closes.
+struct SetAside {
+  std::string entity, name, focus;
+  int map_index = -1;
+};
+SD_GLOBAL SetAside camera_aside;
+inline void camera_set_aside() {
+  if (!camera_root || saver_camera || full_view_taken()) return;
+  camera_aside = {camera.entity, camera_name, map_pinned ? map_focus : std::string(), camera_map_index};
+}
+inline void camera_come_back() {
+  if (camera_aside.entity.empty()) return;
+  lv_async_call([](void *) {
+    const SetAside was = camera_aside;
+    camera_aside = {};
+    if (!was.entity.empty() && !camera_root) camera_open(was.entity, was.name, was.map_index, was.focus);
+  }, nullptr);
+}
 inline void camera_close() {
   if (!camera_root) return;
+  // Released at the end: what waits under this view shows over the page it leaves.
+  const bool screensaver = saver_camera;
+  const auto view = full_view;
 #ifdef SD_MOD_DOORBELL
   doorbell::closing();  // a ring's view says how it ended
 #endif
 #ifdef SD_MOD_CALL
   call::closing();
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+  camera_panel::closing();  // a direction held stops
 #endif
   // A live picture stops first: nothing of it writes the glass once LVGL draws the page there again.
   live_view::close(camera.stream.handle);
@@ -126,10 +186,32 @@ inline void camera_close() {
   map_move = map_move_shown = MapMove{};
   map_sheet = MapSheet{};
   camera_release_due = true;
+  card_photos_end();
   // Its picture goes with it (the next collect, once nothing draws it), and a download on its way breaks off.
   loader.release(owners::VIEW);
   ESP_LOGI("camera", "closed %s", camera.entity.c_str());
   camera = ViewPicture{};
+  if (screensaver) return;
+#ifdef SD_MOD_CALL
+  // A call that ended keeps the glass for the card that says so (module_call.cpp, leave_glass), and one a ring took the
+  // view of keeps its place, so nothing of a lower rank flashes by between the ring and the call.
+  if (view == glass_owner::View::CALL && call::keeps_glass()) return;
+#endif
+  glass_owner::the().release(view);
+  if (view != glass_owner::View::CAMERA) camera_come_back();
+}
+// Someone leaves for good (a standby by hand, a swipe home): the view ends whosever it is, and nothing opens again.
+inline void camera_leave() {
+  camera_aside = {};
+#ifdef SD_MOD_CALL
+  call::leave();
+#endif
+  camera_close();
+}
+// The cards close (screen_hooks::cards_closed): a camera someone opened goes with them. A ring's view and a call's end
+// by what ends them: a page someone opens from Home Assistant never hangs up on the one at the door.
+inline void camera_close_opened() {
+  if (!full_view_taken()) camera_close();
 }
 
 // The map's card at the bottom of its full view: the name, the state since when, and the day's changes with their
@@ -137,7 +219,6 @@ inline void camera_close() {
 // The card over the bottom of a focused map: the effects page's card of rows (effects_page::card, its Metrics, its fonts,
 // an icon at the left, the name, the value at the right), and the one picked as the top bar's name, as a deeper card
 // names what it shows. Every word and icon comes ready from the app, from Home Assistant.
-SD_GLOBAL std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
 inline void map_keys_place();
 inline void map_sheet_draw() {
   if (map_card_obj) { lv_obj_delete(map_card_obj); map_card_obj = nullptr; }
@@ -336,6 +417,13 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   lv_obj_set_size(camera_root, lv_pct(100), lv_pct(100));
   lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);  // nothing reaches the tiles below
+  // The glass is its owner's to give (glass_owner.h): under something higher the view stands hidden until that goes.
+  if (!saver_camera) {
+    full_view = full_view_asked();
+    auto &glass = glass_owner::the();
+    if (!glass.claim(full_view, full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
+      lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+  }
   // A map stands on the page behind the tiles (dev): light grey in the light look, black in the dark, so the edge a
   // moved map leaves until its next picture comes is the page and not a black band. A camera stays on black.
   const bool on_page = map_index >= 0;
@@ -346,6 +434,26 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   lv_obj_set_style_text_color(camera_note, theme::color(on_page ? theme::MUTED : theme::CAMERA_NOTE), 0);
   lv_obj_center(camera_note);
   camera_note_text("");
+  // A screensaver's picture has the glass to itself: no bar, no key, no name. They were made and taken away
+  // again by the screensaver, which did not know of the bar once it got one: an empty bar stood on the black glass until
+  // the first photo came.
+  if (saver_camera) {
+    camera_name = name;
+    // Black glass alone looks like a screen that went off: a small ring says the first picture is on its way. It comes up
+    // softly and late, so a picture that is there at once never has one before it. Not under a plugin's own face, and a
+    // glass of ink keeps its last print.
+    if (!saver_bare && !screen_motion::still()) {
+      camera_spinner = spinner_create(camera_root, ui::px(large ? 36 : 26), ui::px(large ? 4 : 3));
+      if (camera_spinner) {
+        lv_obj_set_style_arc_color(camera_spinner, theme::color(theme::CAMERA_TRACK), LV_PART_MAIN);
+        lv_obj_center(camera_spinner);
+        lv_obj_fade_in(camera_spinner, 250, 350);
+      }
+    }
+    ESP_LOGI("camera", "open %s", entity.c_str());
+    pictures_round();
+    return;
+  }
   // The starting screen's spinner, its ring dark on the black page in both looks, a map's the page's own track.
   camera_spinner = spinner_create(camera_root, ui::px(large ? 48 : 32), ui::px(large ? 5 : 4));
   if (camera_spinner) {
@@ -385,6 +493,10 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   lv_obj_add_event_cb(camera_back, [](lv_event_t *) {
     // A map focused on someone goes back to everyone first (firmware 0.21.0+); then the key closes the view.
     if (!map_focus.empty() && !map_pinned) { map_focus_on(""); return; }
+#ifdef SD_MOD_CAMERA_CONTROLS
+    // A page of a camera's controls returns to its panel first, as a view of the vacuum card does.
+    if (camera_panel::back()) return;
+#endif
     // Closed after this event: the key that sends it goes with the view.
     lv_async_call([](void *) { camera_close(); }, nullptr);
   }, LV_EVENT_SHORT_CLICKED, nullptr);
@@ -432,6 +544,13 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     lv_obj_align(camera_title, LV_ALIGN_TOP_MID, 0, bar_y);
     map_keys_create();
   }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera the app found controls for (module camera_controls): its panel, beside or under its picture's room.
+  if (map_index < 0 && entity.rfind("camera.", 0) == 0) {
+    if (camera_panel::wanted(entity)) camera_panel::build(camera_root, entity);
+    else camera_panel::bare(camera_root, entity);
+  }
+#endif
   ESP_LOGI("camera", "open %s", entity.c_str());
   // Asked for now rather than on the next tick (firmware 0.2.73+): the answer is most of the wait.
   pictures_round();

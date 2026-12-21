@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tip beside a tile that grew (app 0.4.89): the tile lit up on a dimmed page, and beside it what its new room offers,
-// the set its growing put on it first. A choice the pointer rests on is drawn on the tile at once (stores/inspector.ts
-// optionPreview), a click keeps it, Done or a click elsewhere lets the tip go with what the tile has. The same sets the
+// the set its growing put on it first. A choice the pointer rests on is drawn on the tile at once (useTilePreview, which
+// has them all drawn ahead while the tip is on its way), a click keeps it, Done or a click elsewhere lets the tip go with what the tile has. The same sets the
 // inspector's Controls offers (model/tile-options.ts controlSets), so the tip never offers what the panel would not.
 //
 // It never stands in the way of sizing: it comes when the hand rests, WAIT after the release (the tile already shows its
@@ -14,9 +14,9 @@ import { t } from "../i18n";
 import { dimensions } from "../model/layout";
 import { controlSets } from "../model/tile-options";
 import { growOrder, resolveControls } from "../model/catalogue";
-import { setTileOption, tilePanel } from "../editor/tiles";
+import { useTilePreview } from "../composables/useTilePreview";
+import { setTileOption, tilePanel, withOption } from "../editor/tiles";
 import { useDocumentStore } from "../stores/document";
-import { useInspectorStore } from "../stores/inspector";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
@@ -24,7 +24,6 @@ import Icon from "./ui/Icon.vue";
 
 const ui = useUiStore();
 const doc = useDocumentStore();
-const insp = useInspectorStore();
 const inv = useInventoryStore();
 const scr = useScreenStore();
 
@@ -63,17 +62,16 @@ const PAD = 10;
 const spot = computed(() => target.value && bounds.width.value ? { left: `${bounds.left.value - PAD}px`, top: `${bounds.top.value - PAD}px`,
   width: `${bounds.width.value + 2 * PAD}px`, height: `${bounds.height.value + 2 * PAD}px` } : null);
 
-function preview(key: string | null) {
-  if (!tile.value?.id) return;
-  insp.optionPreview = key === null || key === now.value ? null : { tileId: tile.value.id, key: "controls", value: key };
-}
+const look = useTilePreview(() => tile.value);
+const preview = (key: string | null) => look.show(tile.value && key !== null && key !== now.value ? withOption(tile.value, "controls", key) : null);
+look.offer(() => (ui.growTips && tile.value ? sets.value.map((key) => withOption(tile.value!, "controls", key)) : []));
 function pick(key: string) {
   if (!tile.value) return;
-  insp.optionPreview = null;
+  preview(null);
   if (key !== now.value) setTileOption(tile.value, "controls", key);
 }
 function close() {
-  insp.optionPreview = null;
+  preview(null);
   ui.growTip = null;
 }
 function never() {

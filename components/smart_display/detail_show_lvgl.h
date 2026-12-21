@@ -52,6 +52,10 @@ inline void show_detail(unsigned index){
   media_knob=media_pill_obj=media_library_key=media_input_key=nullptr;
   // The calendar card's full screen (firmware 0.56.0+) is its own: the whole glass, its own header with the view key.
   if(t.domain()=="calendar"){calendar_view::open(detail_root,t,index);return;}
+#ifdef SD_MOD_CLOCK_PAGE
+  // The clock tile's own page (module clock_page): the whole glass, the time and the facts of the day.
+  if(t.is_clock()){clock_view::open(detail_root,t,index);return;}
+#endif
 #ifdef SD_MOD_ENERGY_HISTORY
   // The energy history (module energy_history): the house's use, its solar and its devices, a period at a time.
   if(t.entity==energy_history_view::ENTITY){energy_history_view::open(detail_root);return;}
@@ -73,7 +77,7 @@ inline void show_detail(unsigned index){
   // range keys under it keeps a hand's width (overlay_card::reach). Asked here because every size below
   // follows from `width`.
   const bool with_history=history_card(t);
-  auto kind=d=="media_player"?overlay_card::picture:with_history||d=="weather"?overlay_card::graph:overlay_card::controls;
+  auto kind=d=="media_player"?overlay_card::picture:with_history||d=="weather"||(d=="cover"&&cover_view::able()&&ui::large())?overlay_card::graph:overlay_card::controls;
 #ifdef SD_MOD_VACUUM_CARD
   // The vacuum card of the module takes the whole glass on landscape glass with a map, and on low glass.
   if(d=="vacuum"&&!with_history&&vacuum_card::wide(t))kind=overlay_card::picture;
@@ -117,7 +121,13 @@ inline void show_detail(unsigned index){
     render_climate_detail(t,large,width,height,columns);
   }else if(d=="cover"){
     if(detail_status && !detail_bar_state && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}
+#if defined(USE_ESP32)
+    const uint32_t built_from=esphome::millis();
+#endif
     render_cover_detail(t,large,width,height,pad,columns);
+#if defined(USE_ESP32)
+    ESP_LOGI("cover","card made in %u ms",(unsigned)(esphome::millis()-built_from));
+#endif
   }else if(d=="remote"){
     render_remote_detail(t,large,width,height,pad,top,bar,bar_x,bar_y);
   }else if(d=="select"||d=="input_select"){
@@ -135,6 +145,8 @@ inline void show_detail(unsigned index){
     render_alarm_detail(t,large,width,height,heading);
   }else if(d=="lock"){
     render_lock_detail(t,large,width,height,heading);
+  }else if(tile_controls::runnable(d)){
+    render_run_detail(t,large,width,height);
   }else if(d=="timer"){
     // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
     card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){

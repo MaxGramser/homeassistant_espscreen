@@ -1,8 +1,8 @@
 <script setup lang="ts">
 
 // The pages side by side, like swiping on the screen, or as a map of where the page tiles lead; the library on the
-// right. One toolbar above both views (docs/PAGES.md, "The head and the toolbar"): Add, undo and redo, the preview, and
-// on the right the view and the how-to.
+// right. One toolbar above both views (docs/PAGES.md, "The head and the toolbar"): Add, undo and redo, and on
+// the right the view and the how-to.
 import { useElementSize, useSwipe } from "@vueuse/core";
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch, watchEffect } from "vue";
 import { useAtMost } from "../composables/useWidths";
@@ -14,10 +14,10 @@ import { entriesOf } from "../model/layout";
 import PhonePages from "./PhonePages.vue";
 import PageWizard from "./PageWizard.vue";
 import AutoLayoutDialog from "./AutoLayoutDialog.vue";
+import PreviewDialog from "./PreviewDialog.vue";
 import DevicePage from "./DevicePage.vue";
 import Library from "./Library.vue";
 import PageMap from "./PageMap.vue";
-import NavigationPreview from './NavigationPreview.vue';
 import GridReview from './GridReview.vue';
 import Icon from './ui/Icon.vue';
 import UiMenu from './ui/UiMenu.vue';
@@ -26,6 +26,7 @@ import UiMenuSeparator from './ui/UiMenuSeparator.vue';
 import type { IconName } from '../model/ui-icons';
 import { titleOf } from '../model/pages';
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
@@ -41,6 +42,8 @@ import LayoutBot from "./LayoutBot.vue";
 import GlassFaces from "./GlassFaces.vue";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
 const docked = inject("libraryDock", false);
 const builds = useBuildsStore();
 const scr = useScreenStore();
@@ -140,7 +143,7 @@ const redoText = computed(() => doc.redoWhat ? t("editor.undo.redo", { what: doc
 // Page buttons and swiping off: a page no Go to page tile reaches, or one without a way back.
 const reachHint = computed(() => pageReachWarning());
 // Everything the page used to explain in small (i) buttons beside the count, now behind one ? in the toolbar.
-const tips: [IconName, string][] = [["pencil-outline", "change"], ["plus", "add"], ["drag", "move"], ["content-copy", "copy"], ["view-column-outline", "pages"], ["sitemap-outline", "map"], ["play", "preview"]];
+const tips: [IconName, string][] = [["pencil-outline", "change"], ["plus", "add"], ["drag", "move"], ["content-copy", "copy"], ["view-column-outline", "pages"], ["sitemap-outline", "map"]];
 // The keys of copy and paste as this computer writes them (editor/clipboard.ts).
 const keys = { mod: modifierKey(), copy: shortcut("C"), paste: shortcut("V") };
 // A band dragged from beside the tiles chooses the tiles it touches (composables/useBandSelect.ts), on the canvas above.
@@ -161,8 +164,8 @@ function onCanvasClick(e: MouseEvent) {
     <template v-else>
     <!-- The firmware behind the pages: it draws the cards of the plugins' tiles, which the pages show (GlassFaces.vue). -->
     <GlassFaces />
-    <!-- One key for everything that is made (a tile, a section, a page, a first layout), the only one with colour; undo,
-         redo and the preview beside it without a frame; the view and the how-to on the right. The count of pages and
+    <!-- One key for everything that is made (a tile, a section, a page, a first layout), the only one with colour; undo
+         and redo beside it without a frame; the view and the how-to on the right. The count of pages and
          tiles and the memory they take are behind the pill in the screen's head (ScreenStatus.vue). -->
     <div v-if="!ui.phone" class="editor-toolbar">
       <UiMenu align="start" width="236px">
@@ -177,7 +180,7 @@ function onCanvasClick(e: MouseEvent) {
       </UiMenu>
       <button type="button" id="undo" class="icon-btn" :disabled="!doc.undoCount" :aria-label="undoText" :title="`${undoText} · ⌘Z`" @click="doc.undo"><Icon name="undo" /></button>
       <button type="button" id="redo" class="icon-btn" :disabled="!doc.redoCount" :aria-label="redoText" :title="`${redoText} · ⇧⌘Z`" @click="doc.redo"><Icon name="redo" /></button>
-      <button type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.pages.try_navigation')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.pages.preview') }}</button>
+      <button v-if="who.able" type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.preview.hint')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.preview.title') }}</button>
       <span class="spacer"></span>
       <div class="seg views" role="group" :aria-label="t('editor.pages.mode')">
         <button type="button" :aria-pressed="doc.editorMode === 'simple'" @click="doc.setEditorMode('simple')"><Icon name="view-column-outline" />{{ t('editor.pages.view_row') }}</button>
@@ -241,7 +244,7 @@ function onCanvasClick(e: MouseEvent) {
     <!-- A new screen: the first layout offered at once (docs/AUTO_LAYOUT.md). -->
     <div v-if="offerFirst" id="auto-layout-offer" class="notice choice offer" role="status">
       <span class="offer-mark"><Icon name="auto-fix" /></span>
-      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ t('editor.auto.offer_text') }}</span>
+      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ scr.currentScreen?.area ? t('editor.auto.offer_room', { room: scr.currentScreen.area }) : t('editor.auto.offer_text') }}</span>
       <button type="button" id="auto-layout-skip" class="btn quiet mini" @click="skipOffer">{{ t('editor.auto.offer_empty') }}</button>
       <button type="button" id="auto-layout-start" class="btn primary mini" @click="ui.autoLayoutOpen = true"><Icon name="auto-fix" />{{ t('editor.auto.offer_make') }}</button>
     </div>
@@ -269,7 +272,7 @@ function onCanvasClick(e: MouseEvent) {
       </div>
       <div v-if="!narrow" class="page ghost" :style="{ ...canvas.deviceStyle, flexBasis: ghostSize.width }" :class="{ disabled: !canAdd }">
         <div class="page-head"><span class="page-name muted">{{ t("editor.page.label", { page: shown + 1 }) }}</span></div>
-        <div class="device" :class="{ compact: canvas.isCompact }" :style="{ ...canvas.deviceStyle, ...ghostSize, aspectRatio: 'auto' }" id="add-page" role="button" :tabindex="canAdd ? 0 : -1" @click="canAdd && (ui.pageWizardOpen = true)" @keydown.enter.prevent="canAdd && (ui.pageWizardOpen = true)">
+        <div class="device" :style="{ ...canvas.deviceStyle, ...ghostSize, aspectRatio: 'auto' }" id="add-page" role="button" :tabindex="canAdd ? 0 : -1" @click="canAdd && (ui.pageWizardOpen = true)" @keydown.enter.prevent="canAdd && (ui.pageWizardOpen = true)">
           <span class="ghost-plus"><Icon name="plus" /></span>
           <span>{{ canAdd ? t("editor.layout.add_page") : t("editor.layout.max_pages", grid.pages) }}</span>
         </div>
@@ -288,11 +291,11 @@ function onCanvasClick(e: MouseEvent) {
   <!-- Under a screen's page the library is a pane of its own (ScreenView.vue's dock, docs/PAGES.md "The panes"); mounted
        by itself, as in a test, it stays where it is written. -->
   <Teleport defer to="#library-dock" :disabled="!docked"><Library v-if="doc.layout" /></Teleport>
-  <GrowTip v-if="!ui.previewOpen" />
-  <LookTip v-if="!ui.previewOpen" />
+  <GrowTip />
+  <LookTip />
   <!-- Layoutbot (docs/LAYOUTBOT.md): on every page width; on a phone its key stands in the dock (ScreenView.vue). -->
-  <LayoutBot v-if="doc.layout && !ui.previewOpen" />
-  <NavigationPreview v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" @close="ui.previewOpen = false" />
+  <LayoutBot v-if="doc.layout" />
+  <PreviewDialog v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" />
   <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" />
   <PageWizard v-if="ui.pageWizardOpen" :key="scr.selected || ''" @close="ui.pageWizardOpen = false" />
   <PhonePages v-if="ui.phone && ui.pagesSheet && doc.document" @add="ui.pagesSheet = false; ui.pageWizardOpen = true" />

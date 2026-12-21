@@ -5,16 +5,14 @@
 // - the GT911's stray (0, 0) contact never moves the edge swipe on: a short swipe from the right edge with that sample
 //   stays on its page, where a real contact one pixel away turns it.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const TILES = [{ entity: 'switch.a', name: 'A', state: 'off', a: {}, slot: 0, o: {} }, { entity: 'light.b', name: 'B', state: 'on', a: {}, slot: 1, o: {} }];
 const W = 480, H = 480;
 
 async function screen() {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(W, H, 170, 2, 3), 1);
   let ms = 0;
   const tick = (duration = 256) => { for (let t = 0; t < duration; t += 16) { ms += 16; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

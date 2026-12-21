@@ -4,11 +4,11 @@
 // screen's address for its tab.
 
 /** The parts of the app's Settings page (#/settings/<part>), in the order the list shows them. */
-export const APP_SETTINGS_PARTS = ["updates", "builds", "language", "plugins", "home-assistant"] as const;
+export const APP_SETTINGS_PARTS = ["updates", "builds", "language", "plugins", "layoutbot", "drawing", "home-assistant"] as const;
 export type AppSettingsPart = (typeof APP_SETTINGS_PARTS)[number];
 
 /** The parts of a screen's Settings tab (`?settings=<part>`), in the order the list shows them. */
-export const SCREEN_SETTINGS_PARTS = ["display", "standby", "navigation", "board", "help"] as const;
+export const SCREEN_SETTINGS_PARTS = ["display", "standby", "screensaver", "navigation", "board", "help"] as const;
 export type ScreenSettingsPart = (typeof SCREEN_SETTINGS_PARTS)[number];
 
 /** The rows of the screen's own settings (model/settings.ts SETTING_GROUPS) each part of the tab shows, by key and in
@@ -44,8 +44,10 @@ export type PartLook = { icon: IconName; tone: Tone; card: number };
 export const PART_LOOK: Record<AppSettingsPart | ScreenSettingsPart | EventPart, PartLook> = {
   updates: { icon: "update", tone: "teal", card: 0 }, builds: { icon: "hammer-wrench", tone: "orange", card: 0 },
   language: { icon: "translate", tone: "violet", card: 1 }, plugins: { icon: "puzzle-outline", tone: "yellow", card: 1 },
+  layoutbot: { icon: "auto-fix", tone: "indigo", card: 1 }, drawing: { icon: "palette-outline", tone: "green", card: 1 },
   "home-assistant": { icon: "home-assistant", tone: "blue", card: 1 },
   display: { icon: "white-balance-sunny", tone: "orange", card: 0 }, standby: { icon: "weather-night", tone: "indigo", card: 0 },
+  screensaver: { icon: "image-multiple-outline", tone: "violet", card: 0 },
   navigation: { icon: "gesture-swipe", tone: "green", card: 0 }, board: { icon: "chip", tone: "rose", card: 1 },
   help: { icon: "lifebuoy", tone: "cyan", card: 2 },
   alerts: { icon: "bell-ring-outline", tone: "yellow", card: 0 }, doorbell: { icon: "doorbell", tone: "orange", card: 0 },

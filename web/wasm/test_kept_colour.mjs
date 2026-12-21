@@ -4,11 +4,9 @@
 // what it changed to, the same pixels as a card that was on the glass when the change came. Read from the real
 // firmware's frame, with pages kept as a board with PSRAM keeps them.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const width = 480, height = 480, columns = 2, rows = 2, cells = columns * rows;
 const thermostat = (state) => ({ entity: 'climate.living', name: 'Living', state,
   a: { hvac_modes: ['off', 'heat', 'cool', 'auto'], current_temperature: 20.5, temperature: 21, target_temp_step: 0.5,
@@ -29,7 +27,8 @@ const STILL = { name_scroll: 'off', sub_scroll: 'off' };
 const TILES = [{ ...light('light.home', 'Home', 'on'), slot: 0, o: STILL },
   ...CASES.map((c, n) => ({ ...c.before, slot: cells + n, o: STILL }))];
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
+m._preview_still(1);  // pictures are compared: what moves by itself stands at its first drawing
 assert.equal(m._preview_init(width, height, 170, columns, rows), 1);
 m._preview_keep_pages(4);  // as a board with PSRAM: the page out of sight keeps its cards
 let ms = 0;

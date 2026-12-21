@@ -2,6 +2,7 @@
 // The core's side of the plugin API (plugin_api.h, docs/PLUGINS.md): a plugin tile in a card, its moments, and what the
 // screen says about its plugins. plugin_host.cpp holds it, apart from main.cpp, as energy_view.cpp does.
 #include "optimistic.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -10,6 +11,7 @@
 #include "tile_picture.h"
 #include "lvgl.h"
 #include "theme.h"
+#include "ui_scale.h"
 namespace esphome::camera { class Camera; }
 #include "roomy.h"
 
@@ -17,6 +19,14 @@ namespace runtime_tiles {
 struct Widgets;
 struct Tile;
 }
+
+// The dot that says the screen's own camera is in use (capture_dot.h): its place in the glass's top right corner, for a
+// live picture that comes up to the top of the glass, as a call's does: it may not lie under anything LVGL draws.
+namespace camera_dot {
+inline int size() { return std::max(6, ::ui::mm(2)); }
+inline int margin() { return std::max(3, ::ui::mm(1)); }
+inline int bottom() { return margin() + size() + 1; }
+}  // namespace camera_dot
 
 namespace plugin_host {
 struct Card;  // one plugin tile in one card: the plugin's object and what it was made for
@@ -45,6 +55,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
 // The plugin card that is open closes; every way Tessera's own cards close calls it (hide_detail).
 void close_card();
 bool card_open();
+// The glass's owner gives the popup that stands the glass again, or takes it (glass_owner.h).
+void popup_turn(bool on);
 // A tile whose tap is a plugin's tap action (plugin:<plugin>.<action>): run it. False when this screen lacks it.
 bool tap_action(size_t index);
 // An answer of the app for a plugin (op "plugin"): to its on_message.
@@ -112,6 +124,8 @@ void saver_hide();
 void saver_picture_want();
 void saver_picture_answer(const std::string &key, const std::string &url, uint32_t number);
 bool saver_question(uint32_t number);
+// The photos of the SD card every plugin place on the glass names (plugin API 0.33, docs/SD_CARD.md): this round's.
+void photo_picture_want();
 
 // The moments of every plugin.
 void ready();

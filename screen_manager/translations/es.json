@@ -287,6 +287,7 @@
       "pause_cleaning": "Pausar limpieza",
       "pause": "Pausa",
       "resume": "Reanudar",
+      "starting": "Iniciando…",
       "start_cleaning": "Iniciar limpieza",
       "clean": "Limpiar",
       "dock": "Base",
@@ -366,7 +367,13 @@
       "live": "En directo",
       "recording": "Grabando",
       "tap_to_view": "Toca para ver",
-      "no_image_yet": "Sin imagen"
+      "no_image_yet": "Sin imagen",
+      "zoom": "Zoom",
+      "privacy_on": "El modo privacidad está activado",
+      "privacy_hint": "La cámara no ve ni oye nada",
+      "privacy_end": "Desactivar",
+      "controls": "Controles",
+      "hold": "Mantener"
     },
     "calibration": {
       "title": "Sigue la calibración",
@@ -771,6 +778,41 @@
       "offline": "Sin conexión",
       "missed_at": "Llamada perdida",
       "no_screens": "No hay otra pantalla a la que llamar"
+    },
+    "clock_page": {
+      "title": "Reloj",
+      "today": "Hoy",
+      "this_week": "Esta semana",
+      "day_of": "día {n} de {total}",
+      "days_left": "queda 1 día | quedan {n} días",
+      "time_left": "quedan {hours} h {minutes} min",
+      "week": "Número de semana",
+      "week_note": "ISO, de {total}",
+      "day_of_year": "Día del año",
+      "of_total": "de {total}",
+      "month": "Mes",
+      "month_note": "{month}, trimestre {q}",
+      "leap_year": "Año bisiesto",
+      "yes": "Sí",
+      "no": "No",
+      "next_leap": "el próximo es {year}",
+      "year_days": "{n} días",
+      "zone": "Zona horaria",
+      "zone_winter": "{zone}, horario de invierno",
+      "zone_summer": "{zone}, horario de verano",
+      "summer_time": "Horario de verano",
+      "winter_time": "Horario de invierno",
+      "clock_forward": "adelantar una hora",
+      "clock_back": "atrasar una hora",
+      "no_change": "Sin cambio",
+      "same_all_year": "misma hora todo el año",
+      "synced": "Sincronizado",
+      "not_yet": "Aún no",
+      "unix": "Hora Unix",
+      "unix_note": "segundos desde 1970",
+      "moon": "Luna",
+      "waxing_full": "creciente, llena el {date}",
+      "waning_new": "menguante, nueva el {date}"
     }
   },
   "addon": {
@@ -1150,7 +1192,25 @@
       "steps": {
         "request": "Este paso no existe en esta pantalla."
       },
-      "button_image": "No es una imagen que la app pueda leer. Prueba un JPEG, PNG o HEIC."
+      "map_picture_none": "El mapa de este robot no se puede leer ahora.",
+      "button_image": "No es una imagen que la app pueda leer. Prueba un JPEG, PNG o HEIC.",
+      "storage": {
+        "offline": "La pantalla no responde ahora mismo.",
+        "layout": "Dale primero un diseño a esta pantalla y luego podrás gestionar su tarjeta SD.",
+        "gone": "Se ha sacado la tarjeta SD de la pantalla.",
+        "missing": "Eso ya no está en la tarjeta SD.",
+        "full": "No queda espacio en la tarjeta SD.",
+        "exists": "Ya hay un archivo con ese nombre en la tarjeta SD.",
+        "changed": "La tarjeta SD o el archivo ha cambiado entretanto. Vuelve a mirar antes de eliminar.",
+        "broken": "El archivo no ha llegado entero. Vuelve a intentarlo.",
+        "card": "La tarjeta SD lo rechaza. Puede estar gastada, bloqueada o ser falsa.",
+        "large": "Este archivo es demasiado grande. Máximo 50 MB por archivo.",
+        "unreadable": "Esto no es una foto que Tessera pueda leer.",
+        "busy": "La pantalla está ocupada ahora mismo. Vuelve a intentarlo en un momento.",
+        "enough": "Ya hay dos archivos en camino. Vuelve a intentarlo en un momento.",
+        "lost": "Este archivo se ha perdido porque la aplicación se reinició. Añádelo de nuevo.",
+        "unknown": "El firmware de esta pantalla todavía no puede hacer eso."
+      }
     },
     "status": {
       "first_tiles": "Elige tus primeros mosaicos",
@@ -1239,11 +1299,13 @@
           "map": "Mapa",
           "rooms": "Elegir habitaciones",
           "routines": "Rutinas",
-          "map_rooms": "Mapa y habitaciones"
+          "map_rooms": "Mapa y habitaciones",
+          "floor": "Suelo",
+          "floor_wood": "Suelo de madera"
         },
         "cover": {
           "buttons": "Abrir, detener, cerrar",
-          "position": "Control deslizante de posición",
+          "position": "Posición",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -1446,7 +1508,7 @@
         },
         "action": {
           "label": "Acción",
-          "help": "Una acción de Home Assistant, como script.open_gate o light.turn_off, realizada una vez cuando se pulsa el botón en cualquier pantalla. `data` da sus campos (entity_id, brightness, ...). Un tiempo agotado o una nueva alerta la deja sin realizar. Solo mediante el evento esp_screens_show_alert."
+          "help": "Una acción de Home Assistant, como script.open_gate o light.turn_off, realizada una vez cuando se pulsa el botón en cualquier pantalla. `data` da sus campos (entity_id, brightness, ...). Un tiempo agotado la deja sin realizar. Solo mediante el evento esp_screens_show_alert."
         },
         "screen": {
           "label": "Pantalla",
@@ -1474,7 +1536,7 @@
         "ok": "Se pulsó el botón",
         "button2": "Se pulsó el segundo botón",
         "timeout": "Se agotó el tiempo de espera",
-        "replaced": "Llegó una alerta nueva encima",
+        "replaced": "La misma alerta llegó otra vez, o había más de cinco",
         "remote": "dismiss_alert desde Home Assistant"
       }
     },
@@ -1761,7 +1823,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         }
       }
     },
@@ -1863,9 +1926,14 @@
       "ideas": "Ideas"
     },
     "api": {
-      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
+      "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo.",
+      "no_answer": "Home Assistant no respondió a tiempo."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Petición copiada",
+        "selected": "No se pudo copiar. Selecciona el texto tú mismo."
+      },
       "api_key": {
         "copied": "Clave API copiada.",
         "selected": "La clave API está seleccionada. Cópiala con Ctrl+C o Command+C."
@@ -2091,7 +2159,8 @@
       "tabs": {
         "plugins": "Plugins",
         "layout": "Diseño",
-        "settings": "Configuración de pantalla"
+        "settings": "Configuración de pantalla",
+        "storage": "Almacenamiento"
       },
       "sent": "Guardado · enviado a la pantalla",
       "all_saved": "Todo guardado",
@@ -2149,17 +2218,18 @@
         "pages_label": "Páginas",
         "pages": "Arrastra una página por su número. Lo demás está en su menú ···.",
         "map_label": "Mapa",
-        "map": "Muestra adónde lleva cada mosaico Ir a la página.",
-        "preview_label": "Vista previa",
-        "preview": "Prueba a deslizar y los mosaicos de página. En casa no se activa nada."
+        "map": "Muestra adónde lleva cada mosaico Ir a la página."
       },
       "copy_needs_migration": "Abre una vez la pantalla de origen para que su diseño pase a páginas y luego cópialo.",
       "removed_several": "Se eliminó 1 mosaico | Se eliminaron {n} mosaicos"
     },
     "page": {
       "label": "Página {page}",
+      "updating": "Actualizando",
+      "updating_hint": "Estos mosaicos son de tu última visita. Se están actualizando.",
       "remove": "Eliminar página",
       "edit_bar": "Editar barra superior",
+      "edit_pager": "Ajustar la barra de páginas y el Dock",
       "move_title": "Arrastra esta página a otro lugar de la fila, o usa ← y →",
       "move_aria": "Mover la página {page}",
       "cell": {
@@ -2220,6 +2290,8 @@
       "resize": "Arrastra para cambiar el tamaño de la biblioteca",
       "filter_label": "Filtrar por tipo",
       "no_room": "Sin estancia",
+      "room_all": "Mostrar todo ({n})",
+      "room_fewer": "Mostrar menos",
       "tiles": {
         "view": "Cómo muestra la biblioteca las entidades",
         "best": "Ideal",
@@ -2580,7 +2652,8 @@
         "media_player": "reproductor multimedia",
         "camera": "flujo de cámara para Home Assistant",
         "camera_sensor": "sensor de cámara",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "ranura para tarjeta SD"
       },
       "fitting_only": "Solo lo que cabe en mis pantallas",
       "made_by": {
@@ -2695,6 +2768,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "En la pantalla",
       "from": "Un mosaico del plugin {plugin}",
       "details": "Detalles del plugin",
       "options": "Opciones",
@@ -2702,15 +2776,12 @@
       "less": "Menos",
       "more": "Más",
       "from_fetch": "Las opciones vienen de la propia fuente de datos del plugin, a través de Tessera.",
-      "on_screen": "En la pantalla",
       "sizes": "De {min} a {max}; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_or_page": "De {min} a {max}, o la página entera; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_only_page": "Este mosaico ocupa siempre una página entera.",
       "whole_page": "Página entera",
-      "placeholder": "El editor muestra un marcador de posición: lo que dibuja el plugin aparece en la propia pantalla.",
-      "now": "ahora",
-      "minutes": "{n} min",
-      "live": "El editor la dibuja con los datos del plugin; la pantalla la dibuja ella misma y cuenta atrás con su propio reloj.",
+      "placeholder": "Lo que dibuja el plugin aparece en la propia pantalla; el editor muestra dónde está su mosaico.",
+      "live": "El editor muestra lo que dibuja el propio plugin, con sus propios datos.",
       "entity": "Entidad",
       "add": "Añadir",
       "change": "Elegir otro",
@@ -2789,6 +2860,8 @@
       "watch": "valor grande",
       "forecast": "previsión diaria",
       "hourly": "previsión por horas",
+      "glow": "llena de luz",
+      "sky": "cielo",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "reloj digital",
@@ -2840,6 +2913,11 @@
         "watch": "Valor grande",
         "forecast": "Previsión diaria",
         "hourly": "Previsión por horas",
+        "glow": "Llena de luz",
+        "sky": "Cielo",
+        "glow_hint": "Toda la tarjeta es la luz de la lámpara, según su intensidad. Desliza el dedo para atenuarla, toca para encenderla o apagarla y mantén pulsado para abrir su ficha.",
+        "sky_hint": "La tarjeta es el cielo de fuera: nubes que se mueven, lluvia, nieve y estrellas, con la temperatura encima.",
+        "scene_needs_board": "Esta pantalla no tiene memoria suficiente para dibujarlo y muestra la tarjeta estándar.",
         "graph": "Gráfico",
         "meter": "Medidor",
         "sunpath": "Recorrido del sol",
@@ -2874,11 +2952,11 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",
         "live": "En directo",
-        "paused": "En directo en pausa",
         "cap": "Esta pantalla muestra {n} cámaras en directo a la vez; las demás muestran una imagen cada 15 segundos. Con dos cámaras, cada una va más fluida que con cuatro.",
         "cap_one": "Esta pantalla muestra una cámara en directo a la vez; las demás muestran una imagen cada 15 segundos.",
         "streams": "{used} de {most} transmisiones en directo en uso, entre todas las pantallas. Una cámara más allá muestra una imagen cada 15 segundos."
@@ -3030,6 +3108,67 @@
         "50": "50 %",
         "100_hint": "Como en Home Assistant: 0 % es cerrado, 100 % totalmente abierto.",
         "50_hint": "Para persianas abiertas al 50 % y cerradas al 0 % y al 100 %, hacia un lado y hacia el otro, como el SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Tu propio mapa",
+        "hint": "Un plano tuyo sustituye al mapa que dibuja tu robot. Pertenece al robot: lo eliges una vez y lo tienen todas las tarjetas de todas las pantallas. El robot sigue circulando por él.",
+        "none": "El mapa de este robot no se puede leer ahora.",
+        "robots": "El mapa del robot",
+        "download": "Descargar este mapa",
+        "use": "Elegir un plano para {robot}",
+        "belongs": "El plano por defecto de {robot}.",
+        "belongs_map": "El plano por defecto de {robot} en el mapa {map}.",
+        "screens": "Ahora en {screens}. Una pantalla que añadas más tarde también lo muestra.",
+        "another": "Otra imagen",
+        "place": "Colocar",
+        "place_hint": "Arrastra tu imagen hasta que sus paredes queden sobre las del robot.",
+        "size": "Tamaño",
+        "again": "Colocar de nuevo",
+        "done": "Listo",
+        "remove": "Usar el mapa del robot",
+        "remove_ask": "¿Volver al mapa del robot? Tu imagen se eliminará.",
+        "prompt_title": "Que lo dibuje una IA",
+        "prompt": "Vuelve a dibujar este plano con un estilo limpio y moderno. Mantén cada pared, cada hueco de puerta y cada habitación exactamente en el mismo sitio y del mismo tamaño, y mantén toda la imagen en 1536 x 1024 píxeles con los mismos márgenes. Visto desde arriba, sin perspectiva, sin texto, sin etiquetas y sin muebles que no estén aquí. Colores suaves por habitación, paredes nítidas, un fondo liso.",
+        "prompt_copy": "Copiar esta petición"
+      },
+      "cover": {
+        "title": "Cubierta",
+        "auto": "Automático ({what})",
+        "kind": "Tipo",
+        "kind_hint": "Se lee de Home Assistant. Elige otro si no es lo que hay instalado.",
+        "kind_unknown": "Home Assistant no dice qué es. Elígelo aquí.",
+        "kinds": {
+          "curtain": "Cortina",
+          "shade": "Estor enrollable",
+          "blind": "Persiana de lamas",
+          "shutter": "Persiana enrollable",
+          "awning": "Toldo",
+          "garage": "Puerta de garaje",
+          "gate": "Portón",
+          "panel": "Panel liso"
+        },
+        "closes": "Se cierra desde",
+        "sides": {
+          "sides": "Ambos lados",
+          "left": "La izquierda",
+          "right": "La derecha",
+          "top": "Arriba",
+          "bottom": "Abajo"
+        },
+        "look": "Estilo",
+        "looks": {
+          "flat": "Plano",
+          "window": "Ventana",
+          "real": "Casi real"
+        },
+        "look_hints": {
+          "flat": "Superficies de color lisas: tranquilo y claro.",
+          "window": "Delante de una ventana, con la luz de fuera de día o de noche.",
+          "real": "Tela tejida, una pared y un jardín fuera. La habitación se oscurece al cerrarse."
+        },
+        "fabric": "Color de la tela",
+        "fabric_auto": "El del estilo",
+        "fabric_aria": "Tela: {name}"
       },
       "sub": {
         "label": "Segunda línea",
@@ -3252,7 +3391,6 @@
           "blue-grey": "Gris azulado"
         }
       },
-      "anchor_hint": "Haz clic en el icono para elegir otro, o en el nombre para cambiar el nombre del mosaico",
       "grow": {
         "title": "Espacio para más controles",
         "applied": "Con {columns} × {rows} caben más controles. Elige lo que muestra este mosaico; puedes cambiarlo después en Controles.",
@@ -3400,6 +3538,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Tamaño del icono",
+        "icon_size_hint": "Grande donde la tecla tiene espacio.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Grande",
         "kinds": {
           "none": "Nada",
           "page": "Ir a una página",
@@ -3467,6 +3609,29 @@
             "automation": "¿Qué automatización?",
             "press": "¿Qué botón?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Controles",
+        "panel": "Panel en la vista completa",
+        "panel_hint": "Junto o debajo de la imagen al abrir la cámara: las direcciones, el zoom y el modo privacidad. Los demás interruptores están en una página propia.",
+        "found": "Encontrado en {device}: todo se configura solo. Desactiva lo que no quieras o elige otra entidad.",
+        "none": "No se encontró nada en el dispositivo de esta cámara para moverla o conmutarla. Elige una entidad para cada parte que quieras.",
+        "auto": "Como se encontró: {name}",
+        "auto_none": "No encontrado",
+        "off": "Apagado",
+        "roles": {
+          "move": "Direcciones",
+          "home": "Posición de guardia",
+          "zoom": "Zoom",
+          "presets": "Posiciones",
+          "mode": "Día y noche",
+          "privacy": "Modo privacidad",
+          "tracking": "Seguimiento",
+          "ir": "Infrarrojo",
+          "light": "Luz",
+          "sleep": "Reposo",
+          "siren": "Sirena"
         }
       }
     },
@@ -3545,10 +3710,8 @@
         "overflow": "No cabe junto al nombre",
         "hidden_signal": "Oculto mientras la señal es buena",
         "hidden_link": "Oculto mientras todo está conectado",
+        "hidden_plugin": "El plugin no está en esta pantalla",
         "hidden_battery": "Oculto mientras la batería esté por encima del 20 %"
-      },
-      "live": {
-        "looks": "Así se ve en la pantalla"
       },
       "analog_sample": "Esfera pequeña con la hora",
       "content": {
@@ -3576,7 +3739,6 @@
         "none_found": "No se han encontrado entidades.",
         "plugins": "De plugins"
       },
-      "left_hint": "Título y botón de inicio: en los ajustes de la página",
       "wifi_sample": "La señal de esta pantalla",
       "link_sample": "Solo cuando falta Home Assistant o Tessera",
       "battery_sample": "La batería de esta pantalla",
@@ -3586,12 +3748,12 @@
       "battery_hint": "La pantalla lee su propia batería, así que este elemento sigue en la barra cuando Home Assistant no está. El icono sigue el nivel como lo dibuja Home Assistant, con un rayo mientras se carga.",
       "battery_show_hint": "Solo si está baja deja la barra libre hasta que la batería esté al 20 % o menos.",
       "status_firmware": "Este elemento aparece desde el firmware {version}. Hasta esa actualización, la pantalla lo omite.",
-      "plugin_item": "Muestra lo que dice su plugin, solo cuando tiene algo que decir. En una pantalla sin ese plugin no aparece.",
+      "plugin_item": "Muestra lo que dice el plugin, solo mientras tiene algo que decir.",
+      "plugin_example": "«{example}» es un ejemplo. La pantalla muestra lo que dice el plugin en ese momento, y nada cuando no tiene nada que decir.",
       "left_move": "Mover a la izquierda",
       "right_move": "Mover a la derecha",
       "strip": {
         "left_title": "Título y botón de inicio",
-        "left_hint": "Lado izquierdo · se ajusta en {page}",
         "place": "Elemento {place} de {count}",
         "hint": "Toca un elemento de la barra para configurarlo. Arrástralo a izquierda o derecha para moverlo, o fuera de la barra para quitarlo.",
         "copy": "Copiar esta barra a otras páginas",
@@ -3663,7 +3825,7 @@
         "standby_off": "Activa Reposo automático para usarlo.",
         "needs_firmware": "Actualiza esta pantalla al firmware {version} para usar un salvapantallas.",
         "no_pictures": "Esta pantalla no tiene memoria para imágenes, así que muestra el reloj.",
-        "lead": "Muestra el primero disponible",
+        "lead": "De arriba abajo: la pantalla muestra el primero que tiene algo que mostrar",
         "use": "Usar {name}",
         "kinds": {
           "media": "Música sonando",
@@ -3733,7 +3895,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tiempo"
         },
         "look": "Aspecto",
         "look_dark": "Oscuro",
@@ -3742,6 +3905,9 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "library_seconds": "Segundos",
+        "sky_clock": "Mostrar el reloj",
+        "sky_clock_hint": "Desactivado, solo queda el tiempo en toda la pantalla: sin hora, fecha ni temperatura.",
         "minute_hand": "Minutero",
         "minute_hand_hint": "Sin él, el reloj muestra solo la aguja de las horas y cambia cada diez minutos: ahorra batería y mantiene tranquila una pantalla de tinta electrónica.",
         "face_alone_hint": "Esta esfera solo muestra la hora. La temperatura y las entidades aparecen en Clásica y Digital.",
@@ -3756,6 +3922,12 @@
         "face_standard": "Estándar",
         "photos_folder": "Carpeta",
         "photos_hint": "Una carpeta de los medios de Home Assistant: una carpeta en /media, Immich, Synology Photos.",
+        "photos_card": "Tarjeta SD de esta pantalla",
+        "photos_card_line": "Las fotos que pones en ella",
+        "photos_card_open": "Fotos",
+        "photos_card_hint": "La pantalla las muestra por sí sola, también cuando Home Assistant no está. Una foto nueva entra en el siguiente cambio.",
+        "photos_fit_auto_card_hint": "Una foto con la forma aproximada de la pantalla la llena. Las demás se ven enteras, sobre negro.",
+        "photos_fit_whole_card_hint": "Cada foto se ve entera, sobre negro.",
         "photos_sources": "Multimedia",
         "photos_untitled": "Sin título",
         "photos_loading": "Cargando…",
@@ -3833,7 +4005,7 @@
       "phases": {
         "install": "Compilando e instalando…",
         "verify": "Esperando a que vuelva la pantalla…",
-        "settle": "Comprobando que se mantiene estable…",
+        "settle": "Comprobando que sigue estable. Déjala enchufada un minuto más…",
         "ready": "Compilado por adelantado: se instala cuando las pantallas anteriores pasen su comprobación"
       },
       "new_language": "Idioma nuevo: {name}",
@@ -4043,6 +4215,15 @@
           "asking_on": "Pide estrellas",
           "asking_off": "Nunca pide estrellas"
         },
+        "layoutbot": {
+          "on": "Visible en el editor",
+          "off": "Desactivado"
+        },
+        "drawing": {
+          "title": "Dibujo de los mosaicos",
+          "browser": "Por este navegador",
+          "app": "Por Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4053,6 +4234,24 @@
           "update": "actualización lista",
           "restart": "reinicio necesario"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot es el chat en la esquina del editor de una pantalla. Organiza las páginas con la IA que conectaste a Home Assistant.",
+        "label": "Mostrar Layoutbot",
+        "hint": "Si está desactivado, su botón y su chat desaparecen en todos los navegadores que abren esta aplicación. Tus páginas se quedan como están.",
+        "on": "Layoutbot vuelve a estar en el editor.",
+        "off": "Layoutbot está desactivado."
+      },
+      "drawing": {
+        "text": "El editor muestra tus mosaicos tal como los dibujan tus pantallas. Este navegador los dibuja por sí mismo, que es lo más rápido.",
+        "label": "Dejar que Home Assistant los dibuje",
+        "hint": "Para una tableta lenta, y solo para este navegador. Los cambios se ven un poco más tarde y los nombres largos no se desplazan. La primera vez, Home Assistant descarga unos 31 MB para ello.",
+        "cannot": "Este navegador no puede dibujar tus mosaicos, así que lo hace Home Assistant.",
+        "ahead_text": "Tu biblioteca y tus páginas pueden estar listas antes de abrir el editor.",
+        "ahead_label": "Dibujar los mosaicos por adelantado",
+        "ahead_hint": "Cuando nadie ha usado el editor durante 20 minutos, Home Assistant dibuja tus mosaicos en segundo plano. Así aparecen al instante, también después de una actualización. Se detiene en cuanto alguien abre el editor. La primera vez descarga unos 31 MB para ello.",
+        "ahead_ready": "{ready} de {total} mosaicos están listos.",
+        "ahead_none": "Empieza cuando una pantalla lleva un minuto abierta en el editor sin usarse."
       }
     },
     "firmware": {
@@ -4222,9 +4421,6 @@
         "limit_title": "No hay memoria suficiente para compilar el firmware",
         "limit": "Se agotó la memoria, también con un compilador a la vez. Detén unos complementos un rato o dale más memoria a la máquina, y vuelve a intentarlo."
       },
-      "grid": "Cuadrícula",
-      "grid_hint": "La cuadrícula propuesta es la mejor para esta pantalla. Puedes cambiarla, y su orientación, más tarde junto a las páginas en el editor, sin volver a compilar.",
-      "grid_best": "Volver a la mejor",
       "waits_turn": "Ahora se está compilando otra pantalla. Esta espera su turno y empieza sola justo después.",
       "name_quote": "Un nombre no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
       "flow": {
@@ -4257,6 +4453,14 @@
         "name_lead": "Normalmente, la habitación donde va a colgar.",
         "name_placeholder": "Cocina",
         "rooms": "Habitaciones en Home Assistant",
+        "room": "¿En qué habitación está?",
+        "room_choose": "Elige una habitación",
+        "room_none": "Sin habitación",
+        "room_search": "Busca o escribe una nueva",
+        "room_add": "Añadir «{name}»",
+        "room_new": "Nueva",
+        "room_empty": "Aún no hay habitaciones en Home Assistant. Escribe un nombre para añadir una.",
+        "room_hint": "Home Assistant pone la pantalla en esta habitación y así sabe dónde estás cuando le hablas.",
         "hang_title": "¿Cómo va a colgar?",
         "hang_lead": "Puedes cambiarlo más tarde, sin volver a instalar.",
         "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
@@ -4453,9 +4657,9 @@
         "timeout_bold": "Tiempo de espera.",
         "blinking": "{bold} {flash} hace parpadear la retroiluminación cuatro veces al llegar la alerta (alrededor de un segundo) y luego deja la pantalla encendida.",
         "blinking_bold": "Parpadeo.",
-        "replacing": "{bold} Una alerta nueva sustituye a la actual; no se apilan. La alerta sustituida se notifica como {replaced}.",
-        "replacing_bold": "Sustitución.",
-        "closing": "{bold} {dismiss} quita la tarjeta, por ejemplo si la puerta ya está abierta. Sin alerta, esa acción no hace nada.",
+        "replacing": "{bold} Las alertas se apilan una tras otra, la más nueva delante y cinco como máximo. El mismo título otra vez ocupa el lugar de la anterior, que se notifica como {replaced}.",
+        "replacing_bold": "Varias a la vez.",
+        "closing": "{bold} {dismiss} quita todas las alertas, por ejemplo si la puerta ya está abierta. Sin alerta, esa acción no hace nada.",
         "closing_bold": "Cierre remoto.",
         "beside": "{bold} no hace nada; solo el botón la cierra. Así, un toque para despertar la pantalla nunca descarta la alerta por accidente.",
         "beside_bold": "Tocar fuera de la tarjeta"
@@ -4606,22 +4810,13 @@
       "cleared": "El YAML personalizado quedará vacío cuando guardes.",
       "checking_waits": "Esperando a la compilación en curso, luego se comprueba…"
     },
-    "mockup": {
-      "home": "Casa",
-      "unknown": "Desconocido",
-      "calendar_free": "Libre",
-      "todo_open": "{x} pendientes",
-      "todo_all_done": "Todo hecho",
-      "todo_more": "+{x} más"
-    },
     "pages": {
       "repaired": "Página {page}, tarjeta «{tile}»: se quitó lo que no encajaba ({what}).",
       "repaired_tile": "Página {page}: se quitó la tarjeta «{tile}», ya no encajaba.",
       "mode": "Modo del editor",
-      "simple": "Sencillo",
-      "advanced": "Avanzado",
       "redo": "Rehacer",
       "title": "Título de la página",
+      "rename": "Cambiar el título",
       "title_hint": "Déjalo vacío para usar el título de la pantalla.",
       "is_home": "Página de inicio",
       "set_home": "Usar como inicio",
@@ -4644,9 +4839,8 @@
       "dock_hint_hidden": "La página sigue en el deslizamiento y los puntos de página; solo el Dock la omite.",
       "wizard_home": "Botón de inicio",
       "home_control": "Mostrar un botón de inicio en esta página",
-      "clock_control": "Hora",
-      "edit_topbar": "Editar la barra superior de esta página",
       "order": "Orden de las páginas",
+      "every_page": "Todas las páginas",
       "order_hint": "Los comandos numéricos siguen este orden. Los enlaces de página con nombre mantienen su destino.",
       "automation_id": "Id para automatizaciones",
       "automation_id_hint": "Usa este id como página en una acción Show page. Se queda con esta página cuando reordenas o eliminas páginas; un número de página no.",
@@ -4659,7 +4853,6 @@
       "routes": "Conexiones entre páginas",
       "no_routes": "Ninguna tarjeta de navegación enlaza desde o hacia esta página.",
       "edit_page": "Editar página",
-      "copy_conflict": "Una copia completa duplicaría entidades de esta pantalla. Puedes crear una página vacía con la misma barra superior.",
       "duplicate": "Duplicar página",
       "empty_copy": "Nueva página vacía con esta barra superior",
       "position_occupied": "Ya hay una página en esa posición del mapa.",
@@ -4672,7 +4865,6 @@
       "choose_destination": "Elige la página de destino.",
       "move_map": "Mover {name} en el mapa",
       "change_destination": "Cambiar el destino de una tarjeta de navegación en {name}",
-      "deeplink": "Enlace directo",
       "page_settings": "Ajustes de página",
       "back_map": "Volver al mapa",
       "wait_grid": "Conecta esta pantalla para cargar su cuadrícula verificada antes de editar.",
@@ -4683,14 +4875,6 @@
       "shared_bar": "Esta pantalla aún usa elementos compartidos en la barra superior. Los cambios se aplican a todas las páginas hasta actualizar el firmware.",
       "unreachable": "Desde Inicio no hay ruta a {pages}. Añade una tarjeta de navegación o incluye la página en la navegación.",
       "no_way_home": "Desde {pages} no hay ruta de vuelta a Inicio. Añade una tarjeta de retorno o activa el botón de inicio.",
-      "navigation": "Navegación entre páginas",
-      "previous": "Página anterior",
-      "next": "Página siguiente",
-      "go_home": "Ir a Inicio",
-      "try_navigation": "Probar navegación",
-      "preview_hint": "Solo vista previa. Los enlaces funcionan aquí; los controles de entidades no accionan dispositivos.",
-      "swipe_previous": "Deslizar a la página anterior",
-      "swipe_next": "Deslizar a la página siguiente",
       "copy_bar": "Copiar una barra superior",
       "copy_from": "Desde la página",
       "copy_to": "A las páginas seleccionadas",
@@ -4698,9 +4882,7 @@
       "copy_items": "Solo elementos, mantener títulos y botones de inicio",
       "copy_whole": "Barra completa, incluidos título y botón de inicio",
       "copy_apply": "Copiar a las páginas seleccionadas",
-      "history_label": "Historial registrado, {hours} horas",
-      "history_loading": "Cargando historial…",
-      "history_empty": "No hay historial registrado",
+      "bar_copied": "Barra superior copiada en {n} página | Barra superior copiada en {n} páginas",
       "grid_changed": "La cuadrícula ha cambiado. Revisa las posiciones antes de guardar o enviar.",
       "grid_review": "Revisar adaptación de la cuadrícula",
       "grid_review_hint": "Compara las posiciones guardadas a la izquierda con las propuestas a la derecha. Las tarjetas que ya no caben pasan a una página nueva justo después de la suya. No se envía nada hasta guardar.",
@@ -4711,7 +4893,6 @@
       "migration_adjusted": "Los ajustes antiguos no válidos se sustituyeron por valores predeterminados: {fields}. Los originales se conservan en la copia de migración.",
       "view_row": "Fila",
       "view_map": "Mapa",
-      "preview": "Vista previa",
       "page_menu": "Página {page}: más",
       "home_chip": "Inicio",
       "detail_chip": "Desde un mosaico",
@@ -4720,7 +4901,6 @@
       "connections": "Conexiones",
       "connections_selected": "Selección",
       "sections": {
-        "title": "Título",
         "navigation": "Navegación"
       },
       "home_hint": "El botón de inicio y deslizar hacia arriba llevan aquí.",
@@ -4728,8 +4908,6 @@
       "actions_blocked": "Home Assistant todavía no deja que esta pantalla realice acciones, así que tocar un mosaico no hace nada.",
       "allow_actions": "Permitir acciones",
       "actions_allowed": "{name} ya puede controlar tus dispositivos.",
-      "part_page": "La página: título y navegación",
-      "part_page_hint": "Título, página de inicio y cómo se llega aquí",
       "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio.",
       "place_on_new_page": "En una página nueva"
     },
@@ -4834,11 +5012,26 @@
       "group_here": "Conectada a este ordenador",
       "group_wifi": "Por wifi"
     },
+    "first_drawing": {
+      "tiles": "Preparando tus mosaicos",
+      "screens": "Preparando tus pantallas",
+      "hint": "Tarda un momento la primera vez y después de una actualización. Luego todo aparece al instante.",
+      "fetching": "Descargando lo que dibuja tus pantallas: {percent} %",
+      "preparing": "Home Assistant descarga una sola vez lo que necesita para dibujar: {percent} %",
+      "drawing_tiles": "Dibujando tus mosaicos…",
+      "drawing_screens": "Dibujando tus pantallas…",
+      "again": "No ha funcionado. Tessera lo vuelve a intentar sola.",
+      "without": "Ahora no se pueden dibujar tus mosaicos, así que muestran su nombre. Todo lo demás funciona y Tessera lo sigue intentando. Motivo: {reason}"
+    },
     "preview": {
-      "type": "Tipo de pantalla nueva",
-      "physical": "Pantalla física",
+      "title": "Vista previa",
+      "hint": "El propio firmware de la pantalla, dibujado a partir del diseño que estás editando. Toca, mantén pulsado y desliza como en la pantalla. Los cambios del diseño no se guardan.",
+      "control": "Los toques controlan dispositivos",
+      "control_hint": "Al activarlo, los toques pueden controlar dispositivos de Home Assistant y cambiar los ajustes de este panel. Si está desactivado, los ajustes del hardware son de solo lectura y los demás cambios se quedan en la vista previa.",
+      "action_error": "Falló el comando de Home Assistant: {message}",
+      "held": "En casa no ha cambiado nada. Activa «Los toques controlan dispositivos» para hacerlo de verdad.",
       "virtual": "Vista previa virtual",
-      "intro": "Diseña una pantalla con entidades de Home Assistant sin vincular hardware. Las vistas previas se guardan en este navegador. En la vista previa del firmware, los toques solo llegan a Home Assistant si lo activas.",
+      "intro": "Diseña una pantalla con entidades de Home Assistant sin vincular hardware. Las vistas previas se guardan en este navegador.",
       "profile": "Placa / perfil",
       "design_only": "Solo es un perfil de vista previa. No añade compatibilidad con el firmware físico de esta placa.",
       "override": "Modificar resolución o cuadrícula",
@@ -4852,35 +5045,25 @@
       "created": "Dispositivo virtual \"{name}\" creado.",
       "invalid_shape": "Elige un nombre, un perfil compatible, una cuadrícula de 1–8 columnas/filas y un lienzo de 160–2560 píxeles.",
       "canvas": "Vista previa del firmware LVGL",
+      "drawing": "Dibujando tu pantalla…",
+      "no_picture": "Aún sin imagen",
       "packet_error": "El firmware rechazó un paquete de vista previa: {message}",
       "stopped": "Vista previa del firmware detenida: {message}",
-      "action_error": "Falló el comando de Home Assistant: {message}",
-      "stale": "Esta vista previa es más antigua que el firmware: se compiló el {date} y el firmware ha cambiado desde entonces, así que una pantalla puede dibujar algo que aquí aún no se ve.",
       "remove": "La vista previa y su diseño guardado en este navegador.",
       "save": "Guardar vista previa",
       "saved": "Guardado en este navegador",
-      "hint": "El propio firmware de la pantalla, dibujado a partir del diseño que estás editando. Toca, mantén pulsado y desliza como en la pantalla. Los cambios del diseño no se guardan.",
-      "control": "Los toques controlan dispositivos",
-      "control_hint": "Al activarlo, los toques pueden controlar dispositivos de Home Assistant y cambiar los ajustes de este panel. Si está desactivado, los ajustes del hardware son de solo lectura y los demás cambios se quedan en la vista previa.",
       "skipped": "No se pudo cargar la pantalla de vista previa {names} y se ha omitido.",
       "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado.",
       "loading": {
-        "firmware": "Cargando el firmware de la pantalla",
-        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 6 MB.",
-        "slow_firmware": "Todavía cargando. En un teléfono o con una conexión lenta, la primera descarga puede tardar hasta un minuto.",
-        "pages": "Dibujando las páginas",
-        "pages_text": "La aplicación envía el diseño y los estados de Home Assistant.",
-        "slow_pages": "Todavía esperando a la aplicación. Un diseño grande con muchas imágenes tarda más.",
-        "no_answer": "La aplicación aún no responde ({message}). Vuelve a preguntar en diez segundos.",
-        "failed": "La vista previa no pudo iniciarse",
-        "fallback": "No se pudo mostrar el firmware propio de la pantalla ({message}), así que ves el dibujo de las páginas del editor."
+        "failed": "La vista previa no pudo iniciarse"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Mosaico",
         "page": "Página",
-        "bar": "Barra superior"
+        "bar": "Barra superior",
+        "pager": "Barra de páginas"
       },
       "back": "Volver a {name}"
     },
@@ -5490,6 +5673,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} sección | {n} secciones",
       "from_rooms": "de una habitación | de {n} habitaciones",
+      "own_room": "Empieza por {room}, la habitación donde está esta pantalla.",
       "left_out": "Una entidad más no cupo en esta pantalla; está en la biblioteca. | {n} entidades más no cupieron en esta pantalla; están en la biblioteca.",
       "replace": "Reemplazar las páginas",
       "replace_hint": "La pantalla recibe estas páginas en lugar de las actuales.",
@@ -5500,6 +5684,7 @@
       "made": "Un diseño de {pages} página está listo. Deshacer lo quita. | Un diseño de {pages} páginas está listo. Deshacer lo quita.",
       "offer_title": "¿Quieres que cree un primer diseño?",
       "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
+      "offer_room": "Tessera empieza por {room}, donde está esta pantalla, y sigue con el resto de tu casa. Después puedes cambiarlo todo.",
       "offer_make": "Crear un primer diseño",
       "offer_empty": "Empezar vacío"
     },
@@ -5511,6 +5696,7 @@
       "privacy": "Uso {agent} de Home Assistant. Tu pregunta, las páginas de tus pantallas y los ids, nombres y áreas de tus entidades van allí.",
       "model_hint": "Trabajo mucho mejor con un modelo más grande que con el más barato. En Home Assistant, añade un AI Task para mí a tu integración de IA, desactiva «Configuración recomendada del modelo», elige un modelo más grande y selecciónalo en la parte superior de este chat.",
       "model_link": "Abrir integraciones",
+      "turn_off": "¿Prefieres estar sin mí? Desactívame en Configuración",
       "placeholder": "Haz una página con…",
       "ask": "Preguntar",
       "send": {
@@ -5848,6 +6034,117 @@
           "title": "Tarjetas hechas por la comunidad",
           "text": "Los plugins traen sus propias tarjetas: los aviones sobre tu casa con su ruta, la música nueva de tus artistas, lo que dan en el cine, un despertador, tus emisoras de radio.",
           "needs": "Encuéntralos en Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Elegir archivos",
+      "add": "Añadir",
+      "again": "Reintentar",
+      "reading": "Leyendo la tarjeta…",
+      "room": {
+        "label": "Espacio en la tarjeta SD",
+        "free": "{size} libres",
+        "of": "de {size} en la tarjeta SD",
+        "bar": "{free} libres de {all}",
+        "full": "No caben más fotos. Elimina algo o usa una tarjeta más grande."
+      },
+      "photos": {
+        "title": "Fotos",
+        "add": "Añadir fotos",
+        "summary": "1 foto · {size} | {n} fotos · {size}",
+        "none": "Todavía no hay fotos",
+        "select": "Seleccionar",
+        "chosen": "{n} seleccionada | {n} seleccionadas",
+        "empty_title": "Pon tus primeras fotos",
+        "empty_text": "Arrastra fotos aquí o elígelas. Tessera las prepara para esta pantalla, también las HEIC de un iPhone. Tus originales se quedan donde están.",
+        "empty_phone": "Elige fotos de tu teléfono. Tessera las prepara para esta pantalla, también las HEIC de un iPhone. Tus originales se quedan donde están.",
+        "no_picture": "Esta foto no se puede mostrar aquí.",
+        "before": "Foto anterior",
+        "after": "Foto siguiente"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Lo dejó un plugin · {size}",
+        "intro": "Este plugin guarda aquí sus archivos.",
+        "intro_gone": "El plugin que guardaba estos archivos ya no está en esta pantalla."
+      },
+      "files": {
+        "title": "Otros archivos",
+        "summary": "No son de Tessera · {size}",
+        "none": "Aquí no hay nada",
+        "intro": "Estos archivos los pusiste tú en la tarjeta.",
+        "add": "Añadir un archivo",
+        "root": "Tarjeta SD",
+        "where": "Carpeta",
+        "count": "1 archivo | {n} archivos",
+        "empty": "Esta carpeta está vacía.",
+        "more": "Solo se muestran los primeros {n}.",
+        "delete": "Eliminar {name}"
+      },
+      "delete": {
+        "yes": "Eliminar",
+        "done": "Eliminado",
+        "photos": "¿Eliminar esta foto de la tarjeta SD? | ¿Eliminar {n} fotos de la tarjeta SD?",
+        "photos_detail": "Es una copia para la pantalla. Tu original se queda donde está. | Son copias para la pantalla. Tus originales se quedan donde están.",
+        "photos_done": "1 foto eliminada | {n} fotos eliminadas",
+        "file": "¿Eliminar {name}?",
+        "file_detail": "Este archivo no es de Tessera. Puede ser la única copia y no se puede recuperar.",
+        "folder": "¿Eliminar la carpeta {name} con 1 archivo? | ¿Eliminar la carpeta {name} con {n} archivos?",
+        "folder_detail": "Esta carpeta no es de Tessera. Pueden ser las únicas copias y no se pueden recuperar.",
+        "plugin_detail": "Un plugin guarda aquí sus datos. No se puede recuperar."
+      },
+      "send": {
+        "label": "Archivos en camino",
+        "title": "{done} de {all} en la tarjeta",
+        "failed": "1 sin enviar | {n} sin enviar",
+        "keep_open": "Deja esta página abierta",
+        "stop": "Detener",
+        "stopped": "Detenido. Lo que está en la tarjeta se queda.",
+        "cancel": "No enviar {name}",
+        "queued": "En espera",
+        "receiving": "Subiendo",
+        "making": "Preparándola para esta pantalla",
+        "waiting": "En espera",
+        "sending": "Enviando, {percent}%",
+        "checking": "Comprobando",
+        "done": "En la tarjeta",
+        "too_large": "Demasiado grande: máximo 50 MB",
+        "photos_done": "1 foto en la tarjeta | {n} fotos en la tarjeta",
+        "files_done": "1 archivo en la tarjeta | {n} archivos en la tarjeta"
+      },
+      "offline": {
+        "title": "{screen} no tiene conexión",
+        "text": "Esto es lo último que se sabía. Podrás añadir y eliminar de nuevo cuando la pantalla vuelva.",
+        "photos": "Volverás a ver tus fotos cuando la pantalla vuelva. Están en la tarjeta de la pantalla; Tessera no las guarda.",
+        "files": "Volverás a ver los archivos cuando la pantalla vuelva."
+      },
+      "invite": {
+        "empty": {
+          "title": "Pon una tarjeta SD en {screen}",
+          "text": "Así tus fotos se quedan en la propia pantalla y los plugins pueden guardar cosas en ella. Una tarjeta microSD de la tienda funciona tal cual.",
+          "wait": "Verás la tarjeta aquí en cuanto esté dentro"
+        },
+        "starting": {
+          "title": "Leyendo la tarjeta de {screen}",
+          "text": "Tarda un momento.",
+          "wait": "Leyendo la tarjeta…"
+        },
+        "unreadable": {
+          "title": "No se puede leer esta tarjeta",
+          "text": "Hay una tarjeta en {screen}, pero no tiene formato FAT32 ni exFAT. Formatéala como exFAT en un ordenador. Eso borra todo lo que contiene. Tessera nunca formatea una tarjeta."
+        },
+        "update": {
+          "title": "Actualiza {screen} para el almacenamiento",
+          "text": "Esta pantalla tiene una ranura para una tarjeta SD. Con el firmware {version} gestionas aquí lo que contiene."
+        },
+        "layout": {
+          "title": "Dale a {screen} un primer diseño",
+          "text": "Cuando la pantalla tenga sus tarjetas, gestionarás aquí su tarjeta SD."
+        },
+        "offline": {
+          "title": "{screen} no tiene conexión",
+          "text": "Verás lo que hay en su tarjeta SD cuando la pantalla vuelva."
         }
       }
     }
