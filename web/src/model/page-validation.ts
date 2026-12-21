@@ -4,10 +4,13 @@
 import { t } from '../i18n';
 import { isWideSize } from './sizes';
 import { TILE, ofType, taps as catalogueTaps } from './catalogue';
-import { PLUGIN_LIST_MAX, PLUGIN_OPTIONS_BYTES, PLUGIN_TILE } from './plugins';
+import { PLUGIN_LIST_MAX, PLUGIN_OPTION_MAX, PLUGIN_OPTIONS_BYTES, PLUGIN_TILE } from './plugins';
 import rules from './page-rules.json';
 import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
+import { allTiles } from './page-tiles';
+import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
+import { hasSeconds } from './clock-faces';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -25,19 +28,27 @@ const CALENDAR_FIELDS = ['calendarStyle', 'calendarEntities', 'calendarPlaces', 
   'calendarTentative', 'calendarPrivate', 'calendarAhead', 'calendarSoon', 'calendarStartView'] as const;
 // ... and its week and booking (the add-on's page_layout.APPEARANCE has them; calendar_feed.validate checks them).
 const CALENDAR_MORE = ['calendarWeekStart', 'calendarHours', 'calendarWeekNumbers', 'calendarBookOn', 'calendarBookPlace', 'calendarBookTitle'] as const;
+// A to-do card's choices (todo_feed.validate), as the page document names them.
+const TODO_FIELDS = ['todoOrder', 'todoCompleted', 'todoDue', 'todoAdd', 'todoSuggest', 'todoClear'] as const;
 // A sensor's meter (firmware 0.56.0, meter.validate), as the page document names it.
+// How a cover is drawn (docs/COVERS.md): each key of the tile's appearance and the catalogue's choices for it.
+const COVER_FIELDS = { coverKind: 'cover_kind', coverCloses: 'closes', coverLook: 'cover_look', coverFabric: 'fabric' } as const;
 const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'meterColors', 'meterThresholds'] as const;
+/** The screen's own cards without a second line, whose `sub` and `sub_scroll` core.validate_layout drops: the map tile,
+ * the energy card, the template tile, Used today and Solar today. */
+export const NO_SECOND_LINE = ['screen.map', 'screen.energy', 'screen.text', 'screen.energy_today', 'screen.solar_today'];
 const entity = (value: any, domains: string[]) => typeof value === 'string' && value.length <= 120 &&
   matches(/^[a-z0-9_]+\.[a-z0-9_]+$/, value) && domains.includes(value.split('.')[0]);
-const icon = (value: any, none = false) => value === 'auto' || (none && value === 'none') || rules.icons.includes(value);
-// A plugin tile's options in their kept shape (the add-on's core.plugin_options): at most 12, each a short text, a
+// Any icon's name: which ones a screen can draw is its own (docs/ICONS.md), and the add-on checks the name.
+const icon = (value: any, none = false) => value === 'auto' || (none && value === 'none') || rules.icons.includes(value) || (typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value));
+// A plugin tile's options in their kept shape (the add-on's core.plugin_options): at most 24, each a short text, a
 // number, true/false, a pick {value, label}, or a list of up to 16 texts or picks (plugin API 0.12), together at most
 // PLUGIN_OPTIONS_BYTES of JSON. Whether a value fits its option is the plugin's manifest's.
 const pluginText = (value: any, empty = true) => typeof value === 'string' && (empty || value !== '') && [...value].length <= 64;
 const pluginPick = (value: any) => !!value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).every((k) => k === 'value' || k === 'label') && pluginText(value.value, false) && pluginText(value.label ?? '');
 export function pluginOptionsShape(options: any): boolean {
-  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).length > 12) return false;
+  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).length > PLUGIN_OPTION_MAX) return false;
   for (const [key, value] of Object.entries(options)) {
     if (!/^[a-z][a-z0-9_]{0,31}$/.test(key)) return false;
     if (Array.isArray(value)) {
@@ -62,7 +73,15 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
     throw new Error(t('addon.errors.layout.title'));
   if (!Array.isArray(layout.pages)) fail();
   for (const page of layout.pages) {
-    fields(page, ['id', 'navigation', 'topbar', 'tiles', 'icon'], ['id', 'navigation', 'topbar', 'tiles']);
+    fields(page, ['id', 'navigation', 'topbar', 'tiles', 'icon', 'sections'], ['id', 'navigation', 'topbar', 'tiles']);
+    // A section (docs/PAGES.md "Sections"): its block. It holds no tiles: they are the page's, checked below.
+    if (page.sections !== undefined && !Array.isArray(page.sections)) fail();
+    for (const section of page.sections ?? []) {
+      fields(section, ['id', 'title', 'icon', 'summary', 'contrast', 'contrastTiles', 'placement'], ['id', 'title', 'placement']);
+      fields(section.placement, ['row', 'column', 'columns', 'rows']);
+      if ((section.icon !== undefined && (section.icon === 'auto' || !icon(section.icon, false))) ||
+          (section.summary !== undefined && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(section.summary)))) fail();
+    }
     fields(page.navigation, ['excludeFromPagination', 'showInDock'], ['excludeFromPagination']);
     const bar = page.topbar;
     fields(bar, ['leading', 'title', 'trailing']);
@@ -98,13 +117,18 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       if (seen.has(key)) throw new Error(t('addon.errors.top_bar.twice'));
       seen.add(key);
     }
-    for (const tile of page.tiles) {
+    for (const tile of allTiles(page)) {
       fields(tile, ['id', 'content', 'placement', 'appearance', 'interaction', 'children'], ['id', 'content', 'placement', 'appearance', 'interaction']);
       fields(tile.placement, ['row', 'column', 'columns', 'rows']);
-      fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'fit', 'overlay',
-        'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
-        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...METER_FIELDS], ['label']);
-      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels'], []);
+      fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
+        'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'clockSeconds', 'textTemplate',
+        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS, ...Object.keys(COVER_FIELDS)], ['label']);
+      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button', 'camera'], []);
+      // A button's presses, colour and alignment (the add-on's button.validate); its pages are pages of this layout.
+      if (tile.interaction.button !== undefined) {
+        if (tile.content.kind !== 'builtin' || tile.content.name !== 'button') fail();
+        validateButton(tile.interaction.button, new Set(layout.pages.map((p) => p.id)));
+      } else if (tile.content.kind === 'builtin' && tile.content.name === 'button') fail();
       const content = tile.content;
       fields(content, ['kind', 'entityId', 'name', 'target', 'plugin', 'tile', 'options'], ['kind']);
       if (content.kind === 'entity') {
@@ -141,6 +165,40 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
   }
 }
 
+const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings'];
+const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const TARGET_KEYS = ['entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'];
+function validatePress(press: any, pages: Set<string>) {
+  if (!press || typeof press !== 'object' || Array.isArray(press) || !Object.keys(press).length) fail('button');
+  fields(press, ['action', 'target', 'data', 'local', 'page'], []);
+  if (press.action !== undefined) {
+    if (typeof press.action !== 'string' || press.action.length > 64 || !ACTION_NAME.test(press.action)) throw new Error(t('addon.errors.tap_action.choose'));
+    if (press.target !== undefined && (typeof press.target !== 'string' || press.target.length > 120 || !ACTION_NAME.test(press.target))) fail('target');
+    if (press.data !== undefined) {
+      if (!press.data || typeof press.data !== 'object' || Array.isArray(press.data) || Object.keys(press.data).length > 16)
+        throw new Error(t('addon.errors.tap_action.fields_max', { n: 16 }));
+      for (const key of Object.keys(press.data))
+        if (!/^[a-z0-9_]{1,32}$/.test(key) || TARGET_KEYS.includes(key)) throw new Error(t('addon.errors.tap_action.field_not_allowed', { field: key }));
+    }
+  } else if (press.target !== undefined || press.data !== undefined) fail('button');
+  if (press.local !== undefined && !BUTTON_LOCALS.includes(press.local)) fail('button');
+  if (press.page !== undefined && (!pages.has(press.page) || press.local !== undefined)) throw new Error(t('addon.errors.pages.page_missing'));
+  if (press.action === undefined && press.local === undefined && press.page === undefined) fail('button');
+}
+function validateButton(button: any, pages: Set<string>) {
+  if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
+  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'icon_size', 'image'], ['tap']);
+  validatePress(button.tap, pages);
+  if (button.hold !== undefined) validatePress(button.hold, pages);
+  if (button.ask !== undefined && button.ask !== true) fail('normalization');
+  if (button.bold !== undefined && (button.bold !== true || button.color === undefined || (rules.buttonPure as string[]).includes(button.color))) fail('normalization');
+  if (button.color !== undefined && !(rules.buttonColors as string[]).includes(button.color)) fail('color');
+  if (button.align !== undefined && !['left', 'right'].includes(button.align)) fail('align');
+  if (button.size !== undefined && !['s', 'm', 'l', 'xl'].includes(button.size)) fail('size');
+  if (button.icon_size !== undefined && button.icon_size !== 'l') fail('size');
+  if (button.image !== undefined && (typeof button.image !== 'string' || !/^[0-9a-f]{16}$/.test(button.image))) fail('image');
+}
+
 export function validateCardOptions(tile: PageTile, entityId: string, size: string) {
   const a = tile.appearance, i = tile.interaction, domain = entityId.split('.')[0];
   if ('presentation' in a && typeof a.presentation !== 'string') fail('size');
@@ -159,6 +217,12 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (value !== undefined && !choices.includes(value)) fail();
   // Where a cover's slats stand open (core.validate_layout): Home Assistant's 100, the default, is never stored.
   if (i.tilt_open !== undefined && i.tilt_open === ofType(domain)?.tilt_open?.[0]) fail('normalization');
+  // A lock's first guard (Ask first) is what no guard means: core.validate_layout drops it, so it is never stored.
+  if (i.guard !== undefined && i.guard === ofType(domain)?.guards?.[0]) fail('normalization');
+  // A card without a second line keeps none, and no way for one to roll (core.validate_layout drops both).
+  if (NO_SECOND_LINE.includes(entityId) && (a.subtitle !== undefined || a.subtitleScroll !== undefined)) fail('normalization');
+  // A button keeps its own tap and hold, none of a tile's face, slider, controls, action or guard (core.validate_layout).
+  if (entityId === 'screen.button' && [a.display, a.historyHours, i.inline, i.controls, i.action, i.guard].some((value) => value !== undefined)) fail('normalization');
   // A light's presets (light_presets.validate): at most four on a light, none stored empty; their brightness shown only when true.
   if (i.presets !== undefined && (domain !== 'light' || !Array.isArray(i.presets) || !i.presets.length || i.presets.length > PRESETS_MAX
     || i.presets.some((p) => canon(cleanPreset(p)) !== canon(p)))) fail('normalization');
@@ -181,6 +245,8 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (value !== undefined && (a.display !== 'map' || !choices.includes(value) || value === choices[0])) fail('normalization');
   // How the energy card shows power along a line: the energy card's own, the default (dots) never stored.
   if (a.energyFlow !== undefined && (entityId !== 'screen.energy' || !rules.energyFlow.includes(a.energyFlow) || a.energyFlow === rules.energyFlow[0])) fail('normalization');
+  // A clock's seconds: true on a face that has them (catalogue/screen.yaml `clock`), never stored otherwise.
+  if (a.clockSeconds !== undefined && (entityId !== 'screen.clock' || a.clockSeconds !== true || !hasSeconds(a.display))) fail('normalization');
   // The template tile's template (text_tile.validate): text, not empty, at most 4000 characters, on that tile only.
   if (a.textTemplate !== undefined && (entityId !== 'screen.text' || typeof a.textTemplate !== 'string' || !a.textTemplate.trim() || a.textTemplate.length > 4000)) fail('normalization');
   // A calendar card (firmware 0.56.0), as calendar_feed.validate checks it: its own choices, a default never stored.
@@ -201,6 +267,20 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     const whole = (value: unknown, least: number, most: number) => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
     if (a.calendarAhead !== undefined && (!whole(a.calendarAhead, 1, cal.ahead[1]) || a.calendarAhead === cal.ahead[0])) fail('normalization');
     if (a.calendarSoon !== undefined && (!whole(a.calendarSoon, 1, 120))) fail('normalization');
+  }
+  // A to-do card, as todo_feed.validate checks it: its own choices, a default never stored.
+  if (TODO_FIELDS.some((key) => a[key] !== undefined)) {
+    if (domain !== 'todo') fail('normalization');
+    if (a.todoOrder !== undefined && (!rules.todo.orders.includes(a.todoOrder) || a.todoOrder === rules.todo.orders[0])) fail('normalization');
+    for (const value of [a.todoCompleted, a.todoDue, a.todoAdd, a.todoSuggest, a.todoClear])
+      if (value !== undefined && value !== false) fail('normalization');
+  }
+  // How a cover is drawn (core.validate_layout): its own choices, and what it does by itself never stored.
+  for (const [key, option] of Object.entries(COVER_FIELDS) as [keyof typeof COVER_FIELDS, 'cover_kind' | 'closes' | 'cover_look' | 'fabric'][]) {
+    if (a[key] === undefined) continue;
+    const choices = ofType(domain)?.drawn?.[option];
+    if (!choices?.includes(a[key]!)) fail();
+    if (a[key] === choices![0]) fail('normalization');
   }
   // A sensor's meter (firmware 0.56.0), as meter.validate checks it: with the meter alone, a default never stored.
   if (METER_FIELDS.some((key) => a[key] !== undefined)) {
@@ -237,9 +317,13 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
   if (a.subtitle !== undefined) {
     const sub = a.subtitle;
     if (typeof sub !== 'string' || bytes(sub) > 96 || sub === 'auto' ||
-        !(sub === 'none' || (sub.startsWith('text:') && sub.length > 5 && !sub.includes('\n')) || matches(/^attr:[a-z_0-9]+$/, sub)) ||
+        !(sub === 'none' || (sub.startsWith('text:') && sub.length > 5 && !sub.includes('\n')) || matches(/^attr:[a-z_0-9]+$/, sub) ||
+          // A thermostat's own line names its parts, in the order the screen says them (core.validate_layout).
+          (sub.startsWith('show:') && isDegrees(entityId.split('.')[0]) && climatePartsChoice(climateParts(sub, entityId.split('.')[0])) === sub)) ||
         (sub.startsWith('text:') && (!sub.slice(5).trim() || sub.slice(5) !== sub.slice(5).trim()))) fail('normalization');
   }
+  // A name and a second line that roll are the default; only "off" is kept (core.validate_layout).
+  if ((a.labelScroll !== undefined && a.labelScroll !== 'off') || (a.subtitleScroll !== undefined && a.subtitleScroll !== 'off')) fail('normalization');
   if (i.tap === 'action') {
     if (domain === 'screen') fail();
     const action = i.action;

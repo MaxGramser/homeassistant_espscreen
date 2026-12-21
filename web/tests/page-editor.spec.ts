@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { readFileSync } from "node:fs";
 import { mount } from "@vue/test-utils";
 import PageWizard from "../src/components/PageWizard.vue";
 import LayoutView from "../src/components/LayoutView.vue";
-import NavigationPreview from '../src/components/NavigationPreview.vue';
 import PageInspector from '../src/components/PageInspector.vue';
 import { documentFixture, screenFixture } from "./helpers/fixtures";
 import { answerDialogs } from "./helpers/dialogs";
@@ -152,6 +150,29 @@ describe("one draft in both editor modes", () => {
     addTile('sensor.overflow');
     expect(JSON.stringify(doc.document)).toBe(before);
   });
+  it('offers a new page for a tile the selected page has no room for, and puts it there on a yes', async () => {
+    doc.selectedPageId = doc.document!.pages[1].id;
+    for (let i = 0; i < 6; i++) await addTile(`light.filling_${i}`);
+    const pages = doc.document!.pages.length;
+    await addTile('light.overflow');
+    const notice = useUiStore().notice!;
+    expect(notice.message).toBe('This page is full. Select an empty cell on another page.');
+    expect(notice.action?.label).toBe('On a new page');
+    expect(doc.document!.pages).toHaveLength(pages);
+    notice.action!.run();
+    await vi.waitFor(() => expect(doc.document!.pages).toHaveLength(pages + 1));
+    await vi.waitFor(() => expect(doc.document!.pages.at(-1)!.tiles.map((tile) => tile.content)).toEqual([{ kind: 'entity', entityId: 'light.overflow' }]));
+    expect(doc.selectedPageId).toBe(doc.document!.pages.at(-1)!.id);
+  });
+  it('puts the tile on that new page as the library showed it: its size and its look', async () => {
+    doc.selectedPageId = doc.document!.pages[1].id;
+    for (let i = 0; i < 6; i++) await addTile(`light.filling_${i}`);
+    // The library offered a camera two cells wide with its live picture; the page is full.
+    await addTile('camera.door', { entity: 'camera.door', name: '', slot: 0, options: { size: 'wide', display: 'live' } });
+    useUiStore().notice!.action!.run();
+    await vi.waitFor(() => expect(doc.layout!.tiles.find((tile) => tile.entity === 'camera.door')).toBeDefined());
+    expect(doc.layout!.tiles.find((tile) => tile.entity === 'camera.door')!.options).toMatchObject({ size: 'wide', display: 'live' });
+  });
   it('uses a page picker and named routes at phone widths without shrinking the map', async () => {
     setMedia('(max-width: 700px)', true);
     const view = mount(LayoutView);
@@ -206,53 +227,6 @@ describe("one draft in both editor modes", () => {
     expect(JSON.stringify(doc.document)).toBe(original);
     expect(doc.dirty).toBe(false);
     doc.redo(); expect(doc.documentGrid).toEqual({ columns: 1, rows: 4 });
-  });
-  it('previews navigation locally without modifying the draft, selection, or calling HA', async () => {
-    vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(() => {});
-    const document = JSON.stringify(doc.document), selected = doc.selectedTileId;
-    const view = mount(NavigationPreview);
-    await nextTick();
-    vi.mocked(fetch).mockClear();
-    expect(view.findAll('.remove')).toHaveLength(0);
-    expect(view.find('.page-navigation span').text()).toBe('1 / 2');
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-navigation span').text()).toBe('2 / 2');
-    await view.find('.preview-home').trigger('click');
-    expect(view.find('.page-navigation span').text()).toBe('1 / 2');
-    expect(doc.selectedTileId).toBe(selected);
-    expect(JSON.stringify(doc.document)).toBe(document);
-    expect(doc.dirty).toBe(false);
-    expect(fetch).not.toHaveBeenCalled();
-  });
-  it('gives the Preview dialog no class the app styles globally', () => {
-    // app.css styles `.live` as a grid card; on the dialog it stretched the Preview to the window's height (0.4.20).
-    const source = readFileSync('src/components/NavigationPreview.vue', 'utf8');
-    const global = new Set([...readFileSync('src/styles/app.css', 'utf8').matchAll(/^\.([\w-]+)\s*[{,]/gm)].map((m) => m[1]));
-    const classes = [...source.matchAll(/<dialog[^>]*?:class="\{([^}]*)\}"/g)].flatMap((m) => [...m[1].matchAll(/([\w-]+)\s*:/g)].map((c) => c[1]));
-    expect(classes.length).toBeGreaterThan(0);
-    expect(classes.filter((name) => global.has(name))).toEqual([]);
-  });
-  it('keeps the footer on detail pages and returns without needing a tile', async () => {
-    doc.document!.pages[1].navigation.excludeFromPagination = true;
-    const view = mount(NavigationPreview);
-    expect(view.find('.page-navigation').exists()).toBe(true);
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-back').exists()).toBe(true);
-    expect(view.find('.page-navigation').text()).not.toContain('/');
-    await view.find('.page-back').trigger('click');
-    expect(view.find('.page').attributes('data-page-id')).toBe(doc.document!.homePageId);
-  });
-  it('replaces Home with Back when the footer is hidden, even if Home was disabled', async () => {
-    doc.document!.pages[1].navigation.excludeFromPagination = true;
-    useInventoryStore().inventory.screens[0].settings = { values: { page_buttons: false, home_button: false } } as any;
-    const view = mount(NavigationPreview);
-    expect(view.find('.page-navigation').exists()).toBe(false);
-    expect(view.find('.preview-home').exists()).toBe(false);
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-navigation').exists()).toBe(false);
-    expect(view.find('.preview-home').attributes('aria-label')).toMatch(/Back|Terug/);
-    await view.find('.preview-home').trigger('click');
-    expect(view.find('.page').attributes('data-page-id')).toBe(doc.document!.homePageId);
   });
   it("changes only editor state when switching modes and retains the same undo history", () => {
     const home = doc.document!.homePageId;
@@ -339,6 +313,15 @@ describe("editor positions never alter firmware configuration", () => {
     expect(doc.workspacePositions()).toEqual(before);
     addPage();
     expect(Object.fromEntries(Object.entries(doc.workspacePositions()).filter(([id]) => id in before))).toEqual(before);
+  });
+  it("writes nothing for a map that is only looked at, and keeps its places from the first change", () => {
+    doc.setEditorMode("advanced");
+    expect(doc.workspaceDirty).toBe(false);
+    expect(Object.keys(doc.workspace.positions)).toHaveLength(doc.document!.pages.length);
+    doc.setEditorMode("simple"); doc.setEditorMode("advanced");
+    expect(doc.workspaceDirty).toBe(false);
+    addPage();
+    expect(doc.workspaceDirty).toBe(true);
   });
   it("saves a map move through the workspace endpoint, with both expected revisions and no layout", async () => {
     doc.setEditorMode("advanced");
@@ -475,6 +458,23 @@ describe("revisions and portable layouts", () => {
     expect(doc.document!.pages[0].id).not.toBe(source.layout.pages[0].id);
     expect(doc.document!.pages[0].tiles[0].content).toEqual({ kind: "navigation", target: { kind: "page", pageId: doc.document!.pages[1].id } });
   });
+  it("holds a layout copied to a screen whose board draws no sections to its tiles alone", () => {
+    const screens = useInventoryStore().inventory.screens;
+    screens.push(screenFixture({ ...screens[0], id: "source", name: "Source" }));
+    const source = screens[1].page_document as PageDocument, first = source.layout.pages[0];
+    const block = { ...first.tiles[0].placement };
+    first.sections = [{ id: "5ec7000000000001", title: "Lights", placement: block }];
+    // This screen's board draws none (no `sections` in what the add-on says of it): the tiles come, the section does not.
+    expect(useScreenStore().currentScreen?.sections).not.toBe(true);
+    doc.copyLayoutFrom("source");
+    expect(doc.document!.pages.some((page) => page.sections)).toBe(false);
+    expect(doc.document!.pages[0].tiles.length).toBe(first.tiles.length);
+    expect(doc.layout!.sections).toBeUndefined();
+    // On a screen that draws them the same copy keeps its section.
+    (useScreenStore().currentScreen as any).sections = true;
+    doc.copyLayoutFrom("source");
+    expect(doc.document!.pages[0].sections?.map((section) => section.title)).toEqual(["Lights"]);
+  });
   it("does not apply an import response to a different screen opened while it was checked", async () => {
     let resolve!: (value: Response) => void;
     const imported = documentFixture({ title: "Imported", tiles: [] });
@@ -577,5 +577,24 @@ describe('creating a page', () => {
     expect(doc.document!.pages.at(-1)!.topbar.title).toEqual({ source: 'text', text: 'Study' });
     expect(placeTile({ entity: 'sensor.outside', name: '', slot: -1 }, count * 6 + 1)).toBe(true);
     expect(doc.document!.pages.at(-1)!.topbar.title).toEqual({ source: 'text', text: 'Study' });
+  });
+});
+
+describe("a page's id for automations", () => {
+  it("shows the id that stays with the page and copies it", async () => {
+    const write = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText: write } });
+    vi.stubGlobal("isSecureContext", true);
+    const second = doc.document!.pages[1].id;
+    const view = mount(PageInspector, { props: { id: second } });
+    expect(second).toMatch(/^[0-9a-f]{16}$/);
+    expect(view.find(".page-id-text").text()).toBe(second);
+    await view.find(".page-id-copy").trigger("click");
+    expect(write).toHaveBeenCalledWith(second);
+    // The page moves to the front: its number changes, its id does not.
+    movePage(1, 0);
+    await nextTick();
+    expect(doc.document!.pages[0].id).toBe(second);
+    expect(view.find(".page-id-text").text()).toBe(second);
   });
 });

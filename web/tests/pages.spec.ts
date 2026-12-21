@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { validateCardOptions } from "../src/model/page-validation";
 import { i18n, loadLanguage } from '../src/i18n';
 import type { Page, PageGrid, PageLayout, PageTile } from "../src/types";
 import { arrangeTiles, changePages, clone, connections, deletePage, duplicatePage, emptyLayout, emptyPage,
-  adaptGrid, initialPositions, instanceId, navigationFooter, navigationStep, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
+  adaptGrid, initialPositions, instanceId, navigationFooter, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
 import { savedDraft } from "../src/model/page-conflict";
 
 const grid: PageGrid = { columns: 2, rows: 3 };
@@ -132,20 +133,8 @@ describe("page-owned document operations", () => {
     second.navigation.excludeFromPagination = true;
     expect(reachability(layout, { pageButtons: true, swipe: true, homeButton: true }).unreachable).toEqual([first.id, third.id]);
   });
-  it('returns along the actual route, tolerates reorder/deletion, and bounds the history', () => {
+  it('has a page bar with more than one page, unless the screen turned it off', () => {
     const layout = fixture(), settings = { pageButtons: true, swipe: true, homeButton: true };
-    const [first, second, third] = layout.pages;
-    third.navigation.excludeFromPagination = true;
-    let step = navigationStep(layout, first.id, [], { kind: 'tile', tileId: first.tiles[1].id }, settings);
-    expect(step).toEqual({ current: third.id, history: [first.id] });
-    layout.pages.reverse();
-    expect(navigationStep(layout, step.current, step.history, { kind: 'back' }, settings)).toEqual({ current: first.id, history: [] });
-    expect(navigationStep(layout, third.id, [second.id, 'deleted'], { kind: 'back' }, settings)).toEqual({ current: second.id, history: [] });
-    expect(navigationStep(layout, third.id, ['deleted'], { kind: 'back' }, settings).current).toBe(first.id);
-    expect(navigationStep(layout, third.id, [second.id], { kind: 'home' }, settings).history).toEqual([]);
-    step = navigationStep(layout, first.id, Array(8).fill(second.id), { kind: 'tile', tileId: first.tiles[1].id }, settings);
-    expect(step.history).toHaveLength(8);
-    expect(step.history.at(-1)).toBe(first.id);
     expect(navigationFooter(layout, settings)).toBe(true);
     expect(navigationFooter(layout, { ...settings, pageButtons: false })).toBe(false);
   });
@@ -290,5 +279,26 @@ describe("page-owned document operations", () => {
     expect(Object.keys(positions)).toHaveLength(3);
     expect(new Set(Object.values(positions).map((p) => `${p.x}:${p.y}`)).size).toBe(3);
     expect(layout).toEqual(before);
+  });
+});
+
+describe("a lock's guard (firmware 0.5.0)", () => {
+  const lock = (guard: string, entityId = "lock.front"): PageTile => ({ id: "lock-card", content: { kind: "entity", entityId },
+    placement: { row: 0, column: 0, rows: 1, columns: 1 }, appearance: { label: "" }, interaction: { guard } } as PageTile);
+  it("takes the catalogue's two choices for a lock and nothing else", () => {
+    expect(() => validateCardOptions(lock("lock_only"), "lock.front", "single")).not.toThrow();
+    // Ask first is what no guard means: the add-on drops a stored one and refuses the page, so the editor does too.
+    expect(() => validateCardOptions(lock("confirm"), "lock.front", "single")).toThrow();
+    expect(() => validateCardOptions(lock("never"), "lock.front", "single")).toThrow();
+    expect(() => validateCardOptions(lock("lock_only", "light.a"), "light.a", "single")).toThrow();
+  });
+});
+
+describe("an automation's run tap (firmware 0.7.0)", () => {
+  const card = (entityId: string, tap: string): PageTile => ({ id: "auto-card", content: { kind: "entity", entityId },
+    placement: { row: 0, column: 0, rows: 1, columns: 1 }, appearance: { label: "" }, interaction: { tap } } as PageTile);
+  it("is a choice of an automation alone, from the catalogue", () => {
+    expect(() => validateCardOptions(card("automation.a", "run"), "automation.a", "single")).not.toThrow();
+    for (const entity of ["script.a", "switch.a", "scene.a"]) expect(() => validateCardOptions(card(entity, "run"), entity, "single")).toThrow();
   });
 });

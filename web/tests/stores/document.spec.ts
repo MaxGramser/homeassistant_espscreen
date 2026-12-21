@@ -107,6 +107,30 @@ describe("undo", () => {
 });
 
 describe("saving", () => {
+  it("gives up a save the app never answers, keeps the draft, and can save again", async () => {
+    const { api } = addon(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }]));
+    openScreen("hall");
+    const doc = useDocumentStore(), ui = useUiStore();
+    setScreenTitle("Hall");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // The app restarts under the page: this request is never answered.
+      api.defer("PUT screens/:id");
+      const saving = doc.save();
+      expect(doc.busy).toBe(true);
+      await vi.advanceTimersByTimeAsync(29000);
+      expect(doc.busy).toBe(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      await saving;
+      // Not for as long as the page stands: the button is free again, and the draft is still unsaved.
+      expect([doc.busy, doc.dirty]).toEqual([false, true]);
+      expect(ui.notice?.message).toBe(t("editor.api.failed"));
+    } finally { vi.useRealTimers(); }
+    await doc.save();
+    expect(api.count("PUT screens/:id")).toBe(2);
+    expect(doc.dirty).toBe(false);
+  });
+
   it("keeps an edit made while the save is on its way unsaved, and says so", async () => {
     const { api } = addon(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }]));
     openScreen("hall");

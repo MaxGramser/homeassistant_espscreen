@@ -1,13 +1,12 @@
-# Every board's compile cache, made the way ESP Screens builds (app 0.4.49, screen_manager/app/build_cache.py): each
-# night and on every release (a push to main that changes the app's version), so a screen's first build in the app
-# compiles little more than its own main.cpp. Each board builds in the app's own ESPHome image with the app's paths
+# Every board's compile cache, made the way ESP Screens builds (app 0.4.49, screen_manager/app/build_cache.py): on every
+# release (a push to main that changes the app's version), so a screen's first build in the app compiles little more
+# than its own main.cpp. Not at night: everything a screen builds with is pinned and main moves only in a release, so a
+# night would make the same caches again. Each board builds in the app's own ESPHome image with the app's paths
 # (tools/build_cache.py), and the caches replace the assets of the release `build-cache`. A board that fails keeps its
 # previous cache; the app builds without one when none fits.
 name: Build cache
 
 on:
-  schedule:
-    - cron: "30 3 * * *"     # every night, after CI's own firmware builds
   push:
     branches: [main]
     paths: [screen_manager/config.yaml]   # every release bumps the app's version

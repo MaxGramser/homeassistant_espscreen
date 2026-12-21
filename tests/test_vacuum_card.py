@@ -8,7 +8,6 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core import encode, extras, state_message, vacuum_related
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
@@ -72,9 +71,15 @@ class VacuumExtras(unittest.TestCase):
         self.assertEqual(extra['fan']['o'], ['quiet', 'balanced', 'turbo', 'max', 'max_plus', 'off'], 'suction off is the only way to mop only')
 
     def test_a_plain_vacuum_gets_only_its_labelled_speeds(self):
-        states = {'vacuum.old': {'state': 'docked', 'attributes': {'battery_level': 64, 'fan_speed_list': ['silent', 'standard', 'strong']}}}
+        # 32 is FAN_SPEED, with 8192 (START) beside it.
+        states = {'vacuum.old': {'state': 'docked', 'attributes': {'battery_level': 64, 'supported_features': 8224,
+                                                                   'fan_speed_list': ['silent', 'standard', 'strong']}}}
         self.assertEqual(extras({'entity': 'vacuum.old'}, states), {'fan': {'o': ['silent', 'standard', 'strong'], 'l': ['Silent', 'Standard', 'Strong']}},
                          'no device, no rows; a battery attribute needs no sensor')
+        # The speeds need the vacuum's FAN_SPEED flag, as Home Assistant's card: a list alone is no row.
+        states['vacuum.old']['attributes']['supported_features'] = 8192
+        self.assertIsNone(extras({'entity': 'vacuum.old'}, states), 'a list of speeds without the flag')
+        states['vacuum.old']['attributes']['supported_features'] = 8224
         states['vacuum.old']['attributes'].pop('fan_speed_list')
         self.assertIsNone(extras({'entity': 'vacuum.old'}, states))
 
@@ -132,6 +137,39 @@ class VacuumSync(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ha.messages[0][1]['x']['mode']['s'], 'mop')
             ha.messages.clear()
             self.assertFalse(await m.sync_one('text.screen', layout, dirty={'select.s8_mop_mode'}), 'the route is not on the card')
+
+
+class UnreadableMap(unittest.IsolatedAsyncioTestCase):
+    async def test_a_map_that_failed_is_left_alone(self):
+        import io
+        from PIL import Image
+        from picture_sources import MAP_AGAIN_SECONDS, MAP_UNREADABLE_SECONDS, Snapshots
+        now, asked, answer = [100.0], [], [b'<svg xmlns="http://www.w3.org/2000/svg"/>']
+
+        async def fetch(entity):
+            asked.append(entity)
+            if isinstance(answer[0], Exception):
+                raise answer[0]
+            return answer[0]
+        maps = Snapshots(fetch, clock=lambda: now[0])
+        for _ in range(5):
+            self.assertIsNone(await maps.vacuum('image.map', 'a'))
+        self.assertIsNone(await maps.vacuum('image.map', 'b'))  # a robot that cleans: a new mark soon after
+        self.assertEqual(len(asked), 1)
+        now[0] += MAP_UNREADABLE_SECONDS + 1
+        self.assertIsNone(await maps.vacuum('image.map', 'a'))  # the same picture stays unreadable
+        self.assertEqual(len(asked), 1)
+        answer[0] = OSError()
+        self.assertIsNone(await maps.vacuum('image.map', 'c'))
+        self.assertIsNone(await maps.vacuum('image.map', 'c'))
+        self.assertEqual(len(asked), 2)
+        out = io.BytesIO()
+        Image.new('RGBA', (40, 40), (200, 30, 30, 255)).save(out, 'PNG')
+        answer[0] = out.getvalue()
+        now[0] += MAP_AGAIN_SECONDS + 1
+        self.assertIsNotNone(await maps.vacuum('image.map', 'c'))  # the same mark: only fetching it had failed
+        self.assertIsNotNone(await maps.vacuum('image.map', 'd'))
+        self.assertEqual(maps.vacuum_failed, {})
 
 
 if __name__ == '__main__':

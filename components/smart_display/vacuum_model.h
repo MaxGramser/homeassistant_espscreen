@@ -35,6 +35,8 @@ struct Data {
   std::string error;
   int progress = -1;       // 0-100 while cleaning, -1 unknown
   float area = NAN;        // m² this run
+  // A floor plan of someone's own in the place of the robot's map: the app marks those with an o (vacuum_picture.mark).
+  bool own_map() const { return !map_mark.empty() && map_mark[0] == 'o'; }
   bool has_map() const { return !map_entity.empty() && !map_mark.empty(); }
   // The card offers cleaning per room: rooms to pick, or the empty state that says how to link them.
   bool by_room() const { return !rooms.empty() || unmapped; }
@@ -66,6 +68,12 @@ inline Key second_key(const std::string &state, const Can &c) {
   if (c.dock && first != Key::DOCK) return Key::DOCK;
   if (!c.dock && c.stop && first != Key::STOP && (state == "cleaning" || state == "paused")) return Key::STOP;
   return Key::NONE;
+}
+// The second key on a robot's larger tile (vacuum_tile.h): the card's, without Dock while the robot stands in its dock,
+// where Dock has nothing to do. The card keeps Home Assistant's own pair.
+inline Key tile_second_key(const std::string &state, const Can &c) {
+  const Key k = second_key(state, c);
+  return state == "docked" && k == Key::DOCK ? Key::NONE : k;
 }
 // The action of a key, Home Assistant's.
 inline const char *service(Key k) {

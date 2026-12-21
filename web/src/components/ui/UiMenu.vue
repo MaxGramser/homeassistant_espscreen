@@ -2,6 +2,7 @@
 // A menu behind a button (Reka UI): the trigger is the slot, the items are UiMenuItem, UiMenuLabel, UiMenuSeparator
 // and UiMenuSub. Arrow keys walk it, Escape and a click beside it close it, and it opens beside the edge it fits.
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
+import { keepsFocus } from "./menu-focus";
 withDefaults(defineProps<{ align?: "start" | "center" | "end"; inline?: boolean; width?: string }>(), { align: "end" });
 const open = defineModel<boolean>("open", { default: false });
 </script>
@@ -10,7 +11,7 @@ const open = defineModel<boolean>("open", { default: false });
   <DropdownMenuRoot v-model:open="open" :modal="false">
     <DropdownMenuTrigger as-child><slot name="trigger" /></DropdownMenuTrigger>
     <DropdownMenuPortal :disabled="inline">
-      <DropdownMenuContent class="ui-popover ui-menu" :style="width ? { minWidth: width } : undefined" :align="align" :side-offset="6" :collision-padding="8">
+      <DropdownMenuContent class="ui-popover ui-menu" :style="width ? { minWidth: width } : undefined" :align="align" :side-offset="6" :collision-padding="8" @close-auto-focus="keepsFocus">
         <slot />
       </DropdownMenuContent>
     </DropdownMenuPortal>

@@ -30,6 +30,8 @@ bool map_place(const Widgets &w, int &x, int &y, int &width, int &height);
 lv_obj_t *picture(const Widgets &w);
 // The tile's picture came, or went: on the map's place.
 void picture_place(Widgets &w, const Tile &t);
+// A robot's place on its map came (op "robot"): its maps on the page on the glass follow it.
+void moved(const std::string &entity);
 // Every part a finger acts on, for the renders (tools/render/host.py, render_vacuum) and a diagnosis:
 // "kind:arg@x,y;..." in the glass's coordinates, "" when the slot shows no face.
 std::string describe(const Widgets &w);

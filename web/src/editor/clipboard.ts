@@ -4,11 +4,12 @@
 // one, and the pasted tiles are chosen afterwards, so a second paste or a drag carries on from there.
 import { t } from "../i18n";
 import { entriesOf } from "../model/layout";
-import { memoryUse, NEARLY_FULL, noRoom } from "../model/memory";
+import { memoryLine, memoryUse } from "../model/memory";
 import { suggestedPageTitle } from "../model/page-naming";
 import * as pages from "../model/pages";
 import { copyTiles, pasteTiles as placeCopied, type CopiedTiles } from "../model/tile-clipboard";
 import pageRules from "../model/page-rules.json";
+import { blockOf } from "../model/sections";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
@@ -70,8 +71,8 @@ export function removeTiles(tiles: readonly Tile[], said = "editor.layout.remove
   if (!ids.size) return false;
   const done = doc.editDocument((draft) => {
     for (const page of draft.pages) {
-      page.tiles = page.tiles.filter((item) => !ids.has(item.id));
-      for (const item of page.tiles) if (item.children) {
+      pages.keepTiles(page, (item) => !ids.has(item.id));
+      for (const item of pages.allTiles(page)) if (item.children) {
         item.children = item.children.filter((child) => !ids.has(child.id));
         if (!item.children.length) delete item.children;
       }
@@ -89,14 +90,20 @@ export async function pasteCopied(): Promise<boolean> {
   const grid = doc.screenGridOf(doc.documentGrid);
   const target = Math.max(0, doc.document.pages.findIndex((page) => page.id === doc.selectedPageId));
   // A cell marked on that page is where the group's top left corner goes.
+  // Without one, chosen tiles that stand in one section of that page put the paste in that section, from its first cell
+  // (GitHub #474), as a copy of a file goes into the folder it is chosen in.
   const cells = grid.columns * grid.rows, marked = insp.insertAt;
-  const anchor = marked >= 0 && Math.floor(marked / cells) === target ? { row: Math.floor((marked % cells) / grid.columns), column: marked % grid.columns } : undefined;
+  const cellAt = (slot: number) => ({ row: Math.floor((slot % cells) / grid.columns), column: slot % grid.columns });
+  const blocks = insp.chosenTiles.map((tile) => (Math.floor(tile.slot / cells) === target ? blockOf(doc.layout!, tile, grid) : undefined));
+  const chosenIn = blocks.length && blocks.every((block) => block && block.id === blocks[0]!.id) ? blocks[0] : undefined;
+  const anchor = marked >= 0 && Math.floor(marked / cells) === target ? cellAt(marked)
+    : chosenIn ? { row: chosenIn.row, column: chosenIn.column } : undefined;
   const entities = useEntitiesStore(), inventory = useInventoryStore();
   const result = placeCopied(doc.document, grid, source, target, {
     // An entity the screen takes once (a bedside clock, or every tile on older firmware) is left out where it stands.
     allowed: (tile, entity, layout) => {
       if (tile.content.kind === "plugin" && !usePluginsStore().pluginTileOf(entity)) return false;
-      const here = layout.pages.some((page) => page.tiles.some((item) => item !== tile && pages.entityOf(layout, item) === entity));
+      const here = layout.pages.some((page) => pages.allTiles(page).some((item) => item !== tile && pages.entityOf(layout, item) === entity));
       return !here || (scr.repeatable(entity) && !(entity in pageRules.keyHolders));
     },
     sizes: (tile, entity) => tileSizeChoices({ entity, name: "", slot: 0, options: { display: tile.appearance.display } } as Tile),
@@ -114,8 +121,7 @@ export async function pasteCopied(): Promise<boolean> {
     const plugins = usePluginsStore().pluginTileOf;
     const before = memoryUse(doc.layout.tiles, memory, doc.document.pages, plugins);
     const after = memoryUse(pages.projectLayout(result.layout, doc.documentGrid).tiles, memory, result.layout.pages, plugins);
-    const line = after.level === "over" && before.level !== "over" ? (noRoom(after) ? "none" : "over")
-      : after.share >= NEARLY_FULL && before.share < NEARLY_FULL ? "close" : null;
+    const line = memoryLine(before, after)?.line;
     if (line && !(await askConfirm(t(`editor.memory.confirm_${line}`, { n: Math.min(999, Math.round(after.share * 100)) }), { confirm: t("editor.confirm.add_anyway") })))
       return false;
   }

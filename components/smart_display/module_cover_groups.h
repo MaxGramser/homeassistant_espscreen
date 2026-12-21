@@ -12,7 +12,7 @@ inline Tile blind_tile(const Blind &b) {
   Tile t;
   t.entity = b.entity; t.name = b.name; t.state = b.unavailable ? "unavailable" : b.state; t.device_class = b.device_class;
   t.supported = b.supported; t.position = b.position;
-  if (const Tile *group = tile()) t.tilt_middle = group->tilt_middle;
+  if (const Tile *group = tile()) { t.tilt_middle = group->tilt_middle; t.cover_choice = group->cover_choice; }
   if (std::isfinite(b.tilt)) t.edit_extra().tilt = b.tilt;
   return t;
 }
@@ -23,6 +23,11 @@ inline bool blind_panel(const Blind &b) {
   const auto c = tile_controls::cover_card(blind_tile(b));
   return c.tilt || c.tilt_keys;
 }
+
+// The drawing of a cover's bar and a finger on it (cover_view_lvgl.h), which the tile renderer hands in: this page
+// stands before it.
+inline void (*cover_bar)(lv_obj_t *, const Tile &) = nullptr;
+inline void (*cover_bar_finger)(lv_obj_t *, int touch) = nullptr;  // 0 it holds the bar, 1 it lets go, 2 it left
 
 // ---- a cover group's cards (firmware 0.57.0) ----
 // A cover's change: its position or its tilt as a wish (shown at once on its card, MEMBER_POSITION / MEMBER_TILT), its
@@ -54,6 +59,7 @@ inline void paint_blind(Card &c, const Blind &b, bool fresh_card) {
     lv_obj_set_style_bg_opa(c.slider, shut_share > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_KNOB);
     lv_slider_set_value(c.slider, std::max(1, shut_share), LV_ANIM_OFF);
   }
+  if (c.slider && cover_bar) cover_bar(c.slider, t);  // drawn by the way it closes, and gliding there
   std::array<tile_controls::Key, 3> keys;
   const unsigned count = tile_controls::cover_keys(t, keys);
   for (unsigned n = 0; n < c.keys.size(); ++n) {
@@ -64,23 +70,25 @@ inline void paint_blind(Card &c, const Blind &b, bool fresh_card) {
   }
   lv_obj_set_style_opa(c.box, b.unavailable ? LV_OPA_50 : LV_OPA_COVER, 0);
 }
-// A tap on a cover's card does what Home Assistant's cover.toggle does (its _get_toggle_function): a cover on its way
-// stops where it can stop, a closed one opens, any other closes.
+// A tap on a cover's card is Home Assistant's cover.toggle itself, as a cover tile set to toggle is (tile_controls::tap_route):
+// Home Assistant decides (cover/entity.py, _get_toggle_function), from what the screen cannot know, such as the way a
+// cover went last before it stopped half way. Nothing is shown before it reports: the card has no value it could know.
 inline void blind_card_event(lv_event_t *e) {
   const int i = card_index(e);
   if (!effects_page::steady() || i < 0 || i >= static_cast<int>(cards.size())) return;
   const Blind *b = blind_of(cards[i].entity);
   if (!b || b->unavailable) return;
-  const bool moving = b->state == "opening" || b->state == "closing";
-  const int command = moving && (b->supported & tile_controls::feature::COVER_STOP) ? tile_controls::COVER_STOP
-                    : b->state == "closed" ? tile_controls::COVER_OPEN : tile_controls::COVER_CLOSE;
-  cover_key(b->entity, command);
+  emit("cover.toggle", b->entity, "", "");
 }
 inline void blind_slider_event(lv_event_t *e) {
   const int i = card_index(e);
   if (i < 0 || i >= static_cast<int>(cards.size())) return;
   auto &c = cards[i];
   const auto code = lv_event_get_code(e);
+  // The bar counts along the way this cover closes, before its value is read.
+  if (cover_bar_finger && (code == LV_EVENT_PRESSING || code == LV_EVENT_VALUE_CHANGED)) cover_bar_finger(c.slider, 0);
+  if (cover_bar_finger && code == LV_EVENT_RELEASED) cover_bar_finger(c.slider, c.dirty ? 1 : 2);
+  if (cover_bar_finger && code == LV_EVENT_PRESS_LOST) cover_bar_finger(c.slider, 2);
   if (code == LV_EVENT_VALUE_CHANGED) {
     c.dirty = true;
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
@@ -224,6 +232,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   if (bar) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
     c.slider = brightness_slider(c.box, inset, h - foot - track_h - 2, right - 2 * inset, track_h);
+    still_glass::counts_down(c.slider, true);
     // The lamp's slider in the cover's colours, its fill the share the cover is closed (Home Assistant's cover-position).
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::track()), LV_PART_MAIN);
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::ACCENT), LV_PART_INDICATOR);

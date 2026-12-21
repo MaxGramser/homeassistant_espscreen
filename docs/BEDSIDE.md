@@ -34,7 +34,10 @@ A key is a tile without a cell of its own. Everything that knows tiles knows key
 leaves them out.
 
 - **The page document** keeps a key as a child of its clock: `children` on the clock's tile, each with the fields of
-  a tile but a placement (`page_layout._keys`). The clock owns the order and the keys go with it.
+  a tile but a placement (`page_layout._keys`). The clock owns the order and the keys go with it. The clock is always
+  the whole page, since the screen draws its time and keys only there: `page_layout.validate_document` refuses a
+  smaller one by name (`addon.errors.pages.bedside_full`), and the editor's handles offer it no other size
+  (`tileSizeChoices`).
 - **The compiled tiles** (`page_layout.compile_tiles`) list a key after the placed tiles, as
   `{"entity": ..., "name": ..., "in": "screen.nightstand", "key": 0, "options": {...}}`. `in` names the tile it
   stands under by its entity; `key` is its place, from 0. Any other entity may be on a screen several times

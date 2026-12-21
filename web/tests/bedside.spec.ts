@@ -54,6 +54,12 @@ describe("bedside clock keys", () => {
     layout.pages[1].tiles[0].placement = { row: 0, column: 0, columns: grid.columns, rows: grid.rows };
     expect(() => validatePages(layout, grid)).toThrow("bedside clock can only be on a screen once");
   });
+  it("refuses a bedside clock smaller than its page by name (GitHub #475)", () => {
+    const layout = bedside();
+    layout.pages[0].tiles[0].placement = { row: 0, column: 0, columns: 2, rows: 1 };
+    layout.pages[0].tiles[0].appearance.presentation = "wide";
+    expect(() => validatePages(layout, grid)).toThrow("always fills its page");
+  });
   it("gives children only to the bedside clock", () => {
     const layout = bedside();
     layout.pages[0].tiles[0].content = { kind: "builtin", name: "clock" };

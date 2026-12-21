@@ -10,7 +10,6 @@
 // A touch wakes the screen, as it always did in standby, except on a player's three keys (firmware 0.33.0+): play or
 // pause and the volume work from the screensaver, and the screen stays in standby.
 #include <algorithm>
-#include <cmath>
 #include "media_card.h"
 
 namespace saver_view {
@@ -108,14 +107,14 @@ inline ClockRow clock_row(int width, int time_w, int ampm_w, int space) {
 inline Rect temperature(int width, int height, int margin, int line_h) {
   return {margin, height - margin - line_h, std::max(1, width - 2 * margin), line_h};
 }
-// Nothing stands on the same pixels for hours (the clock's faces since module clock_faces, a plugin's saver since plugin API
-// 0.14): the whole saver moves along a slow circle of `radius` pixels (a millimetre of glass), a step every minute of the
-// day. Pure, so tests/test_saver_view.cpp checks it stays within the circle and moves every minute.
-struct Offset { int x = 0, y = 0; };
-inline Offset drift(int minute_of_day, int radius) {
-  if (minute_of_day < 0 || radius <= 0) return {};
-  const float a = minute_of_day * 0.7f;
-  return {(int) std::lround(std::cos(a) * radius), (int) std::lround(std::sin(a) * radius)};
+// A plugin's saver on the glass when the app's next word comes (saver_sync): painted in place with the new word
+// (on_state), or made anew. In place only while it is shown, for the same plugin's saver of the same step, with the same
+// options and a plugin on this screen that draws it: other options make it anew, as a tile's options do and as
+// Tessera's own face is drawn again for another look (docs/PLUGINS.md), since a saver reads its options in show().
+// `Choice` is the app's word (runtime_tiles' SaverChoice): its plugin, kind and plugin_options, compared with ==.
+template <class Choice> bool paints_in_place(const Choice &now, const Choice &next, bool shown, bool next_drawn) {
+  return shown && !now.plugin.empty() && next.plugin == now.plugin && next.kind == now.kind &&
+         next.plugin_options == now.plugin_options && next_drawn;
 }
 
 }  // namespace saver_view

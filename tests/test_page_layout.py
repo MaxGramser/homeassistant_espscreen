@@ -285,7 +285,9 @@ class PageLayoutTests(unittest.TestCase):
             if entity.startswith("screen.page_"):
                 continue
             with self.subTest(entity=entity):
-                record = self.migrate({"title": "Screen", "tiles": [{"entity": entity, "slot": 0}]})
+                # A button is the one that must do something (docs/BUTTON.md): it comes as the editor adds one.
+                own = {"options": {"icon": "gesture-tap-button", "button": {"tap": {"local": "home"}}}} if entity == "screen.button" else {}
+                record = self.migrate({"title": "Screen", "tiles": [{"entity": entity, "slot": 0, **own}]})
                 content = record["layout"]["pages"][0]["tiles"][0]["content"]
                 self.assertEqual(content, {"kind": "builtin", "name": entity.split(".", 1)[1]})
                 validate_document(record["layout"], Grid())

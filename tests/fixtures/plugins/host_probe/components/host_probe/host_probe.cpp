@@ -1,5 +1,7 @@
+#include "esphome/components/smart_display/plugin_host.h"
 #include "host_probe.h"
 #include "esphome/core/log.h"
+#include "lvgl_private.h"  // a label's offset (lv_label_t), which LVGL 9 keeps out of lvgl.h
 #include <algorithm>
 #include <string>
 
@@ -11,13 +13,23 @@ namespace ui = tessera::ui;
 
 // The tile: its word in a badge, the number the data carries large under it. Every moment is one log line with the
 // tile's index, so the harness follows each card of the layout on its own.
+// What the data says of the thermostat the option `room` chose (a wish of a plugin, 0.31).
+static void said_room(const char *who, JsonObjectConst data) {
+  JsonObjectConst room = data["entities"]["room"];
+  if (!room.isNull())
+    ESP_LOGI(TAG, "%s room state=%s temperature=%.1f", who, room["state"] | "", room["attributes"]["temperature"] | 0.0f);
+}
 class ProbeTile : public tessera::Tile {
  public:
   explicit ProbeTile(HostProbe *plugin) : plugin_(plugin) {}
-  ~ProbeTile() override { ESP_LOGI(TAG, "tile=%d destroy", tile_); }
+  ~ProbeTile() override {
+    if (tile_ == 0 && plugin_->tile0_mark_ == mark_) plugin_->tile0_mark_ = nullptr;
+    ESP_LOGI(TAG, "tile=%d destroy", tile_);
+  }
 
   void create(const tessera::TileContext &c) override {
     tile_ = c.tile;
+    room_ = c.parent;
     word_ = c.options["word"] | "";   // copied: the context is gone after this call
     ESP_LOGI(TAG, "tile=%d create %dx%d cells=%ux%u name=[%s] word=[%s] entity=[%s]", tile_, c.width, c.height,
              (unsigned) c.columns, (unsigned) c.rows, c.name, word_.c_str(), c.entity);
@@ -33,12 +45,22 @@ class ProbeTile : public tessera::Tile {
     badge_ = ui::block(c.parent, theme::ACCENT);
     lv_obj_set_size(badge_, std::max(1, c.width / 2), ui::line_height(Font::TITLE) + ui::px(4));
     lv_obj_set_pos(badge_, 0, 0);
+    ui::takes_taps(badge_);   // a key on a tile (0.31): it lights under a finger, not the tile around it
     label_ = ui::label(badge_, Font::TITLE, theme::ON_ACCENT);
     ui::set_text(label_, word_);
     lv_obj_center(label_);
-    // The large digits (0.9): taller than VALUE, with the digits of a value and without the letters of a word.
-    ESP_LOGI(TAG, "tile=%d fonts digits=%d value=%d covers=%d,%d", tile_, ui::line_height(Font::DIGITS),
-             ui::line_height(Font::VALUE), (int) ui::covers("-21,5°", Font::DIGITS), (int) ui::covers("open", Font::DIGITS));
+    // The part the plugin paints from its own moments (on_interval): hidden, so no picture of the probe changes.
+    if (tile_ == 0) {
+      mark_ = ui::label(c.parent, Font::TITLE, theme::INK);
+      lv_obj_add_flag(mark_, LV_OBJ_FLAG_HIDDEN);
+      plugin_->tile0_mark_ = mark_;
+      plugin_->tile0_ink_ = 0;
+    }
+    // The large digits (0.9): taller than VALUE, with the digits of a value and without the letters of a word. The
+    // clocks' digits (0.29): half a page's two digits, larger than DIGITS, and the page's own, at least as large.
+    ESP_LOGI(TAG, "tile=%d fonts digits=%d value=%d covers=%d,%d large=%d page=%d clock=%d", tile_, ui::line_height(Font::DIGITS),
+             ui::line_height(Font::VALUE), (int) ui::covers("-21,5°", Font::DIGITS), (int) ui::covers("open", Font::DIGITS),
+             ui::line_height(Font::DIGITS_LARGE), ui::line_height(Font::DIGITS_PAGE), (int) ui::covers("07:45", Font::DIGITS_PAGE));
     // The tones for a block (0.9): the badge in GOOD's green, and the four tones' colours, each its own.
     ui::set_fill(badge_, tessera::Tone::GOOD, theme::ACCENT);
     ESP_LOGI(TAG, "tile=%d tones good=%06X busy=%06X alert=%06X normal=%06X fill=%06X", tile_,
@@ -47,6 +69,19 @@ class ProbeTile : public tessera::Tile {
              (unsigned) lv_color_to_u32(ui::tone_color(tessera::Tone::ALERT, theme::INK)) & 0xFFFFFF,
              (unsigned) lv_color_to_u32(ui::tone_color(tessera::Tone::NORMAL, theme::INK)) & 0xFFFFFF,
              (unsigned) lv_color_to_u32(lv_obj_get_style_bg_color(badge_, LV_PART_MAIN)) & 0xFFFFFF);
+    // A line that rolls (0.30), hidden so no picture of the probe changes: on and off, and what it is after each.
+    roll_ = ui::label(c.parent, Font::BODY, theme::INK);
+    lv_obj_set_width(roll_, std::max(1, c.width / 2));
+    ui::set_text(roll_, "A line much too long for the half of a card it was given here");
+    lv_obj_add_flag(roll_, LV_OBJ_FLAG_HIDDEN);
+    ui::marquee(roll_);
+    const bool rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
+    ui::marquee(roll_);
+    const bool still_rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
+    ui::marquee(roll_, false);
+    ESP_LOGI(TAG, "tile=%d marquee on=%d again=%d off=%d", tile_, (int) rolls, (int) still_rolls,
+             (int) (lv_label_get_long_mode(roll_) == LV_LABEL_LONG_DOT));
+    ui::marquee(roll_);
     number_ = ui::label(c.parent, Font::DIGITS, theme::INK);
     // One line of its font high (0.9), and so after set_font too.
     ESP_LOGI(TAG, "tile=%d label height=%d line=%d", tile_, (int) lv_obj_get_style_height(number_, LV_PART_MAIN),
@@ -73,6 +108,7 @@ class ProbeTile : public tessera::Tile {
   }
   void on_state(JsonObjectConst data) override {
     n_ = data["n"] | -1;
+    said_room("tile", data);
     // The pictures (0.10): the first place takes the address as it is, the second the same picture whole (contain);
     // without an address the places show their blocks.
     const std::string picture = data["picture"] | "";
@@ -86,13 +122,25 @@ class ProbeTile : public tessera::Tile {
       lv_obj_get_coords(places_[0], &a);
       ESP_LOGI(TAG, "tile=%d place0 %d,%d,%d,%d", tile_, (int) a.x1, (int) a.y1, (int) a.x2, (int) a.y2);
     }
+    // The card's own colour (0.26): the data names one, and "none" gives the card back. What the card wears after
+    // the pass that follows is in the tick's line.
+    const std::string card = data["card"] | "";
+    if (!card.empty()) {
+      const tessera::CardColor colour = card == "green" ? tessera::CardColor::GREEN : card == "red" ? tessera::CardColor::RED
+                                      : card == "instrument" ? tessera::CardColor::INSTRUMENT : tessera::CardColor::NONE;
+      ui::set_card_color(colour);
+      ESP_LOGI(TAG, "tile=%d card set %s own=%06X named=%06X", tile_, card.c_str(),
+               (unsigned) (lv_color_to_u32(ui::card_color()) & 0xFFFFFF), (unsigned) (lv_color_to_u32(ui::card_color(colour)) & 0xFFFFFF));
+    }
     // A tile of an entity gets its lists whole when they fit (0.5): how many prices of each day arrived.
     JsonObjectConst attributes = data["attributes"];
     ESP_LOGI(TAG, "tile=%d state n=%d wait=[%s] today=%u tomorrow=%u", tile_, n_, data["wait"] | "",
              (unsigned) attributes["today"].size(), (unsigned) attributes["tomorrow"].size());
   }
   void on_tick(uint32_t epoch) override {
-    ESP_LOGI(TAG, "tile=%d tick epoch=%u n=%d", tile_, (unsigned) epoch, n_);
+    ESP_LOGI(TAG, "tile=%d tick epoch=%u n=%d ground=%06X key=%06X", tile_, (unsigned) epoch, n_,
+             (unsigned) (lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_parent(room_), LV_PART_MAIN)) & 0xFFFFFF),
+             (unsigned) (lv_color_to_u32(lv_obj_get_style_bg_color(badge_, LV_PART_MAIN)) & 0xFFFFFF));
     const std::string number = std::to_string(n_);
     ui::set_font(number_, ui::covers(number, Font::DIGITS) ? Font::DIGITS : Font::VALUE);
     ui::set_text(number_, number);
@@ -132,10 +180,20 @@ class ProbeTile : public tessera::Tile {
   HostProbe *plugin_;
   int tile_ = -1, n_ = -1;
   std::string word_;
-  lv_obj_t *badge_{}, *label_{}, *number_{}, *words_{};
+  lv_obj_t *room_{}, *badge_{}, *label_{}, *number_{}, *words_{}, *mark_{}, *roll_{};
   lv_obj_t *places_[2]{};
 };
 
+// A card and a popup hear a wish as their tile does (0.31); `popup_next`: the card shows a popup in its next tick.
+static bool popup_next = false;
+class RoomPopup : public tessera::Popup {
+ public:
+  void open(const tessera::PopupContext &c) override {
+    ui::set_text(ui::label(c.parent, Font::TITLE, theme::INK), "Room");
+    ESP_LOGI(TAG, "room popup open");
+  }
+  void on_state(JsonObjectConst data) override { said_room("popup", data); }
+};
 class ProbeCard : public tessera::Card {
  public:
   ~ProbeCard() override { ESP_LOGI(TAG, "card destroy"); }
@@ -174,14 +232,25 @@ class ProbeCard : public tessera::Card {
     const tessera::Point at = tessera::tap_point();
     ESP_LOGI(TAG, "card tap at=%d,%d", at.x, at.y);
   }
-  void on_state(JsonObjectConst data) override { ESP_LOGI(TAG, "card state n=%d", data["n"] | -1); }
-  void on_tick(uint32_t epoch) override { ESP_LOGI(TAG, "card tick epoch=%u", (unsigned) epoch); }
+  void on_state(JsonObjectConst data) override {
+    ESP_LOGI(TAG, "card state n=%d", data["n"] | -1);
+    said_room("card", data);
+  }
+  void on_tick(uint32_t epoch) override {
+    ESP_LOGI(TAG, "card tick epoch=%u", (unsigned) epoch);
+    if (!popup_next) return;
+    popup_next = false;
+    tessera::show_popup(plugin, []() { return new RoomPopup(); });
+  }
+  static tessera::Plugin *plugin;
   void on_theme() override { ESP_LOGI(TAG, "card theme dark=%d", (int) theme::dark); }
   bool on_back() override { ESP_LOGI(TAG, "card back"); return false; }
 
  private:
   lv_obj_t *words_{}, *foot_{}, *cover_{};
 };
+
+tessera::Plugin *ProbeCard::plugin = nullptr;
 
 // A card that closes itself, or opens another card in its place, from inside one of its own calls, as the harness's
 // message says (on_message, "do"). The host must not touch it again once it closed, and must not delete it before the
@@ -212,12 +281,15 @@ class ProbeCloser : public tessera::Card {
   void on_tick(uint32_t epoch) override {
     ESP_LOGI(TAG, "closer tick");
     if (mode_ == "back_opens" && !back_said_) {
-      // Where the core put the back key of this card (the first child of the card's root), for the harness's finger.
+      // Where the core put the back key of this card (the first part of the card's root that takes a press: its bar's
+      // capsule lies under it), for the harness's finger.
       back_said_ = true;
       lv_obj_t *root = lv_obj_get_parent(parent_);
       lv_obj_update_layout(root);
       lv_area_t a;
-      lv_obj_get_coords(lv_obj_get_child(root, 0), &a);
+      uint32_t at = 0;
+      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_has_flag(lv_obj_get_child(root, at), LV_OBJ_FLAG_CLICKABLE)) ++at;
+      lv_obj_get_coords(lv_obj_get_child(root, at), &a);
       ESP_LOGI(TAG, "closer back_key x=%d y=%d", (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     }
     if (mode_ == "close_in_tick") tessera::close_card();
@@ -334,6 +406,15 @@ void HostProbe::on_ready() {
 void HostProbe::on_interval(uint32_t now_ms) {
   interval_ = true;
   if (!set_up_) ++early_;
+  // A role painted onto a tile's part from the plugin's own moment: said whenever the colour it got changes.
+  if (tile0_mark_) {
+    ui::set_color(tile0_mark_, theme::INK);
+    const uint32_t ink = lv_color_to_u32(lv_obj_get_style_text_color(tile0_mark_, LV_PART_MAIN)) & 0xFFFFFF;
+    if (ink != tile0_ink_) {
+      tile0_ink_ = ink;
+      ESP_LOGI(TAG, "interval painted tile=0 ink=%06X", (unsigned) ink);
+    }
+  }
   if (interval_said_) return;
   interval_said_ = true;
   ESP_LOGI(TAG, "interval first=%u", (unsigned) now_ms);
@@ -354,6 +435,10 @@ bool HostProbe::settings(tessera::SettingsPage &page) {
   page.toggle("Probe toggle", [this]() { return toggle_; }, [this](bool on) { toggle_ = on; });
   page.number("Probe number", 0, 10, 1, "", [this]() { return number_; }, [this](int v) { number_ = v; });
   page.info("Probe info", [this]() { return std::string(plugin_version()); });
+  // The rows after it in a card of their own, under its words (plugin API 0.32), and the plugin's own line under its
+  // name in the list of plugins.
+  page.group("Probe group");
+  page.summary = [this]() { return "Probe number " + std::to_string(number_); };
   page.action("Probe action", "\U000F0A66", []() { ESP_LOGI(TAG, "action run"); });
   page.card("Probe card", "\U000F0A66", "detail");
   ESP_LOGI(TAG, "settings rows=%u", (unsigned) page.items.size());
@@ -374,7 +459,7 @@ void HostProbe::ask_once() {
 // close itself in its own on_tap, so the harness sees the host delete it only after that call returned.
 class ProbePopup : public tessera::Popup {
  public:
-  explicit ProbePopup(bool closes) : closes_(closes) {}
+  explicit ProbePopup(bool closes, bool place = false) : closes_(closes), place_(place) {}
   ~ProbePopup() override { ESP_LOGI(TAG, "popup destroy"); }
   void open(const tessera::PopupContext &c) override {
     // Where the room lies on the glass, for the harness's taps on the card and beside it.
@@ -389,6 +474,14 @@ class ProbePopup : public tessera::Popup {
     lv_obj_set_pos(words_, 0, ui::line_height(Font::TITLE) + ui::px(8));
     lv_obj_set_width(words_, c.width);
     ui::set_text(words_, "A popup of a plugin, the card an alert shows, over everything but an alert");
+    // A popup without an id of the manifest's `popups` may make a place, but it has no pictures: nothing is asked.
+    if (place_ && ui::pictures()) {
+      lv_obj_t *place = ui::picture(c.parent);
+      lv_obj_set_size(place, c.width, ui::px(60));
+      lv_obj_set_pos(place, 0, ui::px(120));
+      ui::set_picture(place, "https://image.tmdb.org/t/p/w342/probe-no-id.jpg");
+      ESP_LOGI(TAG, "popup place without an id");
+    }
   }
   void on_interval(uint32_t now_ms) override {
     if (said_interval_) return;
@@ -413,10 +506,68 @@ class ProbePopup : public tessera::Popup {
   static HostProbe *plugin;
 
  private:
-  bool closes_, said_interval_ = false, said_tick_ = false;
+  bool closes_, place_, said_interval_ = false, said_tick_ = false;
   lv_obj_t *title_{}, *words_{};
 };
 HostProbe *ProbePopup::plugin = nullptr;
+
+// A popup with an id of the manifest's `popups` (plugin API 0.27): a place for a picture, which the harness answers as
+// the app does, and on an instrument's ground (the roles that stay dark in both looks) a mark turned along a course.
+class ProbePicturePopup : public tessera::Popup {
+ public:
+  explicit ProbePicturePopup(bool closes = false) : closes_(closes) {}
+  ~ProbePicturePopup() override { ESP_LOGI(TAG, "picture popup destroy"); }
+  void open(const tessera::PopupContext &c) override {
+    face_ = ui::block(c.parent, theme::INSTRUMENT);
+    lv_obj_set_size(face_, c.width, ui::px(60));
+    mark_ = ui::label(face_, Font::ICON, theme::INSTRUMENT_GLOW);
+    ui::set_text(mark_, ui::icon(0xF001D));   // airplane
+    lv_obj_set_pos(mark_, ui::px(8), ui::px(4));
+    ui::rotate(mark_, 90);
+    ui::rotate(mark_, 450);                   // the same course again: nothing changes
+    const int turned = (int) lv_obj_get_style_transform_rotation(mark_, LV_PART_MAIN);
+    // Its turn holds through a pulse and ui::still (a plane's icon that blinks keeps its course).
+    ui::animate(mark_, tessera::Motion::PULSE, 800);
+    const int pulsed = (int) lv_obj_get_style_transform_rotation(mark_, LV_PART_MAIN);
+    ui::still(mark_);
+    const int stilled = (int) lv_obj_get_style_transform_rotation(mark_, LV_PART_MAIN);
+    ESP_LOGI(TAG, "instrument ground=%06X ink=%06X turned=%d pulsed=%d stilled=%d",
+             (unsigned) (lv_color_to_u32(ui::color(theme::INSTRUMENT)) & 0xFFFFFF),
+             (unsigned) (lv_color_to_u32(ui::color(theme::INSTRUMENT_INK)) & 0xFFFFFF), turned, pulsed, stilled);
+    if (!ui::pictures()) {
+      ESP_LOGI(TAG, "picture popup open pictures=0");
+      return;
+    }
+    place_ = ui::picture(c.parent);
+    lv_obj_set_size(place_, c.width, ui::px(120));
+    lv_obj_set_pos(place_, 0, ui::px(70));
+    ui::set_picture(place_, "https://image.tmdb.org/t/p/w342/probe-popup.jpg");
+    if (closes_) {  // a second place: a popup that closed on the first must not hear of it
+      second_ = ui::picture(c.parent);
+      lv_obj_set_size(second_, c.width / 2, ui::px(40));
+      lv_obj_set_pos(second_, 0, ui::px(200));
+      ui::set_picture(second_, "https://image.tmdb.org/t/p/w342/probe-popup-2.jpg");
+    }
+    ESP_LOGI(TAG, "picture popup open pictures=1");
+  }
+  void on_picture(lv_obj_t *place, tessera::PictureState state) override {
+    ESP_LOGI(TAG, "picture popup heard place=%d state=%d", place == place_ ? 1 : place == second_ ? 2 : 0, (int) state);
+    if (closes_) {
+      ESP_LOGI(TAG, "picture popup closes in on_picture");
+      tessera::close_popup(ProbePopup::plugin);
+      return;
+    }
+    if (place != place_ || state != tessera::PictureState::SHOWN) return;
+    lv_obj_update_layout(place_);
+    lv_area_t a;
+    lv_obj_get_coords(place_, &a);
+    ESP_LOGI(TAG, "picture popup shown %d,%d,%d,%d", (int) a.x1, (int) a.y1, (int) a.x2, (int) a.y2);
+  }
+
+ private:
+  bool closes_;
+  lv_obj_t *face_{}, *mark_{}, *place_{}, *second_{};
+};
 
 void HostProbe::on_message(JsonObjectConst message) {
   // A message of the harness that asks for a closer: {"do": "<mode>", "tile": <the layout's tile it opens from>}.
@@ -425,6 +576,74 @@ void HostProbe::on_message(JsonObjectConst message) {
   if (std::string(what) == "wake") {
     ESP_LOGI(TAG, "wake");
     tessera::wake(this);
+    return;
+  }
+  // {"do": "roll"}: a line that rolls on the top layer; {"do": "roll_check"}: where it stands before and after the style of
+  // what it stands in is refreshed, as a press of a tile does (it must not jump), and its end. {"do": "roll_end"}.
+  static lv_obj_t *roll_box = nullptr, *roll = nullptr;
+  if (std::string(what) == "roll") {
+    roll_box = ui::block(lv_layer_top(), theme::CARD);
+    lv_obj_set_size(roll_box, ui::px(120), ui::px(40));
+    roll = ui::label(roll_box, Font::BODY, theme::INK);
+    lv_obj_set_width(roll, ui::px(120));
+    ui::set_text(roll, "A line that is a good deal longer than the box it rolls in, so a jump shows");
+    ui::marquee(roll);
+    return;
+  }
+  if (std::string(what) == "roll_check" && roll) {
+    const auto at = [] { return (int) reinterpret_cast<lv_label_t *>(roll)->offset.x; };
+    lv_refr_now(nullptr);
+    const int before = at();
+    lv_obj_refresh_style(roll_box, LV_PART_ANY, LV_STYLE_PROP_ANY);
+    lv_refr_now(nullptr);
+    const int after = at();
+    const lv_anim_t *a = lv_anim_get(roll, nullptr);
+    ESP_LOGI(TAG, "roll before=%d after=%d end=%d", before, after, a ? (int) a->end_value : 0);
+    return;
+  }
+  if (std::string(what) == "roll_end" && roll_box) {
+    lv_obj_delete(roll_box);
+    roll_box = roll = nullptr;
+    return;
+  }
+  // {"do": "arc"} or {"do": "slider"}: a plain LVGL control over the first tile, as a plugin makes one, that says its value
+  // and how its press ended (let go, or taken away from it). {"do": "control_end"}.
+  static lv_obj_t *control = nullptr;
+  if ((std::string(what) == "arc" || std::string(what) == "slider") && tile0_mark_) {
+    auto *room = lv_obj_get_parent(tile0_mark_);
+    const bool arc = std::string(what) == "arc";
+    control = arc ? lv_arc_create(room) : lv_slider_create(room);
+    lv_obj_set_size(control, lv_pct(100), lv_pct(100));
+    lv_obj_center(control);
+    static const auto value = [](lv_obj_t *o) {
+      return (int) (lv_obj_check_type(o, &lv_arc_class) ? lv_arc_get_value(o) : lv_slider_get_value(o));
+    };
+    lv_obj_add_event_cb(control, [](lv_event_t *e) {
+      const auto code = lv_event_get_code(e);
+      if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
+        ESP_LOGI(TAG, "control %s value=%d", code == LV_EVENT_RELEASED ? "released" : "lost", value(lv_event_get_target_obj(e)));
+    }, LV_EVENT_ALL, nullptr);
+    lv_obj_update_layout(control);
+    lv_area_t a;
+    lv_obj_get_coords(control, &a);
+    ESP_LOGI(TAG, "control at %d,%d,%d,%d", (int) a.x1, (int) a.y1, (int) a.x2, (int) a.y2);
+    return;
+  }
+  if (std::string(what) == "control_end" && control) {
+    lv_obj_delete(control);
+    control = nullptr;
+    return;
+  }
+  // {"do": "wish", "e": <entity>, "f": <Wish>, "w": [values]}: wishes in a row (plugin API 0.31), as fast taps give them;
+  // {"do": "wish_popup"}: the open card shows a popup, which hears the card's tile.
+  if (std::string(what) == "wish") {
+    for (JsonVariantConst v : message["w"].as<JsonArrayConst>())
+      ESP_LOGI(TAG, "wish sent=%d", (int) tessera::wish(message["e"] | "", static_cast<tessera::Wish>(message["f"] | 0), v | ""));
+    return;
+  }
+  if (std::string(what) == "wish_popup") {
+    ProbeCard::plugin = this;
+    popup_next = true;
     return;
   }
   // {"do": "camera_turn"}: how far the screen's camera turns its picture (plugin API 0.19), 0 on a board without one.
@@ -437,6 +656,54 @@ void HostProbe::on_message(JsonObjectConst message) {
     ProbePopup::plugin = this;
     const bool closes = std::string(what) == "popup_self";
     ESP_LOGI(TAG, "do %s shown=%d", what, (int) tessera::show_popup(this, [closes]() { return new ProbePopup(closes); }));
+    return;
+  }
+  if (std::string(what) == "popup_picture" || std::string(what) == "popup_picture_close") {
+    ProbePopup::plugin = this;
+    const bool closes = std::string(what) == "popup_picture_close";
+    ESP_LOGI(TAG, "do %s shown=%d", what, (int) tessera::show_popup(this, "shot", [closes]() { return new ProbePicturePopup(closes); }));
+    return;
+  }
+  // {"do": "turns"}: what a part's turn (ui::rotate) does through ui::animate and ui::still, on parts made for it: one
+  // turned to 90 that pulses, one that spins and is stilled, one turned again while it spins, one never turned; and how
+  // many turns the host keeps after 300 turned parts were made and deleted (none of theirs may stay).
+  if (std::string(what) == "turns") {
+    lv_obj_t *parent = lv_layer_top();
+    auto turn = [](lv_obj_t *o) { return (int) lv_obj_get_style_transform_rotation(o, LV_PART_MAIN); };
+    lv_obj_t *pulse = lv_obj_create(parent), *spin = lv_obj_create(parent), *again = lv_obj_create(parent), *plain = lv_obj_create(parent);
+    ui::rotate(pulse, 90);
+    ui::animate(pulse, tessera::Motion::PULSE, 800);
+    const int pulsing = turn(pulse);
+    ui::still(pulse);
+    const int pulsed = turn(pulse);
+    ui::rotate(spin, 90);
+    ui::animate(spin, tessera::Motion::SPIN, 800);
+    ui::still(spin);
+    const int spun = turn(spin);
+    ui::rotate(again, 90);
+    ui::animate(again, tessera::Motion::SPIN, 800);
+    ui::rotate(again, 180);
+    ui::still(again);
+    const int turned_again = turn(again);
+    ui::animate(plain, tessera::Motion::SPIN, 800);
+    ui::still(plain);
+    const int unturned = turn(plain);
+    const size_t before = plugin_host::turns_kept();
+    for (int i = 0; i < 300; ++i) {
+      lv_obj_t *o = lv_obj_create(parent);
+      ui::rotate(o, 45 + i);
+      lv_obj_delete(o);
+    }
+    const size_t after = plugin_host::turns_kept();
+    for (lv_obj_t *o : {pulse, spin, again, plain}) lv_obj_delete(o);
+    ESP_LOGI(TAG, "turns pulsing=%d pulsed=%d spun=%d again=%d unturned=%d kept=%u,%u,%u", pulsing, pulsed, spun, turned_again,
+             unturned, (unsigned) before, (unsigned) after, (unsigned) plugin_host::turns_kept());
+    return;
+  }
+  // {"do": "popup_place"}: a popup without an id that makes a place for a picture (it has none, plugin API 0.27).
+  if (std::string(what) == "popup_place") {
+    ProbePopup::plugin = this;
+    ESP_LOGI(TAG, "do popup_place shown=%d", (int) tessera::show_popup(this, []() { return new ProbePopup(false, true); }));
     return;
   }
   if (std::string(what) == "popup_close") {

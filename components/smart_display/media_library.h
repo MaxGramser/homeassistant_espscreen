@@ -21,6 +21,7 @@
 // closed. This header is the part a PC can test (tests/test_media_library.cpp): what a folder holds, how a page is
 // laid out, the pager. media_library.cpp draws it, in a file of its own: main.cpp is near the reach of the S3's
 // literal pool (page_receiver.cpp says why).
+// Also held by tests/test_media_library.py: its way from the app to a tap that plays.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>

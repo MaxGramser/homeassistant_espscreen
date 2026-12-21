@@ -1,5 +1,6 @@
 // The main loop at the task watchdog (loop_record.h says why): the watchdog's hook keeps the main loop's stack, the
 // next boot logs it.
+// Its test: tests/test_loop_record.cpp.
 #include "loop_record.h"
 #include "esphome/core/defines.h"
 #ifdef USE_ESP32

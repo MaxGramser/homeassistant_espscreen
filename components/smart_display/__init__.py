@@ -7,12 +7,14 @@ into a screen's YAML.
 """
 import logging
 
+import os
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, hw_build, modules, p4_build, screen_text_gen
+from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -41,12 +43,21 @@ def _camera_orientation(value):
     return value
 
 
-CONFIG_SCHEMA = cv.Schema({
+def _esphome_of_the_app(config):
+    """A screen builds with the month of the app's ESPHome, no newer one (esphome_series.py)."""
+    from esphome.const import __version__
+
+    if not esphome_series.fits(__version__):
+        raise cv.Invalid(esphome_series.refusal(__version__))
+    return config
+
+
+CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional(CONF_LANGUAGE, default="en"): _language,
     # The flash a host build stands in for (tools/render/host.py), which has no esp32 block to read it from.
     cv.Optional(CONF_FLASH_MB): cv.positive_int,
     cv.Optional(CONF_CAMERA_ORIENTATION, default=0): _camera_orientation,
-})
+}), _esphome_of_the_app)
 
 
 # The connections a screen that streams holds open at once beside the ones ESPHome's own components count: a live
@@ -56,7 +67,13 @@ CONFIG_SCHEMA = cv.Schema({
 # Without it a D1001 had 12: four live tiles and the video's three viewers took them, and a fifth tile's still found no
 # connection.
 P4_STREAM_SOCKETS = 7
+# The talk uplink's own connection (talk_uplink.h): a screen's voice to the add-on, one at a time.
+TALK_SOCKETS = 1
+# A direct call's own server (call_serve.h): its door and the other screen.
+CALL_SOCKETS = 2
 PICTURE_SOCKETS = 3
+# The SD card's link to the app (storage_link.h): one connection, only while there are jobs.
+STORAGE_SOCKETS = 1
 
 
 def _engine_of(full_config):
@@ -65,9 +82,10 @@ def _engine_of(full_config):
         return engine_build.ENGINES["software"]
     from esphome.components.esp32 import get_esp32_variant
 
+    paper = any((item or {}).get("platform") == "paper_glass" for item in full_config.get("display") or [])
     return engine_build.ENGINES[
         engine_build.picture_engine(str(get_esp32_variant()).lower(), bool(full_config.get("lvgl")),
-                                    "psram" in full_config)
+                                    "psram" in full_config, paper)
     ]
 
 
@@ -75,7 +93,9 @@ def _sockets(config):
     import esphome.final_validate as fv
 
     if "USE_LIVE_VIEW" in _engine_of(fv.full_config.get())["defines"]:
-        socket.consume_sockets(P4_STREAM_SOCKETS + PICTURE_SOCKETS, "smart_display")(config)
+        socket.consume_sockets(P4_STREAM_SOCKETS + PICTURE_SOCKETS + TALK_SOCKETS + CALL_SOCKETS, "smart_display")(config)
+    if "sd_card" in fv.full_config.get():
+        socket.consume_sockets(STORAGE_SOCKETS, "smart_display storage")(config)
     return config
 
 
@@ -88,6 +108,12 @@ DIAGNOSTIC_WRAPS = ("panic_abort",)
 
 
 async def to_code(config):
+    # Every C++ function's stack frame and its calls, for tools/stack_chains.py (docs/ARCHITECTURE.md, "The loop's
+    # stack"), only when SCREEN_STACK_USAGE is set: ESPHome passes nothing but -D and -W from build_flags to an ESP-IDF
+    # build, so the flags come from here. They change no code, only write a .su and a .ci beside every object.
+    if os.environ.get('SCREEN_STACK_USAGE'):
+        cg.add_cxx_build_flag('-fstack-usage')
+        cg.add_cxx_build_flag('-fcallgraph-info=su')
     wanted = config[CONF_LANGUAGE]
     cg.add_define("SCREEN_CAMERA_ORIENTATION", config[CONF_CAMERA_ORIENTATION])
     language, code = screen_text_gen.definitions(wanted)
@@ -122,10 +148,15 @@ async def to_code(config):
         _p4(config)
     if CORE.is_esp32:
         await _engine(config)
+        # The libraries the registry components take in, at the versions a release was built with (idf_pins.py).
+        CORE.add_job(idf_pins.job())
     # The capability record's build half (hw.h, docs/PLATFORM_PLAN.md 3.3): what the configuration contains, a speaker, a
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):
         cg.add_define(define)
+    # A board whose files name a slot (components/sd_card): the app may manage the card in it (storage_link.h).
+    if "sd_card" in CORE.config:
+        cg.add_define("USE_SD_CARD")
     _tier(config)
 
 
@@ -148,6 +179,12 @@ def _tier(config):
     for name in modules.modules_for(tier):
         cg.add_define(modules.MODULES[name]["define"])
     _LOGGER.info("Tier %s: %s", tier, ", ".join(modules.modules_for(tier)) or "no modules")
+    if CORE.is_esp32:
+        from esphome.components.esp32 import add_idf_sdkconfig_option
+
+        own = ((CORE.config.get("esp32") or {}).get("framework") or {}).get("sdkconfig_options") or {}
+        for name, value in modules.sdkconfig_for(tier, own).items():
+            add_idf_sdkconfig_option(name, value)
 
 
 # ---- The ESP32-P4 boards' network (docs/CAMERA.md, "Live on the P4 boards") ----
@@ -204,10 +241,25 @@ async def _engine(config):
 
 
 # ---- Plugins (docs/PLUGINS.md) ----
-# The plugin API this core offers: plugin_api.h's PLUGIN_API_MAJOR/MINOR and the add-on's plugin_manifest.PLUGIN_API
-# (a test keeps the three equal). A plugin builds on the same major from its own minor up, unless a minor between its
+def plugin_api(header=None):
+    """(major, minor) of the plugin API this core offers, read from plugin_api.h, where it is written once
+    (PLUGIN_API_MAJOR, PLUGIN_API_MINOR). The add-on's plugin_manifest.PLUGIN_API stands alone, since the plugins
+    repository's check runs that file by itself; a test keeps the two equal."""
+    import re
+
+    if header is None:
+        with open(os.path.join(os.path.dirname(__file__), "plugin_api.h"), encoding="utf-8") as file:
+            header = file.read()
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", header, flags=re.S)
+    numbers = [re.search(rf"\b{name}\s*=\s*(\d+)\b", code) for name in ("PLUGIN_API_MAJOR", "PLUGIN_API_MINOR")]
+    if not all(numbers):
+        raise RuntimeError("plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR")
+    return tuple(int(number.group(1)) for number in numbers)
+
+
+# The plugin API this core offers. A plugin builds on the same major from its own minor up, unless a minor between its
 # own and this one changed the meaning of a name while the major is 0 (PLUGIN_API_BREAKS, the same as plugin_manifest.py's).
-PLUGIN_API = (0, 24)
+PLUGIN_API = plugin_api()
 PLUGIN_API_BREAKS = {0: (4,)}
 PLUGIN_MANIFEST = "tessera-plugin.yaml"
 
@@ -298,10 +350,8 @@ async def register_plugin(var, component_file):
             raise cv.Invalid(f"Plugin {manifest.get('id')}: tile {tile.get('id')} names its memory in bytes, 64 to 16384 "
                              "(tessera-plugin.yaml, tiles[].memory)")
         cg.add(var.set_memory(str(tile["id"]), memory))
-    # A screensaver that moves itself (plugin API 0.14, `moves: true`): the host leaves it where it draws.
+    # A saver's `moves` (plugin API 0.14) is read no more: every saver stands still, edge to edge.
     for saver in manifest.get("savers") or []:
-        if saver.get("moves") is True:
-            cg.add(var.set_moves(str(saver["id"])))
         # Parts that take taps only on a saver whose manifest says so (`taps: true`), as the editor tells the person.
         if saver.get("taps") is True:
             cg.add(var.set_taps(str(saver["id"])))

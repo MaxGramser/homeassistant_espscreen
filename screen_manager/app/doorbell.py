@@ -236,10 +236,12 @@ class Doorbells:
             del self.rings[old]
         return key
 
-    def message(self, key, close=False, door_state=None, link=None):
+    def message(self, key, close=False, door_state=None, link=None, talk=None, chime=None):
         """The op of ring `key`, or its close. A ring with a door says what its key is (`d`), and a lock its state (`ds`);
         one that opens quiet says so (`m`), one without its chime too (`nc`); `link`, the stream the app made for that
-        screen as the event came (`l`), which its view opens at once instead of asking for one."""
+        screen as the event came (`l`), which its view opens at once instead of asking for one; `talk`, where that screen
+        sends its voice (`tk`), only when Home Assistant has two-way audio for the camera: the view then has a Talk key;
+        `chime`, the link of the chime chosen for that screen or `none` (`ch`, docs/SOUNDS.md), to a screen that takes it."""
         ring = self.rings.get(key)
         if close or ring is None:
             return {'v': 1, 'op': 'doorbell', 'k': key, 'c': 1}
@@ -250,6 +252,10 @@ class Doorbells:
             message['nc'] = 1
         if link:
             message['l'] = link
+        if talk:
+            message['tk'] = talk
+        if chime and ring.get('chime') is not False:
+            message['ch'] = chime
         door = ring.get('door')
         if door and door.get('lock'):
             message.update(d=DOOR_LOCK, ds=str(door_state or '')[:16])
@@ -281,6 +287,10 @@ class Doorbells:
         if ring is None or time.monotonic() - ring.get('since_seen', ring['since']) > DOOR_LIFE:
             return []
         return [node for node in ring['nodes'] if node not in ring['gone']]
+
+    def rings_at(self, node):
+        """Whether the view of any ring may still show on `node`."""
+        return any(node in self.showing(key) for key in self.rings)
 
     def door_press(self, key, node):
         """A screen's door report: the door to open (the ring's lock or action), or None when it may not: no such ring or
@@ -345,7 +355,9 @@ class Doorbells:
 
 
 def with_missed(items, item, limit):
-    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar)."""
+    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar). In a full
+    bar the page's first item makes room, as the screen itself lets the first ones go when the bar is too narrow
+    (header_bar.h place): the last ones, the clock most often, stay."""
     if not item:
         return items
-    return [item, *items][:limit]
+    return [item, *items[max(0, len(items) - limit + 1):]]

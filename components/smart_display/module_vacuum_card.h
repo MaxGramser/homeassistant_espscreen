@@ -16,12 +16,16 @@ bool wide(const Tile &t);
 // The card's own keys (800-899) and what they do.
 bool handles(int cmd);
 void command(Tile &t, int cmd);
+// The open card shows its rooms to pick (the word beside the map on the robot's larger tile).
+void open_rooms();
 // The back key: a view of the card goes back to the card (true), the card itself closes (false).
 bool back();
 // The map's picture: wanted each round while the card shows it, drawn while the store holds it.
 void picture_want();
 bool draws(const lv_image_dsc_t *image);
 void forget_pictures();
+// A robot's place on its map came: the open card's map follows it.
+void moved(const std::string &entity);
 // The card's objects are gone (another card is built), and the card closed.
 void card_cleared();
 void closed();

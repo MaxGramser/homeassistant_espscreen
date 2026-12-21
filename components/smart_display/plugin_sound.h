@@ -12,6 +12,7 @@
 #include "esphome/components/audio/audio.h"
 #include "esphome/components/speaker/speaker.h"
 #include "esphome/core/hal.h"
+#include "speaker_feed.h"
 
 namespace tessera {
 
@@ -23,7 +24,8 @@ struct Sound {
 };
 
 // One sound at a time on a speaker. play() starts one in place of the one that plays; loop(), from the plugin
-// component's own loop(), hands the speaker as much as it takes now and never waits. A sound the speaker takes nothing
+// component's own loop(), hands the speaker as much as it takes now and never waits, and only while it runs
+// (speaker_feed.h). A sound the speaker takes nothing
 // of for a second is dropped: on a board whose microphone shares the speaker's bus (AUDIO_HALF_DUPLEX), a sound waits
 // while something listens, and a moment later it is no longer the right one.
 // add() (plugin API 0.11) plays a sound after the ones handed to it before, each followed by silence until `span_ms`
@@ -57,12 +59,12 @@ class SoundPlayer {
     for (;;) {
       size_t taken;
       if (played_ < playing_->length) {
-        taken = speaker_->play(playing_->data + played_, playing_->length - played_, 0);
+        taken = speaker_feed::play(*speaker_, playing_->data + played_, playing_->length - played_);
         played_ += taken;
       } else {
         // The silence after the sound, in the sound's own format, from a block of zeros.
         static const uint8_t ZEROS[512] = {};
-        taken = speaker_->play(ZEROS, std::min(sizeof ZEROS, silence_), 0);
+        taken = speaker_feed::play(*speaker_, ZEROS, std::min(sizeof ZEROS, silence_));
         silence_ -= std::min(taken, silence_);
       }
       if (taken == 0) {

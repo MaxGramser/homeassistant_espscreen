@@ -14,7 +14,12 @@
 
 namespace esphome {
 inline uint32_t host_millis = 1000;
+// How far the host's local time is from UTC, in seconds. 0 for a test and a render, which must not depend on where they
+// run; the editor's preview sets the browser's (web/wasm/firmware_preview.cpp preview_time), so every moment the
+// firmware writes as a time of day (a script's last run, a plugin's clock) reads as the clock beside it does.
+inline int host_utc_offset = 0;
 inline uint32_t millis() { return host_millis; }
+inline uint32_t micros() { return host_millis * 1000; }
 inline uint64_t millis_64() { return host_millis; }
 inline uint32_t random_uint32() {
   static uint32_t value = 0x6d2b79f5;
@@ -30,7 +35,7 @@ struct ESPTime {
   uint32_t timestamp = 0;
   bool is_valid() const { return year >= 2019; }
   static ESPTime from_epoch_local(uint32_t epoch) {
-    time_t time = epoch;
+    time_t time = static_cast<time_t>(epoch) + host_utc_offset;
     auto *t = std::gmtime(&time);
     ESPTime result;
     if (!t) return result;
@@ -107,6 +112,26 @@ inline HostApiServer host_api_server;
 inline HostApiServer *global_api_server = &host_api_server;
 }
 inline bool api_is_connected() { return true; }
+// What a plugin's component is made of (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview has no ESPHome loop, so a
+// component is only its setup(), which the plugin's module calls once, and the application is always set up.
+namespace setup_priority {
+constexpr float BUS = 1000.0f, IO = 900.0f, HARDWARE = 800.0f, DATA = 600.0f, PROCESSOR = 400.0f, BLUETOOTH = 350.0f,
+                AFTER_BLUETOOTH = 300.0f, WIFI = 250.0f, ETHERNET = 250.0f, BEFORE_CONNECTION = 220.0f,
+                AFTER_WIFI = 200.0f, AFTER_CONNECTION = 100.0f, LATE = -100.0f;
+}  // namespace setup_priority
+class Component {
+ public:
+  virtual ~Component() = default;
+  virtual void setup() {}
+  virtual void loop() {}
+  virtual void dump_config() {}
+  virtual float get_setup_priority() const { return setup_priority::DATA; }
+  virtual float get_loop_priority() const { return 0.0f; }
+};
+struct HostApplication {
+  bool is_setup_complete() const { return true; }
+};
+inline HostApplication App;
 namespace json {
 template <typename Callback> bool parse_json(const std::string &payload, Callback callback) {
   JsonDocument document;
@@ -121,6 +146,11 @@ template <typename Callback> bool parse_json(const std::string &payload, Callbac
 #define ESP_LOGW(...) do {} while (0)
 #define ESP_LOGI(...) do {} while (0)
 #define ESP_LOGD(...) do {} while (0)
+#endif
+// How ESPHome code names its log tag since 2026.11 (esphome/core/log.h, its form off the ESP8266): the font renderer and
+// the BMP decoder the preview compiles from ESPHome.
+#ifndef ESPHOME_LOG_TAG
+#define ESPHOME_LOG_TAG(name, tag) static constexpr const char *const name = tag
 #endif
 // ESPHome's log levels (esphome/core/log.h), for code that compares a line's level (the governor's log listener).
 #ifndef ESPHOME_LOG_LEVEL_WARN

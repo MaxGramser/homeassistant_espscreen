@@ -48,6 +48,27 @@ class ValidationTests(unittest.TestCase):
         for eid in ('device_tracker.phone', 'lock.front_door', 'alarm_control_panel.house', 'zone.home', 'event.doorbell'):
             validate_header({'items': [entity(eid)]})
 
+    def test_a_plugin_item_shows_its_example_only_where_it_is_asked_for(self):
+        # A page of the editor whose preview lacks the plugin's code (docs/EMULATOR_ARCHITECTURE.md, "A top bar item").
+        layout = {'header': {'items': [{'type': 'plugin', 'item': 'plugin:rain.next'}, {'type': 'plugin', 'item': 'plugin:bus.next', 'content': 'icon'}]}}
+        self.assertEqual(header_bar.message(layout, {})['items'], [{'k': 'plugin', 't': 'plugin:rain.next'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples = {'plugin:rain.next': {'icon': 'F0596', 'text': 'Dry until 14:05'}}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'],
+                         [{'k': 'text', 'i': 'F0596', 't': 'Dry until 14:05'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples['plugin:bus.next'] = {'icon': None, 'text': '12 min'}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'][1], {'k': 'text', 't': ''})
+
+    def test_a_plugins_example_is_its_manifests_in_the_screens_language(self):
+        import types
+        import tile_icons
+        from plugins import Plugins
+        words = {'dry': {'en': 'Dry until 14:05'}}
+        entry = types.SimpleNamespace(manifest={'bar_items': [{'id': 'next', 'icon': 'weather-pouring', 'example': 'dry'}, {'id': 'bare', 'icon': 'no-such-icon', 'example': None}]},
+                                      text=lambda key, language='en': words[key]['en'])
+        plugins = types.SimpleNamespace(known=lambda plugin, inbox=None: entry if plugin == 'rain' else None)
+        self.assertEqual(Plugins.bar_examples(plugins, ['plugin:rain.next', 'plugin:rain.bare', 'plugin:rain.gone', 'plugin:bus.next', 'light.a', 7]),
+                         {'plugin:rain.next': {'icon': tile_icons.GLYPHS['weather-pouring'], 'text': 'Dry until 14:05'}, 'plugin:rain.bare': {'icon': None, 'text': ''}})
+
     def test_a_plugin_item_is_kept_the_way_the_app_before_reads_it(self):
         # App 0.4.86 refused any key of a plugin item but type and item, and with it the whole store: only the icon-alone
         # choice is written, so a layout with a plugin's item stays one a backup of the app from before starts with.
@@ -110,6 +131,9 @@ class TextTests(unittest.TestCase):
             ('sensor.p', state('1249.4', unit_of_measurement='W'), ('1,249 W', None)),
             ('sensor.h', state('unavailable', unit_of_measurement='%'), ('—', None)),
             ('binary_sensor.door', state('on', device_class='door'), ('Open', None)),
+            # A text shows its value as it is, a password a dot per character (docs/TEXT_ENTITY.md).
+            ('text.note', state('Back at three', mode='text'), ('Back at three', None)),
+            ('input_text.code', state('é€x9', mode='password'), ('••••', None)),
             ('binary_sensor.door', state('off', device_class='door'), ('Closed', None)),
             # Home Assistant's own words for the class (screen.ha.binary), as the screen's tiles say them (app 0.2.90).
             ('binary_sensor.smoke', state('on', device_class='smoke'), ('Detected', None)),
@@ -287,12 +311,15 @@ class MessageTests(unittest.TestCase):
             self.assertIn(f'"{glyph}"', EDITOR)
 
     def test_a_board_with_a_battery_says_so(self):
-        # boards.json `battery` (profiles.battery): a board file with a sensor in the battery device class. Today the Tab5
-        # and the reTerminal D1001.
+        # boards.json `battery` (profiles.battery): a board whose files have a sensor in the battery device class, a
+        # board's own and both its entries alike. The reTerminal Sticky's is its fuel gauge's level, in its board file.
         shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
-        with_battery = sorted(entry for entry, shape in shapes.items() if shape.get('battery'))
-        self.assertTrue(with_battery)
-        self.assertTrue(all('tab5' in entry or 'reterminald1001' in entry for entry in with_battery), with_battery)
+        with_battery = [board for board in profiles.CATALOG if profiles.battery(board)]
+        self.assertIn('reterminalsticky', with_battery)
+        self.assertNotIn('cyd', with_battery)
+        for board in profiles.CATALOG:
+            for entry in (board, f'checkout/{board}.yaml', f'packages/{board}.yaml'):
+                self.assertEqual(bool(shapes[entry].get('battery')), board in with_battery, entry)
         glyphs = re.search(r'WIFI_GLYPHS\[5\] = \{WIFI_OFF_GLYPH, (0x\w+), (0x\w+), (0x\w+), (0x\w+)\}', FIRMWARE).groups()
         self.assertIn('export const WIFI_GLYPHS = ["F092E", ' + ', '.join(f'"{g[2:].upper()}"' for g in glyphs) + ']', EDITOR)
         self.assertIn('constexpr uint32_t WIFI_OFF_GLYPH = 0xF092E;', FIRMWARE)
@@ -405,12 +432,13 @@ class ParityTests(unittest.TestCase):
     def test_second_hand_runs_only_while_the_screen_is_awake(self):
         for name in PROFILES:
             text = profiles.text(name)
-            self.assertIn('runtime_tiles::screen_awake = []() { return !id(display_dimmed); };', text, name)
+            self.assertIn('runtime_tiles::screen_awake = []() { return !screen_standby::the().in_standby(); };', text, name)
         for name in ('packages/cyd.yaml', 'packages/guition.yaml'):
             self.assertIn('runtime_tiles::screen_awake', profiles.text(name), name)
         self.assertIn('inline bool awake() { return !screen_awake || screen_awake(); }', TILES)
         second_hand = TILES.split('inline void second_hand(', 1)[1].split('\n}', 1)[0]
-        self.assertIn('set_hidden(p,!(awake() && now.is_valid()));', second_hand)
+        # And never on a still glass (paper, docs/PAPER.md): a hand that steps each second would be a print each second.
+        self.assertIn('set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
         self.assertIn('part_line(w,18,w.points+28,2,w.hand_width)', second_hand)
         tick = TILES.split('inline void tick() {', 1)[1]
         # The classic dial and the calm dial (firmware 0.3.6+) both move their hand; a digital or flip clock has none.

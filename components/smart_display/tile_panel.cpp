@@ -4,6 +4,7 @@
 // Compiled on its own, as page_receiver.cpp is: on Xtensa the literal pool of one object file must stay within reach of
 // all of its code (docs/RELEASING.md, "The Xtensa literal range"), and main.cpp, where every inline header lands, is at
 // that edge.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 
@@ -20,6 +21,8 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   PanelMetrics m=w.full?panel_metrics_full(std::max(content_w,content_h)>=ui::mm(56)):panel_metrics(large);
   if(taller){
     m.key_h=std::max(ui::touch_min(),ui::px(large?48:34));m.key_w=m.key_h;
+    // On large glass the keys grow with the card, as render_tall's (ui::grown_key, the same room and width).
+    m.key_h=ui::grown_key(m.key_h,content_h,std::min(content_w,ui::control_max_width()),true);m.key_w=m.key_h;
     if(t.domain()=="media_player"){m.key_h=media_tall_key(m.key_h,content_h);m.key_w=m.key_h;}
     m.pill_w=std::min(content_w,ui::control_max_width());m.pill_key=m.key_h;
     m.slider_h=m.key_h;m.toggle_h=m.key_h;m.ext=0;
@@ -32,6 +35,15 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     // A resized panel is rebuilt once, not on each live state update.
     if(w.panel_layout_w!=content_w||w.panel_layout_h!=content_h){end_panel(w);w.panel_mode.clear();}
     w.panel_layout_w=content_w;w.panel_layout_h=content_h;
+  }
+  // A card of one row on large glass: its keys, pill and slider grow with the card (ui::grown_key); a switch keeps its size,
+  // which decides whether the panel fits at all (runtime_tiles with_panel).
+  if(!w.full&&!taller){
+    const int was=m.key_h,now=ui::grown_key(was,content_h,rest_content_width(w),false);
+    if(now!=was){
+      auto grow=[&](int v){return v*now/was;};
+      m.key_w=grow(m.key_w);m.pill_key=grow(m.pill_key);m.slider_h=grow(m.slider_h);m.radius=grow(m.radius);m.key_h=now;
+    }
   }
   const int knob_pad=taller?ui::px(large?4:3):4;
   const lv_font_t *icon_font=w.full?w.icon_font:mini_icon_font?mini_icon_font:w.icon_font;
@@ -147,7 +159,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     for(unsigned n=0;n<3;++n){
       if(n>=count){lv_obj_add_flag(w.keys[n],LV_OBJ_FLAG_HIDDEN);w.key_commands[n]=tile_controls::NONE;continue;}
       lv_obj_remove_flag(w.keys[n],LV_OBJ_FLAG_HIDDEN);lv_obj_set_pos(w.keys[n],key_x+n*(key_w+m.gap),key_y);
-      label(w.key_icons[n],keys[n].icon);center_icon(w.key_icons[n]);w.key_commands[n]=keys[n].command;w.key_args[n]=keys[n].arg;
+      label(w.key_icons[n],keys[n].icon);if(w.full)center_icon(w.key_icons[n]);else key_icon(w.key_icons[n],key_w,m.key_h);w.key_commands[n]=keys[n].command;w.key_args[n]=keys[n].arg;
       // The active mode key carries the accent; "off" stays neutral grey.
       if(keys[n].checked && w.key_checked[n]!=1)lv_obj_set_style_bg_color(w.keys[n],keys[n].arg=="off"?theme::color(theme::OFF):w.panel_accent,LV_STATE_CHECKED);
       set_checked(n,keys[n].checked);set_disabled(n,keys[n].disabled);
@@ -174,8 +186,11 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     const bool stretches=w.full||taller;
     const int reach=std::min(keys_room,ui::control_max_width());
     std::array<tile_controls::Key,climate_tile::SEGMENTS> modes;
-    const int room=climate_tile::bar_room(cm,reach,(int)tile_controls::climate_bar_keys(t,modes));
-    panel_w=climate_tile::bar_width(cm,reach,room,stretches);panel_h=cm.touch;
+    // A key grown on large glass makes the bar taller, never a mode fewer: its segments are counted at the look's finger.
+    auto look_finger=cm;
+    if(!w.full)look_finger.touch=std::min(cm.touch,taller?std::max(ui::touch_min(),ui::px(large?48:34)):panel_metrics(large).key_h);
+    const int room=climate_tile::bar_room(look_finger,reach,(int)tile_controls::climate_bar_keys(t,modes));
+    panel_w=climate_tile::bar_width(look_finger,reach,room,stretches);panel_h=cm.touch;
     if(panel_w)draw_mode_bar(w,t,w.panel,w.pill,w.segments.data(),{0,0,panel_w,panel_h},room,cm,large);
   }else if(mode=="setpoint"||mode=="stepper"){
     float shown=std::isfinite(t.edit_value)?t.edit_value:tile_controls::edit_target(t);
@@ -184,7 +199,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     const float step=tile_controls::edit_step(t);
     label(w.pill_value,tile_controls::format_value(tile_controls::climate_range(t)?tile_controls::range_end(t,t.range_end):shown,step,suffix.c_str()));
     panel_w=fill;panel_h=m.key_h+2;
-    if(!taller)stepper_keys(w,fill,panel_h,text_font,&t);
+    if(!taller||mode=="stepper")stepper_keys(w,fill,panel_h,text_font,t,taller);
   }else if(tile_controls::is_slider(mode)){
     bool has_slider=mode!="volume" || (t.supported & tile_controls::feature::MEDIA_VOLUME_SET);
     if(has_slider){
@@ -197,7 +212,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
       bool has_mute=t.supported & tile_controls::feature::MEDIA_VOLUME_MUTE;
       if(has_mute){
         lv_obj_remove_flag(w.keys[0],LV_OBJ_FLAG_HIDDEN);lv_obj_set_pos(w.keys[0],panel_w?panel_w+m.gap:0,0);
-        label(w.key_icons[0],t.muted?tile_controls::glyph::MUTED:tile_controls::glyph::VOLUME);
+        label(w.key_icons[0],t.muted?tile_controls::glyph::MUTED:tile_controls::glyph::VOLUME);if(!w.full)key_icon(w.key_icons[0],m.key_h,m.key_h);
         if(t.muted && w.key_checked[0]!=1)lv_obj_set_style_bg_color(w.keys[0],w.panel_accent,LV_STATE_CHECKED);
         set_checked(0,t.muted);panel_w+=(panel_w?m.gap:0)+m.key_h;
       }else lv_obj_add_flag(w.keys[0],LV_OBJ_FLAG_HIDDEN);
@@ -207,6 +222,9 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     if(on && w.key_checked[0]!=1)lv_obj_set_style_bg_color(w.keys[0],w.panel_accent,LV_STATE_CHECKED);
     set_checked(0,on);
     if(w.knob_on!=(int)on){w.knob_on=on;lv_obj_set_x(w.knob,on?m.toggle_w-m.toggle_h+knob_pad:knob_pad);}
+    // The pill's rim and the knob as every switch has them (theme::toggle): the pill's own colour is its CHECKED state's.
+    theme::rim(w.keys[0],!on);
+    theme::knob(w.knob,on);
     panel_w=m.toggle_w;panel_h=m.toggle_h;
   }else if(mode=="run"){
     // The requested width: a key created in this pass has no coordinates before LVGL's layout.

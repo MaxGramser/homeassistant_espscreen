@@ -8,8 +8,8 @@ import { computed, effectScope, onScopeDispose, reactive, ref, watch } from "vue
 import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
-import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, pluginDefaults, pluginTileId, testPlugin,
-  text, tileTypesOf, type AppFit, type Installed, type Plugin, type PluginTileOption, type Texts } from "../model/plugins";
+import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, pluginTileId, testPlugin,
+  text, tileTypesOf, type AppFit, type EntityFacts, type Installed, type Plugin, type PluginFailure, type PluginTileOption, type Texts } from "../model/plugins";
 import type { PluginSharing, Screen } from "../types";
 import { useBuildsStore } from "./builds";
 import { useInventoryStore } from "./inventory";
@@ -22,16 +22,14 @@ export type Plan = {
   error: string | null; needed_by?: Record<string, string[]>; add?: PlanStep[]; remove?: string[];
   choose?: { feature: string; for: string; options: string[] }[]; orphans?: string[];
 };
-// A plugin tile's look in the mockup (the editor cannot run its C++): the manifest's `preview` filled in by the add-on
-// from the tile's data, its first rows; asked again once a minute while a page shows it.
-export type PreviewRow = { badge?: string; title?: string; value?: string; at?: number };
 // ---- One line of state: for one screen (its tab), or over all screens (the page) ----
-export type Status = { kind: "installed" | "update" | "building" | "test" | "misfit" | "failed" | "missing" | ""; label: string };
+export type Status = { kind: "installed" | "update" | "building" | "test" | "misfit" | "failed" | "missing" | "elsewhere" | ""; label: string };
 // A screen's changes set aside together, one build (the tray): the plugins to add and the ones to take off.
 export type TrayGroup = { screen: Screen; plugins: Plugin[]; removes: Plugin[] };
 type Payload = {
   plugins: Plugin[]; installed: Record<string, Installed[]>; secrets: Record<string, Record<string, boolean>>;
   folders: { path: string; errors: Record<string, string> }; entities?: { id: string; name: string }[];
+  entity_facts?: EntityFacts; devices?: Record<string, string>;
   features?: Record<string, string[]>; fit?: AppFit; likes?: { consented?: boolean };
 };
 
@@ -50,10 +48,12 @@ export const usePluginsStore = defineStore("plugins", () => {
   const secrets = ref<Record<string, Record<string, boolean>>>({});
   const files = ref<Record<string, { file: string; content: string; line: string }>>({});
   const choices = ref<Record<string, { value: string; label: Texts }[]>>({});
-  // What the add-on drew of a tile's data, by plugin tile and its options (previewFor), and when it was asked.
-  const previews = ref<Record<string, { items: PreviewRow[]; at: number }>>({});
   // Entities of the domains the plugins name that the editor's own list lacks (a calendar), from the add-on.
   const entities = ref<{ id: string; name: string }[]>([]);
+  // What an entity option that says which entities it is for reads of them (plugin API 0.26, model/plugins.ts
+  // entityFits and deviceFills), and the names of their devices, from the add-on: only the entities that fit one.
+  const entityFacts = ref<EntityFacts>({});
+  const devices = ref<Record<string, string>>({});
   // Whether api/plugins answered once, so `entities` says which entities of a plugin's own domains there are.
   const received = ref(false);
   const pluginEntities = computed(() => new Map(entities.value.map((e) => [e.id, e])));
@@ -80,7 +80,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   // The plugin a person chose for a feature, per screen: {inbox: {feature: plugin}}.
   const providers = ref<Record<string, Record<string, string>>>({});
   // What is asked for now (a list of choices, a tile's look, a plan) and what this page is sending a screen now.
-  const asking = new Set<string>(), drawing = new Set<string>(), planning = new Set<string>();
+  const asking = new Set<string>(), planning = new Set<string>();
   // The keys of the lists of the last searches (choicesFor): older ones are let go.
   const searched: string[] = [];
   const SEARCHES_KEPT = 12;
@@ -96,7 +96,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** A plugin's tile type by its entity (plugin:<plugin>.<tile>): what the layout model, the memory price and the tile card ask. */
   const pluginTileOf = (entity: string) => tileTypes.value.get(entity);
   /** A plugin's top bar item by its key (plugin:<plugin>.<item>), as the editor shows it. */
-  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined);
+  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined, inv.inventory.language?.effective);
   // The screensavers of the plugins the editor knows (plugin API 0.14), by their key (plugin:<plugin>.<saver>).
   const saverTypes = computed(() => saverTypesOf(index.value));
   /** A plugin's screensaver by its key, also of a plugin that is not on the screen (any more). */
@@ -108,16 +108,20 @@ export const usePluginsStore = defineStore("plugins", () => {
       (plugin.savers || []).map((saver) => ({ key: pluginSaverKey(plugin.id, saver.id), plugin, saver })));
   }
   /** Whether a plugin fits a screen, with what only the add-on knows about it there. */
-  const fits = (plugin: Plugin, screen: Screen | null) => fit(plugin, screen, (screen && appFit.value[screen.id]) || {});
+  // A screen without a plugin yet pays for the plugin host with the first one (model/plugins.ts PLUGIN_HOST_KB, #440).
+  const hostless = (screen: Screen) => !(installed.value[nodeOf(screen)] || []).some((item) => item.state !== "failed");
+  const fits = (plugin: Plugin, screen: Screen | null) => fit(plugin, screen, (screen && appFit.value[screen.id]) || {}, Boolean(screen && hostless(screen)));
 
   // The add-on's plugins (api/plugins). Asked again when a plugin build of some screen starts or ends (start).
   function reloadPlugins(refresh = false) {
     return getJson<Payload>(refresh ? "plugins?refresh=1" : "plugins").then((data) => {
-      index.value = data.plugins;
-      installed.value = data.installed;
-      secrets.value = data.secrets || {};
+      index.value = Array.isArray(data?.plugins) ? data.plugins : [];
+      installed.value = data?.installed && typeof data.installed === "object" ? data.installed : {};
+      secrets.value = data?.secrets || {};
       folders.value = data.folders || { path: "", errors: {} };
       entities.value = data.entities || [];
+      entityFacts.value = data.entity_facts || {};
+      devices.value = data.devices || {};
       received.value = true;
       features.value = data.features || {};
       likeConsent.value = Boolean(data.likes?.consented);
@@ -125,10 +129,12 @@ export const usePluginsStore = defineStore("plugins", () => {
       plans.value = {};
     }).catch(() => undefined);
   }
-  function loadPlugins() {
-    if (loaded.value) return;
-    loaded.value = true;
-    reloadPlugins();
+  // The first answer, for whoever must know what a screen runs before it acts (stores/plugin-code.ts): the same promise
+  // however often it is asked for. An add-on that did not answer settles it too, with nothing installed.
+  let first: Promise<void> | null = null;
+  function loadPlugins(): Promise<void> {
+    if (!loaded.value) { loaded.value = true; first = reloadPlugins(); }
+    return first ?? Promise.resolve();
   }
 
   // `_screen`: the screen shown, whose own plugin of this id answers (two screens may run two plugins of one id).
@@ -161,23 +167,6 @@ export const usePluginsStore = defineStore("plugins", () => {
     const others = Object.fromEntries(Object.entries(given).filter(([k, v]) => k !== option.id && v !== "" && v !== undefined));
     return !(`${shownScreen()}|${choiceKey(plugin, option, others)}|${option.search ? search.trim() : ""}` in choices.value);
   }
-  function previewFor(entity: string, options: Record<string, unknown> | undefined, bound?: string): PreviewRow[] | null {
-    const kind = pluginTileOf(entity);
-    if (!kind?.tile.preview) return null;
-    const given = { ...pluginDefaults(kind.tile), ...(options || {}) };
-    const key = `${shownScreen()}|${entity}|${JSON.stringify(given)}|${bound || ""}`;
-    const known = previews.value[key];
-    if ((!known || Date.now() - known.at > 60000) && !drawing.has(key)) {
-      drawing.add(key);
-      send<{ items: PreviewRow[] }>(`plugins/${kind.plugin.id}/preview/${kind.tile.id}`, "POST",
-        { options: given, ...(bound ? { entity: bound } : {}), ...(shownScreen() ? { screen: shownScreen() } : {}) })
-        .then((data) => { previews.value[key] = { items: data.items || [], at: Date.now() }; })
-        .catch(() => { previews.value[key] = { items: [], at: Date.now() }; })
-        .finally(() => drawing.delete(key));
-    }
-    return known ? known.items : null;
-  }
-
   // The tap actions a tile of this domain can take on this screen: those of the plugins it runs, as tap choices.
   function tapActionsFor(screen: Screen | undefined, domain: string): [string, string][] {
     if (!screen || screen.virtual) return [];
@@ -216,11 +205,47 @@ export const usePluginsStore = defineStore("plugins", () => {
   function hasUpdate(screen: Screen, plugin: Plugin) {
     const have = installedOn(screen, plugin.id);
     if (!have || otherOrigin(screen, plugin) || buildingOn(screen, plugin.id) || have.source === "folder") return false;
-    if (have.source === "branch") return Boolean(plugin.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && plugin.ref !== have.ref);
-    return have.version !== plugin.version;
+    const offer = offeredTo(screen, plugin);
+    if (have.source === "branch") return Boolean(offer.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && offer.ref !== have.ref);
+    return have.version !== offer.version;
+  }
+  /** The release an update of this plugin on this screen builds: the newest of the source it came from (Installed.newest),
+   * else the one the list has. One screen running a test branch put the branch in the list, and a screen on the index
+   * release was then offered that test as an update, which built the release it had again and kept offering it. */
+  function offeredTo(screen: Screen, plugin: Plugin): { version: string; ref?: string | null } {
+    const have = installedOn(screen, plugin.id);
+    return have?.newest ?? { version: plugin.version, ref: plugin.ref };
   }
   // Every plugin of this screen with an update: "Update all on this screen" takes them in one build.
   const updatesOn = (screen: Screen) => index.value.filter((plugin) => hasUpdate(screen, plugin));
+  /** What a screen's row says of its plugins (the sidebar): "failed" when one did not build (not one that only waits
+   *  for its screen to be back), else how many have an update, else null. */
+  function newsOn(screen: Screen): "failed" | number | null {
+    if (screen.virtual) return null;
+    if (failuresOn(screen).some((f) => !f.waiting)) return "failed";
+    return updatesOn(screen).length || null;
+  }
+  /** Every screen with plugin updates, each with them (Settings, Updates). */
+  const updatesEverywhere = computed(() => realScreens().map((screen) => ({ screen, plugins: updatesOn(screen) }))
+    .filter((row) => row.plugins.length));
+  // Every plugin of this screen whose last build failed, and is not on its way again: what the screen's Plugins tab says
+  // first, with the build's kept log to download.
+  function failuresOn(screen: Screen): PluginFailure[] {
+    const out: PluginFailure[] = [];
+    for (const plugin of [...index.value, ...testsOn(screen)]) {
+      const have = installedOn(screen, plugin.id);
+      if (!have || buildingOn(screen, plugin.id) || out.some((f) => f.plugin.id === plugin.id)) continue;
+      // A build that was good but found no screen waits for it once (the add-on builds it again when it is back).
+      const failure = (why: PluginFailure["why"], waited: unknown) => ({ why, waiting: why === "offline" && !waited });
+      if (have.state === "failed")
+        out.push({ plugin, installed: have, kind: "added", version: have.version, reason: have.reason ?? null, log: have.log ?? null,
+          ...failure(have.kind || "build", have.waited) });
+      else if (have.failed_update)
+        out.push({ plugin, installed: have, kind: "update", version: have.failed_update.version, reason: have.failed_update.reason ?? null,
+          log: have.failed_update.log ?? null, ...failure(have.failed_update.kind || "build", have.failed_update.waited) });
+    }
+    return out;
+  }
   // The tile types a screen can place: those of the plugins it runs (the library's Plugins group). A preview screen has none.
   function tilesOn(screen: Screen | undefined) {
     if (!screen || screen.virtual) return [];
@@ -302,8 +327,16 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (have?.state === "failed") return { kind: "failed", label: t("editor.plugins.state.failed") };
     // Built into the screen, but its last hello does not name it: it crashed at boot, or the screen runs a firmware built
     // without it (Installed.running). Said before an update, which would not mend it.
-    if (have?.state === "active" && have.running === false) return { kind: "missing", label: t("editor.plugins.state.not_running") };
-    if (hasUpdate(screen, plugin)) return { kind: "update", label: t("editor.plugins.state.update", { version: plugin.version }) };
+    if (have?.state === "active" && have.running === false && !have.runs_version)
+      return { kind: "missing", label: t("editor.plugins.state.not_running") };
+    // An update that did not build says so on its card, until it is tried again.
+    if (hasUpdate(screen, plugin)) {
+      const { version } = offeredTo(screen, plugin);
+      return { kind: "update", label: t(have?.failed_update?.version === version ? "editor.plugins.state.update_failed" : "editor.plugins.state.update", { version }) };
+    }
+    // It runs, at another version: a firmware built elsewhere (Installed.runs_version). The update above may be the fix.
+    if (have?.state === "active" && have.running === false && have.runs_version)
+      return { kind: "elsewhere", label: t("editor.plugins.state.runs_other", { version: have.runs_version }) };
     if (isTest(have)) return { kind: "test", label: t(`editor.plugins.source.${have!.source}`) };
     if (have) return { kind: "installed", label: t("editor.plugins.state.installed") };
     const result = fits(plugin, screen);
@@ -380,11 +413,14 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (consent) likeConsent.value = true;
   }
   type Rated = { stars: number | null; rating: number | null; ratings: number; homes: number };
-  // A plugin added with a link that runs on no screen, off the Plugins page again (the add-on only keeps it in memory).
-  const runsAnywhere = (id: string) => Object.values(installed.value).some((list) => list.some((item) => item.id === id));
-  const forgettable = (plugin: Plugin) => (plugin.source === "link" || plugin.source === "branch") && !runsAnywhere(plugin.id);
-  async function forgetLink(plugin: Pick<Plugin, "id">) {
-    await send(`plugins/${plugin.id}/link`, "DELETE");
+  // A plugin added with a link, or one someone was making in a folder, that no screen runs (from that folder), off the
+  // Plugins page again: the add-on forgets the link, or moves the folder to tessera-plugins/.removed/.
+  const runsAnywhere = (id: string, source?: string) => Object.values(installed.value)
+    .some((list) => list.some((item) => item.id === id && (!source || item.source === source)));
+  const forgettable = (plugin: Plugin) => plugin.source === "folder" ? !runsAnywhere(plugin.id, "folder")
+    : (plugin.source === "link" || plugin.source === "branch") && !runsAnywhere(plugin.id);
+  async function forgetLink(plugin: Pick<Plugin, "id" | "source">) {
+    await send(`plugins/${plugin.id}/${plugin.source === "folder" ? "folder" : "link"}`, "DELETE");
     await reloadPlugins();
   }
   async function rate(plugin: Pick<Plugin, "id">, stars: number | null, screen?: string) {
@@ -401,6 +437,11 @@ export const usePluginsStore = defineStore("plugins", () => {
   async function cardAnswer(plugin: string, action: "later" | "never" | "ask" | "asked_counting") {
     const result = await send<{ likes: PluginSharing }>(`plugins/${plugin}/ask`, "POST", { action });
     if (result?.likes) inv.inventory = { ...inv.inventory, plugin_sharing: result.likes };
+  }
+  // The card that suggests a plugin for the board's own hardware (plugin_defaults.py): yes or no, kept by the add-on.
+  async function answerSuggested(screen: Screen, plugin: string, yes: boolean) {
+    await send(`screens/${encodeURIComponent(screen.id)}/plugins/suggested`, "POST", { plugin, yes });
+    await inv.refresh(false);
   }
   async function change(screen: Screen, body: object) {
     const result = await send<{ own_yaml?: boolean; file?: string; content?: string; line?: string }>(
@@ -454,12 +495,44 @@ export const usePluginsStore = defineStore("plugins", () => {
     await reloadPlugins();
   }
 
+  // A plugin back to the version a screen ran before its last update (the add-on's go_back), for a version that does
+  // not run well there: one build, like an update.
+  async function goBack(screen: Screen, plugin: Plugin) {
+    sending[screen.id] = [plugin.id];
+    try {
+      await send(`screens/${encodeURIComponent(screen.id)}/plugins/${encodeURIComponent(plugin.id)}/back`, "POST", {});
+      await useInventoryStore().refresh(false).catch(() => null);
+    } catch (error: any) {
+      ui.toast(error.message);
+    } finally {
+      delete sending[screen.id];
+    }
+    await reloadPlugins();
+  }
+  // A screen's firmware update and its plugin updates in one build (the add-on's update_everything): the plugins file
+  // gets the new versions, and the firmware update builds it.
+  async function updateEverything(screen: Screen, list: Plugin[]) {
+    sending[screen.id] = list.map((plugin) => plugin.id);
+    try {
+      await send(`screens/${encodeURIComponent(screen.id)}/update-everything`, "POST", { add: list.map((plugin) => addition(screen, plugin)) });
+      await useInventoryStore().refresh(false).catch(() => null);
+    } catch (error: any) {
+      ui.toast(error.message);
+    } finally {
+      delete sending[screen.id];
+    }
+    await reloadPlugins();
+  }
+
   // ---- Ready to install: changes set aside per screen, built together in one build per screen ----
   // Adding a plugin does not build at once: it goes into the tray (PluginTray), where a person can set aside more, on
   // this screen or another, and press Install once. Taking one off goes there too, with what goes along with it, so a
   // screen that gets one plugin and loses another builds once. Each screen then builds once with all of its changes, in
   // one request. What a plugin asks for (its inputs, trust in a community maker) is filled in its details.
   const tray = ref({ items: [] as { screen: string; plugin: string; remove?: boolean }[], open: true, sending: false });
+  /** Whether this page holds plugin work a reload would lose: something set aside in the tray (it lives in this page
+   *  only), or a change on its way to the add-on (stores/editor-version.ts waits for it). */
+  const pending = computed(() => tray.value.items.length > 0 || tray.value.sending || Object.keys(sending).length > 0);
   const trayItem = (screen: Screen, id: string) => tray.value.items.find((item) => item.screen === screen.id && item.plugin === id);
   const isSetAside = (screen: Screen, id: string) => Boolean(trayItem(screen, id) && !trayItem(screen, id)!.remove);
   const isTakingOff = (screen: Screen, id: string) => Boolean(trayItem(screen, id)?.remove);
@@ -554,6 +627,9 @@ export const usePluginsStore = defineStore("plugins", () => {
     scope.run(() => {
       // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
       watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
+      // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
+      // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
+      if (ui.screenNamed) loadPlugins();
       // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
       // version follow the build without a poll of its own.
       watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
@@ -583,7 +659,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** GitHub's comparison of the commit this screen (else the first with the update) runs with the one on offer. */
   function compareFor(plugin: Plugin, screen: Screen | null) {
     const shown = screen || realScreens().find((s) => hasUpdate(s, plugin));
-    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, plugin.ref);
+    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, shown ? offeredTo(shown, plugin).ref : plugin.ref);
   }
   /** A screen's line on the Plugins page: building, a change the box asks for, a test's source, an update, the version it
    * runs, why it does not fit, that its YAML needs the plugins file, or the board it is. `wanted`: its box is ticked. */
@@ -595,7 +671,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (wanted && !have) return t("editor.plugins.pending.add");
     if (!wanted && have) return t("editor.plugins.pending.remove");
     if (isTest(have)) return t(`editor.plugins.source.${have!.source}`);
-    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: plugin.version });
+    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: offeredTo(screen, plugin).version });
     if (have) return t("editor.plugins.screen_version", { version: have.version });
     const result = fits(plugin, screen);
     if (!result.ok) return t(`editor.plugins.misfit_short.${result.reason}`);
@@ -604,17 +680,17 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
 
   return {
-    index, installed, loaded, received, secrets, files, choices, previews, entities, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
-    values, parts, attached, focus, consented, plans, providers, tray, pluginsEnabled, trayGroups, forgettable, forgetLink,
-    // What the Plugins page, a screen's tab and the cards read as they draw (stores/lookup.ts); choicesFor, previewFor and
-    // planOn answer at once and ask the add-on for what they do not have yet.
+    index, installed, loaded, received, secrets, files, choices, entities, entityFacts, devices, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
+    values, parts, attached, focus, consented, plans, providers, tray, pending, pluginsEnabled, trayGroups, forgettable, forgetLink, updatesEverywhere,
+    // What the Plugins page, a screen's tab and the cards read as they draw (stores/lookup.ts); choicesFor and planOn
+    // answer at once and ask the add-on for what they do not have yet.
     ...lookups({
-      pluginTileOf, barItemOf, saverOf, saversFor, fits, choicesFor, choicesPending, previewFor, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
-      otherOrigin, hasUpdate, updatesOn, tilesOn, partsOn, valueOf, needsAttach, pluginsFile, setupChanged, setupReady, secretSet, partsKb,
+      pluginTileOf, barItemOf, saverOf, saversFor, fits, choicesFor, choicesPending, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
+      otherOrigin, hasUpdate, updatesOn, failuresOn, newsOn, tilesOn, partsOn, valueOf, needsAttach, pluginsFile, setupChanged, setupReady, secretSet, partsKb,
       installedOn, buildingOn, testsOn, allTests, labelOf, stageOf, statusOn, statusOverall, planOn, comesAlong, neededBy, canLike, canRate,
       isSetAside, isTakingOff, trayPlan, trayAlong, trayReady, setAsideKb, removalPlan, newsFrom, compareFor, screenLine,
     }),
-    reloadPlugins, loadPlugins, setParts, setValue, markAttached, copyAttach, chooseProvider, like, rate, setCounting, cardAnswer, forgetDrafts,
-    addPlugin, rebuildTest, updateAll, setAside, takeOut, toggleSetAside, installTray, setAsideRemoval, switchPlugin, setSecret, start,
+    reloadPlugins, loadPlugins, setParts, setValue, markAttached, copyAttach, chooseProvider, like, rate, setCounting, cardAnswer, answerSuggested, forgetDrafts,
+    addPlugin, rebuildTest, updateAll, goBack, updateEverything, setAside, takeOut, toggleSetAside, installTray, setAsideRemoval, switchPlugin, setSecret, start,
   };
 });

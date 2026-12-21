@@ -2,14 +2,13 @@
 // values its second line may say), its state now (the mockup's live values, app 0.2.73), the top bar's entity texts as the
 // screen will show them, a sensor's history, and an entity's name and icon. What to ask for comes in from whoever asks
 // (the open layout, the library, the overview); the store keeps the answers and what it already asked.
+import { useScreenIconsStore } from "./screenIcons";
 import { defineStore } from "pinia";
-import { computed, ref, toRaw } from "vue";
-import { getJson, send } from "../api";
+import { computed, reactive, ref, toRaw } from "vue";
+import { getJson } from "../api";
 import type { HistoryPreview } from "../model/history-preview";
 import type { LightChoices } from "../model/light-presets";
-import { homeView, type HomeView } from "../model/overview";
-import { text as pluginText } from "../model/plugins";
-import { itemKey } from "../model/topbar";
+import { isPluginTile, text as pluginText } from "../model/plugins";
 import type { Capability, EntityAction, Tile } from "../types";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
@@ -25,6 +24,7 @@ const query = (ids: string[]) => ids.map((id) => `entity=${encodeURIComponent(id
 const own = (ids: string[]) => [...new Set(ids)].filter((id) => !id.startsWith("screen."));
 
 export const useEntitiesStore = defineStore("entities", () => {
+  const screenIcons = useScreenIconsStore();
   const inv = useInventoryStore();
   const plugins = usePluginsStore();
 
@@ -39,7 +39,8 @@ export const useEntitiesStore = defineStore("entities", () => {
   // The icons the add-on offers, by name: worked out again only when it sends others (its list as a whole, not each icon
   // followed on its own).
   const iconsByName = computed<Record<string, { name: string; cp: string; label: string }>>(() =>
-    Object.fromEntries((toRaw(inv.inventory.icons)?.groups || []).flatMap((g) => g.icons.map((i) => [i.name, i]))));
+    Object.fromEntries([...(toRaw(inv.inventory.icons)?.groups || []).flatMap((g) => g.icons), ...(toRaw(inv.inventory.icons)?.more || []), ...screenIcons.own]
+      .map((i) => [i.name, i])));
   const iconNamed = (name: string | undefined) => (name ? iconsByName.value[name] : undefined);
   // What the firmware draws without a choice: Home Assistant's own icon, else the domain icon.
   function automaticIcon(id: string): string {
@@ -64,13 +65,13 @@ export const useEntitiesStore = defineStore("entities", () => {
   // Per entity, the values its second line may say: Home Assistant's own named attributes (app 0.2.105).
   const subtitleValues = ref<Record<string, { key: string; name: string }[] | undefined>>({});
   const askedCapabilities = new Set<string>(), askedSubtitles = new Set<string>(), askedActions = new Set<string>();
-  async function loadCapabilities(entities: string[]) {
+  async function loadCapabilities(entities: string[], wait?: number) {
     const wanted = [...new Set(entities)].filter((id) => !askedCapabilities.has(id) && !id.startsWith("screen."));
     if (!wanted.length) return;
     wanted.forEach((id) => askedCapabilities.add(id));
     try {
       for (let i = 0; i < wanted.length; i += 40)
-        Object.assign(capabilities.value, (await getJson(`capabilities?${query(wanted.slice(i, i + 40))}`)).capabilities || {});
+        Object.assign(capabilities.value, (await getJson(`capabilities?${query(wanted.slice(i, i + 40))}`, wait)).capabilities || {});
     } catch {
       wanted.forEach((id) => askedCapabilities.delete(id));
     }
@@ -143,16 +144,43 @@ export const useEntitiesStore = defineStore("entities", () => {
     }
   }
   /** The states of what the library shows, the first 80 of them. */
-  async function loadLibraryStates(ids: string[], still: Still = always) {
+  async function loadLibraryStates(ids: string[], still: Still = always, wait?: number) {
     const entities = own(ids).slice(0, 80);
     try {
       for (let i = 0; i < entities.length; i += 60) {
-        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`);
+        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`, wait);
         if (!still()) return;
         Object.assign(liveStates.value, values.states || {});
       }
     } catch { /* Inventory state remains visible until the next refresh. */ }
   }
+  // ---- What the library has to know of an entity before it shows its tile ----
+  // What it can do and what it reads decide the tile the library offers of it (editor/library-tiles.ts): a lamp with its
+  // brightness, a sensor with its curve. A card that is drawn before that is known is another card a moment later, so it
+  // was drawn twice and seen to change. Asked once while the page is open, the cards of one moment together; an answer
+  // that does not come is known as well: the tile is then the plain one it always was.
+  const learned = reactive(new Set<string>()), toLearn = new Set<string>();
+  let lesson: ReturnType<typeof setTimeout> | undefined;
+  const PIECE = 40, TOGETHER = 20;
+  // An answer that is not there after this long is no answer (api.ts getJson): the tile is drawn as the plain one, and what
+  // it can do is asked again while it stands in the list (Library.vue loadSoon). Before, a request that was never answered
+  // (the app restarted under the page) left its tiles at their spinner for good, since none was asked for a picture.
+  const LEARN_WAIT = 6000;
+  async function learn(ids: string[]) {
+    for (let i = 0; i < ids.length; i += PIECE) {
+      const some = ids.slice(i, i + PIECE);
+      await Promise.all([loadCapabilities(some, LEARN_WAIT), loadLibraryStates(some, always, LEARN_WAIT)]);
+      for (const id of some) learned.add(id);
+    }
+  }
+  /** Asks what is not known of this entity yet, with the others of this moment. */
+  function learnSoon(id: string) {
+    if (isLearned(id)) return;
+    toLearn.add(id);
+    lesson ??= setTimeout(() => { lesson = undefined; const ids = [...toLearn]; toLearn.clear(); void learn(ids); }, TOGETHER);
+  }
+  /** Whether the tile the library offers of it can be known now: one of the screen's own, or a plugin's, always. */
+  const isLearned = (id: string) => learned.has(id) || id.startsWith("screen.") || isPluginTile(id);
   /** One entity's state again at once, beside the open layout's own round: after a change of how Home Assistant writes
    * it (a sensor's display precision). */
   const reloadState = (entity: string) => loadLibraryStates([entity]);
@@ -167,35 +195,6 @@ export const useEntitiesStore = defineStore("entities", () => {
   // ---- The top bar's entity items as the screen will show them (header-preview), by item (model/topbar.ts itemKey) ----
   const topbarPreviews = ref<Record<string, any>>({});
 
-  // ---- The overview (app 0.4.0): every screen of the home with its home page, as its mockup draws it (model/overview.ts) ----
-  // What the overview draws with: the states of every home page's tiles and the values in their top bars.
-  let overviewFlight = false;
-  async function loadOverview() {
-    if (overviewFlight) return;
-    overviewFlight = true;
-    try {
-      const views = inv.inventory.screens.map(homeView).filter((view): view is HomeView => Boolean(view));
-      const entities = own(views.flatMap((view) => [...view.tiles.map(({ tile }) => tile.entity), ...view.keys.map((tile) => tile.entity)]));
-      for (let i = 0; i < entities.length; i += 60) {
-        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`);
-        Object.assign(liveStates.value, values.states || {});
-      }
-      // One bar at a time: each home page's bar is one the add-on already accepted, which a mix of several bars is not
-      // (the same entity twice with another content is refused as a double).
-      const asked = new Set<string>();
-      for (const view of views) {
-        const batch = view.items.filter((item) => item.type === "entity" && !asked.has(itemKey(item)));
-        if (!batch.length) continue;
-        batch.forEach((item) => asked.add(itemKey(item)));
-        const data = await send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } });
-        batch.forEach((item, i) => { topbarPreviews.value[itemKey(item)] = data.items[i]; });
-      }
-    } catch {
-      // The overview keeps what it has; the next visit asks again.
-    } finally {
-      overviewFlight = false;
-    }
-  }
 
   // ---- A sensor's history (the graph card, the map, a focused page and the navigation preview) ----
   // Asked once a minute at most per entity and span, 64 of them kept; a request that failed is asked again next time.
@@ -211,8 +210,9 @@ export const useEntitiesStore = defineStore("entities", () => {
   }
 
   return {
-    ...lookups({ entityName, iconNamed, automaticIcon, tileIconCp, liveOf }),
+    ...lookups({ entityName, iconNamed, automaticIcon, tileIconCp, liveOf, isLearned }),
+    learn, learnSoon,
     capabilities, entityActions, subtitleValues, loadCapabilities, loadSubtitleValues, loadEntityActions, lightChoices, loadLightChoices,
-    liveStates, loadStates, loadLibraryStates, reloadState, topbarPreviews, loadOverview, loadHistory,
+    liveStates, loadStates, loadLibraryStates, reloadState, topbarPreviews, loadHistory,
   };
 });

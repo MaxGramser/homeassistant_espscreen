@@ -1,0 +1,51 @@
+# What a screen gets when it takes this plugin: one entity of each kind a plugin can be handed, and the component that
+# reads them (docs/EMULATOR_ARCHITECTURE.md, "What a plugin is wired to").
+defaults:
+  CALENDAR: calendar.not_chosen
+text_sensor:
+  - platform: homeassistant
+    id: preview_probe_message
+    entity_id: ${CALENDAR}
+    attribute: message
+  - platform: template
+    id: preview_probe_said
+    name: Probe said
+sensor:
+  - platform: homeassistant
+    id: preview_probe_days
+    entity_id: sensor.days
+binary_sensor:
+  - platform: homeassistant
+    id: preview_probe_open
+    entity_id: binary_sensor.door
+switch:
+  - platform: template
+    id: preview_probe_bar
+    name: Probe in bar
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+number:
+  - platform: template
+    id: preview_probe_ahead
+    name: Probe days ahead
+    optimistic: true
+    initial_value: 2
+    min_value: 0
+    max_value: 7
+    step: 1
+select:
+  - platform: template
+    id: preview_probe_color
+    name: Probe color
+    optimistic: true
+    options: [Red, Green, Blue]
+    initial_option: Green
+preview_probe:
+  calendar: ${CALENDAR}
+  days: preview_probe_days
+  open: preview_probe_open
+  said: preview_probe_said
+  texts: [preview_probe_message]
+  bar: preview_probe_bar
+  ahead: preview_probe_ahead
+  color: preview_probe_color

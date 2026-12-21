@@ -1,10 +1,12 @@
 // Tiles copied and pasted (Cmd+C, Cmd+V): every setting of a tile goes along, on this screen or another one. A copy keeps
 // the tiles as the page document has them, with the page they stood on and its grid. A paste puts new tiles (new ids) on
-// a page: in the same arrangement where the group fits there whole, else one after the other in reading order, and what
+// a page, or into a section when a cell of it was marked: in the same arrangement where the group fits there whole,
+// else one after the other in reading order, and what
 // the page has no room for on new pages right after it, so tiles from a larger screen spread over pages of a smaller
 // one. A tile larger than the grid it lands on takes the largest size that grid has for it; a page-filling tile stays
 // one. Pure functions over the page document; editor/clipboard.ts brings the stores.
 import { clone, emptyPage, footprintSize, instanceId } from "./pages";
+import { placedTiles, sectionsOf } from "./page-tiles";
 import { validateCardOptions } from "./page-validation";
 import { spanOffered } from "./sizes";
 import type { Size } from "./layout";
@@ -27,7 +29,9 @@ export type Pasted = { layout: PageLayout; added: string[]; skipped: number; new
 export function copyTiles(layout: PageLayout, grid: { columns: number; rows: number }, ids: readonly string[]): CopiedTiles {
   const wanted = new Set(ids), tiles: CopiedTile[] = [];
   layout.pages.forEach((page, index) => {
-    for (const tile of page.tiles) if (wanted.has(tile.id)) tiles.push({ tile: clone(tile), page: index });
+    // A section's tile is copied as it stands on the page: its place in the block moved by the block's corner.
+    for (const { tile, row, column } of placedTiles(page)) if (wanted.has(tile.id))
+      tiles.push({ tile: { ...clone(tile), placement: { ...tile.placement, row, column } }, page: index });
   });
   tiles.sort((a, b) => a.page - b.page || a.tile.placement.row - b.tile.placement.row || a.tile.placement.column - b.tile.placement.column);
   return { tiles, grid: { columns: grid.columns, rows: grid.rows } };
@@ -66,7 +70,9 @@ export function fitTile(tile: PageTile, grid: PageGrid, entity: string, sizes: r
 // The cells of a page that tiles stand on.
 function takenOn(page: Page, grid: PageGrid) {
   const taken = new Set<number>();
-  for (const { placement: p } of page.tiles)
+  // A section's block is taken whole: pasted tiles stand loose beside it, never half in it (into a section only by a
+  // cell of it marked, pasteTiles).
+  for (const p of [...page.tiles.map((tile) => tile.placement), ...sectionsOf(page).map((section) => section.placement)])
     for (let y = p.row; y < p.row + p.rows; y++) for (let x = p.column; x < p.column + p.columns; x++) taken.add(y * grid.columns + x);
   return taken;
 }
@@ -78,6 +84,21 @@ const cellsAt = (row: number, column: number, tile: PageTile, grid: PageGrid) =>
 const fitsAt = (taken: Set<number>, row: number, column: number, tile: PageTile, grid: PageGrid) =>
   row >= 0 && column >= 0 && row + tile.placement.rows <= grid.rows && column + tile.placement.columns <= grid.columns &&
   cellsAt(row, column, tile, grid).every((cell) => !taken.has(cell));
+type Block = { row: number; column: number; columns: number; rows: number };
+const inBlock = (b: Block, row: number, column: number) => row >= b.row && row < b.row + b.rows && column >= b.column && column < b.column + b.columns;
+// Every cell of the page outside a block: taken, for tiles that go into it.
+function cellsOutside(b: Block, grid: PageGrid) {
+  const outside = new Set<number>();
+  for (let y = 0; y < grid.rows; y++) for (let x = 0; x < grid.columns; x++) if (!inBlock(b, y, x)) outside.add(y * grid.columns + x);
+  return outside;
+}
+// The cells of a block in reading order, from `from` on and then the ones before it.
+function blockCells(b: Block, from: { row: number; column: number }) {
+  const cells: { row: number; column: number }[] = [];
+  for (let y = b.row; y < b.row + b.rows; y++) for (let x = b.column; x < b.column + b.columns; x++) cells.push({ row: y, column: x });
+  const start = Math.max(0, cells.findIndex((cell) => cell.row === from.row && cell.column === from.column));
+  return [...cells.slice(start), ...cells.slice(0, start)];
+}
 // The first place in reading order where the tile fits, or null.
 function firstPlace(taken: Set<number>, tile: PageTile, grid: PageGrid) {
   for (let row = 0; row < grid.rows; row++) for (let column = 0; column < grid.columns; column++)
@@ -98,7 +119,8 @@ function groupAt(taken: Set<number>, group: { tile: PageTile; row: number; colum
 }
 
 /** The layout with the copied tiles on page `target` (from 0). `anchor`: the cell the group's top left corner goes to,
- * when one was marked; else it keeps the places it had, where they are free. */
+ * when one was marked, and a cell in a section puts them in that section where they fit; else it keeps the places it
+ * had, where they are free. */
 export function pasteTiles(layout: PageLayout, grid: PageGrid, copied: CopiedTiles, target: number, rules: PasteRules,
   anchor?: { row: number; column: number }): Pasted {
   const draft = clone(layout), added: string[] = [];
@@ -126,14 +148,43 @@ export function pasteTiles(layout: PageLayout, grid: PageGrid, copied: CopiedTil
     draft.pages[pageIndex].tiles.push(tile);
     added.push(tile.id);
   };
+  // A marked cell in a section (GitHub #474): the tiles go into that section, as a tile dropped on a free cell of it
+  // lands there. Each stands wholly in its block (a section's tile never crosses its edge, and a page-filling tile
+  // stands in none): the group in its own arrangement at the cell where it fits there whole, else tile by tile on the
+  // block's free cells in reading order from the marked one. What the section has no room for goes as a paste goes
+  // anywhere else on the page.
+  let rest = fitted;
+  const section = anchor && sectionsOf(draft.pages[target]).find((item) => inBlock(item.placement, anchor.row, anchor.column));
+  if (section && anchor) {
+    const block = section.placement, inner = cellsOutside(block, grid);
+    for (const item of draft.pages[target].tiles) for (const cell of cellsAt(item.placement.row, item.placement.column, item, grid)) inner.add(cell);
+    const fitsIn = rest.every((item) => item.tile.appearance.presentation !== "full");
+    const sameGroup = fitsIn && rest.every((item) => item.page === rest[0].page);
+    const top = Math.min(...rest.map((item) => item.row)), left = Math.min(...rest.map((item) => item.column));
+    const whole = sameGroup ? groupAt(inner, rest.map((item) => ({ tile: item.tile, row: item.row - top, column: item.column - left })), anchor.row, anchor.column, grid) : null;
+    if (whole) {
+      rest.forEach((item, index) => place(target, item.tile, whole[index].row, whole[index].column));
+      return { layout: draft, added, skipped, newPages: 0 };
+    }
+    const order = blockCells(block, anchor);
+    rest = [];
+    for (const item of fitted) {
+      const spot = item.tile.appearance.presentation === "full" ? undefined : order.find((cell) => fitsAt(inner, cell.row, cell.column, item.tile, grid));
+      if (!spot) { rest.push(item); continue; }
+      place(target, item.tile, spot.row, spot.column);
+      for (const cell of cellsAt(spot.row, spot.column, item.tile, grid)) inner.add(cell);
+    }
+    if (!rest.length) return { layout: draft, added, skipped, newPages: 0 };
+  }
   // The whole group in its own arrangement, from one page and as far as the grid allows: at the marked cell, else where
   // it stood, else the first place it fits.
-  const onePage = fitted.every((item) => item.page === fitted[0].page);
+  const onePage = rest.every((item) => item.page === rest[0].page);
   if (onePage) {
-    const top = Math.min(...fitted.map((item) => item.row)), left = Math.min(...fitted.map((item) => item.column));
-    const group = fitted.map((item) => ({ tile: item.tile, row: item.row - top, column: item.column - left }));
+    const top = Math.min(...rest.map((item) => item.row)), left = Math.min(...rest.map((item) => item.column));
+    const group = rest.map((item) => ({ tile: item.tile, row: item.row - top, column: item.column - left }));
     const taken = takenOn(draft.pages[target], grid);
-    const corners = [anchor ?? { row: top, column: left }];
+    // A marked cell in a section that had no room keeps nothing here: the group goes where it stood, as without one.
+    const corners = [!section && anchor ? anchor : { row: top, column: left }];
     for (let row = 0; row < grid.rows; row++) for (let column = 0; column < grid.columns; column++) corners.push({ row, column });
     for (const corner of corners) {
       const places = groupAt(taken, group, corner.row, corner.column, grid);
@@ -146,7 +197,7 @@ export function pasteTiles(layout: PageLayout, grid: PageGrid, copied: CopiedTil
   // last of those, as many as the screen takes. A small tile fills a gap a larger one left behind.
   const own = [{ page: draft.pages[target], taken: takenOn(draft.pages[target], grid) }];
   let newPages = 0;
-  for (const item of fitted) {
+  for (const item of rest) {
     let into = own.find((entry) => firstPlace(entry.taken, item.tile, grid));
     if (!into && draft.pages.length < rules.pages) {
       const page = emptyPage(draft.pages[target].topbar);

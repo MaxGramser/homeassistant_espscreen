@@ -7,6 +7,7 @@
 
 namespace screen_input {
 // The n-th quoted item of a JSON list such as ["auto","low","high"]; empty when absent.
+// Its test: tests/test_screen_input.cpp.
 inline std::string list_item(const std::string &json, unsigned index) {
   size_t pos = 0; unsigned n = 0;
   while ((pos = json.find('"', pos)) != std::string::npos) {
@@ -86,6 +87,10 @@ class TouchGuard {
     if (has_previous_ && tile == previous_tile_ && now - previous_ < gap) { reject_ = BOUNCE; return false; }
     remember(now, tile);
     return true;
+  }
+  // Whether the last tap that counted was `tile`'s, less than `within` ms ago.
+  bool just_used(uint32_t now, int tile, uint32_t within) const {
+    return has_previous_ && previous_tile_ == tile && now - previous_ < within;
   }
   // Only for a slider which captured this contact and did not lose the press.
   // Consume the gesture so its parent can never also turn it into a tile tap. A slider sends

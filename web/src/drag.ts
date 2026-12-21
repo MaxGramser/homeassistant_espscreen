@@ -1,14 +1,17 @@
 // Pointer-based drag & drop, mouse and touch, from the library into the mockup, between
-// cells, and a whole page to another place in the row (app 0.2.121). Touch starts after a
+// cells, a whole page to another place in the row (app 0.2.121), and the Home label to another page. Touch starts after a
 // short hold so the page still scrolls. While dragging, the
 // mockup already shows where everything ends up; the drop confirms exactly that, and a
 // drop off the grid changes nothing. A finished drag never doubles as a click. What the
 // mockup draws of a drag is the drag store's (stores/drag.ts); the pointer's own bookkeeping
 // (the hold, the ghost, the scrolling near an edge) stays here, outside any store.
 import type { ObjectDirective } from "vue";
-import { entriesOf, pageOrder } from "./model/layout";
-import { commitArrangement, confirmMemory, keyToCell, placeKey, startTile } from "./editor/tiles";
-import { movePage, pagesShown } from "./editor/pages";
+import { letGo } from "./model/canvas-room";
+import { entriesOf, pageOrder, sectionTile, sizeOf } from "./model/layout";
+import { blockOf, insertIntoSection, movedSection } from "./model/sections";
+import type { SectionBlock } from "./types";
+import { commitArrangement, confirmMemory, keyToCell, offerLook, placeKey, startTile, tileIds } from "./editor/tiles";
+import { movePage, pagesShown, setHomePage } from "./editor/pages";
 import type { Tile } from "./types";
 import rules from "./model/page-rules.json";
 import { t } from "./i18n";
@@ -18,13 +21,19 @@ import { useDragStore, type DragPreview, type KeyPlace } from "./stores/drag";
 import { useUiStore } from "./stores/ui";
 import { useEntitiesStore } from "./stores/entities";
 
-export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: string } | { kind: "page"; page: number };
+export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: string; tile?: Tile } | { kind: "page"; page: number }
+  // A section carried whole by its band (docs/PAGES.md "Sections"): it goes as one block, its tiles with it.
+  | { kind: "section"; id: string }
+  // The Home label of a page, carried to the page that becomes Home.
+  | { kind: "home"; id: string };
 type Drag = {
   source: DragSource | null; element: HTMLElement | null; ghost: HTMLElement | null; timer: number;
   start: { x: number; y: number } | null; offset: { x: number; y: number }; pointerId: number | null;
   suppressUntil: number; last: { x: number; y: number } | null; scroller: number; target: number | null; lastSlot: number | null;
+  // The cell of the carried tile it was taken by, from its top left (grabbedCell): that cell lands under the pointer.
+  grab: { column: number; row: number };
 };
-const drag: Drag = { source: null, element: null, ghost: null, timer: 0, start: null, offset: { x: 0, y: 0 }, pointerId: null, suppressUntil: 0, last: null, scroller: 0, target: null, lastSlot: null };
+const drag: Drag = { source: null, element: null, ghost: null, timer: 0, start: null, offset: { x: 0, y: 0 }, pointerId: null, suppressUntil: 0, last: null, scroller: 0, target: null, lastSlot: null, grab: { column: 0, row: 0 } };
 
 export const vDrag: ObjectDirective<HTMLElement, DragSource | null> = {
   mounted(element, binding) {
@@ -76,16 +85,43 @@ export const vDrag: ObjectDirective<HTMLElement, DragSource | null> = {
 // 0.4.90): the glass's sizes, faces and colours are the device's (stores/canvas.ts deviceStyle and .device rules), so a
 // copy on its own in the page's body lost them and the card changed its letters and its controls the moment it moved.
 function carried(element: HTMLElement): HTMLElement {
-  const copy = element.cloneNode(true) as HTMLElement, device = element.closest<HTMLElement>(".device");
+  const copy = element.cloneNode(true) as HTMLElement;
+  // A copied canvas is empty: the card's picture goes along (TileFace.vue).
+  const drawn = element.querySelectorAll("canvas");
+  copy.querySelectorAll("canvas").forEach((canvas, at) => { canvas.getContext("2d")?.drawImage(drawn[at]!, 0, 0); });
+  const device = element.closest<HTMLElement>(".device");
   if (!device) return copy;
+  if (element.classList.contains("section-head")) {
+    // Its height is counted in the glass's pixels, which are the page's: off the page it fills the copy.
+    copy.style.height = "100%";
+    bandPicture(element, copy, device);
+  }
   const glass = document.createElement("div");
   glass.className = `${device.className} drag-glass`;
   glass.setAttribute("style", device.getAttribute("style") || "");
-  glass.style.borderRadius = getComputedStyle(element).borderRadius;
+  glass.style.setProperty("--card-corner", getComputedStyle(element).borderRadius);
   glass.append(copy);
   return glass;
 }
 
+// A section's band has no words of its own once the firmware has drawn them in the page's glass (SectionBand.vue): what is
+// carried gets that part of the glass, or it would be an empty strip.
+function bandPicture(band: HTMLElement, copy: HTMLElement, device: HTMLElement) {
+  const page = device.querySelector<HTMLCanvasElement>("canvas.page-glass");
+  if (!page || band.querySelector(".section-words")) return;
+  const whole = page.getBoundingClientRect(), part = band.getBoundingClientRect(), scale = page.width / whole.width;
+  const picture = document.createElement("canvas");
+  picture.width = Math.max(1, Math.round(part.width * scale)); picture.height = Math.max(1, Math.round(part.height * scale));
+  picture.className = "section-words";
+  picture.getContext("2d")?.drawImage(page, (part.left - whole.left) * scale, (part.top - whole.top) * scale, picture.width, picture.height,
+    0, 0, picture.width, picture.height);
+  copy.replaceChildren(picture);
+}
+
+const blockSlot = (block: SectionBlock) => {
+  const { grid } = useDocumentStore().editorLayout;
+  return block.page * grid.slots + block.row * grid.columns + block.column;
+};
 function beginDrag(e: PointerEvent) {
   const dragging = useDragStore();
   if (dragging.active || !drag.start || !drag.source || !drag.element) return;
@@ -93,9 +129,15 @@ function beginDrag(e: PointerEvent) {
   // The row as it stands, read before the drag begins: from here on a tile drag adds a page to it.
   const pages = pagesShown();
   dragging.active = true;
-  dragging.moving = source.kind === "page" ? null : source.kind === "tile" ? source.tile : startTile(source.id);
+  // A section is carried as a tile of its block's size (model/layout.ts sectionTile); its tiles go with it.
+  const block = source.kind === "section" ? useDocumentStore().layout?.sections?.find((b) => b.id === source.id) : undefined;
+  if (source.kind === "section" && !block) { dragging.active = false; return; }
+  dragging.section = block ? block.id : null;
+  dragging.moving = source.kind === "page" || source.kind === "home" ? null : source.kind === "tile" ? source.tile
+    : block ? sectionTile(block, blockSlot(block)) : (source as { tile?: Tile }).tile ?? startTile((source as { id: string }).id);
   // A page keeps its own place until the pointer names another one; the ghost is the label you grabbed it by.
   dragging.page = source.kind === "page" ? { from: source.page, to: source.page, order: pageOrder(pages, source.page, source.page) } : null;
+  dragging.home = source.kind === "home" ? { from: source.id, to: source.id } : null;
   dragging.preview = null;
   drag.target = null;
   getSelection()?.removeAllRanges();
@@ -104,7 +146,23 @@ function beginDrag(e: PointerEvent) {
   ghost.classList.add("drag-ghost");
   ghost.style.width = `${rect.width}px`;
   ghost.style.height = `${rect.height}px`;
+  // A card of a page that is shown scaled (stores/canvas.ts pageScale) is carried at the size it is shown at: its copy
+  // keeps the size it is laid out at, scaled alike, so it does not change under the pointer.
+  const shown = drag.element.offsetWidth ? rect.width / drag.element.offsetWidth : 1, copy = ghost.firstElementChild as HTMLElement | null;
+  if (copy && ghost.classList.contains("drag-glass") && Math.abs(shown - 1) > 0.01) {
+    copy.style.width = `${drag.element.offsetWidth}px`;
+    copy.style.height = `${drag.element.offsetHeight}px`;
+    copy.style.transform = `scale(${shown})`;
+    copy.style.transformOrigin = "0 0";
+  }
   drag.offset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  // The Home label is carried at its own size, also off a map that is zoomed, and held by the same point of it.
+  if (source.kind === "home") {
+    ghost.style.width = ghost.style.height = "";
+    drag.offset = { x: drag.offset.x / shown, y: drag.offset.y / shown };
+  }
+  // Where the press was, not where the drag began a few pixels later: the cell a finger or the mouse took the tile by.
+  drag.grab = source.kind === "tile" ? grabbedCell(drag.element, drag.start.x, drag.start.y) : { column: 0, row: 0 };
   document.body.append(ghost);
   drag.ghost = ghost;
   // The mockup re-renders while hovering, so the pointer is followed on the document, not the card.
@@ -124,8 +182,16 @@ function beginDrag(e: PointerEvent) {
     if (dy) y!.scrollBy(0, dy);
     if (dx || dy) aim(drag.last.x, drag.last.y);
   }, 16);
-  if (!dragging.page) setTarget(-1);
+  if (!dragging.page && !dragging.home) setTarget(-1);
   moveDrag(e);
+}
+// The cell of a card that a point is on, from the card's top left, by the cells it covers (its data-columns and
+// data-rows, as slotAt reads them): a 2 x 2 card taken by its lower right quarter is held by its cell (1, 1).
+export function grabbedCell(card: HTMLElement, x: number, y: number) {
+  const r = card.getBoundingClientRect();
+  const columns = Number(card.dataset.columns || 1), rows = Number(card.dataset.rows || 1);
+  const along = (offset: number, size: number, count: number) => size > 0 ? Math.max(0, Math.min(count - 1, Math.floor(offset / size * count))) : 0;
+  return { column: along(x - r.left, r.width, columns), row: along(y - r.top, r.height, rows) };
 }
 // True when the element scrolls along that axis: more content than room, and an overflow that lets it scroll.
 export function scrollsAlong(element: Element | null, axis: "x" | "y") {
@@ -176,12 +242,15 @@ function moveDrag(e: PointerEvent) {
   drag.ghost.style.transform = `translate(${e.clientX - drag.offset.x}px, ${e.clientY - drag.offset.y}px)`;
   aim(e.clientX, e.clientY);
 }
-// What the pointer is over: a cell for a tile, a place in the row of pages for a page.
+// What the pointer is over: a cell for a tile, a place in the row of pages for a page, a page for the Home label.
 function aim(x: number, y: number) {
   const dragging = useDragStore();
   if (dragging.page) return setPageTarget(pageAt(x, y));
+  if (dragging.home) { dragging.home.to = pageIdAt(x, y) ?? dragging.home.from; return; }
   // A key place under a bedside clock takes a tile as a cell does (app 0.4.12); it is checked first, since it lies on
   // the clock's card, which is a cell too.
+  // A section lands with its top left corner in the cell under the band's top left corner, as it is carried.
+  if (dragging.section) return setTarget(slotAt(x - drag.offset.x + 12, y - drag.offset.y + (drag.ghost?.offsetHeight ?? 0) + 12));
   const key = keyAt(x, y);
   dragging.key = key;
   if (key) { drag.target = null; dragging.preview = null; return; }
@@ -221,6 +290,15 @@ export function slotAt(x: number, y: number) {
 function pageAt(x: number, y: number) {
   return nearestRect([...document.querySelectorAll<HTMLElement>(".pages .page:not(.ghost)")].map((page) => page.getBoundingClientRect()), x, y);
 }
+// The page under the pointer by its id, in the row and on the map alike; none away from the pages or where
+// the library lies over them.
+function pageIdAt(x: number, y: number) {
+  const canvas = document.querySelector(".canvas");
+  const inside = (at: number, axis: "x" | "y") => { const [start, end] = visibleSpan(canvas!, axis); return at >= start && at <= end; };
+  if (!canvas || !inside(x, "x") || !inside(y, "y")) return undefined;
+  const pages = [...document.querySelectorAll<HTMLElement>("[data-page-id]")];
+  return pages[nearestRect(pages.map((page) => page.getBoundingClientRect()), x, y)]?.dataset.pageId;
+}
 // The rectangle nearest to a point, or -1 when the nearest one is further off than `tolerance`.
 export function nearestRect(rects: { left: number; right: number; top: number; bottom: number }[], x: number, y: number, tolerance = 40) {
   let best = -1, nearest = Infinity;
@@ -240,12 +318,52 @@ function setPageTarget(place: number) {
   page.order = pageOrder(pagesShown(), page.from, to);
   dragging.preview = doc.editorLayout.reorderPages(entriesOf(doc.layout), page.order);
 }
-function setTarget(slot: number) {
-  const dragging = useDragStore(), doc = useDocumentStore(), moving = dragging.moving, { arrange, pageOf } = doc.editorLayout;
-  if (drag.target === slot || !doc.layout || !moving) return;
+function setTarget(pointed: number) {
+  const dragging = useDragStore(), doc = useDocumentStore(), moving = dragging.moving, { anchorAt, arrange, pageOf } = doc.editorLayout;
+  if (!doc.layout || !moving) return;
+  // The cell under the pointer is the cell the tile was taken by; its first cell lies that far up and to the left.
+  const slot = anchorAt(pointed, sizeOf(moving), drag.grab);
+  if (drag.target === slot) return;
   drag.target = slot;
   // A key leaves its clock for an empty cell only: the drop shows nothing moving aside.
   if (moving.in !== undefined) { dragging.preview = null; return; }
+  // A section: the page without its own tiles makes room for its block, and its tiles go along (model/sections.ts).
+  if (dragging.section) {
+    const id = dragging.section, grid = doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null;
+    const own = new Set(doc.layout.tiles.filter((tile) => grid && blockOf(doc.layout!, tile, grid)?.id === id));
+    const arranged = slot >= 0 && grid ? arrange(doc.layout.tiles.filter((tile) => !own.has(tile)), moving, slot) : null;
+    const edit = arranged && grid ? movedSection(doc.layout, grid, id, arranged) : null;
+    dragging.preview = edit && !("refused" in edit) ? edit.entries : null;
+    dragging.previewBlocks = edit && !("refused" in edit) ? edit.blocks : null;
+    dragging.refused = slot >= 0 && !dragging.preview ? pageOf(slot) : null;
+    return;
+  }
+  // Into a section (docs/PAGES.md "Sections"), as an app goes into a folder: on a free cell of the block it lands there;
+  // on a tile of the block, or where the block is full, it takes that place in the section's reading order, the tiles
+  // after it move on and the section grows by rows when it must.
+  const grid = doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null;
+  const region = slot >= 0 && grid ? doc.editorLayout.regionOf(doc.editorLayout.startOf(slot, sizeOf(moving)), sizeOf(moving)) : "";
+  const block = region ? doc.layout.sections?.find((b) => b.id === region) : undefined;
+  if (block && grid) {
+    const start = doc.editorLayout.startOf(slot, sizeOf(moving));
+    const cells = doc.editorLayout.cellsOf(start, sizeOf(moving));
+    const others = doc.layout.tiles.filter((tile) => tile !== moving && !(moving.id && tile.id === moving.id) && tile.slot >= 0);
+    const taken = new Set(others.flatMap((tile) => doc.editorLayout.cellsOf(tile.slot, sizeOf(tile))));
+    const free = cells.every((cell) => !taken.has(cell));
+    const arranged = free ? arrange(doc.layout.tiles, moving, slot) : null;
+    if (!arranged) {
+      const edit = insertIntoSection(doc.layout, grid, moving, block.id, start);
+      dragging.preview = "refused" in edit ? null : edit.entries;
+      dragging.previewBlocks = "refused" in edit ? null : edit.blocks;
+      dragging.refused = dragging.preview ? null : pageOf(slot);
+      return;
+    }
+    dragging.previewBlocks = null;
+    dragging.preview = arranged;
+    dragging.refused = null;
+    return;
+  }
+  dragging.previewBlocks = null;
   // Off the grid: a tile from the grid shows where it came from; a new one shows nowhere yet.
   dragging.preview = slot >= 0 ? arrange(doc.layout.tiles, moving, slot) : null;
   // A page the tile can't land on says so as a whole, instead of showing nothing: a page-filling tile over a page
@@ -255,6 +373,7 @@ function setTarget(slot: number) {
 function endDrag(drop: boolean) {
   const dragging = useDragStore();
   const preview = dragging.preview, moving = dragging.moving, page = dragging.page, key = dragging.key, refused = dragging.refused;
+  const blocks = dragging.previewBlocks, section = dragging.section, home = dragging.home;
   // A tile from the library, not one moved on the grid: past the screen's memory it asks first, as a click does.
   const fresh = drag.source?.kind === "entity";
   document.removeEventListener("pointermove", moveDrag);
@@ -262,9 +381,10 @@ function endDrag(drop: boolean) {
   document.removeEventListener("pointercancel", finishDrag);
   document.removeEventListener("touchmove", blockScroll);
   try { document.documentElement.releasePointerCapture(drag.pointerId!); } catch { /* no longer captured */ }
+  drag.ghost?.querySelectorAll("canvas").forEach((canvas) => letGo(canvas));
   drag.ghost?.remove();
   drag.lastSlot = drag.target;
-  Object.assign(drag, { ghost: null, suppressUntil: Date.now() + CLICK_AFTER_DRAG_MS, last: null, start: null, target: null, element: null, source: null });
+  Object.assign(drag, { ghost: null, suppressUntil: Date.now() + CLICK_AFTER_DRAG_MS, last: null, start: null, target: null, element: null, source: null, grab: { column: 0, row: 0 } });
   clearInterval(drag.scroller);
   dragging.clear();
   // A page lands exactly where the row showed it; the move takes its title and its Go to page tiles with it.
@@ -272,15 +392,26 @@ function endDrag(drop: boolean) {
     if (drop) movePage(page.from, page.to);
     return;
   }
-  const landing = { drop, preview, moving, key, refused, slot: drag.lastSlot };
+  // Home goes to the page that showed the label; let go on its own page or away from the pages it stays.
+  if (home) {
+    if (drop && home.to !== home.from) setHomePage(home.to);
+    return;
+  }
+  // A section lands where the page showed it, its tiles with it; one let go where it fits nowhere stays where it was.
+  if (section) {
+    if (drop && preview && blocks) commitArrangement(preview, undefined, blocks);
+    else if (drop && refused !== null) useUiStore().toast(t("editor.sections.no_room_page", { page: refused + 1 }));
+    return;
+  }
+  const landing = { drop, preview, moving, key, refused, slot: drag.lastSlot, blocks };
   // Past the screen's memory a new tile waits for the answer (useConfirm), then lands where the drag left it.
   const allowed = drop && fresh && moving && (key || preview) ? confirmMemory(moving.entity) : true;
   if (allowed !== true) { void allowed.then((yes) => { if (yes) land(landing); }); return; }
   land(landing);
 }
 // Where a dropped tile goes: under a bedside clock, off its clock to an empty cell, or into the place the drag showed.
-function land({ drop, preview, moving, key, refused, slot }: { drop: boolean; preview: DragPreview | null; moving: Tile | null;
-  key: KeyPlace | null; refused: number | null; slot: number | null }) {
+function land({ drop, preview, moving, key, refused, slot, blocks }: { drop: boolean; preview: DragPreview | null; moving: Tile | null;
+  key: KeyPlace | null; refused: number | null; slot: number | null; blocks?: SectionBlock[] | null }) {
   const layout = useDocumentStore().layout;
   if (drop && key && moving && layout) {
     const clock = layout.tiles.find((tile) => tile.id === key.holder);
@@ -292,7 +423,12 @@ function land({ drop, preview, moving, key, refused, slot }: { drop: boolean; pr
     return;
   }
   if (drop && preview && moving && layout) {
-    if (commitArrangement(preview)) useEntitiesStore().loadCapabilities([moving.entity]);
+    const before = tileIds();
+    if (commitArrangement(preview, undefined, blocks ?? undefined)) {
+      useEntitiesStore().loadCapabilities([moving.entity]);
+      // A tile from the library, not one moved: a sensor that came as a meter offers its other looks (LookTip).
+      if (!moving.id) offerLook(moving.entity, before);
+    }
   } else if (drop && moving && refused !== null && refused !== undefined) useUiStore().toast(t("editor.layout.no_room", { page: refused + 1 }));
 }
 // A finished drag is no click (startDrag, from boot.ts): the click the browser sends after it stops before anything sees it.
@@ -301,11 +437,10 @@ export function startDrag() {
   window.addEventListener("click", swallowClick, true);
   return () => window.removeEventListener("click", swallowClick, true);
 }
-export const dragSuppressed = () => Date.now() < drag.suppressUntil;
 /** A drag still under way lets go of the page, as a cancelled one does, and the pointer's bookkeeping starts again (between
  * tests, tests/setup.ts). */
 export function resetDrag() {
   clearTimeout(drag.timer);
   if (drag.ghost) endDrag(false);
-  Object.assign(drag, { source: null, element: null, ghost: null, start: null, pointerId: null, suppressUntil: 0, last: null, target: null, lastSlot: null });
+  Object.assign(drag, { source: null, element: null, ghost: null, start: null, pointerId: null, suppressUntil: 0, last: null, target: null, lastSlot: null, grab: { column: 0, row: 0 } });
 }

@@ -21,6 +21,7 @@
 // TR-2M2KX9, 2026-10-27). So an ask of the encoder's own caps (internal, cache aligned) larger than all internal RAM
 // is counted apart, as one that fell back to PSRAM; should PSRAM fail it too, that second ask is a failure as any
 // other.
+// Its test: tests/test_heap_watch.cpp.
 #pragma once
 #include <cstdint>
 

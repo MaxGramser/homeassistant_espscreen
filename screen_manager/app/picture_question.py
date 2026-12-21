@@ -32,7 +32,11 @@ FORMATS = ('bmp8', 'bmp24', 'jpeg')
 # box (an alert's frame made for those proportions), `saver` a cover over the screensaver's glass (filled on about square
 # glass, else at one side on the cover's colour).
 FITS = ('cover', 'contain', 'within', 'whole', 'auto', 'shrink', 'exact', 'saver')
-SHADES = (0, 170)
+# 0 none, 170 the whole picture darkened under its words, 1 the shade of a large cover tile (picture_paint.WORDS_HEAD):
+# its head and its foot, the rest in its own colours. A screen asks the last only when the app says WORDS_FEATURE.
+WORDS_SHADE = 1
+SHADES = (0, 170, WORDS_SHADE)
+WORDS_FEATURE = 'words_shade'
 TURNS = ('', 'left', 'right')
 # Who asks. A tile of the layout, the full view, an open card, the screensaver, the library, and a plugin's tile, card
 # or screensaver (`plugin`, the plugin's type key).
@@ -126,8 +130,7 @@ def source(text):
 
 @dataclass(frozen=True)
 class Place:
-    """Where a picture lands in the question's box: x, y, w, h in pixels, its corner radius and its shade (0 or 170, the
-    dark band under words), how it fills (FITS), its ground (0xRRGGBB, behind its corners and around a whole picture)
+    """Where a picture lands in the question's box: x, y, w, h in pixels, its corner radius and its shade (SHADES), how it fills (FITS), its ground (0xRRGGBB, behind its corners and around a whole picture)
     and its effects."""
     x: int
     y: int
@@ -294,6 +297,11 @@ def serves_304(screen):
 
 
 # ----- the question as a screen asks it (`q`) -----
+# Every key of `q` this app reads (parse, owner_of): a key a screen writes beyond these is lost on the way, so
+# tests/test_pictures.py (FirmwareQuestions) holds the firmware's JSON (picture_question.h, json) within them.
+KEYS = ('o', 'i', 'p', 'for', 'src', 'box', 'at', 'fit', 'bg', 'fx', 'look', 'cap', 'fmt', 'pace', 'live', 'sound')
+
+
 def _int(value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError(value)

@@ -19,6 +19,7 @@
 // Its firmware. The C6 keeps its own, which flashing the P4 never changes. firmware() asks it once, with Wi-Fi up, logs
 // it and gives it to the "Wi-Fi co-processor" sensor (hardware/esp32p4-core.yaml), which the troubleshooting report
 // reads, so the reports tell which C6 firmwares the screens out there run.
+// Its tests: tests/test_wifi_chip.cpp and tests/test_wifi_chip.py.
 #pragma once
 
 #include <string>
@@ -28,5 +29,20 @@ namespace wifi_chip {
 // What the co-processor runs, "ESP-Hosted 2.3.2 (host 2.12.12)"; "unknown" while Wi-Fi is not up yet, and on a screen
 // without one. The first call with Wi-Fi connected asks the C6 (one RPC over the link); every later one gives that.
 std::string firmware();
+
+// That rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the question goes
+// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the C6
+// and returns its words.
+struct FirmwareOnce {
+  std::string told;
+  int asked = 0;
+  template <typename Up, typename Ask> std::string get(Up &&up, Ask &&ask) {
+    if (!told.empty()) return told;
+    if (!up()) return "unknown";
+    ++asked;
+    told = ask();
+    return told;
+  }
+};
 
 }  // namespace wifi_chip

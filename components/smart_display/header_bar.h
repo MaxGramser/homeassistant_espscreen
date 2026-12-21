@@ -14,6 +14,8 @@ namespace header_bar {
 // itself. Everything here is free of LVGL, so tests/test_header_bar.cpp covers it on a PC.
 // The items one page's bar holds (firmware 0.34.0+): six, or what a board with room for more states as the build flag
 // SCREEN_MAX_BAR_ITEMS (packages/core.yaml, its board file). The glass's width still decides how many show (place()).
+// Also held by tests/test_header_bar.py: the app's half: its checks, the texts and icons, what is shown and how it is
+// sent.
 #ifndef SCREEN_MAX_BAR_ITEMS
 #define SCREEN_MAX_BAR_ITEMS 6
 #endif

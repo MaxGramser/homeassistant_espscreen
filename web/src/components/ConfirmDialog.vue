@@ -34,6 +34,7 @@ function cancel() { answer(question.value?.kind === "prompt" ? null : false); }
       <AlertDialogOverlay class="confirm-dim" />
       <AlertDialogContent v-if="question" class="confirm" :aria-describedby="undefined" @keydown.enter="typed && ($event.preventDefault(), ok())">
         <AlertDialogTitle class="confirm-text">{{ question.message }}</AlertDialogTitle>
+        <p v-if="yes?.detail" class="confirm-detail">{{ yes.detail }}</p>
         <input v-if="typed" ref="field" v-model="text" class="confirm-field" type="text" spellcheck="false" autocomplete="off"
           :readonly="question.kind === 'copy'" :aria-label="question.message" />
         <div class="confirm-actions">
@@ -46,12 +47,13 @@ function cancel() { answer(question.value?.kind === "prompt" ? null : false); }
 </template>
 
 <style scoped>
-.confirm-dim { position: fixed; inset: 0; z-index: 90; background: rgba(10, 12, 18, 0.32); animation: confirm-fade 0.14s ease-out; }
+.confirm-dim { position: fixed; inset: 0; z-index: 90; background: var(--dim); animation: confirm-fade 0.14s ease-out; }
 .confirm { position: fixed; z-index: 91; left: 50%; top: 50%; translate: -50% -50%; width: min(400px, calc(100vw - 32px)); padding: 20px;
   display: grid; gap: 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
   box-shadow: var(--pop-shadow); animation: confirm-in 0.16s ease-out; }
 .confirm:focus { outline: none; }
 .confirm-text { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.confirm-detail { margin: -8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .confirm-field { font-size: 13.5px; height: 34px; }
 .confirm-field[readonly] { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }

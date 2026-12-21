@@ -17,8 +17,18 @@ int main() {
   const hw::Caps a = hw::resolve(full);
   assert(a.live_video && a.speaker && a.microphone && a.echo_cancel && a.camera);
   assert(a.live_tiles == 4);
+  // Motion is a full-tier screen with a frame buffer a task may write, and nothing less: never a lite screen (the CYD)
+  // whatever its glass, never a full one without the buffer.
+  assert(!a.motion);
+  hw::Facts moving = full;
+  moving.direct_glass = moving.full_tier = true;
+  assert(hw::resolve(moving).motion);
+  moving.full_tier = false;
+  assert(!hw::resolve(moving).motion);
+  moving.full_tier = true;
+  moving.direct_glass = false;
+  assert(!hw::resolve(moving).motion);
   assert(a.psram_bytes == 32u * 1024 * 1024 && a.internal_bytes == 768u * 1024);
-
   // An S3 board with a speaker and no live video: no live tiles, whatever else it has.
   hw::Facts still = full;
   still.live_video = false;
@@ -33,6 +43,19 @@ int main() {
   hw::Facts mute = full;
   mute.speaker = false;
   assert(!hw::resolve(mute).echo_cancel);
+
+  // A still glass (glass_kind::still, a glass of ink) has no motion whatever else the build has, and its inks pass
+  // through for the hello. Motion follows the still answer, not the inks: a fast panel that keeps its picture would be
+  // inks and not still (docs/GLASS_KINDS.md, "The one fact"), and would keep its motion.
+  hw::Facts sheet = moving;
+  sheet.direct_glass = true;
+  sheet.inks = 2;
+  sheet.still = true;
+  const hw::Caps s = hw::resolve(sheet);
+  assert(s.inks == 2 && !s.motion);
+  sheet.still = false;
+  assert(hw::resolve(sheet).motion && hw::resolve(sheet).inks == 2);
+  assert(a.inks == 0);
 
   // Nothing at all: the host, the WASM preview, a CYD.
   static_assert(!hw::resolve(nothing).live_video && hw::resolve(nothing).live_tiles == 0, "a bare board streams nothing");

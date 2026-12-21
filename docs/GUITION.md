@@ -55,7 +55,7 @@ at six or fewer, or with **Page buttons** off, and the tiles then grow to 218 ×
 the columns and rows, from one by one up to three columns of five. Four rows fit eight smaller tiles on a page, about
 11 mm high, for a screen with many switches; three keep them larger and easier to read. The screen takes the new grid
 with the next save, without a new build, and the layout moves along: what no longer fits on a page moves on to a new
-page after it. New screen starts every Guition on three rows and offers another grid under Advanced.
+page after it. New screen starts every Guition on three rows.
 
 <img src="images/guition-four-rows.png" width="100%" alt="The same thirteen tiles on the 4-inch Guition, rendered from the firmware: three pages with three rows each above, and three pages with four rows below, where the tiles are smaller and the same tiles need fewer pages">
 
@@ -228,6 +228,17 @@ a656c793c422848b5ad72bc16545fb92c844b7dfba029f4e4399d22444a9e046
 This copy is private, belongs only to the tested board, and is not
 committed or exported. Recovery happens at address 0, with the same
 115200-baud command as the factory image, but with this recovery file.
+
+## The draw buffer
+
+LVGL draws into a buffer of an eighth of the screen (`LVGL_BUFFER_SIZE: "12%"`, 57.6 KB), which ESPHome puts in the
+memory inside the chip. Until release 0.4.113 it was a quarter, 115 KB of the about 166 KB the chip has free at boot:
+a screen with nine pages, 24 tiles and three plugins stood at 29 to 31 KB free at rest (9 KB at its lowest since boot),
+under the 43 KB a camera stream opens with (`live_view.cpp`), so a camera tile kept its stills. With an eighth the same
+screen stood at 112 KB free (74 KB at its lowest) and its camera tile ran live at 5 to 6 pictures a second, the S3's
+ceiling for a tile. LVGL flushes the areas of an ordinary frame in pieces of at most about 20,000 pixels
+(docs/SWIPE_PROFILE.md), which an eighth (28,800 pixels) still holds whole; a page that is drawn whole takes eight
+pieces instead of four.
 
 ## RGB memory settings
 

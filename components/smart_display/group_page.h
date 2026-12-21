@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // A light group's lamp page (firmware 0.3.9+, app 0.3.16+): the lamps of the group, one card per lamp, reached from the
 // lamps key beside the sparkles key on the group's colour card. A cover group's page (firmware 0.57.0) is the same page:
 // one card per cover, reached from the key at the same place on the group's cover card, each with its position bar (or
@@ -92,19 +93,20 @@ inline Layout layout(int count, const Room &r) {
 #include "page_bar.h"
 #include "screen_text.h"
 #include "settings_screen.h"
+#include "still_glass_lvgl.h"
 #include "theme.h"
 namespace group_page {
 // ---- what the board profile wires up at boot (fonts and the tile come from the effects page's) ----
 // An action to Home Assistant: service, lamp, key, value; `rendered` for a value Home Assistant renders (a list).
-inline std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)> send;
+SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)> send;
 // A lamp's change as a wish (docs/OPTIMISTIC.md): the group, the field, the lamp, the value it shows, and the action
 // that makes it so (runtime_tiles::wish_part). The card shows the lamp as the group's tile holds it, wish and all.
-inline std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
+SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
                           const std::string &, const std::string &, bool)> wish;
 
 // ---- state while open ----
 inline lv_obj_t *root = nullptr;
-inline std::string entity;   // the group
+SD_GLOBAL std::string entity;   // the group
 inline int page = 0;
 struct Card {
   lv_obj_t *box = nullptr, *icon = nullptr, *slider = nullptr, *knob = nullptr, *key = nullptr;
@@ -113,12 +115,12 @@ struct Card {
   std::string entity;
   bool dirty = false, cover = false;
 };
-inline std::vector<Card> cards;
+SD_GLOBAL std::vector<Card> cards;
 // The panel of one lamp: the sheet under it that closes it, the panel, and its sliders.
 struct PanelSlider { lv_obj_t *slider = nullptr, *value = nullptr; bool hue = true, dirty = false; };
 inline lv_obj_t *panel = nullptr, *catcher = nullptr;
 inline int panel_card = -1;
-inline std::vector<PanelSlider> panel_sliders;
+SD_GLOBAL std::vector<PanelSlider> panel_sliders;
 
 inline uint32_t clock() { return effects_page::clock(); }
 inline const Tile *tile() { return effects_page::tile_of ? effects_page::tile_of(entity) : nullptr; }
@@ -355,16 +357,16 @@ inline void paint(Card &c, const Lamp &l, bool fresh_card) {
   const bool on = l.on;
   const uint32_t color = color_of(l);
   // The pale track under the fill: amber's own for an amber lamp, else the tile's tint of the lamp's colour.
-  const lv_color_t track = color == theme::ha::AMBER ? theme::color(theme::AMBER_TRACK) : lv_color_hex(theme::tint(color, 51));
+  const lv_color_t track = lv_color_hex(tile_controls::lamp_track(color));
   if (c.icon) {
     lv_label_set_text(c.icon, on ? "\U000F0335" : "\U000F0E4F");
-    lv_obj_set_style_text_color(c.icon, on ? lv_color_hex(color) : theme::color(theme::MUTED), 0);
+    lv_obj_set_style_text_color(c.icon, on ? lv_color_hex(theme::mark(color)) : theme::color(theme::MUTED), 0);
   }
   // A lamp that only switches: the settings page's switch, in the lamp's colour while it is on like the other lamps' fill.
   if (c.knob) {
     auto *track = lv_obj_get_parent(c.knob);
     const int w = lv_obj_get_style_width(track, LV_PART_MAIN), h = lv_obj_get_style_height(track, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(track, on ? lv_color_hex(color) : theme::color(theme::TOGGLE_OFF), 0);
+    theme::toggle(track, c.knob, on, color);
     lv_obj_set_x(c.knob, settings_screen::knob_x(w, h, on));
   }
   if (c.slider && (fresh_card || (!c.dirty && !lv_obj_has_state(c.slider, LV_STATE_PRESSED)))) {
@@ -400,7 +402,7 @@ inline void slider_event(lv_event_t *e) {
     // A lamp that was off shows its fill as soon as the slider moves, in the lamp's colour.
     const Lamp *l = lamp_of(c.entity);
     const uint32_t color = l ? color_of(*l) : theme::ha::AMBER;
-    lv_obj_set_style_bg_color(c.slider, color == theme::ha::AMBER ? theme::color(theme::AMBER_TRACK) : lv_color_hex(theme::tint(color, 51)), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(c.slider, lv_color_hex(tile_controls::lamp_track(color)), LV_PART_MAIN);
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(color), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_KNOB);

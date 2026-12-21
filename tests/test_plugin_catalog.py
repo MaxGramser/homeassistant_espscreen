@@ -50,9 +50,23 @@ class Manifest(unittest.TestCase):
         self.assertEqual(pm.check(manifest('voice', requires={'features': ['laser']}), strict=False)['requires']['features'],
                          ['laser'])
 
+    def test_the_sd_card_is_a_board_s_and_a_step_may_draw_from_it_alone(self):
+        # Plugin API 0.33 (docs/SD_CARD.md): the slot is the board's, and a screensaver step of the photos on it has
+        # neither a fetch nor an entity; it says so with `when: always`.
+        with self.assertRaises(pm.ManifestError):
+            pm.check(manifest('frame', provides=['sd_card']))
+        step = {'id': 'frame', 'name': 'name', 'step': 'own', 'memory': 400, 'pictures': 1, 'when': 'always'}
+        needs = {'features': ['sd_card']}
+        frame = pm.check(manifest('frame', api='0.33', requires=needs, savers=[step]))
+        self.assertEqual((frame['requires']['features'], frame['savers'][0]['when']), (['sd_card'], 'always'))
+        with self.assertRaisesRegex(pm.ManifestError, '0.33'):
+            pm.check(manifest('frame', api='0.32', requires=needs, savers=[step]))
+        with self.assertRaisesRegex(pm.ManifestError, 'when: always'):
+            pm.check(manifest('frame', api='0.33', requires=needs, savers=[{k: v for k, v in step.items() if k != 'when'}]))
+
     def test_a_camera_sensor_only_a_board_brings(self):
         # Plugin API 0.8: the camera sensor is hardware a plugin drives; the board names its bus (CAMERA_I2C) and powers it.
-        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth'))
+        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth', 'sd_card'))
         with self.assertRaises(pm.ManifestError):
             pm.check(manifest('camera', provides=['camera_sensor']))
         camera = pm.check(manifest('camera', provides=['camera'], requires={'features': ['camera_sensor']}))
@@ -321,6 +335,71 @@ class StoreImage(unittest.IsolatedAsyncioTestCase):
         service.folders = {'clock': entry}
         self.assertTrue(service.image_url(entry).startswith('api/plugins/clock/image?v='))
         self.assertEqual(await service.store_image('clock'), png())
+
+
+def picture(kind, width=640, height=360):
+    from io import BytesIO
+    from PIL import Image
+    out = BytesIO()
+    Image.new('RGB', (width, height), (20, 30, 40)).save(out, kind)
+    return out.getvalue()
+
+
+class ReadmeImage(unittest.IsolatedAsyncioTestCase):
+    """The pictures of a plugin's README (GitHub #450): the editor's img-src is 'self', so the app fetches a relative
+    picture of the README from the plugin's own folder at its commit and serves it, as it does store.png."""
+    service = Catalogue.service
+
+    async def test_fetched_once_from_the_plugins_folder_at_the_commit_and_kept(self):
+        service = self.service()
+        service._take_index({'format': 1, 'plugins': [item('clock')]})
+        base = f'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{"a" * 40}/plugins/clock/'
+        service.http = FakeHttp({base + 'docs/images/gold.png': png(), base + 'docs/photo.jpg': picture('JPEG')})
+        self.assertEqual(await service.readme_image('clock', 'docs/images/gold.png'), (png(), 'image/png'))
+        self.assertEqual(await service.readme_image('clock', 'docs/images/gold.png'), (png(), 'image/png'))
+        self.assertEqual(await service.readme_image('clock', 'docs/photo.jpg'), (picture('JPEG'), 'image/jpeg'))
+        self.assertEqual(service.http.asked, [base + 'docs/images/gold.png', base + 'docs/photo.jpg'],
+                         'kept after the first time')
+        self.assertIsNone(await service.readme_image('nothing', 'docs/images/gold.png'))
+        self.assertIsNone(await service.readme_image('clock', 'docs/images/missing.png'))
+        # A new commit: its pictures are fetched again and the older commit's go.
+        service._take_index({'format': 1, 'plugins': [{**item('clock'), 'release': {'version': '1.0.1', 'sha': 'b' * 40,
+                                                                                     'date': '2026-10-12'}}]})
+        service.http = FakeHttp({base.replace('a' * 40, 'b' * 40) + 'docs/images/gold.png': png()})
+        self.assertEqual(await service.readme_image('clock', 'docs/images/gold.png'), (png(), 'image/png'))
+        self.assertEqual([p.name for p in (service.data / 'images' / 'readme').iterdir()], [f'clock-{"b" * 40}'])
+
+    async def test_only_a_path_of_its_own_folder_and_a_picture_of_its_kind(self):
+        service = self.service()
+        service._take_index({'format': 1, 'plugins': [item('clock')]})
+        base = f'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{"a" * 40}/plugins/clock/'
+        files = {base + 'page.png': b'<html>', base + 'png.jpg': png(), base + 'huge.png': png(5000, 100),
+                 base + 'logo.svg': b'<svg/>', base + 'notes.txt': b'x'}
+        service.http = FakeHttp(files)
+        for path in ('../bins/store.png', 'docs/../../x.png', '.git/x.png', '/etc/x.png', 'docs//x.png', 'logo.svg',
+                     'notes.txt', 'page.png', 'png.jpg', 'huge.png', 'a/' * 9 + 'x.png', 'x' * 300 + '.png'):
+            self.assertIsNone(await service.readme_image('clock', path), path)
+        self.assertEqual(service.http.asked, [base + 'page.png', base + 'png.jpg', base + 'huge.png'],
+                         'a path outside the folder or of another kind is never asked for')
+        self.assertFalse((service.data / 'images' / 'readme').exists(), 'nothing refused is kept')
+
+    async def test_a_folder_shows_its_own_files_only(self):
+        import json
+        import yaml
+        import plugins as plugin_service
+        service = self.service()
+        folder = service.data.parent / 'clock'
+        (folder / 'translations').mkdir(parents=True)
+        (folder / 'docs').mkdir()
+        (folder / 'tessera-plugin.yaml').write_text(yaml.safe_dump(manifest('clock')))
+        (folder / 'translations' / 'en.json').write_text(json.dumps({'app': {'name': 'Clock', 'summary': 'x'}, 'screen': {}}))
+        (folder / 'docs' / 'gold.png').write_bytes(png())
+        (service.data.parent / 'secret.png').write_bytes(png())
+        (folder / 'docs' / 'away.png').symlink_to(service.data.parent / 'secret.png')
+        service.folders = {'clock': plugin_service.read_folder(folder)}
+        self.assertEqual(await service.readme_image('clock', 'docs/gold.png'), (png(), 'image/png'))
+        self.assertIsNone(await service.readme_image('clock', 'docs/away.png'), 'a link out of the folder')
+        self.assertIsNone(await service.readme_image('clock', 'docs/missing.png'))
 
 
 

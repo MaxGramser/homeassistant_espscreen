@@ -1,6 +1,8 @@
 #pragma once
 // The core's side of the plugin API (plugin_api.h, docs/PLUGINS.md): a plugin tile in a card, its moments, and what the
 // screen says about its plugins. plugin_host.cpp holds it, apart from main.cpp, as energy_view.cpp does.
+#include "optimistic.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -8,6 +10,8 @@
 #include "picture_loader.h"
 #include "tile_picture.h"
 #include "lvgl.h"
+#include "theme.h"
+#include "ui_scale.h"
 namespace esphome::camera { class Camera; }
 #include "roomy.h"
 
@@ -15,6 +19,14 @@ namespace runtime_tiles {
 struct Widgets;
 struct Tile;
 }
+
+// The dot that says the screen's own camera is in use (capture_dot.h): its place in the glass's top right corner, for a
+// live picture that comes up to the top of the glass, as a call's does: it may not lie under anything LVGL draws.
+namespace camera_dot {
+inline int size() { return std::max(6, ::ui::mm(2)); }
+inline int margin() { return std::max(3, ::ui::mm(1)); }
+inline int bottom() { return margin() + size() + 1; }
+}  // namespace camera_dot
 
 namespace plugin_host {
 struct Card;  // one plugin tile in one card: the plugin's object and what it was made for
@@ -27,9 +39,15 @@ bool known(const runtime_tiles::Tile &t);
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
 // The card shows something else, or goes: its plugin tile goes with it.
 void release(runtime_tiles::Widgets &w);
+// The colour the plugin tile on this card gave its card (plugin API 0.26, ui::set_card_color): a swatch, an
+// instrument's face, or the card (none given). The palette of the card takes it over the tile's own background
+// (runtime_tiles::card_face).
+theme::Face face(const runtime_tiles::Widgets &w);
 // A tap on a plugin tile's card, with the finger's place on the glass (-1,-1 unknown): the tile reads it in its own
 // pixels through tessera::tap_point().
 void tap(runtime_tiles::Widgets &w, int x, int y);
+// Whether the plugin says that a tap there may follow another at once (Tile::tap_repeats, 0.31).
+bool tap_repeats(runtime_tiles::Widgets &w, int x, int y);
 // Once a second: every plugin card on the glass.
 void tick_cards(uint32_t epoch);
 // A plugin's card over the page (key: plugin:<plugin>.<card>). False when this screen has no such card.
@@ -37,6 +55,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
 // The plugin card that is open closes; every way Tessera's own cards close calls it (hide_detail).
 void close_card();
 bool card_open();
+// The glass's owner gives the popup that stands the glass again, or takes it (glass_owner.h).
+void popup_turn(bool on);
 // A tile whose tap is a plugin's tap action (plugin:<plugin>.<action>): run it. False when this screen lacks it.
 bool tap_action(size_t index);
 // An answer of the app for a plugin (op "plugin"): to its on_message.
@@ -91,11 +111,21 @@ bool saver_backdrop(const std::string &key);
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night);
 void saver_state(const roomy::Text &data);
 void saver_refresh();
+// A finger's wish (plugin API 0.31, docs/OPTIMISTIC.md "A plugin's wish") in the data of a plugin's tile, which hears of
+// its own entity and of those its options chose. Read and write are false where that data has no such value.
+bool wish_read(const runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, std::string &value);
+bool wish_write(runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value);
+// The open card and popup of a plugin hear their data again, once the call that wished has returned.
+void wish_shown();
+// How many parts' turns (ui::rotate) the host keeps: a test hook, so the host probe proves a deleted part leaves none.
+size_t turns_kept();
 void saver_hide();
 // Its pictures, as a card's: what it wants this round, the app's answer ("psaver"), and whether a number is its question's.
 void saver_picture_want();
 void saver_picture_answer(const std::string &key, const std::string &url, uint32_t number);
 bool saver_question(uint32_t number);
+// The photos of the SD card every plugin place on the glass names (plugin API 0.33, docs/SD_CARD.md): this round's.
+void photo_picture_want();
 
 // The moments of every plugin.
 void ready();
@@ -108,6 +138,7 @@ void hello(JsonObject root);
 
 // What the core does for a plugin that only the YAML can do. tessera::wake (plugin API 0.16): the screen wakes as Home
 // Assistant's Wake button does, through the one way every wake that is not a finger takes (packages/core.yaml, the script
-// wake_from); `source` names the plugin in the log.
-inline void (*wake)(const std::string &source) = nullptr;
+// wake_from); `source` names the plugin in the log. `sensed`: the plugin's own wake, someone sensed, which waits for
+// the quiet after a standby by hand (screen_standby.h, firmware 0.64.0+); a call, a doorbell or a popup is not.
+inline void (*wake)(const std::string &source, bool sensed) = nullptr;
 }  // namespace plugin_host

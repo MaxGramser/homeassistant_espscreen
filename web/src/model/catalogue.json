@@ -1,6 +1,6 @@
 {
  "version": 1,
- "ha": "home-assistant/core 2026.10.0.dev0 (dd2a9edc 2026-09-30)",
+ "ha": "home-assistant/core 2026.12.0 (75741423 2026-12-02)",
  "tile": {
   "taps": [
    "auto",
@@ -25,8 +25,63 @@
    "action": 256,
    "line": 96,
    "page": 48,
-   "bar_text": 48
-  }
+   "bar_text": 48,
+   "section": 224
+  },
+  "attributes": [
+   "brightness",
+   "percentage",
+   "current_position",
+   "current_tilt_position",
+   "current_temperature",
+   "temperature",
+   "target_temp_low",
+   "target_temp_high",
+   "current_humidity",
+   "min_temp",
+   "max_temp",
+   "target_temp_step",
+   "supported_color_modes",
+   "hvac_modes",
+   "hvac_action",
+   "hs_color",
+   "color_temp_kelvin",
+   "min_color_temp_kelvin",
+   "max_color_temp_kelvin",
+   "fan_speed_list",
+   "unit_of_measurement",
+   "battery_level",
+   "fan_speed",
+   "volume_level",
+   "is_volume_muted",
+   "media_title",
+   "options",
+   "min",
+   "max",
+   "step",
+   "temperature_unit",
+   "supported_features",
+   "device_class",
+   "next_rising",
+   "next_setting",
+   "finishes_at",
+   "duration",
+   "remaining",
+   "humidity",
+   "wind_speed",
+   "wind_speed_unit",
+   "apparent_temperature",
+   "fan_modes",
+   "swing_modes",
+   "fan_mode",
+   "swing_mode",
+   "effect",
+   "code_format",
+   "code_arm_required",
+   "changed_by",
+   "activity_list",
+   "current_activity"
+  ]
  },
  "domains": {
   "alarm_control_panel": {
@@ -90,6 +145,14 @@
    "toggle": null,
    "taps": [],
    "guards": [],
+   "send_after": [
+    "off",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
    "picture": null,
    "map": null,
    "keypad": null
@@ -281,6 +344,8 @@
    ],
    "controls": [],
    "inline": null,
+   "showcase": "live",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -445,6 +510,7 @@
     "setpoint_mode",
     "setpoint"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -631,12 +697,22 @@
        "action": "cover.set_cover_position"
       }
      ]
-    }
+    },
+    "control": "position"
    },
    "grow": [
     "position_tilt",
+    "position",
     "buttons_tilt"
    ],
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -644,6 +720,82 @@
     "100",
     "50"
    ],
+   "drawn": {
+    "cover_kind": [
+     "auto",
+     "curtain",
+     "shade",
+     "blind",
+     "shutter",
+     "awning",
+     "garage",
+     "gate",
+     "panel"
+    ],
+    "closes": [
+     "auto",
+     "sides",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "cover_look": [
+     "auto",
+     "flat",
+     "window",
+     "real"
+    ],
+    "fabric": [
+     "auto",
+     "red",
+     "orange",
+     "yellow",
+     "green",
+     "mint",
+     "blue",
+     "purple",
+     "pink",
+     "gray"
+    ],
+    "sides": {
+     "curtain": [
+      "sides",
+      "left",
+      "right"
+     ],
+     "shade": [
+      "top",
+      "bottom"
+     ],
+     "blind": [
+      "top",
+      "bottom"
+     ],
+     "shutter": [
+      "top",
+      "bottom"
+     ],
+     "awning": [
+      "top"
+     ],
+     "garage": [
+      "top"
+     ],
+     "gate": [
+      "left",
+      "right",
+      "sides"
+     ],
+     "panel": [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "sides"
+     ]
+    }
+   },
    "picture": null,
    "map": null,
    "keypad": null
@@ -754,12 +906,14 @@
        "action": "fan.set_percentage"
       }
      ]
-    }
+    },
+    "control": "speed"
    },
    "grow": [
     "speed",
     "toggle"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -856,6 +1010,19 @@
     "setpoint_mode",
     "slider"
    ],
+   "attributes": [
+    {
+     "names": [
+      "min_humidity",
+      "max_humidity",
+      "target_humidity_step",
+      "available_modes",
+      "mode",
+      "action"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -888,6 +1055,8 @@
    ],
    "controls": [],
    "inline": null,
+   "showcase": "live",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1041,8 +1210,10 @@
        "action": "input_number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1094,6 +1265,38 @@
    "map": null,
    "keypad": null
   },
+  "input_text": {
+   "firmware": "0.61.0",
+   "memory": {
+    "bytes": 576,
+    "extras": false
+   },
+   "key": true,
+   "features": {},
+   "actions": {
+    "set_value": []
+   },
+   "displays": [
+    {
+     "key": "standard"
+    }
+   ],
+   "controls": [],
+   "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "mode"
+     ]
+    }
+   ],
+   "toggle": null,
+   "taps": [],
+   "guards": [],
+   "picture": null,
+   "map": null,
+   "keypad": null
+  },
   "light": {
    "firmware": null,
    "memory": {
@@ -1117,6 +1320,13 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "glow",
+     "screen": {
+      "feature": "light_glow",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -1182,12 +1392,15 @@
        "field": "brightness_pct"
       }
      ]
-    }
+    },
+    "control": "brightness"
    },
    "grow": [
     "brightness",
     "toggle"
    ],
+   "beside": "glow",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1224,6 +1437,13 @@
    ],
    "controls": [],
    "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
    "toggle": null,
    "taps": [],
    "guards": [
@@ -1496,11 +1716,21 @@
        "action": "media_player.volume_set"
       }
      ]
-    }
+    },
+    "control": "volume"
    },
    "grow": [
     "volume_playback"
    ],
+   "showcase": "cover",
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1579,8 +1809,10 @@
        "action": "number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1614,6 +1846,7 @@
    ],
    "controls": [],
    "inline": null,
+   "showcase": "map",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1916,6 +2149,14 @@
     "screen.text": {
      "bytes": 2048,
      "extras": true
+    },
+    "screen.energy_today": {
+     "bytes": 1024,
+     "extras": true
+    },
+    "screen.solar_today": {
+     "bytes": 1024,
+     "extras": true
     }
    },
    "key": false,
@@ -1941,6 +2182,76 @@
       "firmware": "0.3.6",
       "else": "digital"
      }
+    },
+    {
+     "key": "stack",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "corner",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "ring",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "fan",
+     "screen": {
+      "feature": "clock_library",
+      "else": "dial"
+     }
+    },
+    {
+     "key": "sun",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "words",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "lcd",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "wander",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "onedot",
+     "screen": {
+      "feature": "clock_library",
+      "else": "analog"
+     }
+    },
+    {
+     "key": "pride",
+     "screen": {
+      "feature": "clock_library",
+      "else": "analog"
+     }
     }
    ],
    "controls": [],
@@ -1955,6 +2266,17 @@
     "flow": [
      "dots",
      "lines"
+    ]
+   },
+   "clock": {
+    "seconds": [
+     "analog",
+     "dial",
+     "fan",
+     "onedot",
+     "pride",
+     "stack",
+     "lcd"
     ]
    }
   },
@@ -2077,6 +2399,7 @@
    ],
    "controls": [],
    "inline": null,
+   "showcase": "graph",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2107,6 +2430,7 @@
    ],
    "controls": [],
    "inline": null,
+   "showcase": "sunpath",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2155,6 +2479,38 @@
    "map": null,
    "keypad": null
   },
+  "text": {
+   "firmware": "0.61.0",
+   "memory": {
+    "bytes": 576,
+    "extras": false
+   },
+   "key": true,
+   "features": {},
+   "actions": {
+    "set_value": []
+   },
+   "displays": [
+    {
+     "key": "standard"
+    }
+   ],
+   "controls": [],
+   "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "mode"
+     ]
+    }
+   ],
+   "toggle": null,
+   "taps": [],
+   "guards": [],
+   "picture": null,
+   "map": null,
+   "keypad": null
+  },
   "timer": {
    "firmware": "0.2.14",
    "memory": {
@@ -2193,6 +2549,59 @@
      }
     }
    ],
+   "inline": null,
+   "toggle": null,
+   "taps": [],
+   "guards": [],
+   "picture": null,
+   "map": null,
+   "keypad": null
+  },
+  "todo": {
+   "firmware": "0.61.0",
+   "memory": {
+    "bytes": 1152,
+    "extras": true
+   },
+   "key": true,
+   "features": {
+    "CREATE_TODO_ITEM": 1,
+    "DELETE_TODO_ITEM": 2,
+    "MOVE_TODO_ITEM": 8,
+    "SET_DESCRIPTION_ON_ITEM": 64,
+    "SET_DUE_DATETIME_ON_ITEM": 32,
+    "SET_DUE_DATE_ON_ITEM": 16,
+    "UPDATE_TODO_ITEM": 4
+   },
+   "actions": {
+    "add_item": [
+     [
+      "CREATE_TODO_ITEM"
+     ]
+    ],
+    "get_items": [],
+    "remove_completed_items": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "remove_item": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "update_item": [
+     [
+      "UPDATE_TODO_ITEM"
+     ]
+    ]
+   },
+   "displays": [
+    {
+     "key": "standard"
+    }
+   ],
+   "controls": [],
    "inline": null,
    "toggle": null,
    "taps": [],
@@ -2377,14 +2786,174 @@
       "rooms"
      ],
      "one_row": "buttons"
+    },
+    {
+     "key": "floor",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
+    },
+    {
+     "key": "floor_wood",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
     }
    ],
    "inline": null,
    "grow": [
     "map_rooms",
     "map",
-    "rooms"
+    "rooms",
+    "floor"
    ],
+   "toggle": null,
+   "taps": [],
+   "guards": [],
+   "picture": null,
+   "map": null,
+   "keypad": null
+  },
+  "water_heater": {
+   "firmware": "0.72.0",
+   "memory": {
+    "bytes": 192,
+    "extras": true
+   },
+   "key": true,
+   "features": {
+    "AWAY_MODE": 4,
+    "ON_OFF": 8,
+    "OPERATION_MODE": 2,
+    "TARGET_TEMPERATURE": 1
+   },
+   "actions": {
+    "set_away_mode": [
+     [
+      "AWAY_MODE"
+     ]
+    ],
+    "set_operation_mode": [
+     [
+      "OPERATION_MODE"
+     ]
+    ],
+    "set_temperature": [
+     [
+      "TARGET_TEMPERATURE"
+     ]
+    ],
+    "turn_off": [
+     [
+      "ON_OFF"
+     ]
+    ],
+    "turn_on": [
+     [
+      "ON_OFF"
+     ]
+    ]
+   },
+   "displays": [
+    {
+     "key": "standard"
+    },
+    {
+     "key": "watch"
+    }
+   ],
+   "controls": [
+    {
+     "key": "setpoint",
+     "needs": {
+      "actions": [
+       {
+        "action": "water_heater.set_temperature"
+       }
+      ],
+      "features": [
+       "TARGET_TEMPERATURE"
+      ]
+     },
+     "fallback": "none"
+    },
+    {
+     "key": "mode",
+     "needs": {
+      "actions": [
+       {
+        "action": "water_heater.set_operation_mode"
+       }
+      ],
+      "features": [
+       "OPERATION_MODE"
+      ]
+     },
+     "fallback": "none"
+    },
+    {
+     "key": "setpoint_mode",
+     "rows": 2,
+     "of": [
+      "setpoint",
+      "mode"
+     ],
+     "one_row": "setpoint",
+     "fallback": "mode"
+    }
+   ],
+   "inline": null,
+   "grow": [
+    "setpoint_mode",
+    "setpoint"
+   ],
+   "attributes": [
+    {
+     "names": [
+      "operation_list",
+      "away_mode"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2432,10 +3001,47 @@
       ]
      },
      "wide": true
+    },
+    {
+     "key": "hourly",
+     "needs": {
+      "features": [
+       "FORECAST_HOURLY"
+      ]
+     },
+     "screen": {
+      "feature": "weather_hours",
+      "else": "forecast"
+     },
+     "wide": true
+    },
+    {
+     "key": "sky",
+     "screen": {
+      "feature": "weather_sky",
+      "else": "standard"
+     }
     }
    ],
    "controls": [],
    "inline": null,
+   "beside": "sky",
+   "attributes": [
+    {
+     "names": [
+      "wind_bearing",
+      "pressure",
+      "pressure_unit",
+      "visibility",
+      "visibility_unit",
+      "precipitation_unit"
+     ],
+     "screen": {
+      "feature": "weather_week"
+     }
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],

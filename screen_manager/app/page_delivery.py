@@ -9,10 +9,11 @@ from copy import deepcopy
 import json
 import logging
 import re
+import time
 
-from core import (BAR_CARDS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
+from core import (BAR_CARDS_FEATURE, SECTIONS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
                   NIGHTSTAND_MIN_FIRMWARE, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, STORE_MAX_TILES, is_key, repeated_entities, sizes_on)
-from page_layout import compile_tiles, fingerprint, grid_of_record, new_id
+from page_layout import compile_tiles, fingerprint, grid_of_record, new_id, placed_tiles, sections_of
 from i18n import english
 import tile_icons
 
@@ -45,11 +46,17 @@ def bounded(message):
     return message
 
 
-def configuration(record, region, bar=()):
+def configuration(record, region, bar=(), sections=False, alarms=None):
     """Editor workspace and legacy device settings never change this revision. The tiles of the top bar a screen gets do
-    (`bar`, core.BAR_CARDS_FEATURE): a screen that starts to take them gets the layout again with them."""
+    (`bar`, core.BAR_CARDS_FEATURE): a screen that starts to take them gets the layout again with them. So do an alarm's
+    choices from the Events page (`alarms`, alarm_screens: its code length and whether this screen wakes for it), which
+    its tiles carry in their options: a change gives the screen its tiles again."""
+    # A screen that starts to draw sections gets the layout again with them (`sections`, its hello); a layout without
+    # sections keeps the revision it always had.
+    drawn = sections and any(sections_of(page) for page in record["layout"]["pages"])
     return fingerprint({"layout": record["layout"], "grid": record["sourceGrid"], "region": region,
-                        **({"bar": [tile["entity"] for tile in bar]} if bar else {})})
+                        **({"bar": [tile["entity"] for tile in bar]} if bar else {}), **({"sections": True} if drawn else {}),
+                        **({"alarms": alarms} if alarms else {})})
 
 
 def appearance_configuration(record, region, initial_tiles):
@@ -60,14 +67,14 @@ def appearance_configuration(record, region, initial_tiles):
     for page_index, page in enumerate(layout['pages']):
         title = page['topbar'].pop('title')
         appearance['pages'].append({'p': page_index, 'title': title.get('text', '') if title['source'] == 'text' else ''})
-        for tile in sorted(page['tiles'], key=lambda tile: (tile['placement']['row'], tile['placement']['column'])):
+        for tile, _, _ in placed_tiles(page):
             tile['appearance'].pop('label')
             background = tile['appearance'].pop('background', 'auto')
             appearance['tiles'].append({'i': index, 'name': initial_tiles[index]['name'], 'background': background})
             index += 1
     # The keys of a bedside clock follow the placed tiles, in the order compile_tiles gives them: a name is paint too.
     for page in layout['pages']:
-        for tile in sorted(page['tiles'], key=lambda tile: (tile['placement']['row'], tile['placement']['column'])):
+        for tile, _, _ in placed_tiles(page):
             for child in tile.get('children', ()):
                 child['appearance'].pop('label')
                 appearance['tiles'].append({'i': index, 'name': initial_tiles[index]['name'], 'background': 'auto'})
@@ -75,7 +82,20 @@ def appearance_configuration(record, region, initial_tiles):
     return fingerprint({'layout': layout, 'grid': record['sourceGrid'], 'region': region}), appearance
 
 
-def page_message(page, index, items, *, initial):
+def section_wire(page, sums=None):
+    """A page's sections as its message carries them to a screen that draws them (docs/PAGES.md "Sections"): [column,
+    row, columns, rows, icon codepoint, title, summary, options] each, the summary as the add-on formatted its entity's
+    state, the options as bits (1: the panel in contrast, 2: its tiles follow it, the whole section in the other look)."""
+    sums = sums or []
+    return [[s["placement"]["column"], s["placement"]["row"], s["placement"]["columns"], s["placement"]["rows"],
+             tile_icons.carried(s.get("icon")) or "", s["title"], sums[i] if i < len(sums) else "",
+             (1 if s.get("contrast") else 0) | (2 if s.get("contrast") and s.get("contrastTiles") else 0)]
+            for i, s in enumerate(sections_of(page))]
+
+
+def page_message(page, index, items, *, initial, sections=False, sums=None):
+    """`sections`: the screen draws sections (its hello names SECTIONS_FEATURE), so a page that has some says them; a
+    page without any, and every page to any other screen, says what it always did."""
     message = {"op": "page" if initial else "bar", "p": index, "items": items}
     if initial:
         title = page["topbar"]["title"]
@@ -86,9 +106,18 @@ def page_message(page, index, items, *, initial):
         if page["navigation"].get("showInDock") is False:
             message["dock"] = False
         # A page's own icon, which the Dock shows instead of its picture: its codepoint, as a tile's icon travels.
-        if page.get("icon") in tile_icons.GLYPHS:
-            message["icon"] = tile_icons.GLYPHS[page["icon"]]
+        icon = tile_icons.carried(page.get("icon"))
+        if icon:
+            message["icon"] = icon
+        if sections and sections_of(page):
+            message["sections"] = section_wire(page, sums)
     return message
+
+
+def sums_messages(pages, sums, previous):
+    """The pages whose section summaries changed since `previous`, one message each (op "sums")."""
+    return [{"op": "sums", "p": i, "t": texts} for i, texts in enumerate(sums)
+            if i < len(pages) and sections_of(pages[i]) and (i >= len(previous) or previous[i] != texts)]
 
 
 def tile_message(message, tile, *, initial, holders=None):
@@ -112,6 +141,27 @@ def tile_message(message, tile, *, initial, holders=None):
         # resolved value, separate from the saved icon choice in configuration.
         message["icon"] = message.pop("o", {}).get("icon", "")
     return message
+
+
+# A screen whose hello names this takes a sensor's new state alone (op "value", firmware page_receiver.cpp): every message
+# is an action Home Assistant's recorder keeps, so a sensor that reports every second costs a short line there instead of
+# its tile's name, attributes and day of history each time (GitHub #539, docs/PAGES.md "A value alone").
+SHORT_VALUES_FEATURE = "short_values"
+SHORT_KEYS = ("state", "icon")
+
+
+def short_value(message, held):
+    """The op "value" in place of the state message `message`, when the screen holds `held` (the last state message it
+    acknowledged for this tile) and the two differ only in the state and the icon; else None, and the whole message goes.
+    Only a sensor's: what a finger controls goes whole, with what its wish waits for (docs/OPTIMISTIC.md)."""
+    if (held is None or message.get("op") != "state" or held.get("op") != "state"
+            or not str(message.get("entity", "")).startswith("sensor.")
+            or any(message.get(key) != held.get(key) for key in set(message) | set(held) if key not in SHORT_KEYS)):
+        return None
+    out = {"op": "value", "i": message["i"], "entity": message["entity"], "state": message["state"]}
+    if message.get("icon") != held.get("icon"):
+        out["icon"] = message.get("icon", "")
+    return out
 
 
 def bar_value_messages(bars, previous, stride=FIRMWARE_MAX_BAR_ITEMS):
@@ -139,21 +189,23 @@ def bar_value_messages(bars, previous, stride=FIRMWARE_MAX_BAR_ITEMS):
     return [*replacements, *grouped.values()]
 
 
-def prepare(inbox, record, region, values, bars, bar=()):
+def prepare(inbox, record, region, values, bars, bar=(), sections=False, sums=None, alarms=None):
     """Compile and bound the entire transaction before persistence or delivery.
 
     Initial states are supplied by the caller so this pure boundary has no HA
     side effects. The real delivery also checks refreshed values here. `bar`:
     the tiles of the top bar for a screen that takes them, after every other.
     """
-    revision = configuration(record, region, bar)
+    revision = configuration(record, region, bar, alarms=alarms)
     tiles = compile_tiles(record["layout"], grid_of_record(record)) + list(bar)
     pages = record["layout"]["pages"]
     if len(values) != len(tiles) or len(bars) != len(pages):
         raise Refused(english('addon.errors.pages.fields'))
     holders = {tile["entity"]: i for i, tile in enumerate(tiles) if not is_key(tile) and not tile.get("bar")}
     initial_tiles = [tile_message(value, tile, initial=True, holders=holders) for value, tile in zip(values, tiles)]
-    initial_bars = [page_message(page, i, bar, initial=True) for i, (page, bar) in enumerate(zip(pages, bars))]
+    sums = sums or []
+    initial_bars = [page_message(page, i, bar, initial=True, sections=sections, sums=sums[i] if i < len(sums) else None)
+                    for i, (page, bar) in enumerate(zip(pages, bars))]
     live_values = [tile_message(value, tile, initial=False) for value, tile in zip(values, tiles)]
     begin = {"op": "begin", "inbox": inbox, "title": record["layout"]["title"], "pages": len(pages),
              "tiles": len(tiles), "home": next(i for i, p in enumerate(pages) if p["id"] == record["layout"]["homePageId"]), **region}
@@ -165,10 +217,25 @@ def prepare(inbox, record, region, values, bars, bar=()):
 # own_camera: a tile of the screen's own camera is drawn on the screen from the camera itself (plugin API 0.22,
 # firmware live_view.h is_own), so the app answers such a tile "own:" (picture_service, Manager.own_camera_of).
 CAP_FLAGS = ("live", "speaker", "microphone", "echo_cancel", "camera", "own_camera")
-CAP_COUNTS = ("live_tiles", "psram_kb", "internal_kb", "text_tiles", "text_bytes")
+CAP_COUNTS = ("live_tiles", "psram_kb", "internal_kb", "text_tiles", "text_bytes", "todo_items")
 # picture_turn: the screen's glass is turned (LVGL's rotation: 90, 180 or 270 degrees) and it takes its live pictures
 # turned so, to copy them onto the glass straight (live_pictures.TURNS); 0 for one that is not, or does not say.
 PICTURE_TURNS = (90, 180, 270)
+
+
+# The features a screen can gain or lose while it runs, read at every ping too (PageSender.now): the sounds it plays as
+# files and whether its speaker is a buzzer, which a second chip that has to answer decides (firmware hw::speaker_now).
+LIVE_FEATURES = ("sounds", "buzzer")
+
+
+def steps_of(answer):
+    """The board's own steps a screen sees done (docs/BOARD_STEPS.md), from its hello or a ping: {step: what it found},
+    as the firmware of a second chip that answers. None for a screen that says nothing of steps: its firmware is from
+    before its board had any, so it cannot tell whether one is done."""
+    steps = answer.get("steps") if isinstance(answer, dict) else None
+    if not isinstance(steps, dict):
+        return None
+    return {key: value for key, value in steps.items() if isinstance(key, str) and isinstance(value, str) and len(key) <= 40 and len(value) <= 40}
 
 
 def caps_of(answer):
@@ -306,7 +373,10 @@ class Sender:
         self.confirmed = None
         self.failed_revision = None
         self.failure = None
-        self.values, self.bars = [], []
+        self.values, self.bars, self.sums = [], [], []
+        # The revision whose live values (`values`) the screen acknowledged and still holds after an answer that did not
+        # come, or None: the next delivery then sends only what it lacks (docs/PAGES.md, "An answer that does not come").
+        self.held = None
         self.phase = "waiting"
         self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
@@ -319,6 +389,16 @@ class Sender:
         self.tile_repeats = False
         self.free_pages = False
         self.features = set()
+        # The board's own steps the screen sees done, {step: what it found} (steps_of), from its hello and every ping;
+        # None until it said, and for a firmware that says nothing of steps.
+        self.steps = None
+        # Told the `storage` record of every hello and ping (docs/STORAGE.md): what is in the screen's slot, None for a
+        # firmware that says nothing of one. Set by the manager.
+        self.on_storage = None
+        # The features of its last hello, kept while it is offline (page_capabilities keeps them across restarts of the
+        # app): what a save is judged by while the screen is away, so a template, to-do or call tile is not refused as
+        # "needs newer firmware" only because the screen is off (GitHub #452). None until a hello named them.
+        self.last_features = None
         # What its hardware can do (caps_of): nothing until its hello.
         self.caps = caps_of({})
         # The plugin API the firmware offers and the plugins built into it (docs/PLUGINS.md): None and [] for a firmware
@@ -333,7 +413,20 @@ class Sender:
         self.grids = self.last_grids = None
         self.structure, self.appearance = None, None
 
+    def known_features(self):
+        """The features of the screen as last heard: its hello's while it is connected, the last hello's while it is away,
+        None when it never said (then no feature is held against a layout)."""
+        return self.features if self.protocol is not None else self.last_features
+
+    def timed_out(self):
+        """An answer did not come: the session ends, but what the screen can do and the values it acknowledged stay. The
+        next delivery opens with a hello, which says anew what it can do, and its begin says whether it still holds the
+        layout."""
+        self.session = self.confirmed = None
+        self.phase = "waiting"
+
     def disconnected(self):
+        self.held = None
         self.session = self.confirmed = self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
         self.bar_values = False
@@ -355,7 +448,7 @@ class Sender:
         request = new_id()
         # `features`: what this app reads (docs/PICTURES.md): "pictures", every picture asked as one question
         # (picture_question). Older firmware reads only the request.
-        hello = {"v": PROTOCOL, "op": "hello", "request": request, "features": ["pictures"]}
+        hello = {"v": PROTOCOL, "op": "hello", "request": request, "features": ["pictures", "words_shade"]}
         # `empty`: this app has no tiles for the screen yet (app 0.4.74), so its starting screen asks for them instead of
         # waiting for Tessera (firmware 0.45.0). Older firmware reads only the request.
         if empty:
@@ -384,6 +477,7 @@ class Sender:
             # and none of its own here. climate_range: a thermostat's range on its -/+. The older flags above stay.
             listed = answer.get("features")
             self.features = {name for name in listed if isinstance(name, str)} if isinstance(listed, list) else set()
+            self.last_features = set(self.features)
             # Its hardware's record (firmware hw.h): live video, speaker, microphone, echo cancellation, a camera of its
             # own, the live tiles it runs at once, its memory; from the features alone for an older firmware.
             caps = caps_of(answer)
@@ -416,6 +510,26 @@ class Sender:
         if self.memory is None or self.memory["room"] is not None:
             self.last_memory = self.memory
         self.grids = self.last_grids = grids_of(answer)
+        self.now(answer)
+
+    def now(self, answer):
+        """What a screen can gain or lose while it runs, read from a hello and from every ping after it: whether its
+        speaker works (a buzzer on a second chip that came or went, firmware hw::speaker_now) and with it the features
+        of LIVE_FEATURES, and the board's own steps that it sees done (docs/BOARD_STEPS.md, the hello's `steps`).
+        Everything else of a hello holds for its session."""
+        if not isinstance(answer, dict):
+            return
+        listed = answer.get("features")
+        if isinstance(listed, list):
+            live = {name for name in listed if name in LIVE_FEATURES}
+            self.features = (self.features - set(LIVE_FEATURES)) | live
+            self.last_features = set(self.features)
+        record = answer.get("caps")
+        if isinstance(record, dict) and isinstance(getattr(self, "caps", None), dict):
+            self.caps["speaker"] = record.get("speaker") is True
+        self.steps = steps_of(answer)
+        if self.on_storage:
+            self.on_storage(answer.get("storage"))
 
     async def probe(self, empty=False):
         async with self.lock:
@@ -428,7 +542,14 @@ class Sender:
         if self.sequence > 0xFFFFFFFF:
             raise DeliveryError("A fresh screen session is required")
         packet = bounded({**message, "v": PROTOCOL, "session": self.session, "seq": self.sequence, "rev": revision})
-        answer = await self.send(packet)
+        try:
+            answer = await self.send(packet)
+        except TimeoutError:
+            # Once more, the same packet to the byte: a screen that took it answers without doing it again
+            # (page_protocol::Packet::duplicate), and one that never got it takes it now. A screen that is gone fails on
+            # its hello, which is never sent twice.
+            LOG.info("%s did not answer %s in time; sent once more", self.name or "A screen", message["op"])
+            answer = await self.send(packet)
         if not isinstance(answer, dict) or any(answer.get(k) != v for k, v in
                 (("protocol", PROTOCOL), ("session", self.session), ("seq", self.sequence), ("rev", revision))):
             # Rejected packets do not advance the device's sequence. Preserve its
@@ -441,19 +562,55 @@ class Sender:
             raise DeliveryError(answer.get("status") or "Screen requested synchronization")
         return answer
 
-    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=()):
+    async def _value(self, index, message, revision):
+        """One tile's value to the screen, when it has another one. The lock is the caller's."""
+        if message == self.values[index]:
+            return False
+        short = SHORT_VALUES_FEATURE in (getattr(self, "features", None) or ())
+        packet = (short_value(message, self.values[index]) if short else None) or message
+        # Unknown until its answer: lost, or on the screen with only the answer lost.
+        self.values[index] = None
+        await self._packet(packet, revision)
+        self.values[index] = deepcopy(message)
+        return True
+
+    async def hurry(self, index, tile, value, revision):
+        """A value that waits for no round (Manager.alarm_now), to a screen that holds this layout. `value` makes it, at
+        the moment it goes. A round that runs sends it itself between two of its messages (synchronize, `urgent`)."""
+        came = time.monotonic()
+        async with self.lock:
+            if not self.session or self.confirmed != revision or index >= len(self.values):
+                return None
+            mine = time.monotonic()
+            try:
+                message = tile_message(await value(), tile, initial=False)
+                made = time.monotonic()
+                # Where its time went, in milliseconds: its turn, making it, the screen's answer. None: it had it already.
+                return (round((mine - came) * 1000), round((made - mine) * 1000),
+                        round((time.monotonic() - made) * 1000)) if await self._value(index, message, revision) else None
+            except TimeoutError:
+                self.timed_out()
+                raise
+            except (Exception, asyncio.CancelledError):
+                self.disconnected()
+                raise
+
+    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=(), sums=None, alarms=None, urgent=None):
         """values and bars are resolved snapshots for this validated document,
         `bar` the tiles of the top bar the values end with (prepare).
 
         Every message is size-checked before begin. Optional histories/images
         may arrive later; tile configuration and an initial HA value may not.
         """
-        revision = configuration(record, region, bar)
+        revision = configuration(record, region, bar, SECTIONS_FEATURE in (getattr(self, "features", None) or ()), alarms)
         if self.failed_revision == revision:
             raise Refused(self.failure)
         pages = record["layout"]["pages"]
         try:
-            begin, initial_tiles, initial_bars, live_values = prepare(inbox, record, region, values, bars, bar)
+            given = sums
+            sections = SECTIONS_FEATURE in (getattr(self, "features", None) or ())
+            sums = (given or []) if sections else []
+            begin, initial_tiles, initial_bars, live_values = prepare(inbox, record, region, values, bars, bar, sections, sums, alarms)
         except Refused as error:
             # No begin was sent, so an already applied document remains valid.
             # Resolved live values may shrink again without a layout edit.
@@ -485,6 +642,13 @@ class Sender:
                     self.phase = "applying"
                     if await self._hello() != PROTOCOL:
                         raise Refused(english('editor.pages.update_notice'))
+                    # Sections (docs/PAGES.md "Sections") as this hello says: a screen first heard now, or flashed to
+                    # firmware with or without them, gets its pages' messages with or without them in this same round.
+                    if (SECTIONS_FEATURE in self.features) != sections and any(sections_of(page) for page in pages):
+                        sections = SECTIONS_FEATURE in self.features
+                        sums = (given or []) if sections else []
+                        revision = configuration(record, region, bar, sections, alarms)
+                        begin, initial_tiles, initial_bars, live_values = prepare(inbox, record, region, values, bars, bar, sections, sums, alarms)
                     # Tiles of the top bar only to a screen that still names them: one flashed back to an older firmware
                     # gets the layout without them on the next round, which its hello now decides.
                     if bar and BAR_CARDS_FEATURE not in self.features:
@@ -528,7 +692,9 @@ class Sender:
                     answer = await self._packet(begin, revision)
                     self.revision = revision
                     current()
-                    if not answer.get("applied"):
+                    resumed = bool(answer.get("applied"))
+                    if not resumed:
+                        self.held = None
                         for message in [*initial_bars, *initial_tiles]:
                             await self._packet(message, revision)
                             current()
@@ -540,12 +706,28 @@ class Sender:
                     # figures only a hello's or a ping's, so this is not heard()).
                     if grids_of(answer) is not None:
                         self.grids = self.last_grids = grids_of(answer)
-                    # A resumed active revision still needs the latest values.
-                    self.values, self.bars = [], []
+                    # A resumed active revision still needs the latest values: all of them, or after an answer that did
+                    # not come those the screen did not acknowledge. A screen that restarted holds no layout, so its
+                    # begin is never a resumed one.
+                    if not (resumed and self.held == revision):
+                        self.values = []
+                    self.bars = []
+                    self.held = revision
+                    # The page messages just sent carry the summaries as they are now.
+                    self.sums = deepcopy(sums)
+                # The layout is on the screen: from here on each value counts as held once it is acknowledged.
+                self.held = revision
+                self.values = [*self.values[:len(live_values)], *[None] * (len(live_values) - len(self.values))]
+                # `urgent` ({index: (tile, makes its value)}: an alarm's tiles): first, and again after every message, each
+                # time as it is at that moment. What this round worked out earlier may be behind by now.
+                async def alarms_first():
+                    for i, (tile, value) in (urgent or {}).items():
+                        await self._value(i, tile_message(await value(), tile, initial=False), revision)
+                await alarms_first()
                 for i, message in enumerate(live_values):
-                    if i >= len(self.values) or message != self.values[i]:
-                        await self._packet(message, revision)
+                    if i not in (urgent or {}) and await self._value(i, message, revision):
                         current()
+                        await alarms_first()
                 updates = bar_value_messages(bars, self.bars, self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS) if self.bar_values else (
                     page_message(page, i, items, initial=False)
                     for i, (page, items) in enumerate(zip(pages, bars))
@@ -553,17 +735,26 @@ class Sender:
                 for message in updates:
                     await self._packet(message, revision)
                     current()
-                self.values, self.bars = deepcopy(live_values), deepcopy(bars)
+                for message in sums_messages(pages, sums, getattr(self, "sums", [])):
+                    await self._packet(message, revision)
+                    current()
+                self.sums = deepcopy(sums)
+                self.bars = deepcopy(bars)
                 self.confirmed, self.phase = revision, "applied"
                 self.structure, self.appearance = structure, appearance
                 self.failed_revision = self.failure = None
                 return revision
             except Refused as error:
                 self.failed_revision, self.failure = revision, error.message
+                self.held = None
                 self.session = self.confirmed = None
                 self.phase = "refused"
                 raise
+            except TimeoutError:
+                self.timed_out()
+                raise
             except (Exception, asyncio.CancelledError):
+                self.held = None
                 self.session = self.confirmed = None
                 self.phase = "waiting"
                 raise
@@ -576,6 +767,9 @@ class Sender:
                 if not answer.get("applied"): raise DeliveryError("Screen needs synchronization")
                 self.heard(answer)
                 return True
+            except TimeoutError:
+                self.timed_out()
+                raise
             except (Exception, asyncio.CancelledError):
                 self.disconnected()
                 raise
@@ -583,7 +777,7 @@ class Sender:
     async def auxiliary(self, message, *, session, revision):
         """Drop a response if the request's view/configuration was superseded."""
         async with self.lock:
-            if self.session != session or self.confirmed != revision: return False
+            if not self.session or self.session != session or self.confirmed != revision: return False
             message = {k: v for k, v in message.items() if k not in ("v", "session", "seq", "rev")}
             await self._packet(message, revision)
             return True

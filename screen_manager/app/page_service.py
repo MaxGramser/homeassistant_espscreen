@@ -4,14 +4,17 @@ The manager argument supplies discovery, formatting, storage and notification
 services. This module owns capability gates and commit-before-delivery order;
 it does not import the server or keep another copy of a page document.
 """
+import button as button_tile
+import functools
 import time
 import picture_question
 import page_delivery
+import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
-from core import bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, HEADER_MAX_ITEMS, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
+from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, bar_items, compile_tiles,
-                         grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document)
+from page_layout import (FORMAT as PAGE_FORMAT, SECTION_SUMMARY_BYTES, GridAdaptationRequired, LayoutError, bar_items, compile_tiles, sections_of,
+                         grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document, without_sections)
 
 
 def preflight_update(manager, inbox):
@@ -23,7 +26,7 @@ def preflight_update(manager, inbox):
         raise LayoutError(t('addon.errors.pages.migration_pending'))
     grid = manager.record_grid(inbox, record)
     if grid is None or grid != grid_of_record(record):
-        raise LayoutError(t('addon.errors.pages.adaptation'))
+        raise GridAdaptationRequired(t('addon.errors.pages.adaptation'))
     validate_document(record['layout'], grid)
     manager.preflight_pages(inbox, record)
 
@@ -68,8 +71,12 @@ def save_pages(manager, inbox, data):
         if isinstance(adaptation, dict) and 'upright' in adaptation and chosen is not None:
             expected['upright'] = adaptation['upright']
         if not previous or previous['format'] != PAGE_FORMAT or adaptation != expected or manager.verified_grid(inbox) is None:
-            raise LayoutError(t('addon.errors.pages.adaptation'))
+            raise GridAdaptationRequired(t('addon.errors.pages.adaptation'))
     document = validate_document(data.get('layout'), grid)
+    # A screen whose board draws no sections keeps none: the tiles stay where they stand. The editor holds a draft to
+    # the same (stores/document.ts held), so this only meets a layout that came another way.
+    if not has_module(screen, 'sections'):
+        document = without_sections(document)
     candidate = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': grid.columns, 'rows': grid.rows}, 'layout': document}
     sender = manager.page_sender(inbox, screen)
     verified_protocol = (sender.protocol if sender.protocol is not None else sender.last_protocol) if sender else None
@@ -111,6 +118,9 @@ def save_pages(manager, inbox, data):
         raise LayoutError(t('addon.errors.layout.map_unsupported'))
     needed = manager.needs_firmware(inbox, flat, screen)
     if needed: raise LayoutError(t('addon.errors.layout.firmware_first', version=needed))
+    # A tile whose module this screen's build lacks: no firmware brings it, the board does (GitHub #538).
+    missing = manager.missing_module(inbox, flat, screen)
+    if missing: raise LayoutError(t(f'addon.errors.layout.{missing}_not_built'))
     _, entities = manager.inventory()
     known = {e['id'] for e in entities} | set(BUILTIN)
     existing = {tile['entity'] for tile in manager.layouts.get(inbox, {}).get('tiles', [])}
@@ -163,6 +173,32 @@ def grow_record(manager, inbox, record):
     return record
 
 
+def section_sums(manager, layout):
+    """Each page's section summaries (docs/PAGES.md "Sections"): the state of the entity a section names, in the words
+    and units the top bar gives it (header_bar), or empty; a page without sections has none."""
+    out = []
+    for page in layout['pages']:
+        texts = []
+        for section in sections_of(page):
+            text = ''
+            if section.get('summary'):
+                text = manager.summary_text(section['summary'])
+            texts.append(text.encode()[:SECTION_SUMMARY_BYTES].decode('utf8', 'ignore'))
+        out.append(texts)
+    return out
+
+
+def alarm_tiles(manager, inbox, placed, sender, features):
+    """The tiles without a cell a screen gets for the alarms it opens by itself when they go off and has on no tile
+    (alarm_screens, docs/ALARM_PANEL.md), after `placed`, as many as its tile ceiling leaves room for. Only to a screen
+    that takes such tiles (BAR_CARDS_FEATURE); an older one wakes only for a panel on one of its tiles."""
+    choices = getattr(manager, 'alarm_screens', None)
+    if choices is None or BAR_CARDS_FEATURE not in features:
+        return []
+    most = (getattr(sender, 'max_tiles', None) or getattr(sender, 'last_max_tiles', None) or FIRMWARE_MAX_TILES) - len(placed)
+    return choices.tiles(inbox, manager.ha.states, placed)[:max(0, most)]
+
+
 def top_bar_tiles(record, tiles, sender, features):
     """The tiles of the top bar a screen gets (core.BAR_CARDS_FEATURE): to one whose hello names them, a tile without a
     cell for each entity in a top bar that is on no tile, after `tiles`, as many as its tile ceiling leaves room for. An
@@ -187,9 +223,22 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
     # What else its hello said it takes (app 0.4.32): a thermostat's range on its -/+ (firmware 0.19.0+).
     features = frozenset(getattr(sender, 'features', ()) or ())
     bar = top_bar_tiles(record, flat['tiles'], sender, features)
-    tiles = flat['tiles'] + bar
+    # An alarm's choices from the Events page (alarm_screens): its code length and whether this screen wakes for it go
+    # with every tile of it, and an alarm this screen wakes for but has on no tile comes as a tile without a cell.
+    choices = getattr(manager, 'alarm_screens', None)
+    alarms = alarm_tiles(manager, inbox, flat['tiles'] + bar, sender, features)
+    bar = [choices.with_options(tile, inbox) for tile in bar] + alarms if choices else bar
+    placed = [choices.with_options(tile, inbox) for tile in flat['tiles']] if choices else flat['tiles']
+    # A button to a screen that does not draw buttons is the Go to page tile it can be (button.for_screen).
+    placed = [button_tile.for_screen(tile, features) for tile in placed]
+    tiles = placed + bar
+    alarm_key = choices.key() if choices else None
+    # What of those choices this screen's tiles carry, in the layout's fingerprint (page_delivery.configuration).
+    marks = {tile['entity']: choices.options(tile['entity'], inbox) for tile in tiles if choices and tile['entity'].startswith('alarm_control_panel.')}
+    marks = {entity: options for entity, options in sorted(marks.items()) if options} or None
     full = (force or dirty is None or not cached or cached['revision'] != record['revision'] or cached['context'] != context
-            or cached.get('lamps') != lamps or cached.get('features') != features or cached.get('bar') != bar)
+            or cached.get('lamps') != lamps or cached.get('features') != features or cached.get('bar') != bar
+            or cached.get('alarms') != alarm_key)
     if full:
         dependencies = [{item['entity'] for item in bar_items(page) if item['type'] == 'entity'} for page in record['layout']['pages']]
     else:
@@ -199,27 +248,40 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         reuse = not full and tile['entity'] not in dirty and dirty.isdisjoint(manager.related_entities(tile, inbox))
         if reuse and tile['entity'].startswith('weather.') and manager.forecast_due(tile['entity']): reuse = False
         if reuse and tile['entity'].startswith('calendar.') and manager.calendar_due(tile): reuse = False
+        if reuse and tile['entity'].startswith('todo.') and manager.todo_due(tile): reuse = False
+        if reuse and tile['entity'] in energy_history.TILES and manager.energy_due(tile): reuse = False
+        # Drawn anew only because sensors changed: it waits for its beat (value_pace.py, GitHub #539).
+        if not reuse and not full and manager.paced((inbox, i), {tile['entity'], *manager.related_entities(tile, inbox)}, dirty): reuse = True
         values.append(cached['values'][i] if reuse else await manager.tile_message(i, tile, lamps=lamps, features=features, inbox=inbox))
     # Each entity's item names the tile whose card it opens, to a screen that takes cards from its top bar.
     cards = bar_cards(tiles) if BAR_CARDS_FEATURE in features else None
     # A doorbell's missed ring (docs/DOORBELL.md) first in every page's bar, for a screen that draws doorbells.
+    # It takes a place of the screen's own number of them (its hello, twelve on most boards), not of the six any screen has.
+    most = manager.ceilings(inbox)[2]
     missed = manager.doorbells.bar_item() if DOORBELL_FEATURE in features and hasattr(manager, 'doorbells') else None
-    bars = [cached['bars'][i] if not full and dirty.isdisjoint(dependencies[i]) and cached.get('missed') == missed else
-            with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, HEADER_MAX_ITEMS)
+    # A page's top bar is kept as sent when nothing it shows changed, or only sensors and it waits for its beat.
+    bars = [cached['bars'][i] if not full and cached.get('missed') == missed and (dirty.isdisjoint(dependencies[i])
+            or manager.paced((inbox, 'bar', i), dependencies[i], dirty)) else
+            with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, most)
             for i, page in enumerate(record['layout']['pages'])]
     expected = record['revision']
+    # An alarm's tiles are drawn at the moment they go (page_delivery.Sender.synchronize): the rest of this round may have
+    # waited seconds for a forecast or a calendar.
+    urgent = {i: (tile, functools.partial(manager.tile_message, i, tile, lamps=lamps, features=features, inbox=inbox))
+              for i, tile in enumerate(tiles) if tile['entity'].startswith('alarm_control_panel.')}
     def current():
         saved = manager.store.get(inbox)
         return saved is not None and saved.get('revision') == expected
     before = sender.confirmed
-    wanted = page_delivery.configuration(record, manager.page_region(inbox), bar)
+    wanted = page_delivery.configuration(record, manager.page_region(inbox), bar, SECTIONS_FEATURE in features, marks)
     # A layout this screen already refused is refused again without a word to it (Sender.failed_revision): the status keeps
     # the reason, instead of saying Applying on every pass and pushing the editor each time.
     if before != wanted and sender.failed_revision != wanted:
         manager.status[inbox] = 'Applying'
         manager.notify()
     try:
-        rev = await sender.synchronize(inbox, record, manager.page_region(inbox), values, bars, current, bar)
+        rev = await sender.synchronize(inbox, record, manager.page_region(inbox), values, bars, current, bar,
+                                       section_sums(manager, record['layout']) if SECTIONS_FEATURE in features else None, marks, urgent)
     except page_delivery.Superseded:
         manager.ha.changed.set()
         return True
@@ -231,7 +293,8 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         return True
     manager.sent[inbox] = {'protocol': 2, 'rev': rev, 'saved_revision': expected}
     manager.page_values[inbox] = {'revision': expected, 'context': context, 'dependencies': dependencies, 'values': values, 'bars': bars,
-                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed}
+                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed, 'alarms': alarm_key,
+                                  'rev': rev, 'urgent': urgent}
     # The hello of this delivery told us the screen takes lamps, or anything else new: the next round sends them.
     if getattr(sender, 'group_lamps', False) != lamps or frozenset(getattr(sender, 'features', ()) or ()) != features:
         manager.ha.changed.set()

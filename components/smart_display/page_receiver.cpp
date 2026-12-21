@@ -6,9 +6,20 @@
 // grew past that range: the S3 boards failed to link with "dangerous relocation: l32r: literal target out of range",
 // in this very function, and the CYD was 1.5 KB from the same error. Its own file gives it its own literal pool and
 // takes some 30 KB out of main.cpp. docs/RELEASING.md tells how to recognise the limit.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
+
+#include <memory>
+
 namespace runtime_tiles {
+#ifdef SD_MOD_SCENE_TILES
+// What is measured beside a weather's word (the app's weather_air.py): what it does not say is not known.
+static weather_mood::Air air_of(JsonVariant air) {
+  if (!air.is<JsonObject>()) return {};
+  return {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
+}
+#endif
 static bool parse_bar_item(JsonVariant value, header_bar::Item &item) {
     if (!value.is<JsonObject>()) return false;
     item.kind = header_bar::kind(string(value["k"], 8));
@@ -63,25 +74,46 @@ std::string receive(const std::string &payload) {
   packet_hash.add(payload);
   uint32_t packet_sequence = 0;
   bool sequenced = false;
+  // Every op but commit and ping is a lambda of its own that is never inlined (`noinline`), called at once: a message
+  // pays only its own op's stack, not the sum of all of them. As one function the parser took 9,456 bytes of the loop
+  // task's 16 KB for any message (a tile's Extra alone is 1,284), and a layout's commit built its page on top of that:
+  // 40 bytes were left on a Guition 10.1 with a large layout (2026-11-16). docs/ARCHITECTURE.md, "The loop's stack".
   const bool accepted = esphome::json::parse_json(payload, [&](JsonObject root) -> bool {
     if (root["v"].as<int>() != page_protocol::VERSION) {
       const auto problem = root["v"].is<unsigned>() && root["v"].as<unsigned>() == 1 ? ProtocolProblem::old_addon : ProtocolProblem::unsupported;
-      if (protocol_problem != problem) { protocol_problem = problem; cancel_layout_input(false); refresh_all(); }
+      if (protocol_problem != problem) { protocol_problem = problem; cancel_layout_input(false); refresh_all(redraw_log::Why::protocol_problem); }
       result = problem == ProtocolProblem::old_addon ? "Configuration problem. Update add-on." : "Error: protocol version";
       return false;
     }
     auto op = string(root["op"]);
     reply_memory = op == "hello" || op == "ping";
+#ifdef SD_MOD_CALL
+    // A call from a bench (docs/CALLS.md, "Measuring a call from a desk"), only with Debug mode on and outside the
+    // add-on's session: the op `call` as it is, with links to a computer that plays the other screen, so what a screen
+    // sends back of the far end's voice is measured instead of listened for.
+    if (op == "call_bench" && settings_screen::debug_mode) return [&]() __attribute__((noinline)) -> bool {
+      // `nl`: the canceller's level for this measurement (0 normal, 1 aggressive, 2 very aggressive), until a restart.
+      if (root["nl"].is<unsigned>() && call::echo_level) call::echo_level(root["nl"].as<unsigned>());
+      if (string(root["s"], 8).empty()) { result = "Call bench"; return true; }
+      call::on_call(string(root["s"], 8), string(root["k"], 16), string(root["n"], 60), string(root["i"], 8),
+                    root["vd"].is<unsigned>() && root["vd"].as<unsigned>() == 1, string(root["l"], 200), string(root["tk"], 200),
+                    !(root["pc"].is<unsigned>() && root["pc"].as<unsigned>() == 0), string(root["w"], 16),
+                    root["vs"].is<unsigned>() ? static_cast<int>(root["vs"].as<unsigned>() == 1) : -1,
+                    root["ec"].is<unsigned>() ? static_cast<int>(root["ec"].as<unsigned>() == 1) : -1, string(root["ds"], 32));
+      result = "Call bench";
+      return true;
+    }();
+#endif
 #ifdef SWIPE_PROFILE
     // Diagnostic builds only, and outside the add-on's session so a bench script can send them (docs/SWIPE_PROFILE.md).
-    if (op == "swipe_test") {
+    if (op == "swipe_test") return [&]() __attribute__((noinline)) -> bool {
       // Page switches without a finger, `n` of them `ms` apart; `back` (ms) swipes straight back after each one, like a
       // quick second swipe.
       swipe_test(root["n"] | 20u, root["ms"] | 1200u, root["back"] | 0u);
       result = "Swipe test started";
       return true;
-    }
-    if (op == "heap_walk") {
+    }();
+    if (op == "heap_walk") return [&]() __attribute__((noinline)) -> bool {
       // How long one walk of each heap holds its lock, the time the panel's bounce-buffer interrupt waits on that core.
 #ifdef USE_ESP32
       for (const uint32_t caps : {(uint32_t) MALLOC_CAP_INTERNAL, (uint32_t) MALLOC_CAP_SPIRAM}) {
@@ -96,31 +128,36 @@ std::string receive(const std::string &payload) {
 #endif
       result = "Heap walked";
       return true;
-    }
-    if (op == "kept_pages") {
+    }();
+    if (op == "kept_pages") return [&]() __attribute__((noinline)) -> bool {
       // At most `n` pages kept beside the one on the glass (kept_pages.h), -1 for as many as fit: the A/B of that round.
       kept_limit = root["n"] | -1;
       forget_kept();
       ESP_LOGI("swipe_prof", "kept pages: %d", kept_limit);
       result = "Kept pages set";
       return true;
-    }
+    }();
+
 #endif
-    if (op == "hello") {
+    if (op == "hello") return [&]() __attribute__((noinline)) -> bool {
       uint64_t request;
       if (!page_protocol::key(string(root["request"]), request)) return false;
       // Tessera says whether it has tiles for this screen yet (app 0.4.74+): without, the starting screen asks for them.
       awaiting_tiles = root["empty"].is<bool>() && root["empty"].as<bool>();
       // What the app reads besides (its `features`): "pictures", every picture asked as one question (picture_question.h).
       // An older app says nothing, and gets the fields it reads.
-      app_reads_questions = false;
+      app_reads_questions = app_paints_words = false;
       if (root["features"].is<JsonArray>())
         for (JsonVariant feature : root["features"].as<JsonArray>())
-          if (feature.is<const char *>() && std::string(feature.as<const char *>()) == "pictures") app_reads_questions = true;
+          if (feature.is<const char *>()) {
+            const std::string name(feature.as<const char *>());
+            if (name == "pictures") app_reads_questions = true;
+            if (name == "words_shade") app_paints_words = true;
+          }
       const uint64_t random = (uint64_t{esphome::random_uint32()} << 32) | esphome::random_uint32();
       result = "Session:" + protocol_key(transfer.grant(request, random));
       return true;
-    }
+    }();
     uint64_t lease, revision;
     if (!page_protocol::key(string(root["session"]), lease) ||
         !page_protocol::key(string(root["rev"]), revision) || !root["seq"].is<unsigned>()) return false;
@@ -128,11 +165,11 @@ std::string receive(const std::string &payload) {
     const auto packet = transfer.packet(lease, packet_sequence, packet_hash.value);
     if (packet == page_protocol::Packet::reject) { result = "Error: obsolete message"; return false; }
     if (packet == page_protocol::Packet::duplicate) {
-      result = transfer.active && model.ready() ? "Synced" : "Loading tiles";
+      result = transfer.whole(model.ready()) ? "Synced" : "Loading tiles";
       return true;
     }
     sequenced = true;
-    if (op == "begin") {
+    if (op == "begin") return [&]() __attribute__((noinline)) -> bool {
       // The way the glass is to hang and the grid the layout is counted on (firmware 0.53.0+, the hello's "grids"): an
       // app that sends neither means the way and the grid the screen has. Glass that is not square stands up or lies
       // down with the grid of that way; a square screen hangs as it is, its Rotation setting turns it without a new
@@ -158,7 +195,7 @@ std::string receive(const std::string &payload) {
           root["tiles"].as<unsigned>() > target.max_tiles() || root["home"].as<unsigned>() >= root["pages"].as<unsigned>() ||
           !root["keepalive"].is<unsigned>() || root["keepalive"].as<unsigned>() < 5 || root["keepalive"].as<unsigned>() > 3600)
         return false;
-      const bool was_active = transfer.active && model.ready();
+      const bool was_active = transfer.whole(model.ready());
       auto candidate = transfer;
       const auto begin = candidate.begin(revision, root["pages"].as<unsigned>(), root["tiles"].as<unsigned>());
       if (begin == page_protocol::Begin::reject) return false;
@@ -168,7 +205,7 @@ std::string receive(const std::string &payload) {
         protocol_problem = ProtocolProblem::none;
         last_received = esphome::millis();
         keepalive_seconds = root["keepalive"].as<unsigned>();
-        if (was_problem) refresh_all();
+        if (was_problem) refresh_all(redraw_log::Why::protocol_problem_over);
         result = "Synced"; return true;
       }
       if (upright != canvas_upright) {
@@ -192,7 +229,7 @@ std::string receive(const std::string &payload) {
       if (!model.begin(root["tiles"].as<unsigned>(), root["pages"].as<unsigned>(), string(root["title"], 96), [] { cancel_layout_input(); })) {
         // The layout of the old grid cannot stay on the new one: the screen says it has none (the refusal stays).
         if (regridded) { const std::string refusal = model.refusal; model.begin(0, 1, ""); model.refusal = refusal; transfer.begun = false; }
-        refresh_all(); result = model.refusal.empty() ? "Error: layout" : model.refusal; return false;
+        refresh_all(redraw_log::Why::layout_refused); result = model.refusal.empty() ? "Error: layout" : model.refusal; return false;
       }
       transfer = candidate;
       protocol_problem = ProtocolProblem::none;
@@ -209,13 +246,13 @@ std::string receive(const std::string &payload) {
         numbers = (numbers & ~0x30u) | (root["group_min"].as<unsigned>() << 4);
       if (root["percent_space"].is<bool>()) numbers = (numbers & ~0xC0u) | ((root["percent_space"].as<bool>() ? 2u : 1u) << 6);
       if (numbers != screen_text_numbers()) { screen_text_numbers(numbers); numbers_preference.save(&numbers); }
-      refresh_all();
+      refresh_all(redraw_log::Why::new_layout);
       result = "Loading tiles";
       return true;
-    }
-    if (op == "appearance") {
+    }();
+    if (op == "appearance") return [&]() __attribute__((noinline)) -> bool {
       uint64_t base;
-      if (!transfer.active || !model.ready() || !page_protocol::key(string(root["base"]), base) ||
+      if (!transfer.whole(model.ready()) || !page_protocol::key(string(root["base"]), base) ||
           !transfer.matches(base) || !root["title"].is<const char *>() ||
           root["title"].as<std::string>().size() > 96 || !root["pages"].is<JsonArray>() || !root["tiles"].is<JsonArray>()) return false;
       const auto pages = root["pages"].as<JsonArray>(), tiles = root["tiles"].as<JsonArray>();
@@ -249,12 +286,12 @@ std::string receive(const std::string &payload) {
         auto &tile = model.tiles[index];
         const std::string name = string(item["name"], 80);
         // A key's name stands under it on its clock, which draws it (firmware 0.8.0+).
-        if (tile.is_key() && name != tile.name) refresh_tile(tile.parent);
+        if (tile.is_key() && name != tile.name) refresh_tile(tile.parent, redraw_log::TileWhy::appearance);
         tile.name = name;
         const std::string background = string(item["background"], 16);
         tile.background = tile_palette::color(background);
         tile.transparent = tile_palette::transparent(background);
-        refresh_tile(index);
+        refresh_tile(index, redraw_log::TileWhy::appearance);
         if (active_index == static_cast<int>(index)) detail_update(tile);
         refresh_detail(index);
       }
@@ -262,14 +299,35 @@ std::string receive(const std::string &payload) {
       refresh_header_only();
       result = "Synced";
       return true;
-    }
+    }();
     if (!transfer.matches(revision)) { result = "Resend needed"; return false; }
     if (op == "ping") {
       last_received = esphome::millis();
-      result = transfer.active && model.ready() ? "Synced" : "Resend needed";
+      result = transfer.whole(model.ready()) ? "Synced" : "Resend needed";
       return true;
     }
-    if (op == "bar_value") {
+#ifdef SD_MOD_VACUUM_CARD
+    // A robot's place on its map while it drives (`at`: x and y in ten-thousandths of the picture, its shape, and how wide the robot is on it), a
+    // message of a few bytes beside its state: only its maps on the glass move (module_vacuum_floor.cpp).
+    if (op == "robot") return [&]() __attribute__((noinline)) -> bool {
+      const std::string entity = string(root["e"], 120);
+      const auto at = root["at"].as<JsonArray>();
+      if (!valid_entity(entity) || at.size() < 3) return false;
+      bool known = false, cleans = false;
+      for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
+      if (known) {
+        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis(), at[3] | 0u);
+        const auto grid = root["w"].as<JsonArray>();
+        if (grid.size() == 3 && !vacuum_live::drove(entity, grid[0] | 0u, grid[1] | 0u, (grid[2] | 0u) != 0, string(root["l"], 4000))) return false;
+        vacuum_face::moved(entity);
+        vacuum_card::moved(entity);
+      }
+      last_received = esphome::millis();
+      result = "Synced";
+      return true;
+    }();
+#endif
+    if (op == "bar_value") return [&]() __attribute__((noinline)) -> bool {
       if (!transfer.active || !root["targets"].is<JsonArray>()) return false;
       const auto targets = root["targets"].as<JsonArray>();
       if (targets.size() == 0 || targets.size() > page_protocol::MAX_PAGES * header_bar::MAX_ITEMS) return false;
@@ -304,8 +362,24 @@ std::string receive(const std::string &payload) {
       last_received = esphome::millis();
       result = "Synced";
       return true;
-    }
-    if (op == "page" || op == "bar") {
+    }();
+#ifdef SD_MOD_SECTIONS
+    // A page's section summaries anew (`t`, one text per section, in its order), as their entities change.
+    if (op == "sums") return [&]() __attribute__((noinline)) -> bool {
+      if (!transfer.active || !root["p"].is<unsigned>() || root["p"].as<unsigned>() >= model.page_data.records.size() ||
+          !root["t"].is<JsonArray>()) return false;
+      const unsigned index = root["p"].as<unsigned>();
+      auto &sections = model.page_data.records[index].sections;
+      if (root["t"].as<JsonArray>().size() != sections.size()) return false;
+      size_t i = 0;
+      for (JsonVariant text : root["t"].as<JsonArray>()) sections[i++].summary = string(text, section_layout::SUMMARY_BYTES);
+      ::sections::summaries(int(index));
+      last_received = esphome::millis();
+      result = "Synced";
+      return true;
+    }();
+#endif
+    if (op == "page" || op == "bar") return [&]() __attribute__((noinline)) -> bool {
       if (!root["p"].is<unsigned>() || root["p"].as<unsigned>() >= model.page_data.records.size()) return false;
       const unsigned index = root["p"].as<unsigned>();
       if ((op == "page" && (transfer.active || transfer.received_page(index))) ||
@@ -323,6 +397,36 @@ std::string receive(const std::string &payload) {
         next.excluded = root["excluded"].as<bool>();
         if (root["dock"].is<bool>()) next.dock = root["dock"].as<bool>();
         if (root["icon"].is<const char *>()) next.icon = tile_icon::codepoint(root["icon"].as<std::string>());
+#ifdef SD_MOD_SECTIONS
+        // Its sections (docs/PAGES.md "Sections"): [column, row, columns, rows, icon, title, summary, options] each, checked whole
+        // against the grid before the page is taken; a page whose blocks leave the grid or cover each other is refused.
+        if (!root["sections"].isNull()) {
+          if (!root["sections"].is<JsonArray>() || root["sections"].as<JsonArray>().size() > section_layout::MAX) {
+            result = "Error: sections"; return false;
+          }
+          // Exactly its room: a page's sections stay inside the chip as long as the layout (tile_catalogue::SECTION_BYTES).
+          next.sections.reserve(root["sections"].as<JsonArray>().size());
+          for (JsonVariant item : root["sections"].as<JsonArray>()) {
+            if (!item.is<JsonArray>() || item.as<JsonArray>().size() < 6) { result = "Error: sections"; return false; }
+            JsonArray fields = item.as<JsonArray>();
+            for (size_t i = 0; i < 4; ++i) if (!fields[i].is<unsigned>() || fields[i].as<unsigned>() > section_layout::DIM) { result = "Error: sections"; return false; }
+            section_layout::Section section;
+            section.column = uint8_t(fields[0].as<unsigned>()); section.row = uint8_t(fields[1].as<unsigned>());
+            section.columns = uint8_t(fields[2].as<unsigned>()); section.rows = uint8_t(fields[3].as<unsigned>());
+            section.icon = tile_icon::codepoint(string(fields[4], 8));
+            section.title = string(fields[5], section_layout::TITLE_BYTES);
+            if (fields.size() > 6) section.summary = string(fields[6], section_layout::SUMMARY_BYTES);
+            // Its options as bits (8th field): 1 the panel in contrast.
+            if (fields.size() > 7 && fields[7].is<unsigned>()) {
+              section.contrast = (fields[7].as<unsigned>() & 1) != 0;
+              // 2: its tiles follow the contrast, the whole section in the other look.
+              section.follow = section.contrast && (fields[7].as<unsigned>() & 2) != 0;
+            }
+            next.sections.push_back(std::move(section));
+          }
+          if (!section_layout::valid(next.sections, grid.columns, grid.rows)) { result = "Error: sections"; return false; }
+        }
+#endif
         if (!transfer.page(index)) return false;
         model.page_data.records[index] = std::move(next);
       } else {
@@ -335,11 +439,11 @@ std::string receive(const std::string &payload) {
       last_received = esphome::millis();
       result = transfer.active ? "Synced" : "Loading tiles";
       return true;
-    }
+    }();
     if (op == "commit") {
       // A retried commit with a new sequence acknowledges the same document.
       // It must not navigate back to the page shown before the transfer.
-      if (transfer.active && model.ready()) {
+      if (transfer.whole(model.ready())) {
         last_received = esphome::millis(); result = "Synced"; return true;
       }
       // Every key stands under a bedside clock of this layout (firmware 0.8.0+): a key of anything else has no place.
@@ -352,26 +456,64 @@ std::string receive(const std::string &payload) {
       model.configured = true;
       if (shown_page) *shown_page = model.page_data.restore(previous_page_id, had_previous_page);
       if (layout_changed) layout_changed();
+      // A new layout takes the whole glass: on a glass of ink one whole print, at once, also where no pages are built
+      // ahead (one page, no room for kept pages) and on a glass that prints on the minute (paper_print.h).
+      glass_moment::whole(esphome::millis());
       prepare_start();  // every other page built ahead (firmware 0.3.2+)
       last_received = esphome::millis();
       // The room is sampled once this layout has settled (tile_memory::SETTLE_MS, firmware 0.51.0).
       layout_landed_at = std::max<uint32_t>(1, last_received);
-      refresh_all();
+      refresh_all(redraw_log::Why::layout_complete);
 #ifdef USE_ESP32
       // Building every tile inside the API's call is the deepest the loop task goes; this is the figure the
       // loop_task_stack_size in hardware/esp-idf.yaml is sized from (firmware 0.3.1+).
-      ESP_LOGI("health", "layout applied, loop_stack_min_free=%u", (unsigned) uxTaskGetStackHighWaterMark(nullptr));
+      loop_stack::report("layout applied, ", (unsigned) uxTaskGetStackHighWaterMark(nullptr));
 #endif
       result = "Synced";
       return true;
     }
     if (op != "tile" && !transfer.active) { result = "Resend needed"; return false; }
-    if (op == "doorbell") {
+    if (op == "call") return [&]() __attribute__((noinline)) -> bool {
+#ifdef SD_MOD_CALL
+      // A call between screens (module call, docs/CALLS.md): `s` out, ring, live, held or end; `k` its key, `n` the other
+      // screen's name, `i` its icon, `vd` video, `l` the stream of the other, `tk` where this screen sends its voice,
+      // `ds` the token this screen serves its own camera and voice under in a direct call (call_serve.h; `l` is then the
+      // other screen's own address and `tk` is absent), `pc` the other's camera is on, `w` why it ended, `vs` and `ec` the call's voice switching and echo cancelling (docs/CALLS.md, "Echo"; the state `set` brings only these),
+      // `rt` with a ring: the link of the ringtone chosen for this screen (docs/CALLS.md, "Ringtone").
+      call::on_call(string(root["s"], 8), string(root["k"], 16), string(root["n"], 60), string(root["i"], 8),
+                    root["vd"].is<unsigned>() && root["vd"].as<unsigned>() == 1, string(root["l"], 200), string(root["tk"], 200),
+                    !(root["pc"].is<unsigned>() && root["pc"].as<unsigned>() == 0), string(root["w"], 16),
+                    root["vs"].is<unsigned>() ? static_cast<int>(root["vs"].as<unsigned>() == 1) : -1,
+                    root["ec"].is<unsigned>() ? static_cast<int>(root["ec"].as<unsigned>() == 1) : -1, string(root["ds"], 32),
+                    string(root["rt"], 200));
+#endif
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "contacts") return [&]() __attribute__((noinline)) -> bool {
+#ifdef SD_MOD_CALL
+      std::string rows;
+      serializeJson(root["r"], rows);
+      call::on_contacts(rows, root["p"].is<unsigned>() && root["p"].as<unsigned>() > 0, root["more"].is<unsigned>() && root["more"].as<unsigned>() == 1);
+#endif
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "sound") return [&]() __attribute__((noinline)) -> bool {
+      // A sound chosen in the app that belongs to no module (docs/SOUNDS.md): `u` the link of its file, played once as
+      // soon as it is here (an alert's tone, sent beside the alert). Only a screen whose hello says `sounds` gets it.
+#ifdef USE_SPEAKER
+      kept_sound::play(string(root["u"], 200));
+#endif
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "doorbell") return [&]() __attribute__((noinline)) -> bool {
       // A ring (module doorbell, docs/DOORBELL.md): an automation fired esp_screens_doorbell, and ESP Screens names its
       // camera (`e`), its name (`n`), the ring's key (`k`), when it rang (`r`, unix time) and how long it stays untouched
       // (`t`, seconds), whether its view opens quiet (`m`) and rings without the chime (`nc`), its door when it has one
-      // (`d`: 1 a lock, with its state `ds`, 2 an action) and the stream the app made for this screen (`l`, opened at
-      // once); or, with `c`, that this ring was answered on another screen or dismissed and closes here too; or, with
+      // (`d`: 1 a lock, with its state `ds`, 2 an action), the stream the app made for this screen (`l`, opened at
+      // once), where it sends its voice (`tk`, its Talk key) and the chime chosen for it (`ch`, docs/SOUNDS.md); or, with `c`, that this ring was answered on another screen or dismissed and closes here too; or, with
       // `ds` alone, its lock's new state. Only a screen whose hello says `doorbell` gets it.
 #ifdef SD_MOD_DOORBELL
       const std::string key = string(root["k"], 16);
@@ -386,13 +528,26 @@ std::string receive(const std::string &payload) {
         doorbell::ring(entity, name.empty() ? entity : name, key, root["r"].is<unsigned>() ? root["r"].as<uint32_t>() : 0,
                        root["t"].is<unsigned>() ? root["t"].as<uint32_t>() : 0, root["d"].is<unsigned>() ? root["d"].as<unsigned>() : 0,
                        string(root["ds"], 16), root["m"].is<unsigned>() && root["m"].as<unsigned>() == 1,
-                       !(root["nc"].is<unsigned>() && root["nc"].as<unsigned>() == 1), string(root["l"], 200));
+                       !(root["nc"].is<unsigned>() && root["nc"].as<unsigned>() == 1), string(root["l"], 200),
+                       string(root["tk"], 200), string(root["ch"], 200));
       }
 #endif
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "camera") {
+    }();
+    if (op == "alert") return [&]() __attribute__((noinline)) -> bool {
+      // What ESP Screens says of an alert beside show_alert, which keeps its seven fields (alert_life.h; the hello's
+      // `alert_pile`): the alert of this title that follows stands for a doorbell's ring (`s` "ring"), the alerts of this
+      // title end (`s` "end"), or the one of a ring does (`s` "unring").
+      const std::string what = string(root["s"], 8), title = string(root["t"], 240);
+      if (what == "ring") alert_life::the().next_is_doorbell(title, esphome::millis());
+      else if (what == "end") alert_life::the().dismiss_titled(title, false, "remote");
+      else if (what == "unring") alert_life::the().dismiss_titled(title, true, "remote");
+      else return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "camera") return [&]() __attribute__((noinline)) -> bool {
       // A link to a camera's image (app 0.2.66+): the answer to camera_request ("full"), or an alert's image ("alert",
       // announced with an empty link before show_alert and sent again with the link), or the media card's cover
       // ("cover", app 0.2.77+). Only ESP Screens' own port.
@@ -464,8 +619,8 @@ std::string receive(const std::string &payload) {
       camera_answer(view, entity, url, number);
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "saver") {
+    }();
+    if (op == "saver") return [&]() __attribute__((noinline)) -> bool {
       // What the screensaver shows (app 0.4.48, firmware 0.29.0+, screen_saver.py): "media", "camera", "clock" or ""
       // for none. A player brings its words and the marks of its picture; the picture is asked for as camera "saver".
       // "photos" (app 0.4.89): a photo of a folder, its mark in `x.pic`; "plugin" (plugin API 0.14): a plugin's step of
@@ -483,6 +638,15 @@ std::string receive(const std::string &payload) {
         next.picture = string(root["x"]["pic"], 16);
         // It moves slowly (app 0.4.89): a photo larger than the glass moves a pixel at a time (picture_motion.h).
         next.motion = root["x"]["mv"].is<int>() && root["x"]["mv"].as<int>() == 1;
+        // From the album on the SD card (hello `saver_card`, card_album.h): how long each stands, the order and the fit.
+        if (auto sd = root["x"]["sd"]; sd.is<JsonObject>()) {
+          const int every = sd["s"] | 0;
+          if (every < 10 || every > 3600) return false;
+          next.card.every = static_cast<uint16_t>(every);
+          next.card.shuffled = (sd["o"] | 1) != 0;
+          const int fit = sd["f"] | 0;
+          next.card.fit = fit == 1 ? card_album::Fit::FILL : fit == 2 ? card_album::Fit::WHOLE : card_album::Fit::AUTO;
+        }
       }
       // A plugin's face of the step, or its step of its own (plugin API 0.14): which saver, and its options and what it
       // draws from, kept as the app sent them for the plugin. One that is not readable leaves the step's own face.
@@ -525,23 +689,80 @@ std::string receive(const std::string &payload) {
         next.row = std::move(row);
       }
 #ifdef SD_MOD_CLOCK_FACES
-      // The clock's face (module clock_faces, app `cf`): which one, its numerals, its seconds hand and its look. A face
-      // this firmware does not know leaves the digital clock.
+      // The clock's face (module clock_faces, app `cf`): which one, its numerals, its seconds hand, its minute hand and
+      // its look. A face this firmware does not know leaves the digital clock. A face without its minute hand stands
+      // for ten minutes, so it has no seconds hand either.
       if (next.kind == "clock" && root["cf"].is<JsonObject>()) {
         auto cf = root["cf"];
         const std::string face = string(cf["f"], 12), look = string(cf["l"], 8);
         next.face.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
+        // A face of the library the clock tile shares (firmware 0.60.0+, app `clock_library`), with the sun's times for
+        // the sun face (`sr`, `ss`). The tile's own faces (`analog`, `dial`, `digital`, `corner`) are no screensaver's.
+        if (face != "digital" && face != "analog" && face != "dial" && face != "corner") {
+          const auto library = clock_faces::face_of(face);
+          if (library != clock_faces::NONE) { next.face.kind = SaverFace::LIBRARY; next.face.library = library; }
+        }
+        next.face.rise = string(cf["sr"], 5); next.face.set = string(cf["ss"], 5);
         const int numerals = cf["n"].is<int>() ? cf["n"].as<int>() : 4;
         next.face.numerals = numerals == 0 || numerals == 12 ? numerals : 4;
-        next.face.seconds = !cf["s"].is<int>() || cf["s"].as<int>() != 0;
+        next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();
+        // A face of the library has its minutes always, and shows its seconds only where the app asks (`s`, the
+        // choice `library_seconds`; firmware before it showed none).
+        if (next.face.kind == SaverFace::LIBRARY) next.face.seconds = cf["s"].is<int>() && cf["s"].as<int>() != 0;
+        else next.face.seconds = next.face.minute_hand && (!cf["s"].is<int>() || cf["s"].as<int>() != 0);
         next.face.look = look == "light" ? SaverFace::LIGHT : look == "auto" ? SaverFace::FOLLOW : SaverFace::DARK;
+      }
+#endif
+#ifdef SD_MOD_SCENE_TILES
+      // The digital clock on the weather outside (`sky`): its word `c`, what is measured `a`, the sun's times `sr`, `ss`,
+      // and `o` for the weather alone, without the clock.
+      if (next.kind == "clock" && root["sky"].is<JsonObject>()) {
+        auto sky = root["sky"];
+        next.face.sky = string(sky["c"], 24);
+        next.face.air = air_of(sky["a"]);
+        next.face.alone = (sky["o"] | 0) == 1;
+        next.face.rise = string(sky["sr"], 5); next.face.set = string(sky["ss"], 5);
+        if (!next.face.sky.empty()) next.face.kind = SaverFace::SKY;
       }
 #endif
       saver_receive(next);
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "history") {
+    }();
+#ifdef SD_MOD_SAVER_MENU
+    // The screensaver's card on the settings page (module saver_menu, screen_saver.menu in the app): `t` the card's
+    // words, `sw` and `s` Show in standby's name and state, `r` the rows of choices, each its key `k`, its name `n`, its
+    // options `o` as [id, words] and the chosen one's place `c` (-1 for none). Checked whole: a menu past the screen's
+    // caps, or with an id it could not send back as it came, is refused and the card stays as it was.
+    if (op == "saver_menu") return [&]() __attribute__((noinline)) -> bool {
+      saver_menu::Menu next;
+      next.title = string(root["t"], saver_menu::WORDS_BYTES);
+      next.show_words = string(root["sw"], saver_menu::WORDS_BYTES);
+      next.show = root["s"].is<int>() && root["s"].as<int>() == 1;
+      if (next.title.empty() || next.show_words.empty() || !root["r"].is<JsonArray>() ||
+          root["r"].as<JsonArray>().size() > saver_menu::MAX_CHOICES) return false;
+      for (JsonVariant row : root["r"].as<JsonArray>()) {
+        saver_menu::Choice choice;
+        choice.key = string(row["k"], saver_menu::KEY_BYTES + 1);
+        choice.words = string(row["n"], saver_menu::WORDS_BYTES);
+        if (!saver_menu::valid_key(choice.key) || choice.key == saver_menu::SHOW || choice.words.empty() ||
+            !row["o"].is<JsonArray>() || row["o"].as<JsonArray>().size() > saver_menu::MAX_OPTIONS) return false;
+        for (JsonVariant pair : row["o"].as<JsonArray>()) {
+          if (!pair.is<JsonArray>() || pair.size() != 2 || !pair[0].is<const char *>()) return false;
+          saver_menu::Option option{string(pair[0], saver_menu::ID_BYTES + 1), string(pair[1], saver_menu::WORDS_BYTES)};
+          if (!saver_menu::valid_id(option.id) || option.words.empty()) return false;
+          choice.options.push_back(std::move(option));
+        }
+        const int chosen = row["c"].is<int>() ? row["c"].as<int>() : -1;
+        choice.chosen = chosen >= 0 && static_cast<size_t>(chosen) < choice.options.size() ? chosen : -1;
+        next.choices.push_back(std::move(choice));
+      }
+      saver_menu_rows::receive(std::move(next));
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
+    if (op == "history") return [&]() __attribute__((noinline)) -> bool {
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != history_view_id) {
         result = "Synced"; return true;
       }
@@ -627,24 +848,118 @@ std::string receive(const std::string &payload) {
       history_received();
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
+    }();
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+    // The app has something to ask of the SD card, or someone has the Storage tab open (docs/STORAGE.md, "The wire"): a
+    // link, and nothing else. Taken at once; the work is storage_link's own task's.
+    if (op == "storage") return [&]() __attribute__((noinline)) -> bool {
+      if (!storage_link::knock(string(root["u"], 240))) return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     // An answer of the app to a plugin's request (docs/PLUGINS.md, tessera::send): to that plugin, as it came.
-    if (op == "plugin") {
+    if (op == "plugin") return [&]() __attribute__((noinline)) -> bool {
       const std::string plugin = string(root["p"], 32);
       if (plugin.empty() || !root["m"].is<JsonObject>()) return false;
       plugin_host::message(plugin, root["m"].as<JsonObjectConst>());
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "calendar_event") {
+    }();
+#ifdef SD_MOD_ENERGY_HISTORY
+    // The energy history's answer (module energy_history, app energy_history.py): one view of one period, checked whole
+    // and kept within the card's caps before the card sees it.
+    if (op == "energy") return [&]() __attribute__((noinline)) -> bool {
+      namespace eh = energy_history;
+      auto d = std::make_shared<eh::Data>();
+      if (!eh::what_of(string(root["what"], 12), d->what) || !eh::span_of(string(root["span"], 8), d->span)) return false;
+      d->back = static_cast<uint16_t>(std::min<unsigned>(root["back"] | 0u, eh::max_back(d->span)));
+      d->t0 = root["t0"] | 0u;
+      d->offset = root["o"] | 0;
+      d->n = static_cast<uint8_t>(std::min<unsigned>(root["n"] | 0u, eh::MAX_BUCKETS));
+      d->now = static_cast<int8_t>(std::clamp(root["now"] | -1, -1, int(d->n) - 1));
+      d->id = string(root["id"], 120);
+      d->name = string(root["name"], eh::NAME_BYTES);
+      d->used = number(root["u"], 0);
+      d->error = root["error"].is<const char *>();
+      if (root["k"].is<JsonArray>())
+        for (JsonVariant key : root["k"].as<JsonArray>()) {
+          if (d->layers.size() == eh::MAX_SERIES) break;
+          d->layers.push_back(eh::layer_of(string(key, 8)));
+        }
+      if (root["s"].is<JsonArray>())
+        for (JsonVariant series : root["s"].as<JsonArray>()) {
+          if (d->series.size() == d->layers.size()) break;
+          std::vector<float> values(d->n, NAN);
+          unsigned i = 0;
+          if (series.is<JsonArray>())
+            for (JsonVariant v : series.as<JsonArray>()) { if (i == d->n) break; values[i++] = number(v); }
+          d->series.push_back(std::move(values));
+        }
+      if (d->series.size() != d->layers.size()) d->layers.resize(d->series.size());
+      if (root["tot"].is<JsonArray>())
+        for (JsonVariant v : root["tot"].as<JsonArray>()) { if (d->totals.size() == d->layers.size()) break; d->totals.push_back(number(v, 0)); }
+      if (root["f"].is<JsonArray>()) {
+        d->forecast.assign(d->n, NAN);
+        unsigned i = 0;
+        for (JsonVariant v : root["f"].as<JsonArray>()) { if (i == d->n) break; d->forecast[i++] = number(v); }
+      }
+      d->tracked = number(root["t"], 0);
+      d->untracked = number(root["x"], 0);
+      d->biggest = number(root["max"], 0);
+      d->page = static_cast<uint8_t>(std::min<unsigned>(root["pg"] | 0u, 255));
+      d->pages = static_cast<uint8_t>(std::clamp<unsigned>(root["pages"] | 1u, 1, 255));
+      // The tabs the house has, and for Storage the charge, the moment and what the batteries did (docs/ENERGY_HISTORY.md).
+      d->tabs = static_cast<uint8_t>((root["tb"] | unsigned(eh::TABS_ALL)) & eh::TABS_ALL);
+      if (root["sc"].is<JsonArray>()) {
+        d->charge.assign(d->n, NAN);
+        unsigned i = 0;
+        for (JsonVariant v : root["sc"].as<JsonArray>()) { if (i == d->n) break; d->charge[i++] = number(v); }
+      }
+      d->soc_now = number(root["sn"]);
+      d->power = number(root["pw"]);
+      d->capacity = number(root["cap"]);
+      d->cycles = number(root["cy"]);
+      d->full_at = root["tf"] | 0u;
+      d->empty_at = root["te"] | 0u;
+      if (root["sp"].is<JsonArray>()) {
+        unsigned i = 0;
+        for (JsonVariant v : root["sp"].as<JsonArray>()) { if (i == 4) break; d->split[i++] = number(v); }
+      }
+      d->coverage = static_cast<int8_t>(std::clamp(root["cv"] | -1, -1, 100));
+      d->efficiency = static_cast<int8_t>(std::clamp(root["ef"] | -1, -1, 100));
+      if (root["bt"].is<JsonArray>())
+        for (JsonVariant b : root["bt"].as<JsonArray>()) {
+          if (d->batteries.size() == 4 || !b.is<JsonArray>()) break;
+          d->batteries.push_back({string(b[0], eh::NAME_BYTES), number(b[1]), number(b[2])});
+        }
+      if (root["d"].is<JsonArray>())
+        for (JsonVariant r : root["d"].as<JsonArray>()) {
+          if (d->rows.size() == size_t(eh::MAX_ROWS)) break;
+          eh::Row row;
+          row.entity = string(r["e"], 120);
+          row.name = string(r["n"], eh::NAME_BYTES);
+          row.value = number(r["v"], 0);
+          row.color = static_cast<uint8_t>(std::min<unsigned>(r["c"] | 0u, 8));
+          row.inside = static_cast<uint16_t>(std::min<unsigned>(r["in"] | 0u, 999));
+          row.icon = tile_icon::codepoint(string(r["i"], 8));
+          if (!valid_entity(row.entity)) continue;
+          d->rows.push_back(std::move(row));
+        }
+      energy_history_view::receive(std::move(d));
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
+    if (op == "calendar_event") return [&]() __attribute__((noinline)) -> bool {
       // The rest of a tapped short event (app calendar_feed.detail), the answer to calendar_view's question.
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != calendar_view_id) { result = "Synced"; return true; }
       calendar_view::detail(root["view"].as<unsigned>(), root["c"] | -1, root["s"] | 0, root["e"] | 0, string(root["t"], 128),
                             string(root["p"], 100), string(root["n"], 500), (root["x"] | 0) == 1);
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "options") {
+    }();
+    if (op == "options") return [&]() __attribute__((noinline)) -> bool {
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != options_view_id) {
         result = "Synced"; return true;
       }
@@ -666,8 +981,8 @@ std::string receive(const std::string &payload) {
       if (options_received) options_received(entity, root["i"] | 0u, root["n"] | 1u, std::move(names));
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
-    if (op == "browse") {
+    }();
+    if (op == "browse") return [&]() __attribute__((noinline)) -> bool {
       // A folder of a player's library (app 0.4.42+, firmware 0.24.0+), the answer to library_request: one page of its
       // items, each [number, title, what it can do, icon]. Checked whole before the library takes it.
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != library_view_id) { result = "Synced"; return true; }
@@ -692,7 +1007,43 @@ std::string receive(const std::string &payload) {
       media_library::received(std::move(answer));
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
-    }
+    }();
+    // A sensor's new state alone (op "value", firmware dev, the hello's "short_values"; docs/PAGES.md "A value alone"):
+    // the app sends it in place of a whole state message when nothing but the state, and perhaps the icon, changed since
+    // the last one this screen acknowledged. Every message is an action that Home Assistant's recorder keeps, so a power
+    // sensor's second-by-second reports now cost it a short line instead of the tile's name, attributes and day of
+    // history each time (GitHub #539). The rest of the tile stays as that last state message left it.
+    if (op == "value") return [&]() __attribute__((noinline)) -> bool {
+      if (!root["i"].is<unsigned>() || !root["state"].is<const char *>()) return false;
+      const unsigned index = root["i"].as<unsigned>();
+      const std::string entity = string(root["entity"], 120);
+      if (!model.accepts(index, entity) || !model.tiles[index].received || entity.rfind("sensor.", 0) != 0) {
+        result = "Error: outdated tile or configuration in state"; return false;
+      }
+      Tile &tile = model.tiles[index];
+      if (!root["icon"].isNull()) {
+        const uint32_t icon = tile_icon::codepoint(string(root["icon"], 8));
+        tile.icon = icon && has_icon_glyph(icon) ? tile_icon::utf8(icon) : "";
+      }
+      const std::string word = string(root["state"]);
+      // A new fingerprint for a new state, as a state message gives one (a sensor has no wish waiting on it).
+      Fingerprint state_hash;
+      state_hash.add(word);
+      state_hash.write('\n');
+      state_hash.add(std::to_string(tile.revision));
+      tile.observe(state_hash.value);
+      const std::string before = tile.state;
+      tile.state = word;
+      if (before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
+      for (auto &w : widgets) if (w.index == index) w.paint_again();
+      last_received = esphome::millis();
+      refresh_tile(index, redraw_log::TileWhy::state);
+      if (active_index == static_cast<int>(index)) detail_update(tile);
+      refresh_detail(index);
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    return [&]() __attribute__((noinline)) -> bool {
     const bool initial = op == "tile";
     if ((!initial && op != "state") || !root["i"].is<unsigned>() || !root["a"].is<JsonObject>() ||
         !root["state"].is<const char *>() || !root["name"].is<const char *>()) return false;
@@ -752,7 +1103,14 @@ std::string receive(const std::string &payload) {
     auto a = root["a"].as<JsonObject>();
     // The fingerprint of state, attributes and extras (a vacuum's mode or water select changes only
     // there), hashed while serializing so no copy of the message stays behind.
+    // A text's value is its state (text, input_text, docs/TEXT_ENTITY.md): kept whole where its field can send it back
+    // (module text_edit), up to Home Assistant's 255 characters, so it never sends a value cut short. A board without
+    // the field keeps what any tile keeps: its tile shows no more.
+#ifdef SD_MOD_TEXT_EDIT
+    const std::string word = string(root["state"], tile_controls::text_entity(tile.domain()) ? tile_controls::TEXT_BYTES : 160);
+#else
     const std::string word = string(root["state"]);
+#endif
     Fingerprint state_hash;
     state_hash.add(word);
     state_hash.write('\n');
@@ -776,6 +1134,14 @@ std::string receive(const std::string &payload) {
     tile.guard = string(options["guard"], 16); if (tile.guard.empty()) tile.guard="confirm";
     // Where a cover's slats stand open: "50" for a blind closed at 0 and at 100, else Home Assistant's 100.
     tile.tilt_middle = string(options["tilt_open"], 4) == "50";
+    // How a cover is drawn (docs/COVERS.md): its kind where Home Assistant's device class is not it, the side it closes
+    // from, its style and its cloth. A word this firmware does not know is as if the tile chose nothing.
+    tile.cover_choice = cover_look::choice_of(string(options["cover_kind"], 8), string(options["closes"], 8), string(options["cover_look"], 8));
+    tile.cover_choice.fabric = theme::fabric(string(options["fabric"], 8));
+    // An alarm's choices from the Events page (the app's alarm_screens): its code sends itself after this many digits (4
+    // to 8; missing, "off" or anything else keeps OK), and "off" for alarm_wake keeps this screen quiet when it goes off.
+    tile.send_after = (uint8_t) alarm_panel::send_after((unsigned) std::atoi(string(options["send_after"], 4).c_str()));
+    tile.alarm_quiet = string(options["alarm_wake"], 4) == "off";
     // A live picture's pace (0.2.91+): 5, 10, 15 or 30 s (5 and 10 from app 0.3.13); a missing or odd value keeps the
     // default. 0 is Live (firmware dev, live_view.h): a camera that streams on its tile, which only a screen whose hello
     // says `live` is sent. Firmware before it read 0 as 15.
@@ -783,6 +1149,10 @@ std::string receive(const std::string &payload) {
     tile.refresh = refresh == 0 || (refresh >= 5 && refresh <= 3600) ? refresh : 15;
     tile.overlay = string(options["overlay"], 8) != "none";
     tile.energy_lines = string(options["flow"], 8) == "lines";
+    tile.clock_seconds = options["seconds"].is<bool>() && options["seconds"].as<bool>();
+    // The Call tile (module call): whom a tap calls, and whether it is sound alone (docs/CALLS.md).
+    tile.call_to = string(options["call_to"], 40);
+    tile.call_sound_only = string(options["call_kind"], 8) == "sound";
     // A calendar card's choices (firmware 0.56.0+): its look, when an event "starts soon", its full screen's first view.
     tile.calendar_busy_free = string(options["style"], 12) == "busy_free";
     tile.calendar_soon = options["soon"].is<int>() ? (uint8_t) std::clamp(options["soon"].as<int>(), 0, 120) : 0;
@@ -827,6 +1197,29 @@ std::string receive(const std::string &payload) {
       if (ps->count) tile.presets = ps;
     }
 #endif
+    // A button tile (screen.button, docs/BUTTON.md): its tap, its hold, whether it asks first and its key in the app.
+    tile.button.reset();
+    if (tile.is_button()) {
+      auto b = std::make_shared<Tile::Button>();
+      const auto press = [](const std::string &text) {
+        const auto p = button_press::parse(text, grid.pages());
+        Tile::Press out;out.event = p.event;out.page = p.page;out.local = p.local;return out;
+      };
+      b->tap = press(string(options["bt"], 48));
+      b->hold = press(string(options["bh"], 48));
+      b->ask = options["ask"].is<bool>() && options["ask"].as<bool>();
+      b->key = string(options["bk"], 64);
+      b->colored = options["kc"].is<uint32_t>();
+      b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;
+      b->bold = options["bold"].is<bool>() && options["bold"].as<bool>();
+      b->image = string(options["bi"], 24);
+      const std::string align = string(options["al"], 8);
+      b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
+      const std::string size = string(options["ts"], 4);
+      b->size = size == "s" ? 1 : size == "m" ? 2 : size == "l" ? 3 : size == "xl" ? 4 : 0;
+      b->large_icon = string(options["is"], 4) == "l";
+      tile.button = b;
+    }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.
     tile.meter.reset();
     if (tile.display == "meter") {
@@ -851,6 +1244,9 @@ std::string receive(const std::string &payload) {
     tile.inline_control = string(options["inline"]); if (tile.inline_control.empty()) tile.inline_control="none";
     // What the second line says (firmware 0.2.90+); "auto" is the line the screen works out itself, as before.
     tile.subtitle = string(options["sub"], 96); if (tile.subtitle.empty()) tile.subtitle="auto";
+    // Whether a name and a second line too wide for their room roll by (dev): anything but "off", a missing key too, rolls.
+    tile.name_scroll = string(options["name_scroll"], 4) != "off";
+    tile.sub_scroll = string(options["sub_scroll"], 4) != "off";
     // Direct controls (0.2.19+): the manager sends only the set a wide card really shows.
     tile.controls = string(options["controls"], 24);  // the longest, brightness_presets, is 18
     // Geometry belongs to initialization and never changes in a live value packet.
@@ -873,13 +1269,21 @@ std::string receive(const std::string &payload) {
     // Short of memory inside the chip (tile_memory.h, firmware 0.34.0+): the state and its attributes still arrive, but
     // what only some tiles carry waits, and a tile without a block of extras gets none, so a layout past what the screen
     // holds makes tiles plainer instead of restarting the screen.
-    const bool lean = heap_room && heap_room() < tile_memory::LOW_WATER;
-    if (lean) {
+    const bool short_now = heap_room && heap_room() < tile_memory::LOW_WATER;
+    // Whether an alarm or a lock asks for a code is never left out (coded()): without it the screen would offer no
+    // keypad and send the action bare.
+    const bool lean = short_now && !tile.coded();
+    if (short_now) {
       memory_short_at = std::max<uint32_t>(1, esphome::millis());
       shed_extras();
     }
     JsonVariant extra = lean ? JsonVariant() : root["x"].as<JsonVariant>();
-    Extra next;
+    // The tile's extras as this message has them live on the heap, not in this frame: 1,284 bytes on a P4 that would
+    // otherwise stay on the loop task's stack under everything the tile then redraws (a group page's blinds, the open
+    // card). docs/ARCHITECTURE.md, "The loop's stack".
+    std::unique_ptr<Extra> next_held(new (std::nothrow) Extra());
+    if (!next_held) { result = "Error: no memory for " + entity; return false; }
+    Extra &next = *next_held;
     // A tap's own Home Assistant action (app 0.2.67+): {"s": action, "d": [[key, text]], "t": [[key, template]]}.
     auto act = root["o"]["act"];
     if (initial && act.is<JsonObject>()) {
@@ -936,8 +1340,42 @@ std::string receive(const std::string &payload) {
     // An automation whose actions run right now (firmware 0.7.0+).
     tile.running = extra["run"].as<bool>();
     next.sunrise = string(extra["rise"], 5); next.sunset = string(extra["set"], 5);
+#ifdef SD_MOD_SCENE_TILES
+    next.air = air_of(extra["air"]);
+#endif
     next.timer_end = extra["end"].is<unsigned>() ? extra["end"].as<uint32_t>() : 0;
     next.duration = string(extra["dur"], 16); next.remaining = string(extra["rem"], 16);
+    tile.energy_device = (extra["eh"] | 0) == 1;
+#ifdef SD_MOD_ENERGY_HISTORY
+    // Used today or Solar today (module energy_history, app energy_history.tile): today's hours from the bottom up.
+    if (tile.is_energy_today() && extra["et"].is<JsonObject>()) {
+      namespace eh = energy_history;
+      JsonVariant et = extra["et"];
+      auto d = std::make_shared<eh::Data>();
+      d->what = tile.entity == "screen.solar_today" ? eh::SOLAR : eh::USAGE;
+      d->span = eh::DAY;
+      d->used = number(et["u"], 0);
+      if (et["k"].is<JsonArray>())
+        for (JsonVariant key : et["k"].as<JsonArray>()) { if (d->layers.size() == eh::MAX_SERIES) break; d->layers.push_back(eh::layer_of(string(key, 8))); }
+      if (et["s"].is<JsonArray>())
+        for (JsonVariant series : et["s"].as<JsonArray>()) {
+          if (d->series.size() == d->layers.size()) break;
+          std::vector<float> values;
+          if (series.is<JsonArray>())
+            for (JsonVariant v : series.as<JsonArray>()) { if (values.size() == eh::MAX_BUCKETS) break; values.push_back(number(v)); }
+          d->series.push_back(std::move(values));
+        }
+      d->layers.resize(d->series.size());
+      for (const auto &s : d->series) d->n = static_cast<uint8_t>(std::max<size_t>(d->n, s.size()));
+      d->now = static_cast<int8_t>(std::clamp(et["now"] | -1, -1, int(d->n) - 1));
+      if (et["f"].is<JsonArray>()) {
+        d->forecast.assign(d->n, NAN);
+        unsigned i = 0;
+        for (JsonVariant v : et["f"].as<JsonArray>()) { if (i == d->n) break; d->forecast[i++] = number(v); }
+      }
+      next.today = std::move(d);
+    }
+#endif
     tile.has_history=false;
     if (root["history"]["values"].is<JsonArray>()) {
       tile.history.assign(24,NAN);unsigned j=0;
@@ -950,7 +1388,8 @@ std::string receive(const std::string &payload) {
       if(next.options.size()==16)break;next.options.push_back(string(option,48)); }
     // A remote's activities and the one it runs (firmware 0.22.0+): Home Assistant names them only where the remote
     // supports ACTIVITY, and the card lists them as a select's options.
-    if (a["activity_list"].is<JsonArray>()) for(JsonVariant option:a["activity_list"].as<JsonArray>()) {
+    const uint32_t listed_features = a["supported_features"].as<uint32_t>();
+    if (tile_controls::list_supported("activity_list", listed_features) && a["activity_list"].is<JsonArray>()) for(JsonVariant option:a["activity_list"].as<JsonArray>()) {
       if(next.options.size()==16)break;next.options.push_back(string(option,48)); }
     next.activity=string(a["current_activity"],48);
     // A remote's keypad (firmware 0.22.0+): eleven commands, an empty one for a key the remote lacks.
@@ -1015,10 +1454,14 @@ std::string receive(const std::string &payload) {
       if (glyph && has_icon_glyph(glyph)) next.fav_glyph = tile_icon::utf8(glyph);
     }
     const std::string name = string(root["name"], 80);
-    if (!initial && tile.is_key() && name != tile.name) refresh_tile(tile.parent);
+    if (!initial && tile.is_key() && name != tile.name) refresh_tile(tile.parent, redraw_log::TileWhy::appearance);
     tile.name = name;
     const std::string before = tile.state;
     tile.state = word;
+    if (tile.domain() == "vacuum") {
+      vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
+      if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
+    }
     if (!initial && tile.received && before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
     tile.unit = string(a["unit_of_measurement"], 20);
     tile.brightness = number(a["brightness"]);
@@ -1033,6 +1476,13 @@ std::string receive(const std::string &payload) {
     tile.step = number(a["target_temp_step"], 0.5f);
     if(tile.domain()=="number" || tile.domain()=="input_number") {
       tile.minimum=number(a["min"],0);tile.maximum=number(a["max"],100);tile.step=number(a["step"],1); }
+    // A text (firmware 0.61.0): the fewest and the most characters its field takes (Home Assistant's defaults 0 and 255)
+    // and whether it is a password.
+    tile.secret = false;
+    if (tile_controls::text_entity(tile.domain())) {
+      tile.minimum = number(a["min"], 0); tile.maximum = number(a["max"], 255);
+      tile.secret = string(a["mode"], 10) == "password";
+    }
     if(tile.domain()=="weather") {
       tile.current=number(a["temperature"]);tile.unit=string(a["temperature_unit"],12);
       tile.humidity=number(a["humidity"]);next.wind=number(a["wind_speed"]);next.wind_unit=string(a["wind_speed_unit"],8);next.feels=number(a["apparent_temperature"]);
@@ -1052,8 +1502,16 @@ std::string receive(const std::string &payload) {
       tile.current = number(a["current_humidity"]); tile.target = number(a["humidity"]); tile.humidity = NAN;
       tile.minimum = number(a["min_humidity"], 0); tile.maximum = number(a["max_humidity"], 100);
       tile.step = std::max(1.0f, number(a["target_humidity_step"], 1));
-      next.hvac_modes = list(a["available_modes"]); next.hvac_action = string(a["action"], 24);
+      // Its modes only with the flag for them, as Home Assistant's card (tile_controls::list_supported).
+      next.hvac_modes = tile_controls::list_supported("available_modes", listed_features) ? list(a["available_modes"]) : std::string();
+      next.hvac_action = string(a["action"], 24);
       next.humidifier_mode = string(a["mode"], 48);
+    }
+    // A water heater (firmware 0.72.0+) in a thermostat's fields, with its operation modes only with the flag for them.
+    if (tile.domain() == "water_heater") {
+      tile.minimum = number(a["min_temp"]); tile.maximum = number(a["max_temp"]);
+      next.hvac_modes = tile_controls::list_supported("operation_list", listed_features) ? list(a["operation_list"]) : std::string();
+      next.away_mode = string(a["away_mode"], 4);
     }
     float hue = number(a["hs_color"][0]);
     float saturation = number(a["hs_color"][1]);
@@ -1066,7 +1524,7 @@ std::string receive(const std::string &payload) {
     tile.min_kelvin = std::clamp(number(a["min_color_temp_kelvin"], 0), 0.0f, 15000.0f);
     tile.max_kelvin = std::clamp(number(a["max_color_temp_kelvin"], 0), 0.0f, 15000.0f);
     next.fan_speed = string(a["fan_speed"], 48);
-    if (a["fan_speed_list"].is<JsonArray>()) for (JsonVariant speed : a["fan_speed_list"].as<JsonArray>()) {
+    if (tile_controls::list_supported("fan_speed_list", listed_features) && a["fan_speed_list"].is<JsonArray>()) for (JsonVariant speed : a["fan_speed_list"].as<JsonArray>()) {
       if (next.fan_speeds.size() == 4) break;
       next.fan_speeds.push_back(string(speed, 48));
     }
@@ -1301,6 +1759,86 @@ std::string receive(const std::string &payload) {
       next.text = std::move(d);
     }
 #endif
+#ifdef SD_MOD_TODO
+    // A to-do card (module todo, firmware 0.61.0+, app todo_feed.py): {"v":1,"f":may,"n":open,"d":done,"i":[items],
+    // "s":[names to offer]}, or {"v":1,"w":1} while the app has no list yet. An item is [number, flags, name, days?].
+    // Whatever a message says, a card keeps todo's caps, in PSRAM.
+    if (tile.domain() == "todo" && extra["todo"].is<JsonObject>() && (extra["todo"]["v"] | 0) == 1) {
+      JsonVariant list = extra["todo"];
+      auto d = std::make_shared<todo::Data>();
+      d->waiting = (list["w"] | 0) == 1;
+      d->may = static_cast<uint8_t>(list["f"] | 0u);
+      d->open = static_cast<uint16_t>(std::min<unsigned>(list["n"] | 0u, 65535));
+      d->done = static_cast<uint16_t>(std::min<unsigned>(list["d"] | 0u, 65535));
+      if (list["i"].is<JsonArray>()) for (JsonVariant row : list["i"].as<JsonArray>()) {
+        if (d->items.size() == todo::MAX_ITEMS) break;
+        if (!row.is<JsonArray>() || !row[2].is<const char *>()) continue;
+        todo::Item item;
+        item.id = row[0] | 0u;
+        item.flags = static_cast<uint8_t>((row[1] | 0u) & (todo::DONE | todo::LATE));
+        if (row[3].is<int>()) { item.days = static_cast<int16_t>(std::clamp<int>(row[3] | 0, -9999, 9999)); item.flags |= todo::HAS_DUE; }
+        item.text = roomy::text(string(row[2], todo::SUMMARY_BYTES));
+        d->items.push_back(std::move(item));
+      }
+      if (list["s"].is<JsonArray>()) for (JsonVariant name : list["s"].as<JsonArray>()) {
+        if (d->offers.size() == todo::MAX_OFFERS) break;
+        if (name.is<const char *>()) d->offers.push_back(roomy::text(string(name, 48)));
+      }
+      next.todo = std::move(d);
+    }
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+    // A camera's controls (module camera_controls, camera_controls.h, app camera_card.py): the entities its device is
+    // steered and switched with, each checked here, and where its keys and its panel stand.
+    if (tile.domain() == "camera" && extra["cc"].is<JsonObject>()) {
+      JsonVariant c = extra["cc"];
+      auto d = std::make_shared<camera_controls::Data>();
+      auto entity_in = [&](JsonVariant v, const char *domain) {
+        std::string e = string(v, 120);
+        return e.rfind(domain, 0) == 0 && valid_entity(e) ? e : std::string();
+      };
+      if (c["mv"].is<JsonArray>()) for (size_t i = 0; i < 4 && i < c["mv"].size(); ++i) d->move[i] = entity_in(c["mv"][i], "button.");
+      d->stop = entity_in(c["st"], "button.");
+      d->home = entity_in(c["hm"], "button.");
+      if (c["z"].is<JsonArray>() && c["z"].size() >= 5) {
+        d->zoom = entity_in(c["z"][0], "number.");
+        d->zoom_min = c["z"][1] | 0.0f; d->zoom_max = c["z"][2] | 0.0f;
+        d->zoom_step = c["z"][3] | 1.0f; d->zoom_value = c["z"][4] | 0.0f;
+      }
+      if (c["zk"].is<JsonArray>() && c["zk"].size() >= 2) { d->zoom_in = entity_in(c["zk"][0], "button."); d->zoom_out = entity_in(c["zk"][1], "button."); }
+      auto select = [&](JsonVariant v, std::string &entity, int &chosen, std::vector<camera_controls::Choice> &list, std::string &name, bool pairs) {
+        if (!v.is<JsonArray>() || v.size() < 3 || !v[2].is<JsonArray>()) return;
+        entity = entity_in(v[0], "select.");
+        if (entity.empty()) return;
+        for (JsonVariant o : v[2].as<JsonArray>()) {
+          if (list.size() == camera_controls::MOST_CHOICES) break;
+          if (pairs) list.push_back({string(o[0], 40), string(o[1], 24)});
+          else list.push_back({string(o, 24), string(o, 24)});
+        }
+        chosen = std::clamp(v[1] | -1, -1, (int) list.size() - 1);
+        name = string(v[3], 32);
+      };
+      select(c["pr"], d->presets, d->preset, d->preset_list, d->presets_name, false);
+      select(c["md"], d->mode, d->mode_chosen, d->modes, d->mode_name, true);
+      if (c["sw"].is<JsonArray>()) for (JsonVariant r : c["sw"].as<JsonArray>()) {
+        if (d->switches.size() == camera_controls::MOST_SWITCHES) break;
+        camera_controls::Switch sw;
+        sw.entity = string(r[0], 120);
+        // A switch of the panel: a switch, a light or a siren of the camera's device (a siren is no tile's domain).
+        const auto domain = sw.entity.substr(0, sw.entity.find('.'));
+        if (!entity_id(sw.entity) || (domain != "switch" && domain != "input_boolean" && domain != "light" && domain != "siren")) continue;
+        sw.role = string(r[1], 12);
+        sw.name = string(r[2], 32);
+        sw.on = (r[3] | 0) == 1;
+        sw.kind = static_cast<camera_controls::Kind>(std::clamp(r[4] | 0, 0, 3));
+        d->switches.push_back(std::move(sw));
+      }
+      d->privacy = (c["pv"] | 0) == 1;
+      d->panel = (c["pn"] | 1) != 0;
+      d->tile_keys = static_cast<uint8_t>(std::clamp(c["tk"] | 0, 0, 2));
+      if (d->any()) next.camera_controls = std::move(d);
+    }
+#endif
 #ifdef SD_MOD_VACUUM_CARD
     // A vacuum's card of the module (module_vacuum_card.h, vacuum_model.h, app vacuum_card.py): its map and its mark, the areas
     // linked to its segments with their icons and floors, its routines, and why it stopped or how far it is.
@@ -1336,6 +1874,10 @@ std::string receive(const std::string &payload) {
       d->error = string(c["err"], 48);
       d->progress = c["pg"].is<int>() ? std::clamp(c["pg"].as<int>(), 0, 100) : -1;
       d->area = c["ar"].is<float>() ? c["ar"].as<float>() : NAN;
+      // Where it is on its map (app vacuum_live.py); without it the map is the picture's alone, robot and all.
+      if (c["at"].is<JsonArray>() && c["at"].size() >= 3)
+        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis(), c["at"][3] | 0u);
+      else vacuum_live::lost(tile.entity);
       next.vacuum = std::move(d);
     }
 #endif
@@ -1373,23 +1915,35 @@ std::string receive(const std::string &payload) {
       if(tile.edit_sent && std::fabs(tile.extra().target_high-tile.edit_high)<0.051f)tile.edit_high=NAN;
     }else if(std::isfinite(tile.edit_value) && tile.edit_sent && std::fabs(tile_controls::edit_target(tile)-tile.edit_value)<0.051f)tile.edit_value=NAN;
     tile.received = true;
-    for(auto &w:widgets)if(w.index==index)w.cached_active=-1;
+    for(auto &w:widgets)if(w.index==index)w.paint_again();
     last_received = esphome::millis();
     if (initial) {
       transfer.tile(index);
       result = "Loading tiles";
       return true;
     }
-    refresh_tile(index);
+    refresh_tile(index, redraw_log::TileWhy::state);
     if (active_index == static_cast<int>(index)) detail_update(tile);
-    if (tile.domain() == "alarm_control_panel") alarm_state_arrived(index, before);
+    if (tile.domain() == "alarm_control_panel") {
+      alarm_state_arrived(index, before);
+      // Why the integration did not do what was asked, where it says (the app's alarm_screens.refusal): a message of its
+      // own beside the state, so nothing of it is kept on the tile.
+      JsonVariant af = root["x"]["af"];
+      if (af[0].is<uint32_t>()) alarm_told(tile.entity, af[0].as<uint32_t>(), string(af[1], 8), string(af[2], 48));
+    }
     if (tile.domain() == "lock") lock_state_arrived(index, before);
     refresh_detail(index);
     result = model.ready() ? "Synced" : "Loading tiles";
     return true;
+    }();
   });
   if (accepted && sequenced) transfer.accepted(packet_sequence, packet_hash.value);
   return result;
 }
 #pragma GCC diagnostic pop
+void storage_boot() {
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+  storage_link::report = [](const char *state, uint32_t n) { library_event("esphome.screen_storage", {{"state", state}, {"n", std::to_string(n)}}); };
+#endif
+}
 }  // namespace runtime_tiles

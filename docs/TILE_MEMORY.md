@@ -57,46 +57,109 @@ What a tile costs comes from the tile catalogue, the one place every type is des
   (`cards`), counted by its entity first: the energy card (docs/ENERGY.md).
 - `catalogue/_tile.yaml` states what a tile's own choices add: `action` for a tap that runs an action of its own, `line`
   for a second line set to one of its values. Each also keeps a block of extras on a tile whose type keeps none. It also
-  states what a page keeps (`page`, its title) and an item of its top bar that shows an entity (`bar_text`, its text).
+  states what a page keeps (`page`, its title), an item of its top bar that shows an entity (`bar_text`, its text) and a
+  section of a page (`section`, below).
 - On a board with PSRAM a tile costs its type's bytes plus what its choices add. On a board without PSRAM it also pays
   the tile itself and, where it keeps one, its block of extras, which live inside the chip there. Their sizes are the
   firmware's (`sizeof(Tile)`, `sizeof(Extra)`), so the screen says them.
+
+A **section** (docs/PAGES.md "Sections", the boards of the full tier) costs 224 bytes inside the chip, on a screen that
+draws sections: its place in the page's list (`section_layout::Section`, 60 bytes on a 32-bit chip) and in the list of
+what is drawn (`sections::Drawn`, 20 bytes), both reserved exactly, and its title and summary, which keep a heap block
+each once they are longer than 15 bytes (at most 48 bytes each). Its four LVGL objects (panel, icon, title, summary) are
+about 1 KB, in PSRAM, where LVGL allocates on these boards, and stay out of the budget: sixteen sections on each of
+sixteen pages take some 256 KB of a P4's 29 MB. `module_sections.h` stops a 32-bit build whose sizes outgrow the price. A
+screen that does not draw sections is sent none, so the add-on and the editor count them only where its hello says
+`sections` (the memory figures carry it, beside `bar_cards`).
 
 The firmware, the add-on and the editor price a tile with this one rule (`tile_memory::cost`, `core.tile_cost`,
 `web/src/model/memory.ts`), and `tests/fixtures/memory-conformance.json` holds the cases all three must answer alike.
 
 The screen sends, in the reply to a hello and a ping (`memory`):
 
-- **room**: what is free inside the chip now, plus what the tiles on the screen already take, less a reserve. On a
-  board without PSRAM the room the tile list holds for more tiles counts too. The reported room is the smallest of the
-  last five samples, one a minute, so it stays steady. A sample is taken only once a layout has been on the screen for a
-  minute (`SETTLE_MS`, firmware 0.51.0): the first minute after a start or a new layout sits some 25 KB below where the
-  screen settles, while Home Assistant sends every state and the cards are built, and on a board with little to spare
-  that minute fell below the reserve and read as no room at all. Until the first sample the reply leaves `room` out,
-  and the add-on and the editor show that the screen is still measuring.
+- **room**: what is free inside the chip at rest, plus what the tiles on the screen already take, less a reserve (below,
+  "What the room is measured from"). On a board without PSRAM the room the tile list holds for more tiles counts too. The
+  reported room is the smallest of the last five samples, one a minute, so it stays steady. A sample is taken only once
+  a layout has been on the screen for a minute (`SETTLE_MS`, firmware 0.51.0): the first minute after a start or a new
+  layout sits below where the screen settles, while Home Assistant sends every state and the cards are built. Until the
+  first sample the reply leaves `room` out, and the add-on and the editor show that the screen is still measuring.
 - **used**: what the tiles on the screen take by the catalogue's prices.
 - **psram**, **tile**, **extra**, **page**: whether the board has PSRAM, and the size of a tile, of its block of extras
   and of a page's record (which holds its top bar). A board without PSRAM keeps all three inside the chip.
 
 The add-on and the editor count a layout as the screen does, the keys of a bedside clock included. The editor shows the
-share of the room in a thin bar beside the tile count, amber from 80 % and red when it is full. Past ten times the room,
+share of the room in a thin bar, amber from 80 % and red when it is full: behind the pill in the screen's head, which
+says so itself from 80 % (docs/PAGES.md, "The head and the toolbar"), and beside the count of a phone's pages. Past ten times the room,
 or with no room at all, it says "No room" in words instead of a share, and the pop-up says the same. The budget is a
 warning, not a rule (app 0.4.61): a tile that takes the layout past nine tenths of the room, or past all of it, asks
-first in a pop-up, and whoever answers yes gets it, from a click or a drag in the library alike. The add-on saves
+first in a pop-up, and whoever answers yes gets it, from a click or a drag in the library alike. A paste asks the same,
+and a first layout (docs/AUTO_LAYOUT.md) proposes nothing that crosses such a line: one rule for all three,
+`memoryLine` in `web/src/model/memory.ts`. The add-on saves
 whatever the editor sends, an automation's tile event included. A screen measured far less room than the bench screens
 the prices come from (GitHub #157), and a screen protects itself when it runs short (below), so trying is safe. A screen
 that says nothing about its memory (older firmware) is not asked: it keeps its old tile limit. While a screen is still
 measuring, the bar says so and nothing asks.
 
-The reserve (`RESERVE`, 40 KB) covers what the screen needs beyond its tiles at its busiest: a layout switch dips about
-20 KB below where it settles, a picture that loads takes 20 to 25 KB for a moment, and the Wi-Fi link and the API need
-room to breathe. Below it, a screen stopped answering on the bench before it restarted.
+### What the room is measured from
 
-How close the estimate comes, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
+The room is what the screen has free inside the chip at rest, with its layout in place, plus what its tiles take, less
+a reserve:
+
+    room = free at rest + what the tiles take - RESERVE
+
+`RESERVE` is 10 KB (`tile_memory.h`). So the share the editor shows has a plain meaning: at 100 % the screen rests with
+10 KB free.
+
+Until 2026-11-29 the reserve was 40 KB, a figure for the dips a screen was expected to have: a layout that lands, a
+picture that loads, a link that reconnects. Screens do not dip alike. A 4-inch board with a 480 x 480 glass rests at 35
+to 55 KB free whatever is on it, so the reserve alone was more than it had: an everyday layout that ran well for weeks
+read as 104 to 270 % of its room, and a report asked whether 227 % at 26 of 128 tiles could be right.
+
+What the dips are was measured that day on four boards, each flashed and then restarted, with a table in the firmware
+that kept the free memory and its lowest since the start for every second of the first two minutes:
+
+| Board | Free as it starts | Lowest in its start | When | At rest, tiles in place | Tiles |
+|---|---|---|---|---|---|
+| Guition 4 inch (ESP32-S3, 480 x 480) | 52.3 KB | 24.9 KB after the flash, 27.5 KB after a restart | second 7, before a tile stood; in steps to second 118 the other time | 38.3 KB | 13.2 KB |
+| CYD (ESP32, no PSRAM) | 109.4 KB | 74.4 KB, both starts | second 9, as the tiles landed | 82.2 KB | 16.8 KB |
+| reTerminal D1001 (ESP32-P4) | 316.9 KB | 257.1 KB, 260.6 KB | still falling after four minutes | 277.1 KB | 24.9 KB |
+| Guition 10.1 inch (ESP32-P4) | 312.0 KB | 274.2 KB, both starts | second 13, and once more at rest | 280.2 KB | 0.5 KB |
+
+Three things follow.
+
+- **The deep dip is the start itself.** The layout arrives, Home Assistant sends every state, the cards are built. On
+  the 4-inch board that takes 27 KB for a moment, and it comes before a tile stands, so it does not grow with the tiles.
+  It is no part of the room for tiles.
+- **With its tiles in place a screen dips far less.** The 4-inch board went at most 10 KB under its rest when a new
+  layout landed, and its nine pages turned and 24 cards opened took it no lower. A program that connected to its API
+  beside Home Assistant and read its log took it 17 KB under.
+- **The reserve of 10 KB covers the first of those and not the second.** That is a choice: the share is a measure of
+  the layout, and it should not call a screen full that runs well. Its cost is at the far end of the bar. A screen whose
+  tiles take most of their room has less left than its busiest moments ask, and from about 85 % of the room on the
+  4-inch board it rests under the low water (below, "When memory runs short anyway"), where its tiles turn plainer.
+
+The lowest the heap has been since the start was the measure for one day on dev and was taken out again. On the 4-inch
+board, with the same tiles and the same firmware, it said 37 % after one start and 79 % after the next: the low falls
+while the layout arrives, in one start before its tiles count and in another after. On a P4 board it kept falling at
+rest, another 10 KB in the four minutes after its tiles stood. It says how a start went, not what a layout takes. The
+screen still says it in its log (`lowest` in the health line) for whoever reads one.
+
+Screens that sent a report, by the free memory and the tiles each reported:
+
+| Screen | Free at rest | Tiles | With the reserve of 40 KB | With 10 KB |
+|---|---|---|---|---|
+| Guition 4 inch, 24 tiles on nine pages | 33 to 38 KB | 13.2 KB | 104 to 270 % | 32 to 36 % |
+| Guition 4 inch, 8 tiles | 45 KB | 9.4 KB | 71 % | 21 % |
+| Waveshare 4B, 47 tiles | 50 KB | 24.3 KB | 73 % | 38 % |
+| Guition 4 inch, 26 tiles | 37 KB | 6.9 KB | 227 % | 20 % |
+
+The last of them had been down to 4.2 KB free at some moment since its start, with 7 KB of tiles. The share does not
+say that, and is not meant to: what took that screen so low was not its tiles. Its health line does.
+
+
+How close the prices come, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
 count about a tenth more than the tiles take (128 tiles of a heavy mix: 48 KB counted, 43 KB taken); on the CYD they
-count about 80 bytes a tile less (3 KB on a full budget), which the reserve covers. Once a layout is on the screen, its
-room is measured again, so the editor's bar follows what the screen really has. Every bench screen held a full budget
-for a quarter of an hour without a restart.
+count about 80 bytes a tile less (3 KB on a full layout).
 
 ## When memory runs short anyway
 
@@ -145,7 +208,8 @@ the type, on a board with PSRAM, twice:
 1. Build a screen's firmware with the heap figures every 10 seconds (`debug: update_interval: 10s` in its own YAML) and
    flash it.
 2. Save a layout of one tile of the type, wait until the screen has applied it, wait 10 seconds and take the median of the
-   **Heap Free** sensor over 25 seconds.
+   **Heap Free** sensor over 25 seconds (switch the sensor on in Home Assistant first, or turn on the screen's Debug
+   mode: docs/SETTINGS.md).
 3. Do the same with 41 tiles, then 1 and 41 again. The mean of the two differences, divided by 40, is the price; the two
    agree within a few bytes. A step during which the screen restarted is done again.
 
@@ -155,8 +219,8 @@ is true, the block. The tile list keeps the room of its largest layout, so a slo
 tile itself out.
 
 On the classic ESP32 the **Heap Free** sensor also counts IRAM that only takes 32-bit words, about 54 KB on a CYD, which
-no text or list can use. The `health` lines in the screen's log say `free_8bit`, the memory that counts, and `room`, the
-room the editor is told.
+no text or list can use. The `health` lines in the screen's log say `free_8bit`, the memory that counts, `lowest`, the
+least of it there has been since the screen started, and `room`, the room the editor is told.
 
 ## Compatibility
 
@@ -171,13 +235,17 @@ room the editor is told.
 
 ## Places a change of this kind touches
 
-- A type's price: `catalogue/<type>.yaml` (`memory`), what a tile's choices add: `catalogue/_tile.yaml`. Then
+- A type's price: `catalogue/<type>.yaml` (`memory`) and its example state in `tools/tile_memory_examples.json`
+  (`tests/test_tile_memory.py` wants one for every type), what a tile's choices add: `catalogue/_tile.yaml`. Then
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
-- The rule: `components/smart_display/tile_memory.h` (`cost`, the reserve, the low water), `screen_manager/app/core.py`
-  (`tile_cost`), `web/src/model/memory.ts` (`tileCost`); the fixture holds all three to the same answers.
+- The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the reserve, the low water),
+  `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
+  holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
+  in `module_sections.h`.
 - The screen: `components/smart_display/page_protocol.h` (the ceilings), `runtime_tiles.h` (`layout_cost`,
-  `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`), `page_receiver.cpp` (the lean
+  `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
+  `page_receiver.cpp` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
 - The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`), `server.py`
   (`ceilings`, `memory`), `page_capabilities.py` (kept for offline editing).

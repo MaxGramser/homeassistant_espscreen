@@ -359,6 +359,13 @@
    "enum": null,
    "features": {}
   },
+  "input_text": {
+   "actions": {
+    "set_value": []
+   },
+   "enum": null,
+   "features": {}
+  },
   "light": {
    "actions": {
     "toggle": [],
@@ -630,6 +637,13 @@
    "enum": null,
    "features": {}
   },
+  "text": {
+   "actions": {
+    "set_value": []
+   },
+   "enum": null,
+   "features": {}
+  },
   "timer": {
    "actions": {
     "cancel": [],
@@ -640,6 +654,41 @@
    },
    "enum": null,
    "features": {}
+  },
+  "todo": {
+   "actions": {
+    "add_item": [
+     [
+      "CREATE_TODO_ITEM"
+     ]
+    ],
+    "get_items": [],
+    "remove_completed_items": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "remove_item": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "update_item": [
+     [
+      "UPDATE_TODO_ITEM"
+     ]
+    ]
+   },
+   "enum": "TodoListEntityFeature",
+   "features": {
+    "CREATE_TODO_ITEM": 1,
+    "DELETE_TODO_ITEM": 2,
+    "MOVE_TODO_ITEM": 8,
+    "SET_DESCRIPTION_ON_ITEM": 64,
+    "SET_DUE_DATETIME_ON_ITEM": 32,
+    "SET_DUE_DATE_ON_ITEM": 16,
+    "UPDATE_TODO_ITEM": 4
+   }
   },
   "vacuum": {
    "actions": {
@@ -702,6 +751,42 @@
     "TURN_ON": 1
    }
   },
+  "water_heater": {
+   "actions": {
+    "set_away_mode": [
+     [
+      "AWAY_MODE"
+     ]
+    ],
+    "set_operation_mode": [
+     [
+      "OPERATION_MODE"
+     ]
+    ],
+    "set_temperature": [
+     [
+      "TARGET_TEMPERATURE"
+     ]
+    ],
+    "turn_off": [
+     [
+      "ON_OFF"
+     ]
+    ],
+    "turn_on": [
+     [
+      "ON_OFF"
+     ]
+    ]
+   },
+   "enum": "WaterHeaterEntityFeature",
+   "features": {
+    "AWAY_MODE": 4,
+    "ON_OFF": 8,
+    "OPERATION_MODE": 2,
+    "TARGET_TEMPERATURE": 1
+   }
+  },
   "weather": {
    "actions": {
     "get_forecasts": [
@@ -724,5 +809,5 @@
    }
   }
  },
- "source": "home-assistant/core 2026.10.0.dev0 (dd2a9edc 2026-09-30)"
+ "source": "home-assistant/core 2026.12.0 (75741423 2026-12-02)"
 }

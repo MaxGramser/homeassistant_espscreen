@@ -9,6 +9,7 @@ import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, effectScope, markRaw, onScopeDispose, ref, shallowRef, toRef } from "vue";
 import { getJson, send } from "../api";
+import { answered } from "../model/within";
 import { t } from "../i18n";
 import { useClock } from "../composables/useClock";
 import { askConfirm } from "../composables/useConfirm";
@@ -42,6 +43,8 @@ type DraftSnapshot = { layout: PageLayout; grid: PageGrid; upright: boolean | nu
 // opened or closed, not when the same screen's draft was replaced (a copy, an import, the saved one read again).
 export type Replaced = (opened: boolean) => void;
 
+// How long a save may take before the app is taken to be away.
+const SAVE_WAIT = 30000;
 export const useDocumentStore = defineStore("document", () => {
   const inv = useInventoryStore();
   const ui = useUiStore();
@@ -74,7 +77,10 @@ export const useDocumentStore = defineStore("document", () => {
   const justAdded = ref<string | null>(null);
 
   // The draft as the mockup draws it: a projection worked out again when the draft changes, never edited itself.
-  const layout = computed<Layout | null>(() => document.value && documentGrid.value ? pages.projectLayout(document.value, documentGrid.value) : null);
+  // What the editor shows and what it makes are held to the screen: a board that draws no sections (docs/PAGES.md
+  // "Sections") has none in its draft, whichever way a layout came in (a copy from another screen, a file, an old save).
+  const held = (layout: PageLayout) => (scr.currentScreen?.sections === true ? layout : pages.withoutSections(layout));
+  const layout = computed<Layout | null>(() => document.value && documentGrid.value ? pages.projectLayout(held(document.value), documentGrid.value) : null);
   // The chosen page by its place in the row, for the parts that still count pages.
   const barPage = computed(() => Math.max(0, document.value?.pages.findIndex((page) => page.id === selectedPageId.value) ?? 0));
   // The tile chosen, as the draft has it now.
@@ -115,7 +121,7 @@ export const useDocumentStore = defineStore("document", () => {
     return upright !== null && (shape.height > shape.width) !== upright ? { ...shape, width: shape.height, height: shape.width } : shape;
   });
   // The cells, pages and arrangements of the draft's grid (model/layout.ts), read through it as it changes.
-  const editorLayout = markRaw(createLayout(() => documentGrid.value ?? screenShape.value, () => scr.currentScreen?.page_limit));
+  const editorLayout = markRaw(createLayout(() => documentGrid.value ?? screenShape.value, () => scr.currentScreen?.page_limit, () => layout.value?.sections ?? []));
   // What the screen holds and draws, as the add-on says (app 0.2.78), so a screen whose version Home Assistant can't
   // report for a moment keeps its 48 tiles instead of dropping to ten, and a copied or imported layout isn't cut to ten.
   const tileLimit = computed(() => {
@@ -185,6 +191,7 @@ export const useDocumentStore = defineStore("document", () => {
   // when anything changed. A change of a page's top bar is the top bar store's (stores/topbar.ts).
   function applyDocument(next: PageLayout, remember = true, nextGrid = documentGrid.value, said?: ChangeLabel) {
     if (!document.value || !documentGrid.value || !nextGrid) return false;
+    next = held(next);
     pages.validatePages(next, screenGridOf(nextGrid), document.value);
     if (pages.sameValue(next, document.value) && pages.sameGrid(nextGrid, documentGrid.value)) return false;
     if (remember) {
@@ -204,7 +211,7 @@ export const useDocumentStore = defineStore("document", () => {
     // A key under a bedside clock is a child of its clock: a change to it keeps it chosen like any tile. A tile that went
     // is no longer chosen, and its drawer closes (stores/inspector.ts follows the chosen tile).
     const selected = selectedTileId.value;
-    if (selected && !next.pages.some((page) => page.tiles.some((tile) => tile.id === selected || tile.children?.some((child) => child.id === selected))))
+    if (selected && !next.pages.some((page) => pages.allTiles(page).some((tile) => tile.id === selected || tile.children?.some((child) => child.id === selected))))
       selectedTileId.value = null;
     markEdited();
     return true;
@@ -279,7 +286,7 @@ export const useDocumentStore = defineStore("document", () => {
     focusedPageId.value = null;
     connectingTileId.value = null;
     dragging.clear();
-    if (mode === "advanced") initializeWorkspace();
+    if (mode === "advanced") initializeWorkspace(true);
     if (scr.selected) keptMode.value = mode;
   }
 
@@ -322,7 +329,7 @@ export const useDocumentStore = defineStore("document", () => {
     gridReview.value = null;
     documentRevision.value = record?.format === "pages-v2" ? record.revision : null;
     workspace.value = record?.format === "pages-v2" && record.workspace ? pages.clone(record.workspace) : { revision: "", positions: {} };
-    workspaceDirty.value = false;
+    workspaceDirty.value = false; unkept = false;
     selectedPageId.value = document.value?.homePageId || null;
     focusedPageId.value = null;
     conflict.value = false;
@@ -344,7 +351,7 @@ export const useDocumentStore = defineStore("document", () => {
     if (!screen) { forgetDraft(); return false; }
     loadDocument(screen);
     editorMode.value = keptMode.value;
-    if (editorMode.value === "advanced") initializeWorkspace();
+    if (editorMode.value === "advanced") initializeWorkspace(true);
     saved.value = 0;
     entities.loadCapabilities(layout.value?.tiles.map((tile) => tile.entity) || []);
     loadStates();
@@ -375,10 +382,18 @@ export const useDocumentStore = defineStore("document", () => {
 
   // ---- The map of pages (the advanced editor): positions kept beside the draft, saved on their own ----
   const workspacePositions = () => completePositions(document.value, workspace.value.positions);
-  function initializeWorkspace() {
+  // Every page gets a place the first time the map is used, and keeps it when Home, a link or the order changes. A map
+  // only looked at (`looking`: the map opened, a screen loaded) writes nothing to the screen: places worked out for a map
+  // nobody arranged wait here (`unkept`) and are saved with the first change of the pages or of the map itself.
+  let unkept = false;
+  function initializeWorkspace(looking = false) {
     const positions = workspacePositions();
-    if (JSON.stringify(positions) === JSON.stringify(workspace.value.positions)) return;
+    const same = JSON.stringify(positions) === JSON.stringify(workspace.value.positions);
+    if (same && !unkept) return;
+    const empty = !Object.keys(workspace.value.positions).length;
     workspace.value.positions = positions;
+    if (looking && (empty || unkept)) { unkept = true; return; }
+    unkept = false;
     workspaceDirty.value = true;
     scheduleWorkspaceSave();
   }
@@ -393,13 +408,13 @@ export const useDocumentStore = defineStore("document", () => {
     if (positions[id]?.x === x && positions[id]?.y === y) return;
     history.remember(snapshot(), "workspace", label("map_moved", { page: document.value.pages.findIndex((page) => page.id === id) + 1 })); historyChanged();
     workspace.value.positions = { ...positions, [id]: { x, y } };
-    workspaceDirty.value = true; scheduleWorkspaceSave();
+    unkept = false; workspaceDirty.value = true; scheduleWorkspaceSave();
   }
   function arrangeFromHome() {
     if (!document.value) return;
     history.remember(snapshot(), "workspace", label("map_arranged")); historyChanged();
     workspace.value.positions = pages.initialPositions(document.value);
-    workspaceDirty.value = true; scheduleWorkspaceSave();
+    unkept = false; workspaceDirty.value = true; scheduleWorkspaceSave();
   }
   // The map goes to the add-on after a short pause, checked against the draft's revision, one request at a time; a preview
   // screen's stays in this browser. A save that comes back for a screen no longer open changes nothing here, and a map
@@ -485,7 +500,9 @@ export const useDocumentStore = defineStore("document", () => {
       ? { from, to: submittedGrid, ...(turned ? { upright: submittedUpright } : {}) } : undefined;
     const request = { format: "pages-v2", revision: documentRevision.value, layout: submitted, ...(positions ? { workspace: positions } : {}), ...(adaptation ? { adaptation } : {}) };
     try {
-      const result = await send<{ saved: boolean; document: PageDocument }>(`screens/${encodeURIComponent(screen)}`, "PUT", request);
+      // The app answers a save at once (the screen gets it afterwards). One it never answers, as when the app restarts
+      // under the page, is given up: without that the button turned for as long as the page stood (model/within.ts).
+      const result = await answered(SAVE_WAIT, (signal) => send<{ saved: boolean; document: PageDocument }>(`screens/${encodeURIComponent(screen)}`, "PUT", request, { signal }));
       if (scr.selected === screen && selection === selectionEpoch) { committedUpright.value = submittedUpright; acceptSave(result.document, submitted, positions, sent); }
       else ui.toast(t("editor.screen_view.saved.other", { name: inv.inventory.screens.find((s) => s.id === screen)?.name || screen }));
       await inv.refresh(false);
@@ -501,7 +518,7 @@ export const useDocumentStore = defineStore("document", () => {
         }
         if (scr.selected === screen && selection === selectionEpoch && record?.format === "pages-v2" && record.revision !== documentRevision.value) conflict.value = true;
       } catch { /* Keep the draft and its expected revision until the server can be reached. */ }
-      ui.toast(error.message);
+      ui.toast(error?.name === "AbortError" ? t("editor.api.failed") : error.message);
     } finally {
       busy.value = false;
       if (workspaceDirty.value) scheduleWorkspaceSave();
@@ -700,7 +717,9 @@ export const useDocumentStore = defineStore("document", () => {
       // The mockup's clocks tick while a screen is open and the page in sight, and hold still while a tile is dragged; the
       // entity values in its top bar follow Home Assistant as they tick.
       const editing = () => Boolean(layout.value) && !dragging.active;
-      useClock(30000, { now: toRef(ui, "now"), when: editing });
+      // Every five seconds: the page beside it is the firmware's, whose clock turns on the minute, and at half a minute
+      // the bar in the inspector said 07:10 under a page that said 07:11.
+      useClock(5000, { now: toRef(ui, "now"), when: editing });
       // The mockup follows Home Assistant while it is on screen.
       useVisibleInterval(loadStates, 8000, { when: () => Boolean(layout.value) && ui.tab === "layout" && ui.route === "" });
       useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {

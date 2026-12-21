@@ -1,7 +1,7 @@
-// The picture engine of an ESP32-P4 (picture_engine.h says what and why): the hardware JPEG decoder and the PPA, moved
-// out of live_view.cpp as they were (docs/PICTURE_ARCHITECTURE.md, section 6, step 4). The decoder's configuration,
-// the whole MCUs it writes (picture_jpeg.h), the PPA's block copy with its scale and turn, and the client with the
-// glass's bursts are the streams' before the move, written once here for the streams and the stills alike.
+// The picture engine of an ESP32-P4 (picture_engine.h says what and why): the hardware JPEG decoder and the PPA
+// (docs/PICTURE_ARCHITECTURE.md, 3.2). The decoder's configuration, the whole MCUs it writes (picture_jpeg.h), the
+// PPA's block copy with its scale and turn, and the client with the glass's bursts are written once here, for the
+// streams and the stills alike.
 #include "picture_engine.h"
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
 #include <atomic>
@@ -11,6 +11,7 @@
 #include "picture_jpeg.h"
 
 #include <driver/jpeg_decode.h>
+#include <driver/jpeg_encode.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -92,17 +93,18 @@ uint8_t *decode(const uint8_t *data, size_t length, Still &out) {
   size_t size = 0;
   uint8_t *pixels = output(still.bytes, &size);
   if (!pixels) return nullptr;
-  // The glass goes to its highest waiter, and the streams' tasks wait at WRITER_PRIORITY: a download at its own
-  // priority 1 waited behind four live tiles for up to two minutes (a reTerminal D1001, 2026-10-25). It waits at theirs,
-  // in turn with them, and is back at its own once it let go.
-  const UBaseType_t own = uxTaskPriorityGet(nullptr);
-  if (own < glass::WRITER_PRIORITY) vTaskPrioritySet(nullptr, glass::WRITER_PRIORITY);
-  const int64_t asked = esp_timer_get_time();
-  glass::hold();
+  // The glass goes to its highest waiter, and the streams' tasks wait at WRITER_PRIORITY: a download waits at theirs, in
+  // turn with them, and is back at its own once it let go (glass::wait_as_writer).
+  const unsigned own = uxTaskPriorityGet(nullptr);
+  auto set_priority = [](unsigned priority) { vTaskPrioritySet(nullptr, priority); };
+  int64_t asked = 0;
+  glass::wait_as_writer(own, set_priority, [&asked] {
+    asked = esp_timer_get_time();
+    glass::hold();
+  });
   const int64_t got = esp_timer_get_time();
   const bool decoded = decode_into(data, length, pixels, size);
-  glass::release();
-  if (own < glass::WRITER_PRIORITY) vTaskPrioritySet(nullptr, own);
+  glass::leave_as_writer(own, set_priority, glass::release);
   still.waited_ms = static_cast<uint32_t>((got - asked) / 1000);
   still.held_ms = static_cast<uint32_t>((esp_timer_get_time() - got) / 1000);
   if (!decoded) {
@@ -112,6 +114,41 @@ uint8_t *decode(const uint8_t *data, size_t length, Still &out) {
   out = still;
   out.bytes = size;
   return pixels;
+}
+
+// ---- The encoder: made at the first picture a call sends, kept for the screen's life ----
+static jpeg_encoder_handle_t encoder = nullptr;
+uint8_t *encode_input(size_t bytes, size_t *got) {
+  jpeg_encode_memory_alloc_cfg_t in{.buffer_direction = JPEG_ENC_ALLOC_INPUT_BUFFER};
+  size_t size = 0;
+  auto *buffer = static_cast<uint8_t *>(jpeg_alloc_encoder_mem(bytes, &in, &size));
+  if (got) *got = buffer ? size : 0;
+  return buffer;
+}
+uint8_t *encode_output(size_t bytes, size_t *got) {
+  jpeg_encode_memory_alloc_cfg_t out{.buffer_direction = JPEG_ENC_ALLOC_OUTPUT_BUFFER};
+  size_t size = 0;
+  auto *buffer = static_cast<uint8_t *>(jpeg_alloc_encoder_mem(bytes, &out, &size));
+  if (got) *got = buffer ? size : 0;
+  return buffer;
+}
+size_t encode(const uint8_t *pixels, size_t pixels_size, int w, int h, int quality, uint8_t *out, size_t out_size) {
+  if (!encoder) {
+    jpeg_encode_engine_cfg_t engine{.intr_priority = 0, .timeout_ms = 200};
+    if (jpeg_new_encoder_engine(&engine, &encoder) != ESP_OK) {
+      encoder = nullptr;
+      return 0;
+    }
+  }
+  jpeg_encode_cfg_t cfg{};
+  cfg.width = w;
+  cfg.height = h;
+  cfg.src_type = JPEG_ENCODE_IN_FORMAT_RGB565;
+  cfg.sub_sample = JPEG_DOWN_SAMPLING_YUV420;
+  cfg.image_quality = quality;
+  uint32_t written = 0;
+  if (jpeg_encoder_process(encoder, &cfg, pixels, pixels_size, out, out_size, &written) != ESP_OK) return 0;
+  return written;
 }
 
 // ---- The PPA ----
@@ -156,6 +193,44 @@ int blit(Client client, const Block &b) {
   srm.scale_x = srm.scale_y = b.scale / 16.0f;  // sixteenths (fit, cut)
   srm.mode = PPA_TRANS_MODE_BLOCKING;
   return ppa_do_scale_rotate_mirror(static_cast<ppa_client_handle_t>(client), &srm);
+}
+
+Client mixer() {
+  ppa_client_config_t config{};
+  config.oper_type = PPA_OPERATION_BLEND;
+  config.max_pending_trans_num = 1;
+  config.data_burst_length = PPA_DATA_BURST_LENGTH_64;
+  ppa_client_handle_t handle = nullptr;
+  return ppa_register_client(&config, &handle) == ESP_OK ? handle : nullptr;
+}
+int mix(Client client, const Mix &m) {
+  if (!client) return ESP_ERR_INVALID_STATE;
+  ppa_blend_oper_config_t blend{};
+  for (auto *in : {&blend.in_bg, &blend.in_fg}) {
+    in->buffer = in == &blend.in_bg ? m.from : m.to;
+    in->pic_w = in->block_w = m.w;
+    in->pic_h = in->block_h = m.h;
+    in->blend_cm = PPA_BLEND_COLOR_MODE_RGB565;
+  }
+  blend.out.buffer = m.out;
+  blend.out.buffer_size = m.out_size;
+  blend.out.pic_w = m.out_w;
+  blend.out.pic_h = m.out_h;
+  blend.out.block_offset_x = m.x;
+  blend.out.block_offset_y = m.y;
+  blend.out.blend_cm = PPA_BLEND_COLOR_MODE_RGB565;
+  blend.bg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
+  blend.bg_alpha_fix_val = 255;
+  if (m.ink) {
+    blend.in_fg.blend_cm = PPA_BLEND_COLOR_MODE_A8;
+    blend.fg_fix_rgb_val = {.b = uint8_t(m.tone), .g = uint8_t(m.tone >> 8), .r = uint8_t(m.tone >> 16)};
+    blend.fg_alpha_update_mode = PPA_ALPHA_NO_CHANGE;
+  } else {
+    blend.fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
+    blend.fg_alpha_fix_val = static_cast<uint32_t>(m.by);
+  }
+  blend.mode = PPA_TRANS_MODE_BLOCKING;
+  return ppa_do_blend(static_cast<ppa_client_handle_t>(client), &blend);
 }
 
 }  // namespace picture_engine

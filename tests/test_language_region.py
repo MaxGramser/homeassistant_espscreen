@@ -5,6 +5,7 @@ import asyncio
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,12 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
-sys.path.insert(0, str(ROOT / 'tests'))
 import i18n  # noqa: E402
 import yaml  # noqa: E402
 from firmware import Firmware, LenientLoader  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
+# The numbers every copy of the plural rules is asked for: around zero, both signs, and a few above a thousand.
+PLURAL_NUMBERS = list(range(-30, 131)) + [1001, 1011, 1021, 1112]
 PROFILE_TAIL = 'packages:\n  display: !include /r/packages/core.yaml\n'
 
 
@@ -94,7 +96,7 @@ class NotationTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('gen', ROOT / 'components/smart_display/screen_text_gen.py')
         gen = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(gen)
-        numbers = list(range(-30, 131)) + [1001, 1011, 1021, 1112]
+        numbers = PLURAL_NUMBERS
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / 'rules.cpp'
             functions = '\n'.join(f'int rule_{name}(int n) {{ {body} }}' for name, body in gen.PLURAL_RULES.items())
@@ -106,6 +108,60 @@ class NotationTests(unittest.TestCase):
         for line in filter(None, out):
             name, n, index = line.split()
             self.assertEqual(i18n.PLURAL[name](int(n)), int(index), f'{name}({n})')
+
+    def test_plural_rules_have_one_set_of_names_and_forms(self):
+        """The four copies of the rules name the same rules: the screens' build (screen_text_gen.PLURAL_RULES), the add-on
+        (i18n.PLURAL), the editor (web/src/i18n.ts PLURAL_RULES) and the translation tool's forms (tools/i18n.py FORMS),
+        which says how many forms a text of each rule has: one more than the highest a rule picks."""
+        spec = importlib.util.spec_from_file_location('gen', ROOT / 'components/smart_display/screen_text_gen.py')
+        gen = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gen)
+        tool = importlib.util.spec_from_file_location('i18n_tool', ROOT / 'tools' / 'i18n.py')
+        module = importlib.util.module_from_spec(tool)
+        tool.loader.exec_module(module)
+        editor = re.search(r'export const PLURAL_RULES\b.*? = \{\n(.*?)\n\};', (ROOT / 'web/src/i18n.ts').read_text(), re.S)
+        self.assertIsNotNone(editor, 'web/src/i18n.ts: PLURAL_RULES not found')
+        names = set(re.findall(r'^\s*(\w+):', editor.group(1), re.M))
+        self.assertEqual(set(module.FORMS), set(i18n.PLURAL), 'tools/i18n.py FORMS and i18n.PLURAL name other rules')
+        self.assertEqual(set(gen.PLURAL_RULES), set(i18n.PLURAL), 'screen_text_gen.PLURAL_RULES and i18n.PLURAL name other rules')
+        self.assertEqual(names, set(i18n.PLURAL), 'web/src/i18n.ts PLURAL_RULES and i18n.PLURAL name other rules')
+        for name, rule in i18n.PLURAL.items():
+            self.assertEqual(max(rule(n) for n in PLURAL_NUMBERS) + 1, module.FORMS[name], f'FORMS[{name!r}]')
+        # Every language file names a rule there is, and docs/TRANSLATING.md's table names it in that rule's row (before
+        # the examples in italics).
+        plurals = re.search(r'^### Plurals\n(.*?)^### ', (ROOT / 'docs/TRANSLATING.md').read_text(), re.S | re.M)
+        self.assertIsNotNone(plurals, 'docs/TRANSLATING.md: the section "Plurals" not found')
+        table = dict(re.findall(r'^\| `(\w+)` \| ([^|]*) \|', plurals.group(1), re.M))
+        self.assertEqual(set(table), set(module.FORMS), 'docs/TRANSLATING.md "Plurals" has a row for every rule')
+        for path in sorted((ROOT / 'screen_manager/translations').glob('*.json')):
+            meta = json.loads(path.read_text(encoding='utf-8'))['_meta']
+            self.assertIn(meta['plural'], module.FORMS, path.name)
+            self.assertIn(meta['english'].split(' (')[0], table[meta['plural']].split('_')[0],
+                          f'docs/TRANSLATING.md "Plurals" does not name {path.name} in the row of {meta["plural"]}')
+
+    def test_plural_rules_of_the_editor_match_the_addons(self):
+        """The editor's rules (web/src/i18n.ts PLURAL_RULES, run by vite-node with the editor's config) against the
+        add-on's, n from -30 to 130 and a few above a thousand."""
+        # As tests/test_editor_parity.py: skipped while web/node_modules is missing (tools/check.sh runs the Python tests
+        # before its npm ci), a failure with EDITOR_PARITY set, as check.sh runs it again after.
+        vite_node = ROOT / 'web/node_modules/.bin/vite-node'
+        if not shutil.which('node') or not vite_node.exists():
+            if os.environ.get('EDITOR_PARITY'):
+                self.fail('node or web/node_modules is missing: cd web && npm ci')
+            self.skipTest('node or web/node_modules is missing (cd web && npm ci)')
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / 'plurals.ts'
+            script.write_text(f'import {{ PLURAL_RULES }} from "{ROOT / "web/src/i18n"}";\n'
+                              f'const NUMBERS = {json.dumps(PLURAL_NUMBERS)};\n'
+                              'console.log(JSON.stringify(Object.fromEntries(Object.entries(PLURAL_RULES).map(([name, rule]) =>'
+                              ' [name, NUMBERS.map((n) => rule(n))]))));\n')
+            out = subprocess.run([str(vite_node), '--config', 'vitest.config.ts', str(script)], cwd=ROOT / 'web', check=True,
+                                 capture_output=True, text=True).stdout
+        editor = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(set(editor), set(i18n.PLURAL))
+        for name, rule in i18n.PLURAL.items():
+            wrong = [(n, mine, rule(n)) for n, mine in zip(PLURAL_NUMBERS, editor[name]) if mine != rule(n)]
+            self.assertEqual(wrong, [], f'{name}: (n, the editor, the add-on)')
 
 
 class ScreenContextTests(unittest.TestCase):

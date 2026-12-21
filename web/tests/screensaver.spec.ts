@@ -10,6 +10,7 @@ import type { Inventory, ScreensaverView } from "../src/types";
 import { useScreenStore } from "../src/stores/screen";
 import { useScreensaverStore } from "../src/stores/screensaver";
 import { useInventoryStore } from "../src/stores/inventory";
+import { useEntitiesStore } from "../src/stores/entities";
 import { useUiStore } from "../src/stores/ui";
 import { useInspectorStore } from "../src/stores/inspector";
 
@@ -92,6 +93,35 @@ describe("a step in the drawer", () => {
     expect(useScreenStore().currentScreen!.screensaver).toMatchObject({ media: "media_player.speaker", more: [] });
   });
 
+  it("tucks the devices a player counts on behind a key in its row, and a player that leaves takes them along", async () => {
+    // GitHub #182: Spotify's sources are its Spotify Connect devices; a chosen one stays listed while it is offline.
+    useEntitiesStore().liveStates["media_player.tv"] = { state: "playing", a: { source_list: ["Living Room TV", "Phone"] } };
+    const wrapper = mount(SaverInspector, { props: { step: "media" }, attachTo: document.body });
+    // Nothing chosen: the row says where the player is, as before, and only a player with sources has the key.
+    expect(wrapper.findAll(".saver-player .saver-where")).toHaveLength(1);
+    expect(wrapper.find(".saver-only").exists()).toBe(false);
+    expect(useScreensaverStore().summary("media").text).toBe("Apple TV, Speaker");
+    useScreenStore().currentScreen!.screensaver = saver({ play_on: { "media_player.tv": ["Laptop"] } });
+    await nextTick();
+    expect(wrapper.find(".saver-only").text()).toBe("Only on Laptop");
+    expect(useScreensaverStore().summary("media").text).toBe("Apple TV on Laptop, Speaker");
+    await wrapper.find(".saver-where").trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    const checks = () => [...document.querySelectorAll("[role='menuitemcheckbox']")].map((item) => `${item.querySelector(".ui-menu-text")!.textContent!.trim()}:${item.getAttribute("aria-checked")}`);
+    expect(checks()).toEqual(["Anywhere:false", "Living Room TV:false", "Phone:false", "Laptop:true"]);
+    (document.querySelector("[data-device='Living Room TV']") as HTMLElement).click();
+    await flushPromises();
+    expect(useScreenStore().currentScreen!.screensaver!.play_on).toEqual({ "media_player.tv": ["Laptop", "Living Room TV"] });
+    expect(checks()).toContain("Living Room TV:true");
+    (document.querySelector("[data-anywhere]") as HTMLElement).click();
+    await flushPromises();
+    expect(useScreenStore().currentScreen!.screensaver!.play_on).toEqual({});
+    useScreensaverStore().setPlayOn("media_player.tv", ["Phone"]);
+    useScreensaverStore().removePlayer("media_player.tv");
+    expect(useScreenStore().currentScreen!.screensaver).toMatchObject({ media: "media_player.speaker", play_on: {} });
+    wrapper.unmount();
+  });
+
   it("turns its step off and moves it a place later", async () => {
     const wrapper = mount(SaverInspector, { props: { step: "media" } });
     expect(wrapper.text()).toContain("1 of 3");
@@ -102,13 +132,17 @@ describe("a step in the drawer", () => {
     expect(useScreenStore().currentScreen!.screensaver!.order).toEqual(["camera", "media", "clock"]);
   });
 
-  it("shows the clock in the glass's own shape, without a temperature when none is chosen", async () => {
+  it("shows the clock in the glass's own shape, as the message for this choice says it", async () => {
+    useScreenStore().currentScreen!.virtual = false;
     useScreenStore().currentScreen!.screensaver = saver({ weather: "" });
     const wrapper = mount(SaverClock, { props: { index: -1 } });
     const glass = wrapper.find(".saver-glass");
     expect((glass.element as HTMLElement).style.aspectRatio).toBe("480 / 480");
-    expect(glass.find(".saver-glass-time").text()).toMatch(/\d/);
-    expect(glass.find(".saver-glass-line").text()).toBe("");
+    // The firmware draws it (wasm/saver.ts): the add-on is asked what a screen would be told, of the clock alone.
+    expect(glass.find(".saver-picture").exists()).toBe(true);
+    await flushPromises();
+    const asked = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("firmware-preview/saver")).map(([, init]) => JSON.parse(String(init?.body)));
+    expect(asked.at(-1)).toMatchObject({ screensaver: { weather: "", off: ["media", "camera"], show: true } });
   });
 
   it("closes when the layout comes back", async () => {

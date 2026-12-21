@@ -13,7 +13,8 @@
 namespace cover_paint {
 // Home Assistant's purple for covers; the track and the slats are its tints.
 inline constexpr uint32_t ACCENT = theme::ha::PURPLE;
-inline uint32_t track() { return theme::tint(ACCENT, 37); }
+// The ground under a key's glyph and behind a level: its tint, and paper on a glass of ink (theme::field).
+inline uint32_t track() { return theme::field(ACCENT, 37); }
 inline uint32_t slats() { return theme::tint(ACCENT, 80); }
 
 // The slats behind a tilt slider's handle, at the angle the slider stands at: drawn by the slider itself just before its
@@ -22,6 +23,7 @@ inline uint32_t slats() { return theme::tint(ACCENT, 80); }
 // open at 50 (the tile's tilt_open option).
 inline void slats_draw(lv_event_t *e) {
   auto *slider = lv_event_get_target_obj(e);
+  theme::LookScope look(theme::other_look(slider));  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
   lv_area_t a;
   lv_obj_get_coords(slider, &a);
   const float tilt = std::clamp(lv_slider_get_value(slider) / 10.0f, 0.0f, 100.0f);

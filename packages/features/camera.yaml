@@ -25,6 +25,8 @@ substitutions:
     runtime_tiles::camera_full.release = []() { picture_fetch::release(picture_fetch::full()); };
     runtime_tiles::camera_full.hand_over = []() { picture_fetch::hand_over(picture_fetch::full()); };
     runtime_tiles::camera_full.source = []() { return picture_fetch::source(picture_fetch::full()); };
+    runtime_tiles::camera_full.load_as = [](const std::string &url, const std::string &etag) { picture_fetch::load(picture_fetch::full(), url, etag); };
+    runtime_tiles::camera_full.etag = []() { return picture_fetch::etag(picture_fetch::full()); };
     picture_fetch::bind(picture_fetch::thumb(), [](bool ok, bool cached) {
       runtime_tiles::picture_done(picture_loader::Slot::THUMB, ok, cached);
     });
@@ -32,6 +34,8 @@ substitutions:
     runtime_tiles::camera_thumb.release = []() { picture_fetch::release(picture_fetch::thumb()); };
     runtime_tiles::camera_thumb.hand_over = []() { picture_fetch::hand_over(picture_fetch::thumb()); };
     runtime_tiles::camera_thumb.source = []() { return picture_fetch::source(picture_fetch::thumb()); };
+    runtime_tiles::camera_thumb.load_as = [](const std::string &url, const std::string &etag) { picture_fetch::load(picture_fetch::thumb(), url, etag); };
+    runtime_tiles::camera_thumb.etag = []() { return picture_fetch::etag(picture_fetch::thumb()); };
     // The tiles' own pictures (a live camera, a cover, a favourite, a map: tile_picture.h), one at a time in the third slot.
     picture_fetch::bind(picture_fetch::live(), [](bool ok, bool cached) {
       runtime_tiles::picture_done(picture_loader::Slot::LIVE, ok, cached);
@@ -40,17 +44,18 @@ substitutions:
     runtime_tiles::camera_live.release = []() { picture_fetch::release(picture_fetch::live()); };
     runtime_tiles::camera_live.hand_over = []() { picture_fetch::hand_over(picture_fetch::live()); };
     runtime_tiles::camera_live.source = []() { return picture_fetch::source(picture_fetch::live()); };
+    runtime_tiles::camera_live.load_as = [](const std::string &url, const std::string &etag) { picture_fetch::load(picture_fetch::live(), url, etag); };
+    runtime_tiles::camera_live.etag = []() { return picture_fetch::etag(picture_fetch::live()); };
     // The alert's frame for the picture; runtime_tiles::alert_place makes room for it in the card.
     runtime_tiles::alert_frame = id(alert_image_frame);
     runtime_tiles::alert_frame_icon = id(alert_image_icon);
     // The camera in the screen's moments (screen_hooks.h): it closes with the cards, keeps the settings page closed and
-    // counts as away from page 1 while it is full screen, follows the clock every 250 ms, and an alert closes it and
-    // makes room in its card for an image the app announced.
-    screen_hooks::cards_closed().push_back([]() { runtime_tiles::camera_close(); });
+    // counts as away from page 1 while it is full screen, and follows the clock every 250 ms. A ring's view and a call's
+    // do not close with the cards (camera_close_opened).
+    screen_hooks::cards_closed().push_back([]() { runtime_tiles::camera_close_opened(); });
     screen_hooks::keeps_settings_closed().push_back([]() { return runtime_tiles::camera_visible(); });
     screen_hooks::away().push_back([]() { return runtime_tiles::camera_visible(); });
     screen_hooks::tick().push_back([](uint32_t) { runtime_tiles::camera_tick(); });
-    screen_hooks::alert_show().push_back([]() { runtime_tiles::alert_prepare(); });
     // The governor (runtime_tiles.h, pressure.h; docs/PLATFORM_PLAN.md 4.10), on the camera's tick: its signs from the
     // log (the wake word falling behind, the main loop held up) through ESPHome's log listeners, and what it does in
     // the "Pressure" sensor below.
@@ -63,6 +68,7 @@ text_sensor:
   - platform: template
     id: pressure_state
     name: "Pressure"
+    disabled_by_default: true
     icon: "mdi:gauge"
     entity_category: diagnostic
     update_interval: never
@@ -76,9 +82,13 @@ api:
         entity: string
       then:
         - lambda: |-
-            if (entity.empty()) { runtime_tiles::camera_close(); return; }
-            id(last_use_ms) = millis();
-            id(wake_display).execute();
+            if (entity.empty()) { runtime_tiles::camera_close_opened(); return; }
+            if (runtime_tiles::full_view_taken()) {
+              ESP_LOGI("camera", "%s not opened: a doorbell's ring or a call has the full view", entity.c_str());
+              return;
+            }
+            screen_standby::the().use(millis());
+            screen_standby::the().wake(millis());
             std::string name = entity;
             for (size_t i = 0; i < runtime_tiles::model.count; ++i)
               if (runtime_tiles::model.tiles[i].entity == entity) { name = runtime_tiles::model.tiles[i].name; break; }
@@ -111,7 +121,7 @@ interval:
   # live_view.h; nothing on the other boards).
   - interval: 50ms
     then:
-      - lambda: 'picture_fetch::tick(); runtime_tiles::live_tick();'
+      - lambda: 'picture_fetch::tick(); file_fetch::tick(); storage_link::tick(); kept_sound::loop(); runtime_tiles::live_tick();'
 
 lvgl:
   style_definitions:
@@ -148,7 +158,7 @@ lvgl:
                             condition:
                               lambda: 'return screen_input::touch_guard.accept(millis(), 14) && !runtime_tiles::alert_camera.empty();'
                             then:
-                              - lambda: 'runtime_tiles::camera_open(runtime_tiles::alert_camera, id(alert_title_text));'
+                              - lambda: 'runtime_tiles::camera_open(runtime_tiles::alert_camera, alert_life::the().title());'
                       widgets:
                         - label:
                             id: alert_image_icon

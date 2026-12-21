@@ -1,4 +1,8 @@
 #pragma once
+// The sums of a resistive panel's calibration (docs/CALIBRATING.md): where the wizard draws its five crosses on the
+// glass, and the affine fit from the panel's raw readings to the glass, the fifth cross held out of the fit as a
+// check. cyd_calibration.h is the wizard that draws the crosses and takes the taps. Free of LVGL and ESPHome. Its
+// test: tests/test_calibration_math.cpp.
 #include <array>
 #include <algorithm>
 #include <cmath>

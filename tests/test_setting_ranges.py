@@ -4,7 +4,8 @@ The screen owns its settings: settings_screen::set() clamps every value any writ
 the glass steps between the same ends (settings_screen.h). Home Assistant changes them through the screen's entities,
 whose min and max are in packages/core.yaml; ESP Screens validates a value with SETTING_RULES (core.py) and its
 editor offers it between the ends of SETTING_GROUPS (web/src/model/settings.ts). This reads all five and checks that every
-setting is the same kind and has the same ends in each, so a range changed in one place shows up here.
+setting is the same kind and has the same ends in each, so a range changed in one place shows up here. The skill for
+Claude in Home Assistant (claude_skill.py) prints the ranges from SETTING_RULES, which this checks too.
 """
 import re
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import claude_skill  # noqa: E402
 from core import SETTING_RULES  # noqa: E402
 
 SCREEN = (ROOT / 'components/smart_display/settings_screen.h').read_text()
@@ -156,6 +158,21 @@ class OneRange(unittest.TestCase):
             self.assertEqual(self.page[key], 'moment', key)
             self.assertEqual(self.entities[key], ('time',), key)
             self.assertEqual(self.editor[key]['kind'], 'moment', key)
+
+    def test_the_skill_says_each_range_as_setting_rules_has_it(self):
+        # The table of screen entities in SKILL.md: each number's row names its ends, from SETTING_RULES.
+        rows = {row.split(' | ')[0].strip('| `'): row for row in claude_skill.text().splitlines() if row.startswith('| `number.')}
+        for entity, key, unit in (('number.<screen>_standby_after', 'standby_seconds', ''),
+                                  ('number.<screen>_normal_brightness', 'brightness', ' %'),
+                                  ('number.<screen>_standby_brightness', 'standby_brightness', ' %'),
+                                  ('number.<screen>_night_brightness', 'night_brightness', ' %')):
+            _, low, high = SETTING_RULES[key]
+            self.assertIn(f'{low} to {high}{unit}', rows[entity], key)
+        _, low, high = SETTING_RULES['auto_home_seconds']
+        self.assertIn(f'seconds without a touch ({low} to {high})', claude_skill.text())
+        self.assertEqual(set(re.findall(r"_range\('(\w+)'", (ROOT / 'screen_manager/app/claude_skill.py').read_text())),
+                         {'standby_seconds', 'brightness', 'standby_brightness', 'night_brightness', 'auto_home_seconds'},
+                         'every range the skill prints comes from SETTING_RULES')
 
     def test_the_turns_are_quarters(self):
         self.assertEqual(SETTING_RULES['rotation'][1:], (0, 270))

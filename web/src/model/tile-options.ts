@@ -8,25 +8,37 @@
 import { t } from "../i18n";
 import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
-import { validateCardOptions } from "./page-validation";
+import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
-import { coverPrimary, hasCoverTilt, withCoverTilt } from "./tall-controls";
-import type { Capability, PageTile, Tile, TileOptions } from "../types";
+import { coverPrimary, hasCoverTilt, withCoverTilt } from "./cover-tilt";
+import type { CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
+import { COVER_OPTIONS } from "./cover-look";
+import { climateParts, climatePartsChoice, isDegrees } from "./tile-text";
+import { hasSeconds } from "./clock-faces";
 
-const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", fit: "fit", overlay: "overlay",
+const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
   mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
   mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
-  energyFlow: "flow", textTemplate: "template",
+  energyFlow: "flow", clockSeconds: "seconds", textTemplate: "template", callTo: "call_to", callKind: "call_kind",
   calendarStyle: "style", calendarEntities: "calendars", calendarPlaces: "places", calendarWords: "words", calendarHideWords: "hide_words",
   calendarAllDay: "all_day", calendarTentative: "tentative", calendarPrivate: "private", calendarAhead: "ahead", calendarSoon: "soon",
   calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
   calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds" } as const;
-const INTERACTION = ["tap", "inline", "controls", "action", "play", "speaker", "shuffle", "repeat", "presets", "preset_levels"] as const;
+  todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
+  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
+  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
+const INTERACTION = ["tap", "inline", "controls", "action", "play", "speaker", "shuffle", "repeat", "presets", "preset_levels", "camera"] as const;
+// A camera's controls keep only what differs from the standard (camera_card.validate): no tile keys, the panel on, every
+// role as found.
+export function cameraStored(value: unknown): value is CameraControls {
+  if (!value || typeof value !== "object") return false;
+  const c = value as CameraControls;
+  return Boolean(c.tile || c.panel === false || c.hide?.length || Object.keys(c.pick ?? {}).length);
+}
 const PICTURE_OWN = ["refresh", ...Object.keys(rules.picture)];
 // A map card's own choices (app 0.4.33); its name on the picture is the live picture's `overlay`.
 const MAP = ofType("person")?.map;
@@ -40,6 +52,10 @@ export const CALENDAR_DEFAULTS: Record<string, unknown> = { style: rules.calenda
   all_day: true, tentative: true, private: false, ahead: rules.calendar.ahead[0], soon: 0, start_view: rules.calendar.startViews[0],
   week_start: rules.calendar.weekStarts[0], hours: null, week_numbers: false, book_on: "", book_place: "", book_title: "" };
 export const CALENDAR_OWN = Object.keys(CALENDAR_DEFAULTS);
+// A to-do card's own choices (todo_feed.validate) and what each means unstored.
+export const TODO_DEFAULTS: Record<string, unknown> = { todo_order: rules.todo.orders[0], todo_completed: true, todo_due: true, todo_add: true,
+  todo_suggest: true, todo_clear: true };
+export const TODO_OWN = Object.keys(TODO_DEFAULTS);
 
 // What a choice that asks a second step stands for while the inspector tries it: Perform action asks which action,
 // a value of the entity which value, words of your own the words. The step itself is checked when it is taken.
@@ -49,27 +65,50 @@ export const DEFAULTS: Record<string, unknown> = { sub: "auto", fit: rules.pictu
   framing: MAP?.framing[0], distance: MAP?.distance[0], follow: MAP?.follow[0], markers: MAP?.markers[0], names: MAP?.names[0],
   zones: MAP?.zones[0], streets: MAP?.streets[0], look: MAP?.look[0], flow: rules.energyFlow[0],
   ...Object.fromEntries(Object.entries(CALENDAR_DEFAULTS).filter(([key]) => !["places", "words", "hide_words", "calendars"].includes(key))),
+  ...TODO_DEFAULTS,
   // A sensor's meter (firmware 0.56.0, meter.validate): the ring and one segment are what nothing means.
-  meter: rules.meter.styles[0], segments: rules.meter.segments[0], tilt_open: "100" };
+  meter: rules.meter.styles[0], segments: rules.meter.segments[0], tilt_open: "100",
+  // How a cover is drawn (docs/COVERS.md): by itself, each.
+  cover_kind: "auto", closes: "auto", cover_look: "auto", fabric: "auto",
+  // A lock with no guard asks before it unlocks: its first guard, Ask first, is never stored.
+  guard: ofType("lock")?.guards?.[0] };
 
 const pageTile = (entity: string) => /^screen\.page_\d+$/.test(entity);
 
 /** Mirrors core.validate_layout's normalization, so the document the editor saves is already canonical. */
 export function canonicalOptions(entity: string, options: TileOptions = {}, key = false): TileOptions {
   const out: TileOptions = { ...options };
-  if (entity === MAP_TILE) { out.display = "map"; for (const field of ["inline", "controls", "history_hours", "sub"]) delete out[field]; }
-  // The energy card draws its diagram on every size, with no face, slider, controls or second line of its own.
-  if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours", "sub"]) delete out[field];
-  // The template tile is its template (docs/TEXT_TILE.md): no face, slider, controls or second line, and a tap does nothing.
-  if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
+  // A tile without a second line keeps no way for one to roll either (core.validate_layout drops sub and sub_scroll).
+  if (NO_SECOND_LINE.includes(entity)) for (const field of ["sub", "sub_scroll"]) delete out[field];
+  if (entity === MAP_TILE) { out.display = "map"; for (const field of ["inline", "controls", "history_hours"]) delete out[field]; }
+  // The energy card draws its diagram on every size, with no face, slider or controls of its own.
+  if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours"]) delete out[field];
+  // The template tile is its template (docs/TEXT_TILE.md): no face, slider or controls, and a tap does nothing.
+  // Only the template tile keeps a template (GitHub #550: an `else` that belonged here took every tile's template away).
+  if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   else delete out.template;
+  // A button (docs/BUTTON.md) keeps its own tap and hold: no face, slider, controls, action or guard of a tile's, as
+  // core.validate_layout drops them. So a button made taller gets no controls either (GitHub #555).
+  if (entity === "screen.button") for (const field of ["display", "inline", "controls", "history_hours", "action", "guard"]) delete out[field];
+  // Used today and Solar today draw their hours and open the energy history: no face or action of their own.
+  if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
     const words = out.sub.slice(5).trim();
     out.sub = words ? `text:${words}` : "none";
   }
+  // A thermostat's own line keeps its parts in one order, the ones it says by itself are Automatic, and no other type
+  // has parts.
+  if (typeof out.sub === "string" && out.sub.startsWith("show:")) out.sub = isDegrees(entity.split(".")[0]) ? climatePartsChoice(climateParts(out.sub, entity.split(".")[0])) : "auto";
   if (out.sub === "auto") delete out.sub;
   // Where a cover's slats stand open: Home Assistant's 100 is never stored, and no other tile has the choice.
   if (out.tilt_open !== undefined && (!entity.startsWith("cover.") || String(out.tilt_open) === "100")) delete out.tilt_open;
+  // How a cover is drawn: what it does by itself is never stored, and no other tile has the choices.
+  for (const key of COVER_OPTIONS) if (out[key] !== undefined && (!entity.startsWith("cover.") || out[key] === "auto")) delete out[key];
+  // A lock asks before it unlocks when no guard is stored: the first of its guards (Ask first) is never stored, as
+  // core.validate_layout drops it, so choosing it again after Lock only saves.
+  if (out.guard !== undefined && out.guard === ofType(entity.split(".")[0])?.guards?.[0]) delete out.guard;
+  // An alarm's code length is the alarm's, on the Events page (AlarmView), never a tile's: one saved on dev's tile goes.
+  delete out.send_after;
   // Perform action keeps its action; another tap choice leaves none behind.
   if (out.tap !== "action") delete out.action;
   // A live picture's pace and fill belong to the live picture, and their defaults are not stored. A bedside clock's key
@@ -85,8 +124,12 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (entity !== MAP_TILE) delete out.follow;
   // How power shows along a line is the energy card's own (catalogue/screen.yaml `energy`).
   if (entity !== "screen.energy") delete out.flow;
+  // A clock's seconds (catalogue/screen.yaml `clock`): stored as true on a face that has them, and nowhere else.
+  if (out.seconds !== true || entity !== "screen.clock" || !hasSeconds(String(out.display ?? ""))) delete out.seconds;
   // A light's presets (light_presets.validate): a light's own, an empty list none, and their brightness shown only when it is.
   if (!entity.startsWith("light.")) { delete out.presets; delete out.preset_levels; }
+  // A camera's controls (camera_card.validate): a camera's own, without a default in it, and nothing stored is none.
+  if (!entity.startsWith("camera.") || !cameraStored(out.camera)) delete out.camera;
   if (Array.isArray(out.presets) && !out.presets.length) delete out.presets;
   if (out.preset_levels !== true) delete out.preset_levels;
   // A calendar card keeps its choices (firmware 0.56.0); no other tile has them, and an empty list is none.
@@ -94,6 +137,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   for (const field of ["calendars", "places", "words", "hide_words"]) if (Array.isArray(out[field]) && !(out[field] as unknown[]).length) delete out[field];
   // The week's and the booking's choices are stored only when they differ from what nothing means (calendar_feed.validate).
   for (const field of ["week_start", "hours", "week_numbers", "book_on", "book_place", "book_title"]) if (out[field] === CALENDAR_DEFAULTS[field] || out[field] === null) delete out[field];
+  // A to-do card keeps its choices; no other tile has them.
+  if (!entity.startsWith("todo.")) for (const field of TODO_OWN) delete out[field];
   // A sensor's meter (firmware 0.56.0) keeps its look, its range, its colours and its thresholds while it is the meter;
   // a default is never stored (model/meter.ts, meter.validate).
   canonicalMeter(entity, out);
@@ -185,8 +230,12 @@ export type TilePanel = {
   rangeless: boolean;
   /** The screen's board has the vacuum card's module (docs/MODULES.md): its larger vacuum tile. */
   vacuumTile?: boolean;
+  /** Whether it draws the floor a robot drives on: such a screen, but a glass of ink. */
+  vacuumFloor?: boolean;
   /** The screen's board has the light_presets module (docs/LIGHT_PRESETS.md): a light's presets on its tile. */
   lightPresets?: boolean;
+  /** It draws a light as its glow and the weather as its sky (module scene_tiles, docs/SCENES.md), on a lit glass. */
+  sceneTiles?: boolean;
 };
 export type Hint = { text: string; warn: boolean };
 const option = (tile: Tile, key: string, fallback: unknown) => tile.options?.[key] ?? fallback;
@@ -209,6 +258,8 @@ export function displayChoices(tile: Tile, panel: TilePanel) {
   const c = panel.caps, display = tileDisplay(tile), size = sizeOfTile(tile);
   const keys = ((rules.displays as Record<string, string[]>)[domainOf(tile)] || ["standard", "watch"]).filter((key) => {
     if (key === "forecast") return !c || c.displays.includes("forecast") || display === "forecast";
+    // The next hours, for a weather service that has an hourly forecast (Buienradar has days alone).
+    if (key === "hourly") return !c || c.displays.includes("hourly") || display === "hourly";
     if (key === "graph") return !c || c.displays.includes("graph") || display === "graph";
     // A meter (firmware 0.56.0) for a sensor whose history is numbers, as a graph has.
     if (key === "meter") return !c || c.displays.includes("meter") || display === "meter";
@@ -216,6 +267,8 @@ export function displayChoices(tile: Tile, panel: TilePanel) {
     if (key === "cover") return (panel.pictures || display === "cover") && size !== "full";
     // A map (app 0.4.33) is a picture the add-on draws: only on a board that draws pictures.
     if (key === "map") return panel.pictures || display === "map";
+    // A light's glow and a weather tile's sky: only on a board with the module scene_tiles (8 MB of flash or more).
+    if (key === "glow" || key === "sky") return panel.sceneTiles !== false || display === key;
     // A favourite (app 0.4.42): a player whose library Home Assistant browses; never the whole page, where the card is the player.
     if (key === "favorite") return ((!c || c.displays.includes("favorite")) && size !== "full") || display === "favorite";
     return true;
@@ -228,19 +281,22 @@ export function displayHint(tile: Tile, panel: TilePanel): Hint | null {
   let text = "";
   if (c && display === "graph" && !c.displays.includes("graph")) text = t("editor.tile.display.no_graph");
   else if (c && display === "forecast" && !c.displays.includes("forecast")) text = t("editor.tile.display.no_forecast");
+  else if (c && display === "hourly" && !c.displays.includes("hourly")) text = t("editor.tile.display.no_hourly");
   else if (c && display === "meter" && !c.displays.includes("meter")) text = t("editor.tile.display.no_meter");
   // A meter (firmware 0.56.0): an older screen shows the name and status until it is updated.
   else if (display === "meter" && !supports(0, 56, 0)) text = t("editor.tile.display.meter_needs_firmware");
   else if (display === "live") text = t(filled ? "editor.tile.display.live_card_hint" : supports(0, 2, 77) ? "editor.tile.display.live_card_needs_firmware" : "editor.tile.display.live_needs_firmware");
   else if (display === "map") text = t(supports(0, 20, 0) ? "editor.tile.display.map_hint" : "editor.tile.display.map_needs_firmware");
   else if (display === "favorite") text = t(supports(0, 24, 0) ? "editor.tile.display.favorite_hint" : "editor.tile.display.favorite_needs_firmware");
+  // A light's glow and a weather tile's sky (module scene_tiles): the standard tile on a board without it.
+  else if (display === "glow" || display === "sky") text = t(panel.sceneTiles === false ? "editor.tile.display.scene_needs_board" : `editor.tile.display.${display}_hint`);
   // The album cover dims behind the whole card on every size (one row too since the picture system).
   else if (display === "cover") text = t(supports(0, 2, 78) ? "editor.tile.display.tall_cover_hint" : "editor.tile.display.cover_needs_firmware");
   // The calm dial and the flip clock (firmware 0.3.6): an older screen shows the digital clock until it is updated.
   else if (clockFace(tile) && !supports(0, 3, 6)) text = t("editor.tile.display.face_needs_firmware");
   if (!text) return null;
   const warn = !(display === "live" && filled) && !(display === "cover" && supports(0, 2, 78)) && !(display === "favorite" && supports(0, 24, 0))
-    && !(display === "map" && supports(0, 20, 0)) && !(clockFace(tile) && supports(0, 3, 6));
+    && !((display === "glow" || display === "sky") && panel.sceneTiles !== false) && !(display === "map" && supports(0, 20, 0)) && !(clockFace(tile) && supports(0, 3, 6));
   return { text, warn };
 }
 
