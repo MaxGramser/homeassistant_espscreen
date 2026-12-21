@@ -2952,6 +2952,7 @@
         "onedot": "Ein Punkt",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekunden",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "library_seconds": "Sekunden",
         "sky_clock": "Uhr anzeigen",
         "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",

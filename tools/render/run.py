@@ -45,7 +45,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from aioesphomeapi import APIClient, LogLevel, UserServiceArgType
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -2150,6 +2150,33 @@ class Run:
         await self.page_done(0)
         await self.render('bedside')
         return checks
+
+    async def clock_seconds(self, grid):
+        """The clock tile's seconds (docs/CLOCK_FACES.md, "Seconds") on every face that has them, a page of clocks at a
+        time, and each page again twenty seconds on in the same minute: what moved is the seconds alone."""
+        faces = ('analog', 'dial', 'fan', 'onedot', 'pride', 'stack', 'lcd')
+        tiles = [dict(entity='screen.clock', name='', slot=i, options={'display': face, 'seconds': True}) for i, face in enumerate(faces)]
+        record = send_layout.migrate_legacy(dict(title='Clocks', tiles=tiles), grid)
+        states = send_layout.demo_states(MOMENT)
+        values = [send_layout.state_message(i, tile, states) for i, tile in enumerate(send_layout.compile_tiles(record['layout'], grid))]
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        # No finger has touched the glass: Back to page 1 would take the second page home before its picture.
+        home = next((e for e in (await self.client.list_entities_services())[0] if getattr(e, 'name', '') == 'Back to page 1'), None)
+        if home:
+            self.client.switch_command(home.key, False)
+        made, start = 0, int(MOMENT.timestamp())
+        for page in range(len(record['layout']['pages'])):
+            await self.call('render_time', epoch=start)
+            _, first = await self.page_picture(page, f'clock-seconds-{page + 1}', settle=0.5)
+            # Twenty seconds on in the same minute: no card is built again, so what moves is what the tick drew.
+            await self.call('render_time', epoch=start + 20)
+            await asyncio.sleep(1.5)
+            later = await self.render(f'clock-seconds-{page + 1}-later')
+            if ImageChops.difference(first.convert('RGB'), later.convert('RGB')).getbbox() is None:
+                self.failures.append(f'clock seconds: nothing moved on page {page + 1} in twenty seconds')
+            made += 2
+        return made
 
     async def alarm_probe(self):
         start = len(self.lines)
@@ -4998,6 +5025,9 @@ class Run:
                       ('face-classic-light', {'k': 'clock', 'w': '21°', 'wi': row, 'cf': {'f': 'classic', 'n': 4, 's': 0, 'l': 'light'}}),
                       ('face-bauhaus', {'k': 'clock', 'cf': {'f': 'bauhaus', 'n': 4, 's': 1, 'l': 'light'}}),
                       ('face-bauhaus-dark', {'k': 'clock', 'cf': {'f': 'bauhaus', 'n': 4, 's': 1, 'l': 'dark'}})]
+            # The library's faces that show their seconds (docs/CLOCK_FACES.md, "Seconds"), with them.
+            steps += [(f'face-{face}-seconds', {'k': 'clock', 'cf': {'f': face, 'n': 4, 's': 1, 'm': 1, 'l': 'dark'}})
+                      for face in ('stack', 'lcd', 'fan', 'onedot', 'pride')]
         if pictured:
             steps = [('media', {'k': 'media', 'e': 'media_player.living_room', 'n': 'Living room', 't': 'Evening Drive',
                                 'x': {'artist': 'Nova Coast', 'album': 'Low Sun', 'pic': 'c0ffee1234', 'g': ground}}),
@@ -6627,6 +6657,8 @@ class Run:
             return 1, await self.remote_panel(grid)
         if self.only == 'bedside':
             return 1, await self.bedside_clock(grid)
+        if self.only == 'clockseconds':
+            return 1, await self.clock_seconds(grid)
         if self.only == 'media':
             return 1, await self.media_panel(grid)
         if self.only == 'mediatiles':
@@ -6779,7 +6811,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

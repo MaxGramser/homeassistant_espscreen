@@ -598,6 +598,8 @@ struct Tile {
   bool overlay = true;
   // The energy card drawn calm: lines that grow with the power and an arrow on each, no running dots ("flow": "lines").
   bool energy_lines = false;
+  // A clock tile shows its seconds (`"seconds": true`), on a face of the library that has them (docs/CLOCK_FACES.md).
+  bool clock_seconds = false;
   // A calendar card's choices (firmware 0.56.0+): "Free or busy" words in its head, minutes that count as starting
   // soon, and the view its full screen opens on.
   bool calendar_busy_free = false;

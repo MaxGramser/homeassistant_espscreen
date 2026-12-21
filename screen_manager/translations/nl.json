@@ -2460,6 +2460,7 @@
         "onedot": "Eén stip",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconden",
       "refresh": {
         "label": "Verversen",
         "seconds": "Elke {n} s",
@@ -3412,6 +3413,7 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "library_seconds": "Seconden",
         "sky_clock": "Klok tonen",
         "sky_clock_hint": "Uit laat alleen het weer over op het hele scherm: geen tijd, datum of temperatuur.",
         "minute_hand": "Minutenwijzer",

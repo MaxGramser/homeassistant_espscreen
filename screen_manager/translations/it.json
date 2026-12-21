@@ -2952,6 +2952,7 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Secondi",
       "refresh": {
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Numeri",
         "numerals_none": "Nessuno",
         "seconds": "Lancetta dei secondi",
+        "library_seconds": "Secondi",
         "sky_clock": "Mostra l'orologio",
         "sky_clock_hint": "Se disattivato, resta solo il meteo su tutto lo schermo: niente ora, data o temperatura.",
         "minute_hand": "Lancetta dei minuti",

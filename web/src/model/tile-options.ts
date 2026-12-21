@@ -18,11 +18,12 @@ import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
 import { COVER_OPTIONS } from "./cover-look";
 import { climateParts, climatePartsChoice, isDegrees } from "./tile-text";
+import { hasSeconds } from "./clock-faces";
 
 const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
   mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
   mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
-  energyFlow: "flow", textTemplate: "template", callTo: "call_to", callKind: "call_kind",
+  energyFlow: "flow", clockSeconds: "seconds", textTemplate: "template", callTo: "call_to", callKind: "call_kind",
   calendarStyle: "style", calendarEntities: "calendars", calendarPlaces: "places", calendarWords: "words", calendarHideWords: "hide_words",
   calendarAllDay: "all_day", calendarTentative: "tentative", calendarPrivate: "private", calendarAhead: "ahead", calendarSoon: "soon",
   calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
@@ -123,6 +124,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (entity !== MAP_TILE) delete out.follow;
   // How power shows along a line is the energy card's own (catalogue/screen.yaml `energy`).
   if (entity !== "screen.energy") delete out.flow;
+  // A clock's seconds (catalogue/screen.yaml `clock`): stored as true on a face that has them, and nowhere else.
+  if (out.seconds !== true || entity !== "screen.clock" || !hasSeconds(String(out.display ?? ""))) delete out.seconds;
   // A light's presets (light_presets.validate): a light's own, an empty list none, and their brightness shown only when it is.
   if (!entity.startsWith("light.")) { delete out.presets; delete out.preset_levels; }
   // A camera's controls (camera_card.validate): a camera's own, without a default in it, and nothing stored is none.

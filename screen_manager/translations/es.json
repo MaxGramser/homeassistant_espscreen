@@ -2952,6 +2952,7 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "library_seconds": "Segundos",
         "sky_clock": "Mostrar el reloj",
         "sky_clock_hint": "Desactivado, solo queda el tiempo en toda la pantalla: sin hora, fecha ni temperatura.",
         "minute_hand": "Minutero",

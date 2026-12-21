@@ -42,6 +42,7 @@ import UiMenuItem from "./ui/UiMenuItem.vue";
 import rules from "../model/page-rules.json";
 import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees } from "../model/tile-text";
 import { precisionOffered } from "../model/display-precision";
+import { hasSeconds } from "../model/clock-faces";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
@@ -103,6 +104,9 @@ const panel = computed<TilePanel>(() => tilePanel(props.tile));
 // against the same card check the save runs. The tile's own choice always stays in sight.
 const offer = <T extends string | number>(key: string, choices: [T, string][], now: unknown) => offeredChoices(props.tile, key, choices, now, Boolean(catalogue.value));
 const display = computed(() => tileDisplay(props.tile));
+// A clock on a face that can show its seconds (docs/CLOCK_FACES.md, "Seconds"), on a screen with the clock library whose
+// glass moves: they are the tile's choice, off to start with.
+const clockSeconds = computed(() => props.tile.entity === "screen.clock" && hasSeconds(display.value) && scr.currentScreen?.clock_library === true && !scr.paper);
 const displays = computed(() => displayChoices(props.tile, panel.value));
 const shownHint = computed(() => displayHint(props.tile, panel.value));
 // A live camera fills its card on every size, whole or cut to fill it, its name on it or nothing.
@@ -318,6 +322,8 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         <ChoiceField :choices="displays" :value="display" :tile="tile" preview-key="display" :aria-label="t('editor.tile.display.label')" @pick="(v) => setTileOption(tile, 'display', v)" />
         <template v-if="shownHint?.warn" #note><small class="help warn">{{ shownHint.text }}</small></template>
       </PropRow>
+      <SwitchRow v-if="lookShown && clockSeconds" class="seconds-choice" :label="t('editor.tile.clock_seconds')"
+        :model-value="tile.options?.seconds === true" @update:model-value="(on: boolean) => setTileOption(tile, 'seconds', on || undefined)" />
       <!-- A bedside clock and its keys have no second line: the clock draws the time, a key its name alone. A meter
            writes its value and name itself. Used today and Solar today draw the day's number and its hours. -->
       <PropRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">

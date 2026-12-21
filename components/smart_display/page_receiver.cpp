@@ -706,7 +706,10 @@ std::string receive(const std::string &payload) {
         const int numerals = cf["n"].is<int>() ? cf["n"].as<int>() : 4;
         next.face.numerals = numerals == 0 || numerals == 12 ? numerals : 4;
         next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();
-        next.face.seconds = next.face.minute_hand && (!cf["s"].is<int>() || cf["s"].as<int>() != 0);
+        // A face of the library has its minutes always, and shows its seconds only where the app asks (`s`, the
+        // choice `library_seconds`; firmware before it showed none).
+        if (next.face.kind == SaverFace::LIBRARY) next.face.seconds = cf["s"].is<int>() && cf["s"].as<int>() != 0;
+        else next.face.seconds = next.face.minute_hand && (!cf["s"].is<int>() || cf["s"].as<int>() != 0);
         next.face.look = look == "light" ? SaverFace::LIGHT : look == "auto" ? SaverFace::FOLLOW : SaverFace::DARK;
       }
 #endif
@@ -1146,6 +1149,7 @@ std::string receive(const std::string &payload) {
     tile.refresh = refresh == 0 || (refresh >= 5 && refresh <= 3600) ? refresh : 15;
     tile.overlay = string(options["overlay"], 8) != "none";
     tile.energy_lines = string(options["flow"], 8) == "lines";
+    tile.clock_seconds = options["seconds"].is<bool>() && options["seconds"].as<bool>();
     // The Call tile (module call): whom a tap calls, and whether it is sound alone (docs/CALLS.md).
     tile.call_to = string(options["call_to"], 40);
     tile.call_sound_only = string(options["call_kind"], 8) == "sound";

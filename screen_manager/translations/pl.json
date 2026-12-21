@@ -2952,6 +2952,7 @@
         "onedot": "Jedna kropka",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekundy",
       "refresh": {
         "label": "Odświeżanie",
         "seconds": "Co {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "library_seconds": "Sekundy",
         "sky_clock": "Pokaż zegar",
         "sky_clock_hint": "Po wyłączeniu na całym ekranie zostaje sama pogoda: bez godziny, daty i temperatury.",
         "minute_hand": "Wskazówka minutowa",

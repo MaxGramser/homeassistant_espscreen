@@ -2952,6 +2952,7 @@
         "onedot": "Egy pont",
         "pride": "Pride"
       },
+      "clock_seconds": "Másodpercek",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
@@ -3904,6 +3905,7 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "library_seconds": "Másodpercek",
         "sky_clock": "Óra megjelenítése",
         "sky_clock_hint": "Kikapcsolva csak az időjárás marad az egész képernyőn: idő, dátum és hőmérséklet nélkül.",
         "minute_hand": "Percmutató",

@@ -2460,6 +2460,7 @@
         "onedot": "One dot",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconds",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",
@@ -3412,6 +3413,7 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "library_seconds": "Seconds",
         "sky_clock": "Show the clock",
         "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",

@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timezone
 
 import atomic
+import catalogue
 import core
 import weather_air
 
@@ -77,7 +78,8 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # `items` (app 0.4.81): entities the clock shows beside the temperature, in one centred row: the top bar's entity items,
 # each with its state or its icon alone (content `state` or `icon`, with the icon `auto`, `none` or a named one).
 # `face` (clock_faces): the clock's face, `digital` (every screen), `glass`, `classic` or `bauhaus`; `numerals` the numbers
-# on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`).
+# on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`), and
+# `library_seconds` the seconds of a face of the library that has them (LIBRARY_SECONDS below).
 # `minute_hand`: a face's minute hand, True or False as the editor set it, or None for what the screen's glass starts
 # with (minute_hand below): none on e-paper, one on every other glass. Without it the face shows its hour hand alone,
 # has no seconds hand, and the screen draws it again every ten minutes instead of every minute (firmware
@@ -92,6 +94,9 @@ SKY = 'sky'
 # What the app's own firmware takes: the editor's preview of a choice (Manager.saver_message).
 FEATURES = frozenset((KEYS_FEATURE, ITEMS_FEATURE, FACES_FEATURE, PHOTOS_FEATURE, CARD_FEATURE, LIBRARY_FEATURE, SKY_FEATURE))
 LIBRARY_FACES = ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride')
+# `library_seconds`: the seconds on a face of the library that has them (catalogue/screen.yaml `clock: {seconds}`), off
+# until chosen. `seconds` stays Glass's, Classic's and Bauhaus's, on from the start as it always was.
+LIBRARY_SECONDS = tuple(face for face in LIBRARY_FACES if face in catalogue.of_type('screen').get('clock', {}).get('seconds', ()))
 FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES, SKY)
 LOOKS = ('dark', 'light', 'auto')
 NUMERALS = (0, 4, 12)
@@ -100,7 +105,7 @@ NUMERALS = (0, 4, 12)
 # it belongs to (a step of a plugin of an entity), {key: {'options': {...}, 'entity': ''}}.
 # `sky_clock`: whether the clock stands on the weather of the face `sky`; without it the glass is the weather alone.
 DEFAULT = {'show': False, 'media': '', 'camera': '', 'order': list(KINDS), 'off': [], 'weather': 'auto', 'more': [],
-           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
+           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'library_seconds': False, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
            'photos': dict(PHOTOS_DEFAULT),
            'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 ITEMS_MAX = 4
@@ -162,7 +167,7 @@ def validate(value):
         result['photos'] = valid_photos(value['photos'])
     if 'plugins' in value:
         result['plugins'] = valid_plugins(value['plugins'])
-    for key in ('seconds', 'sky_clock'):
+    for key in ('seconds', 'library_seconds', 'sky_clock'):
         if key in value:
             if not isinstance(value[key], bool):
                 raise ValueError(f'screensaver {key}')
@@ -425,7 +430,13 @@ def face(choice, paper=False, library=False, states=None, zone=None):
     if chosen not in FACES[1:] or chosen == SKY or (chosen in LIBRARY_FACES and not library):
         return None
     minutes = minute_hand(choice, paper)
-    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
+    # A face of the library always has its minutes, and its seconds are its own choice (`library_seconds`); a glass of ink
+    # prints the minute.
+    if chosen in LIBRARY_FACES:
+        seconds = bool(choice.get('library_seconds', False)) and chosen in LIBRARY_SECONDS and not paper
+    else:
+        seconds = minutes and choice.get('seconds', True)
+    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if seconds else 0,
               'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
     if chosen == 'sun':
         sun = ((states or {}).get('sun.sun') or {}).get('attributes', {})

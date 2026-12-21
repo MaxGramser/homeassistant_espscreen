@@ -33,6 +33,8 @@ APPEARANCE = {
     "mapLook": "look",
     # How the energy card shows power along a line: running dots or calm lines (catalogue/screen.yaml `energy`).
     "callTo": "call_to", "callKind": "call_kind", "energyFlow": "flow",
+    # Whether a clock tile shows its seconds, on a face that has them (catalogue/screen.yaml `clock`).
+    "clockSeconds": "seconds",
     # The template tile (docs/TEXT_TILE.md): its template, as typed. Home Assistant renders it; it never reaches a screen.
     "textTemplate": "template",
     # A calendar card (firmware 0.56.0, calendar_feed.py): its look, its calendars and filters, how far it looks, when an

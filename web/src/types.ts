@@ -48,6 +48,8 @@ export type TileOptions = {
   // colour, and whether each disc shows its brightness (stored only when it does).
   presets?: LightPreset[];
   preset_levels?: boolean;
+  // A clock tile shows its seconds, on a face of the library that has them (stored only when it does).
+  seconds?: boolean;
   // A camera's controls (docs/CAMERA.md, "Controls", camera_card.py): the panel off, roles left out, entities named by hand.
   camera?: CameraControls;
   tap?: string;
@@ -144,6 +146,8 @@ export type PageTile = {
   appearance: { label: string; presentation?: "single" | "wide" | "tall" | "square" | "full" | `${number}x${number}`; display?: string; icon?: string; background?: string; historyHours?: number; refresh?: number; subtitle?: string; labelScroll?: "off"; subtitleScroll?: "off"; fit?: string; overlay?: string;
     mapEntities?: string[]; mapFraming?: string; mapDistance?: string; mapFollow?: string; mapMarkers?: string; mapNames?: string;
     mapZones?: string; mapStreets?: string; mapLook?: string; energyFlow?: string;
+    // A clock tile's seconds, on a face that has them (catalogue/screen.yaml `clock`): TileOptions' seconds.
+    clockSeconds?: boolean;
     // The Call tile: whom it calls and how (docs/CALLS.md).
     callTo?: string; callKind?: string;
     // The template tile's template (docs/TEXT_TILE.md): TileOptions' template.
@@ -243,12 +247,13 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // `play_on` (GitHub #182): per player, the devices it counts on by Home Assistant's `source` of it (Spotify Connect's
 // device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
+// `library_seconds` the seconds of a face of the library that has them (off until chosen, model/clock-faces.ts hasSeconds);
 // `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
 // `sky_clock`: whether the clock stands on the weather of the face `sky`, or the glass is the weather alone;
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | "sky" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto"; sky_clock?: boolean;
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | "sky" | PluginSaverKey; numerals?: number; seconds?: boolean; library_seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto"; sky_clock?: boolean;
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `skies`: it draws the weather behind the clock. `photos_step`: the screen's firmware takes the photos step.

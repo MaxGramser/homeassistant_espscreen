@@ -4688,6 +4688,10 @@ inline void tick() {
     // The clock's page: its seconds move on in place, and a new minute builds it again.
     if(beat)clock_view::second(new_minute);
 #endif
+#ifdef SD_MOD_CLOCK_FACES
+    // The seconds of the clock tiles on the glass (the tile's option): one step on, only what they cover drawn again.
+    if(!still && awake())clock_faces::tick_tiles(now);
+#endif
     for(size_t slot=0;slot<grid.slots();++slot){
       auto &w=widgets[slot];if(!w.tile || w.index>=model.count || lv_obj_has_flag(w.tile,LV_OBJ_FLAG_HIDDEN))continue;
       const auto &t=model.tiles[w.index];

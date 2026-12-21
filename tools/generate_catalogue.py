@@ -35,7 +35,7 @@ VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 FIRST_TYPES = frozenset('alarm_control_panel automation binary_sensor button camera climate cover fan image input_boolean input_button '
                         'input_number input_select light lock media_player number person scene screen script select sensor sun switch '
                         'timer vacuum weather'.split())
-TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'drawn', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'beside', 'attributes', 'shelf'}
+TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'drawn', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'clock', 'grow', 'showcase', 'beside', 'attributes', 'shelf'}
 # What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md): `bytes`
 # measured on a board with PSRAM, `extras` whether it keeps a block of extras. Every type says it, so a new one cannot
 # leave the screen's memory budget guessing; the most a tile may keep is a sanity bound, not a rule.
@@ -316,6 +316,12 @@ def normalise(tile, types, translations, facts, commands=None):
             check_keys(f'{where} energy', energy, {'flow'})
             if domain != 'screen' or 'energy' not in cards_of(data):
                 fail(where, 'energy options belong to the screen\'s energy card')
+        # The clock's faces that can show their seconds (docs/CLOCK_FACES.md, "Seconds"): each one of the clock's displays.
+        clock = data.get('clock')
+        if clock is not None:
+            check_keys(f'{where} clock', clock, {'seconds'})
+            if domain != 'screen' or not set(clock.get('seconds') or []) <= set(displays) or len(set(clock['seconds'])) != len(clock['seconds']):
+                fail(where, 'clock seconds name the screen\'s clock displays, each once')
         memory = data.get('memory')
         if memory is None:
             fail(where, 'says what one tile of it keeps in the memory inside the chip (memory: {bytes: N, extras: true or '
@@ -360,6 +366,7 @@ def normalise(tile, types, translations, facts, commands=None):
             **({'favorite': [option(f'{where} favorite {key}', domain, key, value, favorite) for key, value in favorite.items()]}
                if favorite else {}),
             **({'energy': energy} if energy else {}),
+            **({'clock': {'seconds': list(clock['seconds'])}} if clock else {}),
         }
     check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
@@ -421,6 +428,9 @@ def header(catalogue):
               '// `control`, tile_controls::inline_kind).',
               'inline constexpr Control INLINE[] = {' + ', '.join(
                   f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+    lines += ['// The clock\'s faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).',
+              'inline constexpr const char *CLOCK_SECONDS[] = {' + ', '.join(
+                  f'"{key}"' for key in catalogue['domains']['screen'].get('clock', {}).get('seconds', [])) + '};', '']
     keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:
