@@ -242,20 +242,19 @@ describe("New screen, one question a step", () => {
     view.unmount();
   });
 
-  it("keeps the device name and the grid under More options, and sends a grid that is not the board's best", async () => {
+  it("keeps the device name under More options and asks nothing about the grid: a screen starts with its board's best", async () => {
     const { view, profile } = await open();
     await next(view);
     expect(view.find("#more-box").exists()).toBe(false);
     await view.find("#more-options").trigger("click");
-    expect(view.findAll("#grid-fields .grid-step b").map((b) => b.text())).toEqual(["2", "3"]);
-    await view.find("#install-rows-more").trigger("click");
-    expect(view.find("#install-grid-best").exists()).toBe(true);
     await view.find("#friendly_name").setValue("Hall");
     expect((view.find("#node-name").element as HTMLInputElement).value).toBe("hall");
     expect(view.findAll("#board-abilities li").length).toBeGreaterThan(0);
+    expect(view.find("#more-box").text()).not.toContain(t("editor.grid.columns"));
     while (at(view) !== "connect-ha") await next(view);
     await submit(view);
-    expect(profile()).toMatchObject({ board: "guition", grid: { columns: 2, rows: 4 } });
+    expect(profile()).toMatchObject({ board: "guition", name: "hall" });
+    expect(profile().grid).toBeUndefined();
   });
 
   it("asks about the plugins for the hardware, each on, and sends what was turned off as declined", async () => {

@@ -4421,9 +4421,6 @@
         "limit_title": "Memória insuficiente para compilar o firmware",
         "limit": "A memória esgotou-se, também com um compilador de cada vez. Para alguns complementos por um tempo ou dá mais memória à máquina, depois tenta de novo."
       },
-      "grid": "Grelha",
-      "grid_hint": "A grelha proposta é a melhor para este ecrã. Pode alterá-la, e a orientação, mais tarde ao lado das páginas no editor, sem nova compilação.",
-      "grid_best": "Voltar à melhor",
       "waits_turn": "Outro ecrã está a ser compilado agora. Este espera a sua vez e começa sozinho logo a seguir.",
       "name_quote": "Um nome não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
       "flow": {

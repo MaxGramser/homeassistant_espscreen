@@ -4421,9 +4421,6 @@
         "limit_title": "Pas assez de mémoire pour compiler le firmware",
         "limit": "La mémoire a manqué, même avec un compilateur à la fois. Arrête quelques modules un moment ou donne plus de mémoire à la machine, puis réessaie."
       },
-      "grid": "Grille",
-      "grid_hint": "La grille proposée est la meilleure pour cet écran. Vous pourrez la changer, et son orientation, plus tard à côté des pages dans l’éditeur, sans nouvelle compilation.",
-      "grid_best": "Revenir à la meilleure",
       "waits_turn": "Un autre écran est en cours de compilation. Celui-ci attend son tour et démarre tout seul juste après.",
       "name_quote": "Un nom ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
       "flow": {

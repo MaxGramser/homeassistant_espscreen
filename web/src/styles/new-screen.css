@@ -152,11 +152,6 @@
 .ob-more-box small, .ob-more-box .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
 .ob-more-head { margin: 0; font-size: 13px; color: var(--muted); }
 .ob-more-head b { color: var(--ink-2); font-weight: 600; }
-.ob-more-box .grid-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
-.ob-more-box .grid-steps { display: grid; gap: 8px; max-width: 300px; }
-.ob-more-box .grid-step { display: grid; grid-template-columns: 1fr auto 28px auto; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); }
-.ob-more-box .grid-step b { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
-.ob-more-box .grid-steps .btn.link { justify-self: start; }
 
 /* The plugins for its hardware, and other on-and-off things: a grouped list with switches. */
 .ob-group { width: min(100%, 600px); margin: 0; padding: 4px 0; list-style: none; border-radius: 18px; background: var(--surface-2); text-align: left; }

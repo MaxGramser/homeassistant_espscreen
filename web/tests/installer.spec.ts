@@ -2,8 +2,8 @@
 // families, which way a board hangs and the grids it takes, a name another screen carries, the ways in and what is sent.
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, canStep, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, gridRange, installStages, nameClash, portLabel, portName, profileRequest, screenPorts, sizeOfInch, type BoardRow, type InstallForm, roomOf } from "../src/model/installer";
+import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -52,12 +52,7 @@ describe("what it is called and how it hangs", () => {
     expect(boardOrientations(ROWS[0]).map((way) => way.key)).toEqual(["landscape", "portrait"]);
     expect(boardOrientations(board("s", { square: true }))).toEqual([]);
     expect(boardOrientations(undefined)).toEqual([]);
-    const range = gridRange(ROWS[0].orientations.landscape);
-    expect(range).toEqual({ min: [2, 2], max: [4, 3] });
-    expect(gridRange(ROWS[0].orientations.portrait)).toEqual({ min: [1, 1], max: [2, 3] });
     expect(bestGrid(ROWS[0].orientations.landscape)).toEqual({ columns: 3, rows: 2 });
-    expect([canStep({ columns: 3, rows: 2 }, range, "columns", 1), canStep({ columns: 4, rows: 2 }, range, "columns", 1), canStep({ columns: 3, rows: 2 }, range, "rows", -1)])
-      .toEqual([true, false, false]);
   });
 
   it("says when another screen carries the name or the device name already", () => {
@@ -106,13 +101,13 @@ describe("how the firmware gets onto it", () => {
     expect(areaNames(entities, [], 1)).toEqual(["Living room"]);
   });
 
-  it("sends a choice and a grid only where they are not the board's own, and the Wi-Fi it is asked", () => {
+  it("sends a choice only where it is not the board's own, never a grid, and the Wi-Fi it is asked", () => {
     const form: InstallForm = { board: "a", orientation: "landscape", grid: { columns: 4, rows: 2 }, choices: { display: "B" }, friendly_name: "Hall",
       name: "hall", room: null, wifi_ssid: "Home", wifi_password: "pw", target: "browser" };
     const choices = [{ key: "display", options: ["A", "B"] }];
-    expect(profileRequest(form, { choices, gridChosen: true, wifiMissing: ["wifi_ssid"], browser: true }))
-      .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, grid: { columns: 4, rows: 2 }, wifi_ssid: "Home" });
-    expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, gridChosen: false, wifiMissing: null, browser: false }))
+    expect(profileRequest(form, { choices, wifiMissing: ["wifi_ssid"], browser: true }))
+      .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, wifi_ssid: "Home" });
+    expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, wifiMissing: null, browser: false }))
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "usb" });
   });
 });

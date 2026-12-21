@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
-import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, gridRange, installStages, nameClash, pluginChoice, profileRequest,
+import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest,
   roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type SizeFilter } from "../model/installer";
 import { elapsedText, followDetail, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
@@ -106,12 +106,10 @@ export function useInstaller() {
   // Which way the chosen board may hang, with the canvas and the cells of a page for each. A board this add-on has not
   // heard of asks nothing either, and builds lying down, which is what every board did before this choice existed.
   const orientations = computed(() => boardOrientations(boards.value[form.board]));
-  // The grid it starts with (app 0.4.85): the board's own for the way it hangs, the best that board has, unless Advanced
-  // chose another within the range that way takes. The editor changes it later beside the pages, without a new build.
+  // The grid it starts with (app 0.4.85): the board's own for the way it hangs, the best that board has. The wizard
+  // never asks about it: the editor changes it beside the pages, where the tiles show what it does, without a new build.
   const side = computed(() => chosen.value?.orientations[form.orientation] || chosen.value?.orientations.landscape);
-  const range = computed(() => gridRange(side.value));
   const bestGrid = () => { form.grid = bestOf(side.value); };
-  const gridChosen = computed(() => form.grid.columns !== side.value?.columns || form.grid.rows !== side.value?.rows);
   // A board that hangs one way only is always built lying down; a board that was asked about keeps whatever was chosen.
   // Resetting it on every board change would throw away an answer the person just gave.
   watch(() => form.board, () => {
@@ -321,7 +319,7 @@ export function useInstaller() {
   }
   async function build(browser: boolean) {
     try {
-      const payload = profileRequest(form, { choices: choices.value, gridChosen: gridChosen.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser });
+      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser });
       // What stayed ticked on the Plugins step goes into the first firmware; what was unticked is not suggested again.
       if (suggested.value.length) payload.plugins = pluginChoice(suggested.value, picks);
       // The chip's silicon revision, read from the board on the cable: the first firmware is built for it, so a board
@@ -413,9 +411,9 @@ export function useInstaller() {
   return proxyRefs({
     form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,
     browse, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
-    boardRows, previews, previewForm, chosen, abilities, choices, orientations, range, gridChosen, siblings, clash, wifi, askWifi, wifiMissing,
+    boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival,
-    bestGrid, submit, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
+    submit, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
   });
 }
 /** What the add-on knows of the board on the cable: the screen Home Assistant has with its MAC (boards/known). */

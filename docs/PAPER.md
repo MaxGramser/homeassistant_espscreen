@@ -606,8 +606,8 @@ uv run --no-project --python 3.13 --with pillow \
 
 - **The variants** are `reterminalsticky` (lying down, two columns of two cells) and `reterminalsticky-portrait`
   (standing up, one column of four).
-- **`--grid 2x4`** builds the screen with another grid than the board file's own, as New screen does when someone
-  chooses one. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
+- **`--grid 2x4`** builds the screen with another grid than the board file's own, as an owner sets one in the
+  editor. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
   column, they stop with "Invalid tile position" without it.
 - **`--greys`** turns the board's setting Greys on as the program starts, as an owner does on a screen, and every
   picture is then the panel's four greys. Without it the run turns the setting off, and a board that has it is

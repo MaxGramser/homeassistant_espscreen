@@ -57,16 +57,8 @@ export function boardOrientations(board: BoardChoice | undefined): (BoardOrienta
     .filter((row) => row.side && row.side.columns > 0 && row.side.rows > 0);
   return sides.length === 2 ? sides.map((row) => ({ key: row.key, ...(row.side as BoardOrientation) })) : [];
 }
-/** The grids a board takes the way it hangs (app 0.4.85): from its least to its most, the board's own when it says none. */
-export const gridRange = (side: BoardOrientation | undefined) =>
-  ({ min: side?.min || [1, 1], max: side?.max || [side?.columns || 2, side?.rows || 3] }) as { min: [number, number]; max: [number, number] };
 /** The grid a board starts with the way it hangs: the best that board has. */
 export const bestGrid = (side: BoardOrientation | undefined): Grid => ({ columns: side?.columns || 2, rows: side?.rows || 3 });
-/** Whether one axis of the grid may go a step up or down and stay within the range. */
-export function canStep(grid: Grid, range: ReturnType<typeof gridRange>, axis: keyof Grid, by: number) {
-  const index = axis === "columns" ? 0 : 1;
-  return grid[axis] + by >= range.min[index] && grid[axis] + by <= range.max[index];
-}
 /** The drawing of a board on the list: lying down, with the cells of one page. */
 export function boardArt(board: BoardChoice) {
   const side = board.orientations.landscape;
@@ -94,16 +86,15 @@ export type Room = { id?: string; name: string };
 export type Area = { id: string; name: string; floor?: string };
 export type InstallForm = { board: string; orientation: Orientation; grid: Grid; choices: Record<string, string>; friendly_name: string; name: string;
   room: Room | null; wifi_ssid: string; wifi_password: string; target: string };
-/** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, the grid
- * only when it is not the board's best, the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
+/** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, never a
+ * grid (the screen starts with the board's best), the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
  * download. */
-export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; gridChosen: boolean; wifiMissing: readonly string[] | null; browser: boolean }) {
+export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean }) {
   const payload: Record<string, unknown> = { board: form.board, orientation: form.orientation, friendly_name: form.friendly_name, name: form.name,
     target: options.browser ? "download" : form.target };
   const picked = Object.fromEntries(options.choices.filter((choice) => form.choices[choice.key] !== choice.options[0]).map((choice) => [choice.key, form.choices[choice.key]]));
   if (Object.keys(picked).length) payload.choices = picked;
   if (form.room) payload.area = form.room.id ? { id: form.room.id } : { name: form.room.name };
-  if (options.gridChosen) payload.grid = { ...form.grid };
   if (options.wifiMissing) {
     if (options.wifiMissing.includes("wifi_ssid")) payload.wifi_ssid = form.wifi_ssid;
     if (options.wifiMissing.includes("wifi_password")) payload.wifi_password = form.wifi_password;
