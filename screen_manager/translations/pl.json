@@ -2952,6 +2952,7 @@
         "onedot": "Jedna kropka",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekundy",
       "refresh": {
         "label": "Odświeżanie",
         "seconds": "Co {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "library_seconds": "Sekundy",
         "sky_clock": "Pokaż zegar",
         "sky_clock_hint": "Po wyłączeniu na całym ekranie zostaje sama pogoda: bez godziny, daty i temperatury.",
         "minute_hand": "Wskazówka minutowa",
@@ -4419,9 +4421,6 @@
         "limit_title": "Za mało pamięci, aby skompilować firmware",
         "limit": "Skończyła się pamięć, także z jednym kompilatorem naraz. Zatrzymaj na chwilę kilka dodatków albo daj maszynie więcej pamięci, potem spróbuj ponownie."
       },
-      "grid": "Siatka",
-      "grid_hint": "Proponowana siatka jest najlepsza dla tego ekranu. Możesz ją zmienić, wraz z orientacją, później obok stron w edytorze, bez ponownej kompilacji.",
-      "grid_best": "Wróć do najlepszej",
       "waits_turn": "Teraz kompilowany jest inny ekran. Ten czeka na swoją kolej i zacznie sam zaraz potem.",
       "name_quote": "Nazwa nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Zwykle to pomieszczenie, w którym zawiśnie.",
         "name_placeholder": "Kuchnia",
         "rooms": "Pomieszczenia w Home Assistant",
+        "room": "W którym pomieszczeniu jest?",
+        "room_choose": "Wybierz pomieszczenie",
+        "room_none": "Bez pomieszczenia",
+        "room_search": "Szukaj lub wpisz nowe",
+        "room_add": "Dodaj „{name}”",
+        "room_new": "Nowe",
+        "room_empty": "W Home Assistant nie ma jeszcze pomieszczeń. Wpisz nazwę, aby dodać pierwsze.",
+        "room_hint": "Home Assistant umieści ekran w tym pomieszczeniu i będzie wiedzieć, gdzie jesteś, gdy do niego mówisz.",
         "hang_title": "Jak będzie wisiał?",
         "hang_lead": "Możesz to później zmienić, bez ponownej instalacji.",
         "tiles_a_page": "{n} kafelek na stronie | {n} kafelki na stronie | {n} kafelków na stronie",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} strona · kafelki: {tiles} | {pages} strony · kafelki: {tiles} | {pages} stron · kafelki: {tiles}",
       "summary_sections": "{n} sekcja | {n} sekcje | {n} sekcji",
       "from_rooms": "z {n} pomieszczenia | z {n} pomieszczeń | z {n} pomieszczeń",
+      "own_room": "Zaczyna się od: {room}, gdzie znajduje się ten ekran.",
       "left_out": "Jeszcze {n} encja nie zmieściła się na tym ekranie; jest w bibliotece. | Jeszcze {n} encje nie zmieściły się na tym ekranie; są w bibliotece. | Jeszcze {n} encji nie zmieściło się na tym ekranie; są w bibliotece.",
       "replace": "Zastąp strony",
       "replace_hint": "Ekran dostanie te strony zamiast obecnych.",
@@ -5676,6 +5684,7 @@
       "made": "Układ z {pages} stroną jest gotowy. Cofnij go wycofa. | Układ z {pages} stronami jest gotowy. Cofnij go wycofa. | Układ z {pages} stronami jest gotowy. Cofnij go wycofa.",
       "offer_title": "Czy mam utworzyć pierwszy układ?",
       "offer_text": "Tessera może ułożyć ten ekran na podstawie obszarów i urządzeń z Home Assistant. Potem możesz wszystko zmienić.",
+      "offer_room": "Tessera zaczyna od: {room}, gdzie jest ten ekran, a potem układa resztę domu. Potem możesz wszystko zmienić.",
       "offer_make": "Utwórz pierwszy układ",
       "offer_empty": "Zacznij od pustego"
     },

@@ -2952,6 +2952,7 @@
         "onedot": "Um ponto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Atualizar",
         "seconds": "A cada {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "library_seconds": "Segundos",
         "sky_clock": "Mostrar o relógio",
         "sky_clock_hint": "Desativado, fica só o tempo em todo o ecrã: sem hora, data ou temperatura.",
         "minute_hand": "Ponteiro dos minutos",
@@ -4419,9 +4421,6 @@
         "limit_title": "Memória insuficiente para compilar o firmware",
         "limit": "A memória esgotou-se, também com um compilador de cada vez. Para alguns complementos por um tempo ou dá mais memória à máquina, depois tenta de novo."
       },
-      "grid": "Grelha",
-      "grid_hint": "A grelha proposta é a melhor para este ecrã. Pode alterá-la, e a orientação, mais tarde ao lado das páginas no editor, sem nova compilação.",
-      "grid_best": "Voltar à melhor",
       "waits_turn": "Outro ecrã está a ser compilado agora. Este espera a sua vez e começa sozinho logo a seguir.",
       "name_quote": "Um nome não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Normalmente, a divisão onde vai ficar pendurado.",
         "name_placeholder": "Cozinha",
         "rooms": "Divisões no Home Assistant",
+        "room": "Em que divisão está?",
+        "room_choose": "Escolher uma divisão",
+        "room_none": "Sem divisão",
+        "room_search": "Procurar ou escrever uma nova",
+        "room_add": "Adicionar “{name}”",
+        "room_new": "Nova",
+        "room_empty": "Ainda não há divisões no Home Assistant. Escreve um nome para adicionar uma.",
+        "room_hint": "O Home Assistant coloca o ecrã nesta divisão e assim sabe onde estás quando falas com ele.",
         "hang_title": "Como vai ficar pendurado?",
         "hang_lead": "Pode mudar isto mais tarde, sem instalar de novo.",
         "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} secção | {n} secções",
       "from_rooms": "de uma divisão | de {n} divisões",
+      "own_room": "Começa por {room}, a divisão onde este ecrã está.",
       "left_out": "Mais uma entidade não coube neste ecrã; está na biblioteca. | Mais {n} entidades não couberam neste ecrã; estão na biblioteca.",
       "replace": "Substituir as páginas",
       "replace_hint": "O ecrã recebe estas páginas em vez das atuais.",
@@ -5676,6 +5684,7 @@
       "made": "Um esquema de {pages} página está pronto. Desfazer retira-o. | Um esquema de {pages} páginas está pronto. Desfazer retira-o.",
       "offer_title": "Quer que crie um primeiro esquema para si?",
       "offer_text": "O Tessera pode organizar este ecrã com as suas áreas e dispositivos do Home Assistant. Depois pode alterar tudo.",
+      "offer_room": "O Tessera começa por {room}, onde este ecrã está, e segue com o resto da casa. Depois pode alterar tudo.",
       "offer_make": "Criar um primeiro esquema",
       "offer_empty": "Começar vazio"
     },

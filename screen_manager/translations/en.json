@@ -2460,6 +2460,7 @@
         "onedot": "One dot",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconds",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",
@@ -3412,6 +3413,7 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "library_seconds": "Seconds",
         "sky_clock": "Show the clock",
         "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",
@@ -3927,9 +3929,6 @@
         "limit_title": "Not enough memory to build the firmware",
         "limit": "The build ran out of memory, also with one compiler at a time. Stop a few add-ons for a while or give the machine more memory, then try again."
       },
-      "grid": "Grid",
-      "grid_hint": "The suggested grid is the best for this screen. You can change it, and which way it hangs, later beside the pages in the editor, without a new build.",
-      "grid_best": "Back to the best",
       "waits_turn": "Another screen is being built now. This one waits its turn and starts by itself right after.",
       "name_quote": "A name cannot hold \" or \\. Write 4 inch as 4in, for example.",
       "flow": {
@@ -3962,6 +3961,14 @@
         "name_lead": "Usually the room it will hang in.",
         "name_placeholder": "Kitchen",
         "rooms": "Rooms in Home Assistant",
+        "room": "Which room is it in?",
+        "room_choose": "Choose a room",
+        "room_none": "No room",
+        "room_search": "Search, or type a new room",
+        "room_add": "Add “{name}”",
+        "room_new": "New",
+        "room_empty": "No rooms in Home Assistant yet. Type a name to add one.",
+        "room_hint": "Home Assistant puts the screen in this room, so it knows where you are when you talk to it.",
         "hang_title": "How will it hang?",
         "hang_lead": "You can change this later, without installing it again.",
         "tiles_a_page": "{n} tile per page | {n} tiles per page",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} page · {tiles} tiles | {pages} pages · {tiles} tiles",
       "summary_sections": "{n} section in it | {n} sections in it",
       "from_rooms": "from one room | from {n} rooms",
+      "own_room": "Starts with {room}, the room this screen is in.",
       "left_out": "One more entity found no room on this screen; the library has it. | {n} more entities found no room on this screen; the library has them.",
       "replace": "Replace the pages",
       "replace_hint": "The screen gets these pages instead of the ones it has now.",
@@ -5676,6 +5684,7 @@
       "made": "A layout of {pages} page is ready. Undo takes it back. | A layout of {pages} pages is ready. Undo takes it back.",
       "offer_title": "Shall I make a first layout for you?",
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
+      "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
       "offer_empty": "Start empty"
     },

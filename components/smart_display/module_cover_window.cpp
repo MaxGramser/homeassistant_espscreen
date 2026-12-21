@@ -13,6 +13,10 @@
 #include "esphome/core/hal.h"
 #endif
 #ifdef USE_ESP32
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include "psram_task.h"
 // The loops over the pixels are most of what a moving cover costs: this unit is built for speed.
 #pragma GCC optimize("O2")
 #endif
@@ -114,10 +118,52 @@ static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const c
   lv_draw_image(layer, &d, &area);
   return true;
 }
+#if defined(USE_ESP32) && !CONFIG_FREERTOS_UNICORE
+// The view of a window worked out by both cores (cover_scene's Scene::split): every other row on the other core, in a task
+// of its own while it runs, the rest here. A card's window of 656 by 416 on the 10-inch glass took 231 ms for its view
+// on one core (2026-12-20). Where the task cannot start, this core does all of it.
+struct Band {
+  cover_scene::Scene::Rows fn = nullptr;
+  void *ctx = nullptr;
+  SemaphoreHandle_t done = nullptr;
+  psram_task::Task task;
+};
+static Band band;
+static void band_main(void *) {
+  band.fn(band.ctx, 0, 2);
+  const bool in_psram = psram_task::in_psram(band.task);
+  xSemaphoreGive(band.done);
+  psram_task::finish(in_psram);
+}
+static void both_cores(cover_scene::Scene::Rows fn, void *ctx) {
+  if (!band.done) band.done = xSemaphoreCreateBinary();
+  band.fn = fn; band.ctx = ctx;
+  const BaseType_t other = xPortGetCoreID() == 0 ? 1 : 0;
+  if (!band.done || !psram_task::start(band.task, band_main, "cover_view", 4096, nullptr, uxTaskPriorityGet(nullptr), other)) {
+    fn(ctx, 0, 1);
+    return;
+  }
+  fn(ctx, 1, 2);
+  xSemaphoreTake(band.done, portMAX_DELAY);
+  psram_task::reap(band.task);
+}
+#endif
+// The last picture whose window went, kept for the next one that asks for the same: a cover's card closed and opened
+// again shows at once, without working its picture out anew (a 10-inch glass: 200 ms and more). One at most, the larger,
+// and given up as soon as a picture finds no memory.
+static Picture *spare = nullptr;
+static void forget_spare() { delete spare; spare = nullptr; }
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s, Marks &marks) {
+#ifdef USE_ESP32
+  cover_scene::Scene::clock = [] { return uint32_t(esp_timer_get_time()); };
+#if !CONFIG_FREERTOS_UNICORE
+  cover_scene::Scene::split = both_cores;
+#endif
+#endif
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
-  if (!p) p = new Picture();
   const auto spec = spec_of(w, h, s);
+  if (!p && spare && spare->scene.back() && spare->scene.spec == spec) { p = spare; spare = nullptr; }
+  if (!p) p = new Picture();
   if (p->scene.back() && p->scene.spec.ground != spec.ground) {
     auto same = spec;
     same.ground = p->scene.spec.ground;
@@ -127,10 +173,17 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
 #ifndef ESP_SCREEN_HOST
     const uint32_t from = esphome::millis();
 #endif
-    if (!p->scene.build(spec)) return false;
+    if (!p->scene.build(spec)) {
+      if (!spare) return false;
+      forget_spare();
+      if (!p->scene.build(spec)) return false;
+    }
     p->whole = false;
 #ifndef ESP_SCREEN_HOST
-    ESP_LOGD("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
+    const auto &t = p->scene.took;
+    ESP_LOGI("cover", "Window %dx%d made in %u ms, %u KB (memory %u, tables %u, wall %u, frame %u, view %u, the rest %u ms)", w, h,
+             (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024), (unsigned) (t[0] / 1000), (unsigned) (t[1] / 1000),
+             (unsigned) (t[2] / 1000), (unsigned) (t[3] / 1000), (unsigned) (t[4] / 1000), (unsigned) (t[5] / 1000));
 #endif
   }
   const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase, s.quick};
@@ -160,6 +213,11 @@ int changed(int w, int h, const Shown &a, const Shown &b, lv_area_t *parts) {
     default: parts[0] = {0, near, w - 1, h - 1}; return near > 0 ? 1 : -1;
   }
 }
-void release(Picture *&p) { delete p; p = nullptr; }
+void release(Picture *&p) {
+  if (!p) return;
+  // The larger of two is kept: a card's window costs the most to make again, a tile's going with it should not push it out.
+  if (p->scene.back() && (!spare || p->scene.bytes() >= spare->scene.bytes())) { forget_spare(); spare = p; } else delete p;
+  p = nullptr;
+}
 }  // namespace cover_window
 #endif  // SD_MOD_COVER_WINDOW

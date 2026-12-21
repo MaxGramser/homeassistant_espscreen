@@ -30,6 +30,8 @@ NEEDS_NONE = {
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
     ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
     ('module_clock_faces.cpp', 'paint_draw'): 'its colours are captured when render_slot paints the face',
+    ('module_clock_page.cpp', 'paint_draw'): "the clock tile's own page (open card), never a grid tile",
+    ('module_clock_page.cpp', 'scale_draw'): "the clock tile's own page (open card), never a grid tile",
     ('module_text_edit.cpp', 'area_draw'): 'the text editor, no card',
     ('keyboard_lvgl.h', 'draw'): 'the keyboard, no card',
     ('travel_stripe_lvgl.h', 'draw'): "the travel stripe's colour is a constant",

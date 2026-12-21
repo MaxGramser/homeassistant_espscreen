@@ -35,7 +35,7 @@ PLAYING = {'state': 'playing', 'attributes': {'friendly_name': 'Living room', 'm
                                               'media_duration': 200, 'entity_picture': '/api/media_player_proxy/x?cache=1'}}
 DOOR = {'state': 'idle', 'attributes': {'friendly_name': 'Front door'}}
 CHOICE = {'show': True, 'media': PLAYER, 'camera': CAMERA, 'order': ['media', 'photos', 'camera', 'clock'], 'off': [], 'weather': 'auto', 'more': [], 'items': [],
-          'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
+          'face': 'digital', 'numerals': 4, 'seconds': True, 'library_seconds': False, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
           'photos': {'source': '', 'every': 60, 'order': 'shuffle', 'fit': 'auto', 'motion': 'still'}, 'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 
 
@@ -272,6 +272,32 @@ class Choice(unittest.TestCase):
         sun = {'sun.sun': {'state': 'above_horizon', 'attributes': {'next_rising': '2026-12-11T07:41:00+00:00', 'next_setting': '2026-12-10T15:29:00+00:00'}}}
         drawn = screen_saver.message({**clock, 'face': 'sun'}, sun, True, short, media_extras, faces=True, library=True)
         self.assertEqual((drawn['cf']['f'], drawn['cf']['sr'], drawn['cf']['ss']), ('sun', '07:41', '15:29'))
+
+    def test_a_face_of_the_library_shows_its_seconds_when_chosen(self):
+        """The seconds of a face of the library (docs/CLOCK_FACES.md, "Seconds"): off until chosen (`library_seconds`),
+        then on the faces that have them alone, whatever Glass's `seconds` says, and never on e-paper."""
+        self.assertEqual(screen_saver.LIBRARY_SECONDS, ('stack', 'fan', 'lcd', 'onedot', 'pride'))
+        self.assertIs(screen_saver.DEFAULT['library_seconds'], False)
+        with self.assertRaises(ValueError):
+            screen_saver.validate({'library_seconds': 1})
+        clock = {**CHOICE, 'off': ['media', 'camera']}
+
+        def seconds(face, paper=False, **choice):
+            drawn = screen_saver.message({**clock, 'face': face, **choice}, {}, True, short, media_extras, faces=True, library=True, paper=paper)
+            return drawn['cf']['s']
+        # A choice saved before the option keeps its faces as they were: no seconds on the library's.
+        self.assertEqual(seconds('lcd'), 0)
+        self.assertEqual(seconds('lcd', seconds=True), 0)
+        for face in screen_saver.LIBRARY_SECONDS:
+            self.assertEqual(seconds(face, library_seconds=True), 1, face)
+            # Its own choice: Glass's minute hand and seconds have no say.
+            self.assertEqual(seconds(face, library_seconds=True, seconds=False, minute_hand=False), 1, face)
+            self.assertEqual(seconds(face, paper=True, library_seconds=True), 0, face)
+        for face in ('ring', 'sun', 'dots', 'words', 'wander'):
+            self.assertEqual(seconds(face, library_seconds=True), 0, face)
+        # Glass keeps its own seconds hand, on from the start.
+        self.assertEqual(seconds('glass'), 1)
+        self.assertEqual(seconds('glass', seconds=False, library_seconds=True), 0)
 
     def test_a_face_has_its_minute_hand_or_its_hour_hand_alone(self):
         """The face's minute hand (`m` in `cf`): the editor's choice, and where it made none, none on e-paper and one on

@@ -8,7 +8,7 @@ import { computed, reactive } from "vue";
 import { getJson } from "../api";
 import { t } from "../i18n";
 import { clockSample } from "../model/clock";
-import { facesOn, minuteHandOf, type SaverFaceKind } from "../model/clock-faces";
+import { facesOn, hasSeconds, isLibraryFace, minuteHandOf, type SaverFaceKind } from "../model/clock-faces";
 import { moved } from "../model/reorder";
 import { itemKey } from "../model/topbar";
 import { pluginDefaults, text, withOption } from "../model/plugins";
@@ -325,12 +325,18 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const shape = scr.currentScreen?.shape as { width?: number; height?: number } | undefined;
     return { width: shape?.width || 800, height: shape?.height || 480 };
   });
+  // A screen of e-paper, whose glass prints the minute.
+  const paper = computed(() => inksOf(scr.currentScreen ?? undefined) > 0);
   // A face's minute hand: as chosen, and where nothing is chosen, none on a screen of e-paper and one on every other.
-  const minuteHand = computed(() => minuteHandOf(saver.value?.minute_hand, inksOf(scr.currentScreen ?? undefined) > 0));
+  const minuteHand = computed(() => minuteHandOf(saver.value?.minute_hand, paper.value));
   /** The message a screen gets for one of its own faces as it is set up now (screen_saver.face): what the small pictures
    * of the faces are drawn from, which show the time alone. */
-  const facePacket = (kind: SaverFaceKind, seconds = saver.value?.seconds ?? true): SaverPacket => ({ op: "saver", k: "clock",
-    ...(kind === "digital" ? {} : kind === "sky" ? { sky: { c: "partlycloudy", sr: "00:00", ss: "23:59", ...(saver.value?.sky_clock === false ? { o: 1 } : {}) } } : { cf: { f: kind, n: saver.value?.numerals ?? 4, s: minuteHand.value && seconds ? 1 : 0, m: minuteHand.value ? 1 : 0, l: saver.value?.look || "dark" } }) });
+  // A face of the library shows its seconds by its own choice (library_seconds), where it has them and the glass moves.
+  const secondsOf = (kind: SaverFaceKind, seconds?: boolean) => isLibraryFace(kind)
+    ? (seconds ?? saver.value?.library_seconds ?? false) && hasSeconds(kind) && !paper.value
+    : minuteHand.value && (seconds ?? saver.value?.seconds ?? true);
+  const facePacket = (kind: SaverFaceKind, seconds?: boolean): SaverPacket => ({ op: "saver", k: "clock",
+    ...(kind === "digital" ? {} : kind === "sky" ? { sky: { c: "partlycloudy", sr: "00:00", ss: "23:59", ...(saver.value?.sky_clock === false ? { o: 1 } : {}) } } : { cf: { f: kind, n: saver.value?.numerals ?? 4, s: secondsOf(kind, seconds) ? 1 : 0, m: minuteHand.value ? 1 : 0, l: saver.value?.look || "dark" } }) });
   const clockPreview = computed(() => {
     const clock = clockSample(ui.now, region.clock24, region.screenLanguage);
     const degrees = weatherSource.value ? entities.liveOf(weatherSource.value)?.a?.temperature : undefined;
@@ -343,7 +349,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
 
   return {
     saver, saverReady, standbyOn, savedOrder, players, cameraChoices, weatherChoices, saverItems, weatherSource, glassRatio, clockPreview,
-    facesHere, facesOffered, face, glassSize, facePacket, minuteHand, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
+    facesHere, facesOffered, face, glassSize, facePacket, minuteHand, paper, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
     // What the card and the drawers read as they draw (stores/lookup.ts).
     ...lookups({ isOn, stepsShown, stepPlace, entityPlace, entitiesOf, summary, stepLabel, stepIcon, pluginHere, pluginSetting, pluginValues,
       facesFor, faceOf, faceName, folderTitle, playOnOf }),

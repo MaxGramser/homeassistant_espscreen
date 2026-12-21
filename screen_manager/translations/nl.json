@@ -2460,6 +2460,7 @@
         "onedot": "Eén stip",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconden",
       "refresh": {
         "label": "Verversen",
         "seconds": "Elke {n} s",
@@ -3412,6 +3413,7 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "library_seconds": "Seconden",
         "sky_clock": "Klok tonen",
         "sky_clock_hint": "Uit laat alleen het weer over op het hele scherm: geen tijd, datum of temperatuur.",
         "minute_hand": "Minutenwijzer",
@@ -3927,9 +3929,6 @@
         "limit_title": "Te weinig geheugen om de firmware te bouwen",
         "limit": "Het geheugen was op, ook met één compiler tegelijk. Stop een paar add-ons tijdelijk of geef de machine meer geheugen en probeer het dan opnieuw."
       },
-      "grid": "Raster",
-      "grid_hint": "Het voorgestelde raster is het beste voor dit scherm. Je kunt het, en hoe het hangt, later naast de pagina’s in de editor aanpassen, zonder opnieuw te bouwen.",
-      "grid_best": "Terug naar het beste",
       "waits_turn": "Er wordt nu een ander scherm gebouwd. Dit scherm wacht op zijn beurt en begint daarna vanzelf.",
       "name_quote": "Een naam mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
       "flow": {
@@ -3962,6 +3961,14 @@
         "name_lead": "Meestal de ruimte waar hij komt te hangen.",
         "name_placeholder": "Keuken",
         "rooms": "Ruimtes in Home Assistant",
+        "room": "In welke ruimte staat hij?",
+        "room_choose": "Kies een ruimte",
+        "room_none": "Geen ruimte",
+        "room_search": "Zoek, of typ een nieuwe ruimte",
+        "room_add": "“{name}” toevoegen",
+        "room_new": "Nieuw",
+        "room_empty": "Nog geen ruimtes in Home Assistant. Typ een naam om er een toe te voegen.",
+        "room_hint": "Home Assistant zet het scherm in deze ruimte en weet dan waar je bent als je ertegen praat.",
         "hang_title": "Hoe hangt hij?",
         "hang_lead": "Je kunt dit later nog veranderen, zonder opnieuw te installeren.",
         "tiles_a_page": "{n} tegel per pagina | {n} tegels per pagina",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} pagina · {tiles} tegels | {pages} pagina's · {tiles} tegels",
       "summary_sections": "{n} sectie | {n} secties",
       "from_rooms": "uit één ruimte | uit {n} ruimtes",
+      "own_room": "Begint met {room}, de ruimte waar dit scherm staat.",
       "left_out": "Nog één entiteit kreeg geen plek op dit scherm; je vindt hem in de bibliotheek. | Nog {n} entiteiten kregen geen plek op dit scherm; je vindt ze in de bibliotheek.",
       "replace": "De pagina's vervangen",
       "replace_hint": "Het scherm krijgt deze pagina's in plaats van de huidige.",
@@ -5676,6 +5684,7 @@
       "made": "Een indeling van {pages} pagina staat klaar. Ongedaan maken draait het terug. | Een indeling van {pages} pagina's staat klaar. Ongedaan maken draait het terug.",
       "offer_title": "Zal ik een eerste indeling voor je maken?",
       "offer_text": "Tessera kan dit scherm indelen met je ruimtes en apparaten uit Home Assistant. Daarna kun je alles aanpassen.",
+      "offer_room": "Tessera begint met {room}, waar dit scherm staat, en neemt daarna de rest van je huis. Daarna kun je alles aanpassen.",
       "offer_make": "Eerste indeling maken",
       "offer_empty": "Leeg beginnen"
     },

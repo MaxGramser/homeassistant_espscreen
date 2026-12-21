@@ -32,6 +32,9 @@ inline constexpr Control CONTROLS[] = {{"automation", "toggle"}, {"automation", 
 // `control`, tile_controls::inline_kind).
 inline constexpr Control INLINE[] = {{"cover", "position"}, {"fan", "speed"}, {"input_number", "slider"}, {"light", "brightness"}, {"media_player", "volume"}, {"number", "slider"}};
 
+// The clock's faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).
+inline constexpr const char *CLOCK_SECONDS[] = {"analog", "dial", "fan", "onedot", "pride", "stack", "lcd"};
+
 namespace alarm_control_panel {
 inline constexpr uint32_t ARM_AWAY = 2;
 inline constexpr uint32_t ARM_CUSTOM_BYPASS = 16;

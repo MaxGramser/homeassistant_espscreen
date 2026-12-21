@@ -47,6 +47,8 @@ int main() {
   blind.state = "closing";
   assert(cover_keys(blind, keys) == 3 && keys[2].checked && !keys[0].checked);
   assert(cover_tilt_keys(blind, keys) == 3 && keys[0].command == COVER_OPEN_TILT && keys[2].command == COVER_CLOSE_TILT);
+  // Home Assistant's own tilt keys (ha-cover-tilt-controls): arrows, never a blind that seems to go up or down.
+  assert(std::string(keys[0].icon) == glyph::TILT_OPEN && std::string(keys[2].icon) == glyph::TILT_CLOSE);
   assert(key_action(blind, COVER_OPEN_TILT).service == "cover.open_cover_tilt");
   assert(key_action(blind, COVER_STOP_TILT).service == "cover.stop_cover_tilt" && key_action(blind, COVER_CLOSE_TILT).service == "cover.close_cover_tilt");
   CoverCard curtain_card = cover_card(curtain);

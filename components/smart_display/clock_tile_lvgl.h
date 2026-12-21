@@ -473,7 +473,7 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   k.tick=theme::soft(k.ink,ground,235);k.minor=theme::soft(k.ink,ground,95);k.hand=k.ink;k.edge=ground;
   k.accent=theme::foreground(theme::ha::ORANGE);k.track=theme::hex(theme::TRACK);k.rail=theme::rail(k.track,ground);k.dark=theme::dark;
   auto now=now_time?now_time():esphome::ESPTime{};
-  clock_faces::draw_face(stage,face,clock_faces::Room{W,H,std::max(pad,top),radius},k,now,clock_faces::SunTimes{t.extra().sunrise,t.extra().sunset});
+  clock_faces::draw_face(stage,face,clock_faces::Room{W,H,std::max(pad,top),radius},k,now,clock_faces::SunTimes{t.extra().sunrise,t.extra().sunset},t.clock_seconds);
   return true;
 }
 #endif

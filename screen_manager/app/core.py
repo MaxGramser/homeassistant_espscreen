@@ -294,6 +294,8 @@ ENERGY_MIN_FIRMWARE = (0, 47, 0)
 # How the energy card shows power along a line (catalogue/screen.yaml `energy`): running dots, the default and never
 # stored, or calm lines with an arrow. A firmware that doesn't know the choice keeps the dots.
 ENERGY_FLOWS = tuple(catalogue.of_type('screen')['energy']['flow'])
+# The clock's faces that can show their seconds, a tile's choice (`"seconds": true`, docs/CLOCK_FACES.md "Seconds").
+CLOCK_SECONDS = tuple(catalogue.of_type('screen').get('clock', {}).get('seconds', ()))
 MAP_DOMAINS = frozenset(MAP_CARD['with'])
 MAP_MAX_ENTITIES = MAP_CARD['max']
 MAP_OWN = ('map', *MAP_OPTIONS)
@@ -1505,6 +1507,8 @@ TILE_EVENT_OPTIONS = {'size': 'size', 'controls': 'controls', 'display': 'displa
                       'shuffle': 'shuffle', 'repeat': 'repeat',
                       # How the energy card shows power along a line: dots or lines.
                       'flow': 'flow',
+                      # Whether a clock tile shows its seconds, on a face that has them: true or false.
+                      'seconds': 'seconds',
                       # A calendar card (firmware 0.56.0): its calendars, filters and look (calendar_feed.validate).
                       **{key: key for key in calendar_feed.KEYS},
                       # A to-do card: its order and what it shows and offers (todo_feed.validate).
@@ -1627,7 +1631,7 @@ def tile_options(data, current=None):
                 except ValueError:
                     pass
             options[name] = value
-        elif name == 'preset_levels':
+        elif name in ('preset_levels', 'seconds'):
             options[name] = value if isinstance(value, bool) else loose(value) in ('true', 'yes', 'on', '1')
         elif name in ('calendars', 'places', 'words', 'hide_words'):
             # A calendar card's lists (firmware 0.56.0): a list, or words split at commas as people write them.
@@ -2145,7 +2149,7 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
         # is refused for what it lacks: one rule for every way in.
         if 'options' in tile or tile['entity'] in (NIGHTSTAND, button_tile.ENTITY):
             options = tile.get('options', {})
-            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'button', camera_card.OPTION, light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
+            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'seconds', 'button', camera_card.OPTION, light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
             if tile['entity'].startswith('calendar.'):
@@ -2208,6 +2212,12 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {k: v for k, v in options.items() if k != 'flow'}
             elif 'flow' in options:
                 options = {k: v for k, v in options.items() if k != 'flow'}
+            # A clock's seconds: stored as true on a face that has them, and nowhere else.
+            if 'seconds' in options:
+                if not isinstance(options['seconds'], bool):
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting='seconds'))
+                if options['seconds'] is not True or tile['entity'] != 'screen.clock' or options.get('display') not in CLOCK_SECONDS:
+                    options = {k: v for k, v in options.items() if k != 'seconds'}
             # Used today and Solar today (module energy_history) draw today's hours and open the energy history: no face,
             # second line or action of their own.
             if tile['entity'] in ('screen.energy_today', 'screen.solar_today'):

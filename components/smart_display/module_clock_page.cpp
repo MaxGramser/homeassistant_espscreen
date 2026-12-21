@@ -410,6 +410,13 @@ static void gesture(lv_event_t *) {
 
 void start() { page = 0; shown = ~0u; }
 
+// What stands on it: the tile and its name, which of its pages is open, and the look its colours were taken from.
+static uint32_t page_shape(const Tile &t) {
+  rt::Fingerprint f;
+  f.add(t.entity); f.write('|'); f.add(t.name); f.write('|'); f.add(std::to_string(page)); f.write(theme::dark ? 'd' : 'l');
+  return f.value;
+}
+
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   if (shown != index) { page = 0; shown = index; }
   seconds = scale = nullptr;
@@ -418,6 +425,8 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   lv_obj_set_size(root, W0, H0);
   lv_obj_set_style_pad_all(root, 0, 0);
   lv_obj_add_event_cb(root, gesture, LV_EVENT_GESTURE, nullptr);
+  // No value of the tile stands on it: `second` moves it on and builds it again each minute (docs/CARD_PARTS.md).
+  rt::card_shaped(t, page_shape);
   detail_bar::make(root, t.name.empty() ? std::string(tr(txt::clock_page_title)) : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::detail_command(-1); }});
   const auto now = rt::now_time ? rt::now_time() : esphome::ESPTime{};
   if (!now.is_valid()) return;  // the time comes with Home Assistant; until then the page is its bar

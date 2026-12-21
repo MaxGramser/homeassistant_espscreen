@@ -2952,6 +2952,7 @@
         "onedot": "Egy pont",
         "pride": "Pride"
       },
+      "clock_seconds": "Másodpercek",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
@@ -3904,6 +3905,7 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "library_seconds": "Másodpercek",
         "sky_clock": "Óra megjelenítése",
         "sky_clock_hint": "Kikapcsolva csak az időjárás marad az egész képernyőn: idő, dátum és hőmérséklet nélkül.",
         "minute_hand": "Percmutató",
@@ -4419,9 +4421,6 @@
         "limit_title": "Nincs elég memória a firmware fordításához",
         "limit": "Elfogyott a memória, egy fordítóval is. Állíts le néhány kiegészítőt egy időre, vagy adj több memóriát a gépnek, majd próbáld újra."
       },
-      "grid": "Rács",
-      "grid_hint": "A javasolt rács a legjobb ehhez a kijelzőhöz. Később a szerkesztőben, az oldalak mellett, újrafordítás nélkül módosíthatod, a tájolással együtt.",
-      "grid_best": "Vissza a legjobbhoz",
       "waits_turn": "Most egy másik kijelző fordítása fut. Ez kivárja a sorát, és utána magától elindul.",
       "name_quote": "A név nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Általában a szoba neve, ahol lógni fog.",
         "name_placeholder": "Konyha",
         "rooms": "Szobák a Home Assistantban",
+        "room": "Melyik helyiségben van?",
+        "room_choose": "Válassz helyiséget",
+        "room_none": "Nincs helyiség",
+        "room_search": "Keress, vagy írj be egy újat",
+        "room_add": "„{name}” hozzáadása",
+        "room_new": "Új",
+        "room_empty": "Még nincs helyiség a Home Assistantban. Írj be egy nevet a hozzáadáshoz.",
+        "room_hint": "A Home Assistant ebbe a helyiségbe teszi a kijelzőt, így tudja, hol vagy, amikor beszélsz hozzá.",
         "hang_title": "Hogyan fog lógni?",
         "hang_lead": "Ezt később is megváltoztathatod, újratelepítés nélkül.",
         "tiles_a_page": "{n} csempe oldalanként | {n} csempe oldalanként",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} oldal · {tiles} csempe | {pages} oldal · {tiles} csempe",
       "summary_sections": "{n} szakasz | {n} szakasz",
       "from_rooms": "egy helyiségből | {n} helyiségből",
+      "own_room": "Ezzel kezdődik: {room}, ahol ez a kijelző van.",
       "left_out": "Még egy entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod. | Még {n} entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod őket.",
       "replace": "Oldalak cseréje",
       "replace_hint": "A kijelző ezeket az oldalakat kapja a mostaniak helyett.",
@@ -5676,6 +5684,7 @@
       "made": "Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja. | Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja.",
       "offer_title": "Készítsek neked egy első elrendezést?",
       "offer_text": "A Tessera elrendezheti ezt a kijelzőt a Home Assistant területeid és eszközeid alapján. Utána mindent módosíthatsz.",
+      "offer_room": "A Tessera ezzel kezdi: {room}, ahol ez a kijelző van, majd az otthonod többi részével folytatja. Utána mindent módosíthatsz.",
       "offer_make": "Első elrendezés készítése",
       "offer_empty": "Üres kezdés"
     },

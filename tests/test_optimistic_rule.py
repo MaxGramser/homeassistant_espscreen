@@ -77,6 +77,7 @@ class CardParts(unittest.TestCase):
         # The cards of the modules (a calendar's and a to-do list's full screen, a text's field, the robot's card) are
         # built in their own files, which show_detail hands the glass to: each names its shape there as well.
         shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
+                  ('clock_view', 'open'): 'rt::card_shaped(t, page_shape);',
                   ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
                   ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',

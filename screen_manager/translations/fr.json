@@ -2952,6 +2952,7 @@
         "onedot": "Un point",
         "pride": "Pride"
       },
+      "clock_seconds": "Secondes",
       "refresh": {
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Chiffres",
         "numerals_none": "Aucun",
         "seconds": "Trotteuse",
+        "library_seconds": "Secondes",
         "sky_clock": "Afficher l'heure",
         "sky_clock_hint": "Désactivé, seule la météo reste sur tout l'écran : ni heure, ni date, ni température.",
         "minute_hand": "Aiguille des minutes",
@@ -4419,9 +4421,6 @@
         "limit_title": "Pas assez de mémoire pour compiler le firmware",
         "limit": "La mémoire a manqué, même avec un compilateur à la fois. Arrête quelques modules un moment ou donne plus de mémoire à la machine, puis réessaie."
       },
-      "grid": "Grille",
-      "grid_hint": "La grille proposée est la meilleure pour cet écran. Vous pourrez la changer, et son orientation, plus tard à côté des pages dans l’éditeur, sans nouvelle compilation.",
-      "grid_best": "Revenir à la meilleure",
       "waits_turn": "Un autre écran est en cours de compilation. Celui-ci attend son tour et démarre tout seul juste après.",
       "name_quote": "Un nom ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "En général, la pièce où il sera accroché.",
         "name_placeholder": "Cuisine",
         "rooms": "Pièces dans Home Assistant",
+        "room": "Dans quelle pièce est-il ?",
+        "room_choose": "Choisir une pièce",
+        "room_none": "Aucune pièce",
+        "room_search": "Chercher ou saisir une nouvelle pièce",
+        "room_add": "Ajouter « {name} »",
+        "room_new": "Nouvelle",
+        "room_empty": "Pas encore de pièce dans Home Assistant. Saisissez un nom pour en ajouter une.",
+        "room_hint": "Home Assistant place l’écran dans cette pièce et sait ainsi où vous êtes quand vous lui parlez.",
         "hang_title": "Comment sera-t-il installé ?",
         "hang_lead": "Vous pourrez le changer plus tard, sans réinstaller.",
         "tiles_a_page": "{n} tuile par page | {n} tuiles par page",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} page · {tiles} tuiles | {pages} pages · {tiles} tuiles",
       "summary_sections": "{n} section | {n} sections",
       "from_rooms": "d'une pièce | de {n} pièces",
+      "own_room": "Commence par {room}, la pièce où se trouve cet écran.",
       "left_out": "Une entité de plus n'a pas trouvé de place sur cet écran ; elle est dans la bibliothèque. | {n} entités de plus n'ont pas trouvé de place sur cet écran ; elles sont dans la bibliothèque.",
       "replace": "Remplacer les pages",
       "replace_hint": "L'écran reçoit ces pages à la place des actuelles.",
@@ -5676,6 +5684,7 @@
       "made": "Une disposition de {pages} page est prête. Annuler la retire. | Une disposition de {pages} pages est prête. Annuler la retire.",
       "offer_title": "Voulez-vous que je crée une première disposition ?",
       "offer_text": "Tessera peut organiser cet écran à partir de vos pièces et appareils Home Assistant. Vous pourrez tout modifier ensuite.",
+      "offer_room": "Tessera commence par {room}, où se trouve cet écran, puis passe au reste de votre maison. Vous pourrez tout modifier ensuite.",
       "offer_make": "Créer une première disposition",
       "offer_empty": "Commencer vide"
     },

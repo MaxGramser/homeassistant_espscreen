@@ -60,6 +60,9 @@ constexpr const char *PLAY = "\U000F040A", *PAUSE = "\U000F03E4", *STOP = "\U000
 constexpr const char *VOLUME = "\U000F057E", *MUTED = "\U000F0581", *UP = "\U000F005D", *DOWN = "\U000F0045";
 constexpr const char *EXPAND = "\U000F084E", *COLLAPSE = "\U000F084C", *DOCK = "\U000F05F8", *PLUS = "\U000F0415", *MINUS = "\U000F0374";
 constexpr const char *ARROW_LEFT = "\U000F004D", *ARROW_RIGHT = "\U000F0054";
+// The slats' open and close, as Home Assistant's own tilt keys have them (ha-cover-tilt-controls): a blind's icon there would
+// say the whole blind goes up or down.
+constexpr const char *TILT_OPEN = "\U000F005C", *TILT_CLOSE = "\U000F0042";
 constexpr const char *LEFT = "\U000F0141", *RIGHT = "\U000F0142", *CLOSE = "\U000F0156", *POWER = "\U000F0425", *STANDBY = "\U000F0906", *FIRE = "\U000F0238";
 constexpr const char *SNOWFLAKE = "\U000F0717", *HEAT_COOL = "\U000F1A79", *AUTO = "\U000F1B17", *DRY = "\U000F058E", *FAN = "\U000F0210";
 constexpr const char *BLINDS_OPEN = "\U000F1011", *BLINDS = "\U000F00AC", *MORE = "\U000F01D8";
@@ -982,9 +985,9 @@ inline unsigned cover_tilt_keys(const Tile &t, std::array<Key, 3> &out) {
   const bool middle = t.tilt_middle, known = std::isfinite(tilt);
   const bool open = known && (middle ? std::fabs(tilt - 50.0f) <= 0.5f : tilt >= 99.5f);
   const bool closed = known && (tilt <= 0.5f || (middle && tilt >= 99.5f));
-  if (t.supported & feature::COVER_OPEN_TILT) out[n++] = Key{glyph::BLINDS_OPEN, COVER_OPEN_TILT, "", false, open};
+  if (t.supported & feature::COVER_OPEN_TILT) out[n++] = Key{glyph::TILT_OPEN, COVER_OPEN_TILT, "", false, open};
   if (t.supported & feature::COVER_STOP_TILT) out[n++] = Key{glyph::STOP, COVER_STOP_TILT, "", false, false};
-  if (t.supported & feature::COVER_CLOSE_TILT) out[n++] = Key{glyph::BLINDS, COVER_CLOSE_TILT, "", false, closed};
+  if (t.supported & feature::COVER_CLOSE_TILT) out[n++] = Key{glyph::TILT_CLOSE, COVER_CLOSE_TILT, "", false, closed};
   return n;
 }
 // The same percentage direction and capability guard for overlay and tile. A cover whose features Home Assistant did

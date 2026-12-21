@@ -244,7 +244,7 @@ function onCanvasClick(e: MouseEvent) {
     <!-- A new screen: the first layout offered at once (docs/AUTO_LAYOUT.md). -->
     <div v-if="offerFirst" id="auto-layout-offer" class="notice choice offer" role="status">
       <span class="offer-mark"><Icon name="auto-fix" /></span>
-      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ t('editor.auto.offer_text') }}</span>
+      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ scr.currentScreen?.area ? t('editor.auto.offer_room', { room: scr.currentScreen.area }) : t('editor.auto.offer_text') }}</span>
       <button type="button" id="auto-layout-skip" class="btn quiet mini" @click="skipOffer">{{ t('editor.auto.offer_empty') }}</button>
       <button type="button" id="auto-layout-start" class="btn primary mini" @click="ui.autoLayoutOpen = true"><Icon name="auto-fix" />{{ t('editor.auto.offer_make') }}</button>
     </div>

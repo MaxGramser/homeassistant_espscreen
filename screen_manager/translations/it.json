@@ -2952,6 +2952,7 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Secondi",
       "refresh": {
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Numeri",
         "numerals_none": "Nessuno",
         "seconds": "Lancetta dei secondi",
+        "library_seconds": "Secondi",
         "sky_clock": "Mostra l'orologio",
         "sky_clock_hint": "Se disattivato, resta solo il meteo su tutto lo schermo: niente ora, data o temperatura.",
         "minute_hand": "Lancetta dei minuti",
@@ -4419,9 +4421,6 @@
         "limit_title": "Memoria insufficiente per compilare il firmware",
         "limit": "La memoria è finita, anche con un compilatore alla volta. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina, poi riprova."
       },
-      "grid": "Griglia",
-      "grid_hint": "La griglia proposta è la migliore per questo schermo. Puoi cambiarla, e l’orientamento, più tardi accanto alle pagine nell’editor, senza ricompilare.",
-      "grid_best": "Torna alla migliore",
       "waits_turn": "Ora si sta compilando un altro schermo. Questo aspetta il suo turno e parte da solo subito dopo.",
       "name_quote": "Un nome non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Di solito la stanza in cui verrà appeso.",
         "name_placeholder": "Cucina",
         "rooms": "Stanze in Home Assistant",
+        "room": "In quale stanza si trova?",
+        "room_choose": "Scegli una stanza",
+        "room_none": "Nessuna stanza",
+        "room_search": "Cerca o scrivi una nuova stanza",
+        "room_add": "Aggiungi “{name}”",
+        "room_new": "Nuova",
+        "room_empty": "Ancora nessuna stanza in Home Assistant. Scrivi un nome per aggiungerne una.",
+        "room_hint": "Home Assistant mette lo schermo in questa stanza e così sa dove sei quando gli parli.",
         "hang_title": "Come sarà appeso?",
         "hang_lead": "Puoi cambiarlo più tardi, senza reinstallare.",
         "tiles_a_page": "{n} riquadro per pagina | {n} riquadri per pagina",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} pagina · {tiles} riquadri | {pages} pagine · {tiles} riquadri",
       "summary_sections": "{n} sezione | {n} sezioni",
       "from_rooms": "da una stanza | da {n} stanze",
+      "own_room": "Inizia da {room}, la stanza in cui si trova questo schermo.",
       "left_out": "Un'altra entità non ha trovato posto su questo schermo; è nella libreria. | Altre {n} entità non hanno trovato posto su questo schermo; sono nella libreria.",
       "replace": "Sostituire le pagine",
       "replace_hint": "Lo schermo riceve queste pagine al posto di quelle attuali.",
@@ -5676,6 +5684,7 @@
       "made": "Un layout di {pages} pagina è pronto. Annulla lo toglie. | Un layout di {pages} pagine è pronto. Annulla lo toglie.",
       "offer_title": "Vuoi che crei un primo layout per te?",
       "offer_text": "Tessera può organizzare questo schermo con le tue aree e i tuoi dispositivi di Home Assistant. Dopo puoi cambiare tutto.",
+      "offer_room": "Tessera inizia da {room}, dove si trova questo schermo, e poi passa al resto della casa. Dopo puoi cambiare tutto.",
       "offer_make": "Crea un primo layout",
       "offer_empty": "Inizia vuoto"
     },

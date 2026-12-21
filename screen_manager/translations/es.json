@@ -2952,6 +2952,7 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "library_seconds": "Segundos",
         "sky_clock": "Mostrar el reloj",
         "sky_clock_hint": "Desactivado, solo queda el tiempo en toda la pantalla: sin hora, fecha ni temperatura.",
         "minute_hand": "Minutero",
@@ -4419,9 +4421,6 @@
         "limit_title": "No hay memoria suficiente para compilar el firmware",
         "limit": "Se agotó la memoria, también con un compilador a la vez. Detén unos complementos un rato o dale más memoria a la máquina, y vuelve a intentarlo."
       },
-      "grid": "Cuadrícula",
-      "grid_hint": "La cuadrícula propuesta es la mejor para esta pantalla. Puedes cambiarla, y su orientación, más tarde junto a las páginas en el editor, sin volver a compilar.",
-      "grid_best": "Volver a la mejor",
       "waits_turn": "Ahora se está compilando otra pantalla. Esta espera su turno y empieza sola justo después.",
       "name_quote": "Un nombre no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Normalmente, la habitación donde va a colgar.",
         "name_placeholder": "Cocina",
         "rooms": "Habitaciones en Home Assistant",
+        "room": "¿En qué habitación está?",
+        "room_choose": "Elige una habitación",
+        "room_none": "Sin habitación",
+        "room_search": "Busca o escribe una nueva",
+        "room_add": "Añadir «{name}»",
+        "room_new": "Nueva",
+        "room_empty": "Aún no hay habitaciones en Home Assistant. Escribe un nombre para añadir una.",
+        "room_hint": "Home Assistant pone la pantalla en esta habitación y así sabe dónde estás cuando le hablas.",
         "hang_title": "¿Cómo va a colgar?",
         "hang_lead": "Puedes cambiarlo más tarde, sin volver a instalar.",
         "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} sección | {n} secciones",
       "from_rooms": "de una habitación | de {n} habitaciones",
+      "own_room": "Empieza por {room}, la habitación donde está esta pantalla.",
       "left_out": "Una entidad más no cupo en esta pantalla; está en la biblioteca. | {n} entidades más no cupieron en esta pantalla; están en la biblioteca.",
       "replace": "Reemplazar las páginas",
       "replace_hint": "La pantalla recibe estas páginas en lugar de las actuales.",
@@ -5676,6 +5684,7 @@
       "made": "Un diseño de {pages} página está listo. Deshacer lo quita. | Un diseño de {pages} páginas está listo. Deshacer lo quita.",
       "offer_title": "¿Quieres que cree un primer diseño?",
       "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
+      "offer_room": "Tessera empieza por {room}, donde está esta pantalla, y sigue con el resto de tu casa. Después puedes cambiarlo todo.",
       "offer_make": "Crear un primer diseño",
       "offer_empty": "Empezar vacío"
     },

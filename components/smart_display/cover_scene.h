@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 #include "cover_look.h"
 #include "rgb565.h"
@@ -185,9 +186,32 @@ class Scene {
  public:
   Spec spec;
   Geometry at;
+  // How long the last build took for each of its parts, in microseconds, where the caller gave a clock (the screen's log,
+  // module_cover_window.cpp): the memory, the tables, the wall, the frame, the view, the rest.
+  static inline uint32_t (*clock)() = nullptr;
+  uint32_t took[6]{};
+  void lap(int part) {
+    if (!clock) return;
+    static uint32_t last = 0;
+    const uint32_t now = clock();
+    if (part >= 0) took[part] = now - last;
+    last = now;
+  }
+  // Rows of the view worked out by two at once where the caller gave a way (module_cover_window.cpp: the other core of a
+  // chip with two), else here: `fn(ctx, first, step)` for the rows first, first + step, ... below n, every row once.
+  // Each takes every other row, so both have as much of the sun and the hills. A row is written by one alone, and all of
+  // them only read what stands still.
+  using Rows = void (*)(void *ctx, int first, int step);
+  static inline void (*split)(Rows fn, void *ctx) = nullptr;
+  template <class F> static void rows(int n, F &&f) {
+    using G = std::remove_reference_t<F>;
+    if (!split || n < 64) { f(0, 1); return; }
+    split([](void *c, int first, int step) { (*static_cast<G *>(c))(first, step); }, static_cast<void *>(&f));
+  }
   // Works out what stands still. False when there is no memory for it.
   bool build(const Spec &s) {
     spec = s;
+    lap(-1);
     at = layout(s);
     const size_t pixels = size_t(s.w) * s.h;
     if (at.glass.w < 4 || at.glass.h < 4 || s.w < 5 * s.mm || s.h < 5 * s.mm) return false;  // no room for a window
@@ -197,8 +221,11 @@ class Scene {
       room_ = back_ ? pixels : 0;
       if (!back_) return false;
     }
+    lap(0);
     tables();
+    lap(1);
     paint_back();
+    lap(5);
     return true;
   }
   // The card under it changed its colour (a finger on the card): the pixels that are the card follow, without building
@@ -336,14 +363,31 @@ class Scene {
   }
 
   // ---- the picture behind it ----
-  Rgb sky_drawn(float x, float y, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
+  // Whether sky_drawn leaves a pixel the sky of its row: no sun, cloud, hill or road near it (by day and at dusk). The same
+  // tests as there, so that a row of plain sky is a pattern of four pixels instead of the sum of every part of it.
+  bool sky_plain(float x, float y, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
+    const Box &g = at.glass;
+    if (spec.light == cover_look::NIGHT) return false;
+    const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * 0.30f;
+    if (std::fabs(x - ox) < r * 3.4f && std::fabs(y - oy) < r * 3.4f) return false;
+    auto cloud = [&](float cx, float cy, float k) { return std::fabs(x - g.x - g.w * cx) <= 2 * k && std::fabs(y - g.y - g.h * cy) <= 1.6f * k; };
+    if (cloud(0.36f, 0.30f, g.h * 0.07f) || cloud(0.80f, 0.46f, g.h * 0.05f)) return false;
+    if (y - far[col] + 0.5f > 0 || y - mid[col] + 0.5f > 0 || y - near[col] + 0.5f > 0) return false;
+    return !road() || (y - g.y - g.h * 0.80f) / (g.h * 0.20f) <= 0;
+  }
+  // `p`: the sky of its row, high to low.
+  Rgb sky_drawn(float x, float y, Rgb p, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
     const Palette &c = spec.colors;
     const Box &g = at.glass;
-    const float v = (y - g.y) / g.h;
-    Rgb p = mix(rgb(c.high), rgb(c.low), v);
     const bool night = spec.light == cover_look::NIGHT;
+    // A hill that covers the pixel whole hides what stands behind it: the sky, the sun and the hills further away.
+    const float k_far = clamp01(y - far[col] + 0.5f), k_mid = clamp01(y - mid[col] + 0.5f), k_near = clamp01(y - near[col] + 0.5f);
+    if (k_near >= 1) p = rgb(c.near);
+    else if (k_mid >= 1) p = mix(mix(rgb(c.near), rgb(c.far), 0.5f), rgb(c.near), k_near);
+    else if (k_far >= 1) p = mix(mix(rgb(c.far), mix(rgb(c.near), rgb(c.far), 0.5f), k_mid), rgb(c.near), k_near);
+    if (k_far >= 1 || k_mid >= 1 || k_near >= 1) return on_road(x, y, p);
     const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * (night ? 0.26f : 0.30f);
-    const float d = std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy));
+    const float d = std::fabs(x - ox) < r * 3.4f && std::fabs(y - oy) < r * 3.4f ? std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy)) : r * 3.4f;
     if (d < r * 3.4f) {
       if (night) {
         p = mix(p, rgb(c.orb), 0.10f * clamp01(r * 1.9f - d + 0.5f));
@@ -372,13 +416,16 @@ class Scene {
       cloud(0.36f, 0.30f, g.h * 0.07f);
       cloud(0.80f, 0.46f, g.h * 0.05f);
     }
-    p = mix(p, rgb(c.far), clamp01(y - far[col] + 0.5f));
-    p = mix(p, mix(rgb(c.near), rgb(c.far), 0.5f), clamp01(y - mid[col] + 0.5f));
-    p = mix(p, rgb(c.near), clamp01(y - near[col] + 0.5f));
-    if (road()) {
-      const float along = (y - g.y - g.h * 0.80f) / (g.h * 0.20f);
-      if (along > 0) p = mix(p, rgb(c.road), clamp01(g.w * (0.03f + 0.17f * along) - std::fabs(x - g.x - g.w / 2) + 0.5f));
-    }
+    p = mix(p, rgb(c.far), k_far);
+    if (k_mid > 0) p = mix(p, mix(rgb(c.near), rgb(c.far), 0.5f), k_mid);
+    p = mix(p, rgb(c.near), k_near);
+    return on_road(x, y, p);
+  }
+  Rgb on_road(float x, float y, Rgb p) const {
+    if (!road()) return p;
+    const Box &g = at.glass;
+    const float along = (y - g.y - g.h * 0.80f) / (g.h * 0.20f);
+    if (along > 0) p = mix(p, rgb(spec.colors.road), clamp01(g.w * (0.03f + 0.17f * along) - std::fabs(x - g.x - g.w / 2) + 0.5f));
     return p;
   }
   bool road() const { return spec.kind == cover_look::GATE || spec.kind == cover_look::GARAGE; }
@@ -421,7 +468,7 @@ class Scene {
     // The wall, or the card.
     for (int y = 0; y < h; ++y) {
       uint16_t *row = back_ + size_t(y) * w;
-      if (!spec.real) { for (int x = 0; x < w; ++x) row[x] = bare(ground); continue; }
+      if (!spec.real) { std::fill(row, row + w, bare(ground)); continue; }
       const int base = int(LIT * (0.99f - 0.13f * y / h));
       for (int x = 0; x < w; ++x) {
         const float out = std::max({f.x - x, x - f.right(), f.y - y, y - f.bottom()});
@@ -434,13 +481,20 @@ class Scene {
       const float soft = std::max(2.0f, m * 0.9f);
       for (int y = std::max(0, int(f.y - 3 * soft)); y < std::min<int>(h, f.bottom() + 3 * soft); ++y)
         for (int x = std::max(0, int(f.x - 3 * soft)); x < std::min<int>(w, f.right() + 3 * soft); ++x) {
+          if (x >= f.x && x <= f.right() && y >= f.y && y - 1 <= f.bottom()) { x = std::max(x, int(f.right())); continue; }  // under the window: no shade
           const float dx = std::max({f.x - x, x - f.right(), 0.0f}), dy = std::max({f.y - y, y - 1 - f.bottom(), 0.0f}), d = std::sqrt(dx * dx + dy * dy);
           if (d > 0) put(x, y, mix(ground, rgb(spec.colors.frame_low), 0.55f * std::exp(-d / soft)));
         }
     }
+    lap(2);
     // The frame: lit at the top and the left, in its own shade where it faces the room.
     const int fx0 = std::max(0, int(std::lround(f.x))), fx1 = std::min(w, int(std::lround(f.right()))), fy0 = std::max(0, int(std::lround(f.y))), fy1 = std::min(h, int(std::lround(f.bottom())));
+    // The view below covers all of the glass: the frame is not worked out under it.
+    const int gx0 = std::max(0, int(std::lround(g.x))), gx1 = std::min(w, int(std::lround(g.right()))), gy0 = std::max(0, int(std::lround(g.y))), gy1 = std::min(h, int(std::lround(g.bottom())));
+    const int gw = gx1 - gx0, gh = gy1 - gy0;
+    const bool viewed = gw > 1 && gh > 1;
     for (int y = fy0; y < fy1 && at.sash > 0; ++y) for (int x = fx0; x < fx1; ++x) {
+      if (viewed && y >= gy0 && y < gy1 && x >= gx0 && x < gx1) { x = gx1 - 1; continue; }
       const float edge = std::min({x + 0.5f - f.x, f.right() - x - 0.5f, y + 0.5f - f.y, f.bottom() - y - 0.5f});
       int l = spec.real ? int(LIT * (edge < 1.2f ? 1.06f : 0.96f)) : 128;
       if (edge > at.sash * 0.45f) {  // the reveal, facing the light
@@ -450,21 +504,22 @@ class Scene {
       back_[size_t(y) * w + x] = wood_[std::clamp(l + dither(x, y), 0, 255)];
     }
     // The view.
-    const int gx0 = std::max(0, int(std::lround(g.x))), gx1 = std::min(w, int(std::lround(g.right()))), gy0 = std::max(0, int(std::lround(g.y))), gy1 = std::min(h, int(std::lround(g.bottom())));
-    const int gw = gx1 - gx0, gh = gy1 - gy0;
-    if (gw > 1 && gh > 1) {
+    lap(3);
+    if (viewed) {
       if (spec.real) {
         // Out of focus, so worked out on a coarse net and drawn between its knots.
         const int step = std::max(3, gh / 56), nx = gw / step + 2, ny = gh / step + 2;
         roomy::List<Rgb> net(size_t(nx) * ny);
         for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) net[size_t(j) * nx + i] = seen(garden(float(i * step) / gw, float(j * step) / gh, float(gw) / gh));
-        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) {
-          const int i = x / step, j = y / step;
-          const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
-          const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
-          auto lerp = [&](uint8_t Rgb::*c) { const int t = a[0].*c * (256 - fx) + a[1].*c * fx, u = b[0].*c * (256 - fx) + b[1].*c * fx; return uint8_t((t * (256 - fy) + u * fy) >> 16); };
-          put(gx0 + x, gy0 + y, {lerp(&Rgb::r), lerp(&Rgb::g), lerp(&Rgb::b)});
-        }
+        rows(gh, [&](int first, int every) {
+          for (int y = first; y < gh; y += every) for (int x = 0; x < gw; ++x) {
+            const int i = x / step, j = y / step;
+            const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
+            const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
+            auto lerp = [&](uint8_t Rgb::*c) { const int t = a[0].*c * (256 - fx) + a[1].*c * fx, u = b[0].*c * (256 - fx) + b[1].*c * fx; return uint8_t((t * (256 - fy) + u * fy) >> 16); };
+            put(gx0 + x, gy0 + y, {lerp(&Rgb::r), lerp(&Rgb::g), lerp(&Rgb::b)});
+          }
+        });
         // The moon, windows far away and the stars are sharp: a net this coarse would lose them.
         if (spec.light == NIGHT) {
           const float a = float(gw) / gh;
@@ -494,7 +549,17 @@ class Scene {
           const float at_x = gx0 + x + 0.5f;
           far[x] = hill(0.22f, 0.66f, R, at_x); mid[x] = hill(0.86f, 0.70f, R * 0.8f, at_x); near[x] = hill(0.45f, 0.82f, R * 1.5f, at_x);
         }
-        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) put(gx0 + x, gy0 + y, sky_drawn(gx0 + x + 0.5f, gy0 + y + 0.5f, far, mid, near, x));
+        rows(gh, [&](int first, int every) {
+          for (int y = first; y < gh; y += every) {
+            const Rgb sky = mix(rgb(spec.colors.high), rgb(spec.colors.low), (gy0 + y + 0.5f - g.y) / g.h);
+            const uint16_t plain[4] = {pack(sky, 0, gy0 + y), pack(sky, 1, gy0 + y), pack(sky, 2, gy0 + y), pack(sky, 3, gy0 + y)};
+            uint16_t *row = back_ + size_t(gy0 + y) * w;
+            for (int x = 0; x < gw; ++x) {
+              const float px = gx0 + x + 0.5f, py = gy0 + y + 0.5f;
+              row[gx0 + x] = sky_plain(px, py, far, mid, near, x) ? plain[(gx0 + x) & 3] : pack(sky_drawn(px, py, sky, far, mid, near, x), gx0 + x, gy0 + y);
+            }
+          }
+        });
       }
       // The bars between the panes, and the glass's own shade at its top and left.
       const int bar = std::max(2, int(std::lround(at.sash * (spec.real ? 1.05f : 0.9f))));
@@ -510,6 +575,7 @@ class Scene {
         if (gx0 + k < gx1) for (int y = gy0; y < gy1; ++y) { auto &p = back_[size_t(y) * w + gx0 + k]; p = dim(p, keep, k, y); }
       }
     }
+    lap(4);
     if (spec.slats) return;
     // The sill.
     if (at.sill > 0) {

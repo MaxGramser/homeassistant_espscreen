@@ -2952,6 +2952,7 @@
         "onedot": "Ein Punkt",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekunden",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
@@ -3904,6 +3905,7 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "library_seconds": "Sekunden",
         "sky_clock": "Uhr anzeigen",
         "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",
@@ -4419,9 +4421,6 @@
         "limit_title": "Zu wenig Speicher, um die Firmware zu erstellen",
         "limit": "Der Speicher ging aus, auch mit einem Compiler gleichzeitig. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher, und versuche es dann erneut."
       },
-      "grid": "Raster",
-      "grid_hint": "Das vorgeschlagene Raster ist das beste für diesen Bildschirm. Du kannst es und die Ausrichtung später neben den Seiten im Editor ändern, ohne neu zu bauen.",
-      "grid_best": "Zurück zum besten",
       "waits_turn": "Gerade wird ein anderer Bildschirm gebaut. Dieser wartet, bis er dran ist, und startet danach von selbst.",
       "name_quote": "Ein Name darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
       "flow": {
@@ -4454,6 +4453,14 @@
         "name_lead": "Meistens der Raum, in dem er hängen wird.",
         "name_placeholder": "Küche",
         "rooms": "Räume in Home Assistant",
+        "room": "In welchem Raum ist er?",
+        "room_choose": "Raum wählen",
+        "room_none": "Kein Raum",
+        "room_search": "Suchen oder neuen Raum eingeben",
+        "room_add": "„{name}“ hinzufügen",
+        "room_new": "Neu",
+        "room_empty": "Noch keine Räume in Home Assistant. Gib einen Namen ein, um einen hinzuzufügen.",
+        "room_hint": "Home Assistant ordnet den Bildschirm diesem Raum zu und weiß so, wo du bist, wenn du mit ihm sprichst.",
         "hang_title": "Wie hängt er?",
         "hang_lead": "Das kannst du später ändern, ohne neu zu installieren.",
         "tiles_a_page": "{n} Kachel pro Seite | {n} Kacheln pro Seite",
@@ -5666,6 +5673,7 @@
       "summary": "{pages} Seite · {tiles} Kacheln | {pages} Seiten · {tiles} Kacheln",
       "summary_sections": "{n} Abschnitt | {n} Abschnitte",
       "from_rooms": "aus einem Raum | aus {n} Räumen",
+      "own_room": "Beginnt mit {room}, dem Raum, in dem dieser Bildschirm ist.",
       "left_out": "Eine weitere Entität fand keinen Platz auf diesem Bildschirm; sie ist in der Bibliothek. | {n} weitere Entitäten fanden keinen Platz auf diesem Bildschirm; sie sind in der Bibliothek.",
       "replace": "Seiten ersetzen",
       "replace_hint": "Der Bildschirm bekommt diese Seiten statt der jetzigen.",
@@ -5676,6 +5684,7 @@
       "made": "Ein Layout mit {pages} Seite ist fertig. Rückgängig nimmt es zurück. | Ein Layout mit {pages} Seiten ist fertig. Rückgängig nimmt es zurück.",
       "offer_title": "Soll ich ein erstes Layout für dich erstellen?",
       "offer_text": "Tessera kann diesen Bildschirm aus deinen Home-Assistant-Bereichen und -Geräten einrichten. Danach kannst du alles ändern.",
+      "offer_room": "Tessera beginnt mit {room}, wo dieser Bildschirm ist, und nimmt dann den Rest deines Zuhauses. Danach kannst du alles ändern.",
       "offer_make": "Erstes Layout erstellen",
       "offer_empty": "Leer beginnen"
     },
