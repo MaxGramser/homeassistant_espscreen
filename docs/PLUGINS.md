@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.34 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.35 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -755,6 +755,44 @@ answer as the speaker says it.
 wakes, ticks, takes a tap with its place, goes on a tap beside it and on its close key with `on_dismiss`, by
 `close_popup` without it, by itself inside its own `on_tap` (deleted after that call), waits under an alert and is there after it, and it
 lights a screen in standby.
+
+## A theme (0.35)
+
+A theme (docs/THEMES.md) can be a plugin, so anybody can make one and offer it in the store. The folder is the theme's
+own folder, unchanged, with a manifest beside it:
+
+```
+my-theme/
+  tessera-plugin.yaml   # id, name, version, api: "0.35", ... and theme: theme.yaml
+  theme.yaml            # the theme, as docs/THEMES.md describes it
+  fonts/                # the fonts it names, as "${THEME_DIR}/fonts/<file>"
+  drawings.h            # only with a drawing of its own
+```
+
+- **It says how a screen looks, and that is all.** A manifest with `theme` takes no tiles, no data, no settings and no
+  permissions (`plugin_manifest.NOT_WITH_THEME`): the rest is a plugin of its own. `theme.yaml` holds letters
+  (`THEME_*` substitutions) and `smart_display: theme:`, nothing else; `theming.document` refuses any other line, so a
+  theme never carries a piece of configuration along. Its files stand in its own folder: `${THEME_DIR}/...`.
+- **`drawings.h` is code.** It is C++ and runs on the screen as a plugin's component does, so the store says of such a
+  theme that it brings drawing code of its own, and of every other that it brings none (`plugin.draws`). A theme that can
+  do with the forms there are is the one to make.
+- **One theme on a screen, or none.** Of every other kind a screen takes as many as fit. Another theme takes the place of
+  the one it has, in the add-on (`Plugins._plan`) and in the editor's tray (`replaceTheme`), and a screen without one is
+  built with the standard. A screen's Plugins tab has the themes in a group of their own that says so. A request that
+  names two at once is refused (`one_theme`).
+- **The plugins file** gets the theme as a package, `plugin_<id>`, and `THEME_DIR` as a substitution: the folder of a
+  plugin somebody works on, or the address of the pinned commit. It comes after the screen's own packages, so it lies
+  over the standard theme. Putting it on and taking it off is a build, as with every plugin.
+- **The store** has a kind for it, Themes (`plugin_manifest.kind`). A theme needs no topics. Its picture there is its
+  `store.png`: a sheet of `tools/render/theme_book.py` is made for that.
+- **The app says what a font lacks** before the build does: where its letters miss some of the screens' language, the
+  store's page of the theme has a line about it (`plugin_theme.lacking`). On a board of 4 MB it also measures them, and
+  refuses a theme the update slot has no room for (`plugin_theme.growth`, docs/THEMES.md, "The room it takes").
+- **The editor goes along**, see docs/THEMES.md, "In the editor". For a theme with `drawings.h` it draws the form named
+  behind `own`: the drawing is C++, and is there on the glass after the build.
+
+The code: `plugin_theme.py` (its file, its package, its view for the editor), `theme_letters.py` (its fonts for the
+preview), `theme_pictures.py` (its colours for the pictures the app draws).
 
 ## What is not built yet
 

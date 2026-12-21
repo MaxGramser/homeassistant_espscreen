@@ -1,0 +1,3603 @@
+{
+ "standard": {
+  "colors": {
+   "page": [
+    15198183,
+    0
+   ],
+   "page_soft": [
+    16316664,
+    1052688
+   ],
+   "page_pressed": [
+    14935011,
+    1710618
+   ],
+   "card": [
+    16777215,
+    1710618
+   ],
+   "card_pressed": [
+    15856113,
+    2763306
+   ],
+   "line": [
+    14540253,
+    2697513
+   ],
+   "raised": [
+    16777215,
+    2631720
+   ],
+   "raised_line": [
+    14540253,
+    3750201
+   ],
+   "key": [
+    15658734,
+    2763306
+   ],
+   "key_pressed": [
+    14540253,
+    3815994
+   ],
+   "track": [
+    15856113,
+    2763306
+   ],
+   "grid": [
+    15658734,
+    2697513
+   ],
+   "tick": [
+    13421772,
+    4868682
+   ],
+   "button": [
+    14280432,
+    2239282
+   ],
+   "setting_key": [
+    15331316,
+    2764596
+   ],
+   "setting_key_pressed": [
+    12834275,
+    3819090
+   ],
+   "toggle_off": [
+    12895428,
+    4737096
+   ],
+   "switch_off": [
+    11579568,
+    4737096
+   ],
+   "panel_toggle_off": [
+    14146271,
+    3750977
+   ],
+   "panel_toggle_off_pressed": [
+    12962255,
+    4803922
+   ],
+   "knob": [
+    16777215,
+    15263976
+   ],
+   "stepper_key": [
+    16777215,
+    3815994
+   ],
+   "stepper_key_pressed": [
+    15000804,
+    4868682
+   ],
+   "slider_knob": [
+    1118481,
+    15263976
+   ],
+   "scrim": [
+    1054752,
+    0
+   ],
+   "veil": [
+    16777215,
+    1710618
+   ],
+   "spinner_track": [
+    14278114,
+    3751234
+   ],
+   "ink": [
+    1776411,
+    14342874
+   ],
+   "ink_soft": [
+    3815996,
+    12237498
+   ],
+   "muted": [
+    6381921,
+    10066329
+   ],
+   "subtle": [
+    7039851,
+    9079434
+   ],
+   "slate": [
+    4608606,
+    10135218
+   ],
+   "bedside": [
+    3158064,
+    8947848
+   ],
+   "row_icon": [
+    4868682,
+    12105912
+   ],
+   "chevron": [
+    11579568,
+    5921370
+   ],
+   "off": [
+    10395294,
+    7895160
+   ],
+   "on_accent": [
+    16777215,
+    16777215
+   ],
+   "accent": [
+    40931,
+    693202
+   ],
+   "accent_pressed": [
+    30128,
+    683939
+   ],
+   "accent_bright": [
+    42733,
+    695003
+   ],
+   "accent_tint": [
+    14020348,
+    1194058
+   ],
+   "accent_icon": [
+    749209,
+    7130101
+   ],
+   "icon_off": [
+    9079434,
+    8026746
+   ],
+   "key_on": [
+    14020348,
+    1194058
+   ],
+   "key_on_icon": [
+    749209,
+    7130101
+   ],
+   "button_dark": [
+    1776411,
+    4737096
+   ],
+   "button_dark_pressed": [
+    3815996,
+    5789784
+   ],
+   "robot_body": [
+    16777215,
+    3685698
+   ],
+   "robot_rim": [
+    13557222,
+    5925234
+   ],
+   "robot_top": [
+    14937071,
+    4871000
+   ],
+   "robot_lens": [
+    11058376,
+    8295329
+   ],
+   "battery": [
+    8226189,
+    9213341
+   ],
+   "sun_path": [
+    13621468,
+    4081998
+   ],
+   "moon": [
+    11583173,
+    9479342
+   ],
+   "amber_track": [
+    16641987,
+    4733718
+   ],
+   "history_off": [
+    13619151,
+    4868682
+   ],
+   "history_empty": [
+    15132390,
+    2763306
+   ],
+   "camera_page": [
+    0,
+    0
+   ],
+   "camera_ink": [
+    15921906,
+    14342874
+   ],
+   "camera_note": [
+    10395294,
+    9079434
+   ],
+   "camera_track": [
+    3751234,
+    3751234
+   ],
+   "media_ground": [
+    0,
+    0
+   ],
+   "calibration_page": [
+    1054752,
+    1054752
+   ],
+   "calibration_ink": [
+    16777215,
+    16777215
+   ],
+   "calibration_mark": [
+    16765773,
+    16765773
+   ],
+   "qr_dark": [
+    0,
+    0
+   ],
+   "qr_light": [
+    16777215,
+    16777215
+   ],
+   "mark_amber": [
+    16761095,
+    16761095
+   ],
+   "mark_blue": [
+    40931,
+    40931
+   ],
+   "mark_purple": [
+    9595847,
+    9595847
+   ],
+   "mark_green": [
+    5025616,
+    5025616
+   ],
+   "energy_solar": [
+    16750592,
+    16750592
+   ],
+   "energy_grid": [
+    4755394,
+    4755394
+   ],
+   "energy_return": [
+    8606673,
+    10649819
+   ],
+   "energy_battery_out": [
+    5093036,
+    5093036
+   ],
+   "energy_battery_in": [
+    15753874,
+    15753874
+   ],
+   "energy_device_1": [
+    13683803,
+    13683803
+   ],
+   "energy_device_2": [
+    9850037,
+    9850037
+   ],
+   "energy_device_3": [
+    11881629,
+    11881629
+   ],
+   "energy_device_4": [
+    6017228,
+    6017228
+   ],
+   "energy_rest": [
+    12434877,
+    7368816
+   ],
+   "chart_1": [
+    4352464,
+    4352464
+   ],
+   "chart_2": [
+    16039242,
+    16039242
+   ],
+   "chart_3": [
+    16740956,
+    16740956
+   ],
+   "chart_4": [
+    7128496,
+    7128496
+   ],
+   "chart_5": [
+    10773490,
+    10773490
+   ],
+   "chart_6": [
+    16747191,
+    16747191
+   ],
+   "chart_7": [
+    10251086,
+    10251086
+   ],
+   "chart_8": [
+    9944053,
+    9944053
+   ],
+   "chart_9": [
+    109411,
+    109411
+   ],
+   "weather_cloud": [
+    11583173,
+    13621468
+   ],
+   "weather_cloud_back": [
+    9479342,
+    7901340
+   ],
+   "clock_hand": [
+    16777215,
+    16777215
+   ],
+   "bauhaus_red": [
+    14238763,
+    11680294
+   ],
+   "bauhaus_yellow": [
+    15905597,
+    13210415
+   ],
+   "bauhaus_blue": [
+    2838171,
+    2639747
+   ],
+   "bauhaus_black": [
+    1907995,
+    723723
+   ],
+   "bauhaus_cream": [
+    15920093,
+    1710617
+   ],
+   "clock_lcd": [
+    10463378,
+    10463378
+   ],
+   "clock_lcd_ink": [
+    1975320,
+    1975320
+   ],
+   "clock_lcd_ghost": [
+    9608069,
+    9608069
+   ],
+   "clock_gold": [
+    12095802,
+    12095802
+   ],
+   "pride_red": [
+    14942979,
+    14942979
+   ],
+   "pride_orange": [
+    16747520,
+    16747520
+   ],
+   "pride_yellow": [
+    16772352,
+    16772352
+   ],
+   "pride_green": [
+    32806,
+    32806
+   ],
+   "pride_blue": [
+    19967,
+    19967
+   ],
+   "pride_violet": [
+    7669639,
+    7669639
+   ],
+   "pride_black": [
+    0,
+    0
+   ],
+   "pride_brown": [
+    6371605,
+    6371605
+   ],
+   "pride_light_blue": [
+    7657454,
+    7657454
+   ],
+   "pride_pink": [
+    16756680,
+    16756680
+   ],
+   "pride_white": [
+    16777215,
+    16777215
+   ],
+   "preset_ink_dark": [
+    1776411,
+    1776411
+   ],
+   "preset_ink_light": [
+    16777215,
+    16777215
+   ],
+   "cover_knob": [
+    16777215,
+    15922422
+   ],
+   "cover_mark": [
+    6253172,
+    3817801
+   ],
+   "cover_shade": [
+    0,
+    0
+   ],
+   "cover_ring": [
+    7832204,
+    6976637
+   ],
+   "cover_ring_drawn": [
+    11121338,
+    9937322
+   ],
+   "instrument": [
+    923169,
+    725273
+   ],
+   "instrument_line": [
+    2767436,
+    2372163
+   ],
+   "instrument_ink": [
+    15660024,
+    14344165
+   ],
+   "instrument_muted": [
+    9412787,
+    8359841
+   ],
+   "instrument_glow": [
+    5432228,
+    4575638
+   ],
+   "section": [
+    16053492,
+    1052688
+   ],
+   "section_contrast": [
+    2105376,
+    14737632
+   ],
+   "section_contrast_ink": [
+    15790320,
+    1579032
+   ],
+   "part_display": [
+    14976553,
+    14976553
+   ],
+   "part_standby": [
+    4149685,
+    4149685
+   ],
+   "part_navigation": [
+    5344323,
+    5344323
+   ],
+   "part_screen": [
+    11613276,
+    11613276
+   ],
+   "part_extras": [
+    33679,
+    33679
+   ],
+   "part_plugins": [
+    15844423,
+    15844423
+   ],
+   "rim": [
+    14540253,
+    3750201
+   ]
+  },
+  "states": {
+   "amber": 16761095,
+   "orange": 16750592,
+   "deep_orange": 16740130,
+   "red": 16007990,
+   "purple": 9595847,
+   "deep_purple": 7225771,
+   "indigo": 4149685,
+   "blue": 2201331,
+   "light_blue": 240116,
+   "cyan": 48340,
+   "teal": 38536,
+   "green": 5025616,
+   "grey": 10395294,
+   "light_grey": 12434877,
+   "blue_grey": 6323595,
+   "yellow": 16771899,
+   "lime": 13491257,
+   "ice": 12640511,
+   "sky": 42733,
+   "switch_on": 16759040,
+   "purple_pressed": 7688872,
+   "sunny": 16757504,
+   "rain": 2001125,
+   "snow": 5227511,
+   "lightning": 16752640,
+   "partly_cloudy": 8297397,
+   "cloudy": 7901340,
+   "night_sky": 6056896,
+   "alarm": 15022389,
+   "charging": 4431943
+  },
+  "cards": {
+   "red": [
+    16440029,
+    4858914
+   ],
+   "orange": [
+    16769478,
+    4665111
+   ],
+   "yellow": [
+    16773314,
+    4076822
+   ],
+   "green": [
+    14282460,
+    2374182
+   ],
+   "mint": [
+    14020842,
+    1455665
+   ],
+   "blue": [
+    14281467,
+    1848392
+   ],
+   "purple": [
+    15326709,
+    3419200
+   ],
+   "pink": [
+    16244204,
+    4595758
+   ],
+   "gray": [
+    15067115,
+    2764082
+   ]
+  },
+  "keys": {
+   "red": [
+    14236208,
+    16777215
+   ],
+   "orange": [
+    15695124,
+    16777215
+   ],
+   "yellow": [
+    16172083,
+    1776411
+   ],
+   "green": [
+    3971658,
+    16777215
+   ],
+   "mint": [
+    1280379,
+    16777215
+   ],
+   "blue": [
+    2064342,
+    16777215
+   ],
+   "purple": [
+    8082878,
+    16777215
+   ],
+   "pink": [
+    13845374,
+    16777215
+   ],
+   "gray": [
+    7041144,
+    16777215
+   ]
+  },
+  "corners": [
+   "card",
+   "sheet",
+   "key",
+   "button",
+   "round_key",
+   "segment",
+   "disc",
+   "toggle",
+   "slider",
+   "handle",
+   "knob",
+   "bar",
+   "picture",
+   "chip"
+  ],
+  "parts": [
+   "tile",
+   "disc",
+   "name",
+   "value",
+   "key",
+   "main_key",
+   "track",
+   "choice"
+  ],
+  "tiles": [
+   "small",
+   "strip",
+   "wide",
+   "tall",
+   "heading",
+   "number"
+  ],
+  "drawings": {
+   "slider": [
+    "bar",
+    "scale",
+    "dots",
+    "blocks",
+    "fader",
+    "own"
+   ],
+   "toggle": [
+    "pill",
+    "box",
+    "lamp",
+    "own"
+   ],
+   "dial": [
+    "arc",
+    "ticks",
+    "dots",
+    "own"
+   ],
+   "graph": [
+    "line",
+    "steps",
+    "bars",
+    "dots",
+    "own"
+   ],
+   "page": [
+    "plain",
+    "dots",
+    "grid",
+    "lines",
+    "own"
+   ],
+   "button": [
+    "raised",
+    "flat"
+   ]
+  }
+ },
+ "figures": {
+  "THEME_DIGIT_H": "0.731",
+  "THEME_HOURS_W": "1.124",
+  "THEME_TIME_W": "2.49",
+  "THEME_CAPITAL_H": "0.711",
+  "THEME_TAIL_H": "0.21",
+  "THEME_NAME_SIZE": "1.0",
+  "THEME_TEXT_SIZE": "1.0",
+  "THEME_ICON_SIZE": "1.0"
+ },
+ "sizes": {
+  "FONT_LABEL_SIZE": "${ [8, ((NAME_DRAWN | float) * (LOOK_SCALE | float) * (THEME_NAME_SIZE | float)) | round | int] | max }",
+  "FONT_SUBLABEL_SIZE": "${ [8, ((TEXT_DRAWN | float) * (LOOK_SCALE | float) * (THEME_TEXT_SIZE | float)) | round | int] | max }",
+  "FONT_ICON_SIZE": "${ [8, ((ICON_DRAWN | float) * (LOOK_SCALE | float) * (THEME_ICON_SIZE | float)) | round | int] | max }",
+  "DISPLAY_CARD_W": "${ ([PANEL_W | int, PANEL_H | int] | min) - 2 * (GRID_MARGIN | int) - 2 - 2 * (TILE_PAD | int) }",
+  "DISPLAY_BLOCK_W": "${ ((DISPLAY_CARD_W | float) - [6 * (LOOK_SCALE | float), (DISPLAY_CARD_W | float) / 36] | max) / 2 }",
+  "FONT_DISPLAY_SIZE": "${ [8, (0.84 * (DISPLAY_BLOCK_W | float) / (THEME_HOURS_W | float)) | int] | max }",
+  "BEDSIDE_NAMES": "${ (BEDSIDE_WITH_NAMES | float) * (8 * (LOOK_SCALE | float) + 1.17 * (FONT_SUBLABEL_SIZE | float)) }",
+  "BEDSIDE_MM7": "${ (DISPLAY_DPI | float) * 7 / 25 }",
+  "BEDSIDE_MM12": "${ (DISPLAY_DPI | float) * 12 / 25 }",
+  "BEDSIDE_LW": "${ ([PANEL_W | int, PANEL_H | int] | max) - 2 * (GRID_MARGIN | int) - 2 - 2 * (TILE_PAD | int) }",
+  "BEDSIDE_LC": "${ ([PANEL_W | int, PANEL_H | int] | min) - (SCROLL_Y | int) - (PAGE_BAR_H | int) - 2 }",
+  "BEDSIDE_PW": "${ ([PANEL_W | int, PANEL_H | int] | min) - 2 * (GRID_MARGIN | int) - 2 - 2 * (TILE_PAD | int) }",
+  "BEDSIDE_PC": "${ ([PANEL_W | int, PANEL_H | int] | max) - (SCROLL_Y | int) - (PAGE_BAR_H | int) - 2 }",
+  "BEDSIDE_LD": "${ [BEDSIDE_MM7 | float, [BEDSIDE_MM12 | float, 0.28 * ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int))] | min] | max }",
+  "BEDSIDE_PD": "${ [BEDSIDE_MM7 | float, [BEDSIDE_MM12 | float, 0.28 * ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int))] | min] | max }",
+  "BEDSIDE_LG": "${ (BEDSIDE_LC | float) - (BEDSIDE_LD | float) - (BEDSIDE_NAMES | float) - 3 * ([8 * (LOOK_SCALE | float), 0.07 * (BEDSIDE_LC | float)] | max) }",
+  "BEDSIDE_PG": "${ (BEDSIDE_PC | float) - (BEDSIDE_PD | float) - (BEDSIDE_NAMES | float) - 3 * ([8 * (LOOK_SCALE | float), 0.07 * (BEDSIDE_PC | float)] | max) }",
+  "BEDSIDE_LCOL": "${ [BEDSIDE_MM7 | float, [BEDSIDE_LD | float, ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int) - 24 * (LOOK_SCALE | float)) / 3] | min] | max + ((12 * (LOOK_SCALE | float) + [(BEDSIDE_LW | float) / 3, 5.5 * (FONT_SUBLABEL_SIZE | float)] | min) if (BEDSIDE_NAMES | float) > 0 else 0) }",
+  "BEDSIDE_PCOL": "${ [BEDSIDE_MM7 | float, [BEDSIDE_PD | float, ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int) - 24 * (LOOK_SCALE | float)) / 3] | min] | max + ((12 * (LOOK_SCALE | float) + [(BEDSIDE_PW | float) / 3, 5.5 * (FONT_SUBLABEL_SIZE | float)] | min) if (BEDSIDE_NAMES | float) > 0 else 0) }",
+  "BEDSIDE_L": "${ [[0.97 * (BEDSIDE_LW | float) / (THEME_TIME_W | float), (BEDSIDE_LG | float) / (THEME_DIGIT_H | float)] | min, [0.97 * (BEDSIDE_LW | float) / (THEME_HOURS_W | float), (BEDSIDE_LG | float) / ((THEME_DIGIT_H | float) * 1.584 / 0.731)] | min, [((BEDSIDE_LW | float) - (BEDSIDE_LCOL | float) - 28 * (LOOK_SCALE | float)) / (THEME_TIME_W | float), ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int)) / (THEME_DIGIT_H | float)] | min] | max }",
+  "BEDSIDE_P": "${ [[0.97 * (BEDSIDE_PW | float) / (THEME_TIME_W | float), (BEDSIDE_PG | float) / (THEME_DIGIT_H | float)] | min, [0.97 * (BEDSIDE_PW | float) / (THEME_HOURS_W | float), (BEDSIDE_PG | float) / ((THEME_DIGIT_H | float) * 1.584 / 0.731)] | min, [((BEDSIDE_PW | float) - (BEDSIDE_PCOL | float) - 28 * (LOOK_SCALE | float)) / (THEME_TIME_W | float), ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int)) / (THEME_DIGIT_H | float)] | min] | max }",
+  "BEDSIDE_FIT": "${ [8, [BEDSIDE_L | float, BEDSIDE_P | float] | min] | max | int }",
+  "FONT_BEDSIDE_SIZE": "${ (BEDSIDE_FIT | int) if (BEDSIDE_OWN_DIGITS | int) and (BEDSIDE_FIT | float) >= 1.2 * (FONT_DISPLAY_SIZE | float) else 8 }",
+  "TILE_CELL_W": "${ ((GRID_AREA_LONG_W | float) - ((GRID_COLS | int) - 1) * (GRID_GAP_X | int)) / (GRID_COLS | int) }",
+  "TILE_CELL_H": "${ ((GRID_AREA_SHORT_H | float) - ((GRID_ROWS | int) - 1) * (GRID_GAP_Y | int)) / (GRID_ROWS | int) }",
+  "TILE_LINE": "${ [(2 * (TILE_CELL_W | float) + (GRID_GAP_X | int) - 2 * (TILE_PAD | int) - 2) / (THEME_TIME_W | float), ((TILE_CELL_H | float) - 2 * (TILE_PAD | int) - 2) / (THEME_DIGIT_H | float)] | min }",
+  "TILE_STACK": "${ [((TILE_CELL_W | float) - 2 * (TILE_PAD | int) - 2) / (THEME_HOURS_W | float), (2 * (TILE_CELL_H | float) + (GRID_GAP_Y | int) - 2 * (TILE_PAD | int) - 2) / ((THEME_DIGIT_H | float) * 1.566 / 0.731)] | min }",
+  "FONT_TILE_SIZE": "${ ([16, 0.97 * ([TILE_LINE | float, TILE_STACK | float] | max)] | max | int) if (BEDSIDE_OWN_DIGITS | int) else 8 }"
+ },
+ "glyphs": [
+  " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¡¢£¥§©«®°²³µ·»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĊċČčĎďĐđĒēĖėĘęĚěĞğĠġĢģĦħĪīĮįİıĶķĹĺĻļĽľĿŀŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŤťŪūŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’“”„•…‹›€™",
+  "-0123456789:",
+  "0123456789:",
+  "%,-.0123456789°",
+  "󰀄󰀛󰀝󰀠󰀥󰀨󰀪󰁂󰁃󰁅󰁍󰁔󰁛󰁜󰁝󰁹󰁺󰁻󰁼󰁽󰁾󰁿󰂀󰂁󰂂󰂃󰂄󰂎󰂑󰂚󰂞󰂣󰂬󰂯󰂱󰃖󰃞󰃟󰃠󰃢󰃧󰃫󰃭󰃮󰃯󰄋󰄌󰄔󰄘󰄙󰄛󰄬󰄳󰅀󰅁󰅂󰅃󰅐󰅕󰅖󰅚󰆡󰆣󰆼󰇘󰈆󰈈󰈉󰈐󰈸󰉁󰉊󰉋󰉹󰊐󰊓󰊔󰊗󰊙󰊚󰋋󰋑󰋜󰋣󰋽󰌘󰌙󰌢󰌪󰌵󰌾󰌿󰍎󰍝󰍬󰍴󰍹󰎇󰎊󰎒󰎓󰏃󰏓󰏕󰏘󰏤󰏲󰐊󰐎󰐑󰐕󰐥󰐫󰐮󰐸󰐹󰐼󰑅󰑌󰑔󰑖󰑘󰑩󰒃󰒓󰒘󰒙󰒟󰒭󰒮󰒲󰒹󰓃󰓄󰓅󰓇󰓉󰓎󰓛󰓞󰔂󰔏󰔐󰔛󰔡󰔬󰔱󰕦󰕾󰖁󰖌󰖍󰖎󰖐󰖑󰖒󰖓󰖔󰖕󰖖󰖗󰖘󰖙󰖛󰖜󰖝󰖡󰖨󰖩󰖮󰖱󰗖󰗠󰗡󰗱󰗸󰗺󰘆󰘎󰘚󰙴󰙽󰙾󰙿󰚊󰚏󰚡󰚥󰚦󰚩󰚵󰚻󰛀󰛃󰛙󰛚󰛮󰜉󰜍󰜎󰜗󰜪󰝚󰝝󰝞󰝟󰝣󰝤󰝩󰝱󰞊󰞏󰞮󰟅󰟙󰟤󰟧󰠃󰠛󰠜󰠝󰠟󰠦󰠻󰡉󰡌󰡎󰣝󰣮󰣿󰤄󰤆󰤗󰤝󰤷󰤼󰤽󰥔󰥛󰥟󰥿󰦔󰦖󰦚󰦝󰦞󰦠󰦫󰧞󰩃󰩦󰩰󰩲󰩹󰪉󰪥󰪬󰭓󰭬󰭼󰮬󰯂󰱔󰱟󰲙󰲸󰳓󰴄󰴸󰴾󰵃󰵄󰵶󰶑󰶛󰸌󰸮󰹄󰹅󰹏󰹦󰹧󰹳󰻄󰻅󰻏󰾉󰾒󰿆󰿎󰿦󱀑󱀙󱁑󱁔󱁖󱁟󱂙󱂟󱃔󱄜󱄞󱄦󱄶󱅪󱆴󱆶󱇛󱇜󱇷󱈹󱉓󱊣󱊨󱋦󱋾󱎂󱐋󱐩󱐵󱑦󱒀󱓞󱔂󱔐󱕂󱚟󱚧󱜧󱞓󱞗󱞛󱞳󱟅󱟛󱟾󱠇󱠋󱠘󱠨󱡆󱡇󱡍󱡕󱣲󱤁󱤮󱤰󱨣󱨥󱨦󱨫󱨬󱩃󱩅󱩗󱩙󱩫󱩬󱩵󱩹󱬗󱭐󱭲󱭳󱮈󱲑",
+  "󰅁",
+  "󰂆󰂇󰂈󰂉󰂊󰂋󰢜󰢝󰢞󰢟󰤟󰤢󰤥󰤨󰤮󰾆󱃍",
+  "󰀄󰀛󰁔󰃮󰃯󰅐󰈐󰊚󰌵󰍎󰏲󰐥󰑔󰒓󰒹󰔛󰖐󰖑󰖒󰖓󰖔󰖕󰖖󰖗󰖘󰖙󰖛󰖜󰖝󰗖󰙾󰙿󰚩󰜍󰞮󰹏󰻄󰾒󱂙󱄜󱆴󱑦󱚟󱚧"
+ ],
+ "profiles": {
+  "crowpanel101": {
+   "boards": [
+    "crowpanel101"
+   ],
+   "fonts": {
+    "headline": [
+     19,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     26,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     33,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     44,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     15,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     18,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     34,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     18,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     44,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     12,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     37,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     66,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "117.508",
+    "GRID_AREA_LONG_W": "1002",
+    "GRID_AREA_SHORT_H": "529",
+    "GRID_COLS": "5",
+    "GRID_GAP_X": "8",
+    "GRID_GAP_Y": "8",
+    "GRID_MARGIN": "11",
+    "GRID_ROWS": "5",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.6912235294117647",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "32",
+    "PANEL_H": "600",
+    "PANEL_W": "1024",
+    "SCROLL_Y": "39",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "8"
+   }
+  },
+  "reterminale1001": {
+   "boards": [
+    "reterminale1001"
+   ],
+   "fonts": {
+    "headline": [
+     20,
+     1,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     28,
+     1,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     35,
+     1,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     47,
+     1,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     1,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     1,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     15,
+     1,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     1,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     19,
+     1,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     36,
+     1,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     19,
+     1,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     47,
+     1,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     13,
+     1,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "124.4",
+    "GRID_AREA_LONG_W": "776",
+    "GRID_AREA_SHORT_H": "404",
+    "GRID_COLS": "4",
+    "GRID_GAP_X": "9",
+    "GRID_GAP_Y": "9",
+    "GRID_MARGIN": "12",
+    "GRID_ROWS": "4",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.731764705882353",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "34",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "42",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "9"
+   }
+  },
+  "waveshare7": {
+   "boards": [
+    "sunton8048s070",
+    "waveshare7"
+   ],
+   "fonts": {
+    "headline": [
+     21,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     30,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     38,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     50,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     16,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     20,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     36,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     20,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     50,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     14,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     42,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     75,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "133.27890045360687",
+    "GRID_AREA_LONG_W": "774",
+    "GRID_AREA_SHORT_H": "400",
+    "GRID_COLS": "4",
+    "GRID_GAP_X": "9",
+    "GRID_GAP_Y": "9",
+    "GRID_MARGIN": "13",
+    "GRID_ROWS": "4",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.7839935320800404",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "37",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "43",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "9"
+   }
+  },
+  "cyd": {
+   "boards": [
+    "cyd",
+    "cyd9342"
+   ],
+   "fonts": {
+    "headline": [
+     18,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     22,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     24,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     40,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "strong",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     14,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     2,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     18,
+     2,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     36,
+     2,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     18,
+     2,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     40,
+     2,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     12,
+     2,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "0",
+    "BEDSIDE_WITH_NAMES": "0",
+    "DISPLAY_DPI": "143",
+    "GRID_AREA_LONG_W": "302",
+    "GRID_AREA_SHORT_H": "167",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "6",
+    "GRID_GAP_Y": "4",
+    "GRID_MARGIN": "9",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "28",
+    "LOOK_SCALE": "1.0",
+    "NAME_DRAWN": "11",
+    "PAGE_BAR_H": "36",
+    "PANEL_H": "320",
+    "PANEL_W": "240",
+    "SCROLL_Y": "37",
+    "TEXT_DRAWN": "11",
+    "TILE_PAD": "8"
+   }
+  },
+  "freenovefnk0104s": {
+   "boards": [
+    "freenovefnk0104s"
+   ],
+   "fonts": {
+    "headline": [
+     23,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     32,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     41,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     54,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     18,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     22,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     42,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     22,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     54,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     15,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "144.222",
+    "GRID_AREA_LONG_W": "452",
+    "GRID_AREA_SHORT_H": "232",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "10",
+    "GRID_GAP_Y": "10",
+    "GRID_MARGIN": "14",
+    "GRID_ROWS": "2",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.848364705882353",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "40",
+    "PANEL_H": "480",
+    "PANEL_W": "320",
+    "SCROLL_Y": "48",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "10"
+   }
+  },
+  "hosyond40": {
+   "boards": [
+    "hosyond40"
+   ],
+   "fonts": {
+    "headline": [
+     18,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     22,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     25,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     41,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "strong",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     14,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     2,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     18,
+     2,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     36,
+     2,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     18,
+     2,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     41,
+     2,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     12,
+     2,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "0",
+    "BEDSIDE_WITH_NAMES": "0",
+    "DISPLAY_DPI": "146.000",
+    "GRID_AREA_LONG_W": "462",
+    "GRID_AREA_SHORT_H": "245",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "6",
+    "GRID_GAP_Y": "4",
+    "GRID_MARGIN": "9",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "28",
+    "LOOK_SCALE": "1.020979020979021",
+    "NAME_DRAWN": "11",
+    "PAGE_BAR_H": "37",
+    "PANEL_H": "480",
+    "PANEL_W": "320",
+    "SCROLL_Y": "38",
+    "TEXT_DRAWN": "11",
+    "TILE_PAD": "8"
+   }
+  },
+  "jc8012p4a1v3": {
+   "boards": [
+    "jc8012p4a1",
+    "jc8012p4a1v2",
+    "jc8012p4a1v3",
+    "waveshare101",
+    "waveshare101v3"
+   ],
+   "fonts": {
+    "headline": [
+     24,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     33,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     42,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     56,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     18,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     23,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     42,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     23,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     56,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     16,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     47,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     84,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "149.44920605238187",
+    "GRID_AREA_LONG_W": "1252",
+    "GRID_AREA_SHORT_H": "709",
+    "GRID_COLS": "5",
+    "GRID_GAP_X": "11",
+    "GRID_GAP_Y": "11",
+    "GRID_MARGIN": "14",
+    "GRID_ROWS": "5",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.8791129767787169",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "41",
+    "PANEL_H": "1280",
+    "PANEL_W": "800",
+    "SCROLL_Y": "50",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "11"
+   }
+  },
+  "jc3248w535": {
+   "boards": [
+    "jc3248w535",
+    "waveshare35",
+    "wt32sc01plus"
+   ],
+   "fonts": {
+    "headline": [
+     26,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     37,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     47,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     62,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     20,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     25,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     46,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     25,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     62,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     17,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "164.825",
+    "GRID_AREA_LONG_W": "448",
+    "GRID_AREA_SHORT_H": "220",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "2",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.9695588235294117",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "45",
+    "PANEL_H": "480",
+    "PANEL_W": "320",
+    "SCROLL_Y": "55",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "12"
+   }
+  },
+  "guition": {
+   "boards": [
+    "guition",
+    "waveshare4b",
+    "waveshare4v4"
+   ],
+   "fonts": {
+    "headline": [
+     27,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     38,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     48,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     64,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     21,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     26,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     48,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     26,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     64,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     18,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "170",
+    "GRID_AREA_LONG_W": "448",
+    "GRID_AREA_SHORT_H": "377",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.0",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "47",
+    "PANEL_H": "480",
+    "PANEL_W": "480",
+    "SCROLL_Y": "56",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "12"
+   }
+  },
+  "jc1060p470v2": {
+   "boards": [
+    "jc1060p470",
+    "jc1060p470v2",
+    "wavesharep47b"
+   ],
+   "fonts": {
+    "headline": [
+     27,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     38,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     48,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     64,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     21,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     26,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     48,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     26,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     64,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     18,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     54,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     96,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "169.548",
+    "GRID_AREA_LONG_W": "992",
+    "GRID_AREA_SHORT_H": "497",
+    "GRID_COLS": "4",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "4",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.9973411764705883",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "47",
+    "PANEL_H": "600",
+    "PANEL_W": "1024",
+    "SCROLL_Y": "56",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "12"
+   }
+  },
+  "waveshare7b": {
+   "boards": [
+    "waveshare7b"
+   ],
+   "fonts": {
+    "headline": [
+     27,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     38,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     48,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     64,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     21,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     26,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     36,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     26,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     64,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     18,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     54,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     96,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "169.548",
+    "GRID_AREA_LONG_W": "992",
+    "GRID_AREA_SHORT_H": "500",
+    "GRID_COLS": "4",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "4",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "0.9973411764705883",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "47",
+    "PANEL_H": "600",
+    "PANEL_W": "1024",
+    "SCROLL_Y": "53",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "12"
+   }
+  },
+  "sensecapd1": {
+   "boards": [
+    "sensecapd1"
+   ],
+   "fonts": {
+    "headline": [
+     27,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     38,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     49,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     65,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     21,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     26,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     48,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     26,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     65,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     18,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "171.85",
+    "GRID_AREA_LONG_W": "448",
+    "GRID_AREA_SHORT_H": "377",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.0108823529411763",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "47",
+    "PANEL_H": "480",
+    "PANEL_W": "480",
+    "SCROLL_Y": "56",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "12"
+   }
+  },
+  "waveshare5": {
+   "boards": [
+    "jc8048w550ci",
+    "waveshare5"
+   ],
+   "fonts": {
+    "headline": [
+     30,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     42,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     53,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     70,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     23,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     29,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     52,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     29,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     70,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     20,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "186.590",
+    "GRID_AREA_LONG_W": "768",
+    "GRID_AREA_SHORT_H": "371",
+    "GRID_COLS": "3",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.0975882352941178",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "51",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "58",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "13"
+   }
+  },
+  "reterminald1001": {
+   "boards": [
+    "reterminald1001"
+   ],
+   "fonts": {
+    "headline": [
+     30,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     42,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     53,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     71,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     23,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     29,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     54,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     29,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     71,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     20,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     60,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     107,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "188.680",
+    "GRID_AREA_LONG_W": "1248",
+    "GRID_AREA_SHORT_H": "689",
+    "GRID_COLS": "5",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "5",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.1098823529411765",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "52",
+    "PANEL_H": "1280",
+    "PANEL_W": "800",
+    "SCROLL_Y": "59",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "13"
+   }
+  },
+  "wavesharep47": {
+   "boards": [
+    "wavesharep47"
+   ],
+   "fonts": {
+    "headline": [
+     33,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     47,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     59,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     79,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     26,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     32,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     60,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     32,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     79,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     22,
+     4,
+     "icons",
+     4
+    ],
+    "large_title": [
+     67,
+     4,
+     "strong",
+     0
+    ],
+    "large_setpoint": [
+     118,
+     4,
+     "digits",
+     3
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "209.801",
+    "GRID_AREA_LONG_W": "1248",
+    "GRID_AREA_SHORT_H": "600",
+    "GRID_COLS": "4",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "4",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.2341235294117647",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "58",
+    "PANEL_H": "1280",
+    "PANEL_W": "720",
+    "SCROLL_Y": "62",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "15"
+   }
+  },
+  "waveshare43": {
+   "boards": [
+    "waveshare43"
+   ],
+   "fonts": {
+    "headline": [
+     34,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     49,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     61,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     82,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     27,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     33,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     60,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     33,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     82,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     23,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "217",
+    "GRID_AREA_LONG_W": "768",
+    "GRID_AREA_SHORT_H": "356",
+    "GRID_COLS": "3",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "13",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.276470588235294",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "60",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "64",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "15"
+   }
+  },
+  "jc4880p443": {
+   "boards": [
+    "jc4880p443"
+   ],
+   "fonts": {
+    "headline": [
+     34,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     48,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     61,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     82,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     27,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     33,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     60,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     33,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     82,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     23,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "216.966",
+    "GRID_AREA_LONG_W": "768",
+    "GRID_AREA_SHORT_H": "356",
+    "GRID_COLS": "3",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.2762705882352943",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "60",
+    "PANEL_H": "800",
+    "PANEL_W": "480",
+    "SCROLL_Y": "64",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "15"
+   }
+  },
+  "waveshare43c": {
+   "boards": [
+    "waveshare43c"
+   ],
+   "fonts": {
+    "headline": [
+     34,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     48,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     61,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     82,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     27,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     33,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     60,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     33,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     82,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     23,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "216.966",
+    "GRID_AREA_LONG_W": "768",
+    "GRID_AREA_SHORT_H": "356",
+    "GRID_COLS": "3",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "13",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.2762705882352943",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "60",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "64",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "15"
+   }
+  },
+  "reterminalsticky": {
+   "boards": [
+    "reterminalsticky"
+   ],
+   "fonts": {
+    "headline": [
+     37,
+     1,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     53,
+     1,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     66,
+     1,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     1,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     88,
+     1,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     1,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     1,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     29,
+     1,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     1,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     36,
+     1,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     66,
+     1,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     36,
+     1,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     88,
+     1,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     25,
+     1,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "235",
+    "GRID_AREA_LONG_W": "768",
+    "GRID_AREA_SHORT_H": "347",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "2",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.3823529411764706",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "65",
+    "PANEL_H": "480",
+    "PANEL_W": "800",
+    "SCROLL_Y": "68",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "17"
+   }
+  },
+  "design_254": {
+   "boards": [],
+   "fonts": {
+    "headline": [
+     40,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     57,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     72,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     96,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     31,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     39,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     72,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     39,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     96,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     27,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "254",
+    "GRID_AREA_LONG_W": "448",
+    "GRID_AREA_SHORT_H": "338",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.4941176470588236",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "70",
+    "PANEL_H": "480",
+    "PANEL_W": "480",
+    "SCROLL_Y": "72",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "18"
+   }
+  },
+  "wavesharep4": {
+   "boards": [
+    "wavesharep4"
+   ],
+   "fonts": {
+    "headline": [
+     40,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     57,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     72,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     96,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     31,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     39,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     72,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     39,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     96,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     27,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "254.558",
+    "GRID_AREA_LONG_W": "688",
+    "GRID_AREA_SHORT_H": "578",
+    "GRID_COLS": "2",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.4974",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "70",
+    "PANEL_H": "720",
+    "PANEL_W": "720",
+    "SCROLL_Y": "72",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "18"
+   }
+  },
+  "tab5": {
+   "boards": [
+    "tab5"
+   ],
+   "fonts": {
+    "headline": [
+     47,
+     4,
+     "strong",
+     0
+    ],
+    "watch_value": [
+     66,
+     4,
+     "strong",
+     0
+    ],
+    "clock_digits": [
+     83,
+     4,
+     "strong",
+     1
+    ],
+    "display_digits": [
+     "FONT_DISPLAY_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "bedside_digits": [
+     "FONT_BEDSIDE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "tile_digits": [
+     "FONT_TILE_SIZE",
+     4,
+     "digits",
+     2
+    ],
+    "setpoint_digits": [
+     111,
+     4,
+     "digits",
+     3
+    ],
+    "label": [
+     "FONT_LABEL_SIZE",
+     4,
+     "bold",
+     0
+    ],
+    "sublabel": [
+     "FONT_SUBLABEL_SIZE",
+     4,
+     "text",
+     0
+    ],
+    "sublabel_big": [
+     36,
+     4,
+     "text",
+     0
+    ],
+    "materialdesign_icons": [
+     "FONT_ICON_SIZE",
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_mini": [
+     45,
+     4,
+     "icons",
+     4
+    ],
+    "materialdesign_icons_back": [
+     84,
+     4,
+     "icons",
+     5
+    ],
+    "materialdesign_icons_status": [
+     45,
+     4,
+     "icons",
+     6
+    ],
+    "materialdesign_icons_big": [
+     111,
+     4,
+     "icons",
+     7
+    ],
+    "watch_icon": [
+     31,
+     4,
+     "icons",
+     4
+    ]
+   },
+   "values": {
+    "BEDSIDE_OWN_DIGITS": "1",
+    "BEDSIDE_WITH_NAMES": "1",
+    "DISPLAY_DPI": "293.721",
+    "GRID_AREA_LONG_W": "1248",
+    "GRID_AREA_SHORT_H": "558",
+    "GRID_COLS": "3",
+    "GRID_GAP_X": "12",
+    "GRID_GAP_Y": "12",
+    "GRID_MARGIN": "16",
+    "GRID_ROWS": "3",
+    "ICON_DRAWN": "42",
+    "LOOK_SCALE": "1.727770588235294",
+    "NAME_DRAWN": "18",
+    "PAGE_BAR_H": "81",
+    "PANEL_H": "1280",
+    "PANEL_W": "720",
+    "SCROLL_Y": "81",
+    "TEXT_DRAWN": "16",
+    "TILE_PAD": "21"
+   }
+  }
+ }
+}

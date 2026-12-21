@@ -16,6 +16,7 @@ import time
 
 import picture_question as pq
 import rest_mosaic
+import theme_pictures
 
 LOG = logging.getLogger(__name__)
 
@@ -374,7 +375,7 @@ class Providers:
     device_entries: object     # (entity) -> the entities of the entity's device
     registry_index: object     # () -> the entity registry, indexed
     # The pictures the app draws itself.
-    map_render: object         # (tile, shape, dark, full=, focus=, move=) -> (mark, draw)
+    map_render: object         # (tile, shape, dark, full=, focus=, move=, inks=) -> (mark, draw)
     map_meta: object           # async (mark, width, height, focus) -> a map's markers
     mosaic: object             # (entity, rows) -> (mark, draw): a player's covers at rest
     rest_pool: object          # (entity) -> (when, covers) a player at rest shows, or None
@@ -392,6 +393,7 @@ class Providers:
     plugin_picture: object     # async (inbox, screen, question, source) -> a plugin's picture
     # A button's own photo for its key's face, its words' place darkened (button_images.ButtonImages.for_place).
     button_image: object = None  # (image id, width, height, align) -> a picture or None
+    inks: object = lambda inbox: None  # (inbox) -> the colours of the screen's theme (theme_pictures.Inks), or None
     robot_apart: object = None  # (inbox, entity) -> whether the screen was told where the robot is on its map
     robot_looked: object = None  # (inbox, entity): the screen asks the map for an open card
     robot_picture: object = None  # (entity, drawing or None) -> (mark, draw(box, ground)) of a floor plan of one's own, or None
@@ -422,6 +424,7 @@ class Providers:
             plugin_refused=lambda inbox, screen, question, source: m.plugin_picture_refused(inbox, screen, question, source),
             plugin_picture=lambda inbox, screen, question, source: m.plugin_picture(inbox, screen, question, source),
             button_image=lambda image, width, height, align: m.button_images.for_place(image, width, height, align),
+            inks=lambda inbox: theme_pictures.inks(m.plugins.theme_of(inbox)) if getattr(m, 'plugins', None) else None,
             robot_apart=lambda inbox, entity: bool(getattr(m, 'robots_told', {}).get((inbox, entity))),
             robot_looked=(lambda inbox, entity: m.robots.looked(inbox, entity)) if hasattr(m, 'robots') else None,
             robot_picture=(lambda entity, drawing=None: m.own_maps.drawn(entity, drawing)) if hasattr(m, 'own_maps') else None,
@@ -595,7 +598,7 @@ class Sources:
                 return m.button_image(image, width, height, align)
             return Resolved(_Drawn(draw), f'button:{image}:{align}')
         if display == 'map':
-            mark, draw = m.map_render(tile, pq.shape_of(screen), question.dark)
+            mark, draw = m.map_render(tile, pq.shape_of(screen), question.dark, inks=m.inks(inbox))
             return Resolved(_Drawn(draw), f'map:{mark()}')
         if display == 'favorite':
             play = options['play']
@@ -629,7 +632,7 @@ class Sources:
         import map_card
         focus = focus if focus in map_card.shown(tile, m.states(), m.registry_index()) else ''
         move = map_card.move_of(source.param('move') or None)
-        mark, draw = m.map_render(tile, pq.shape_of(screen), question.dark, full=True, focus=focus, move=move)
+        mark, draw = m.map_render(tile, pq.shape_of(screen), question.dark, full=True, focus=focus, move=move, inks=m.inks(inbox))
         return Resolved(_Drawn(draw, meta=lambda w, h: m.map_meta(mark(), w, h, focus)), f'map:{mark()}')
 
     async def _vacuum(self, inbox, question, source, place):
@@ -656,14 +659,15 @@ class Sources:
         if held is None:
             return NONE
         drawing, digest = held
-        dark, ground = question.dark, place.ground
+        dark, ground, inks = question.dark, place.ground, m.inks(inbox)
+        look = inks.plan_look(dark, ground) if inks else None
         # A screen that draws the robot over the map itself gets the map without one (vacuum_live.py).
         bare = bool(m.robot_apart) and m.robot_apart(inbox, source.ref)
 
         async def draw(width, height):
             # The map fitted in the middle of its place, on the card's colour (a BMP, read by the painter as any picture).
-            return await asyncio.get_running_loop().run_in_executor(None, vacuum_map.render, drawing, (width, height), ground, dark, bare)
-        return Resolved(_Drawn(draw), f'vacuum:{digest}:{"d" if dark else "l"}{"b" if bare else ""}')
+            return await asyncio.get_running_loop().run_in_executor(None, vacuum_map.render, drawing, (width, height), ground, dark, bare, look)
+        return Resolved(_Drawn(draw), f'vacuum:{digest}:{"d" if dark else "l"}{"b" if bare else ""}{inks.key if inks else ""}')
 
 
 class _Drawn:

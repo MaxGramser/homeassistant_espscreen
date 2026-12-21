@@ -231,12 +231,13 @@ class Drawing:
         x, y = i % self.w, i // self.w
         return self.robot[0] <= x <= self.robot[2] and self.robot[1] <= y <= self.robot[3]
 
-    def styled(self, dark, bare=False):
+    def styled(self, dark, bare=False, look=None):
         """The map in the screen's look, at its full size (RGBA): made once per look, whatever sizes are asked of it.
-        `bare`: without the robot, for a screen that draws it there itself (vacuum_live.py)."""
-        cache, key = self.__dict__.setdefault('_styled', {}), (bool(dark), bool(bare))
+        `bare`: without the robot, for a screen that draws it there itself (vacuum_live.py). `look`: the colours in
+        place of LIGHT and DARK, for a screen with a theme (theme_pictures.py)."""
+        cache, key = self.__dict__.setdefault('_styled', {}), (bool(dark), bool(bare), str(look or ''))
         if key not in cache:
-            cache[key] = self._styled_once(dark, bare)
+            cache[key] = self._styled_once(dark, bare, look)
         return cache[key]
 
     def _without_robot(self):
@@ -279,11 +280,11 @@ class Drawing:
             cells[y * w + x] = Counter(inside).most_common(1)[0][0] if inside else (0, 0, 0, 0)
         return cells
 
-    def _styled_once(self, dark, bare=False):
+    def _styled_once(self, dark, bare=False, look=None):
         from PIL import Image, ImageFilter
         if not self.flat:
             return self.full
-        palette = DARK if dark else LIGHT
+        palette = look or (DARK if dark else LIGHT)
         tint = {c: palette['rooms'][k % len(palette['rooms'])] + (255,) for k, c in enumerate(self.rooms)}
         walls, mass = palette['walls'] + (255,), palette['mass'] + (255,)
         out = []
@@ -327,11 +328,11 @@ def read(raw):
         return Drawing(source.convert('RGBA'))
 
 
-def render(drawing, box, background, dark, bare=False):
+def render(drawing, box, background, dark, bare=False, look=None):
     """A 24-bit BMP of exactly `box` (width, height): the map fitted in the middle, on `background` (0xRRGGBB, the card's
     colour, which the map's empty parts take)."""
     from PIL import Image
-    image = drawing.styled(dark, bare)
+    image = drawing.styled(dark, bare, look)
     width, height = box
     scale = min(width / image.width, height / image.height)
     size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))

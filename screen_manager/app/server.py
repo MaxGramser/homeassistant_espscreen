@@ -5014,10 +5014,11 @@ class Manager:
     # seconds, and on a slow host each drawing would take longer than that. It is drawn again after this long.
     MAP_PROVISIONAL_SECONDS = 60
 
-    def map_render(self, tile, shape, dark, full=False, focus=None, move=None):
+    def map_render(self, tile, shape, dark, full=False, focus=None, move=None, inks=None):
         """(mark, draw) of one saved map tile for CameraFeed.live: the mark is its movement mark and the look, `draw`
         reads Home Assistant's states and asks for the streets when it runs. A drawn card is kept by mark, frame and
-        look, so two screens in different looks each keep their own, and one whose streets did not all come is not."""
+        look, so two screens in different looks each keep their own, and one whose streets did not all come is not. `inks`: the screen's theme
+        (theme_pictures.py), whose maps are its own."""
         board = map_card.Board(shape)
         # The screen's look, unless the card keeps one of its own (`look`, app 0.4.36).
         dark = map_card.dark_for(tile, dark)
@@ -5027,7 +5028,7 @@ class Manager:
             # Without streets to be had it is another picture, so the one with streets replaces it when they come back.
             streets = '' if self.map_source.available() or not map_card.wants_streets(tile) else '-'
             moved = '@%d,%s,%s' % move if move else ''
-            return f'{map_card.fingerprint(tile, self.ha.states, self.registry_index())}{look}{streets}{"f" if full else ""}{focus or ""}{moved}'
+            return f'{map_card.fingerprint(tile, self.ha.states, self.registry_index())}{look}{streets}{"f" if full else ""}{focus or ""}{moved}{inks.key if inks else ""}'
 
         async def draw(width, height):
             key = (mark(), width, height, board.scale, board.label)
@@ -5053,7 +5054,8 @@ class Manager:
             streets = await self.map_source.tiles(wanted)
             photos = await self.map_photos(map_card.pictures_wanted(tile, self.ha.states, registry))
             image = await asyncio.get_running_loop().run_in_executor(
-                None, lambda: map_card.render_tile(tile, self.ha.states, (width, height), board, dark, streets, registry, photos, full, focus, move))
+                None, lambda: map_card.render_tile(tile, self.ha.states, (width, height), board, dark, streets, registry, photos, full, focus, move,
+                                                    inks))
             # Where its markers are, for a full view's finger (answer_map_full): kept as long as the picture is.
             self.map_hits[key[:3]] = image.info.get('hits', [])
             while len(self.map_hits) > self.MAP_RENDERS_KEPT:
@@ -6210,6 +6212,8 @@ def create_app(manager, development=False):
                                       'versions': manager.feedback_versions(screen), 'privacy': feedback.PRIVACY_URL}
             else:
                 screen['feedback'] = None
+            # The theme it is built with (docs/THEMES.md): the editor's glass, preview and cards take it over.
+            screen['theme'] = manager.plugins.theme_of(screen['id']) if editor_features['plugins'] else None
             # How a plugin it runs works for you (docs/PLUGINS.md, "Likes, ratings and counting"): the stars card.
             screen['plugin_ask'] = manager.plugins.ask_card(screen) if editor_features['plugins'] else None
             # A plugin for hardware its board has (plugin_defaults.py): suggested once, above the screen.
@@ -6899,6 +6903,16 @@ def create_app(manager, development=False):
                 key = f'{plugin}@{hashlib.sha256(body).hexdigest()[:16]}'
                 plugins_run.append({'id': plugin, 'key': key})
                 modules[key] = base64.b64encode(body).decode()
+        # The theme of the screen as it is now. A card drawn ahead is kept under the theme it was asked in, so another one
+        # since then draws nothing.
+        worn, theme = data.get('theme') if isinstance(data.get('theme'), dict) else {}, None
+        view = manager.plugins.theme_of(str(worn.get('screen') or '')) if core.plugins_enabled() and worn else None
+        if cut and worn and (view or {}).get('key') != worn.get('key'):
+            raise face_drawer.Unable('another theme')
+        if view:
+            letters = await manager.plugins.theme_letters(worn['screen'], glass['profile'], view['key']) if view['letters'] else None
+            theme = {'key': f'{view["key"]}/{glass["profile"]}', 'live': view['live']}
+            modules[theme['key']] = base64.b64encode(letters or b'').decode()
 
         async def reply(asked):
             if asked.get('service') == 'esphome.screen_camera':
@@ -6912,7 +6926,7 @@ def create_app(manager, development=False):
             status, body, _, _ = await manager.links.serve(url.rsplit('/', 1)[-1].partition('.')[0])
             return body if status == 200 else b''
         return await manager.drawer.draw(face_drawer.Question(
-            said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run,
+            said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run, **({'theme': theme} if theme else {}),
                   'settings': {'name': str(settings.get('name') or ''), 'values': settings.get('values') if isinstance(settings.get('values'), dict) else {}},
                   'offset': offset if type(offset) is int and abs(offset) <= 15 * 3600 else 0},
             have=[have[at] if at < len(have) and type(have[at]) is int else 0 for at in range(count)],
@@ -7875,6 +7889,15 @@ def create_app(manager, development=False):
                 raise web.HTTPNotFound()
             return web.Response(body=body, content_type='application/wasm')
         app.router.add_get('/api/plugins/{plugin}/module', plugins_module)
+
+        async def plugins_theme_letters(request):
+            # The letters of a screen's theme for one kind of glass (theme_letters.py). Its address names the theme, so a
+            # browser keeps them; none (a theme without a font, no FreeType here) is an empty answer.
+            asked = {name: request.query.get(name, '') for name in ('screen', 'profile', 'key')}
+            body = await manager.plugins.theme_letters(asked['screen'], asked['profile'], asked['key'])
+            return web.Response(body=body or b'', content_type='application/octet-stream',
+                                headers={'Cache-Control': 'private, max-age=31536000, immutable' if body else 'no-store'})
+        app.router.add_get('/api/plugins/theme-letters', plugins_theme_letters)
 
         async def plugins_readme_image(request):
             # A picture of a plugin's README (a relative path in it), served by the app for the same reason as store.png.

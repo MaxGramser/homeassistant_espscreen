@@ -586,7 +586,7 @@ lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(b, theme::color(fill), 0);
-  lv_obj_set_style_radius(b, ::ui::px(::ui::large() ? 12 : 8), 0);
+  lv_obj_set_style_radius(b, theme::corner(theme::Shape::key, ::ui::px(::ui::large() ? 12 : 8)), 0);
   return b;
 }
 
@@ -852,7 +852,7 @@ bool picture_ask(const rt::Widgets &w, const rt::Tile &t, tile_picture::Ask &a) 
   tile_picture::set_parts(a, std::move(parts), ground, rt::picture_cap());
   a.index = w.index;
   a.entity = t.entity;
-  a.dark = theme::dark;
+  a.dark = theme::deep();
   return true;
 }
 
@@ -1476,7 +1476,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   lv_obj_remove_flag(open->card, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(open->card, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->card, LV_STYLE_BG_OPA, LV_OPA_COVER);
-  rt::set_number(open->card, LV_STYLE_BORDER_WIDTH, 1);
+  rt::set_number(open->card, LV_STYLE_BORDER_WIDTH, theme::card_line());
   rt::set_number(open->card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
   rt::set_number(open->card, LV_STYLE_RADIUS,
                  rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
@@ -1687,7 +1687,7 @@ static void popup_picture_want() {
   if (!open || open->key.empty() || !open->room || !rt::tile_pictures_supported() || !rt::tiles_seen()) return;
   lv_obj_update_layout(open->scrim);
   tile_picture::Ask a;
-  if (!pictures_ask(open->room, open->places, theme::hex(theme::RAISED), theme::dark, open->key, 0, a)) {
+  if (!pictures_ask(open->room, open->places, theme::hex(theme::RAISED), theme::deep(), open->key, 0, a)) {
     pictures_none(popup_side, open->art_key);
     return;
   }
@@ -1709,7 +1709,7 @@ void card_picture_want() {
   // Not while the screen is dark: what it wants waits, and a download of it breaks off (not wanted this round).
   if (!rt::tiles_seen()) return;
   tile_picture::Ask a;
-  if (!pictures_ask(open->room, open->places, theme::hex(theme::PAGE), theme::dark, open->key,
+  if (!pictures_ask(open->room, open->places, theme::hex(theme::PAGE), theme::deep(), open->key,
                     open->tile >= 0 ? static_cast<size_t>(open->tile) : 0, a)) {
     pictures_none(card_side, open->art_key);
     return;
@@ -2407,7 +2407,7 @@ constexpr bool same_name(const char *a, const char *b) {
   return *a == *b;
 }
 constexpr int swatch_index(const char *name) {
-  for (size_t i = 0; i < theme::SWATCH_COUNT; ++i) if (same_name(theme::SWATCHES[i].name, name)) return static_cast<int>(i);
+  for (size_t i = 0; i < theme::SWATCH_COUNT; ++i) if (same_name(theme::standard::SWATCHES[i].name, name)) return static_cast<int>(i);
   return -1;
 }
 constexpr bool card_swatches_whole() {

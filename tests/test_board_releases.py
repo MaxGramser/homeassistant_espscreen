@@ -56,9 +56,9 @@ class WhatAChangeReaches(unittest.TestCase):
                          {'jc8012p4a1v2', 'jc8012p4a1v3'})
 
     def test_a_package_reaches_the_boards_that_include_it(self):
-        """A feature, look, hardware or cells file reaches exactly the boards whose chain names it."""
+        """A feature, look, theme, hardware or cells file reaches exactly the boards whose chain names it."""
         seen = 0
-        for folder in ('features', 'looks', 'hardware', 'cells'):
+        for folder in ('features', 'looks', 'themes', 'hardware', 'cells'):
             for path in sorted((ROOT / 'packages' / folder).glob('*.yaml')):
                 name = str(path.relative_to(ROOT))
                 wanted = {board for board in profiles.BOARDS

@@ -292,7 +292,7 @@ def lint():
                 code = re.split(r'\s#', code)[0]
             for match in literal.finditer(code):
                 text = match.group(1)
-                # Code in a string, or a font's file name (a look's TILE_NAME_FONT_FILE): never a word on the glass.
+                # Code in a string, or a font's file name (a theme's THEME_FONT): never a word on the glass.
                 if text in keep or re.search(r'[();]|::|->|\$\{|\.ttf$', text):
                     continue
                 if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):

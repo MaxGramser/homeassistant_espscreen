@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 34)
+PLUGIN_API = (0, 35)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -44,7 +44,13 @@ TEXT_KEY = re.compile(r'^[a-z][a-z0-9_]{0,47}$')
 
 TOP = {'id', 'version', 'api', 'icon', 'maintainer', 'license', 'stage', 'topics', 'requires', 'provides', 'boards',
        'flash_kb', 'permissions', 'attributes', 'privacy', 'inputs', 'parts', 'tiles', 'fetch', 'answers', 'cards',
-       'tap_actions', 'bar_items', 'settings', 'savers', 'popups'}
+       'tap_actions', 'bar_items', 'settings', 'savers', 'popups', 'theme'}
+# A theme (0.35, docs/THEMES.md): the plugin is one file that says how the screen looks, and the fonts it names. It has
+# no code of its own, so nothing of a plugin that has some goes with it.
+THEME_API = (0, 35)
+THEME_FILE = 'theme.yaml'
+NOT_WITH_THEME = ('provides', 'permissions', 'attributes', 'inputs', 'parts', 'tiles', 'fetch', 'answers', 'cards',
+                  'tap_actions', 'bar_items', 'settings', 'savers', 'popups')
 ATTRIBUTES = ('cloud', 'commercial', 'ai-developed')
 # How far along a plugin is, in the maker's word: ready for every day, still finding its feet, or there to show what a
 # plugin can do and to learn from. The editor shows a badge for the last two; a manifest without it is beta.
@@ -366,7 +372,10 @@ def check_savers(value, out, keys, fetch_ids, choice_lists, searched, options_of
 def plugin_type(manifest):
     """What a plugin adds, read from its manifest so a maker cannot say it wrong (the editor's tabs): `tiles` for one
     with tiles to put on a page, `hardware` for one that makes a part of a board work (it brings a feature, asks for a
-    pin, or is made for certain boards), `functions` for the rest (the top bar, tap actions, a voice, a sound)."""
+    pin, or is made for certain boards), `themes` for one that changes how the whole screen looks, `functions` for the
+    rest (the top bar, tap actions, a voice, a sound)."""
+    if manifest.get('theme'):
+        return 'themes'
     if manifest['tiles']:
         return 'tiles'
     if manifest.get('savers'):
@@ -908,8 +917,9 @@ def check(manifest, english=None, strict=True):
     topics = _strings(manifest.get('topics'), 'topics', MAX_TOPICS)
     if strict and any(topic not in TOPICS for topic in topics) or not all(ID.match(topic) for topic in topics):
         raise ManifestError('topics', f'one or two of {", ".join(TOPICS)}')
-    # A maker names one or two; the app never leaves a plugin out for a missing word (it shows under no topic).
-    if not topics and strict:
+    # A maker names one or two; the app never leaves a plugin out for a missing word (it shows under no topic). A theme is
+    # about nothing: it stands under its own tab.
+    if not topics and strict and 'theme' not in manifest:
         raise ManifestError('topics', f'what the plugin is about: one or two of {", ".join(TOPICS)}')
     # A topic this app does not know yet (a newer plugins repository) is left out, not the plugin.
     out['topics'] = list(dict.fromkeys(topic for topic in topics if topic in TOPICS))
@@ -934,6 +944,16 @@ def check(manifest, english=None, strict=True):
         out['requires']['esphome'] = requires['esphome']
     if 'psram' in requires and not isinstance(requires['psram'], bool):
         raise ManifestError('requires.psram', 'true or false')
+
+    out['theme'] = None
+    if 'theme' in manifest:
+        if manifest['theme'] != THEME_FILE:
+            raise ManifestError('theme', f'the theme\'s file, which is called {THEME_FILE}')
+        needs_api('a theme', 'theme', out['api'], THEME_API)
+        for key in NOT_WITH_THEME:
+            if manifest.get(key):
+                raise ManifestError(key, 'a theme says how a screen looks and does nothing: make the rest a plugin of its own')
+        out['theme'] = THEME_FILE
 
     boards = manifest.get('boards', 'any')
     if boards != 'any':

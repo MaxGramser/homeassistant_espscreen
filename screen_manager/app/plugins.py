@@ -41,6 +41,8 @@ import plugin_manifest as pm
 import plugin_module
 import plugin_pictures
 import plugin_reads
+import plugin_theme
+import theming
 import tile_icons
 from build_failures import build_reason, failed_components, failure_kind  # noqa: F401 (also read from here)
 from i18n import screen_language, screen_t, t
@@ -68,7 +70,7 @@ GITHUB_LINK = re.compile(r'^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-
 GITHUB_API = 'https://api.github.com/repos/{owner}/{repo}'
 GITHUB_REPOSITORY = 'https://api.github.com/repositories/{id}'
 GITHUB_RAW = 'https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}'
-FOLDER = 'tessera-plugins'
+FOLDER = plugin_theme.FOLDER
 REMOVED = '.removed'          # tessera-plugins/.removed/: folders taken off the Plugins page (forget_folder)
 # A plugin's picture on the Plugins page: store.png beside its manifest, made with the plugins repository's
 # tools/store_image.py or by hand (its docs/PUBLISHING.md). The app fetches it at the plugin's commit and serves it to
@@ -358,7 +360,7 @@ class Entry:
     """One plugin the app knows, from the index, a snapshot of an installed release, or a folder."""
 
     def __init__(self, raw, translations, readme, source, label, repo=None, path='.', ref=None, folder=None, status='ok',
-                 repo_id=None, branch=None, date=None, changelog=None, image=None):
+                 repo_id=None, branch=None, date=None, changelog=None, image=None, theme=None):
         self.raw, self.translations, self.readme = raw, translations, readme
         # STORE_IMAGE when the plugin has a picture for the Plugins page, else None.
         self.image = STORE_IMAGE if image == STORE_IMAGE else None
@@ -375,6 +377,8 @@ class Entry:
         self.manifest = pm.check(raw, translations.get('en'), strict=source == 'folder')
         self.origin = 'folder' if source == 'folder' else origin_of(repo, path)
         self.id, self.version = self.manifest['id'], self.manifest['version']
+        # What its theme file says (docs/PLUGINS.md, "A theme"), as the file has it, for a plugin that is one.
+        self.theme, self.look = (theming.words(theme), plugin_theme.Look(self, theme)) if self.manifest['theme'] else (None, None)
         self.texts = pm.texts(self.manifest, translations)
 
     def text(self, key, language='en'):
@@ -410,7 +414,8 @@ class Entry:
     def snapshot(self):
         return {'raw': self.raw, 'translations': self.translations, 'readme': self.readme, 'source': self.source,
                 'label': self.label, 'repo': self.repo, 'path': self.path, 'ref': self.ref, 'repo_id': self.repo_id,
-                'branch': self.branch, 'date': self.date, 'changelog': self.changelog, 'image': self.image}
+                'branch': self.branch, 'date': self.date, 'changelog': self.changelog, 'image': self.image,
+                **({'theme': self.theme} if self.theme is not None else {})}
 
 
 def read_folder(folder):
@@ -428,8 +433,10 @@ def read_folder(folder):
         for path in sorted(folder.glob(f'{name}*.md')):
             language = path.stem.split('.', 1)[1] if '.' in path.stem else 'en'
             into[language] = path.read_text(encoding='utf-8')[:64 * 1024]
+    look = folder / pm.THEME_FILE
     return Entry(raw, translations, readme, 'folder', 'test', folder=folder, changelog=changelog,
-                 image=STORE_IMAGE if (folder / STORE_IMAGE).is_file() else None)
+                 image=STORE_IMAGE if (folder / STORE_IMAGE).is_file() else None,
+                 theme=yaml.safe_load(look.read_text(encoding='utf-8')) if look.is_file() else None)
 
 
 class Plugins:
@@ -511,7 +518,7 @@ class Plugins:
                               repo=repo, path=item.get('path') or '.', ref=release.get('sha'), status=item.get('status', 'ok'),
                               repo_id=item.get('repo_id'), date=release.get('date'),
                               changelog=item.get('changelog') if isinstance(item.get('changelog'), dict) else None,
-                              image=item.get('image'))
+                              image=item.get('image'), theme=item.get('theme'))
             except (pm.ManifestError, KeyError, TypeError, ValueError) as error:
                 LOG.warning('Index plugin %s skipped: %s', (item or {}).get('id') if isinstance(item, dict) else '?', error)
                 continue
@@ -606,7 +613,7 @@ class Plugins:
                 self.snapshots[key] = Entry(data['raw'], data['translations'], data.get('readme') or {}, data['source'],
                                             data['label'], repo=data.get('repo'), path=data.get('path'), ref=data.get('ref'),
                                             repo_id=data.get('repo_id'), branch=data.get('branch'), date=data.get('date'),
-                                            changelog=data.get('changelog'), image=data.get('image'))
+                                            changelog=data.get('changelog'), image=data.get('image'), theme=data.get('theme'))
             except (OSError, ValueError, KeyError, pm.ManifestError):
                 return None
         return self.snapshots[key]
@@ -973,11 +980,13 @@ class Plugins:
             if found:
                 into = readme if found.group(1) == 'README' else changelog
                 into[found.group(2) or 'en'] = (await self._github(raw(name), text=True))[:64 * 1024]
+        look = yaml.safe_load(await self._github(raw(pm.THEME_FILE), text=True)) \
+            if isinstance(manifest, dict) and manifest.get('theme') == pm.THEME_FILE else None
         repo_url = f'https://github.com/{owner}/{repo}'
         label = 'test' if wanted else ('tessera' if repo_url.lower().startswith(TESSERA_OWNER.lower()) else 'community')
         try:
             entry = Entry(manifest, translations, readme, 'branch' if wanted else 'link', label, repo=repo_url, path=path,
-                          ref=sha, repo_id=repo_id, branch=wanted, changelog=changelog, image=image)
+                          ref=sha, repo_id=repo_id, branch=wanted, changelog=changelog, image=image, theme=look)
         except pm.ManifestError as error:
             raise ValueError(t('addon.errors.plugins.manifest', why=str(error)[:200]))
         self.links[entry.id] = entry
@@ -1092,6 +1101,8 @@ class Plugins:
             'origin': entry.origin, 'branch': entry.branch, 'date': entry.date,
             # What it adds (read from the manifest), what it is about (the maker's word), and how it is liked.
             'type': pm.plugin_type(manifest), 'topics': manifest['topics'],
+            # A theme with a drawing of its own brings code for it (docs/PLUGINS.md, "A theme"): the editor says so.
+            **({'draws': True} if entry.look and entry.look.draws else {}),
             'featured': entry.id in self.index_state['featured'] and entry.source == 'index',
             'likes': self.like_count(entry.id), 'liked': self.liker.liked(entry.id),
             # Its rating (None below three), ratings and homes (stats.json), and this app's own stars for it.
@@ -1809,7 +1820,7 @@ class Plugins:
     def sidecar(self, inbox, records=None, screen=None):
         """The text of `<name>.plugins.yaml` for this screen's records (or the ones it is about to have). A plugin whose
         first build failed is left out, so the screen's next build (an update of the core) does not fail on it."""
-        packages, components = [], []
+        packages, components, themed = [], [], None
         records = [r for r in (self.store.of(inbox) if records is None else records) if r.get('state') != 'failed']
         # `screen`: one that is still being made (start_with), which has a board and no inbox yet.
         screen = screen or self.screen_of(inbox) or {'id': inbox}
@@ -1825,6 +1836,11 @@ class Plugins:
             parts = [p['file'] for p in entry.manifest['parts']
                      if p['id'] in (record.get('parts') or []) and set(p['features']) <= have]
             name = f'plugin_{entry.id}'
+            if entry.look:
+                # A theme has no component: its file goes over the standard theme of the screen's look, and finds its
+                # fonts by THEME_DIR. One theme on a screen (_plan); should there be two, the last is the one that counts.
+                themed = name, *entry.look.package(record.get('source') == 'folder')
+                continue
             if record.get('source') == 'folder':
                 # Relative to the ESPHome folder, so the app, Device Builder and a shared folder find the same files.
                 base = f'../{FOLDER}/{entry.id}'
@@ -1846,13 +1862,59 @@ class Plugins:
                            f'      path: {folder}components', '    refresh: never']
         lines = ['# Written by Tessera. Change plugins and icons in Tessera, not here.']
         fonts = self.manager.icons.font_lines(inbox) if inbox and getattr(self.manager, 'icons', None) else []
+        if themed:
+            name, folder, package = themed
+            lines += ['substitutions:', f'  THEME_DIR: {json.dumps(folder)}']
+            packages += [f'  {name}:{package[0]}', *package[1:]]
         if packages:
-            lines += ['packages:', *packages, 'external_components:', *components]
+            lines += ['packages:', *packages]
+        if components:
+            lines += ['external_components:', *components]
         if fonts:
             lines += fonts
         if not packages and not fonts:
             lines.append('{}')
         return '\n'.join(lines) + '\n'
+
+    # ---- The theme of a screen (docs/THEMES.md, "In the editor") ----
+    def theme_entry(self, inbox):
+        """The theme a screen is built with, or None: the one of its plugins that is a theme."""
+        for record in reversed(self.store.of(inbox) if inbox else []):
+            if record.get('state') != 'failed' and not self.blocked_record(record):
+                entry = self.entry_for(record)
+                if entry and entry.look:
+                    return entry
+        return None
+
+    def theme_of(self, inbox):
+        """What the editor needs of a screen's theme (plugin_theme.Look.view), or None."""
+        entry = self.theme_entry(inbox)
+        return entry.look.view() if entry else None
+
+    async def theme_letters(self, inbox, profile, key):
+        """The letters of a screen's theme for one profile of the preview (theme_letters.pack), or None. `key`: the theme
+        the editor asks for, so a pack is never kept under the name of another one."""
+        entry = self.theme_entry(inbox)
+        if entry is None or entry.look.view()['key'] != key:
+            return None
+        return await plugin_theme.letters(entry, profile, self.data / 'themes', self._font_file)
+
+    async def _font_file(self, entry, path):
+        """A font of a theme, from GitHub at the theme's commit."""
+        import aiohttp
+        found = GITHUB_LINK.match(entry.repo or '')
+        if not found or not re.fullmatch(r'[0-9a-f]{40}', entry.ref or ''):
+            return None
+        base = '' if entry.path in ('', '.') else entry.path.strip('/') + '/'
+        try:
+            if self.http is None or self.http.closed:
+                self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
+                                                  headers={'User-Agent': self.fetcher.user_agent})
+            async with self.http.get(GITHUB_RAW.format(owner=found.group(1), repo=found.group(2), ref=entry.ref, path=base + path)) as response:
+                return bytes(await read_whole(response, plugin_theme.FONT_MAX)) if response.status == 200 else None
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+            LOG.info('Plugin %s: font %s not read (%s)', entry.id, path, error)
+            return None
 
     def attach_line(self, profile_name):
         return f'packages:\n  tessera_plugins: !include {Path(profile_name).stem}.plugins.yaml'
@@ -2143,6 +2205,14 @@ class Plugins:
                 else:
                     return {'error': t('addon.errors.plugins.feature_missing', name=name(entry),
                                        feature=t(f'editor.plugins.features.{feature}') if feature in pm.FEATURES else feature)}
+        # One theme on a screen: another takes its place.
+        themes = [step['entry'] for step in steps.values() if step['entry'].look]
+        if len(themes) > 1:
+            return {'error': t('addon.errors.plugins.one_theme', names=', '.join(name(e) for e in themes))}
+        if themes:
+            for plugin in [pid for pid, e in on.items() if e.look and e is not themes[0]]:
+                del on[plugin]
+                removes.add(plugin)
         # One of each feature: two plugins, or a board and a plugin, cannot both bring a speaker (one ESPHome id).
         for feature in pm.FEATURES:
             bringing = [e for e in on.values() if feature in e.manifest['provides']]
@@ -2225,6 +2295,20 @@ class Plugins:
         # person tries again once it is on (the editor keeps what was set aside).
         if profile and not host:
             raise ValueError(t('addon.errors.plugins.offline', screen=screen.get('name') or screen.get('node') or inbox))
+        # A theme's font without the letters of this screen's language would stop the build at the first of them.
+        for step in plan['add']:
+            if step['entry'].look:
+                lacks = await plugin_theme.lacking(step['entry'], self.data / 'themes', self._font_file)
+                if lacks:
+                    raise ValueError(t('addon.errors.plugins.theme_letters', name=step['entry'].text('name'), letters=' '.join(lacks[:12])))
+                # On a board with 4 MB a font can be more than the update slot holds: said here, not by a build that fails.
+                room = firmware.image_room(profile, screen.get('flash')) if profile else None
+                if room:
+                    adds, had = [await plugin_theme.growth(theme, screen.get('board'), self.data / 'themes', self._font_file)
+                                 for theme in (step['entry'], self.theme_entry(inbox))]
+                    over = room['size'] + adds - had - room['slot']
+                    if over > 0:
+                        raise ValueError(t('addon.errors.plugins.theme_room', name=step['entry'].text('name'), kb=-(-over // 1024)))
         # Everything is checked first and nothing is kept until the plugins file is written: a request that is refused
         # halfway, or a file the app cannot write, leaves the records, the secrets and the file as they were.
         changes, secret_sets = [], []

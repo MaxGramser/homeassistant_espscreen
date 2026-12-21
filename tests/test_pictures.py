@@ -1081,7 +1081,7 @@ class FullManager(Manager):
             return Image.new('RGB', (width, height), (90, 90, 200))
         return (lambda: what), draw
 
-    def map_render(self, tile, shape, dark, full=False, focus='', move=None):
+    def map_render(self, tile, shape, dark, full=False, focus='', move=None, inks=None):
         return self.drawer('map')
 
     def rest_render(self, entity, rows=2):

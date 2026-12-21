@@ -741,7 +741,7 @@ def marker_size(size, dpi_scale):
 
 def render(size, people, zones, tiles, framing='everyone', distance=DEFAULT_DISTANCE, dark=False, dpi_scale=1.0,
            own=None, names=None, name=None, label_px=None, inset=None, photos=None, show_zones=True, full=False, focus=None,
-           move=None):
+           move=None, look=None):
     """The card's picture: the streets, the zones, the people and the tile's name, in the look asked for.
 
     `tiles` are the decoded vector tiles of `view_for` ({} draws a plain ground without streets); `name` goes on a pill at
@@ -749,8 +749,9 @@ def render(size, people, zones, tiles, framing='everyone', distance=DEFAULT_DIST
     `names`: None puts first names beside the markers where the card has room for them, True and False always and never.
     `photos` has a picture per entity that shows one in its marker. `full`: the view over the whole glass a tap opens,
     under the screen's own top bar (its round back key and the name), so the top keeps clear of people and the
-    attribution goes to the bottom. `move`: the full view moved by the screen's keys (`moved`)."""
-    look = DARK if dark else LIGHT
+    attribution goes to the bottom. `move`: the full view moved by the screen's keys (`moved`). `look`: the colours in
+    place of LIGHT and DARK, for a screen with a theme (theme_pictures.py)."""
+    look = look or (DARK if dark else LIGHT)
     label_px = label_px or 18 * dpi_scale
     inset = inset if inset is not None else 8 * dpi_scale
     pill_h = round(label_px * 1.55)
@@ -975,8 +976,10 @@ def pictures_wanted(tile, states, registry=None):
     return out
 
 
-def render_tile(tile, states, size, board, dark=False, tiles=None, registry=None, photos=None, full=False, focus=None, move=None):
-    """The picture of one map tile of a layout at exactly `size`, in the look `dark_for` gives it; `full` the view over
+def render_tile(tile, states, size, board, dark=False, tiles=None, registry=None, photos=None, full=False, focus=None, move=None,
+                inks=None):
+    """The picture of one map tile of a layout at exactly `size`, in the look `dark_for` gives it and the colours of
+    `inks`, the screen's theme; `full` the view over
     the whole glass a tap on it opens, where the screen writes the name in its top bar."""
     options, people, zones = _card(tile, states, registry)
     names = {'auto': True if full else None, 'always': True, 'never': False}[options['names']]
@@ -984,5 +987,5 @@ def render_tile(tile, states, size, board, dark=False, tiles=None, registry=None
     image, _ = render(size, people, zones, (tiles or {}) if options['streets'] == 'show' else {}, options['framing'],
                       options['distance'], dark_for(tile, dark), board.scale, people[0] if people else None, names,
                       name or None, board.label, board.inset, photos, options['zones'] == 'show', full, focus if full else None,
-                      move if full else None)
+                      move if full else None, inks.map_look(dark_for(tile, dark)) if inks else None)
     return image
