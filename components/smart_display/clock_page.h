@@ -6,7 +6,7 @@
 // how far the day, the week, the month and the year have come, the moon's phase from its mean cycle (good to a few
 // hours, as a calendar's moon is), and the next change of the clock in the zone, found by asking `offset_at` for the
 // zone's offset from UTC at any moment (the screen's own time zone, which Home Assistant gives it).
-// What it does not know: how it is drawn (clock_page_lvgl.h) or where the time comes from.
+// What it does not know: how it is drawn (module_clock_page.cpp) or where the time comes from.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>

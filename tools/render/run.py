@@ -3937,6 +3937,9 @@ class Run:
                 (self.out / f'clock-page-{n}.png').unlink()
                 break
             previous = now
+        # Only wide glass may hold it all on one page (clock_view::open); elsewhere a turn that drew nothing is a fault.
+        if n == 2 and width * 10 < height * 13:
+            self.failures.append('clock: the pager turned no page')
         self.client.switch_command(self.dark_switch.key, True)
         await asyncio.sleep(1.5)
         await self.render('clock-page-dark')
