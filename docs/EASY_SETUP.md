@@ -98,7 +98,9 @@ Use the GitHub version for updates; a local test add-on is a separate app.
      between boards (a CYD's display controller). The back of the board says which one you have; the most common
      one is chosen to begin with.
    - **What is this screen called?** For example `Kitchen`; the rooms of your home in Home Assistant are offered as
-     names, and the drawing of your screen shows the name as you type. **More options** shows the device name
+     names, and the drawing of your screen shows the name as you type. **Which room is it in?** under it is the area
+     the screen gets in Home Assistant, which a voice command needs to know where you are. The room the name speaks of
+     is filled in; pick another one from the list, or type a new room to add it. **More options** shows the device name
      (`kitchen`, which follows from the name), the grid it starts with (columns and rows) and what the board can and
      cannot do.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
@@ -214,6 +216,10 @@ There is nothing to do here. As soon as the screen is on your Wi-Fi, Tessera add
 integration with the key it wrote into the screen's profile, and allows it to perform Home Assistant actions, which a
 tile needs to control anything (Home Assistant leaves that off for every new ESPHome device). The screen then shows up
 in Tessera's sidebar, ready for its tiles; until then it waits there under its name.
+
+It also stands in the room you chose in **New screen**: Tessera remembers it until Home Assistant has the screen, makes
+the area when it is a new one, and sets it once (`screen_rooms.py`). After that the area is Home Assistant's: change it
+on the device's page there and Tessera leaves it. A screen that went without a room gets one there too.
 
 Tessera keeps at it until that holds. It answers Home Assistant's discovery of the screen, finds the screen by its name
 on the network when Home Assistant didn't discover it (or the discovery was dismissed or ignored), gives Home Assistant

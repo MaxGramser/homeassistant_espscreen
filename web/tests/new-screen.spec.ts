@@ -21,15 +21,15 @@ const ESP = "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_AA-if00"
 const ZIGBEE = "/dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_9c2a-if00-port0";
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await new Promise((done) => setTimeout(done, 0)); };
 
-type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[] };
-function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [] }: Addon = {}) {
+type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[]; areas?: any[] };
+function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [], areas = [] }: Addon = {}) {
   const calls: { url: string; method: string; body?: any }[] = [];
   const pending = { file: "hall.yaml", friendly: "Hall", node: "hall", installed: true, seen: false };
   vi.stubGlobal("fetch", vi.fn((url: string, options: any = {}) => {
     const method = options.method || "GET", path = String(url);
     calls.push({ url: path, method, body: options.body ? JSON.parse(options.body) : undefined });
     const asked = calls.some((c) => c.url.endsWith("firmware/profiles"));
-    if (path.endsWith("api/firmware")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ available: true, ports, profiles: [], logs: [], wifi, boards: BOARD_CHOICES, taken, job: asked ? job : null }) });
+    if (path.endsWith("api/firmware")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ available: true, ports, profiles: [], logs: [], wifi, boards: BOARD_CHOICES, taken, areas, job: asked ? job : null }) });
     if (/firmware\/builds\/\d+\/log$/.test(path)) return Promise.resolve({ ok: true, json: () => Promise.resolve({ build: job, logs: [] }) });
     if (path.includes("inventory")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...useInventoryStore().inventory, line: asked && job ? [job] : [] }) });
     if (path.endsWith("api/shops")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ shops }) });
@@ -57,6 +57,7 @@ async function choose(view: ReturnType<typeof mount>, key: string) {
 async function submit(view: ReturnType<typeof mount>) { await view.find("#install-form").trigger("submit"); await flush(); }
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView ||= () => {};   // jsdom has none; the list of rooms scrolls to its chosen line
   useInventoryStore().inventory = { csrf: "t", connected: true, screens: [], pending: [],
     entities: [{ id: "light.a", name: "A", area: "Kitchen" }, { id: "light.b", name: "B", area: "Kitchen" }, { id: "light.c", name: "C", area: "Hall" }] } as unknown as Inventory;
 });
@@ -177,6 +178,68 @@ describe("New screen, one question a step", () => {
     expect(view.find("#node-taken").exists()).toBe(true);
     await view.find("#friendly_name").setValue("Kitchen");
     expect(view.find("#setup-next").attributes("disabled")).toBeUndefined();
+  });
+
+  const AREAS = [{ id: "kitchen", name: "Kitchen", floor: "Ground floor" }, { id: "living_room", name: "Living room" }];
+  const room = (view: ReturnType<typeof mount>) => view.find("#room-value").text();
+  // The list opens in a portal on the page itself.
+  async function openRooms(view: ReturnType<typeof mount>, typed = "") {
+    await view.find("#room-pick").trigger("click"); await flush();
+    const search = document.querySelector<HTMLInputElement>("#room-search")!;
+    if (typed) { search.value = typed; search.dispatchEvent(new Event("input", { bubbles: true })); await flush(); }
+    return [...document.querySelectorAll<HTMLElement>(".ui-picker .ui-menu-item")];
+  }
+  async function pickLine(line: HTMLElement) { line.click(); await flush(); }
+
+  it("asks which room it is in: the one its name speaks of, until someone picks another or none", async () => {
+    const { view, profile } = await open({ areas: AREAS });
+    await next(view);
+    expect(room(view)).toBe(t("editor.installer.flow.room_choose"));
+    await view.find("#friendly_name").setValue("Living room wall");
+    expect(room(view)).toBe("Living room");
+    await view.find("#friendly_name").setValue("Kitchen wall");
+    expect(room(view)).toBe("Kitchen");
+    let lines = await openRooms(view);
+    expect(lines.map((line) => line.querySelector(".ui-menu-text")!.textContent)).toEqual(["Kitchen", "Living room", t("editor.installer.flow.room_none")]);
+    expect(lines[0].querySelector(".ui-menu-end")!.textContent).toBe("Ground floor");
+    await pickLine(lines[1]);
+    expect(room(view)).toBe("Living room");
+    // Picked by hand, the name no longer changes it.
+    await view.find("#friendly_name").setValue("Kitchen");
+    expect(room(view)).toBe("Living room");
+    while (at(view) !== "connect-ha") await next(view);
+    await submit(view);
+    expect(profile().area).toEqual({ id: "living_room" });
+    view.unmount();
+    const again = await open({ areas: AREAS });
+    await next(again.view);
+    await again.view.find("#friendly_name").setValue("Kitchen");
+    lines = await openRooms(again.view);
+    await pickLine(lines[2]);
+    expect(room(again.view)).toBe(t("editor.installer.flow.room_choose"));
+    while (at(again.view) !== "connect-ha") await next(again.view);
+    await submit(again.view);
+    expect(again.profile().area).toBeUndefined();
+    again.view.unmount();
+  });
+
+  it("adds a room that is not there yet by typing it, and never one that is", async () => {
+    const { view, profile } = await open({ areas: AREAS });
+    await next(view);
+    await view.find("#friendly_name").setValue("Hall");
+    let lines = await openRooms(view, "living ROOM");
+    expect(lines).toHaveLength(1);
+    expect(lines[0].classList.contains("ui-picker-add")).toBe(false);
+    await view.find("#room-pick").trigger("click"); await flush();
+    lines = await openRooms(view, " Pantry ");
+    expect(lines.map((line) => line.textContent!.trim())).toEqual([expect.stringContaining(t("editor.installer.flow.room_add", { name: "Pantry" }))]);
+    await pickLine(lines[0]);
+    expect(room(view)).toBe("Pantry");
+    expect(view.find("#room-pick small").text()).toBe(t("editor.installer.flow.room_new"));
+    while (at(view) !== "connect-ha") await next(view);
+    await submit(view);
+    expect(profile().area).toEqual({ name: "Pantry" });
+    view.unmount();
   });
 
   it("keeps the device name and the grid under More options, and sends a grid that is not the board's best", async () => {

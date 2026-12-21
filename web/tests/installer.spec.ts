@@ -2,8 +2,8 @@
 // families, which way a board hangs and the grids it takes, a name another screen carries, the ways in and what is sent.
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import { areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, canStep, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, gridRange, installStages, nameClash, portLabel, portName, profileRequest, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, canStep, familyLead, familyOf, familyStatus, familyTiers,
+  firstCable, gridRange, installStages, nameClash, portLabel, portName, profileRequest, screenPorts, sizeOfInch, type BoardRow, type InstallForm, roomOf } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -90,6 +90,16 @@ describe("how the firmware gets onto it", () => {
     expect(screenPorts(["/dev/ttyUSB0"])).toEqual({ screens: ["/dev/ttyUSB0"], others: [] });
   });
 
+  it("finds the room a name speaks of, by whole words, the longest first", () => {
+    const areas = [{ id: "r", name: "Room" }, { id: "l", name: "Living room" }, { id: "h", name: "Hal" }, { id: "k", name: "Küche" }];
+    expect(roomOf(areas, "living-room window")).toEqual({ id: "l", name: "Living room" });
+    expect(roomOf(areas, "Küche 2")?.id).toBe("k");
+    expect(roomOf(areas, "Halloween")).toBeNull();
+    expect(roomOf(areas, "")).toBeNull();
+    // Home Assistant takes "livingroom" and "Living room" for one area.
+    expect(areaCalled(areas, "LivingRoom")?.id).toBe("l");
+  });
+
   it("offers the rooms of the home as names, the most used first, not the ones a screen has", () => {
     const entities = [{ area: "Kitchen" }, { area: "Hall" }, { area: "Kitchen" }, {}, { area: "Living room" }, { area: "Living room" }, { area: "Living room" }];
     expect(areaNames(entities, ["Hall"])).toEqual(["Living room", "Kitchen"]);
@@ -98,7 +108,7 @@ describe("how the firmware gets onto it", () => {
 
   it("sends a choice and a grid only where they are not the board's own, and the Wi-Fi it is asked", () => {
     const form: InstallForm = { board: "a", orientation: "landscape", grid: { columns: 4, rows: 2 }, choices: { display: "B" }, friendly_name: "Hall",
-      name: "hall", wifi_ssid: "Home", wifi_password: "pw", target: "browser" };
+      name: "hall", room: null, wifi_ssid: "Home", wifi_password: "pw", target: "browser" };
     const choices = [{ key: "display", options: ["A", "B"] }];
     expect(profileRequest(form, { choices, gridChosen: true, wifiMissing: ["wifi_ssid"], browser: true }))
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, grid: { columns: 4, rows: 2 }, wifi_ssid: "Home" });

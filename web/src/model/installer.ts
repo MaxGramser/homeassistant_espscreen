@@ -89,8 +89,11 @@ export function portLabel(port: string) {
   const id = port.replace(/^\/dev\/serial\/by-id\/usb-/, "").replace(/-if\d+(-port\d+)?$/, "").replace(/_/g, " ");
   return `USB · ${id === port ? port.replace(/^\/dev\//, "") : id}`;
 }
+/** A room of the home, Home Assistant's area: one it has (`id`), or a new one that is made once the screen is there. */
+export type Room = { id?: string; name: string };
+export type Area = { id: string; name: string; floor?: string };
 export type InstallForm = { board: string; orientation: Orientation; grid: Grid; choices: Record<string, string>; friendly_name: string; name: string;
-  wifi_ssid: string; wifi_password: string; target: string };
+  room: Room | null; wifi_ssid: string; wifi_password: string; target: string };
 /** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, the grid
  * only when it is not the board's best, the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
  * download. */
@@ -99,6 +102,7 @@ export function profileRequest(form: InstallForm, options: { choices: { key: str
     target: options.browser ? "download" : form.target };
   const picked = Object.fromEntries(options.choices.filter((choice) => form.choices[choice.key] !== choice.options[0]).map((choice) => [choice.key, form.choices[choice.key]]));
   if (Object.keys(picked).length) payload.choices = picked;
+  if (form.room) payload.area = form.room.id ? { id: form.room.id } : { name: form.room.name };
   if (options.gridChosen) payload.grid = { ...form.grid };
   if (options.wifiMissing) {
     if (options.wifiMissing.includes("wifi_ssid")) payload.wifi_ssid = form.wifi_ssid;
@@ -159,6 +163,18 @@ export function areaNames(entities: readonly { area?: string }[], taken: readonl
   for (const entity of entities) if (entity.area) count.set(entity.area, (count.get(entity.area) || 0) + 1);
   const used = new Set(taken.map((name) => name.trim().toLowerCase()));
   return [...count.entries()].filter(([name]) => !used.has(name.toLowerCase())).sort((a, b) => b[1] - a[1]).slice(0, most).map(([name]) => name);
+}
+// A name the way Home Assistant compares two areas: no spaces, no case (screen_manager/app/screen_rooms.py same_name).
+const sameName = (name: string) => name.toLowerCase().replace(/ /g, "");
+/** The area that is called `name`, so a room typed as new that is there already is that one. */
+export const areaCalled = (areas: readonly Area[], name: string) => areas.find((area) => sameName(area.name) === sameName(name));
+/** The room a screen's name speaks of: "Kitchen" and "Kitchen wall" stand in the Kitchen. Whole words only, and the
+ * longest name that fits, so "Living room window" is not in a "Room". */
+export function roomOf(areas: readonly Area[], name: string): Room | null {
+  const words = (text: string) => ` ${text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+  const said = words(name);
+  const found = areas.filter((area) => words(area.name).trim() && said.includes(words(area.name))).sort((a, b) => b.name.length - a.name.length)[0];
+  return found ? { id: found.id, name: found.name } : null;
 }
 /** What the Plugins step sends with the profile: what stayed ticked is built in, what was unticked is kept as a no. */
 export function pluginChoice(suggested: readonly { id: string }[], picks: Readonly<Record<string, boolean>>) {

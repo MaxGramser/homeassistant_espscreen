@@ -59,6 +59,7 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import screen_rooms
 import button as button_tile
 import saver_menu
 import screen_saver
@@ -1384,6 +1385,8 @@ class Manager:
         # Screens this app made, added to Home Assistant with their actions allowed once it finds them (app 0.4.73).
         self.pairing = ha_pairing.Pairing()
         self._pairing_trouble = None
+        # The room New screen asked for, until Home Assistant has the screen.
+        self.rooms = screen_rooms.ScreenRooms(self.path.parent / 'screen-rooms.json')
         # What each screen shows in standby instead of its dimmed tiles (app 0.4.48, screen_saver.py), and the last message
         # each screen holds, by its session: a screen that starts a new session gets it again.
         self.savers = screen_saver.ScreenSavers(self.path.parent / 'screensavers.json')
@@ -2060,6 +2063,14 @@ class Manager:
                 if meta.get('screen') and meta.get('node') and ha_pairing.usable_key(meta.get('api_key'))}
         await self.pairing.run(self.ha, ours, self.screens())
 
+    async def settle_rooms(self):
+        """The other half of a look of pairing_loop: a screen Home Assistant has now stands in the room New screen asked for."""
+        if not self.rooms.rooms:
+            return
+        nodes = {meta.get('node') for meta in self.firmware.profile_names().values()}
+        screens = {screen['node']: screen['device_id'] for screen in self.screens() if screen.get('node') and screen.get('device_id')}
+        await self.rooms.settle(self.ha, screens, nodes, Refused)
+
     def video_status(self):
         """Settings, Video in Home Assistant: the integration's copy in Home Assistant's folder, whether Home Assistant
         runs it, and the screens with the video."""
@@ -2108,6 +2119,7 @@ class Manager:
                 continue
             try:
                 await self.pair_screens()
+                await self.settle_rooms()
                 self._pairing_trouble = None
             except (ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
                 # Said once, not every five seconds while Home Assistant stays away.
@@ -7430,7 +7442,8 @@ def create_app(manager, development=False):
             matches = addresses.get(profile['file'], [])
             if len(matches) == 1 and matches[0]:
                 profile['host'] = matches[0]
-        return web.json_response({**status, 'taken': manager.taken_names()})
+        return web.json_response({**status, 'taken': manager.taken_names(),
+                                  'areas': screen_rooms.listed(getattr(manager.ha, 'areas', []), getattr(manager.ha, 'floors', []))})
     async def firmware_start(request):
         """Firmware & USB and the YAML check: one ESPHome action, which waits its turn in the build line. The answer is
         that build (BuildQueue.view), followed by its `id` in the firmware answer's `builds`."""
@@ -7478,9 +7491,11 @@ def create_app(manager, development=False):
                 raise ValueError(clash)
         # What the wizard's Plugins step kept ticked of the plugins suggested for the board goes into the first build.
         chosen = data.pop('plugins', None) if isinstance(data, dict) else None
-        prepared = None
-        if isinstance(chosen, dict) and core.plugins_enabled():
-            def prepared(made):
+        area = data.pop('area', None) if isinstance(data, dict) else None
+
+        def prepared(made):
+            manager.rooms.ask(data['name'], area)
+            if isinstance(chosen, dict) and core.plugins_enabled():
                 try:
                     manager.plugins.start_with(made['file'], data['name'], data.get('board'), chosen)
                 except Exception as error:  # noqa: BLE001 - the screen is made without them; its card suggests them again

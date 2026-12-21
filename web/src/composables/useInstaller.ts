@@ -10,8 +10,8 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
-import { areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, gridRange, installStages, nameClash, pluginChoice, profileRequest,
-  screenPorts, type Cable, type InstallForm, type InstallStage, type SizeFilter } from "../model/installer";
+import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, gridRange, installStages, nameClash, pluginChoice, profileRequest,
+  roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type SizeFilter } from "../model/installer";
 import { elapsedText, followDetail, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
 import { flashSupport } from "../flasher/logic";
@@ -30,12 +30,12 @@ export function useInstaller() {
   const ui = useUiStore(), session = useSessionStore(), builds = useBuildsStore(), inv = useInventoryStore();
 
   // Download: ESP Screens builds, the owner flashes the file from their own computer with ESPHome Web (ESPHOME_WEB).
-  const form = reactive<InstallForm>({ board: "", orientation: "landscape", grid: { columns: 2, rows: 3 }, choices: {}, friendly_name: "", name: "",
+  const form = reactive<InstallForm>({ board: "", orientation: "landscape", grid: { columns: 2, rows: 3 }, choices: {}, friendly_name: "", name: "", room: null,
     wifi_ssid: "", wifi_password: "", target: "" });
   const mode = ref<"physical" | "virtual">("physical");
   const installer = reactive({
     view: "setup" as "setup" | "progress" | "done", file: null as string | null, friendly: "", calibrate: false, target: "",
-    apiKey: null as string | null, nodeEdited: false, picked: false, action: null as string | null,
+    apiKey: null as string | null, nodeEdited: false, roomPicked: false, picked: false, action: null as string | null,
     browser: false, chip: null as string | null,
     // The build of this installation in the add-on's line, by its id, and the add-on's answer when it was asked, until
     // the line names it.
@@ -124,6 +124,21 @@ export function useInstaller() {
   const siblings = computed(() => familyOf(boardRows.value, chosen.value));
   // Names the screens this app knows already carry (app 0.2.123), said before anything is built.
   const clash = computed(() => nameClash(data.value?.taken || { nodes: [], prefixes: [] }, form.friendly_name, form.name));
+  // The room it stands in (Home Assistant's area), which Tessera sets once Home Assistant has the screen: the one its
+  // name speaks of, until someone picks one, or none.
+  const areas = computed<Area[]>(() => data.value?.areas || []);
+  watch(() => [form.friendly_name, areas.value] as const, () => { if (!installer.roomPicked) form.room = roomOf(areas.value, form.friendly_name); });
+  function pickRoom(id: string | null) {
+    const area = areas.value.find((one) => one.id === id);
+    form.room = area ? { id: area.id, name: area.name } : null;
+    installer.roomPicked = true;
+  }
+  function addRoom(typed: string) {
+    const name = typed.trim().replace(/\s+/g, " ").slice(0, 60), there = areaCalled(areas.value, name);
+    if (there) return pickRoom(there.id);
+    form.room = name ? { name } : null;
+    installer.roomPicked = true;
+  }
   const ports = computed<string[]>(() => data.value?.ports || []);
   const wifi = computed(() => data.value?.wifi);
   const askWifi = computed(() => wifi.value?.state === "new" || wifi.value?.state === "missing");
@@ -348,9 +363,9 @@ export function useInstaller() {
   function reset() {
     mode.value = "physical";
     flash.cancel();
-    Object.assign(installer, { view: "setup", file: null, apiKey: null, nodeEdited: false, target: "", picked: false, action: null, browser: false, chip: null, known: null, replace: null, erase: true,
+    Object.assign(installer, { view: "setup", file: null, apiKey: null, nodeEdited: false, roomPicked: false, target: "", picked: false, action: null, browser: false, chip: null, known: null, replace: null, erase: true,
       build: null, asked: null });
-    Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", wifi_ssid: "", wifi_password: "", target: "" });
+    Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", room: null, wifi_ssid: "", wifi_password: "", target: "" });
     bestGrid();
     step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; more.value = false; restart();
     cable.value = firstCable(support); form.target = wayOf(cable.value);
@@ -397,7 +412,7 @@ export function useInstaller() {
 
   return proxyRefs({
     form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,
-    browse, cable, more, haPorts, canGoOn, journey, made, rooms, job,
+    browse, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
     boardRows, previews, previewForm, chosen, abilities, choices, orientations, range, gridChosen, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival,
     bestGrid, submit, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
