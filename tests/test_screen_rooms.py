@@ -103,6 +103,14 @@ class TheRoom(unittest.IsolatedAsyncioTestCase):
         await self.look({'hall': 'd1'})
         self.assertEqual((self.ha.devices, len(self.ha.areas), self.rooms.rooms), ({}, 2, {}))
 
+    def test_the_room_counts_by_name_while_it_waits(self):
+        self.rooms.ask('hall', {'id': 'kitchen'})
+        self.rooms.ask('attic', {'name': 'The attic'})
+        self.assertEqual([self.rooms.named(node, self.ha.areas) for node in ('hall', 'attic', 'other', None)],
+                         ['Kitchen', 'The attic', '', ''])
+        self.rooms.ask('hall', {'id': 'gone'})
+        self.assertEqual(self.rooms.named('hall', self.ha.areas), '')
+
     async def test_no_room_and_a_removed_profile_forget_the_answer(self):
         self.rooms.ask('hall', {'id': 'kitchen'})
         self.rooms.ask('hall', None)

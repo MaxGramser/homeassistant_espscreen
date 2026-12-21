@@ -5673,6 +5673,7 @@
       "summary": "{pages} pagina · {tiles} tegels | {pages} pagina's · {tiles} tegels",
       "summary_sections": "{n} sectie | {n} secties",
       "from_rooms": "uit één ruimte | uit {n} ruimtes",
+      "own_room": "Begint met {room}, de ruimte waar dit scherm staat.",
       "left_out": "Nog één entiteit kreeg geen plek op dit scherm; je vindt hem in de bibliotheek. | Nog {n} entiteiten kregen geen plek op dit scherm; je vindt ze in de bibliotheek.",
       "replace": "De pagina's vervangen",
       "replace_hint": "Het scherm krijgt deze pagina's in plaats van de huidige.",
@@ -5683,6 +5684,7 @@
       "made": "Een indeling van {pages} pagina staat klaar. Ongedaan maken draait het terug. | Een indeling van {pages} pagina's staat klaar. Ongedaan maken draait het terug.",
       "offer_title": "Zal ik een eerste indeling voor je maken?",
       "offer_text": "Tessera kan dit scherm indelen met je ruimtes en apparaten uit Home Assistant. Daarna kun je alles aanpassen.",
+      "offer_room": "Tessera begint met {room}, waar dit scherm staat, en neemt daarna de rest van je huis. Daarna kun je alles aanpassen.",
       "offer_make": "Eerste indeling maken",
       "offer_empty": "Leeg beginnen"
     },

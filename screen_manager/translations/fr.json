@@ -5673,6 +5673,7 @@
       "summary": "{pages} page · {tiles} tuiles | {pages} pages · {tiles} tuiles",
       "summary_sections": "{n} section | {n} sections",
       "from_rooms": "d'une pièce | de {n} pièces",
+      "own_room": "Commence par {room}, la pièce où se trouve cet écran.",
       "left_out": "Une entité de plus n'a pas trouvé de place sur cet écran ; elle est dans la bibliothèque. | {n} entités de plus n'ont pas trouvé de place sur cet écran ; elles sont dans la bibliothèque.",
       "replace": "Remplacer les pages",
       "replace_hint": "L'écran reçoit ces pages à la place des actuelles.",
@@ -5683,6 +5684,7 @@
       "made": "Une disposition de {pages} page est prête. Annuler la retire. | Une disposition de {pages} pages est prête. Annuler la retire.",
       "offer_title": "Voulez-vous que je crée une première disposition ?",
       "offer_text": "Tessera peut organiser cet écran à partir de vos pièces et appareils Home Assistant. Vous pourrez tout modifier ensuite.",
+      "offer_room": "Tessera commence par {room}, où se trouve cet écran, puis passe au reste de votre maison. Vous pourrez tout modifier ensuite.",
       "offer_make": "Créer une première disposition",
       "offer_empty": "Commencer vide"
     },

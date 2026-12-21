@@ -5673,6 +5673,7 @@
       "summary": "{pages} pagina · {tiles} riquadri | {pages} pagine · {tiles} riquadri",
       "summary_sections": "{n} sezione | {n} sezioni",
       "from_rooms": "da una stanza | da {n} stanze",
+      "own_room": "Inizia da {room}, la stanza in cui si trova questo schermo.",
       "left_out": "Un'altra entità non ha trovato posto su questo schermo; è nella libreria. | Altre {n} entità non hanno trovato posto su questo schermo; sono nella libreria.",
       "replace": "Sostituire le pagine",
       "replace_hint": "Lo schermo riceve queste pagine al posto di quelle attuali.",
@@ -5683,6 +5684,7 @@
       "made": "Un layout di {pages} pagina è pronto. Annulla lo toglie. | Un layout di {pages} pagine è pronto. Annulla lo toglie.",
       "offer_title": "Vuoi che crei un primo layout per te?",
       "offer_text": "Tessera può organizzare questo schermo con le tue aree e i tuoi dispositivi di Home Assistant. Dopo puoi cambiare tutto.",
+      "offer_room": "Tessera inizia da {room}, dove si trova questo schermo, e poi passa al resto della casa. Dopo puoi cambiare tutto.",
       "offer_make": "Crea un primo layout",
       "offer_empty": "Inizia vuoto"
     },

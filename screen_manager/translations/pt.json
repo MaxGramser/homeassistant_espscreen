@@ -5673,6 +5673,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} secção | {n} secções",
       "from_rooms": "de uma divisão | de {n} divisões",
+      "own_room": "Começa por {room}, a divisão onde este ecrã está.",
       "left_out": "Mais uma entidade não coube neste ecrã; está na biblioteca. | Mais {n} entidades não couberam neste ecrã; estão na biblioteca.",
       "replace": "Substituir as páginas",
       "replace_hint": "O ecrã recebe estas páginas em vez das atuais.",
@@ -5683,6 +5684,7 @@
       "made": "Um esquema de {pages} página está pronto. Desfazer retira-o. | Um esquema de {pages} páginas está pronto. Desfazer retira-o.",
       "offer_title": "Quer que crie um primeiro esquema para si?",
       "offer_text": "O Tessera pode organizar este ecrã com as suas áreas e dispositivos do Home Assistant. Depois pode alterar tudo.",
+      "offer_room": "O Tessera começa por {room}, onde este ecrã está, e segue com o resto da casa. Depois pode alterar tudo.",
       "offer_make": "Criar um primeiro esquema",
       "offer_empty": "Começar vazio"
     },

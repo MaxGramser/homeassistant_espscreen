@@ -5673,6 +5673,7 @@
       "summary": "{pages} page · {tiles} tiles | {pages} pages · {tiles} tiles",
       "summary_sections": "{n} section in it | {n} sections in it",
       "from_rooms": "from one room | from {n} rooms",
+      "own_room": "Starts with {room}, the room this screen is in.",
       "left_out": "One more entity found no room on this screen; the library has it. | {n} more entities found no room on this screen; the library has them.",
       "replace": "Replace the pages",
       "replace_hint": "The screen gets these pages instead of the ones it has now.",
@@ -5683,6 +5684,7 @@
       "made": "A layout of {pages} page is ready. Undo takes it back. | A layout of {pages} pages is ready. Undo takes it back.",
       "offer_title": "Shall I make a first layout for you?",
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
+      "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
       "offer_empty": "Start empty"
     },

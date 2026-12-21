@@ -5673,6 +5673,7 @@
       "summary": "{pages} oldal · {tiles} csempe | {pages} oldal · {tiles} csempe",
       "summary_sections": "{n} szakasz | {n} szakasz",
       "from_rooms": "egy helyiségből | {n} helyiségből",
+      "own_room": "Ezzel kezdődik: {room}, ahol ez a kijelző van.",
       "left_out": "Még egy entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod. | Még {n} entitás nem fért el ezen a kijelzőn; a könyvtárban megtalálod őket.",
       "replace": "Oldalak cseréje",
       "replace_hint": "A kijelző ezeket az oldalakat kapja a mostaniak helyett.",
@@ -5683,6 +5684,7 @@
       "made": "Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja. | Elkészült egy {pages} oldalas elrendezés. A visszavonás visszaállítja.",
       "offer_title": "Készítsek neked egy első elrendezést?",
       "offer_text": "A Tessera elrendezheti ezt a kijelzőt a Home Assistant területeid és eszközeid alapján. Utána mindent módosíthatsz.",
+      "offer_room": "A Tessera ezzel kezdi: {room}, ahol ez a kijelző van, majd az otthonod többi részével folytatja. Utána mindent módosíthatsz.",
       "offer_make": "Első elrendezés készítése",
       "offer_empty": "Üres kezdés"
     },

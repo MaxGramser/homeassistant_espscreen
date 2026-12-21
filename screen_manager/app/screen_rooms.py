@@ -50,6 +50,12 @@ class ScreenRooms:
         else:
             self.forget(node)
 
+    def named(self, node, areas):
+        """The name of the room a screen is still to get, or ''. The editor may open before Home Assistant has it."""
+        room = self.rooms.get(node) or {}
+        return room.get('name') or next((area.get('name') or '' for area in areas or []
+                                         if isinstance(area, dict) and area.get('area_id') == room.get('id')), '') if room else ''
+
     def forget(self, node):
         if self.rooms.pop(node, None) is not None:
             self._save()

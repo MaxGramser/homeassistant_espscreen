@@ -1905,7 +1905,10 @@ class Manager:
         if key != self._screens_key:
             self._screens_key, self._screens = key, discover_screens(items, ha.states, ha.devices, ha.areas)
             self.follow_renamed_inboxes(items)
-        return [dict(screen) for screen in self._screens]
+        # A screen just added may still wait for the room New screen asked for (settle_rooms): it counts already, so a
+        # first layout made in that moment starts with it too.
+        return [{**screen, 'area': screen.get('area') or self.rooms.named(screen.get('node'), getattr(ha, 'areas', []))}
+                for screen in self._screens]
 
     def chip_of_profile(self, file):
         """What this app knows of the chip of the screen a profile builds, without a cable (chip_revision.known): the
@@ -6355,7 +6358,7 @@ def create_app(manager, development=False):
                                'sections': has_module(other, 'sections'), 'document': record['layout']})
         answer, seconds = await layoutbot.ask(manager.ha.request, data['prompt'][:layoutbot.PROMPT_CHARS], draft, grid,
                                               entities, has_module(screen, 'sections'), agent, name=name_of(screen), others=others,
-                                              restructure=restructure)
+                                              restructure=restructure, area=screen.get('area') or '')
         words = lambda notes: [t(f"addon.layoutbot.notes.{note['key']}", **{k: v for k, v in note.items() if k != 'key'}) for note in notes]
         if restructure is not None:
             plan, notes = layoutbot.restructured(answer, draft, restructure, entities)

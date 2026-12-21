@@ -5673,6 +5673,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} sección | {n} secciones",
       "from_rooms": "de una habitación | de {n} habitaciones",
+      "own_room": "Empieza por {room}, la habitación donde está esta pantalla.",
       "left_out": "Una entidad más no cupo en esta pantalla; está en la biblioteca. | {n} entidades más no cupieron en esta pantalla; están en la biblioteca.",
       "replace": "Reemplazar las páginas",
       "replace_hint": "La pantalla recibe estas páginas en lugar de las actuales.",
@@ -5683,6 +5684,7 @@
       "made": "Un diseño de {pages} página está listo. Deshacer lo quita. | Un diseño de {pages} páginas está listo. Deshacer lo quita.",
       "offer_title": "¿Quieres que cree un primer diseño?",
       "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
+      "offer_room": "Tessera empieza por {room}, donde está esta pantalla, y sigue con el resto de tu casa. Después puedes cambiarlo todo.",
       "offer_make": "Crear un primer diseño",
       "offer_empty": "Empezar vacío"
     },
