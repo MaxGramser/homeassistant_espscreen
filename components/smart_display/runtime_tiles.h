@@ -2112,7 +2112,8 @@ inline void style_tall(Widgets &w,const Tile &t){
   }
   // An album cover over a card of one row (card_art): light words on the dimmed picture and the icon in a dark circle,
   // as on a taller card; while the picture is on its way, or for a player without one, the card's own colours.
-  if(w.extra_mode!="tall"&&t.cover_tile()&&t.row_span()==1&&!t.full){
+  // (A slot keeps the name of the last layer it drew, hidden: a taller card may have stood there on the page before.)
+  if((w.extra_mode!="tall"||lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN))&&t.cover_tile()&&t.row_span()==1&&!t.full){
     if(!card_art(t)||!w.picture||lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))return;
     const auto ink=theme::color(theme::CAMERA_INK);
     set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,ink);
