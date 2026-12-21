@@ -43,7 +43,7 @@ COMPONENT, GENERATED = ROOT / 'components/smart_display', ROOT / 'web/wasm/gener
 EXPORTS = ['fonts', 'init', 'receive', 'next_action', 'action_response', 'time', 'touch', 'cancel', 'render', 'frame', 'page', 'diagnostics', 'layout',
            'next_image', 'image_buffer', 'image_ready', 'pictures', 'card', 'card_builds', 'dark', 'language',
            'settings', 'extras', 'settings_controls', 'next_setting', 'keep_pages',
-           'plugin', 'plugin_abi', 'show', 'still', 'cards', 'glass', 'inks', 'saver']
+           'plugin', 'plugin_abi', 'show', 'still', 'cards', 'glass', 'inks', 'saver', 'theme', 'theme_fonts']
 
 
 def sources(tier):

@@ -109,7 +109,9 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
   /** Whether a plugin fits a screen, with what only the add-on knows about it there. */
   // A screen without a plugin yet pays for the plugin host with the first one (model/plugins.ts PLUGIN_HOST_KB, #440).
-  const hostless = (screen: Screen) => !(installed.value[nodeOf(screen)] || []).some((item) => item.state !== "failed");
+  // A theme brings none, so a screen that wears one still pays.
+  const hostless = (screen: Screen) => !(installed.value[nodeOf(screen)] || [])
+    .some((item) => item.state !== "failed" && index.value.find((p) => p.id === item.id)?.type !== "themes");
   const fits = (plugin: Plugin, screen: Screen | null) => fit(plugin, screen, (screen && appFit.value[screen.id]) || {}, Boolean(screen && hostless(screen)));
 
   // The add-on's plugins (api/plugins). Asked again when a plugin build of some screen starts or ends (start).
@@ -539,13 +541,27 @@ export const usePluginsStore = defineStore("plugins", () => {
   function takeOut(screen: Screen, id: string) {
     tray.value.items = tray.value.items.filter((item) => !(item.screen === screen.id && item.plugin === id));
   }
+  /** One theme on a screen, where every other kind of plugin takes as many as fit: another one set aside for it leaves the
+   *  tray, and the one it wears is set aside to go. */
+  function replaceTheme(screen: Screen, theme: Plugin) {
+    for (const other of [...index.value, ...testsOn(screen)].filter((p) => p.type === "themes" && p.id !== theme.id)) {
+      if (isSetAside(screen, other.id)) takeOut(screen, other.id);
+      if (installedOn(screen, other.id) && !isTakingOff(screen, other.id)) tray.value.items.push({ screen: screen.id, plugin: other.id, remove: true });
+    }
+  }
   function setAside(screen: Screen, plugin: Plugin) {
     if (isSetAside(screen, plugin.id)) return;
     takeOut(screen, plugin.id);   // set aside to go: changing one's mind keeps it
+    if (plugin.type === "themes") replaceTheme(screen, plugin);
     if (!installedOn(screen, plugin.id) || hasUpdate(screen, plugin)) tray.value.items.push({ screen: screen.id, plugin: plugin.id });
     tray.value.open = true;
   }
-  const toggleSetAside = (screen: Screen, plugin: Plugin) => (isSetAside(screen, plugin.id) ? takeOut(screen, plugin.id) : setAside(screen, plugin));
+  function toggleSetAside(screen: Screen, plugin: Plugin) {
+    if (!isSetAside(screen, plugin.id)) return setAside(screen, plugin);
+    takeOut(screen, plugin.id);
+    // A theme not put on after all: the one it would have replaced stays.
+    if (plugin.type === "themes") for (const other of index.value) if (other.type === "themes" && isTakingOff(screen, other.id)) takeOut(screen, other.id);
+  }
   /** Set aside taking a plugin off these screens, with `also` (the ids that go with it, as the person agreed in its
    * details): built with whatever else is set aside for each screen. */
   function setAsideRemoval(screens: Screen[], plugin: Plugin, also: string[] = []) {

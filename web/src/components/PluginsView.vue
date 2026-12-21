@@ -205,6 +205,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
           <span class="notice-text"><strong>{{ t("editor.plugins.counting.label") }}</strong>{{ plugins.sharing.counting ? t("editor.plugins.counting.on_hint") : t("editor.plugins.counting.hint") }}</span>
           <UiSwitch id="plugin-counting-switch" :model-value="plugins.sharing.counting" :disabled="countingBusy" :aria-label="t('editor.plugins.counting.label')" @update:model-value="setCounting" />
         </div>
+        <p v-if="tab === 'themes'" class="setup-lead" id="plugin-one-theme">{{ t("editor.plugins.one_theme") }}</p>
         <div class="plugin-grid" role="list">
           <PluginCard v-for="plugin in shown" :key="plugin.id" :plugin="plugin" :status="plugins.statusOverall(plugin)" :chosen="openId === plugin.id"
             :staged="onlyScreen(plugin) ? plugins.isSetAside(onlyScreen(plugin)!, plugin.id) : null" @open="show(plugin)" @add="plugins.toggleSetAside(onlyScreen(plugin)!, plugin)" />

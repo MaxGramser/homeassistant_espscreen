@@ -47,7 +47,7 @@ export function firmwareTheme(): Plugin {
       this.addWatchFile(lit);
       this.addWatchFile(panel);
       const text = readFileSync(path, "utf8"), block = text.split("namespace ha {")[1].split("}  // namespace ha")[0];
-      const ha = Object.fromEntries([...block.matchAll(/\b([A-Z_]+) = 0x([0-9A-F]{6})/g)].map((m) => [m[1], parseInt(m[2], 16)]));
+      const ha = Object.fromEntries([...block.matchAll(/\b([A-Z_]+) = state_color\(0x([0-9A-F]{6})\)/g)].map((m) => [m[1], parseInt(m[2], 16)]));
       const roles = Object.fromEntries([...text.matchAll(/\/\* (\w+) \*\/\s+\{0x([0-9A-F]{6}), 0x([0-9A-F]{6})\}/g)]
         .map((m) => [m[1], { light: parseInt(m[2], 16), dark: parseInt(m[3], 16) }]));
       // An alert button's key colours (KEY_SWATCHES): its name, the key and the words on it.

@@ -97,7 +97,7 @@ class FacesAhead:
                              **({'library': True} if batch.get('library') is True else {})})
         if count > MOST_FACES:
             raise ValueError('ahead')
-        question = {key: question[key] for key in ('shape', 'glass', 'language', 'settings', 'offset', 'plugins', 'bar_examples') if key in question}
+        question = {key: question[key] for key in ('shape', 'glass', 'language', 'settings', 'offset', 'plugins', 'theme', 'bar_examples') if key in question}
         atomic.write_json(self._path(glass), {'version': VERSION, 'glass': glass, 'question': question, 'batches': kept}, separators=(',', ':'))
         os.utime(self._path(glass), (self.now(), self.now()))
         for path in self._offers()[MOST_GLASSES:]:

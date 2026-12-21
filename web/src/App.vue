@@ -58,8 +58,8 @@ const view = computed(() => {
 watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });
 // The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on and in ink where it is a
 // screen of e-paper, as the firmware's cards on it are (model/glass-colours.ts).
-watch([() => scr.currentScreen?.settings?.values?.dark_mode === true, () => inksOf(scr.currentScreen ?? undefined)],
-  ([dark, inks]) => applyGlassColours(document.documentElement, dark, inks), { immediate: true });
+watch([() => scr.currentScreen?.settings?.values?.dark_mode === true, () => inksOf(scr.currentScreen ?? undefined), () => scr.currentScreen?.theme],
+  ([dark, inks, theme]) => applyGlassColours(document.documentElement, dark, inks, theme), { immediate: true });
 // On a wide page the page is a card that scrolls by itself (styles/app.css "The page as a card"), so another page or
 // another screen starts at its top, as the window does for the router (router.ts).
 const main = useTemplateRef<HTMLElement>("main");

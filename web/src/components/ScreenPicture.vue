@@ -35,10 +35,10 @@ const KEPT = "overview";
 const hash = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, "0"); };
 // What the picture shows: another home page, glass, look, language or firmware is another picture.
 const key = computed(() => {
-  const { pluginsOf, board, width, height, columns, rows, inks, dark } = props.glass, { layout } = props;
+  const { pluginsOf, board, width, height, columns, rows, inks, dark, theme } = props.glass, { layout } = props;
   const home = layout.pages.find((page) => page.id === layout.homePageId) ?? layout.pages[0];
   const shown = [home, layout.title, layout.pages.length > 1, props.glass.values.page_buttons, inv.inventory.language?.effective ?? "en", FIRMWARE_MARK];
-  return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark, hash(JSON.stringify(shown))]);
+  return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark, ...(theme ? [theme.key] : []), hash(JSON.stringify(shown))]);
 });
 // Whether the picture may be kept by the app for other browsers (model/shared-faces.ts): not one whose page names a
 // camera or an image entity anywhere, as a tile, in a plugin's tile, in a bar or in an option.
@@ -158,7 +158,7 @@ export const forgetDrawn = () => drawnAt.clear();
 </script>
 
 <template>
-  <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
+  <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks, glass.theme), aspectRatio: `${glass.width} / ${glass.height}` }">
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
     <span v-else-if="!first.busy" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->

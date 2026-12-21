@@ -226,6 +226,8 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
   <section class="pd-section">
     <h3>{{ t("editor.plugins.may.title") }}</h3>
     <ul class="pd-list">
+      <!-- A theme says how things look; one with a drawing of its own brings C++ for it, and that is said (docs/PLUGINS.md, "A theme"). -->
+      <li v-if="plugin.type === 'themes'" id="plugin-theme-code"><Icon :name="plugin.draws ? 'code-braces' : 'palette-outline'" /><span><b>{{ t(plugin.draws ? "editor.plugins.may.theme_code" : "editor.plugins.may.theme") }}</b></span></li>
       <li><Icon name="home-outline" /><span>
         <b>{{ plugin.permissions.home_assistant.length ? t("editor.plugins.may.ha") : t("editor.plugins.may.ha_none") }}</b>
         <small v-if="plugin.permissions.home_assistant.length"><code v-for="kind in plugin.permissions.home_assistant" :key="kind">{{ kind }}</code></small>

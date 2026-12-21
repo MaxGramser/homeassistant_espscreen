@@ -87,3 +87,25 @@ static void take_fonts(const uint8_t *pack) {
   dsc_tessera_mark.data = pack + reinterpret_cast<uintptr_t>(dsc_tessera_mark.data);
   dsc_tessera_mark_bar.data = pack + reinterpret_cast<uintptr_t>(dsc_tessera_mark_bar.data);
 }
+static const lv_font_t **text_font(const char *name) {
+  if (!strcmp(name, "headline")) return &headline;
+  if (!strcmp(name, "watch_value")) return &watch_value;
+  if (!strcmp(name, "clock_digits")) return &clock_digits;
+  if (!strcmp(name, "display_digits")) return &display_digits;
+  if (!strcmp(name, "bedside_digits")) return &bedside_digits;
+  if (!strcmp(name, "tile_digits")) return &tile_digits;
+  if (!strcmp(name, "setpoint_digits")) return &setpoint_digits;
+  if (!strcmp(name, "label")) return &label;
+  if (!strcmp(name, "sublabel")) return &sublabel;
+  if (!strcmp(name, "sublabel_big")) return &sublabel_big;
+  if (!strcmp(name, "brand_wordmark")) return &brand_wordmark;
+  if (!strcmp(name, "materialdesign_icons")) return &materialdesign_icons;
+  if (!strcmp(name, "materialdesign_icons_mini")) return &materialdesign_icons_mini;
+  if (!strcmp(name, "materialdesign_icons_back")) return &materialdesign_icons_back;
+  if (!strcmp(name, "materialdesign_icons_status")) return &materialdesign_icons_status;
+  if (!strcmp(name, "materialdesign_icons_big")) return &materialdesign_icons_big;
+  if (!strcmp(name, "watch_icon")) return &watch_icon;
+  if (!strcmp(name, "large_title")) return &large_title;
+  if (!strcmp(name, "large_setpoint")) return &large_setpoint;
+  return nullptr;
+}

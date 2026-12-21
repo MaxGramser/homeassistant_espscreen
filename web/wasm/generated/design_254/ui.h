@@ -216,6 +216,8 @@ lv_obj_add_style(root, style_page, LV_PART_MAIN);
   lv_label_set_text(lv_label_t_id_2, "\363\260\205\202");
 }
 static void setup_firmware_cells() {
+theme::framed(style_tile, theme::Shape::card, 33);
+theme::shaped(style_icon_circle, theme::Shape::disc, 999);
 runtime_tiles::card_look = {style_tile, style_icon_circle, style_title, style_value};
 runtime_tiles::make_cells(materialdesign_icons, 81);
 }

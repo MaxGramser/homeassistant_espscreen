@@ -24,6 +24,7 @@ import { savedDraft } from "../model/page-conflict";
 import { completePositions } from "../model/page-workspace";
 import * as pages from "../model/pages";
 import { slug } from "../model/slug";
+import { wornShape } from "../model/ui-scale";
 import type { ChildTile, Inventory, Layout, PageDocument, PageGrid, PageLayout, PageTile, PageWorkspace, Screen, Tile } from "../types";
 import { useDragStore } from "./drag";
 import { useEntitiesStore } from "./entities";
@@ -114,8 +115,9 @@ export const useDocumentStore = defineStore("document", () => {
   // else the board package its YAML builds from, else its board. The editor only draws it, and falls back to the smallest
   // screen there is while it has heard nothing at all (SMALLEST).
   const screenShape = computed(() => {
-    const shape = scr.currentScreen?.shape;
-    if (!shape || !(shape.columns > 0 && shape.rows > 0)) return SMALLEST;
+    const plain = scr.currentScreen?.shape;
+    if (!plain || !(plain.columns > 0 && plain.rows > 0)) return SMALLEST;
+    const shape = wornShape(plain, scr.currentScreen?.theme);
     // A draft that stands the screen up or lays it down (app 0.4.85): the canvas of that way, before the screen turned.
     const upright = documentUpright.value;
     return upright !== null && (shape.height > shape.width) !== upright ? { ...shape, width: shape.height, height: shape.width } : shape;

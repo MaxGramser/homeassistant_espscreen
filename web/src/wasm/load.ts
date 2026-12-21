@@ -1,7 +1,7 @@
 import type { FirmwarePreviewModule } from "./firmware_preview.js";
 import { firmware, fonts } from "virtual:firmware-preview-files";
 import { arriving } from "../model/arrival";
-import { profileOf, type GlassKind } from "../model/preview";
+import { profileOf, type GlassKind, type GlassTheme } from "../model/preview";
 import { outNow } from "../api";
 import { noAnswer } from "../model/within";
 
@@ -76,14 +76,30 @@ export function warmFirmware(glass: GlassKind) {
   if (profile) for (const file of [binaryOf(profile.tier as Tier), fontsOf(profile.key)]) file.catch(() => {});
 }
 
-// The firmware for a kind of glass, its fonts in place and the plugins' own code loaded into it: each plugin's module is
+// The letters of a screen's theme for one kind of glass, drawn by the app (theme_letters.py); nothing for a theme with the
+// standard letters, and for an app that cannot draw them: then the theme stands in the standard letters.
+const lettersOf = async (theme: GlassTheme | null | undefined, profile: string): Promise<Uint8Array | null> => {
+  if (!theme?.letters) return null;
+  const asked = new URLSearchParams({ screen: theme.screen, profile, key: theme.key });
+  return once({ url: `api/plugins/theme-letters?${asked}`, size: 0 }, (bytes) => new Uint8Array(bytes)).catch(() => null);
+};
+
+/** The theme goes in before the glass is made: every style and widget is made from it once (web/wasm/firmware_preview.cpp). */
+function wear(module: FirmwarePreviewModule, theme: GlassTheme | null | undefined, letters: Uint8Array | null) {
+  if (!theme || !module._preview_theme_fonts) return;
+  module.ccall("preview_theme", "number", ["string"], [JSON.stringify(theme.live)]);
+  const room = letters?.length ? module._preview_theme_fonts(letters.length) : 0;
+  if (room) module.HEAPU8.set(letters!, room);
+}
+
+// The firmware for a kind of glass, its fonts and its theme in place and the plugins' own code loaded into it: each plugin's module is
 // written into the preview's own file system and linked from there. A module that does not link leaves a preview that
 // cannot be trusted, so the firmware is made anew without that plugin, whose tiles then show as on a screen that lacks it.
 export async function loadFirmware(glass: GlassKind, plugins: PluginCode[] = []): Promise<FirmwarePreviewModule> {
   const profile = profileOf(glass);
   if (!profile) throw new Error(`The preview knows no glass of ${glass.dpi} dpi (${glass.look}).`);
   const tier = profile.tier as Tier;
-  const [compiled, pack, { default: createModule }] = await Promise.all([binaryOf(tier), fontsOf(profile.key), SCRIPTS[tier]()]);
+  const [compiled, pack, letters, { default: createModule }] = await Promise.all([binaryOf(tier), fontsOf(profile.key), lettersOf(glass.theme, profile.key), SCRIPTS[tier]()]);
   const module = await new Promise<FirmwarePreviewModule>((ready, fail) => {
     createModule({
       instantiateWasm(imports: WebAssembly.Imports, take: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) {
@@ -95,6 +111,7 @@ export async function loadFirmware(glass: GlassKind, plugins: PluginCode[] = [])
   const room = module.ccall("preview_fonts", "number", ["string", "number"], [profile.key, pack.length]) as number;
   if (!room) throw new Error(`The preview's fonts for ${profile.key} are not this firmware's.`);
   module.HEAPU8.set(pack, room);
+  wear(module, glass.theme, letters);
   module.plugins = [];
   if (!module.FS || !module.loadDynamicLibrary) return module;
   for (const plugin of plugins) {

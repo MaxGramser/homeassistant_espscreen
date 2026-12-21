@@ -49,6 +49,8 @@ node web/wasm/test_vacuum_live.mjs
 node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs
+# A theme in the preview: its colours, its arrangement and its letters; the standard one changes nothing.
+node web/wasm/test_theme.mjs
 node web/wasm/test_clock_corners.mjs
 node web/wasm/test_ink_tiles.mjs
 node web/wasm/test_colour_card.mjs

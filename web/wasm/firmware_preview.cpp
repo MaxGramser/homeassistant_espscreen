@@ -11,6 +11,7 @@
 #include "../../components/smart_display/renderer_host_api.h"
 #include "../../components/smart_display/plugin_host.h"
 #include "../../components/smart_display/still_glass_lvgl.h"
+#include "../../components/smart_display/theme_live.h"
 #include "../../components/paper_glass/paper.h"
 #include "../../components/paper_glass/paper_ink.h"
 #include "generated/firmware_renderer_manifest.h"
@@ -18,6 +19,7 @@
 #include "generated/text.h"
 #include "image_transport.h"
 #include "settings_transport.h"
+#include "theme_fonts.h"
 
 static_assert(ESP_SCREEN_RENDERER_ABI == 3, "Update the host adapter for the renderer ABI change");
 
@@ -205,6 +207,11 @@ uint8_t *preview_fonts(const char *key, int size) {
   }
   return nullptr;
 }
+// The theme of the previewed screen (docs/THEMES.md, "In the editor"): what theming.py's live() says of it, and the room
+// for its letters (screen_manager/app/theme_letters.py), filled by its owner. Both before preview_init, since every style
+// and every widget is made from them once. Without them the preview has the standard theme.
+int preview_theme(const char *message) { return !display && theme::take(message); }
+uint8_t *preview_theme_fonts(int size) { return display ? nullptr : theme_fonts::room(size); }
 int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   if (display || !profile || w < 160 || h < 160 || w > 2560 || h > 2560 || columns < 1 || rows < 1 ||
       columns > 8 || rows > 8 || columns * rows > 64) return 0;
@@ -224,6 +231,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   settings_screen::lit = glass_kind::lit();
   still_glass::watch();
   profile->take_fonts(reinterpret_cast<const uint8_t *>(font_pack.data()));
+  theme_fonts::take(profile->text_font);
   firmware = profile->setup(lv_screen_active());
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
   ui::configure(display_dpi, profile->look, width, height);

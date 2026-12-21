@@ -1,4 +1,5 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { ScreenTheme } from "./model/preview";
 import type { ScreenStorage } from "./model/storage";
 
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
@@ -363,6 +364,8 @@ export type Screen = {
   // name: the editor's own name when one is set (app 0.4.2); ha_name: what Home Assistant calls the screen.
   id: string; name: string; ha_name?: string; online: boolean; area?: string; firmware?: string; board?: string;
   virtual?: boolean;
+  // The theme it is built with, where that is a plugin (docs/THEMES.md); null for one with the standard look.
+  theme?: ScreenTheme | null;
   layout: Layout; update?: UpdateInfo; settings?: SettingsView; delivery?: string; status?: string;
   screensaver?: ScreensaverView;
   page_document?: PageDocument | PendingMigration | null;

@@ -165,6 +165,9 @@ def generate(profile):
                   'static void take_fonts(const uint8_t *pack) {',
                   *[f'  for (auto &glyph : {table}) glyph.data = pack + reinterpret_cast<uintptr_t>(glyph.data);' for table in tables],
                   *[f'  dsc_{name}.data = pack + reinterpret_cast<uintptr_t>(dsc_{name}.data);' for name, *_ in pictures], '}']
+    # The fonts by their name, for the letters of a screen's theme (web/wasm/theme_fonts.h).
+    font_data += ['static const lv_font_t **text_font(const char *name) {',
+                  *[f'  if (!strcmp(name, "{name}")) return &{name};' for name, _ in constructors], '  return nullptr;', '}']
     (out / 'fonts.h').write_text('\n'.join(font_data) + '\n')
 
     start = src.index('new(_lv_theme_style_obj_main_default)')
@@ -229,10 +232,10 @@ if __name__ == '__main__':
              '// A glyph\'s or a picture\'s place in its profile\'s font pack, until take_fonts() makes it an address.',
              '#define PACKED(place) (reinterpret_cast<const uint8_t *>(uintptr_t(place)))',
              'struct FirmwareUi { lv_obj_t *room, *time, *prev, *next, *number; void (*bind)(); void (*cells)(); };',
-             'struct FirmwareProfile { const char *key; const char *look; int dpi; size_t fonts; void (*take_fonts)(const uint8_t *); FirmwareUi (*setup)(lv_obj_t *); };']
+             'struct FirmwareProfile { const char *key; const char *look; int dpi; size_t fonts; void (*take_fonts)(const uint8_t *); FirmwareUi (*setup)(lv_obj_t *); const lv_font_t **(*text_font)(const char *); };']
     for profile in made:
         lines += [f'namespace profile_{profile.key} {{', f'#include "{profile.key}/ui.h"',
                   'static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }', '}']
     lines += ['static const FirmwareProfile firmware_profiles[] = {',
-              *[f'{{"{p.key}", "{p.look}", {p.dpi}, profile_{p.key}::font_pack_size, profile_{p.key}::take_fonts, profile_{p.key}::setup}},' for p in made], '};']
+              *[f'{{"{p.key}", "{p.look}", {p.dpi}, profile_{p.key}::font_pack_size, profile_{p.key}::take_fonts, profile_{p.key}::setup, profile_{p.key}::text_font}},' for p in made], '};']
     (OUT / 'profiles.h').write_text('\n'.join(lines) + '\n')

@@ -82,9 +82,9 @@ def drawn(entry, dpi):
     home['widgets'] = [widget for widget in home['widgets'] if next(iter(widget.values())).get('id') in KEPT_WIDGETS]
     for widget in home['widgets']:
         next(iter(widget.values())).pop('on_click', None)  # host connects the same firmware navigation guard
-    cards = re.findall(r'runtime_tiles::card_look = \{[^;]+\};|runtime_tiles::make_cells\([^;]+\);', core)
-    if len(cards) != 2:
-        raise RuntimeError('packages/core.yaml changed how it makes the cards: check card_look and make_cells')
+    cards = re.findall(r'theme::(?:framed|shaped)\([^;]+\);|runtime_tiles::card_look = \{[^;]+\};|runtime_tiles::make_cells\([^;]+\);', core)
+    if len(cards) != 4:
+        raise RuntimeError('packages/core.yaml changed how it makes the cards: check the corners, card_look and make_cells')
     return Drawn(values, tuple(section(text, 'font') for text in texts if re.search(r'^font:\n', text, re.M)),
                  yaml.load(section(core, 'image'), Loader=_Loader)['image'],
                  {key: lvgl[key] for key in ('default_font', 'theme', 'style_definitions')} | {'home': home},

@@ -40,7 +40,7 @@ const builds = computed(() => groups.value.length === 1
 async function install() { await plugins.installTray(); trust.value = false; }
 // How many plugins a screen runs once this group is built; from MANY on the tray says that this many can make it unstable.
 const MANY = 4;
-const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter((p) => plugins.installedOn(group.screen, p.id)).length
+const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter((p) => p.type !== "themes" && plugins.installedOn(group.screen, p.id)).length
   + plugins.testsOn(group.screen).length + group.plugins.length + plugins.trayAlong(group).length - group.removes.length;
 </script>
 

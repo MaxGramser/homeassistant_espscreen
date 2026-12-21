@@ -23,9 +23,12 @@ const scr = useScreenStore();
 
 plugins.loadPlugins();
 const screen = computed(() => scr.currentScreen!);
-const here = computed(() => [...plugins.index.filter((p) => plugins.installedOn(screen.value, p.id) || plugins.buildingOn(screen.value, p.id)), ...plugins.testsOn(screen.value)]);
-const addable = computed(() => plugins.index.filter((p) => !here.value.includes(p) && plugins.fits(p, screen.value).ok));
-const misfits = computed(() => plugins.index.filter((p) => !here.value.includes(p) && !plugins.fits(p, screen.value).ok));
+// Its theme stands apart: a screen has one or none, of every other kind as many as fit.
+const all = computed(() => [...plugins.index.filter((p) => plugins.installedOn(screen.value, p.id) || plugins.buildingOn(screen.value, p.id)), ...plugins.testsOn(screen.value)]);
+const here = computed(() => all.value.filter((p) => p.type !== "themes"));
+const themes = computed(() => [...all.value.filter((p) => p.type === "themes"), ...plugins.index.filter((p) => p.type === "themes" && !all.value.includes(p) && plugins.fits(p, screen.value).ok)]);
+const addable = computed(() => plugins.index.filter((p) => p.type !== "themes" && !all.value.includes(p) && plugins.fits(p, screen.value).ok));
+const misfits = computed(() => plugins.index.filter((p) => !all.value.includes(p) && !plugins.fits(p, screen.value).ok));
 
 const panel = ref<"plugin" | "link" | null>(null);
 const openId = ref<string | null>(null);
@@ -72,6 +75,16 @@ watch(() => plugins.focus, (id) => {
         <div class="plugin-grid" role="list">
           <PluginCard v-for="plugin in here" :key="plugin.id" :plugin="plugin" :status="plugins.statusOn(plugin, screen)" :chosen="openId === plugin.id" @open="show(plugin)" />
           <p v-if="!here.length" class="sp-empty">{{ t("editor.plugins.none_installed") }}</p>
+        </div>
+      </section>
+
+      <!-- One theme or none: choosing another replaces the one it has. -->
+      <section v-if="themes.length" class="sp-group" id="screen-themes">
+        <h3>{{ t("editor.plugins.types.themes") }}</h3>
+        <p class="sp-intro">{{ t("editor.plugins.one_theme") }}</p>
+        <div class="plugin-grid" role="list">
+          <PluginCard v-for="plugin in themes" :key="plugin.id" :plugin="plugin" :status="plugins.statusOn(plugin, screen)" :chosen="openId === plugin.id"
+            :staged="all.includes(plugin) ? null : plugins.isSetAside(screen, plugin.id)" @open="show(plugin)" @add="plugins.toggleSetAside(screen, plugin)" />
         </div>
       </section>
 

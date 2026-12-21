@@ -6,6 +6,8 @@ export type FirmwarePreviewModule = {
   _preview_pictures?(on: number): void;
   // The inks of a glass of e-paper (docs/PAPER.md), before _preview_init; a build from before has no such export.
   _preview_inks?(inks: number): number;
+  // Its theme (docs/THEMES.md) is said by name (preview_theme); the room for its letters, before _preview_init.
+  _preview_theme_fonts?(size: number): number;
   // The screen's Dark mode (app 0.4.86).
   _preview_dark?(on: number): void;
   _preview_settings?(message: number): void;

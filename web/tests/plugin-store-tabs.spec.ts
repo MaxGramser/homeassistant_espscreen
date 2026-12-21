@@ -24,7 +24,7 @@ describe("the Plugins page", () => {
     const view = mount(PluginsView);
     await flushPromises();
     const tabs = view.findAll("#plugin-tabs [data-tab]");
-    expect(tabs.map((tab) => tab.attributes("data-tab"))).toEqual(["all", "tiles", "screensavers", "functions", "hardware", "in_use"]);
+    expect(tabs.map((tab) => tab.attributes("data-tab"))).toEqual(["all", "tiles", "screensavers", "themes", "functions", "hardware", "in_use"]);
     expect(tabs[0].attributes("aria-selected")).toBe("true");
     expect(tabs[0].text()).toContain("4");
     const shown = () => view.findAll(".plugin-card").map((card) => card.attributes("data-plugin"));

@@ -24,7 +24,13 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
 
 /** What the preview draws a glass with (web/wasm/preview_profiles.py): the profile of its board, or of the board that
  * stands for its density and look where it has none of its own. Undefined for a glass this build does not know. */
-export type GlassKind = Pick<ScreenShape, "board" | "dpi" | "look">;
+export type GlassKind = Pick<ScreenShape, "board" | "dpi" | "look"> & { theme?: GlassTheme | null };
+/** The theme a screen is built with (docs/THEMES.md, "In the editor"): `key` names it as it is now, `live` is what the
+ * firmware takes, `letters` whether it has a font of its own, `colors` the roles it changes ([light, dark]) and `corners`
+ * its shapes in design pixels, 32767 for round. */
+export type ScreenTheme = { key: string; live: Record<string, unknown>; letters: boolean; colors: Record<string, [number, number]>;
+  states?: Record<string, number>; corners: Record<string, number> };
+export type GlassTheme = ScreenTheme & { screen: string };
 export const profileOf = ({ board, dpi, look }: GlassKind) => {
   const fitting = renderer.profiles.filter((profile) => profile.dpi === dpi && profile.look === (look || "standard"));
   return fitting.find((profile) => (profile.boards as string[]).includes(board ?? "")) ?? fitting[0];

@@ -90,7 +90,7 @@ def defines(tier='full'):
     # module of its own that the browser loads into this one (build_plugin.py).
     # -fvisibility=default: the preview is a main module that a plugin's module links against, and only a visible
     # symbol is one it can find (Emscripten hides them unless the code is compiled for dynamic linking).
-    return ['-O2', '-fvisibility=default', '-DESP_SCREEN_HOST', '-DUSE_TESSERA_PLUGINS',
+    return ['-O2', '-fvisibility=default', '-DESP_SCREEN_HOST', '-DTHEME_LIVE', '-DUSE_TESSERA_PLUGINS',
             *[f'-DSCREEN_MAX_{name}={value}' for name, value in ceilings.items()], '-DSCREEN_TEXT_LANGUAGES',
             '-DUSE_API_HOMEASSISTANT_ACTION_RESPONSES',
             *[f'-D{table.MODULES[name]["define"]}' for name in preview_modules(tier)], '-DGRID_COLS=8', '-DGRID_ROWS=8',

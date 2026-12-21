@@ -8,6 +8,9 @@ export type Shape = { width?: number; height?: number; dpi?: number; look?: stri
 // (TILE_RADIUS).
 type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; radius?: number };
 
+// theme::ROUND, as theming.py says a round corner.
+const ROUND = 0x7fff;
+
 /** ui::configure and ui::px: a size of the reference look (170 dpi standard, 143 dpi compact) in this board's pixels. */
 export function uiScale(shape: Shape) {
   const compact = shape.look === "compact", reference = compact ? 143 : 170;
@@ -18,6 +21,12 @@ export function uiScale(shape: Shape) {
 }
 
 const spacingOf = (shape: Shape) => shape.spacing ?? (uiScale(shape).compact ? { margin: 9, gap: 6, tile_pad: 8 } : { margin: 16, gap: 12, tile_pad: 12 });
+
+/** The shape of a screen with a theme: its cards have the corner the theme gives them (theme_design.h corner). */
+export function wornShape<S extends Shape>(shape: S, theme?: { corners: Record<string, number> } | null): S {
+  const card = theme?.corners.card;
+  return card === undefined ? shape : { ...shape, spacing: { ...frameOf(shape), radius: card === ROUND ? ROUND : uiScale(shape).px(card) } };
+}
 
 /** The glass's grid with its heights (app 0.4.74): a shape from boards.json has them all; one stored before (a preview
  * screen kept in the browser) gets the look's own, scaled to its density as the board files scale them. */

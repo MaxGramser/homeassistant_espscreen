@@ -9,7 +9,8 @@
 // plugin's answer) goes back with the answer, and whoever asks brings it along with the next question.
 //
 // A question: `glass` (width, height, dpi, columns, rows, inks, pictures, dark, profile), `language`, `settings`, `plugins`
-// ([{key, id, module?}], a module as base64 the first time its key is named), `bundle` (what api/firmware-preview answers
+// ([{key, id, module?}], a module as base64 the first time its key is named), `theme` (of the screen, docs/THEMES.md: key, live
+// and its letters as `module`), `bundle` (what api/firmware-preview answers
 // for a layout: revision, configuration, values), `have` (per page what its picture looked like, so one that did not change is
 // not sent again), `offset` (the browser's seconds from UTC).
 // `only`: one page alone. `stay`: that page stays on the glass between questions, since a picture on its way is dropped when
@@ -69,10 +70,10 @@ const modules = new Map();
 // overview and an open screen, or two browsers, do not make each other's anew all the time.
 const KEEP = 2;
 const ready = new Map();
-async function firmwareFor({ glass, language, plugins = [] }) {
+async function firmwareFor({ glass, language, plugins = [], theme = null }) {
   const { width, height, dpi, columns, rows, inks, pictures, profile } = glass;
-  const key = JSON.stringify([width, height, dpi, columns, rows, inks, pictures, profile, language, plugins.map((plugin) => plugin.key)]);
-  for (const plugin of plugins) if (plugin.module) modules.set(plugin.key, Buffer.from(plugin.module, 'base64'));
+  const key = JSON.stringify([width, height, dpi, columns, rows, inks, pictures, profile, language, plugins.map((plugin) => plugin.key), theme?.key]);
+  for (const plugin of [...plugins, ...(theme ? [theme] : [])]) if (plugin.module) modules.set(plugin.key, Buffer.from(plugin.module, 'base64'));
   const had = ready.get(key);
   if (had) { ready.delete(key); ready.set(key, had); return had; }
   while (ready.size >= KEEP) ready.delete(ready.keys().next().value);
@@ -85,6 +86,11 @@ async function firmwareFor({ glass, language, plugins = [] }) {
   const pack = unpacked(files.fonts[profile]), room = module.ccall('preview_fonts', 'number', ['string', 'number'], [profile, pack.length]);
   if (!room) throw new Error(`the fonts of ${profile} are not this firmware's`);
   module.HEAPU8.set(pack, room);
+  if (theme && module._preview_theme_fonts) {
+    module.ccall('preview_theme', 'number', ['string'], [JSON.stringify(theme.live)]);
+    const letters = modules.get(theme.key), place = letters?.length ? module._preview_theme_fonts(letters.length) : 0;
+    if (place) module.HEAPU8.set(letters, place);
+  }
   const own = [];
   for (const { id, key: name } of plugins) {
     const path = `/plugin-${id}.wasm`;
@@ -93,7 +99,7 @@ async function firmwareFor({ glass, language, plugins = [] }) {
       await module.loadDynamicLibrary(path, { loadAsync: true, global: true, nodelete: true });
       own.push([path, id]);
     } catch { // A module that does not link leaves a firmware that cannot be trusted: it is made anew without that plugin.
-      return firmwareFor({ glass, language, plugins: plugins.filter((other) => other.id !== id) });
+      return firmwareFor({ glass, language, theme, plugins: plugins.filter((other) => other.id !== id) });
     }
   }
   module._preview_inks(inks);

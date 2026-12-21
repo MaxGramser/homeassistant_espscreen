@@ -68,7 +68,7 @@ class Question:
     cut: bool = False
     reply: Callable[[dict], Awaitable[dict | None]] | None = None
     picture: Callable[[str], Awaitable[bytes]] | None = None
-    modules: dict = field(default_factory=dict)  # the plugins' code by its key, for a process that has not had it
+    modules: dict = field(default_factory=dict)  # the plugins' code and a theme's letters by their key, for a process that has not had it
 
 
 def glass_of(given):
@@ -191,15 +191,15 @@ class FaceDrawer:
             self.lock.release()
 
     async def _draw(self, question):
-        plugins = question.said.get('plugins') or []
+        plugins, theme = question.said.get('plugins') or [], question.said.get('theme')
 
         def said(**more):
-            code = [{**plugin, **({} if plugin['key'] in self.told else {'module': question.modules.get(plugin['key'], '')})} for plugin in plugins]
-            return {**question.said, 'plugins': code, 'have': question.have, 'only': question.only, 'cut': question.cut, **more}
+            brought = lambda one: {**one, **({} if one['key'] in self.told else {'module': question.modules.get(one['key'], '')})}
+            return {**question.said, 'plugins': [brought(plugin) for plugin in plugins], **({'theme': brought(theme)} if theme else {}), 'have': question.have, 'only': question.only, 'cut': question.cut, **more}
         if self.process is None or self.process.returncode is not None:
             self.told.clear()
         answer = await self._ask(said(**self._hand_over(standing=False)))
-        self.told.update(plugin['key'] for plugin in plugins)
+        self.told.update(plugin['key'] for plugin in [*plugins, *([theme] if theme else [])])
         pages = answer['pages']
         waits = lambda page: any(card.get('wait') for card in page['cards'])  # noqa: E731
         if question.patient:

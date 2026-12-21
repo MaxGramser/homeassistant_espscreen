@@ -160,9 +160,9 @@ export function withOption(kept: Record<string, PluginValue> | undefined, id: st
 export type PluginSource = "index" | "link" | "branch" | "folder";
 export type PluginLabel = "tessera" | "community" | "test";
 // What a plugin adds, read by the add-on from its manifest (plugin_manifest.plugin_type): tiles to put on a page,
-// screensavers (plugin API 0.14), something for the whole screen, or a board's hardware. The Plugins page's tabs.
-export type PluginType = "tiles" | "screensavers" | "functions" | "hardware";
-export const PLUGIN_TYPES: PluginType[] = ["tiles", "screensavers", "functions", "hardware"];
+// screensavers (plugin API 0.14), a theme (0.35), something for the whole screen, or a board's hardware. The Plugins page's tabs.
+export type PluginType = "tiles" | "screensavers" | "themes" | "functions" | "hardware";
+export const PLUGIN_TYPES: PluginType[] = ["tiles", "screensavers", "themes", "functions", "hardware"];
 // What a plugin is about, in its maker's word (plugin_manifest.TOPICS): the chips under the tabs.
 export const PLUGIN_TOPICS = ["time", "weather", "calendar", "home", "energy", "travel", "money", "sports", "news", "media",
   "photos", "fun", "voice", "tech"] as const;
@@ -181,6 +181,8 @@ export type Plugin = {
   stage?: PluginStage;                // how far along, in the maker's word (the manifest's `stage`, beta when it says none)
   type?: PluginType;
   topics?: string[];
+  /** A theme that brings drawing code of its own, which runs on the screen. */
+  draws?: boolean;
   // Which plugin of this id (github.com/<owner>/<repo>[/<folder>], or "folder"), the branch a test follows, its day.
   origin?: string;
   branch?: string | null;
@@ -484,8 +486,8 @@ export function fit(plugin: Plugin, screen: Screen | null, known: Record<string,
   if (plugin.requires.psram && !screen.pictures) return { ok: false, reason: "psram" };
   const reason = known[plugin.id];
   if (reason) return { ok: false, reason };
-  // The first plugin on a screen brings the plugin host along (`hostless`: the screen runs none yet).
-  if (smallFlash(screen) && plugin.flash_kb + (hostless ? PLUGIN_HOST_KB : 0) > headroomKb(screen)) return { ok: false, reason: "flash" };
+  // The first plugin on a screen brings the plugin host along (`hostless`: the screen runs none yet); a theme runs nothing.
+  if (smallFlash(screen) && plugin.flash_kb + (hostless && plugin.type !== "themes" ? PLUGIN_HOST_KB : 0) > headroomKb(screen)) return { ok: false, reason: "flash" };
   return { ok: true };
 }
 

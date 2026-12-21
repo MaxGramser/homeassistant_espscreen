@@ -14,7 +14,7 @@ import { dotted, glyph, inkOf } from "../model/topbar";
 import { resizeSection, showEdit, setSectionFields } from "../editor/sections";
 import * as model from "../model/sections";
 import type { SectionMetrics } from "../model/sections";
-import theme from "virtual:esp-screens-theme";
+import { rolesOf } from "../model/glass-colours";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
@@ -39,7 +39,8 @@ const glass = computed(() => Number(canvas.deviceStyle["--glass"]) || 1);
 const shape = computed(() => doc.screenShape as typeof doc.screenShape & import("../model/ui-scale").Shape);
 const gap = computed(() => shape.value.spacing?.gap_y ?? shape.value.spacing?.gap ?? 12);
 const radius = computed(() => (shape.value.spacing?.radius ?? 22) + gap.value);
-const role = (name: string, dark = false) => `#${theme.roles[name][dark ? "dark" : "light"].toString(16).padStart(6, "0")}`;
+const roles = computed(() => rolesOf(0, scr.currentScreen?.theme));
+const role = (name: string, dark = false) => `#${roles.value[name]![dark ? "dark" : "light"].toString(16).padStart(6, "0")}`;
 // The panel covers exactly the section's cells (the block model); the header stands in its top, as high as the room
 // the section's first row of tiles gives it (module_sections.h header).
 const area = computed(() => ({ gridColumn: `${props.block.column + 1} / span ${props.block.columns}`, gridRow: `${props.block.row + 1} / span ${props.block.rows}` }));

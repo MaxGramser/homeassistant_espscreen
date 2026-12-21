@@ -9,11 +9,12 @@ import { profileOf } from "./preview";
 
 /** `plugins`: the plugins of the screen whose own code draws their tiles; `name`: the screen's title. */
 export function questionOf(glass: Glass, { plugins, language, name }: { plugins: string[]; language: string; name: string }) {
-  const { width, height, columns, rows, dpi, inks, pictures, dark, board } = glass;
+  const { width, height, columns, rows, dpi, inks, pictures, dark, board, theme } = glass;
   return {
     shape: { width, height, columns, rows, ...(board ? { board } : {}) },
     glass: { width, height, columns, rows, dpi, inks, pictures, dark, profile: profileOf(glass)?.key },
     language, settings: { name, values: settingsOf(glass.values) }, offset: -new Date().getTimezoneOffset() * 60,
+    ...(theme ? { theme: { screen: theme.screen, key: theme.key } } : {}),
     ...(plugins.length ? { plugins: { screen: glass.pluginsOf.id, abi: PREVIEW_NUMBER, ids: plugins } } : {}),
   };
 }

@@ -22,7 +22,7 @@ const KEEP_MS = 60000;
 let drawer: Drawer | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 const keyOf = ({ glass, plugins, language }: SaverRoom) =>
-  [glass.board, glass.dpi, glass.look, glass.width, glass.height, glass.inks, glass.dark, language, ...plugins.map((plugin) => plugin.id)].join("|");
+  [glass.board, glass.dpi, glass.look, glass.width, glass.height, glass.inks, glass.dark, glass.theme?.key, language, ...plugins.map((plugin) => plugin.id)].join("|");
 
 function drawerFor(room: SaverRoom): Drawer {
   clearTimeout(leaving);
