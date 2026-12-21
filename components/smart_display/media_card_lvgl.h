@@ -77,7 +77,7 @@ inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,const media_card:
   auto *key=existing;
   if(!key){
     key=lv_obj_create(parent);lv_obj_remove_style_all(key);
-    lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_opa(key,bare?LV_OPA_TRANSP:LV_OPA_COVER,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,LV_STATE_PRESSED);
+    lv_obj_set_style_radius(key,theme::corner(theme::Shape::round_key),0);lv_obj_set_style_bg_opa(key,bare?LV_OPA_TRANSP:LV_OPA_COVER,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,LV_STATE_PRESSED);
     lv_obj_set_style_opa(key,LV_OPA_40,LV_STATE_DISABLED);
     lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_ext_click_area(key,bare?10:6);
@@ -90,6 +90,7 @@ inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,const media_card:
   auto *icon=lv_obj_get_child(key,0);
   if(font)set_font(icon,font);
   set_color(icon,LV_STYLE_TEXT_COLOR,theme::color(accent?theme::ON_ACCENT:theme::INK));
+  if(!bare)theme::dress(key,accent?theme::Part::main_key:theme::Part::key);
   label(icon,glyph);center_icon(icon);
   if(enabled)lv_obj_remove_state(key,LV_STATE_DISABLED);else lv_obj_add_state(key,LV_STATE_DISABLED);
   return key;
@@ -98,9 +99,9 @@ inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,const media_card:
 inline lv_obj_t *media_slider(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,const Tile &t,bool large,bool enabled,void *user){
   auto *s=existing;
   if(!s){
-    s=lv_slider_create(parent);lv_obj_remove_style_all(s);lv_slider_set_range(s,0,1000);
+    s=lv_slider_create(parent);theme_draw::as_slider(s);lv_obj_remove_style_all(s);lv_slider_set_range(s,0,1000);
     lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_INDICATOR);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_KNOB);
-    lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_MAIN);lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_INDICATOR);lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_KNOB);
+    lv_obj_set_style_radius(s,theme::corner(theme::Shape::slider),LV_PART_MAIN);lv_obj_set_style_radius(s,theme::corner(theme::Shape::slider),LV_PART_INDICATOR);lv_obj_set_style_radius(s,theme::corner(theme::Shape::knob),LV_PART_KNOB);
     lv_obj_set_style_pad_all(s,ui::px(large?4:3),LV_PART_KNOB);lv_obj_set_style_bg_opa(s,LV_OPA_80,(lv_style_selector_t)LV_PART_KNOB|(lv_style_selector_t)LV_STATE_PRESSED);
     lv_obj_set_style_opa(s,LV_OPA_40,LV_STATE_DISABLED);
     lv_obj_set_ext_click_area(s,ui::px(large?12:8));
@@ -418,7 +419,7 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   const int centred=mid-w/2,px_left=centred>=lo&&centred+w<=hi?centred:lo+(room-w)/2;
   auto *pill=lv_obj_create(detail_root);lv_obj_remove_style_all(pill);
   lv_obj_set_pos(pill,px_left,bar_y+(bar-h)/2);lv_obj_set_size(pill,w,h);
-  lv_obj_set_style_radius(pill,LV_RADIUS_CIRCLE,0);lv_obj_add_flag(pill,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(pill,LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_radius(pill,theme::corner(theme::Shape::button),0);lv_obj_add_flag(pill,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(pill,LV_OBJ_FLAG_SCROLLABLE);
   // A haze of the stage's ink under the speaker's name (theme::haze).
   theme::wear(pill,theme::haze(media_ink(),40));theme::wear(pill,theme::haze(media_ink(),90),LV_STATE_PRESSED);
   lv_obj_set_ext_click_area(pill,(bar-h)/2);
@@ -600,7 +601,7 @@ inline void media_bar_track_paint(lv_obj_t *track,const Tile &,const CardPart &)
   // The rail the part played runs along (theme::rail).
   const theme::Dress rail=theme::rail(media_ink(),media_face.ground,70);
   set_color(track,LV_STYLE_BG_COLOR,theme::rgb(rail.ground));
-  theme::rim(track,rail.rim>0);
+  theme::rim(track,rail);
 }
 // What decides the media card's parts: whether the player can be used, is at rest or off, the keys it has, the room the
 // times need, the speakers and inputs. The words, play or pause, the bar and its times, mute, shuffle, repeat, the
@@ -678,12 +679,12 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
       overlay_card::touchable(area,l.seek.h);
       lv_obj_add_event_cb(area,media_seek_event,LV_EVENT_ALL,nullptr);
     }
-    card_bind(media_box(detail_root,nullptr,at(l.bar),ink,LV_RADIUS_CIRCLE),t,media_bar_track_paint);
+    card_bind(media_box(detail_root,nullptr,at(l.bar),ink,theme::corner(theme::Shape::bar)),t,media_bar_track_paint);
     Rect fill=at(l.bar);fill.w=l.bar.h;
-    media_progress_fill=media_box(detail_root,nullptr,fill,ink,LV_RADIUS_CIRCLE);
+    media_progress_fill=media_box(detail_root,nullptr,fill,ink,theme::corner(theme::Shape::bar));
     if(seek){
       media_knob_size=m.seek_knob_h();
-      media_knob=media_box(detail_root,nullptr,Rect{fill.right()-media_knob_size/2,fill.cy()-media_knob_size/2,media_knob_size,media_knob_size},ink,LV_RADIUS_CIRCLE);
+      media_knob=media_box(detail_root,nullptr,Rect{fill.right()-media_knob_size/2,fill.cy()-media_knob_size/2,media_knob_size,media_knob_size},ink,theme::corner(theme::Shape::knob));
     }
     if(l.times){
       media_elapsed_label=detail_text(detail_root,"",l.elapsed.x,l.elapsed.y+top,l.elapsed.w,small,LV_TEXT_ALIGN_LEFT,soft);
@@ -703,7 +704,7 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
     // Where the keys would be: under the words on a tall card, in the column beside the cover on a wide one.
     const int w=std::min(std::max(l.next.right()-l.prev.x,ui::px(large?200:120)),l.title.w);
     auto *start=detail_button(tr(txt::media_library),l.play.cx()-w/2,l.play.y+top,w,l.play.h,27);
-    lv_obj_set_style_radius(start,LV_RADIUS_CIRCLE,0);
+    lv_obj_set_style_radius(start,theme::corner(theme::Shape::button),0);
     set_color(start,LV_STYLE_BG_COLOR,theme::rgb(ink));
     if(auto *words=lv_obj_get_child(start,0)){
       if(control_font){set_font(words,control_font);lv_obj_set_height(words,lv_font_get_line_height(control_font));}

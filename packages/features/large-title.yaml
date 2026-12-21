@@ -14,7 +14,7 @@ substitutions:
   FONT_LARGE_SETPOINT_SIZE: ${ [8, (96 * LOOK_SCALE | float) | round | int] | max }
 
 font:
-  - file: "${FONT_DIR}/Roboto-500.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_STRONG }"
     id: large_title
     size: ${FONT_LARGE_TITLE_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -35,7 +35,7 @@ font:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
 
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_DIGITS }"
     id: large_setpoint
     size: ${FONT_LARGE_SETPOINT_SIZE}
     bpp: ${FONT_TEXT_BPP}

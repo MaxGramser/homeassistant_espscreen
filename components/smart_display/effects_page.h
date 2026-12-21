@@ -13,6 +13,7 @@
 #define DETAIL_BAR_TEST
 #endif
 #include "detail_bar.h"
+#include "theme_design.h"
 #include "screen_text.h"
 #include "tile_catalogue.h"
 
@@ -91,14 +92,14 @@ inline std::string row_text(const std::string &current) {
 struct Metrics {
   int width = 480, height = 480, pad = ui::px(20), bar_y = ui::px(16), bar = ui::px(60), title_y = ui::px(35), rows_y = ui::px(100), row_h = ui::px(56), inset = ui::px(18),
       icon = ui::px(26), gap = ui::px(12), number_h = ui::px(92), track_h = ui::px(28), number_inset = ui::px(16), roller_rows = 5, roller_row_h = ui::px(56), roller_pad = ui::px(10),
-      radius = ui::px(18), knob = ui::px(4);
+      radius = theme::corner(theme::Shape::card, ui::px(18)), knob = ui::px(4);
 };
 inline Metrics metrics(int width, int height) {
   Metrics m;
   m.width = width; m.height = height;
   if (!ui::large()) {
     m.pad = ui::px(12); m.bar_y = ui::px(8); m.bar = ui::px(40); m.title_y = ui::px(21); m.rows_y = ui::px(52); m.row_h = ui::px(34); m.inset = ui::px(10); m.icon = ui::px(18); m.gap = ui::px(6);
-    m.number_h = ui::px(44); m.track_h = ui::px(14); m.number_inset = ui::px(9); m.roller_row_h = ui::px(30); m.roller_pad = ui::px(5); m.radius = ui::px(10); m.knob = ui::px(3);
+    m.number_h = ui::px(44); m.track_h = ui::px(14); m.number_inset = ui::px(9); m.roller_row_h = ui::px(30); m.roller_pad = ui::px(5); m.radius = theme::corner(theme::Shape::card, ui::px(10)); m.knob = ui::px(3);
   }
   // The top bar is every page's (detail_bar): what stands under it starts from its size.
   const auto bar = detail_bar::metrics();
@@ -189,6 +190,7 @@ inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
 #include "lvgl.h"
 #include "overlay_card.h"
 #include "theme.h"
+#include "theme_drawings.h"
 #include "tile_icon.h"
 namespace effects_page {
 // ---- what the board profile wires up at boot ----
@@ -252,7 +254,7 @@ inline lv_obj_t *card(lv_obj_t *parent, int x, int y, int w, int h, int radius) 
   auto *obj = plain(parent, x, y, w, h);
   lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(obj, theme::color(theme::CARD), 0);
-  lv_obj_set_style_border_width(obj, 1, 0);
+  lv_obj_set_style_border_width(obj, theme::card_line(), 0);
   lv_obj_set_style_border_color(obj, theme::color(theme::LINE), 0);
   lv_obj_set_style_radius(obj, radius, 0);
   return obj;
@@ -269,10 +271,11 @@ inline lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char 
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   theme::ground(key, theme::KEY);
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(key, theme::corner(theme::Shape::round_key), 0);
   auto *label = text(key, glyph, icon_font ? icon_font : row_font, theme::INK);
   lv_obj_set_width(label, LV_SIZE_CONTENT);
   lv_obj_center(label);
+  theme::dress(key, theme::Part::key);
   lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, nullptr);
   return key;
 }
@@ -347,7 +350,7 @@ inline void show_roller() {
   lv_obj_set_style_anim_duration(roller, 200, LV_PART_MAIN);
   lv_obj_set_style_bg_opa(roller, LV_OPA_COVER, LV_PART_SELECTED);
   lv_obj_set_style_bg_color(roller, theme::color(theme::ACCENT_TINT), LV_PART_SELECTED);
-  lv_obj_set_style_radius(roller, m.roller_row_h / 2, LV_PART_SELECTED);
+  lv_obj_set_style_radius(roller, theme::corner(theme::Shape::segment, m.roller_row_h / 2), LV_PART_SELECTED);
   lv_obj_set_style_text_color(roller, theme::color(theme::INK), LV_PART_SELECTED);
   lv_obj_set_style_text_font(roller, font, LV_PART_SELECTED);
   lv_roller_set_options(roller, joined(options.names).c_str(), LV_ROLLER_MODE_NORMAL);
@@ -512,11 +515,12 @@ inline void draw() {
       // (a smaller one makes LVGL draw it into a buffer of its own on every redraw).
       const int track_x = m.number_inset, track_w = card_w - 2 * m.number_inset, track_h = m.track_h, track_y = at.number_h - m.number_inset - track_h + 2;
       auto *slider = lv_slider_create(holder);
+      theme_draw::as_slider(slider);
       lv_obj_remove_style_all(slider);
       lv_obj_remove_flag(slider, LV_OBJ_FLAG_SCROLLABLE);
       lv_obj_set_pos(slider, track_x, track_y); lv_obj_set_size(slider, track_w, track_h);
       lv_obj_set_ext_click_area(slider, ui::px(ui::large() ? 12 : 8));
-      const int corner = track_h * 12 / 42;
+      const int corner = theme::corner(theme::Shape::slider, track_h * 12 / 42);
       lv_obj_set_style_radius(slider, corner, LV_PART_MAIN);
       lv_obj_set_style_radius(slider, corner, LV_PART_INDICATOR);
       lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
@@ -526,7 +530,7 @@ inline void draw() {
       const int handle = m.knob, back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
       lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
       lv_obj_set_style_bg_color(slider, theme::color(theme::KNOB), LV_PART_KNOB);
-      lv_obj_set_style_radius(slider, 2, LV_PART_KNOB);
+      lv_obj_set_style_radius(slider, theme::corner(theme::Shape::handle, 2), LV_PART_KNOB);
       lv_obj_set_style_pad_left(slider, back + handle / 2 - half, LV_PART_KNOB);
       lv_obj_set_style_pad_right(slider, handle / 2 - back - (track_h - half), LV_PART_KNOB);
       lv_obj_set_style_pad_top(slider, -(track_h / 4), LV_PART_KNOB);

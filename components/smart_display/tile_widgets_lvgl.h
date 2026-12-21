@@ -40,7 +40,7 @@ inline void slider_handle(lv_obj_t *slider, int width, int height) {
   int handle = slider_handle_width(height), inset = std::max(1, height / 8) + handle / 2, half = height >> 1;
   // Track and fill share one radius: a fill rounded less than its track makes LVGL draw the fill into
   // a buffer of its own size on every redraw (15 KB on a CYD card), which the CYD's heap can't spare.
-  int corner = height > 20 ? height * 12 / 42 : LV_RADIUS_CIRCLE;
+  int corner = theme::corner(theme::Shape::slider, height > 20 ? height * 12 / 42 : LV_RADIUS_CIRCLE);
   set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_MAIN);
   set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_INDICATOR);
   set_number(slider, LV_STYLE_PAD_LEFT, inset + handle / 2 - half, LV_PART_KNOB);
@@ -57,7 +57,7 @@ inline int media_tall_key(int base,int height){return std::clamp(height/6,base,b
 // the white bar lies across it an eighth of the slider's width under the end of the fill.
 inline void slider_handle_standing(lv_obj_t *slider, int width, int height) {
   int handle = slider_handle_width(width), inset = std::max(1, width / 8) + handle / 2, half = width >> 1;
-  int corner = width > 20 ? width * 12 / 42 : LV_RADIUS_CIRCLE;
+  int corner = theme::corner(theme::Shape::slider, width > 20 ? width * 12 / 42 : LV_RADIUS_CIRCLE);
   set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_MAIN);
   set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_INDICATOR);
   set_number(slider, LV_STYLE_PAD_TOP, handle / 2 - inset - half, LV_PART_KNOB);
@@ -192,6 +192,24 @@ inline void press_ground(lv_obj_t *tile, lv_color_t colour) {
     lv_obj_add_style(tile, &press_styles().fade, 0);
   set_color(tile, LV_STYLE_BG_COLOR, colour);
 }
+// What the theme makes of a card for its state (theme::worn_card), on the card: its ground and its line, the icon's disc
+// and the slider. The words are the card's to paint, in worn.ink. `disc`: how much of the icon's disc shows.
+inline void wear_card([[maybe_unused]] Widgets &w,[[maybe_unused]] const theme::Worn &worn,[[maybe_unused]] lv_opa_t disc){
+#ifdef THEME_HAS_PARTS
+  w.worn_ground=worn.covers?static_cast<int64_t>(worn.card.ground):-1;
+  if(!worn.given)return;
+  press_ground(w.tile,lv_color_hex(worn.card.ground));set_number(w.tile,LV_STYLE_BG_OPA,worn.card.opa);
+  set_color(w.tile,LV_STYLE_BG_COLOR,lv_color_hex(worn.pressed),LV_STATE_PRESSED);
+  set_number(w.tile,LV_STYLE_BORDER_WIDTH,worn.card.rim);set_color(w.tile,LV_STYLE_BORDER_COLOR,lv_color_hex(worn.card.line));
+  if(!worn.covers)return;
+  if(!worn.disc||!disc){
+    set_number(w.circle,LV_STYLE_BG_OPA,LV_OPA_TRANSP);theme::rim(w.circle,false);
+    set_color(w.icon,LV_STYLE_TEXT_COLOR,lv_color_hex(worn.ink));
+  }
+  set_color(w.slider,LV_STYLE_BG_COLOR,lv_color_hex(worn.drawn),LV_PART_INDICATOR);
+  set_color(w.slider,LV_STYLE_BG_COLOR,lv_color_hex(worn.track),LV_PART_MAIN);
+#endif
+}
 // The circle of a thermostat card with controls switches it on and off (firmware 0.3.3), as the icon of a Home
 // Assistant tile does: off is no mode on the card's mode bar. Turning on restores the mode Home Assistant remembers,
 // as the card's power key does. render_slot makes the circle clickable for such a card only.
@@ -237,7 +255,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   const int width = like ? like->base_width : lv_obj_get_width(tile), height = like ? like->base_height : lv_obj_get_height(tile);
   // Compact cards need room for two text lines and a separate dimmer track.
   if(height<=80){lv_obj_set_style_pad_top(tile,4,0);lv_obj_set_style_pad_bottom(tile,4,0);}
-  lv_obj_set_style_border_width(tile,1,0);
+  lv_obj_set_style_border_width(tile,theme::card_line(),0);
   press_feedback(tile);
   if (!like) lv_obj_update_layout(tile);
   into = {tile, title, value, circle, icon, index};
@@ -254,14 +272,14 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_set_height(value,lv_font_get_line_height(w.value_font));
   lv_label_set_long_mode(title,LV_LABEL_LONG_DOT);lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
   w.progress=lv_obj_create(tile);lv_obj_remove_style_all(w.progress);lv_obj_set_size(w.progress,0,3);lv_obj_align(w.progress,LV_ALIGN_BOTTOM_LEFT,0,0);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
-  w.slider=lv_slider_create(tile);lv_obj_set_size(w.slider,width-24,ui::px(ui::large()?28:10));lv_obj_align(w.slider,LV_ALIGN_BOTTOM_MID,0,0);lv_slider_set_range(w.slider,0,1000);
+  w.slider=lv_slider_create(tile);theme_draw::as_slider(w.slider);lv_obj_set_size(w.slider,width-24,ui::px(ui::large()?28:10));lv_obj_align(w.slider,LV_ALIGN_BOTTOM_MID,0,0);lv_slider_set_range(w.slider,0,1000);
   // A short white bar inside the fill as handle, like the control sliders (invisible before 0.2.20).
   int strip=ui::px(ui::large()?28:10);
   lv_obj_add_style(w.slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(w.slider,LV_OPA_COVER,LV_PART_KNOB);
   slider_handle(w.slider,width-24,strip);
   lv_obj_set_style_border_width(w.slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(w.slider,0,LV_PART_KNOB);
   // Track and fill follow the card's palette (render_slot), which is drawn before the slider shows.
-  lv_obj_set_style_radius(w.slider,2,LV_PART_KNOB);
+  lv_obj_set_style_radius(w.slider,theme::corner(theme::Shape::handle, 2),LV_PART_KNOB);
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
   lv_obj_remove_flag(w.slider,LV_OBJ_FLAG_GESTURE_BUBBLE);
   lv_obj_add_event_cb(w.slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)index);
@@ -346,6 +364,7 @@ struct GraphPicture {
 #define SD_GRAPH_PICTURE 1
 #endif
 inline bool graph_as_picture() {
+  if(theme_draw::graph_chosen())return false;  // the theme draws it (extra_draw)
 #if !defined(SD_GRAPH_PICTURE)
   return false;
 #elif defined(USE_ESP32)
@@ -449,12 +468,21 @@ inline void extra_draw(lv_event_t *e) {
     lv_area_t area;lv_obj_get_coords(w.extra,&area);graph_picture_draw(w,lv_event_get_layer(e),area);return;
   }
 #endif
-  if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
+  // A graph the theme draws stands without the area under it too (`graph_fill: 0%`); the area alone does not.
+  const bool themed=theme_draw::graph_chosen()&&w.extra_mode=="graph";
+  if(!w.fill_points || w.fill_count<2 || (!w.fill_opa&&!themed))return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(w.extra,&area);
   const lv_value_precise_t ox=area.x1+w.fill_x, oy=area.y1+w.fill_y, base=oy+w.fill_base;
   // One even, light tone (theme::area_under with the card's ground): no fade over it, which the panel's 16 bits show
   // as bands (12-09, tools/render/graph_study.py).
   const lv_color_t ground=ground_under(w.tile);
+  if(themed){
+    static std::vector<lv_point_precise_t> at;  // the points on the glass
+    at.assign(w.fill_points,w.fill_points+w.fill_count);
+    for(auto &p:at){p.x+=ox;p.y+=oy;}
+    theme_draw::graph_drawn(layer,at.data(),(int)at.size(),(int)base,theme::stroke(ui::px(ui::large()?3:2)),theme::of(w.graph_line),theme::of(lv_color_mix(w.fill_color,ground,w.fill_opa)));
+    return;
+  }
   for(unsigned i=0;i+1<w.fill_count;++i){
     const auto &a=w.fill_points[i],&b=w.fill_points[i+1];
     theme::area_under(layer,w.fill_color,w.fill_opa,ground,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);

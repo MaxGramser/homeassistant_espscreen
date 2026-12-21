@@ -9,12 +9,24 @@
 #
 # To change a size on every board that has this look, change the number here. docs/PROFILES.md says how the
 # files of a screen fit together.
+#
+# ESPHome works the packages below out from the last to the first, each with what is known by then: the screen's theme
+# first (packages/themes, docs/THEMES.md), because the sizes that follow from its letters are worked out after it, and
+# the standard theme under it for what it leaves out.
 packages:
   digits: !include shared/digits.yaml
   grid: !include shared/grid.yaml
+  bar: !include shared/bar.yaml
+  letters: !include shared/letters.yaml
+  theme_standard: !include ../themes/standard/theme.yaml
+  theme: !include ../themes/${THEME}/theme.yaml
 
 substitutions:
   LOOK: "compact"
+  # The theme the screen is built with, a file of packages/themes: its letters, colours, corners and lines. A theme is
+  # part of the build, so another one is another build.
+  THEME: "standard"
+  THEME_DIR: "${FONT_DIR}/../packages/themes/${THEME}"  # its folder, for the fonts and the drawings it brings
   # The smallest cell ESP Screens may give a screen of this look (looks/shared/grid.yaml): two lines of a tile's text and
   # a finger's width of name, the least that still reads as a card.
   GRID_CELL_MIN_W_MM: "15"
@@ -55,28 +67,20 @@ substitutions:
 
   # Whether a bedside clock's keys have their names under them (looks/shared/digits.yaml works out its digits).
   BEDSIDE_WITH_NAMES: "0"   # the compact look keeps the keys without names
-  FONT_LABEL_SIZE: ${ [8, (11 * LOOK_SCALE | float) | round | int] | max }        # tile titles
+  NAME_DRAWN: "11"  # FONT_LABEL_SIZE is worked out from it with the theme's share (shared/letters.yaml)
   WIDE_NAME_FONT: "sublabel_big"  # a tile title with room: the L step, 14 px (firmware 0.17.0; before, a bold 14 of its own)
   # A tile title in Roboto Medium: bold at 11 px ran its letters into each other on a CYD's glass, and a pixel of
   # letter spacing cut names short (2026-11-24, rendered both). Medium keeps the width and costs no flash.
-  TILE_NAME_FONT_FILE: "Roboto-500.ttf"
-  FONT_SUBLABEL_SIZE: ${ [8, (11 * LOOK_SCALE | float) | round | int] | max }     # tile values and small text
+  TILE_NAME_WEIGHT: "medium"
+  TEXT_DRAWN: "11"  # FONT_SUBLABEL_SIZE is worked out from it with the theme's share (shared/letters.yaml)
   FONT_SUBLABEL_BIG_SIZE: ${ [8, (14 * LOOK_SCALE | float) | round | int] | max } # the top bar and settings rows
-  FONT_ICON_SIZE: ${ [8, (28 * LOOK_SCALE | float) | round | int] | max }         # tile icons
+  ICON_DRAWN: "28"  # FONT_ICON_SIZE is worked out from it with the theme's share (shared/letters.yaml)
   FONT_ICON_MINI_SIZE: ${ [8, (18 * LOOK_SCALE | float) | round | int] | max }    # the top bar and card keys
   FONT_ICON_HOME_SIZE: ${ [8, (25 * LOOK_SCALE | float) | round | int] | max }    # the home key in the top bar
   # The top bar and where the tiles start, after the sizes they are made of (ESPHome works substitutions out in order):
   # the bar keeps the tiles' margin from the glass, sides and top (firmware 0.14.0+), and the tiles start BAR_SPACE
-  # below its band.
+  # below its band (shared/bar.yaml, after the theme whose letters it holds).
   HEADER_INSET: ${GRID_MARGIN}
-  # The bar's band (firmware 0.15.0+): the key, or the name's capitals centred on it with the tails of g, p, y and
-  # commas below them, whichever reaches lower. Roboto's capitals are 0.711 of the font size and its tails 0.21, so
-  # the band follows from the fonts and not from the title on the page (GitHub #90).
-  BAR_BAND: ${ [(((FONT_ICON_HOME_SIZE | int) * 17 / 24) | round | int), (((((FONT_ICON_HOME_SIZE | int) * 17 / 24) | round | int) + 0.711 * (FONT_HEADLINE_SIZE | int)) / 2 + 0.21 * (FONT_HEADLINE_SIZE | int)) | round(0, 'ceil') | int] | max }
-  # The room between the bar and the tiles: one row gap, but never less than 1.5 mm, so a small look keeps a
-  # visible edge under the bar.
-  BAR_SPACE: ${ [GRID_GAP_Y | int, ((DISPLAY_DPI | float) * 1.5 / 25.4) | round | int] | max }
-  SCROLL_Y: ${ (GRID_MARGIN | int) + (BAR_BAND | int) + (BAR_SPACE | int) }
   FONT_ICON_BIG_SIZE: ${ [8, (40 * LOOK_SCALE | float) | round | int] | max }     # full-page tiles
   FONT_WATCH_ICON_SIZE: ${ [8, (12 * LOOK_SCALE | float) | round | int] | max }
   # The icon fonts at 2 bits a pixel (four steps of edge) instead of 4: their bitmaps take half the flash, about 75 KB

@@ -95,6 +95,7 @@ inline Layout layout(int count, const Room &r) {
 #include "settings_screen.h"
 #include "still_glass_lvgl.h"
 #include "theme.h"
+#include "theme_drawings.h"
 namespace group_page {
 // ---- what the board profile wires up at boot (fonts and the tile come from the effects page's) ----
 // An action to Home Assistant: service, lamp, key, value; `rendered` for a value Home Assistant renders (a list).
@@ -199,7 +200,7 @@ inline void panel_event(lv_event_t *e) {
 }
 inline lv_obj_t *round_end(lv_obj_t *parent, int x, int y, int size, uint32_t color) {
   auto *end = effects_page::plain(parent, x, y, size, size);
-  lv_obj_set_style_radius(end, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(end, theme::corner(theme::Shape::slider), 0);
   lv_obj_set_style_bg_opa(end, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(end, lv_color_hex(color), 0);
   return end;
@@ -230,7 +231,7 @@ inline lv_obj_t *gradient_slider(lv_obj_t *box, int x, int y, int w, int h, bool
   lv_obj_set_style_bg_opa(s, LV_OPA_TRANSP, LV_PART_MAIN);
   lv_obj_set_style_bg_opa(s, LV_OPA_TRANSP, LV_PART_INDICATOR);
   lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_KNOB);
-  lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+  lv_obj_set_style_radius(s, theme::corner(theme::Shape::knob), LV_PART_KNOB);
   lv_obj_set_style_pad_all(s, ui::px(large ? 4 : 3), LV_PART_KNOB);
   lv_obj_set_style_border_width(s, ui::px(large ? 4 : 3), LV_PART_KNOB);
   lv_obj_set_style_border_color(s, theme::color(theme::KNOB), LV_PART_KNOB);
@@ -329,19 +330,20 @@ inline void open_panel(int index) {
 inline lv_obj_t *brightness_slider(lv_obj_t *parent, int x, int y, int w, int h) {
   const bool large = ui::large();
   auto *s = lv_slider_create(parent);
+  theme_draw::as_slider(s);
   lv_obj_remove_style_all(s);
   lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_ext_click_area(s, ui::px(large ? 12 : 8));
   lv_obj_set_pos(s, x, y);
   lv_obj_set_size(s, w, h);
-  const int corner = h * 12 / 42;
+  const int corner = theme::corner(theme::Shape::slider, h * 12 / 42);
   lv_obj_set_style_radius(s, corner, LV_PART_MAIN);
   lv_obj_set_style_radius(s, corner, LV_PART_INDICATOR);
   lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_bg_color(s, lv_color_hex(theme::ha::AMBER), LV_PART_INDICATOR);
   const int handle = ui::px(large ? 4 : 3), back = std::max(1, h / 8) + handle / 2, half = h >> 1;
   lv_obj_set_style_bg_color(s, theme::color(theme::KNOB), LV_PART_KNOB);
-  lv_obj_set_style_radius(s, 2, LV_PART_KNOB);
+  lv_obj_set_style_radius(s, theme::corner(theme::Shape::handle, 2), LV_PART_KNOB);
   lv_obj_set_style_pad_left(s, back + handle / 2 - half, LV_PART_KNOB);
   lv_obj_set_style_pad_right(s, handle / 2 - back - (h - half), LV_PART_KNOB);
   lv_obj_set_style_pad_top(s, -(h / 4), LV_PART_KNOB);
@@ -367,6 +369,7 @@ inline void paint(Card &c, const Lamp &l, bool fresh_card) {
     auto *track = lv_obj_get_parent(c.knob);
     const int w = lv_obj_get_style_width(track, LV_PART_MAIN), h = lv_obj_get_style_height(track, LV_PART_MAIN);
     theme::toggle(track, c.knob, on, color);
+    theme_draw::toggled(track, on);
     lv_obj_set_x(c.knob, settings_screen::knob_x(w, h, on));
   }
   if (c.slider && (fresh_card || (!c.dirty && !lv_obj_has_state(c.slider, LV_STATE_PRESSED)))) {

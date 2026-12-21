@@ -134,7 +134,7 @@ static void art_want() {
   art.items.clear();
   art.question = picture_question::Question{};
   art.question.owner = picture_question::Owner::LIBRARY;
-  art.question.dark = theme::dark;
+  art.question.dark = theme::deep();
   art.question.formats = {"bmp8", "bmp24"};
   art.question.cap = rt::picture_cap().bytes;
   for (auto &c : covers) {
@@ -220,9 +220,10 @@ static lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char 
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   theme::ground(key, theme::KEY);
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(key, theme::corner(theme::Shape::round_key), 0);
   auto *label = glyph(key, 0, mark, icons(), theme::hex(enabled ? theme::INK : theme::SUBTLE));
   lv_obj_center(label);
+  theme::dress(key, theme::Part::key);
   if (enabled) {
     lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(user));
@@ -373,9 +374,10 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
   const int inset = effects_page::screen_metrics().inset, badge = std::min(at.h - 2 * ui::px(6), std::max(ui::px(24), at.h * 3 / 5));
   auto *circle = plain(holder, inset, (at.h - badge) / 2, badge, badge);
   lv_obj_set_style_bg_opa(circle, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(circle, theme::rgb(theme::field(theme::ha::LIGHT_BLUE, 51)), 0);
-  theme::rim(circle, true);
-  lv_obj_set_style_radius(circle, LV_RADIUS_CIRCLE, 0);
+  const theme::Dress ground = theme::icon_disc(theme::ha::LIGHT_BLUE, true, 51);
+  lv_obj_set_style_bg_color(circle, theme::rgb(ground.ground), 0);
+  theme::rim(circle, ground);
+  lv_obj_set_style_radius(circle, theme::corner(theme::Shape::disc), 0);
   auto *icon = glyph(circle, item.icon, "\U000F024B", icons(), theme::icon(theme::ha::LIGHT_BLUE));
   lv_obj_center(icon);
   const lv_font_t *font = name_font();
@@ -632,6 +634,7 @@ static void menu_volume_event(lv_event_t *e) {
 }
 static lv_obj_t *volume_slider(lv_obj_t *parent, int x, int y, int w, int h, int value) {
   auto *s = lv_slider_create(parent);
+  theme_draw::as_slider(s);
   lv_obj_remove_style_all(s);
   lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
   const int track = std::max(4, ui::px(ui::large() ? 8 : 6)), knob = track + ui::px(ui::large() ? 14 : 10);
@@ -641,14 +644,14 @@ static lv_obj_t *volume_slider(lv_obj_t *parent, int x, int y, int w, int h, int
   lv_slider_set_range(s, 0, 100);
   lv_slider_set_value(s, value, LV_ANIM_OFF);
   for (auto part : {LV_PART_MAIN, LV_PART_INDICATOR}) {
-    lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, part);
+    lv_obj_set_style_radius(s, theme::corner(theme::Shape::slider), part);
     lv_obj_set_style_bg_opa(s, LV_OPA_COVER, part);
   }
   lv_obj_set_style_bg_color(s, theme::color(theme::TRACK), LV_PART_MAIN);
   lv_obj_set_style_bg_color(s, theme::color(theme::ACCENT), LV_PART_INDICATOR);
   lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_KNOB);
   lv_obj_set_style_bg_color(s, theme::color(theme::SLIDER_KNOB), LV_PART_KNOB);
-  lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+  lv_obj_set_style_radius(s, theme::corner(theme::Shape::knob), LV_PART_KNOB);
   lv_obj_set_style_pad_all(s, (knob - track) / 2, LV_PART_KNOB);
   return s;
 }

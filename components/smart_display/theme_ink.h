@@ -25,9 +25,10 @@ constexpr uint32_t under(uint32_t words) { return ink_value(Ink::PAPER, lightnes
 // The ink itself for any state, and the tone of what is not there for "off" and the greys of a history that say the
 // same.
 inline uint32_t state(uint32_t color) {
+  color = state_of_the_theme(color);
   if (color == STATE_OFF) return hex(OFF);
-  if (color == ROLES[HISTORY_OFF].light) return hex(HISTORY_OFF);
-  if (color == ROLES[HISTORY_EMPTY].light) return hex(HISTORY_EMPTY);
+  if (color == standard::ROLES[HISTORY_OFF].light || color == ROLES[HISTORY_OFF].light) return hex(HISTORY_OFF);
+  if (color == standard::ROLES[HISTORY_EMPTY].light || color == ROLES[HISTORY_EMPTY].light) return hex(HISTORY_EMPTY);
   return ink();
 }
 inline uint32_t foreground(uint32_t color) {
@@ -97,7 +98,11 @@ inline Cap cap(int32_t, bool, bool) {
 // ---- lines and strengths
 // Only ink is a line, and a line of one pixel is a row of dots on some panels.
 inline int hairline() { return PAPER_RIM; }
+inline int card_line() { return 1; }
+inline int bar_line() { return 1; }
+inline int list_line() { return PAPER_RIM; }
 inline int shape_rim() { return PAPER_RIM; }
+inline bool lined() { return true; }
 inline uint32_t line(uint32_t color) { return color == paper() ? color : ink(); }
 // A part a lit glass shows faintly, with nothing in it to read (a glow, a key that leads nowhere), is not there.
 inline uint8_t gone(uint8_t) { return 0; }
@@ -120,6 +125,11 @@ inline Dress state_disc(uint32_t, bool available, bool on, uint8_t) {
   if (!available) return {hex(TRACK), ink(), 255, PAPER_RIM, ink()};
   return {on ? ink() : paper(), on ? paper() : ink(), 255, static_cast<uint8_t>(on ? 0 : PAPER_RIM), ink()};
 }
+// The ground of an icon that says no state: paper, in a ring where its card has room for one.
+inline bool disc_shown() { return true; }
+inline Dress icon_disc(uint32_t, bool available, uint8_t, bool ring) {
+  return {available ? paper() : hex(TRACK), ink(), 255, static_cast<uint8_t>(ring ? PAPER_RIM : 0), ink()};
+}
 // A tile's own disc: the same pair, but a tile that cannot be reached is its glyph alone. A key tile, whose circle is
 // the tile itself, keeps its ring then.
 // `tight`: a disc no larger than its glyph (a tile with a large value), which a disc of ink would cut to a blot and a ring
@@ -132,6 +142,13 @@ inline Dress tile_disc(uint32_t color, bool available, bool key, bool tight) {
 }
 // The words a key tile carries on its circle: left open in a circle of ink, ink on one of paper.
 inline uint32_t on_key(uint32_t color, bool available) { return available && color != STATE_OFF ? paper() : ink(); }
+inline uint32_t name_ink(uint32_t, bool, uint32_t quiet, uint32_t) { return quiet; }
+inline uint32_t value_ink(uint32_t, bool, uint32_t quiet, uint32_t) { return quiet; }
+// On ink a part is a form and a theme's rules are colours: the stylesheet above is what it is made of.
+inline Dress dressed(Part, When, uint32_t, uint32_t, Dress own) { return own; }
+inline Worn worn_card(uint32_t, bool, uint32_t, Face, uint32_t) { return {}; }
+inline Arrangement arranged(Form) { return {}; }
+inline Drawings drawings() { return {}; }
 inline Dress half(bool chosen) { return {hex(chosen ? KEY_ON : TRACK), hex(chosen ? KEY_ON_ICON : MUTED)}; }
 // Every dot is ink, and the page on the glass is a pill three dots wide (pager_span). A pale dot is three pixels of
 // raster, and a ring said nothing either: a dot is 6 px on a panel of 124 dpi, so a rim of 2 px left a hole of 2 px

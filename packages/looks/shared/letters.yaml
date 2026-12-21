@@ -1,0 +1,7 @@
+# ESP Screens - the sizes of the letters and icons a theme may make larger or smaller, for every look: the look says how
+# large each was drawn (NAME_DRAWN, TEXT_DRAWN, ICON_DRAWN), the glass its scale, and the theme its share (THEME_NAME_SIZE,
+# THEME_TEXT_SIZE, THEME_ICON_SIZE, packages/themes). After the theme, before what is worked out from the letters.
+substitutions:
+  FONT_LABEL_SIZE: ${ [8, ((NAME_DRAWN | float) * (LOOK_SCALE | float) * (THEME_NAME_SIZE | float)) | round | int] | max }     # tile titles
+  FONT_SUBLABEL_SIZE: ${ [8, ((TEXT_DRAWN | float) * (LOOK_SCALE | float) * (THEME_TEXT_SIZE | float)) | round | int] | max }  # tile values and small text
+  FONT_ICON_SIZE: ${ [8, ((ICON_DRAWN | float) * (LOOK_SCALE | float) * (THEME_ICON_SIZE | float)) | round | int] | max }      # tile icons

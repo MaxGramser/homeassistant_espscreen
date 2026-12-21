@@ -16,13 +16,15 @@
 # A board with 4 MB of flash does the same whatever its glass (BEDSIDE_OWN_DIGITS: 0 in its board file): digits a page
 # tall cost tens of KB there.
 # Both looks include this file, and each states BEDSIDE_WITH_NAMES: 1 when a key has its name under it, 0 when not.
+# The figures of Roboto are the standard theme's (THEME_DIGIT_H, THEME_HOURS_W, THEME_TIME_W, packages/themes); a theme
+# with another font states its own, and two rows of digits keep the same part of a digit between them.
 # A look states a plain value here, never an expression: ESPHome works these out in their order in the merged file.
 # tools/render/run.py renders the clock on every board, and the screen's self test fails one where the digits fit no
 # arrangement.
 substitutions:
   DISPLAY_CARD_W: ${ ([PANEL_W | int, PANEL_H | int] | min) - 2 * (GRID_MARGIN | int) - 2 - 2 * (TILE_PAD | int) }
   DISPLAY_BLOCK_W: ${ ((DISPLAY_CARD_W | float) - [6 * (LOOK_SCALE | float), (DISPLAY_CARD_W | float) / 36] | max) / 2 }
-  FONT_DISPLAY_SIZE: ${ [8, (0.84 * (DISPLAY_BLOCK_W | float) / 1.124) | int] | max }
+  FONT_DISPLAY_SIZE: ${ [8, (0.84 * (DISPLAY_BLOCK_W | float) / (THEME_HOURS_W | float)) | int] | max }
   BEDSIDE_NAMES: ${ (BEDSIDE_WITH_NAMES | float) * (8 * (LOOK_SCALE | float) + 1.17 * (FONT_SUBLABEL_SIZE | float)) }
   BEDSIDE_MM7: ${ (DISPLAY_DPI | float) * 7 / 25 }
   BEDSIDE_MM12: ${ (DISPLAY_DPI | float) * 12 / 25 }
@@ -36,8 +38,8 @@ substitutions:
   BEDSIDE_PG: ${ (BEDSIDE_PC | float) - (BEDSIDE_PD | float) - (BEDSIDE_NAMES | float) - 3 * ([8 * (LOOK_SCALE | float), 0.07 * (BEDSIDE_PC | float)] | max) }
   BEDSIDE_LCOL: ${ [BEDSIDE_MM7 | float, [BEDSIDE_LD | float, ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int) - 24 * (LOOK_SCALE | float)) / 3] | min] | max + ((12 * (LOOK_SCALE | float) + [(BEDSIDE_LW | float) / 3, 5.5 * (FONT_SUBLABEL_SIZE | float)] | min) if (BEDSIDE_NAMES | float) > 0 else 0) }
   BEDSIDE_PCOL: ${ [BEDSIDE_MM7 | float, [BEDSIDE_PD | float, ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int) - 24 * (LOOK_SCALE | float)) / 3] | min] | max + ((12 * (LOOK_SCALE | float) + [(BEDSIDE_PW | float) / 3, 5.5 * (FONT_SUBLABEL_SIZE | float)] | min) if (BEDSIDE_NAMES | float) > 0 else 0) }
-  BEDSIDE_L: ${ [[0.97 * (BEDSIDE_LW | float) / 2.49, (BEDSIDE_LG | float) / 0.731] | min, [0.97 * (BEDSIDE_LW | float) / 1.124, (BEDSIDE_LG | float) / 1.584] | min, [((BEDSIDE_LW | float) - (BEDSIDE_LCOL | float) - 28 * (LOOK_SCALE | float)) / 2.49, ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int)) / 0.731] | min] | max }
-  BEDSIDE_P: ${ [[0.97 * (BEDSIDE_PW | float) / 2.49, (BEDSIDE_PG | float) / 0.731] | min, [0.97 * (BEDSIDE_PW | float) / 1.124, (BEDSIDE_PG | float) / 1.584] | min, [((BEDSIDE_PW | float) - (BEDSIDE_PCOL | float) - 28 * (LOOK_SCALE | float)) / 2.49, ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int)) / 0.731] | min] | max }
+  BEDSIDE_L: ${ [[0.97 * (BEDSIDE_LW | float) / (THEME_TIME_W | float), (BEDSIDE_LG | float) / (THEME_DIGIT_H | float)] | min, [0.97 * (BEDSIDE_LW | float) / (THEME_HOURS_W | float), (BEDSIDE_LG | float) / ((THEME_DIGIT_H | float) * 1.584 / 0.731)] | min, [((BEDSIDE_LW | float) - (BEDSIDE_LCOL | float) - 28 * (LOOK_SCALE | float)) / (THEME_TIME_W | float), ((BEDSIDE_LC | float) - 2 * (TILE_PAD | int)) / (THEME_DIGIT_H | float)] | min] | max }
+  BEDSIDE_P: ${ [[0.97 * (BEDSIDE_PW | float) / (THEME_TIME_W | float), (BEDSIDE_PG | float) / (THEME_DIGIT_H | float)] | min, [0.97 * (BEDSIDE_PW | float) / (THEME_HOURS_W | float), (BEDSIDE_PG | float) / ((THEME_DIGIT_H | float) * 1.584 / 0.731)] | min, [((BEDSIDE_PW | float) - (BEDSIDE_PCOL | float) - 28 * (LOOK_SCALE | float)) / (THEME_TIME_W | float), ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int)) / (THEME_DIGIT_H | float)] | min] | max }
   BEDSIDE_FIT: ${ [8, [BEDSIDE_L | float, BEDSIDE_P | float] | min] | max | int }
   FONT_BEDSIDE_SIZE: ${ (BEDSIDE_FIT | int) if (BEDSIDE_OWN_DIGITS | int) and (BEDSIDE_FIT | float) >= 1.2 * (FONT_DISPLAY_SIZE | float) else 8 }
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+; docs/RESPONSIVE.md "Fonts"): the digits a clock card
@@ -48,6 +50,6 @@ substitutions:
   # flash keeps the 8 px place holder (BEDSIDE_OWN_DIGITS: 0), as for the bedside step.
   TILE_CELL_W: ${ ((GRID_AREA_LONG_W | float) - ((GRID_COLS | int) - 1) * (GRID_GAP_X | int)) / (GRID_COLS | int) }
   TILE_CELL_H: ${ ((GRID_AREA_SHORT_H | float) - ((GRID_ROWS | int) - 1) * (GRID_GAP_Y | int)) / (GRID_ROWS | int) }
-  TILE_LINE: ${ [(2 * (TILE_CELL_W | float) + (GRID_GAP_X | int) - 2 * (TILE_PAD | int) - 2) / 2.49, ((TILE_CELL_H | float) - 2 * (TILE_PAD | int) - 2) / 0.731] | min }
-  TILE_STACK: ${ [((TILE_CELL_W | float) - 2 * (TILE_PAD | int) - 2) / 1.124, (2 * (TILE_CELL_H | float) + (GRID_GAP_Y | int) - 2 * (TILE_PAD | int) - 2) / 1.566] | min }
+  TILE_LINE: ${ [(2 * (TILE_CELL_W | float) + (GRID_GAP_X | int) - 2 * (TILE_PAD | int) - 2) / (THEME_TIME_W | float), ((TILE_CELL_H | float) - 2 * (TILE_PAD | int) - 2) / (THEME_DIGIT_H | float)] | min }
+  TILE_STACK: ${ [((TILE_CELL_W | float) - 2 * (TILE_PAD | int) - 2) / (THEME_HOURS_W | float), (2 * (TILE_CELL_H | float) + (GRID_GAP_Y | int) - 2 * (TILE_PAD | int) - 2) / ((THEME_DIGIT_H | float) * 1.566 / 0.731)] | min }
   FONT_TILE_SIZE: ${ ([16, 0.97 * ([TILE_LINE | float, TILE_STACK | float] | max)] | max | int) if (BEDSIDE_OWN_DIGITS | int) else 8 }

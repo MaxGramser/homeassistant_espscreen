@@ -175,7 +175,7 @@ inline void open_cover_panel(int index) {
     for (unsigned n = 0; n < count; ++n) {
       auto *k = effects_page::round_key(panel, inset + n * (key_w + gap), y, track_h, keys[n].icon, blind_tilt_key_event);
       lv_obj_set_width(k, key_w);
-      lv_obj_set_style_radius(k, track_h / 2, 0);
+      lv_obj_set_style_radius(k, theme::corner(theme::Shape::button, track_h / 2), 0);
       lv_obj_add_event_cb(k, blind_tilt_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
       if (lv_obj_t *g = lv_obj_get_child(k, 0)) lv_obj_center(g);
       if (keys[n].disabled) lv_obj_set_style_opa(k, LV_OPA_40, 0);

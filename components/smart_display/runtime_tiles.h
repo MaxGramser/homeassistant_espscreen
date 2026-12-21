@@ -59,6 +59,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "screen_motion.h"
 #include "still_glass.h"
 #include "still_glass_lvgl.h"
+#include "theme_drawings.h"
 #include "glass_kind.h"
 #include "theme.h"
 #include "tile_icon.h"
@@ -839,6 +840,19 @@ struct Widgets {
 #endif
   // A plugin tile's card (docs/PLUGINS.md, plugin_host.cpp): the plugin's object; it goes with the card's extra layer.
   plugin_host::Card *plugin{};
+  // What the theme did to the card (docs/THEMES.md): the ground it gave it for its state (theme_design.h, Part::tile),
+  // -1 for none, and whether its icon, name and value stand where the theme puts them (tile_arrange_lvgl.h). A board
+  // whose theme says nothing of either carries no byte of it.
+#ifdef THEME_HAS_PARTS
+  int64_t worn_ground=-1;
+#else
+  static constexpr int64_t worn_ground=-1;
+#endif
+#ifdef THEME_HAS_TILES
+  bool arranged=false;
+#else
+  static constexpr bool arranged=false;
+#endif
   // The card's look and what lies behind it, both relative to the screen's look (theme::screen_dark), so a change of
   // Dark mode needs no card told: `look_other`, the card is painted in the other look (its section follows its contrast);
   // `ground_role` in the look `ground_other` gives, what lies behind it (PAGE, or its section's SECTION /
@@ -876,6 +890,7 @@ inline theme::Face card_face(const Widgets &w);
 // The card's own colour as it is painted, in the card's look.
 inline uint32_t card_surface(const Widgets &w) {
   CardScope scope(w);
+  if(w.worn_ground>=0)return static_cast<uint32_t>(w.worn_ground);
   return theme::surface(card_face(w));
 }
 // A page is being built off the glass (warm_page): its cards ask for no pictures and wake nothing.
@@ -1626,6 +1641,7 @@ inline bool card_repaint(const Tile &t) {
 #include "clock_tile_lvgl.h"
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
+#include "tile_arrange_lvgl.h"
 #include "media_large_lvgl.h"
 namespace runtime_tiles {
 // ---- A favourite (firmware 0.24.0+, app 0.4.42+) ----
@@ -1739,12 +1755,12 @@ inline void media_standing(Widgets &w,const Tile &t,int x,int y,int width,int he
   auto *&s=w.parts[MEDIA_STANDING_PART];
   if(s&&!lv_obj_check_type(s,&lv_slider_class)){lv_obj_delete(s);s=nullptr;}
   if(!s){
-    s=lv_slider_create(w.extra);
+    s=lv_slider_create(w.extra);theme_draw::as_slider(s);
     lv_obj_remove_flag(s,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(s,LV_OBJ_FLAG_SCROLLABLE);
     lv_slider_set_orientation(s,LV_SLIDER_ORIENTATION_VERTICAL);
     lv_obj_set_style_pad_all(s,0,LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_INDICATOR);
-    lv_obj_set_style_radius(s,2,LV_PART_KNOB);lv_obj_add_style(s,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_KNOB);
+    lv_obj_set_style_radius(s,theme::corner(theme::Shape::handle, 2),LV_PART_KNOB);lv_obj_add_style(s,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_KNOB);
     lv_obj_set_style_border_width(s,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(s,0,LV_PART_KNOB);
     lv_obj_add_event_cb(s,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)w.index);
   }
@@ -1873,6 +1889,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
       set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);
       lv_obj_set_pos(w.value,action.state.x,action.state.y);lv_obj_set_size(w.value,action.state.w,std::max(1,action.state.h));
       set_hidden(w.value,action.state.empty());
+      arrange_tile(w,t,theme::Form::tall,0,0,width,height,lv_label_get_text(w.value),"","");
       return true;
     }
   }
@@ -1893,6 +1910,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
       set_text_align(w.value,LV_TEXT_ALIGN_CENTER);lv_obj_set_pos(w.value,a.state.x,a.state.y);lv_obj_set_size(w.value,a.state.w,std::max(1,a.state.h));
       set_hidden(w.value,a.state.empty());
       tile_picture_place(w,t,a.icon.w,a.icon.x,a.icon.y);
+      arrange_tile(w,t,theme::Form::tall,0,0,width,height,lv_label_get_text(w.value),"","");
     }
     return true;
   }
@@ -1907,6 +1925,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);
   lv_obj_set_pos(w.value,tx,y+m.name_h);lv_obj_set_size(w.value,tw,m.state_h);set_hidden(w.value,!l.state);
   tile_picture_place(w,t,circle,0,(l.header.h-circle)/2);
+  arrange_tile(w,t,theme::Form::heading,0,0,width,l.header.h,l.state?lv_label_get_text(w.value):"","","");
   if(cover.fits&&beside){
     // The heading stands in the left half, its circle, name and state centred on the card's height.
     const int half=width/2,lines=m.name_h+m.state_h,ty=(height-lines)/2;
@@ -1917,6 +1936,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     lv_obj_set_pos(w.title,c+gap,ty);lv_obj_set_size(w.title,std::max(1,half-c-gap),m.name_h);
     lv_obj_set_pos(w.value,c+gap,ty+m.name_h);lv_obj_set_size(w.value,std::max(1,half-c-gap),m.state_h);set_hidden(w.value,false);
     tile_picture_place(w,t,c,0,(height-c)/2);
+    arrange_tile(w,t,theme::Form::heading,0,0,half,height,lv_label_get_text(w.value),"","");
   }
   if(cover.fits){render_cover_tile(w,t,cover,width,height);return true;}
   bool panel=selected&&layout_panel(w,t,large,width,height,standing);
@@ -1949,7 +1969,8 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     if(headline.empty()||lv_obj_has_flag(w.value,LV_OBJ_FLAG_HIDDEN))return;
     const std::string state=lv_label_get_text(w.value);
     if(state!=headline&&state.rfind(headline+" ",0)!=0)return;
-    set_hidden(w.value,true);lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
+    set_hidden(w.value,true);
+    if(!arrange_tile(w,t,theme::Form::heading,0,0,width,l.header.h,"","",""))lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
   };
   if(tile_controls::thermostat(t)&&panel&&w.panel_mode=="setpoint"){
     // Home Assistant's thermostat in two groups (firmware 0.3.3, climate_tile.h): the number between - and + is the
@@ -1974,7 +1995,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
       for(int n=0;n<2;++n){
         const auto &k=n?cl.plus:cl.minus;
         lv_obj_set_size(w.keys[n],k.w,k.h);lv_obj_set_pos(w.keys[n],k.x-area.x,k.y-area.y);
-        lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_style_radius(w.keys[n],LV_RADIUS_CIRCLE,0);
+        lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_style_radius(w.keys[n],theme::corner(theme::Shape::round_key),0);
         lv_obj_set_ext_click_area(w.keys[n],row?cm.inset():0);key_icon(w.key_icons[n],k.w,k.h);
       }
       const lv_font_t *number=faces[cl.face];
@@ -2052,7 +2073,8 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     if(lines>0&&text(0,value,font,{0,one?body.y+(body.h-lh)/2:body.y,width,body.h},LV_TEXT_ALIGN_LEFT)){
       if(!one){lv_label_set_long_mode(w.parts[0],LV_LABEL_LONG_DOT);lv_obj_set_height(w.parts[0],lines*lh);}
       // The body is the value: the line under the name would repeat it (cut short, which drop_repeat cannot see).
-      set_hidden(w.value,true);lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
+      set_hidden(w.value,true);
+      if(!arrange_tile(w,t,theme::Form::heading,0,0,width,l.header.h,"","",""))lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
     }
   }else if(!t.builtin() && fresh() && t.available()){
     const std::string value=d=="light"?light_value_text(t):card_status(t,true);
@@ -2094,7 +2116,9 @@ inline void style_tall(Widgets &w,const Tile &t){
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY:theme::TRACK));
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY_PRESSED:theme::KEY_PRESSED),LV_STATE_PRESSED);
       if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,theme::color(theme::INK));
+      theme::dress(w.keys[n],theme::Part::key,theme::When::rest,-1,w.key_icons[n]);
     }
+    if(row)theme::dress(w.pill,theme::Part::track,theme::When::rest,-1,w.pill_value);
     set_color(w.pill_value,LV_STYLE_TEXT_COLOR,theme::color(tile_controls::climate_off(t)?theme::MUTED:theme::INK));
   }
   // A favourite over its picture (firmware 0.24.0+): light words on the dimmed picture, a white key with a dark glyph;
@@ -2125,14 +2149,21 @@ inline void style_tall(Widgets &w,const Tile &t){
   const auto ink=theme::color(photo?theme::CAMERA_INK:theme::INK),muted=theme::color(photo?theme::CAMERA_INK:theme::MUTED);
   set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,muted);
   for(unsigned i=0;i<2;++i)if(w.parts[i])set_color(w.parts[i],LV_STYLE_TEXT_COLOR,i?muted:ink);
+  // A large value in the middle is the tile's value, in the ink a theme gives that.
+  if(!photo&&w.parts[0]&&w.panel_mode!="playback"&&w.worn_ground<0){
+    const uint32_t color=theme::of(w.panel_accent);
+    set_color(w.parts[0],LV_STYLE_TEXT_COLOR,lv_color_hex(theme::value_ink(color,true,theme::of(ink),card_surface(w))));
+    set_color(w.value,LV_STYLE_TEXT_COLOR,lv_color_hex(theme::value_ink(color,true,theme::of(muted),card_surface(w))));
+  }
   if(photo){set_color(w.circle,LV_STYLE_BG_COLOR,theme::color(theme::CAMERA_TRACK));set_color(w.icon,LV_STYLE_TEXT_COLOR,ink);}
   if(w.panel_mode=="playback"){
     for(unsigned n=0;n<3;++n)if(w.keys[n]){
-      lv_obj_set_style_radius(w.keys[n],LV_RADIUS_CIRCLE,0);lv_obj_set_ext_click_area(w.keys[n],0);
+      lv_obj_set_style_radius(w.keys[n],theme::corner(theme::Shape::round_key),0);lv_obj_set_ext_click_area(w.keys[n],0);
       const bool primary=w.key_commands[n]==tile_controls::MEDIA_PLAY_PAUSE;
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(primary?(photo?theme::CAMERA_INK:theme::ACCENT):theme::TRACK));
       lv_obj_set_style_bg_opa(w.keys[n],photo&&!primary?LV_OPA_TRANSP:LV_OPA_COVER,0);
       if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,theme::color(primary?(photo?theme::CAMERA_PAGE:theme::ON_ACCENT):(photo?theme::CAMERA_INK:theme::INK)));
+      if(!photo)theme::dress(w.keys[n],primary?theme::Part::main_key:theme::Part::key,theme::When::rest,-1,w.key_icons[n]);
     }
   }
 }
@@ -2167,6 +2198,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
     lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,content_w);
     lv_obj_set_pos(w.value,0,top+circle+gap+name_h+head_gap());lv_obj_set_width(w.value,content_w);
     if(!unit.empty())label(w.value,screen_text::with_unit(value,unit));
+    arrange_tile(w,t,theme::Form::tall,0,0,content_w,content_h,value,"","",unit);
     return;
   }
   // The head as on the double-width card: the circle at the left, name and state beside it.
@@ -2188,7 +2220,8 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   lv_obj_set_pos(w.title,head.text_x,head.title_y);
   lv_obj_set_pos(w.value,head.text_x,head.value_y);
   lv_obj_set_width(w.title,std::max(1,content_w-head.text_x));lv_obj_set_width(w.value,std::max(1,content_w-head.text_x));
-  head_h=std::max(head_h,std::max(head.circle_y+circle,head.value_y+value_h));
+  if(!arrange_tile(w,t,theme::Form::heading,0,0,content_w,head_h,value,"",""))
+    head_h=std::max(head_h,std::max(head.circle_y+circle,head.value_y+value_h));
   if(media){
     hide_panel(w);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
     render_media_full(w,t,big,content_w,content_h,head_h);
@@ -2263,6 +2296,9 @@ inline void render_slot(size_t slot) {
 #endif
   const auto &t = model.tiles[w.index];
   auto d=t.domain();
+#ifdef THEME_HAS_TILES
+  w.arranged=false;
+#endif
   // A slot that showed a button under a finger stands its parts where they belong again (button_view::press).
   if(w.cap_sink&&!t.is_button()){
     lv_anim_delete(w.tile,nullptr);w.cap_sink=0;
@@ -2585,6 +2621,7 @@ inline void render_slot(size_t slot) {
     lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,content_w);
     lv_obj_set_pos(w.value,0,top+circle+gap+title_height+head_gap());lv_obj_set_width(w.value,content_w);
     fit_value(w.value,value,value_short,value_tail,content_w,roll);
+    arrange_tile(w,t,theme::Form::tall,0,0,content_w,content_h,value,value_short,value_tail,"",roll);
     lap(swipe_profile::CUSTOM);
   }else if(custom){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);
@@ -2749,6 +2786,8 @@ inline void render_slot(size_t slot) {
     lv_obj_set_pos(w.unit,content_w-chevron_w,std::max(0,(header_height-chevron_w)/2));lv_obj_set_size(w.unit,chevron_w,chevron_w);
     lv_obj_remove_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
   }else lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
+  arrange_tile(w,t,watch?theme::Form::number:mini||graph_strip?theme::Form::strip:w.wide?theme::Form::wide:theme::Form::small,0,0,
+               std::max(1,text_room),watch?content_h:header_height,value,value_short,value_tail,watch?unit:"",roll,mini||graph_strip);
   lv_obj_set_size(w.slider,content_w,slider_height);lv_obj_set_ext_click_area(w.slider,slider_zone(w,slider_height));
   slider_handle(w.slider,content_w,slider_height);
   if(mini){lv_obj_remove_flag(w.slider,LV_OBJ_FLAG_HIDDEN);travel_look(w.slider,t,false,true);if(!lv_obj_has_state(w.slider,LV_STATE_PRESSED) && lv_slider_get_value(w.slider)!=slider_value(t))lv_slider_set_value(w.slider,slider_value(t),LV_ANIM_OFF);}
@@ -2826,7 +2865,7 @@ inline void render_slot(size_t slot) {
   // icon and the controls, as on the other sizes. Firmware 0.2.62 to 0.2.76 tinted a full-page card in its state colour
   // while it was on.
   press_ground(w.tile,letterboxed(w)?theme::color(theme::CAMERA_PAGE):lv_color_hex(theme::surface(face)));
-  set_number(w.tile,LV_STYLE_BORDER_WIDTH,1);
+  set_number(w.tile,LV_STYLE_BORDER_WIDTH,theme::card_line());
   // "Background: none" hides only the card; geometry and padding stay identical, and the press still shows because
   // it lives on the PRESSED state: a shade of what the finger sees, what is behind the card there (the page or its
   // section), the card everywhere else.
@@ -2846,8 +2885,8 @@ inline void render_slot(size_t slot) {
   set_color(w.tile,LV_STYLE_BORDER_COLOR,lv_color_hex(line));
   set_color(w.circle,LV_STYLE_BG_COLOR,circle_color);
   // A button's icon stands on its key with no disc of its own (docs/BUTTON.md).
-  set_number(w.circle,LV_STYLE_BG_OPA,t.is_button()?LV_OPA_TRANSP:LV_OPA_COVER);
-  theme::rim(w.circle,!w.key&&disc_look.rim>0);
+  set_number(w.circle,LV_STYLE_BG_OPA,t.is_button()?LV_OPA_TRANSP:disc_look.opa);
+  theme::rim(w.circle,disc_look,0,!w.key);
   set_color(w.icon,LV_STYLE_TEXT_COLOR,icon_color);
 #ifdef SD_MOD_LIVING_ICONS
   // One thing moves on a tile: where a bar of modes shows the one at work, the tile's own icon stands.
@@ -2858,11 +2897,23 @@ inline void render_slot(size_t slot) {
     set_color(w.tile,LV_STYLE_BG_COLOR,circle_color);
     set_color(w.tile,LV_STYLE_BG_COLOR,lv_color_hex(theme::pressed(available?theme::tint(state_color,38):theme::hex(theme::TRACK))),LV_STATE_PRESSED);
     set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_COVER);set_number(w.tile,LV_STYLE_BORDER_OPA,LV_OPA_TRANSP);
-    theme::rim(w.tile,disc_look.rim>0);
+    theme::rim(w.tile,disc_look);
   }
-  auto title_color=theme::color(theme::INK);
-  auto value_color=w.key ? lv_color_hex(theme::on_key(state_color,available)) : theme::color(face.kind!=theme::Face::CARD ? theme::SLATE : theme::MUTED);
-  set_color(w.unit,LV_STYLE_TEXT_COLOR,theme::color(t.is_page()?theme::CHEVRON:theme::SLATE));
+  auto title_color=lv_color_hex(theme::name_ink(state_color,on&&available,theme::hex(theme::INK),theme::surface(face)));
+  auto value_color=w.key ? lv_color_hex(theme::on_key(state_color,available)) : lv_color_hex(theme::value_ink(state_color,on&&available,theme::hex(face.kind!=theme::Face::CARD ? theme::SLATE : theme::MUTED),theme::surface(face)));
+  auto unit_color=theme::color(t.is_page()?theme::CHEVRON:theme::SLATE);
+  auto control_color=lv_color_hex(theme::state(accent));
+  // What the theme makes of a plain card for its state (theme::worn_card). A card in a colour of its own, on a picture or
+  // with a drawing of its own on it keeps its ground: what stands there was made for that.
+  const bool drawn=w.extra&&!lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN)&&w.extra_mode!="graph";
+  const bool plain=!w.key&&!bare&&!drawn&&!t.is_button()&&!(palette_state&8)&&!letterboxed(w)&&face.kind==theme::Face::CARD;
+  const theme::Worn worn=plain?theme::worn_card(state_color,on&&available&&!t.builtin(),card_ground(w),face,line):theme::Worn{};
+  wear_card(w,worn,disc_look.opa);
+  if(worn.covers){
+    title_color=value_color=unit_color=lv_color_hex(worn.ink);
+    color=control_color=lv_color_hex(worn.drawn);
+  }
+  set_color(w.unit,LV_STYLE_TEXT_COLOR,unit_color);
   set_color(w.title,LV_STYLE_TEXT_COLOR,title_color);
   set_color(w.value,LV_STYLE_TEXT_COLOR,value_color);
   // A button is its key (button_view::paint): no card around it, its words in its key's ink.
@@ -2870,13 +2921,13 @@ inline void render_slot(size_t slot) {
   else set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_COVER,LV_STATE_PRESSED);
   // The controls take the state's colour even while the card is grey: a closed blind's position slider stays coloured
   // (Tile::slider_active), while the slider of something off turns grey and the Off mode key has a grey of its own.
-  style_panel(w,t,lv_color_hex(theme::state(accent)),title_color);
+  style_panel(w,t,control_color,title_color);
   style_tall(w,t);
   ring_favorite(w,t);
   // Custom parts follow the card palette: text like the title, lines/dots in the accent.
   // The sun path sets its own colours on every render, the sunlit area under its arc too: taking the
   // accent here made that area orange after a palette change and yellow again after the next minute.
-  if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::state(state_color)).ground);
+  if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::of(color)).ground);
   w.graph_line=color;
   // The media tile (firmware 0.2.64+) paints its own parts on every render: keys, the bar and the cover's placeholder
   // in the media colours, not the card's.
@@ -3700,6 +3751,8 @@ inline bool check_tile_geometry() {
       fits=fits&&std::abs(circle.x1+circle.x2-content.x1-content.x2)<=1&&
         std::abs(title.x1+title.x2-content.x1-content.x2)<=1&&
         std::abs(circle.y1+bottom-content.y1-content.y2)<=1;
+    }else if(w.arranged && !custom){
+      fits=fits&&arranged_fits(w,content);
     }else if(extended){
       lv_area_t circle;lv_obj_get_coords(w.circle,&circle);
       fits=fits&&title.x1>=content.x1&&title.x2<=content.x2&&title.y1>=content.y1&&title.y2<=content.y2;
@@ -3781,7 +3834,7 @@ inline bool check_tile_geometry() {
     if(w.panel && !lv_obj_has_flag(w.panel,LV_OBJ_FLAG_HIDDEN)){
       // Direct controls stay inside the card, right of the name and status, and inside their panel.
       lv_area_t panel;lv_obj_get_coords(w.panel,&panel);
-      bool inside=panel.x1>=content.x1 && panel.x2<=content.x2 && panel.y1>=content.y1 && panel.y2<=content.y2 && (custom || ((w.full||extended) ? value.y2<panel.y1 : title.x2<panel.x1 && value.x2<panel.x1));
+      bool inside=panel.x1>=content.x1 && panel.x2<=content.x2 && panel.y1>=content.y1 && panel.y2<=content.y2 && (custom || w.arranged || ((w.full||extended) ? value.y2<panel.y1 : title.x2<panel.x1 && value.x2<panel.x1));
       for(uint32_t i=0;i<lv_obj_get_child_count(w.panel);++i){
         auto *child=lv_obj_get_child(w.panel,i);if(lv_obj_has_flag(child,LV_OBJ_FLAG_HIDDEN))continue;
         lv_area_t part;lv_obj_get_coords(child,&part);
@@ -3818,7 +3871,7 @@ inline bool check_tile_geometry() {
         bool inside=part.x1>=room.x1 && part.x2<=room.x2 && part.y1>=room.y1 && part.y2<=room.y2;
         if(!inside)ESP_LOGE("ui_test","Part bounds slot=%u mode=%s part=%d,%d..%d,%d room=%d,%d..%d,%d",(unsigned)w.index,w.extra_mode.c_str(),(int)part.x1,(int)part.y1,(int)part.x2,(int)part.y2,(int)room.x1,(int)room.y1,(int)room.x2,(int)room.y2);
         fits=fits && inside;
-        if(w.extra_mode=="graph" && !custom)fits=fits && (w.wide && !w.full?part.x1>value.x2:part.y1>value.y2);
+        if(w.extra_mode=="graph" && !custom && !w.arranged)fits=fits && (w.wide && !w.full?part.x1>value.x2:part.y1>value.y2);
       }
     }
     // The board's bedside digits fit its page in one of the three arrangements (bedside_digits, looks/shared/digits.yaml).
@@ -3829,8 +3882,10 @@ inline bool check_tile_geometry() {
     }
     if(!fits)ESP_LOGE("ui_test","Tile geometry FAIL slot=%u mode=%s wide=%d title_y=%d..%d value_y=%d..%d content_y=%d..%d",(unsigned)w.index,w.extra_mode.c_str(),w.wide,(int)title.y1,(int)title.y2,(int)value.y1,(int)value.y2,(int)content.y1,(int)content.y2);
     if(w.index<model.count && card_face(w).kind!=theme::Face::CARD){
-      bool palette_ok=lv_color_eq(lv_obj_get_style_bg_color(w.tile,LV_PART_MAIN),lv_color_hex(card_surface(w))) &&
-        lv_color_eq(lv_obj_get_style_text_color(w.title,LV_PART_MAIN),theme::color(theme::INK));
+      // The name in the ink, or as a theme that gives names an ink of its own has it, as long as it reads there.
+      const uint32_t ground=card_surface(w),words=theme::of(lv_obj_get_style_text_color(w.title,LV_PART_MAIN)),ink=theme::hex(theme::INK);
+      const bool own_ink=theme::name_ink(words,false,ink,ground)!=ink||theme::name_ink(words,true,ink,ground)!=ink;
+      bool palette_ok=theme::of(lv_obj_get_style_bg_color(w.tile,LV_PART_MAIN))==ground && (words==ink||(own_ink&&theme::contrast(words,ground)>=3.0f));
       if(!palette_ok)ESP_LOGE("ui_test","Tile palette FAIL slot=%u",(unsigned)w.index);
       fits=fits && palette_ok;
     }
@@ -3838,7 +3893,7 @@ inline bool check_tile_geometry() {
       bool bare=model.tiles[w.index].transparent;
       bool opa_ok=(lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP)==bare && (lv_obj_get_style_border_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP)==bare;
       // A bedside clock's key is its filled circle, without a border (firmware 0.8.0+).
-      if(w.key)opa_ok=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_COVER && lv_obj_get_style_border_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP;
+      if(w.key)opa_ok=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_COVER && (theme::lined() || lv_obj_get_style_border_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP);
       if(!opa_ok)ESP_LOGE("ui_test","Tile background FAIL slot=%u transparent=%d",(unsigned)w.index,bare);
       fits=fits && opa_ok;
     }
@@ -3893,7 +3948,7 @@ inline void key_shape(Widgets &w,bool key){
     // Out of the grid's stretch first: LVGL keeps a size a layout gave (it marks it) until a layout gives another, so
     // the grid places the card once more without stretching it, and place_keys then takes it out of the grid.
     lv_obj_set_grid_cell(w.tile,LV_GRID_ALIGN_START,0,1,LV_GRID_ALIGN_START,0,1);
-    set_number(w.tile,LV_STYLE_RADIUS,LV_RADIUS_CIRCLE);
+    set_number(w.tile,LV_STYLE_RADIUS,theme::corner(theme::Shape::round_key));
     for(auto prop:{LV_STYLE_PAD_LEFT,LV_STYLE_PAD_RIGHT,LV_STYLE_PAD_TOP,LV_STYLE_PAD_BOTTOM})set_number(w.tile,prop,0);
   }else{
     lv_obj_remove_flag(w.tile,LV_OBJ_FLAG_IGNORE_LAYOUT);

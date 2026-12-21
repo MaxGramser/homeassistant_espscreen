@@ -787,6 +787,7 @@ inline Facts summary(uint8_t index) {
 #include "detail_bar.h"
 #include "page_bar.h"
 #include "theme.h"
+#include "theme_drawings.h"
 #include <functional>
 
 namespace settings_screen {
@@ -859,7 +860,7 @@ inline Metrics metrics() {
   const lv_font_t *said = sub_font ? sub_font : row_font;
   const int lines = (row_font ? lv_font_get_line_height(row_font) : 0) + (said ? lv_font_get_line_height(said) : 0);
   m.part_h = m.one_line ? m.row_h : std::max(m.row_h, lines + 2 * ui::px(m.large ? 7 : 5));
-  m.radius = ui::px(m.large ? 22 : 18);
+  m.radius = theme::corner(theme::Shape::card, ui::px(m.large ? 22 : 18));
   m.pad = ui::px(m.large ? 16 : 10);
   m.disc = std::max(ui::px(m.large ? 40 : 26), ui::large_glass() ? ui::mm(7) : 0);
   m.switch_w = ui::px(m.large ? 62 : 40);
@@ -887,7 +888,7 @@ inline Room room_of(const Metrics &m, int row) {
   r.row = row;
   r.title = m.title_h;
   r.gap = m.gap;
-  r.line = theme::hairline();
+  r.line = theme::list_line();
   r.whole = m.height - m.top - m.side;
   r.paged = m.height - m.top - page_bar::height() - m.gap / 2;
   return r;
@@ -944,13 +945,14 @@ inline lv_obj_t *key(lv_obj_t *parent, const char *codepoint, int x, int y, int 
   // As a tile's stepper (tile_controls_lvgl.h, style_panel): on paper the pill has the rim and its keys are its own
   // parts, so no line of a key runs into the pill's.
   theme::rim(button, false);
-  lv_obj_set_style_radius(button, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(button, theme::corner(theme::Shape::round_key), 0);
   lv_obj_set_ext_click_area(button, reach);
   // A key that does nothing now is faint where the glass shows that (theme::gone).
   lv_obj_set_style_opa(button, theme::gone(LV_OPA_40), LV_STATE_DISABLED);
   auto *label = text(button, codepoint, glyphs(), theme::INK);
   lv_obj_set_width(label, LV_SIZE_CONTENT);
   lv_obj_center(label);
+  theme::dress(button, theme::Part::key);
   lv_obj_add_event_cb(button, handler, LV_EVENT_SHORT_CLICKED, data);
   lv_obj_add_event_cb(button, handler, LV_EVENT_LONG_PRESSED_REPEAT, data);
   return button;
@@ -960,12 +962,14 @@ inline lv_obj_t *key(lv_obj_t *parent, const char *codepoint, int x, int y, int 
 inline lv_obj_t *pill(lv_obj_t *parent, int x, int y, int w, int h, bool on) {
   auto *track = plain(parent, x, y, w, h);
   lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(track, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(track, theme::corner(theme::Shape::toggle), 0);
   int inset = std::max(2, h / 10), size = h - 2 * inset;
   auto *knob = plain(track, knob_x(w, h, on), inset, size, size);
   lv_obj_set_style_bg_opa(knob, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(knob, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(knob, theme::corner(theme::Shape::toggle), 0);
+  theme_draw::as_toggle(track, knob);
   theme::toggle(track, knob, on, theme::hex(theme::ACCENT));
+  theme_draw::toggled(track, on);
   return knob;
 }
 inline void move_knob(Drawn &d, const Row &row) {
@@ -975,6 +979,7 @@ inline void move_knob(Drawn &d, const Row &row) {
   // Setting a style always repaints, so only a real change sets it; lv_obj_set_x checks by itself.
   const lv_color_t color = theme::color(on ? theme::ACCENT : theme::TOGGLE_OFF);
   if (!lv_color_eq(lv_obj_get_style_bg_color(track, LV_PART_MAIN), color)) theme::toggle(track, d.knob, on, theme::hex(theme::ACCENT));
+  theme_draw::toggled(track, on);
   // The size pill() gave the track, not its coordinates: draw() ends in refresh() before LVGL has laid the
   // new page out, when every width still reads 0 and a switch that is on would show its knob at the left.
   lv_obj_set_x(d.knob, knob_x(lv_obj_get_style_width(track, LV_PART_MAIN), lv_obj_get_style_height(track, LV_PART_MAIN), on));
@@ -988,6 +993,7 @@ inline void paint_segment(lv_obj_t *seg, bool chosen) {
     const lv_color_t ink = theme::color(chosen ? theme::ON_ACCENT : theme::INK);
     if (!lv_color_eq(lv_obj_get_style_text_color(word, LV_PART_MAIN), ink)) lv_obj_set_style_text_color(word, ink, 0);
   }
+  theme::dress(seg, theme::Part::choice, theme::when(chosen));
 }
 // The colour of a part's disc.
 inline theme::Role disc_role(Tone tone) {

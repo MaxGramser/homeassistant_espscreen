@@ -5,6 +5,8 @@ Every colour the screens choose themselves lives in one file, `components/smart_
 layout, the fonts and the sizes stay exactly as they are. This page says how the colours reach
 the glass and what a new colour takes.
 
+A theme replaces these colours for one screen's build, with its letters, corners, lines and the way its parts are made, laid out and drawn: docs/THEMES.md.
+
 ## The model
 
 | Part | What it is | Where |

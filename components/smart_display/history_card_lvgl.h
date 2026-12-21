@@ -78,6 +78,12 @@ inline void history_fill(lv_event_t *e){
   lv_color_t ground=theme::color(theme::CARD);
   for(auto *o=lv_obj_get_parent(c.area);o;o=lv_obj_get_parent(o))
     if(lv_obj_get_style_bg_opa(o,LV_PART_MAIN)>=LV_OPA_MAX){ground=lv_obj_get_style_bg_color(o,LV_PART_MAIN);break;}
+  if(theme_draw::graph_chosen()){
+    static std::vector<lv_point_precise_t> at;at.assign(c.points,c.points+c.count);
+    for(auto &p:at){p.x+=ox;p.y+=oy;}
+    theme_draw::graph_drawn(layer,at.data(),(int)at.size(),(int)base,theme::stroke(ui::px(ui::large()?3:2)),c.accent,theme::of(lv_color_mix(lv_color_hex(under.ground),ground,under.opa)));
+    return;
+  }
   for(unsigned i=0;i+1<c.count;++i){
     const auto &a=c.points[i],&b=c.points[i+1];
     theme::area_under(layer,lv_color_hex(under.ground),under.opa,ground,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
@@ -237,9 +243,9 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
   c.area=lv_obj_create(detail_root);lv_obj_remove_style_all(c.area);lv_obj_set_pos(c.area,c.x,c.y);lv_obj_set_size(c.area,c.w,c.h);
   lv_obj_remove_flag(c.area,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(c.area,LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_event_cb(c.area,history_fill,LV_EVENT_DRAW_MAIN,nullptr);
-  if(c.count>=2){
+  if(c.count>=2&&!theme_draw::graph_chosen()){
     auto *stroke=lv_line_create(detail_root);lv_obj_remove_flag(stroke,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_line_rounded(stroke,true,0);lv_obj_set_style_line_width(stroke,ui::px(large?3:2),0);
+    lv_obj_set_style_line_rounded(stroke,true,0);lv_obj_set_style_line_width(stroke,theme::stroke(ui::px(large?3:2)),0);
     lv_obj_set_style_line_color(stroke,lv_color_hex(c.accent),0);
     lv_line_set_points(stroke,c.points,c.count);lv_obj_set_pos(stroke,c.x,c.y);
   }
@@ -257,7 +263,7 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
     if(ly<card_y+4)ly=my+ring/2+2;
     if(ly+lh>c.y+c.h+6)ly=my-ring/2-lh-2;
     const int lx=std::max(c.x,std::min(mx-tw/2,c.x+c.w-tw));
-    detail_text(detail_root,words,lx,ly,tw,detail_font,LV_TEXT_ALIGN_CENTER,theme::INK);
+    theme_draw::on_graph(detail_text(detail_root,words,lx,ly,tw,detail_font,LV_TEXT_ALIGN_CENTER,theme::INK));
   };
   if(std::isfinite(c.high))marker(c.high,high_x,true);
   if(std::isfinite(c.low)&&c.low!=c.high)marker(c.low,low_x,false);
@@ -314,20 +320,22 @@ inline void history_ranges(int x,int y,int w,int h,int bottom){
   static const uint32_t hours[]={1,24,168};
   const char *const words[]={tr(txt::history_range_hour),tr(txt::history_range_day),tr(txt::history_range_week)};
   const lv_font_t *font=control_font?control_font:detail_font;
-  auto *track=detail_shape(detail_root,x,y,w,h,theme::CARD,h/2);
-  lv_obj_set_style_border_width(track,1,0);lv_obj_set_style_border_color(track,theme::color(theme::LINE),0);
+  auto *track=detail_shape(detail_root,x,y,w,h,theme::CARD,theme::corner(theme::Shape::segment,h/2));
+  lv_obj_set_style_border_width(track,theme::card_line(),0);lv_obj_set_style_border_color(track,theme::color(theme::LINE),0);
+  theme::dress(track,theme::Part::track);
   const int inset=std::max(3,h/10),sw=(w-2*inset)/3;
   for(int i=0;i<3;++i){
     const bool selected=history_hours==hours[i];
     const int segment_w=i==2?w-2*inset-2*sw:sw;
     auto *segment=detail_button(words[i],x+inset+i*sw,y+inset,segment_w,h-2*inset,160+i);
-    lv_obj_set_style_radius(segment,(h-2*inset)/2,0);
+    lv_obj_set_style_radius(segment,theme::corner(theme::Shape::segment,(h-2*inset)/2),0);
     lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT),0);
     theme::rim(segment,false);  // a segment is the track's own part: on paper the track has the rim, a segment none
     lv_obj_set_style_bg_opa(segment,selected?LV_OPA_COVER:LV_OPA_TRANSP,0);
     lv_obj_set_style_bg_opa(segment,LV_OPA_COVER,LV_STATE_PRESSED);
     if(!selected)lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT_TINT),LV_STATE_PRESSED);
     button_words(segment,font,theme::hex(selected?theme::ON_ACCENT:theme::INK),segment_w-6);
+    theme::dress(segment,theme::Part::choice,theme::when(selected));
     overlay_card::touchable(segment,h-2*inset);
     if(detail_action_count&&detail_actions[detail_action_count-1]==segment)--detail_action_count;
     detail_reach_down(segment,160+i,bottom);
@@ -376,12 +384,13 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
   int right=width-pad-(ui::px(large?8:4));
   if(t.is_switch()){
     const int sw=ui::px(large?84:52),sh=ui::px(large?46:28);
-    detail_switch=lv_switch_create(detail_root);
+    detail_switch=lv_switch_create(detail_root);theme_draw::as_toggle(detail_switch);
     lv_obj_set_size(detail_switch,sw,sh);lv_obj_set_pos(detail_switch,right-sw,row+(row_h-sh)/2);
     lv_obj_set_style_bg_color(detail_switch,theme::color(theme::SWITCH_OFF),LV_PART_MAIN);
     lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::ha::SWITCH_ON),static_cast<lv_style_selector_t>(LV_PART_INDICATOR)|LV_STATE_CHECKED);
     // As the settings' pill: on a glass of ink an off switch is a rim with a knob of ink in it (theme::toggle_knob).
     theme::rim(detail_switch,true);
+    if(const int round=theme::corner(theme::Shape::toggle);round!=LV_RADIUS_CIRCLE)for(auto part:{LV_PART_MAIN,LV_PART_INDICATOR,LV_PART_KNOB})lv_obj_set_style_radius(detail_switch,round,part);
     lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(false)),LV_PART_KNOB);
     lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(true)),static_cast<lv_style_selector_t>(LV_PART_KNOB)|LV_STATE_CHECKED);
     lv_obj_set_style_opa(detail_switch,LV_OPA_50,LV_STATE_DISABLED);
@@ -409,7 +418,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
     const int slider_h=ui::px(large?24:14);
     // A slider is dragged, so it keeps a hand's width however wide the card's graph is.
     const auto bar=overlay_card::reach(width,width-2*pad-(ui::px(large?28:20)));
-    auto *slider=lv_slider_create(detail_root);lv_obj_set_pos(slider,bar.x,top+(ui::px(large?10:5)));
+    auto *slider=lv_slider_create(detail_root);theme_draw::as_slider(slider);lv_obj_set_pos(slider,bar.x,top+(ui::px(large?10:5)));
     lv_obj_set_size(slider,bar.w,slider_h);lv_slider_set_range(slider,0,1000);
     lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);lv_obj_set_style_bg_color(slider,theme::color(theme::SLIDER_KNOB),LV_PART_KNOB);
     lv_obj_add_event_cb(slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)detail_index);

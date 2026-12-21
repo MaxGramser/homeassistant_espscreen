@@ -14,7 +14,7 @@ namespace runtime_tiles {
 // and close as a row of pill keys under them; the key of the direction the cover moves is filled. A slider
 // sends its value when the finger lifts, and shows it while it moves.
 // Home Assistant's purple for covers; the track and the slats are its tints (cover_paint.h).
-inline constexpr uint32_t COVER_ACCENT = cover_paint::ACCENT;
+inline constexpr theme::StateColor COVER_ACCENT = cover_paint::ACCENT;
 inline uint32_t cover_track(){return cover_paint::track();}
 inline lv_obj_t *cover_values[2]{};
 inline void cover_slider_event(lv_event_t *e){
@@ -39,7 +39,7 @@ inline void cover_slider_event(lv_event_t *e){
 // One slider. The position fills from the top by how far the cover is closed; the tilt has no fill and its
 // handle moves over the slats, drawn at their angle (firmware 0.57.0).
 inline lv_obj_t *cover_slider(lv_obj_t *parent,int x,int y,int w,int h,float value,bool tilt,lv_event_cb_t callback=nullptr,void *user=nullptr,bool middle=false){
-  int radius=std::max(8,w/7),handle_h=std::max(4,w/18),handle_w=tilt?w*3/5:w*2/5,inset=std::max(6,w/9);
+  int radius=theme::corner(theme::Shape::slider,std::max(8,w/7)),handle_h=std::max(4,w/18),handle_w=tilt?w*3/5:w*2/5,inset=std::max(6,w/9);
   if(tilt)detail_shape(parent,x,y,w,h,cover_track(),radius);
   auto *slider=lv_slider_create(parent);lv_obj_remove_style_all(slider);
   lv_obj_set_pos(slider,x,y);lv_obj_set_size(slider,w,h);lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_VERTICAL);
@@ -47,7 +47,7 @@ inline lv_obj_t *cover_slider(lv_obj_t *parent,int x,int y,int w,int h,float val
   lv_obj_set_style_bg_color(slider,lv_color_hex(cover_track()),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,tilt?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_MAIN);
   lv_obj_set_style_bg_color(slider,lv_color_hex(COVER_ACCENT),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,tilt?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_INDICATOR);
   lv_obj_set_style_bg_color(slider,tilt?lv_color_hex(COVER_ACCENT):theme::color(theme::KNOB),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-  lv_obj_set_style_radius(slider,LV_RADIUS_CIRCLE,LV_PART_KNOB);
+  lv_obj_set_style_radius(slider,theme::corner(theme::Shape::handle),LV_PART_KNOB);
   lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
   // LVGL centres the knob on the end of the fill in a square as wide as the slider; the pads shrink it to a
   // handle bar. The position's handle sits inside the blind, an inset above its edge; the tilt's is centred.
@@ -92,7 +92,7 @@ inline lv_obj_t *cover_bar(lv_obj_t *parent,int x,int y,int w,int h,float value,
     lv_obj_set_style_bg_color(slider,lv_color_hex(cover_track()),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);
     lv_obj_set_style_bg_color(slider,lv_color_hex(COVER_ACCENT),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
     lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
-    lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);
+    lv_obj_set_style_radius(slider,theme::corner(theme::Shape::handle, 2),LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);
     lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
     slider_handle(slider,w,h);
     lv_slider_set_value(slider,std::isfinite(value)?(int)std::lround((100.0f-std::clamp(value,0.0f,100.0f))*10):0,LV_ANIM_OFF);
@@ -116,6 +116,7 @@ inline void cover_key_paint(lv_obj_t *button,const Tile &t,const CardPart &part)
   set_color(button,LV_STYLE_BG_COLOR,key->checked?lv_color_hex(theme::ha::PURPLE_PRESSED):theme::color(theme::KEY),LV_STATE_PRESSED);
   set_number(button,LV_STYLE_BORDER_WIDTH,key->checked?0:1);
   if(auto *glyph=lv_obj_get_child(button,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(key->checked?theme::ON_ACCENT:theme::INK));
+  theme::dress(button,theme::Part::key,theme::when(key->checked),COVER_ACCENT);
   paint_state(button,LV_STATE_DISABLED,card_blocked||key->disabled);
 }
 inline void cover_key_row(const Tile &t,const std::array<tile_controls::Key,3> &keys,unsigned count,int x,int y,int w,int h,int gap,const lv_font_t *icons){
@@ -123,7 +124,7 @@ inline void cover_key_row(const Tile &t,const std::array<tile_controls::Key,3> &
   for(unsigned i=0;i<count;++i){
     const auto &key=keys[i];
     auto *button=detail_button("",x+(int)i*(key_w+gap),y,key_w,h,70+key.command);
-    lv_obj_set_style_radius(button,h/2,0);
+    lv_obj_set_style_radius(button,theme::corner(theme::Shape::button,h/2),0);
     lv_obj_set_style_border_color(button,theme::color(theme::LINE),0);
     auto *glyph=lv_obj_get_child(button,0);
     lv_obj_set_style_text_font(glyph,icons,0);lv_label_set_text(glyph,key.icon);

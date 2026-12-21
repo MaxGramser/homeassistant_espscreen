@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "meter_card.h"
 #include "theme.h"
+#include "theme_drawings.h"
 #include "draw_text.h"
 
 #include <algorithm>
@@ -32,17 +33,19 @@ inline float share(const Look &v, float x) { return std::clamp((x - v.low) / std
 inline uint32_t colour_at(const Look &v, float x) { return mc::colour_at(v.colours, x, v.low, v.high, v.own); }
 
 // ---- Painting.
-inline void rect(lv_layer_t *layer, int x, int y, int w, int h, uint32_t colour, int radius = 0, lv_opa_t opa = LV_OPA_COVER) {
+inline void rect(lv_layer_t *layer, int x, int y, int w, int h, uint32_t colour, int radius = 0, lv_opa_t opa = LV_OPA_COVER, int rim = 0, uint32_t line = 0) {
   if (w <= 0 || h <= 0) return;
   lv_draw_rect_dsc_t d;
   lv_draw_rect_dsc_init(&d);
   d.bg_color = lv_color_hex(colour);
   d.bg_opa = opa;
   d.radius = radius;
+  if (rim) { d.border_width = rim; d.border_color = lv_color_hex(line); d.border_opa = LV_OPA_COVER; }
   lv_area_t a{x, y, x + w - 1, y + h - 1};
   lv_draw_rect(layer, &d, &a);
 }
 inline void arc(lv_layer_t *layer, int cx, int cy, int d, int w, float a0, float a1, uint32_t colour) {
+  if (theme_draw::dial_drawn(layer, cx, cy, d, w, a0, a1, colour)) return;  // the theme's dial
   lv_draw_arc_dsc_t a;
   lv_draw_arc_dsc_init(&a);
   a.color = lv_color_hex(colour);
@@ -69,20 +72,21 @@ inline void words(lv_layer_t *layer, const mc::Text &t, const lv_font_t *f, uint
 }
 inline void paint_ring(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const auto &p = v.plan;
-  const int cx = ox + p.cx, cy = oy + p.cy;
+  const int cx = ox + p.cx, cy = oy + p.cy, thick = theme::stroke(p.thick);
   const bool known = std::isfinite(v.value);
   const uint32_t raw = known ? colour_at(v, v.value) : theme::STATE_OFF, c = theme::foreground(raw);
-  arc(layer, cx, cy, p.d, p.thick, 150, 390, theme::rail(theme::hex(theme::TRACK), theme::hex(theme::CARD)));
+  arc(layer, cx, cy, p.d, thick, 150, 390, theme::rail(theme::hex(theme::TRACK), theme::hex(theme::CARD)));
   if (known) {
     const float f = share(v, v.value);
     if (f * 240 < 1.0f) {
       // Nothing yet: a dot at the start says where the ring begins.
-      const float a = 150 * 3.14159265f / 180, r = p.d / 2.0f - p.thick / 2.0f;
+      const float a = 150 * 3.14159265f / 180, r = p.d / 2.0f - thick / 2.0f;
       const int x = cx + static_cast<int>(std::lround(r * std::cos(a))), y = cy + static_cast<int>(std::lround(r * std::sin(a)));
-      rect(layer, x - p.thick / 2, y - p.thick / 2, p.thick, p.thick, c, LV_RADIUS_CIRCLE);
-    } else arc(layer, cx, cy, p.d, p.thick, 150, 150 + f * 240, c);
+      rect(layer, x - thick / 2, y - thick / 2, thick, thick, c, LV_RADIUS_CIRCLE);
+    } else arc(layer, cx, cy, p.d, thick, 150, 150 + f * 240, c);
   }
-  rect(layer, cx - p.disc / 2, cy - p.disc / 2, p.disc, p.disc, known ? theme::field(raw, theme::dark ? 70 : 45) : theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
+  const theme::Dress ground = theme::icon_disc(raw, known, theme::deep() ? 70 : 45, false);
+  rect(layer, cx - p.disc / 2, cy - p.disc / 2, p.disc, p.disc, ground.ground, theme::corner(theme::Shape::disc), LV_OPA_COVER, ground.rim, ground.line);
   const lv_font_t *f = v.faces[p.icon];
   if (f && !v.icon.empty()) {
     mc::Text t;
@@ -127,7 +131,7 @@ inline void paint_bar(lv_layer_t *layer, const Look &v, int ox, int oy) {
     const int a = static_cast<int>(static_cast<long>(len) * i / n), e = static_cast<int>(static_cast<long>(len) * (i + 1) / n) - p.gap;
     // With segments each cell wears its own place's colour, so the bar shows where orange and red begin.
     const uint32_t raw = v.colours.segments > 1 ? colour_at(v, v.low + (i + 0.5f) / n * (v.high - v.low)) : one;
-    const uint32_t c = i < lit ? theme::foreground(raw) : theme::tint(raw, theme::dark ? 40 : 30);
+    const uint32_t c = i < lit ? theme::foreground(raw) : theme::tint(raw, theme::deep() ? 40 : 30);
     if (p.up) rect(layer, ox + b.x, oy + b.bottom() - e, b.w, std::max(1, e - a), c);
     else rect(layer, ox + b.x + a, oy + b.y, std::max(1, e - a), b.h, c);
   }
@@ -143,7 +147,7 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
   if (hi - lo < 1e-6f) { lo -= 1; hi += 1; }
   const uint32_t c = theme::foreground(std::isfinite(v.value) ? colour_at(v, v.value) : v.own);
   const mc::Rect b{ox + p.line.x, oy + p.line.y, p.line.w, p.line.h};
-  const int lw = p.stroke;
+  const int lw = theme::stroke(p.stroke);
   constexpr int POINTS = 63;
   lv_point_precise_t pts[POINTS];
   for (int k = 0; k < POINTS; ++k) {
@@ -160,6 +164,7 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
   }
   const theme::Dress under = theme::area(c);
   const lv_value_precise_t base = b.bottom();
+  if (theme_draw::graph_drawn(layer, pts, POINTS, static_cast<int>(base), lw, c, theme::mix(under.ground, v.ground, under.opa))) return;
   for (int k = 0; k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
     theme::area_under(layer, lv_color_hex(under.ground), under.opa, lv_color_hex(v.ground), a.x, a.y, e.x, e.y, base);

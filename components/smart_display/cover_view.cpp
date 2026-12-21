@@ -83,7 +83,7 @@ static cover_window::Shown shown(const View &v) {
   cover_window::Shown s{v.kind, v.way, v.style, v.light, v.fabric, 0, 0, 0, 0, 0, 0};
   const lv_color_t ground = ground_of(v);
   s.ground = uint32_t(ground.red) << 16 | uint32_t(ground.green) << 8 | ground.blue;
-  s.radius = std::max(6, ui::mm(v.style == REAL ? 3 : 2));
+  s.radius = theme::corner(theme::Shape::picture, std::max(6, ui::mm(v.style == REAL ? 3 : 2)));
   s.covered = covered(v.kind, v.motion.drawn);
   s.tilt = v.tilt.value;
   if (v.turns) { s.slats = true; s.kind = BLIND; s.way = DOWN; s.covered = 1; s.tilt = openness(v, v.motion.drawn); return s; }

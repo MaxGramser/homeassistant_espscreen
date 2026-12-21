@@ -34,7 +34,7 @@ inline void hold_card(size_t index) {
 // a calendar card's booking key, an energy card's sensor. Where it lies on the glass, or false for the card itself. (A
 // robot's tile shows its parts' press in its own drawing, and a card's keys are objects.)
 inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) {
-  radius = ui::px(ui::large() ? 12 : 8);
+  radius = theme::corner(theme::Shape::key, ui::px(ui::large() ? 12 : 8));
   if (t.is_energy()) { radius = LV_RADIUS_CIRCLE; return energy_view::part_at(w, point, area); }
   const auto d = t.domain();
   if (d == "calendar") return calendar_view::part_at(w, t, point, area, radius);

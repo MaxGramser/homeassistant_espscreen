@@ -216,8 +216,8 @@ inline void header(lv_obj_t *parent, const Tile &t, int x, int y, int w, const M
   if (has_bar(t)) {
     ly += ui::px(8);
     const int bar = ui::px(4);
-    detail_shape(parent, tx, ly, tw, bar, theme::TRACK, bar / 2);
-    card_bind(detail_shape(parent, tx, ly, bar, bar, theme::foreground(theme::ha::TEAL), bar / 2), t, bar_paint, "", tw);
+    detail_shape(parent, tx, ly, tw, bar, theme::TRACK, theme::corner(theme::Shape::bar, bar / 2));
+    card_bind(detail_shape(parent, tx, ly, bar, bar, theme::foreground(theme::ha::TEAL), theme::corner(theme::Shape::bar, bar / 2)), t, bar_paint, "", tw);
   }
 }
 
@@ -292,7 +292,7 @@ inline void hero(const Tile &t, int x, int y, int w, int h, const Metrics &m, bo
   }
   if (mw < 16 || mh < 16) return;
   const Data *d = data_of(t);
-  map_ask = MapAsk{t.entity, d->map_entity, d->map_mark, mw, mh, theme::hex(theme::CARD), theme::dark};
+  map_ask = MapAsk{t.entity, d->map_entity, d->map_mark, mw, mh, theme::hex(theme::CARD), theme::deep()};
 #if LV_USE_IMAGE
   const int size = ui::px(m.large ? 40 : 28);
   map_spinner = spinner_create(card, size, ui::px(m.large ? 4 : 3));
@@ -359,9 +359,9 @@ inline void key_words_paint(lv_obj_t *key, const std::string &words) {
 inline void start_paint(lv_obj_t *o, const Tile &t, const CardPart &part) { key_words_paint(o, start_words(t, part.arg != 0)); }
 inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool counted) {
   const Key first = vacuum_model::first_key(t.state, can_of(t)), second = vacuum_model::second_key(t.state, can_of(t));
-  const int radius = m.large ? m.radius : m.action_h / 2;
+  const int radius = theme::corner(theme::Shape::button, m.large ? m.radius : m.action_h / 2);
   if (locate_in_row(t, w, m, counted)) {
-    auto *k = key_obj(x + w - m.action_h, y, m.action_h, m.action_h, CMD_LOCATE, theme::hex(theme::TRACK), m.action_h / 2);
+    auto *k = key_obj(x + w - m.action_h, y, m.action_h, m.action_h, CMD_LOCATE, theme::hex(theme::TRACK), theme::corner(theme::Shape::round_key, m.action_h / 2));
     lv_obj_set_style_bg_color(k, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
     glyph_centred(k, ICON_LOCATE, 0, 0, m.action_h, m.action_h, m.icons, theme::hex(theme::SLATE));
     w -= m.action_h + m.gap;
@@ -385,7 +385,7 @@ inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool coun
   if (words) hits.push_back({CMD_SECOND, vacuum_command(b.icon, b.words.c_str(), x + fw + m.gap, y, w - fw - m.gap, m.action_h, CMD_SECOND, false, m.text, m.icons, radius)});
   else {
     auto *d = key_obj(x + fw + m.gap, y, w - fw - m.gap, m.action_h, CMD_SECOND, theme::hex(theme::CARD), radius);
-    lv_obj_set_style_border_width(d, 1, 0); lv_obj_set_style_border_color(d, theme::color(theme::LINE), 0);
+    lv_obj_set_style_border_width(d, theme::card_line(), 0); lv_obj_set_style_border_color(d, theme::color(theme::LINE), 0);
     lv_obj_set_style_bg_color(d, theme::color(theme::KEY), LV_STATE_PRESSED);
     glyph_centred(d, b.icon, 0, 0, w - fw - m.gap, m.action_h, m.icons, theme::hex(theme::INK));
   }
@@ -397,7 +397,7 @@ inline int page_key_need(const std::string &words, const Metrics &m) {
 }
 inline void page_key(int x, int y, int w, int h, const char *icon, const std::string &words, int cmd, const Metrics &m) {
   auto *k = key_obj(x, y, w, h, cmd, theme::hex(theme::CARD), m.radius);
-  lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
+  lv_obj_set_style_border_width(k, theme::card_line(), 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
   lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   const int e = ui::px(16), iw = line_of(m.icons), cw = text_width(ICON_CHEVRON, m.icons);
   glyph(k, icon, e, (h - iw) / 2, m.icons, theme::hex(theme::ROW_ICON));
@@ -481,11 +481,11 @@ inline void chips(const Tile &t, const Data &d, int x, int y, int w, const Metri
   const int c = chip_cols(d, w, m), g = ui::px(8), cw = (w - (c - 1) * g) / c;
   for (size_t i = 0; i < d.rooms.size(); ++i) {
     const int cx = x + static_cast<int>(i % c) * (cw + g), cy = y + static_cast<int>(i / c) * (m.chip_h + g);
-    auto *o = key_obj(cx, cy, cw, m.chip_h, CMD_PICK + static_cast<int>(i), theme::hex(theme::TRACK), m.chip_h / 2);
+    auto *o = key_obj(cx, cy, cw, m.chip_h, CMD_PICK + static_cast<int>(i), theme::hex(theme::TRACK), theme::corner(theme::Shape::chip, m.chip_h / 2));
     lv_obj_set_style_bg_color(o, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
     const int iw = line_of(m.icons), ix = ui::px(14);
     glyph(o, room_glyph(d.rooms[i].icon, m.icons), ix, (m.chip_h - iw) / 2, m.icons, theme::hex(theme::MUTED));
-    auto *disc = detail_shape(o, ix, (m.chip_h - iw) / 2, iw, iw, theme::ON_ACCENT, iw / 2);
+    auto *disc = detail_shape(o, ix, (m.chip_h - iw) / 2, iw, iw, theme::ON_ACCENT, theme::corner(theme::Shape::disc, iw / 2));
     detail_text(disc, "", 0, (iw - line_of(m.small)) / 2, iw, m.small, LV_TEXT_ALIGN_CENTER, theme::ACCENT);
     detail_text(o, d.rooms[i].name, ix + iw + ui::px(8), (m.chip_h - line_of(m.text)) / 2, cw - ix - iw - ui::px(8) - ui::px(10), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
     card_bind(o, t, chip_paint, "", static_cast<intptr_t>(i));
@@ -504,17 +504,19 @@ inline void routines(const Data &d, int x, int y, int w, const Metrics &m, size_
   for (size_t i = first; i < end; ++i) {
     const int slot = static_cast<int>(i - first), rx = x + (slot % cols) * (cw + m.gap), ry = y + (slot / cols) * (m.row_h + g);
     auto *k = key_obj(rx, ry, cw, m.row_h, CMD_ROUTINE + static_cast<int>(i), theme::hex(theme::CARD), m.radius);
-    lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
+    lv_obj_set_style_border_width(k, theme::card_line(), 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
     lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
     const int disc = ui::px(m.large ? 36 : 28), e = ui::px(12);
-    auto *circle = detail_shape(k, e, (m.row_h - disc) / 2, disc, disc, theme::field(theme::ha::TEAL, 36), disc / 2);
+    const theme::Dress ground = theme::icon_disc(theme::ha::TEAL, true, 36, false);
+    auto *circle = detail_shape(k, e, (m.row_h - disc) / 2, disc, disc, ground.ground, theme::corner(theme::Shape::disc, disc / 2));
+    theme::rim(circle, ground);
     glyph_centred(circle, ICON_PLAY, 0, 0, disc, disc, m.small_icons, theme::foreground(theme::ha::TEAL));
     detail_text(k, d.routines[i].name, e + disc + ui::px(12), (m.row_h - line_of(m.text)) / 2, cw - 2 * e - disc - ui::px(12), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
   }
 }
 // The media library's pager: a round key either side, a dot per page between them.
 inline void pager_key(int x, int y, int k, bool forward, bool off, const Metrics &m) {
-  auto *key = key_obj(x, y, k, k, forward ? CMD_PAGE_ON : CMD_PAGE_BACK, theme::hex(theme::TRACK), k / 2);
+  auto *key = key_obj(x, y, k, k, forward ? CMD_PAGE_ON : CMD_PAGE_BACK, theme::hex(theme::TRACK), theme::corner(theme::Shape::round_key, k / 2));
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   glyph_centred(key, forward ? ICON_CHEVRON : ICON_BACK, 0, 0, k, k, m.icons, theme::hex(theme::INK));
   if (off) lv_obj_add_state(key, LV_STATE_DISABLED);
@@ -639,7 +641,7 @@ inline BarKeys low_glass(const Tile &t, const Metrics &m, int x, int y, int w, i
   for (int i = 0; i < n; ++i) {
     const int kw = i == n - 1 ? x + w - kx : ws[i] + extra;
     auto *k = key_obj(kx, y + h - kh, kw, kh, ks[i].cmd, theme::hex(ks[i].primary ? theme::ACCENT : theme::CARD), m.radius);
-    if (!ks[i].primary) { lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
+    if (!ks[i].primary) { lv_obj_set_style_border_width(k, theme::card_line(), 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
                           lv_obj_set_style_bg_color(k, theme::color(theme::KEY), LV_STATE_PRESSED); }
     else lv_obj_set_style_bg_color(k, theme::color(theme::ACCENT_PRESSED), LV_STATE_PRESSED);
     const uint32_t c = theme::hex(ks[i].primary ? theme::ON_ACCENT : theme::INK);
@@ -731,7 +733,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     const int disc = ui::px(m.large ? 64 : 44), cw = std::min(w, ui::control_max_width());
     const int total = disc + ui::px(16) + line_of(m.big) + ui::px(10) + 2 * line_of(m.text);
     int cy = y + std::max(0, (h - total) / 2);
-    auto *c = detail_shape(detail_root, x + (w - disc) / 2, cy, disc, disc, theme::TRACK, disc / 2);
+    auto *c = detail_shape(detail_root, x + (w - disc) / 2, cy, disc, disc, theme::TRACK, theme::corner(theme::Shape::disc, disc / 2));
     glyph_centred(c, ICON_ROOMS, 0, 0, disc, disc, m.icons, theme::hex(theme::SLATE));
     cy += disc + ui::px(16);
     detail_text(detail_root, tr(txt::vacuum_no_rooms), x + (w - cw) / 2, cy, cw, m.big, LV_TEXT_ALIGN_CENTER, theme::INK);
@@ -787,11 +789,11 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     const uint8_t i = list[k];
     const int slot = k - first, tx = x0 + (slot % gr.cols) * (gr.tw + g), ty = cy + (slot / gr.cols) * (th + g);
     auto *o = key_obj(tx, ty, gr.tw, th, CMD_PICK + i, theme::hex(theme::CARD), m.radius);
-    lv_obj_set_style_border_width(o, 1, 0); lv_obj_set_style_border_color(o, theme::color(theme::LINE), 0);
+    lv_obj_set_style_border_width(o, theme::card_line(), 0); lv_obj_set_style_border_color(o, theme::color(theme::LINE), 0);
     lv_obj_set_style_bg_color(o, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
     const int dd = gr.up ? disc : ui::px(m.large ? 36 : 28);
     const int dx = gr.up ? (gr.tw - dd) / 2 : ui::px(12), dy = gr.up ? ui::px(18) : (th - dd) / 2;
-    auto *c = detail_shape(o, dx, dy, dd, dd, theme::TRACK, dd / 2);
+    auto *c = detail_shape(o, dx, dy, dd, dd, theme::TRACK, theme::corner(theme::Shape::disc, dd / 2));
     const lv_font_t *icon_font = gr.up ? m.icons : m.small_icons, *number_font = gr.up ? m.big : m.small;
     auto *g1 = glyph(c, room_glyph(d->rooms[i].icon, icon_font), 0, 0, icon_font, theme::hex(theme::SLATE));
     lv_obj_align(g1, LV_ALIGN_CENTER, 0, 0);
@@ -819,7 +821,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     pager_key(bx + bw - m.action_h, cy, m.action_h, true, page >= pages - 1, m);
     bx += m.action_h + g; bw -= 2 * (m.action_h + g);
   }
-  auto *start = vacuum_command(ICON_PLAY, tr(txt::vacuum_clean), bx, cy, bw, m.action_h, CMD_CLEAN_ROOMS, true, m.text, m.icons, m.large ? m.radius : m.action_h / 2);
+  auto *start = vacuum_command(ICON_PLAY, tr(txt::vacuum_clean), bx, cy, bw, m.action_h, CMD_CLEAN_ROOMS, true, m.text, m.icons, theme::corner(theme::Shape::button, m.large ? m.radius : m.action_h / 2));
   card_bind(start, t, rooms_start_paint);
   hits.push_back({CMD_CLEAN_ROOMS, start});
 }

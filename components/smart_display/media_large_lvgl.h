@@ -56,6 +56,7 @@ inline void media_large_style(Widgets &w,const Tile &t){
     set_color(k,LV_STYLE_BG_COLOR,theme::color(primary?(photo?theme::CAMERA_NOTE:theme::ACCENT_PRESSED):(photo?theme::CAMERA_TRACK:theme::KEY_PRESSED)),LV_STATE_PRESSED);
     set_number(k,LV_STYLE_BG_OPA,primary||!photo?LV_OPA_COVER:disc?LV_OPA_40:LV_OPA_TRANSP);
     if(auto *icon=lv_obj_get_child(k,0))set_color(icon,LV_STYLE_TEXT_COLOR,theme::color(primary?(photo?theme::CAMERA_PAGE:theme::ON_ACCENT):(photo?theme::CAMERA_INK:theme::INK)));
+    if(!photo)theme::dress(k,primary?theme::Part::main_key:theme::Part::key);
   };
   for(unsigned n=0;n<3;++n)key(8+n,(int)n==w.hand_r,false);
   key(11,false,true);key(13,false,true);
@@ -117,11 +118,11 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   // second (media_progress) while a track with a length plays.
   if(!(usable&&media_off(t))&&t.available()){
     w.media_bar_w=l.bar.w;
-    w.parts[4]=media_box(w.extra,w.parts[4],l.bar,theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
+    w.parts[4]=media_box(w.extra,w.parts[4],l.bar,theme::hex(theme::TRACK),theme::corner(theme::Shape::bar));lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
     const bool timed=track&&x.media_duration;
     const int p=timed?std::max(0,media_card::progress(x.media_position,x.media_position_at,now_epoch(),media_card::playing(t.state),x.media_duration)):0;
     auto fill=l.bar;fill.w=std::max(l.bar.h,l.bar.w*p/1000);
-    w.parts[5]=media_box(w.extra,w.parts[5],fill,theme::hex(theme::ACCENT),LV_RADIUS_CIRCLE);set_hidden(w.parts[5],!timed);
+    w.parts[5]=media_box(w.extra,w.parts[5],fill,theme::hex(theme::ACCENT),theme::corner(theme::Shape::bar));set_hidden(w.parts[5],!timed);
   }
   const size_t slot=&w-widgets.data();
   for(int n=0;n<m.keys;++n){

@@ -389,7 +389,7 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
   hit(p.overlay, 0, 0, W, H, H_SCRIM);
   const int pad = ui::px(20), gap = ui::px(10), pw = std::min(W - 2 * margin, ui::px(420)), kh = std::max(key, ui::px(48));
   const int ph = 2 * pad + L(m, cc::CONTROL) + ui::px(18) + kh, px = (W - pw) / 2, py = (H - ph) / 2;
-  cc::Box b; b.x = px; b.y = py; b.w = pw; b.h = ph; b.radius = ui::px(20); b.paint = {cc::RAISED}; b.border = 1; b.line = {cc::RAISED_LINE};
+  cc::Box b; b.x = px; b.y = py; b.w = pw; b.h = ph; b.radius = theme::corner(theme::Shape::sheet, ui::px(20)); b.paint = {cc::RAISED}; b.border = cc::HAIRLINE; b.line = {cc::RAISED_LINE};
   p.overlay.boxes.push_back(b);
   hit(p.overlay, px, py, pw, ph, H_PANEL);
   const std::string title = sheet ? roomy::plain(d.items[st.sheet].text) : fill(wd.clear, std::to_string(d.done));

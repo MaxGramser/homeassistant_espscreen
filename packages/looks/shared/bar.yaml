@@ -1,0 +1,11 @@
+# ESP Screens - the band of the top bar and where the tiles start under it, for every look: worked out from the sizes of
+# the look and the measures of the theme's letters (packages/themes), so after both.
+substitutions:
+  # The bar's band (firmware 0.15.0+): the key, or the name's capitals centred on it with the tails of g, p, y and
+  # commas below them, whichever reaches lower. Roboto's capitals are 0.711 of the font size and its tails 0.21, so
+  # the band follows from the fonts and not from the title on the page (GitHub #90).
+  BAR_BAND: ${ [(((FONT_ICON_HOME_SIZE | int) * 17 / 24) | round | int), (((((FONT_ICON_HOME_SIZE | int) * 17 / 24) | round | int) + (THEME_CAPITAL_H | float) * (FONT_HEADLINE_SIZE | int)) / 2 + (THEME_TAIL_H | float) * (FONT_HEADLINE_SIZE | int)) | round(0, 'ceil') | int] | max }
+  # The room between the bar and the tiles: one row gap, but never less than 1.5 mm, so a small look keeps a
+  # visible edge under the bar.
+  BAR_SPACE: ${ [GRID_GAP_Y | int, ((DISPLAY_DPI | float) * 1.5 / 25.4) | round | int] | max }
+  SCROLL_Y: ${ (GRID_MARGIN | int) + (BAR_BAND | int) + (BAR_SPACE | int) }

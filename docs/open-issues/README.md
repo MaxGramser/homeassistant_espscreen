@@ -16,6 +16,7 @@ Rules:
 
 | File | What | Since |
 |---|---|---|
+| [themes-before-dev.md](themes-before-dev.md) | Themes are on the branch `themes`, not on dev: what is proven and what is left to do before they go there | 2026-12-21 |
 | [screen-answers-late.md](screen-answers-late.md) | Screens answer the app late: the 10.1 and the Wallbox most, a `state` sent twice and many "Retrying screen sync (TimeoutError)". The second try nearly always lands; whether the drawing, the network or the app's wait is behind it, a day of logged answer times decides | 2026-12-16 |
 | [roborock-cloud-stops-answering.md](roborock-cloud-stops-answering.md) | A Roborock's cloud stopped answering where the robot is after a thousand questions at 1.4 s with two askers (2026-12-15). A day of nine runs at 5 s (2026-12-16) found no limit: its lost answers come as a run starts and as it ends, and the brake now leaves those alone. Open: a run under both changes, and the burst after a restart of the app | 2026-12-15 |
 | [dissolve-left-open.md](dissolve-left-open.md) | What the photo dissolve left open: no test on a PC holds LVGL's count of who keeps it quiet, a tap during a real one was not tried on an ESP32-P4, and its speed on a 10-inch glass was never measured | 2026-12-13 |

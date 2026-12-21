@@ -5,16 +5,19 @@ screen_manager/translations/nl.json, with English for any key it lacks, becomes 
 (screen_text_gen.py, screen_text.h). The shared core sets it from the LANGUAGE substitution, which ESP Screens writes
 into a screen's YAML.
 """
+import hashlib
 import logging
-
 import os
+from pathlib import Path
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import socket
-from esphome.core import CORE
+from esphome import external_files
+from esphome.core import CORE, EsphomeError
+from esphome.helpers import write_file_if_changed
 
-from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen
+from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen, theming
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -43,6 +46,42 @@ def _camera_orientation(value):
     return value
 
 
+CONF_ICON_FONT = "icon_font"
+# The font every icon comes from that a theme does not draw (packages/core.yaml, `font:`).
+STANDARD_ICONS = "materialdesignicons-webfont.ttf"
+
+
+def _icon_font(value):
+    """The icons of the theme's own (THEME_FONT_ICONS), empty for none."""
+    from esphome.components import font
+
+    return font.font_file_schema(value) if value else None
+
+
+CONF_THEME = "theme"
+
+
+def _theme(value):
+    """The theme's block (docs/THEMES.md, packages/themes): checked here, so a colour or a shape that does not exist is
+    an error with its name and not a screen that looks half right."""
+    try:
+        theming.read(value or {})
+    except theming.ThemeError as error:
+        raise cv.Invalid(str(error)) from error
+    return value or {}
+
+
+def _own_drawings(where):
+    """What the drawings.h of a theme says (docs/THEMES.md, "A drawing of your own"): an address, or a file
+    by its path from the screen's configuration."""
+    if where.startswith(("https://", "http://")):
+        kept = external_files.compute_local_file_dir("smart_display") / f"{hashlib.sha256(where.encode()).hexdigest()[:16]}.h"
+        return external_files.download_content(where, kept).decode()
+    if (Path(CORE.config_dir) / where).is_file():
+        return (Path(CORE.config_dir) / where).read_text()
+    raise EsphomeError(f"theme: own_drawings: there is no file {where}")
+
+
 def _esphome_of_the_app(config):
     """A screen builds with the month of the app's ESPHome, no newer one (esphome_series.py)."""
     from esphome.const import __version__
@@ -57,6 +96,8 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     # The flash a host build stands in for (tools/render/host.py), which has no esp32 block to read it from.
     cv.Optional(CONF_FLASH_MB): cv.positive_int,
     cv.Optional(CONF_CAMERA_ORIENTATION, default=0): _camera_orientation,
+    cv.Optional(CONF_ICON_FONT, default=""): _icon_font,
+    cv.Optional(CONF_THEME, default={}): _theme,
 }), _esphome_of_the_app)
 
 
@@ -89,6 +130,31 @@ def _engine_of(full_config):
     ]
 
 
+def _theme_icons(config):
+    """The icons a theme draws take the place of the standard ones, and only those: each icon font of the screen gets the
+    theme's font as one of its `extras`, for the glyphs that font has, or as its own `file` where it has them all. A
+    board, a plugin or a person can so add any icon to a screen whose theme has never heard of it."""
+    import esphome.final_validate as fv
+    from esphome.components import font
+
+    if not config[CONF_ICON_FONT]:
+        return config
+    face = font.FONT_CACHE[config[CONF_ICON_FONT]]
+    for icons in fv.full_config.get().get("font") or []:
+        if Path(icons["file"].get("path", "")).name != STANDARD_ICONS:
+            continue
+        glyphs = "".join(icons["glyphs"])
+        drawn = [char for char in glyphs if face.get_char_index(ord(char))]
+        if len(drawn) == len(glyphs):
+            # ESPHome takes a face's line from its `file`, at the size of the last glyph it drew from it: one without a
+            # glyph of its own would have another face's line, and its icons stood cut off.
+            icons["file"] = config[CONF_ICON_FONT]
+        elif drawn:
+            icons["glyphs"] = [char for char in glyphs if char not in drawn]
+            icons["extras"].append({"file": config[CONF_ICON_FONT], "glyphs": drawn})
+    return config
+
+
 def _sockets(config):
     import esphome.final_validate as fv
 
@@ -99,7 +165,7 @@ def _sockets(config):
     return config
 
 
-FINAL_VALIDATE_SCHEMA = _sockets
+FINAL_VALIDATE_SCHEMA = cv.All(_theme_icons, _sockets)
 
 
 # The linker wraps every ESP32 build gets, beside the picture engine's (engine_build.ENGINES): what an abort said, kept
@@ -116,6 +182,10 @@ async def to_code(config):
         cg.add_cxx_build_flag('-fcallgraph-info=su')
     wanted = config[CONF_LANGUAGE]
     cg.add_define("SCREEN_CAMERA_ORIENTATION", config[CONF_CAMERA_ORIENTATION])
+    for name, value in theming.defines(config[CONF_THEME]):
+        cg.add_define(name, cg.RawExpression(value))
+    if own := config[CONF_THEME].get("own_drawings"):
+        write_file_if_changed(CORE.relative_src_path("theme_own_drawings.h"), _own_drawings(own))  # theme_drawings.h
     language, code = screen_text_gen.definitions(wanted)
     if language != wanted:
         # ESP Screens only writes languages it has; a hand-written one it lacks builds in the nearest it does have.

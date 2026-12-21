@@ -24,7 +24,7 @@ inline lv_obj_t *detail_card(int x,int y,int w,int h){
   lv_obj_set_pos(card,x,y);lv_obj_set_size(card,w,h);
   lv_obj_set_style_bg_color(card,theme::color(theme::CARD),0);lv_obj_set_style_bg_opa(card,LV_OPA_COVER,0);
   lv_obj_set_style_radius(card,lv_obj_get_style_radius(widgets[0].tile,LV_PART_MAIN),0);
-  lv_obj_set_style_border_width(card,1,0);lv_obj_set_style_border_color(card,theme::color(theme::LINE),0);
+  lv_obj_set_style_border_width(card,theme::card_line(),0);lv_obj_set_style_border_color(card,theme::color(theme::LINE),0);
   return card;
 }
 // A font's line height as an int: LVGL gives an int32_t, which is a long on the ESP32 and std::max wants one type.
@@ -96,6 +96,7 @@ inline void segment_paint(lv_obj_t *segment,bool selected){
   set_number(segment,LV_STYLE_BG_OPA,selected?LV_OPA_COVER:LV_OPA_TRANSP);
   set_color(segment,LV_STYLE_BG_COLOR,theme::color(selected?theme::ACCENT:theme::ACCENT_TINT),LV_STATE_PRESSED);
   if(auto *words=lv_obj_get_child(segment,0))set_color(words,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::INK));
+  theme::dress(segment,theme::Part::choice,theme::when(selected));
 }
 // A key's glyph set again only when it is another one: centring a glyph measures its ink (center_icon).
 inline void paint_glyph(lv_obj_t *key,const char *glyph){
@@ -112,8 +113,9 @@ inline void paint_state(lv_obj_t *obj,lv_state_t state,bool on){
 inline std::vector<lv_obj_t *> segments(int x,int y,int w,int h,const std::vector<std::string> &labels,int chosen,int first,uint32_t track,bool border,const lv_font_t *font,const lv_font_t *smaller=nullptr){
   std::vector<lv_obj_t *> made;
   int n=std::min<int>((int)labels.size(),6);if(n<=0||w<=0||h<=0)return made;
-  auto *bar=detail_shape(detail_root,x,y,w,h,track,h/2);
-  if(border){lv_obj_set_style_border_width(bar,1,0);lv_obj_set_style_border_color(bar,theme::color(theme::LINE),0);}
+  auto *bar=detail_shape(detail_root,x,y,w,h,track,theme::corner(theme::Shape::segment,h/2));
+  if(border){lv_obj_set_style_border_width(bar,theme::card_line(),0);lv_obj_set_style_border_color(bar,theme::color(theme::LINE),0);}
+  theme::dress(bar,theme::Part::track);
   int inset=std::max(3,h/12),room=w-2*inset,words=0;int widths[6];
   for(int i=0;i<n;++i)words+=text_width(labels[i],font);
   // A narrow row reads better in smaller letters than in "A…" and "Med…": the words shrink before they are cut.
@@ -126,12 +128,13 @@ inline std::vector<lv_obj_t *> segments(int x,int y,int w,int h,const std::vecto
     int sw=i==n-1?x+w-inset-sx:(words<=room?widths[i]+share:room/n);
     bool selected=i==chosen;
     auto *segment=detail_button(labels[i].c_str(),sx,y+inset,sw,h-2*inset,first+i);
-    lv_obj_set_style_radius(segment,(h-2*inset)/2,0);
+    lv_obj_set_style_radius(segment,theme::corner(theme::Shape::segment,(h-2*inset)/2),0);
     lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT),0);
     lv_obj_set_style_bg_opa(segment,selected?LV_OPA_COVER:LV_OPA_TRANSP,0);
     lv_obj_set_style_bg_opa(segment,LV_OPA_COVER,LV_STATE_PRESSED);
     if(!selected)lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT_TINT),LV_STATE_PRESSED);
     button_words(segment,font,theme::hex(selected?theme::ON_ACCENT:theme::INK),sw-6);
+    theme::dress(segment,theme::Part::choice,theme::when(selected));
     overlay_card::touchable(segment,h-2*inset);
     made.push_back(segment);
     sx+=sw;
@@ -187,7 +190,7 @@ inline void hero_key_face(lv_obj_t *key,const char *glyph,uint32_t ink){
 // every card's rectangle is the same four numbers.
 inline lv_obj_t *climate_round_key(const climate_card::Rect &r,const char *icon,const lv_font_t *font,theme::Role fill,theme::Role ink,int command){
   auto *key=detail_button("",r.x,r.y,r.w,r.h,command);
-  lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
+  lv_obj_set_style_radius(key,theme::corner(theme::Shape::round_key),0);
   theme::ground(key,fill);
   lv_obj_set_style_bg_color(key,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
   auto *glyph=lv_obj_get_child(key,0);
@@ -195,6 +198,7 @@ inline lv_obj_t *climate_round_key(const climate_card::Rect &r,const char *icon,
   lv_label_set_text(glyph,icon);
   lv_obj_set_style_text_color(glyph,theme::color(ink),0);
   lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
+  theme::dress(key,theme::Part::key,theme::when(fill==theme::KEY_ON));
   return key;
 }
 }  // namespace runtime_tiles

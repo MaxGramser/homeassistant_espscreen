@@ -247,7 +247,7 @@ inline void box(cc::Scene &s, int x, int y, int w, int h, int radius, cc::Paint 
   cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = radius; b.paint = p; s.boxes.push_back(b);
 }
 inline void framed(cc::Scene &s, int x, int y, int w, int h, int radius, cc::Paint p, cc::Paint line) {
-  cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = radius; b.paint = p; b.border = 1; b.line = line; s.boxes.push_back(b);
+  cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = radius; b.paint = p; b.border = cc::HAIRLINE; b.line = line; s.boxes.push_back(b);
 }
 inline void words(cc::Scene &s, const cc::Measure &m, int x, int y, int w, cc::Face f, cc::Paint p, const std::string &text,
                   cc::Align align = cc::LEFT) {
@@ -298,7 +298,7 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   const int sx = (W - kw) / 2, sy = out.whole ? 0 : H - sh - (floats ? margin : 0);
   out.top = sy;
   if (out.whole) box(s, 0, 0, W, H, 0, {cc::CARD});
-  else framed(s, sx, sy, kw, sh, floats ? ui::px(20) : 0, {cc::CARD}, {cc::GRID});
+  else framed(s, sx, sy, kw, sh, floats ? theme::corner(theme::Shape::sheet, ui::px(20)) : 0, {cc::CARD}, {cc::GRID});
   hit(s, out.whole ? 0 : sx, sy, out.whole ? W : kw, sh, PANEL);
   const int inner = kw - 2 * sp, x0 = sx + sp;
   // The field, the key that puts the keyboard away where it covers the caller's own, and the key that sends: round
@@ -310,7 +310,7 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   const bool word = !k.send_word.empty();
   const int send = word ? std::max(field, m.width(cc::LABEL, k.send_word) + 2 * ui::px(16)) : field;
   const int fw = inner - send - g - fx;
-  box(s, x0 + fx, sy + sp, fw, field, field / 2, {cc::TRACK});
+  box(s, x0 + fx, sy + sp, fw, field, theme::corner(theme::Shape::key, field / 2), {cc::TRACK});
   const int ty = sy + sp + (field - L(m, cc::CONTROL)) / 2, pad = ui::px(16);
   if (e.text.empty()) words(s, m, x0 + fx + pad + ui::px(6), ty, fw - 2 * pad, cc::CONTROL, {cc::SUBTLE}, k.hint);
   // The end of what is typed stays in view: a long text shows its tail. A masked field shows a dot for each character.
@@ -325,7 +325,7 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   const cc::Paint send_ground = ready ? cc::Paint{cc::ACCENT} : cc::Paint{cc::TRACK}, send_ink = ready ? cc::Paint{cc::ON_NOW} : cc::Paint{cc::SUBTLE};
   if (word) {
     const int bx = x0 + inner - send, by = sy + sp;
-    box(s, bx, by, send, field, field / 2, send_ground);
+    box(s, bx, by, send, field, theme::corner(theme::Shape::round_key, field / 2), send_ground);
     words(s, m, bx + ui::px(8), by + (field - L(m, cc::LABEL)) / 2, send - ui::px(16), cc::LABEL, send_ink, k.send_word, cc::CENTRE);
     hit(s, bx, by, send, field, SEND);
   } else {
@@ -338,14 +338,14 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
     for (size_t i = 0; i < k.suggestions.size(); ++i) {
       const int w = m.width(cc::SMALL, k.suggestions[i]) + 2 * ui::px(14);
       if (x + w > x0 + inner) break;
-      framed(s, x, y, w, h, h / 2, {cc::CARD}, {cc::GRID});
+      framed(s, x, y, w, h, theme::corner(theme::Shape::button, h / 2), {cc::CARD}, {cc::GRID});
       words(s, m, x, y + (h - L(m, cc::SMALL)) / 2, w, cc::SMALL, {cc::INK}, k.suggestions[i], cc::CENTRE);
       hit(s, x, y - g / 2, w, h + g, SUGGESTION, int(i));
       x += w + g;
     }
   }
   // On the whole glass the keys stand at its bottom, where the thumbs are.
-  const int kwid = (inner - 9 * g) / 10, radius = ui::px(8);
+  const int kwid = (inner - 9 * g) / 10, radius = theme::corner(theme::Shape::key, ui::px(8));
   const int y0 = out.whole ? std::max(sy + sp + keys_y + chips, H - sp - 4 * keyh - 3 * g) : sy + sp + keys_y + chips;
   const cc::Face letter = keyh >= 2 * L(m, cc::HEADLINE) - ui::px(8) && kwid >= ui::mm(11) ? cc::HEADLINE : cc::CONTROL;
   const cc::Paint special = cc::cal(cc::CAL_KEY, SPECIAL);
@@ -386,7 +386,7 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
     hit(s, out.whole ? 0 : sx, sy, out.whole ? W : kw, sh, PANEL);  // a tap beside the strip takes no key under it
     s.lift();
     // Its line is a key's rim on a glass of ink, where the strip's paper is no shape on the card's paper without it.
-    cc::Box b; b.x = px; b.y = py; b.w = w; b.h = h; b.radius = radius + g; b.paint = {cc::RAISED}; b.border = 1; b.line = {cc::RAISED_LINE}; b.rim = true;
+    cc::Box b; b.x = px; b.y = py; b.w = w; b.h = h; b.radius = theme::corner(theme::Shape::key, radius + g); b.paint = {cc::RAISED}; b.border = cc::HAIRLINE; b.line = {cc::RAISED_LINE}; b.rim = true;
     s.boxes.push_back(b);
     for (int i = 0; i < n; ++i) {
       if (i == 0) box(s, px + g, py + g, kwid, keyh, radius, {cc::ACCENT});

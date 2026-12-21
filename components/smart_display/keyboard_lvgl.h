@@ -156,8 +156,8 @@ class Sheet {
     lv_draw_rect_dsc_t d;
     lv_draw_rect_dsc_init(&d);
     d.bg_color = lv_color_black();
-    d.bg_opa = theme::dark ? LV_OPA_30 : LV_OPA_10;
-    d.radius = ui::px(8);
+    d.bg_opa = theme::deep() ? LV_OPA_30 : LV_OPA_10;
+    d.radius = theme::corner(theme::Shape::key, ui::px(8));
     const lv_area_t r{a.x1 + k->pressed_.x1, a.y1 + k->pressed_.y1, a.x1 + k->pressed_.x2, a.y1 + k->pressed_.y2};
     lv_draw_rect(layer, &d, &r);
   }

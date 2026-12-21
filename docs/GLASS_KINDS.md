@@ -98,6 +98,10 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | two inks: ink; four greys: the lighter grey, an even hairline |
 | a key in a colour of its own | `key_swatch(name)` | that colour | none |
 | the line that sets a key off its card | `hairline()` | one pixel | the rim of paper, two pixels |
+| the line around the bar with the back key | `bar_line()` | the theme's, one pixel | as a card's |
+| the line around a card, in pixels | `card_line()` | the theme's, one pixel | one pixel |
+| the line around a list of rows that is one card | `list_line()` | the theme's, one pixel | the rim of paper |
+| whether a line makes a shape at all here (asked by `theme::rim`) | `lined()` | only where the theme draws parts with a line | always |
 | the line a ground needs to be a shape at all | `shape_rim()` | none | the rim of paper |
 | a line in a colour of its own | `line(colour)` | the colour | ink; paper stays paper |
 | a part that holds nothing to read | `gone(opa)` | faint | not there |
@@ -108,7 +112,14 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | whether that view takes a colour read from a cover | `stage_coloured(own)` | as asked | never |
 | the words and glyphs on that view | `stage_ink()` | near white | ink |
 | a disc that says a state | `state_disc(colour, available, on)` | the colour pale, the glyph in the colour | on: ink with the glyph open; off and unreachable: the glyph in a ring |
+| the ground of an icon that says no state | `icon_disc(colour, available, amount, ring)` | the pale share of its colour, or what the theme makes of a disc | paper, in a ring where `ring` asks for one |
 | a tile's own disc | `tile_disc(colour, available, key, tight)` | the same | the same pair; unreachable, or `tight` (no larger than its glyph): the glyph alone, a key tile in its ring |
+| a tile's name and its value | `name_ink(colour, on, quiet, ground)`, `value_ink(colour, on, quiet, ground)` | the quiet tone, or what the theme says of `name` and `value`, made to read on a card in a colour of its own | the quiet tone |
+| whether an icon stands in a disc, or alone | `disc_shown()` | a disc, unless the theme leaves it out | a disc |
+| what a part of a card is made of (a key, a chosen segment); `theme::dress` puts it on an object | `dressed(part, when, colour, under, own)` | the card's own, with the theme's rules for that part over it | the card's own |
+| a whole card for the state of its tile, and what then stands on it | `worn_card(colour, on, under, face, line)` | nothing, or the ground, the line and the inks the theme gives `tile` | nothing |
+| where a tile's icon, name and value stand | `arranged(form)` | nowhere of its own, or what the theme says under `tiles` | the card's own layout |
+| the form of a slider, a switch, a dial, a graph and the page | `drawings()` | the standard form, or what the theme says under `drawings` | the standard form |
 | the words a key tile carries on its circle | `on_key(colour, available)` | ink | paper on a circle of ink, ink on one of paper |
 | one half of a switch between two views | `half(chosen)` | the card with ink words, or the track with muted ones | ink with its words open, or the track |
 | the soft area under a line (a graph, the sun's arc) | `area(colour)` | a share of the line's colour | two inks: the same share, a raster; four greys: the lighter grey, even |

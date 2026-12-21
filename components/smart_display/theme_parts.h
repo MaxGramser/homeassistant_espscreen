@@ -31,6 +31,15 @@ struct Dress {
   uint8_t rim = 0;    // pixels; 0 for no line
   uint32_t line = 0;  // the line's colour, where there is one
 };
+// What a theme makes of a whole card for the state of its tile (worn_card). `given` false: nothing, the card keeps all it
+// has. `covers`: it stands on a ground of its own, so what is on it changes with it: `ink` for every word and glyph,
+// `drawn` for a graph's line and a slider's fill, `track` for what the fill has not reached, and `disc` for whether the
+// icon keeps the ground it stands on.
+struct Worn {
+  bool given = false, covers = false, disc = false;
+  Dress card{};
+  uint32_t pressed = 0, ink = 0, drawn = 0, track = 0;
+};
 // The tones of a clock face of the screensaver, in the face's own look (module_clock_faces.cpp).
 struct ClockTones {
   uint32_t face = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, raised = 0;
@@ -125,8 +134,15 @@ inline uint32_t key_swatch(const std::string &name) {
 // ---- Lines and strengths
 // The line that sets a key off from its card, in pixels.
 inline int hairline() { return THEME_ON_GLASS(hairline()); }
+// The line around a card, and around a list of rows that is one card.
+inline int card_line() { return THEME_ON_GLASS(card_line()); }
+inline int list_line() { return THEME_ON_GLASS(list_line()); }
+// The line around the bar with the back key, over a card's page.
+inline int bar_line() { return THEME_ON_GLASS(bar_line()); }
 // The line a ground needs to be a shape at all where its colour is the card's own; 0 where its colour says it.
 inline int shape_rim() { return THEME_ON_GLASS(shape_rim()); }
+// Whether anything on this glass is a shape by a line of its own, so that theme::rim() has something to do.
+inline bool lined() { return THEME_ON_GLASS(lined()); }
 // A line in a colour of its own.
 inline uint32_t line(uint32_t color) { return THEME_ON_GLASS(line(color)); }
 // The strength of a part a lit glass shows faintly and that holds nothing to read: a glow, a key that leads nowhere.
@@ -155,11 +171,34 @@ inline uint32_t stage_ink() { return THEME_ON_GLASS(stage_ink()); }
 inline Dress state_disc(uint32_t color, bool available, bool on, uint8_t amount = 38) {
   return THEME_ON_GLASS(state_disc(color, available, on, amount));
 }
+// The ground of an icon that says what a thing is and no state (the weather's head, a playlist without a picture): the
+// pale share `amount` of its colour. `ring` is for the glass that has no pale ground: whether a line goes round it.
+inline Dress icon_disc(uint32_t color, bool available, uint8_t amount, bool ring = true) {
+  return THEME_ON_GLASS(icon_disc(color, available, amount, ring));
+}
 // A tile's own disc and its glyph; `key` for a key tile, whose circle is the tile itself, `tight` where the disc is no
 // larger than the glyph (a tile with a large value).
 inline Dress tile_disc(uint32_t color, bool available, bool key, bool tight = false) { return THEME_ON_GLASS(tile_disc(color, available, key, tight)); }
 // The words a key tile carries on its circle.
 inline uint32_t on_key(uint32_t color, bool available) { return THEME_ON_GLASS(on_key(color, available)); }
+inline bool disc_shown() { return THEME_ON_GLASS(disc_shown()); }  // whether an icon stands in a disc, or alone
+// A tile's name and its value in the colour of its state, `on` while what it stands for is: `quiet` is the tone they
+// have in the standard theme, `ground` the card they stand on.
+inline uint32_t name_ink(uint32_t color, bool on, uint32_t quiet, uint32_t ground) { return THEME_ON_GLASS(name_ink(color, on, quiet, ground)); }
+inline uint32_t value_ink(uint32_t color, bool on, uint32_t quiet, uint32_t ground) { return THEME_ON_GLASS(value_ink(color, on, quiet, ground)); }
+// A part as the theme's rules have it (`parts`, docs/THEMES.md): `own` is what the standard theme makes of it, `color`
+// the colour of its state, and `under` what lies behind it.
+inline Dress dressed(Part part, When when, uint32_t color, uint32_t under, Dress own) {
+  return THEME_ON_GLASS(dressed(part, when, color, under, own));
+}
+// A tile's card in the state of its tile, of a `color`, on or not: `under` is what lies behind it and `line` its hairline.
+inline Worn worn_card(uint32_t color, bool on, uint32_t under, Face face, uint32_t line) {
+  return THEME_ON_GLASS(worn_card(color, on, under, face, line));
+}
+// Where a tile's icon, name and value stand in a form of tile, or no such place: the card's own layout then.
+inline Arrangement arranged(Form form) { return THEME_ON_GLASS(arranged(form)); }
+// The form of what is drawn (a slider, a switch, a dial, a graph, the page): theme_drawings.h asks, and draws it.
+inline Drawings drawings() { return THEME_ON_GLASS(drawings()); }
 // One half of a switch between two views (Daily, Hourly), chosen or not.
 inline Dress half(bool chosen) { return THEME_ON_GLASS(half(chosen)); }
 // The soft area under a line (a graph, the sun's arc, a meter's day): the line's colour at the share fill_opacity()

@@ -11,6 +11,10 @@
 // and pass through state() on their way to the glass. The values below are free of LVGL, so tests/test_theme.cpp checks
 // the table and the contrast of both looks on a PC; the LVGL half is behind THEME_TEST.
 //
+// The values are the standard theme. A board built with another one (packages/themes, docs/THEMES.md) has that theme's
+// colours over them from the first line it runs: ROLES, SWATCHES, KEY_SWATCHES and the ha:: colours below are what the
+// code reads, and only the tables in `standard` are what is written here.
+//
 // This file is the tones: what a role is, on a glass that is lit and on a glass of ink (the ink table below,
 // docs/PAPER.md). What a tone cannot say, because the two kinds of glass differ there by a form and not by a colour,
 // is a part: theme_parts.h names each one, and theme_lit.h and theme_ink.h say what it is on each glass
@@ -24,8 +28,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "glass_kind.h"
+#include "theme_design.h"  // the theme of this build: its corners, its lines (docs/THEMES.md)
 
 namespace theme {
 
@@ -205,10 +211,15 @@ enum Role : uint8_t {
   PART_SCREEN,
   PART_EXTRAS,
   PART_PLUGINS,
+  // The line a theme draws around every ground that is a part (theme_design.h, THEME_LINE_PART): a round key, a track, an
+  // empty switch. The standard theme has no such line; on a glass of ink it is the ink.
+  RIM,
   ROLE_COUNT
 };
 
 struct Pair { uint32_t light, dark; };
+
+namespace standard {
 
 // light: the design as it always was. dark: RGB565-friendly values (a grey whose red, green and blue land on the same
 // step of the panel), so dark greys stay neutral on both boards instead of turning green.
@@ -347,7 +358,25 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* PART_SCREEN */              {0xB1345C, 0xB1345C},
   /* PART_EXTRAS */              {0x00838F, 0x00838F},
   /* PART_PLUGINS */             {0xF1C447, 0xF1C447},
+  /* RIM */                      {0xDDDDDD, 0x393939},
 };
+}  // namespace standard
+// The table everything reads: the standard's, with the colours of this build's theme in their place.
+struct Table {
+  Pair at[ROLE_COUNT];
+  constexpr const Pair &operator[](size_t role) const { return at[role]; }
+};
+constexpr Table table_of_the_theme() {
+  Table t{};
+  for (size_t i = 0; i < ROLE_COUNT; ++i) t.at[i] = standard::ROLES[i];
+#ifdef THEME_COLORS
+#define THEME_ONE(role, light, dark) t.at[role] = Pair{light, dark};
+  THEME_COLORS(THEME_ONE)
+#undef THEME_ONE
+#endif
+  return t;
+}
+THEME_VALUE Table ROLES = table_of_the_theme();
 
 // ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
 // A panel of e-paper has a few inks, not colours. On it a role is no shade of grey or blue but one of four things: the
@@ -412,6 +441,7 @@ inline constexpr InkOf INKS[] = {
   {CHEVRON, Ink::INK}, {ICON_OFF, Ink::INK},
   // A drawing in lines (the robot seen from above, a battery's outline): its body is paper and its lines ink.
   {ROBOT_BODY, Ink::PAPER}, {ROBOT_TOP, Ink::PAPER}, {ROBOT_RIM, Ink::INK}, {ROBOT_LENS, Ink::INK}, {BATTERY, Ink::INK},
+  {RIM, Ink::INK},
   // The accent is ink, and what stands on it is paper: a chosen segment, a toggle that is on, a key that acts.
   {ACCENT, Ink::INK}, {ACCENT_PRESSED, Ink::INK}, {ACCENT_BRIGHT, Ink::INK}, {ACCENT_ICON, Ink::INK},
   {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
@@ -529,6 +559,17 @@ struct TestLook {
   static void set(bool screen, bool now) { Looks::screen_ = screen; Looks::now_ = now; }
 };
 #endif
+// Whether the ground a card has in the look painted now is a dark one, which is what decides how a shade is made on it:
+// towards white or towards black, a pale share or a deep one. In the standard theme that is the dark look; a theme can
+// have a dark card in both looks, or a pale one. What asks for a tone of the table asks `dark`; what mixes asks this.
+inline bool deep() {
+#ifndef THEME_LIVE
+  constexpr
+#endif
+  const bool BY_DAY = lightness(ROLES[CARD].light) < 128, AT_NIGHT = lightness(ROLES[CARD].dark) < 128;
+  if (inked()) return dark;
+  return dark ? AT_NIGHT : BY_DAY;
+}
 // ---- mixing, exactly as LVGL 9 mixes two colours (lv_color_mix), so a value here is the value on the glass
 inline uint32_t mix(uint32_t first, uint32_t second, uint8_t amount) {
   uint32_t out = 0;
@@ -538,11 +579,26 @@ inline uint32_t mix(uint32_t first, uint32_t second, uint8_t amount) {
   }
   return out;
 }
+// A colour as the words and glyphs of a theme that writes in it: as it is where it reads on its ground, and else as far
+// towards black or white as it takes to stand out three to one, which is what large words and icons need. Amber on white
+// paper turns to ochre; what is drawn (a graph, a slider's fill) is large enough and keeps the colour.
+inline uint32_t readable(uint32_t color, uint32_t ground) {
+  const uint32_t ink = contrast(0xFFFFFF, ground) >= contrast(0x141414, ground) ? 0xFFFFFF : 0x141414;
+  uint32_t out = color;
+  for (int own = 235; own > 0 && contrast(out, ground) < 3.0f; own -= 20) out = mix(color, ink, static_cast<uint8_t>(own));
+  return out;
+}
+// The ink a theme has for a tile's words, `quiet` the standard one, on `ground`. On the theme's own card it is as the theme
+// says; on a card in another colour (a tile's background, a plugin's card), which the theme never saw, it is made to read.
+inline uint32_t reading(uint32_t ink, uint32_t quiet, uint32_t ground) {
+  return ink == quiet || ground == hex(CARD) ? ink : readable(ink, ground);
+}
 
 // ---- named card colours: what a tile's background or an alert's colour can be
 // The add-on sends a name; a tile keeps the light value as the colour's identity (tile_palette.h), and surface() turns it
 // into what this look draws. Light: the pastels chosen for dark text. Dark: the same hue deep enough for light text.
 struct Swatch { const char *name; uint32_t light, dark; };
+namespace standard {
 inline constexpr Swatch SWATCHES[] = {
   {"red", 0xFADADD, 0x4A2422},
   {"orange", 0xFFE1C6, 0x472F17},
@@ -554,7 +610,32 @@ inline constexpr Swatch SWATCHES[] = {
   {"pink", 0xF7DDEC, 0x46202E},
   {"gray", 0xE5E7EB, 0x2A2D32},
 };
-inline constexpr size_t SWATCH_COUNT = sizeof(SWATCHES) / sizeof(SWATCHES[0]);
+}  // namespace standard
+constexpr bool same_word(const char *a, const char *b) {
+  while (*a && *a == *b) { ++a; ++b; }
+  return *a == *b;
+}
+inline constexpr size_t SWATCH_COUNT = sizeof(standard::SWATCHES) / sizeof(standard::SWATCHES[0]);
+// The same names in this build's theme: the first value on a card that is light, the second on one that is dark (deep).
+struct Swatches {
+  Swatch at[SWATCH_COUNT];
+  constexpr const Swatch &operator[](size_t i) const { return at[i]; }
+  constexpr const Swatch *begin() const { return at; }
+  constexpr const Swatch *end() const { return at + SWATCH_COUNT; }
+};
+constexpr Swatches swatches_of_the_theme() {
+  Swatches s{};
+  for (size_t i = 0; i < SWATCH_COUNT; ++i) {
+    s.at[i] = standard::SWATCHES[i];
+#ifdef THEME_CARDS
+#define THEME_ONE(name_, light_, dark_) if (same_word(s.at[i].name, name_)) { s.at[i].light = light_; s.at[i].dark = dark_; }
+    THEME_CARDS(THEME_ONE)
+#undef THEME_ONE
+#endif
+  }
+  return s;
+}
+THEME_VALUE Swatches SWATCHES = swatches_of_the_theme();
 inline uint32_t swatch(const std::string &name) {
   for (const auto &s : SWATCHES) if (name == s.name) return s.light;
   return 0;
@@ -563,6 +644,7 @@ inline uint32_t swatch(const std::string &name) {
 // red Decline stand out on any card. Like Home Assistant's state colours they are the same in both looks; the words on
 // them are white, or ink on the light ones (yellow), whichever reads.
 struct KeySwatch { const char *name; uint32_t key, text; };
+namespace standard {
 inline constexpr KeySwatch KEY_SWATCHES[] = {
   {"red", 0xD93A30, 0xFFFFFF},
   {"orange", 0xEF7D14, 0xFFFFFF},
@@ -574,6 +656,27 @@ inline constexpr KeySwatch KEY_SWATCHES[] = {
   {"pink", 0xD3437E, 0xFFFFFF},
   {"gray", 0x6B7078, 0xFFFFFF},
 };
+}  // namespace standard
+struct KeySwatches {
+  KeySwatch at[SWATCH_COUNT];
+  constexpr const KeySwatch &operator[](size_t i) const { return at[i]; }
+  constexpr const KeySwatch *begin() const { return at; }
+  constexpr const KeySwatch *end() const { return at + SWATCH_COUNT; }
+};
+static_assert(sizeof(standard::KEY_SWATCHES) / sizeof(standard::KEY_SWATCHES[0]) == SWATCH_COUNT, "a key colour per card colour");
+constexpr KeySwatches key_swatches_of_the_theme() {
+  KeySwatches s{};
+  for (size_t i = 0; i < SWATCH_COUNT; ++i) {
+    s.at[i] = standard::KEY_SWATCHES[i];
+#ifdef THEME_KEYS
+#define THEME_ONE(name_, key_, text_) if (same_word(s.at[i].name, name_)) { s.at[i].key = key_; s.at[i].text = text_; }
+    THEME_KEYS(THEME_ONE)
+#undef THEME_ONE
+#endif
+  }
+  return s;
+}
+THEME_VALUE KeySwatches KEY_SWATCHES = key_swatches_of_the_theme();
 // The key colour of a name, 0 for none or an unknown one (the button keeps its own paint).
 inline uint32_t key_text(uint32_t key) {
   for (const auto &s : KEY_SWATCHES) if (key == s.key) return s.text;
@@ -601,31 +704,55 @@ struct Face {
 // ---- Home Assistant's state colours
 // What a state looks like in Home Assistant's frontend (its --state-*-color and --*-color variables), the same in both
 // looks: an amber light is amber at night too. They are data, drawn through state(), foreground(), tint() and icon().
+// A theme can have its own amber (THEME_STATES, from Home Assistant's value to the theme's): the names below are then
+// the theme's, and a value the app sends in Home Assistant's own colours is translated by state().
+#ifdef THEME_LIVE
+struct StateMove { uint32_t from, to; };
+inline std::vector<StateMove> state_moves;
+inline uint32_t state_of_the_theme(uint32_t color) {
+  for (const auto &move : state_moves) if (color == move.from) return move.to;
+  return color;
+}
+// A state's colour by its name: read when it is drawn, so a table of them made before the theme came is right too.
+struct StateColor { uint32_t own; operator uint32_t() const { return state_of_the_theme(own); } };
+constexpr StateColor state_color(uint32_t own) { return {own}; }
+#else
+constexpr uint32_t state_of_the_theme(uint32_t color) {
+#ifdef THEME_STATES
+#define THEME_ONE(from, to) if (color == from) return to;
+  THEME_STATES(THEME_ONE)
+#undef THEME_ONE
+#endif
+  return color;
+}
+using StateColor = uint32_t;
+constexpr StateColor state_color(uint32_t own) { return state_of_the_theme(own); }
+#endif
 namespace ha {
-constexpr uint32_t AMBER = 0xFFC107;         // on: a light, switch, running script or timer, streaming camera; the sun; lux
-constexpr uint32_t ORANGE = 0xFF9800;        // a paused robot, drying, a battery half full, the sun path by day
-constexpr uint32_t DEEP_ORANGE = 0xFF6F22;   // temperature, heating
-constexpr uint32_t RED = 0xF44336;           // an alarm going off, a robot in trouble, an empty battery
-constexpr uint32_t PURPLE = 0x926BC7;        // covers, scenes, energy
-constexpr uint32_t DEEP_PURPLE = 0x6E41AB;   // a clear night
-constexpr uint32_t INDIGO = 0x3F51B5;        // selects, the sun below the horizon, pouring rain
-constexpr uint32_t BLUE = 0x2196F3;          // cooling, rain, a robot on its way back, someone in a zone, everything else
-constexpr uint32_t LIGHT_BLUE = 0x03A9F4;    // media players, sleet
-constexpr uint32_t CYAN = 0x00BCD4;          // fans, hail
-constexpr uint32_t TEAL = 0x009688;          // numbers, percentages, a robot at work
-constexpr uint32_t GREEN = 0x4CAF50;         // someone at home, auto mode, wind, a full battery
-constexpr uint32_t GREY = 0x9E9E9E;          // anything off or away, fog
+constexpr StateColor AMBER = state_color(0xFFC107);         // on: a light, switch, running script or timer, streaming camera; the sun; lux
+constexpr StateColor ORANGE = state_color(0xFF9800);        // a paused robot, drying, a battery half full, the sun path by day
+constexpr StateColor DEEP_ORANGE = state_color(0xFF6F22);   // temperature, heating
+constexpr StateColor RED = state_color(0xF44336);           // an alarm going off, a robot in trouble, an empty battery
+constexpr StateColor PURPLE = state_color(0x926BC7);        // covers, scenes, energy
+constexpr StateColor DEEP_PURPLE = state_color(0x6E41AB);   // a clear night
+constexpr StateColor INDIGO = state_color(0x3F51B5);        // selects, the sun below the horizon, pouring rain
+constexpr StateColor BLUE = state_color(0x2196F3);          // cooling, rain, a robot on its way back, someone in a zone, everything else
+constexpr StateColor LIGHT_BLUE = state_color(0x03A9F4);    // media players, sleet
+constexpr StateColor CYAN = state_color(0x00BCD4);          // fans, hail
+constexpr StateColor TEAL = state_color(0x009688);          // numbers, percentages, a robot at work
+constexpr StateColor GREEN = state_color(0x4CAF50);         // someone at home, auto mode, wind, a full battery
+constexpr StateColor GREY = state_color(0x9E9E9E);          // anything off or away, fog
 // The rest of the weather, as Home Assistant colours a condition (--state-weather-*-color): clouds, a partly
 // cloudy sky, lightning, lightning with rain, and snow, which Home Assistant writes as a value of its own.
-constexpr uint32_t LIGHT_GREY = 0xBDBDBD, BLUE_GREY = 0x607D8B, YELLOW = 0xFFEB3B, LIME = 0xCDDC39, ICE = 0xC0E0FF;
-constexpr uint32_t SKY = 0x00A6ED;           // a robot that is docked or idle
-constexpr uint32_t SWITCH_ON = 0xFFB900;     // the switch on a history card while on
-constexpr uint32_t PURPLE_PRESSED = 0x7552A8;  // a chosen cover key under a finger
+constexpr StateColor LIGHT_GREY = state_color(0xBDBDBD), BLUE_GREY = state_color(0x607D8B), YELLOW = state_color(0xFFEB3B), LIME = state_color(0xCDDC39), ICE = state_color(0xC0E0FF);
+constexpr StateColor SKY = state_color(0x00A6ED);           // a robot that is docked or idle
+constexpr StateColor SWITCH_ON = state_color(0xFFB900);     // the switch on a history card while on
+constexpr StateColor PURPLE_PRESSED = state_color(0x7552A8);  // a chosen cover key under a finger
 // The weather card's conditions and the sun card.
-constexpr uint32_t SUNNY = 0xFFB300, RAIN = 0x1E88E5, SNOW = 0x4FC3F7, LIGHTNING = 0xFFA000;
-constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C6BC0;
+constexpr StateColor SUNNY = state_color(0xFFB300), RAIN = state_color(0x1E88E5), SNOW = state_color(0x4FC3F7), LIGHTNING = state_color(0xFFA000);
+constexpr StateColor PARTLY_CLOUDY = state_color(0x7E9BB5), CLOUDY = state_color(0x78909C), NIGHT_SKY = state_color(0x5C6BC0);
 // Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
-constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
+constexpr StateColor ALARM = state_color(0xE53935), CHARGING = state_color(0x43A047);
 }  // namespace ha
 // ---- The view behind a cover and what hangs before it (module cover_window, docs/COVERS.md): a picture's colours, the
 // same in both looks; a dark look only dims the day (palette() in module_cover_window.cpp). The sky, the grass, the
@@ -680,7 +807,7 @@ inline uint32_t fabric(const std::string &name) {
 // the mild, amber and orange in the warm, red in a heatwave. The weather tile draws a day's range from its low to its
 // high in these (firmware 0.3.3), so a cold day reads as a cold day before the digits do. Degrees Celsius.
 inline uint32_t temperature(float celsius) {
-  struct Stop { float at; uint32_t color; };
+  struct Stop { float at; StateColor color; };
   static constexpr Stop STOPS[] = {{-5, ha::INDIGO}, {5, ha::BLUE}, {11, ha::CYAN}, {16, ha::GREEN},
                                    {20, ha::AMBER}, {25, ha::ORANGE}, {32, ha::RED}};
   if (!(celsius > STOPS[0].at)) return STOPS[0].color;
@@ -692,12 +819,12 @@ inline uint32_t temperature(float celsius) {
   return STOPS[sizeof(STOPS) / sizeof(STOPS[0]) - 1].color;
 }
 
-constexpr uint32_t STATE_OFF = ha::GREY;
+constexpr StateColor STATE_OFF = ha::GREY;
 // The soft area under a graph line: an even, light tone, about an eighth of the line's colour in light and a tenth
 // over graphite, where a larger share turns a large brown or purple block. Even, without a fade: in the 16 bits a
 // panel takes, a fade this faint is a few steps of colour, and those read as bands (12-09). The same on every glass:
 // where a glass has no shade it is a raster with nothing on it.
-inline uint8_t fill_opacity() { return dark ? 25 : 34; }
+inline uint8_t fill_opacity() { return uint8_t(std::min(255, (deep() ? 25 : 34) * THEME_GRAPH_FILL / 100)); }
 
 }  // namespace theme
 
@@ -746,6 +873,9 @@ struct LookOf { explicit LookOf(const lv_obj_t *) {} };  // no card carries anot
 #endif
 
 inline lv_color_t color(Role role) { return lv_color_hex(hex(role)); }
+// The colour an object draws with, as the 24-bit value the table speaks in (what the media card names as the colour
+// behind its cover's corners).
+inline uint32_t of(lv_color_t value) { return lv_color_to_u32(value) & 0xFFFFFF; }
 // A style property of an object, set only where it differs: a set refreshes the style and draws the object again,
 // which on a glass of ink is a print. The parts below are put on at every paint of a card, so they go through these.
 inline void put(lv_obj_t *o, lv_style_prop_t prop, lv_color_t value, lv_style_selector_t selector) {
@@ -762,12 +892,13 @@ inline void put(lv_obj_t *o, lv_style_prop_t prop, int32_t value, lv_style_selec
   v.num = value;
   lv_obj_set_local_style_prop(o, prop, v, selector);
 }
-// A line of ink around an object, on a glass of ink alone: what makes a ground of paper a shape (rimmed). `on` false
-// takes it off again, for a ground that became ink. On a glass that is lit an object's border is its maker's.
-inline void rim(lv_obj_t *o, bool on, lv_style_selector_t selector = 0, uint32_t line = 0) {
-  if (!inked() || !o) return;
-  put(o, LV_STYLE_BORDER_WIDTH, on ? PAPER_RIM : 0, selector);
-  put(o, LV_STYLE_BORDER_COLOR, lv_color_hex(line ? line : hex(INK)), selector);
+// The line around an object that is a shape by its line: ink around a ground of paper (rimmed), and in a theme that
+// draws its parts in lines (THEME_LINE_PART) that line. `on` false takes it off again, for a ground that is filled. In
+// the standard theme on a glass that is lit an object's border is its maker's and this does nothing.
+inline void rim(lv_obj_t *o, bool on, lv_style_selector_t selector = 0, uint32_t line = 0, int width = 0) {
+  if (!lined() || !o) return;
+  put(o, LV_STYLE_BORDER_WIDTH, !on ? 0 : width ? width : shape_rim(), selector);
+  put(o, LV_STYLE_BORDER_COLOR, lv_color_hex(line ? line : hex(RIM)), selector);
   put(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER, selector);
 }
 // An object's ground in a role: its colour, and on a glass of ink the rim such a ground needs. For a key, a disc, a
@@ -829,6 +960,18 @@ inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_colo
   area_under(layer, opa < LV_OPA_COVER ? lv_color_mix(tone, ground, opa) : tone, LV_OPA_COVER, ax, ay, bx, by, base);
 }
 
+// The line of a part, for an object whose ground its maker paints. `on` false for the times it is no such part.
+inline void rim(lv_obj_t *o, const Dress &dress, lv_style_selector_t selector = 0, bool on = true) {
+  rim(o, on && dress.rim > 0, selector, dress.line, dress.rim);
+}
+// The corner of a style of the board profile, and the width of its line where it has one: what the profile writes there
+// is the standard theme's. Once, at boot.
+inline void shaped(lv_style_t *style, Shape shape, int own) { if (style) lv_style_set_radius(style, corner(shape, own)); }
+inline void framed(lv_style_t *style, Shape shape, int own) {
+  if (!style) return;
+  lv_style_set_radius(style, corner(shape, own));
+  lv_style_set_border_width(style, card_line());
+}
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a
 // glass that is lit an object's border is its maker's and is left alone. What stands on the part (dress.ink) is the
 // maker's to give to its glyph or its word.
@@ -836,7 +979,34 @@ inline void wear(lv_obj_t *o, const Dress &dress, lv_style_selector_t selector =
   if (!o) return;
   put(o, LV_STYLE_BG_COLOR, lv_color_hex(dress.ground), selector);
   put(o, LV_STYLE_BG_OPA, dress.opa, selector);
-  rim(o, dress.rim > 0, selector, dress.line);
+  rim(o, dress, selector);
+}
+// What a thing is, said after its maker painted the standard theme's look on it: the theme's rules for that part and that
+// state go over it, on the object and on the glyph or words `inside` it (every label it holds when none is named). Empty in a
+// theme without rules and on a glass of ink. `color` is the state's colour where the part has one, else the accent.
+constexpr When when(bool on) { return on ? When::on : When::rest; }
+inline void dress(lv_obj_t *o, Part part, When state_now = When::rest, int64_t color = -1, lv_obj_t *inside = nullptr) {
+#ifdef THEME_HAS_PARTS
+  if (!o || inked()) return;
+  const LookOf look(o);
+  const uint32_t named = color < 0 ? hex(ACCENT) : static_cast<uint32_t>(color), under = hex(CARD);
+  // What stands on it: the thing named, else every glyph and word it holds.
+  lv_obj_t *on_it[3]{};
+  int count = 0;
+  if (inside) on_it[count++] = inside;
+  else for (uint32_t n = 0; n < lv_obj_get_child_count(o) && count < 3; ++n)
+    if (auto *child = lv_obj_get_child(o, static_cast<int32_t>(n)); lv_obj_check_type(child, &lv_label_class)) on_it[count++] = child;
+  for (const When state : {state_now, When::pressed}) {
+    if (!rule(part, state).given()) continue;
+    const lv_style_selector_t at = state == When::pressed ? static_cast<lv_style_selector_t>(LV_STATE_PRESSED) : 0;
+    const Dress own{of(lv_obj_get_style_bg_color(o, LV_PART_MAIN)), count ? of(lv_obj_get_style_text_color(on_it[0], LV_PART_MAIN)) : hex(INK),
+                    lv_obj_get_style_bg_opa(o, LV_PART_MAIN), static_cast<uint8_t>(lv_obj_get_style_border_width(o, LV_PART_MAIN)),
+                    of(lv_obj_get_style_border_color(o, LV_PART_MAIN))};
+    const Dress d = dressed(part, state, named, under, own);
+    wear(o, d, at);
+    if (!at && rule(part, state).ink.from != Tone::STANDARD) for (int n = 0; n < count; ++n) put(on_it[n], LV_STYLE_TEXT_COLOR, lv_color_hex(d.ink), 0);
+  }
+#endif
 }
 // A picture in colours of its own that is a sign and no photo (the brand's mark): itself on a glass that is lit, its
 // shape in ink on a glass of ink, where its colours would be as many rasters. Said at every draw: the ink follows the
@@ -847,9 +1017,6 @@ inline void as_sign(lv_obj_t *image) {
   put(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_OPA_COVER, 0);
 }
 inline lv_color_t rgb(uint32_t value) { return lv_color_hex(value); }
-// The colour an object draws with, as the 24-bit value the table speaks in (what the media card names as the colour
-// behind its cover's corners).
-inline uint32_t of(lv_color_t value) { return lv_color_to_u32(value) & 0xFFFFFF; }
 
 // ---- paints: shared styles filled from the table
 // A board profile gives a widget a paint instead of a colour (`styles: paint_card`). Its style definitions carry no
@@ -898,9 +1065,9 @@ inline void fill_in(lv_style_t *style, Paint paint, bool in_dark) {
   if (p.line != NONE) lv_style_set_line_color(style, in(p.line));
   if (p.arc != NONE) lv_style_set_arc_color(style, in(p.arc));
   // On paper a ground that is paper takes its rim with it (rimmed), unless the paint names a line of its own.
-  if (inked() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
-    lv_style_set_border_color(style, lv_color_hex(hex_in(INK, in_dark)));
-    lv_style_set_border_width(style, PAPER_RIM);
+  if (shape_rim() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
+    lv_style_set_border_color(style, lv_color_hex(hex_in(RIM, in_dark)));
+    lv_style_set_border_width(style, shape_rim());
     lv_style_set_border_opa(style, LV_OPA_COVER);
   }
 }
@@ -974,9 +1141,9 @@ inline void fill(lv_style_t *style, Paint paint) {
   if (p.text != NONE) lv_style_set_text_color(style, color(static_cast<Role>(p.text)));
   if (p.line != NONE) lv_style_set_line_color(style, color(static_cast<Role>(p.line)));
   if (p.arc != NONE) lv_style_set_arc_color(style, color(static_cast<Role>(p.arc)));
-  if (inked() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
-    lv_style_set_border_color(style, color(INK));
-    lv_style_set_border_width(style, PAPER_RIM);
+  if (shape_rim() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
+    lv_style_set_border_color(style, color(RIM));
+    lv_style_set_border_width(style, shape_rim());
     lv_style_set_border_opa(style, LV_OPA_COVER);
   }
 }

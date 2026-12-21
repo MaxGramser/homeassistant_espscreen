@@ -252,7 +252,7 @@ compiles the boards the change reaches with placeholder secrets from a temporary
 boards growing, a full build of every board is kept for when a change needs it (`--firmware` alone, or
 `--affected --every-board`). `--sample` builds the sample directly. `tools/check.sh --render` builds every board as a program for
 this computer (tools/render/run.py, needs SDL2; `--render --sample` only the three of `RENDER_SAMPLE`): its self test must pass lying down and standing up, and it saves
-what every board draws under `.esphome/render/out`. Run it by hand when a change reaches what a screen draws; CI does
+what every board draws under `.esphome/render/out`. After the boards it builds every theme of `packages/themes` on the CYD and the Guition the same way. Run it by hand when a change reaches what a screen draws; CI does
 not run it (a run took up to four hours, and the next push nearly always cancelled it). What the renders were mostly
 for, whether cards fit, is checked on every run without drawing: tests/test_layout_audit.py lays out every type of
 the tile catalogue with each of its faces and control sets, in every size, on every board, through the firmware

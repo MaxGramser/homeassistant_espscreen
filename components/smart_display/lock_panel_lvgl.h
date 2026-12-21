@@ -137,9 +137,9 @@ inline void lock_card_ring(const Tile &t,int cx,int cy,int size,int width){
   if(!lock_panel::moving(t.state)&&!closing)return;
   const uint32_t colour=theme::state(lock_panel::color(t.state));
   auto *arc=lv_arc_create(detail_root);
-  lv_obj_remove_style_all(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
+  lv_obj_remove_style_all(arc);theme_draw::as_dial(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
   lv_obj_remove_flag(arc,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_arc_width(arc,width,LV_PART_MAIN);lv_obj_set_style_arc_width(arc,width,LV_PART_INDICATOR);
+  lv_obj_set_style_arc_width(arc,theme::stroke(width),LV_PART_MAIN);lv_obj_set_style_arc_width(arc,theme::stroke(width),LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(arc,true,LV_PART_INDICATOR);
   lv_obj_set_style_arc_color(arc,lv_color_hex(theme::tint(colour,38)),LV_PART_MAIN);lv_obj_set_style_arc_opa(arc,closing?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_MAIN);
   lv_obj_set_style_arc_color(arc,lv_color_hex(colour),LV_PART_INDICATOR);lv_obj_set_style_arc_opa(arc,LV_OPA_COVER,LV_PART_INDICATOR);
@@ -224,7 +224,7 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   const theme::Dress hero=theme::state_disc(colour,available,shut);
   const uint32_t ground=hero.ground,face_ink=hero.ink;
   lv_obj_set_style_bg_color(big,lv_color_hex(ground),0);
-  theme::rim(big,hero.rim>0);
+  theme::rim(big,hero);
   lv_obj_set_style_bg_color(big,lv_color_hex(theme::pressed(ground)),LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(big,lv_color_hex(ground),LV_STATE_DISABLED);lv_obj_set_style_bg_opa(big,LV_OPA_COVER,LV_STATE_DISABLED);
   hero_key_face(big,asking&&!waits_open?lock_panel::glyph::LOCK_OPEN:(t.icon.empty()?lock_panel::icon(t.state):t.icon.c_str()),face_ink);
@@ -254,16 +254,17 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
     const Rect &r=l.keys[i];
     const bool waiting=lock_asking(t,true,act);
     auto *key=detail_button("",r.x,r.y,r.w,r.h,LOCK_KEY_FIRST+(int)act);
-    lv_obj_set_style_radius(key,r.h/2,0);
+    lv_obj_set_style_radius(key,theme::corner(theme::Shape::button,r.h/2),0);
     // A key that waits for its second tap turns orange and asks, as Home Assistant's Open door key does.
     const uint32_t ask=theme::state(lock_panel::ORANGE);
     lv_obj_set_style_bg_color(key,waiting?lv_color_hex(ask):theme::color(theme::CARD),0);
     lv_obj_set_style_bg_color(key,waiting?lv_color_hex(theme::pressed(ask)):theme::color(theme::KEY),LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(key,waiting?0:1,0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
+    lv_obj_set_style_border_width(key,waiting?0:theme::card_line(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
     const char *glyph=act==lock_panel::UNLOCK?lock_panel::glyph::LOCK_OPEN:lock_panel::glyph::DOOR_OPEN;
     const std::string label_text=waiting?(act==lock_panel::OPEN?tr(txt::ha_lock_action_open_door_confirm):tr(txt::lock_really_unlock)):lock_action_text(act);
     // Neutral keys, as Home Assistant's dialog draws them: the colour belongs to the lock, not to what a key does.
     alarm_key_face(key,glyph,label_text,key_icons,text,waiting?theme::color(theme::ON_ACCENT):theme::color(theme::INK),r.w,r.h);
+    theme::dress(key,theme::Part::key,theme::when(waiting),ask);
     if(!lock_panel::can(lock,act,guard))lv_obj_add_state(key,LV_STATE_DISABLED);
   }
 }

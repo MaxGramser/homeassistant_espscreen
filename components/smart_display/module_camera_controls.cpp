@@ -130,7 +130,7 @@ lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font, theme
 lv_obj_t *key(lv_obj_t *parent, int x, int y, int w, int h, const char *glyph) {
   auto *k = plain(parent, x, y, w, h);
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(k, theme::corner(w == h ? theme::Shape::round_key : theme::Shape::button), 0);
   lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(k, theme::color(theme::CAMERA_TRACK), 0);
   lv_obj_set_style_bg_color(k, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
@@ -249,12 +249,12 @@ lv_obj_t *button_row(int w, const char *glyph, const std::string &name, const ch
   auto *o = row(w);
   const int h = row_h(), in = ui::px(ui::large() ? 8 : 6), disc = h - 2 * in;
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(o, h / 2, 0);
+  lv_obj_set_style_radius(o, theme::corner(theme::Shape::button, h / 2), 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(o, theme::color(theme::CAMERA_TRACK), 0);
   lv_obj_set_style_bg_color(o, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   auto *d = plain(o, in, in, disc, disc);
-  lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(d, theme::corner(theme::Shape::disc), 0);
   lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(d, theme::color(theme::CAMERA_PAGE), 0);
   lv_obj_set_style_bg_opa(d, LV_OPA_40, 0);
@@ -331,6 +331,7 @@ void zoom_row(int w) {
   if (!d.zoom.empty()) {
     const int gap = ui::px(10), bw = w - 2 * k - 2 * gap, th = std::max(4, ui::px(8));
     view.zoom_slider = lv_slider_create(o);
+    theme_draw::as_slider(view.zoom_slider);
     lv_obj_set_pos(view.zoom_slider, k + gap, (h - th) / 2);
     lv_obj_set_size(view.zoom_slider, bw, th);
     lv_slider_set_range(view.zoom_slider, 0, 1000);
@@ -420,7 +421,7 @@ void privacy_room(bool on) {
   const auto &r = view.plan.picture;
   view.privacy = plain(view.root, r.x, r.y, r.w, r.h);
   lv_obj_add_flag(view.privacy, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(view.privacy, ui::px(ui::large() ? 16 : 10), 0);
+  lv_obj_set_style_radius(view.privacy, theme::corner(theme::Shape::picture, ui::px(ui::large() ? 16 : 10)), 0);
   lv_obj_set_style_bg_opa(view.privacy, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(view.privacy, theme::color(theme::CAMERA_PAGE), 0);
   const lv_font_t *big = big_icon_font ? big_icon_font : icon_font();
@@ -574,7 +575,7 @@ lv_obj_t *page_row(int x, int y, int w, int h, const char *glyph, const std::str
   lv_obj_set_style_bg_color(c, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   const int d = std::min(h - 2 * em.gap, ui::px(ui::large() ? 52 : 34));
   auto *disc = plain(c, em.inset, (h - d) / 2, d, d);
-  lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(disc, theme::corner(theme::Shape::disc), 0);
   lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
   theme::ground(disc, theme::KEY);
   auto *g = label(disc, glyph, effects_page::icon_font ? effects_page::icon_font : icon_font(), theme::INK, LV_TEXT_ALIGN_CENTER);
@@ -804,7 +805,7 @@ void build(lv_obj_t *root, const std::string &entity) {
   }
   const auto &p = view.plan;
   view.panel = plain(root, p.panel.x, p.panel.y, p.panel.w, p.panel.h);
-  lv_obj_set_style_radius(view.panel, ui::px(large ? 16 : 10), 0);
+  lv_obj_set_style_radius(view.panel, theme::corner(theme::Shape::card, ui::px(large ? 16 : 10)), 0);
   detail_bar::hazy(view.panel, theme::hex(theme::CAMERA_INK));
   lv_obj_add_flag(view.panel, LV_OBJ_FLAG_CLICKABLE);  // a finger beside a key is no tap on the page
   if (!p.pad.empty()) build_pad(p.pad);

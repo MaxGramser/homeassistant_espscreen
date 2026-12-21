@@ -303,9 +303,9 @@ inline void alarm_card_ring(const Tile &t,int cx,int cy,int size,int width){
   if(t.state!="arming"&&!closing)return;
   const uint32_t colour=theme::state(alarm_panel::color(t.state));
   auto *arc=lv_arc_create(detail_root);
-  lv_obj_remove_style_all(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
+  lv_obj_remove_style_all(arc);theme_draw::as_dial(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
   lv_obj_remove_flag(arc,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_arc_width(arc,width,LV_PART_MAIN);lv_obj_set_style_arc_width(arc,width,LV_PART_INDICATOR);
+  lv_obj_set_style_arc_width(arc,theme::stroke(width),LV_PART_MAIN);lv_obj_set_style_arc_width(arc,theme::stroke(width),LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(arc,true,LV_PART_INDICATOR);
   lv_obj_set_style_arc_color(arc,lv_color_hex(theme::tint(colour,38)),LV_PART_MAIN);lv_obj_set_style_arc_opa(arc,closing?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_MAIN);
   lv_obj_set_style_arc_color(arc,lv_color_hex(colour),LV_PART_INDICATOR);lv_obj_set_style_arc_opa(arc,LV_OPA_COVER,LV_PART_INDICATOR);
@@ -434,7 +434,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
   const lv_font_t *digits=largest_digits("8",cell.w*6/10,cell.h*55/100);
   if(!digits)digits=watch_font?watch_font:detail_font;
   const lv_font_t *glyphs=icons&&lv_font_get_line_height(icons)<=cell.h-ui::px(6)?icons:mini;
-  const int radius=std::min(m.radius(),cell.h/3);
+  const int radius=theme::corner(theme::Shape::key,std::min(m.radius(),cell.h/3));
   const unsigned before=detail_action_count;
   for(int i=0;i<12;++i){
     const Rect &r=l.keys[i];
@@ -457,6 +457,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
     lv_label_set_text(face,ok?glyph::CHECK:erase?glyph::ERASE:std::to_string(digit).c_str());
     lv_obj_set_style_text_color(face,theme::color(ok?theme::ON_ACCENT:theme::INK),0);
     lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
+    if(!red)theme::dress(key,ok?theme::Part::main_key:theme::Part::key);
     alarm_keys[i]=key;
   }
   // The keypad keeps its own states (alarm_keys_state), not the card's "wait for Home Assistant" ones.
@@ -506,7 +507,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
   // The disc that says the state (theme::state_disc): armed is the one it stands for.
   const theme::Dress hero=theme::state_disc(colour,available,colour!=theme::STATE_OFF);
   auto *circle=detail_shape(detail_root,cx-d/2,cy-d/2,d,d,hero.ground,d/2);
-  theme::rim(circle,hero.rim>0);
+  theme::rim(circle,hero);
   if(icons){
     auto *icon=detail_text(circle,t.icon.empty()?alarm_panel::icon(t.state):t.icon.c_str(),0,(d-icon_h)/2,d,icons,LV_TEXT_ALIGN_CENTER,
                            hero.ink);
@@ -524,7 +525,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
   }
   if(urgent_card){
     auto *key=detail_button("",l.disarm.x,l.disarm.y,l.disarm.w,l.disarm.h,ALARM_MODE_FIRST+DISARM);
-    lv_obj_set_style_radius(key,l.disarm.h/2,0);
+    lv_obj_set_style_radius(key,theme::corner(theme::Shape::button,l.disarm.h/2),0);
     lv_obj_set_style_bg_color(key,theme::color(theme::BUTTON_DARK),0);lv_obj_set_style_bg_color(key,theme::color(theme::BUTTON_DARK_PRESSED),LV_STATE_PRESSED);
     alarm_key_face(key,glyph::SHIELD_OFF,alarm_action_text(DISARM),icons&&lv_font_get_line_height(icons)<=l.disarm.h-ui::px(8)?icons:mini,
                    watch_font?watch_font:text,theme::color(theme::ON_ACCENT),l.disarm.w,l.disarm.h);
@@ -536,7 +537,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
     const Rect &r=l.keys[i];
     const bool current=t.state==MODES[mode].state;
     auto *key=detail_button("",r.x,r.y,r.w,r.h,ALARM_MODE_FIRST+(int)mode);
-    lv_obj_set_style_radius(key,r.h/2,0);
+    lv_obj_set_style_radius(key,theme::corner(theme::Shape::button,r.h/2),0);
     const uint32_t mode_colour=mode==DISARM?theme::STATE_OFF:GREEN;
     lv_obj_set_style_bg_color(key,current?lv_color_hex(theme::chosen(theme::state(mode_colour))):theme::color(theme::CARD),0);
     lv_obj_set_style_bg_color(key,theme::color(theme::KEY),LV_STATE_PRESSED);
@@ -545,6 +546,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
                    current?theme::color(theme::ON_ACCENT):theme::color(theme::INK),r.w,r.h);
     // The icon in the mode's colour on a white key, as Home Assistant colours its choices.
     if(!current&&lv_obj_get_child_count(key)>1)lv_obj_set_style_text_color(lv_obj_get_child(key,1),mode==DISARM?theme::color(theme::SLATE):lv_color_hex(theme::foreground(GREEN)),0);
+    theme::dress(key,theme::Part::choice,theme::when(current),mode_colour);
   }
 }
 // The alarm's card claims the glass while its panel goes off or counts someone in (glass_owner.h): an alert, a ring, a

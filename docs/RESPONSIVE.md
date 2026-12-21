@@ -126,7 +126,7 @@ wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. T
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
 which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`. The tile titles (`label`) take their weight from the look too
-(`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
+(`TILE_NAME_WEIGHT`; the theme names the file of each weight, docs/THEMES.md): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
 spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values.
 Their pixel sizes are the look's (`FONT_*_SIZE` in `packages/looks/standard.yaml` and `compact.yaml`, each a design

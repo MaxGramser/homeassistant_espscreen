@@ -109,8 +109,8 @@ static lv_obj_t *card(lv_obj_t *parent, int x, int y, int w, int h) {
   lv_obj_remove_local_style_prop(o, LV_STYLE_BG_COLOR, 0);
   lv_obj_remove_local_style_prop(o, LV_STYLE_BG_OPA, 0);
   lv_obj_add_style(o, theme::style(theme::Paint::card), 0);
-  lv_obj_set_style_border_width(o, 1, 0);
-  lv_obj_set_style_radius(o, ui::px(ui::large() ? 18 : 12), 0);
+  lv_obj_set_style_border_width(o, theme::card_line(), 0);
+  lv_obj_set_style_radius(o, theme::corner(theme::Shape::card, ui::px(ui::large() ? 18 : 12)), 0);
   return o;
 }
 static lv_obj_t *text(lv_obj_t *p, const std::string &s, int x, int y, int w, const lv_font_t *f, uint32_t color,
@@ -245,8 +245,8 @@ static int progress(lv_obj_t *p, const Fonts &f, const Tones &k, const Part (&pa
     text(c, r.label, pad, ry, iw - rw - ui::px(6), f.label, k.ink);
     text(c, right, pad + iw - rw, ry + line(f.label) - line(f.note), rw, f.note, k.soft, LV_TEXT_ALIGN_RIGHT);
     const int by = ry + line(f.label) + ui::px(6);
-    box(c, pad, by, iw, bar_height(), k.track, LV_RADIUS_CIRCLE);
-    box(c, pad, by, std::max(bar_height(), (int) (iw * std::clamp(r.done, 0.f, 1.f))), bar_height(), k.accent, LV_RADIUS_CIRCLE);
+    box(c, pad, by, iw, bar_height(), k.track, theme::corner(theme::Shape::bar));
+    box(c, pad, by, std::max(bar_height(), (int) (iw * std::clamp(r.done, 0.f, 1.f))), bar_height(), k.accent, theme::corner(theme::Shape::bar));
   }
   return need;
 }
@@ -313,8 +313,8 @@ static void fact(lv_obj_t *p, const Fonts &f, const Tones &k, const Fact &x, con
       for (int i = 0; i < 12; ++i) box(band, i * (sw + gap), (int) (mid - th / 2), sw, (int) th, i + 1 < a.month ? k.soft : i + 1 == a.month ? k.accent : k.tick, ui::px(3));
     } else if (x.mark == DAYS) {
       const int bh = bar_height();
-      box(band, 0, (int) mid - bh / 2, iw, bh, k.track, LV_RADIUS_CIRCLE);
-      box(band, 0, (int) mid - bh / 2, std::max(bh, iw * a.yday / a.ydays), bh, k.accent, LV_RADIUS_CIRCLE);
+      box(band, 0, (int) mid - bh / 2, iw, bh, k.track, theme::corner(theme::Shape::bar));
+      box(band, 0, (int) mid - bh / 2, std::max(bh, iw * a.yday / a.ydays), bh, k.accent, theme::corner(theme::Shape::bar));
     } else if (x.mark == LEAP) {
       // the four years of the cycle the year stands in, the leap year in the accent
       const int first = a.year - ((a.year % 4) + 3) % 4, cw4 = iw / 4, r = std::max(ui::px(5), (int) th / 2);

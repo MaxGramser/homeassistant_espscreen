@@ -52,7 +52,7 @@ inline void control_event(lv_event_t *e);
 // A pill key: rounded, pressed darker, checked in the accent, disabled faded.
 inline lv_obj_t *panel_key(Widgets &w,unsigned n,lv_obj_t *parent,const PanelMetrics &m,int width,int height,bool transparent) {
   auto *key=panel_obj(parent,true);lv_obj_set_size(key,width,height);
-  lv_obj_set_style_radius(key,transparent?LV_RADIUS_CIRCLE:m.radius,0);
+  lv_obj_set_style_radius(key,theme::corner(transparent?theme::Shape::round_key:theme::Shape::key,transparent?LV_RADIUS_CIRCLE:m.radius),0);
   lv_obj_set_style_bg_opa(key,transparent?LV_OPA_TRANSP:LV_OPA_COVER,0);
   lv_obj_set_style_bg_opa(key,LV_OPA_COVER,LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(key,LV_OPA_COVER,LV_STATE_CHECKED);
@@ -163,6 +163,8 @@ inline void style_panel(Widgets &w,const Tile &t,lv_color_t accent,lv_color_t te
   lv_color_t key_bg=lv_color_hex(theme::key_on(surface,236));
   lv_color_t key_pressed=lv_color_hex(theme::key_on(surface,212));
   w.panel_accent=accent;w.panel_text=text;
+  auto checked_ink=theme::color(theme::ON_ACCENT);
+  if(w.worn_ground>=0)checked_ink=card;  // the key is in the card's ink then
   for(unsigned n=0;n<3;++n){
     auto *key=w.keys[n];if(!key)continue;
     bool in_pill=w.pill && lv_obj_get_parent(key)==w.pill;
@@ -173,13 +175,14 @@ inline void style_panel(Widgets &w,const Tile &t,lv_color_t accent,lv_color_t te
     set_color(key,LV_STYLE_BG_COLOR,in_pill?theme::color(theme::STEPPER_KEY):key_bg);
     set_color(key,LV_STYLE_BG_COLOR,in_pill?theme::color(theme::STEPPER_KEY_PRESSED):key_pressed,LV_STATE_PRESSED);
     set_color(key,LV_STYLE_BG_COLOR,w.key_args[n]=="off" && w.panel_mode=="mode"?theme::color(theme::OFF):accent,LV_STATE_CHECKED);
-    if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,w.key_checked[n]==1?theme::color(theme::ON_ACCENT):text);
+    if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,w.key_checked[n]==1?checked_ink:text);
     // On paper a key that is not chosen is paper in a rim; one inside a pill is the pill's own part.
     theme::rim(key,!in_pill&&w.key_checked[n]!=1);
+    if(!w.knob)theme::dress(key,theme::Part::key,theme::when(w.key_checked[n]==1),theme::of(accent),w.key_icons[n]);
   }
   // A stepper's pill holds its two keys: on a glass of ink the pill has the rim and the keys are its own parts (a tall
   // tile's big form, whose keys stand alone, sets both again in style_tall).
-  if(w.pill){set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(w.pill,true);if(w.pill_value)set_color(w.pill_value,LV_STYLE_TEXT_COLOR,text);}
+  if(w.pill){set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(w.pill,true);theme::dress(w.pill,theme::Part::track,theme::When::rest,-1,w.pill_value);if(w.pill_value)set_color(w.pill_value,LV_STYLE_TEXT_COLOR,text);}
   if(w.control_slider){
     bool on=fresh() && t.slider_active();
     lv_color_t fill=on?accent:theme::color(theme::OFF);
@@ -244,8 +247,8 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
   lv_spinner_set_anim_params(spinner, 900, 200);
   lv_obj_set_size(spinner, size, size);
   lv_obj_remove_flag(spinner, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_arc_width(spinner, arc, LV_PART_MAIN);
-  lv_obj_set_style_arc_width(spinner, arc, LV_PART_INDICATOR);
+  lv_obj_set_style_arc_width(spinner, theme::stroke(arc), LV_PART_MAIN);
+  lv_obj_set_style_arc_width(spinner, theme::stroke(arc), LV_PART_INDICATOR);
   lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);
   lv_obj_set_style_arc_color(spinner, lv_color_hex(theme::ha::RAIN), LV_PART_INDICATOR);
   lv_obj_set_style_bg_opa(spinner, LV_OPA_TRANSP, LV_PART_KNOB);
@@ -374,10 +377,10 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   const bool barred=!(usable&&media_off(t)),timed=track&&x.media_duration,live=media_live(t);
   w.media_live=live;
   if(barred){
-    w.parts[4]=media_box(w.extra,w.parts[4],at(l.bar),theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
+    w.parts[4]=media_box(w.extra,w.parts[4],at(l.bar),theme::hex(theme::TRACK),theme::corner(theme::Shape::bar));lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
     theme::rim(w.parts[4],true);  // on paper the track is paper: without its rim the bar was a loose dash
     Rect fill=at(l.bar);fill.w=std::max(l.bar.h,timed?l.bar.w*std::max(0,progress(x.media_position,x.media_position_at,now_epoch(),play,x.media_duration))/1000:0);
-    w.parts[5]=media_box(w.extra,w.parts[5],fill,media_accent(),LV_RADIUS_CIRCLE);
+    w.parts[5]=media_box(w.extra,w.parts[5],fill,media_accent(),theme::corner(theme::Shape::bar));
     if(live)lv_obj_add_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN);else lv_obj_remove_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN);
   }else for(unsigned i:{4u,5u})if(w.parts[i])lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
   if(barred&&l.times){
@@ -434,7 +437,7 @@ inline void climate_mode_key_event(lv_event_t *e){
 inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_tile::Rect r,const tile_controls::Key &k,bool words,
                          const lv_font_t *glyphs,const lv_font_t *text,bool ready,const Tile &t){
   if(!p){
-    p=lv_obj_create(parent);lv_obj_remove_style_all(p);lv_obj_set_style_radius(p,LV_RADIUS_CIRCLE,0);
+    p=lv_obj_create(parent);lv_obj_remove_style_all(p);lv_obj_set_style_radius(p,theme::corner(theme::Shape::segment),0);
     lv_obj_set_style_bg_opa(p,LV_OPA_COVER,LV_STATE_PRESSED);lv_obj_set_style_opa(p,LV_OPA_40,LV_STATE_DISABLED);
     lv_obj_add_flag(p,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(p,LV_OBJ_FLAG_SCROLLABLE);
     for(int c=0;c<2;++c){auto *label=lv_label_create(p);lv_obj_remove_flag(label,LV_OBJ_FLAG_CLICKABLE);}
@@ -463,6 +466,7 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
     set_font(word,text);label(word,name);set_color(word,LV_STYLE_TEXT_COLOR,ink);
     const int th=lv_font_get_line_height(text);lv_obj_set_pos(word,x0+gh+space,(r.h-th)/2);lv_obj_set_size(word,tw,th);
   }
+  if(own)theme::dress(p,theme::Part::choice,theme::when(k.checked),tile_controls::thermostat_mode_color(t,k.arg));
 #ifdef SD_MOD_LIVING_ICONS
   living_icons::dress(icon,k.checked&&mode&&tile_controls::at_work(t));
 #endif
@@ -473,11 +477,11 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
 inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&track,lv_obj_t **segments,climate_tile::Rect bar,
                           int room,const climate_tile::Metrics &cm,bool large){
   if(!track){track=lv_obj_create(parent);lv_obj_remove_style_all(track);lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);
-    lv_obj_set_style_radius(track,LV_RADIUS_CIRCLE,0);lv_obj_remove_flag(track,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(track,LV_OBJ_FLAG_SCROLLABLE);}
+    lv_obj_set_style_radius(track,theme::corner(theme::Shape::segment),0);lv_obj_remove_flag(track,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(track,LV_OBJ_FLAG_SCROLLABLE);}
   lv_obj_set_pos(track,bar.x,bar.y);lv_obj_set_size(track,bar.w,bar.h);lv_obj_remove_flag(track,LV_OBJ_FLAG_HIDDEN);
   // The rail the modes stand on: on a glass of ink it is paper in a rim, so a mode that is not chosen has a ground to
   // be tapped on (without it the modes were loose glyphs beside the chosen one's pill).
-  set_color(track,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(track,true);
+  set_color(track,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(track,true);theme::dress(track,theme::Part::track);
   std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
   const unsigned count=tile_controls::climate_bar_keys(t,modes,std::max(0,room));
   const auto seg=climate_tile::segments(cm,bar,(int)count);

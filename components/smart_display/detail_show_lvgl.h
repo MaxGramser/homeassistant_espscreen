@@ -30,7 +30,7 @@ inline void show_detail(unsigned index){
   if(!detail_font)detail_font=widgets[0].title_font?widgets[0].title_font:lv_obj_get_style_text_font(widgets[0].title,LV_PART_MAIN);
   if(!detail_root){
     // The backdrop covers the page; the card itself is only as wide as a hand spans (overlay_card).
-    detail_backdrop=lv_obj_create(lv_screen_active());lv_obj_remove_style_all(detail_backdrop);
+    detail_backdrop=lv_obj_create(lv_screen_active());lv_obj_remove_style_all(detail_backdrop);theme_draw::as_page(detail_backdrop);
     lv_obj_set_size(detail_backdrop,lv_pct(100),lv_pct(100));lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_SCROLLABLE);
     // Nothing leaks through to what lies under it, the same rule the effects page keeps. LVGL looks on
     // under an overlay that takes no press: a tap in the room a card leaves reached the tiles and the page

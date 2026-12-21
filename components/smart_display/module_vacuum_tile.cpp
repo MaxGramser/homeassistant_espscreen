@@ -122,6 +122,7 @@ static std::string state_words(const Tile &t, const View &v) {
 }
 
 // ---- Painting: the plan's boxes in the canvas's coordinates (the card's content) ----
+static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(colour) : colour; }
 struct Pen {
   lv_layer_t *layer;
   int ox, oy;
@@ -141,7 +142,16 @@ struct Pen {
   // (theme::shape_rim), where a room or a mode stood as a loose glyph without it.
   void key(const vt::Box &b, uint32_t colour, int radius) const {
     const bool paper = colour == theme::hex(theme::CARD) || colour == theme::hex(theme::TRACK);
-    box(b, colour, radius, paper ? theme::shape_rim() : 0, theme::hex(theme::INK));
+    box(b, colour, radius, paper ? theme::shape_rim() : 0, theme::hex(theme::RIM));
+  }
+  // A box that is a part a theme dresses (docs/THEMES.md, `parts`); returns the ink of what stands on it. Its own look is
+  // the ground and the ink given, as key() draws it.
+  uint32_t part(const vt::Box &b, theme::Part p, bool on, bool down, uint32_t ground, uint32_t ink, int radius) const {
+    const auto when = down && theme::rule(p, theme::When::pressed).given() ? theme::When::pressed : theme::when(on);
+    if (!theme::rule(p, when).given()) { key(b, pressed(ground, down), radius); return ink; }
+    const theme::Dress d = theme::dressed(p, when, theme::hex(theme::ACCENT), theme::hex(theme::CARD), {ground, ink});
+    if (d.opa || d.rim) box(b, d.opa ? d.ground : theme::hex(theme::CARD), radius, d.rim, d.line);
+    return d.ink;
   }
   void text(vt::Face f, const std::string &s, int x, int y, int w, uint32_t colour, lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
     const lv_font_t *font = face(f);
@@ -175,7 +185,6 @@ static const Tile *tile_of(lv_obj_t *canvas) {
   auto *owner = extra ? extra_owner(extra) : nullptr;
   return owner && owner->index < model.count ? &model.tiles[owner->index] : nullptr;
 }
-static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(colour) : colour; }
 
 // The canvases are a card's padding larger than its content on every side: the plan's boxes are the content's.
 static Pen pen_of(lv_event_t *e, lv_obj_t *canvas, const View &v) {
@@ -244,8 +253,8 @@ static void draw_over(lv_event_t *e) {
     }
     const int c = l.room_circle, top = p.y + (p.h - c - ui::px(3) - sh) / 2;
     const vt::Box disc{p.x + (p.w - c) / 2, top, c, c};
-    pen.key(disc, pressed(at ? accent : card, down), c / 2);
-    pen.glyph(room_icon, room_glyph(d->rooms[p.index].icon), disc, at ? on_accent : slate);
+    const uint32_t mark = pen.part(disc, theme::Part::key, at != 0, down, at ? accent : card, at ? on_accent : slate, theme::corner(theme::Shape::round_key, c / 2));
+    pen.glyph(room_icon, room_glyph(d->rooms[p.index].icon), disc, mark);
     pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, p.w - ui::px(4)), p.x + ui::px(2), top + c + ui::px(3), p.w - ui::px(4), ink, LV_TEXT_ALIGN_CENTER);
     if (at) {
       const vt::Box badge{disc.x + c - n * 3 / 4, disc.y - n / 4, n, n};
@@ -265,7 +274,9 @@ static void draw_over(lv_event_t *e) {
     } else {
       const int c = l.room_circle, top = l.more.y + (l.more.h - c - ui::px(3) - sh) / 2;
       const vt::Box disc{l.more.x + (l.more.w - c) / 2, top, c, c};
-      pen.box(disc, pressed(card, down), c / 2, hides ? 2 : theme::shape_rim(), hides ? accent : ink);
+      const int round = theme::corner(theme::Shape::round_key, c / 2);
+      if (theme::rule(theme::Part::key, theme::When::rest).given()) pen.part(disc, theme::Part::key, hides, down, card, slate, round);
+      else pen.box(disc, pressed(card, down), round, hides ? 2 : theme::shape_rim(), hides ? accent : theme::hex(theme::RIM));
       pen.glyph(room_icon, MORE, disc, hides ? accent : slate);
       pen.text(vt::SMALL, words, l.more.x, top + c + ui::px(3), l.more.w, hides ? accent : muted, LV_TEXT_ALIGN_CENTER);
     }
@@ -299,7 +310,8 @@ static void draw_over(lv_event_t *e) {
   const bool error = t.state == "error";
   const uint32_t state_colour = error ? theme::ha::RED : t.active() ? tile_controls::accent(t) : theme::STATE_OFF;
   if (!l.circle.empty()) {
-    pen.box(l.circle, t.available() ? theme::field(state_colour, 38) : track, l.circle.w / 2);
+    const theme::Dress head = theme::icon_disc(state_colour, t.available(), 38, false);
+    pen.box(l.circle, head.ground, theme::corner(theme::Shape::disc, l.circle.w / 2), head.rim, head.line);
     pen.glyph(vt::ICON, icon_for(t), l.circle, t.available() ? theme::icon(state_colour) : off);
   }
   const int ty = l.text.y + (l.text.h - lh - ui::px(2) - sh) / 2;
@@ -328,17 +340,22 @@ static void draw_over(lv_event_t *e) {
   const Key first = vacuum_model::first_key(t.state, can), second = second_of(t);
   const bool wait = t.loading(esphome::millis()) || !live, begins = starting(t);
   if (!l.pill.empty()) {
-    pen.key(l.pill, pressed(track, v->pressed.kind == vt::HIT_PILL), l.pill.h / 2);
-    pen.text(vt::LABEL, v->input.pill, l.pill.x, l.pill.y + (l.pill.h - lh) / 2, l.pill.w, ink, LV_TEXT_ALIGN_CENTER);
+    const uint32_t words = pen.part(l.pill, theme::Part::key, false, v->pressed.kind == vt::HIT_PILL, track, ink, theme::corner(theme::Shape::key, l.pill.h / 2));
+    pen.text(vt::LABEL, v->input.pill, l.pill.x, l.pill.y + (l.pill.h - lh) / 2, l.pill.w, words, LV_TEXT_ALIGN_CENTER);
   }
   if (!l.second.empty() && second != Key::NONE) {
-    pen.key(l.second, pressed(track, v->pressed.kind == vt::HIT_SECOND), l.second.h / 2);
-    pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : ink);
+    const uint32_t mark = pen.part(l.second, theme::Part::key, false, v->pressed.kind == vt::HIT_SECOND, track, ink, theme::corner(theme::Shape::round_key, l.second.h / 2));
+    pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : mark);
   }
   if (first != Key::NONE) {
-    if (begins) pen.key(l.first, track, l.first.h / 2);  // it was pressed: nothing to press until the robot answers
-    else pen.box(l.first, wait ? off : pressed(accent, v->pressed.kind == vt::HIT_FIRST), l.first.h / 2);
-    pen.glyph(vt::MINI, key_icon(first), l.first, begins ? muted : on_accent);
+    const int round = theme::corner(theme::Shape::round_key, l.first.h / 2);
+    uint32_t mark = begins ? muted : on_accent;
+    if (begins) pen.key(l.first, track, round);  // it was pressed: nothing to press until the robot answers
+    else if (theme::rule(theme::Part::main_key, theme::When::rest).given()) {
+      mark = pen.part(l.first, theme::Part::main_key, false, v->pressed.kind == vt::HIT_FIRST, wait ? off : accent, on_accent, round);
+      if (wait) mark = muted;
+    } else pen.box(l.first, wait ? off : pressed(accent, v->pressed.kind == vt::HIT_FIRST), round);
+    pen.glyph(vt::MINI, key_icon(first), l.first, mark);
     if (first == Key::START && !v->picks.empty() && (v->input.face == "rooms" || v->input.face == "map_rooms")) {
       const int b = std::max(sh, l.first.h * 2 / 5);
       const vt::Box badge{l.first.x + l.first.w - b, l.first.y, b, b};

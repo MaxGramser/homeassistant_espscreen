@@ -96,7 +96,7 @@ inline Area plan_area(cc::Scene &s, const cc::Measure &m, int x, int y, int w, i
   a.face = cc::CONTROL;
   a.line = cc::L(m, a.face) + ui::px(6);
   a.shown = keyboard::shown_text(e.text, mask);
-  cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = ui::px(16); b.paint = {cc::TRACK}; s.boxes.push_back(b);
+  cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = theme::corner(theme::Shape::key, ui::px(16)); b.paint = {cc::TRACK}; s.boxes.push_back(b);
   auto lines = wrap(m, a.face, a.shown, std::max(1, w - 2 * a.pad - ui::px(4)));
   // The cursor in the shown text: after as many characters as stand before it in the text.
   const size_t at = keyboard::after_chars(a.shown, keyboard::characters(e.text.substr(0, keyboard::caret(e))));

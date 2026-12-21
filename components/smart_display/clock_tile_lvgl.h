@@ -219,7 +219,7 @@ inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height
     if(font){int top;digit_box(font,top,dh);}
     for(unsigned q=0;q<7;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
     if(!font){hide_face_text(w);return;}
-    const int radius=std::max(ui::px(4),bh/12),seam=std::max(1,bh/60);
+    const int radius=theme::corner(theme::Shape::key,std::max(ui::px(4),bh/12)),seam=std::max(1,bh/60);
     const int by=(height-(bh+line_gap+sh))/2;
     for(int b=0;b<2;++b){
       const int x=b*(bw+gb);
@@ -262,7 +262,7 @@ inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height
   for(unsigned q=0;q<7;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
   if(!font){hide_face_text(w);return;}
   int dtop,dh;digit_box(font,dtop,dh);
-  const int radius=std::max(ui::px(4),bh/9),seam=std::max(1,bh/45);
+  const int radius=theme::corner(theme::Shape::key,std::max(ui::px(4),bh/9)),seam=std::max(1,bh/45);
   // The date: weekday over the day and month beside wide blocks, one line under blocks on a page or stacked.
   const std::string weekday=weekday_text(now),date=fill(fill(txt::date_day_month,"day",now.is_valid()?std::to_string(now.day_of_month):"--"),"month",month_short(now));
   int bx=0,by=0,group_w=(stacked?bw:2*bw+gb)+(aw?ui::px(6)+aw:0),group_h=stacked?2*bh+gb:bh;

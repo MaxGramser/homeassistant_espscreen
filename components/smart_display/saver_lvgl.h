@@ -270,7 +270,7 @@ inline void saver_keys_draw() {
     lv_obj_set_ext_click_area(o, ui::px(6));
     lv_obj_set_pos(o, r.x, r.y);
     lv_obj_set_size(o, r.w, r.h);
-    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_radius(o, theme::corner(theme::Shape::round_key), 0);
     // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
     theme::wear(o, primary ? theme::Dress{ink, ink} : theme::haze(ink, 56));
     theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);

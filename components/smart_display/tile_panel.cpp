@@ -76,13 +76,13 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   // 1: the volume over the keys, 2: standing at the card's right, 3: no room for it, the keys alone.
   const uint8_t pair_form=!pair?0:standing>0?2:standing<0?3:1;
   auto make_slider=[&](int width,int h){
-    auto *slider=lv_slider_create(w.panel);w.control_slider=slider;
+    auto *slider=lv_slider_create(w.panel);w.control_slider=slider;theme_draw::as_slider(slider);
     lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(slider,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(slider,width,h);
     lv_obj_set_style_pad_all(slider,0,LV_PART_MAIN);
     lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
     // The handle is a short white bar inside the fill, like Home Assistant's slider.
-    lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
+    lv_obj_set_style_radius(slider,theme::corner(theme::Shape::handle, 2),LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
     slider_handle(slider,width,h);
     lv_obj_set_style_border_width(slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(slider,0,LV_PART_KNOB);
     lv_obj_set_ext_click_area(slider,m.ext+2);
@@ -105,7 +105,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
       // Drawn per render (draw_mode_bar): the track and a segment per mode, as many as its width holds.
     }else if(mode=="setpoint"||mode=="stepper"){
       w.pill=panel_obj(w.panel,false);lv_obj_set_size(w.pill,fill,m.key_h+2);
-      lv_obj_set_style_radius(w.pill,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_opa(w.pill,LV_OPA_COVER,0);
+      lv_obj_set_style_radius(w.pill,theme::corner(theme::Shape::segment),0);lv_obj_set_style_bg_opa(w.pill,LV_OPA_COVER,0);
       panel_key(w,0,w.pill,m,m.pill_key,m.key_h+2,true);panel_icon(w,0,icon_font);lv_label_set_text(w.key_icons[0],tile_controls::glyph::MINUS);
       panel_key(w,1,w.pill,m,m.pill_key,m.key_h+2,true);panel_icon(w,1,icon_font);lv_label_set_text(w.key_icons[1],tile_controls::glyph::PLUS);
       // Holding -/+ keeps stepping (LVGL repeats while pressed); one call goes out after the finger rests.
@@ -130,14 +130,14 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
       make_slider(track,m.slider_h);
       if(mode=="volume"){panel_key(w,0,w.panel,m,m.key_h,m.key_h,false);panel_icon(w,0,icon_font);w.key_commands[0]=tile_controls::MEDIA_MUTE;}
     }else if(mode=="toggle"){
-      panel_key(w,0,w.panel,m,m.toggle_w,m.toggle_h,false);lv_obj_set_style_radius(w.keys[0],LV_RADIUS_CIRCLE,0);
+      panel_key(w,0,w.panel,m,m.toggle_w,m.toggle_h,false);lv_obj_set_style_radius(w.keys[0],theme::corner(theme::Shape::toggle),0);
       w.knob=panel_obj(w.keys[0],false);lv_obj_set_size(w.knob,m.toggle_h-2*knob_pad,m.toggle_h-2*knob_pad);lv_obj_set_y(w.knob,knob_pad);
-      lv_obj_set_style_radius(w.knob,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_opa(w.knob,LV_OPA_COVER,0);lv_obj_add_style(w.knob,theme::style(theme::Paint::knob),0);
+      lv_obj_set_style_radius(w.knob,theme::corner(theme::Shape::toggle),0);lv_obj_set_style_bg_opa(w.knob,LV_OPA_COVER,0);lv_obj_add_style(w.knob,theme::style(theme::Paint::knob),0);theme_draw::as_toggle(w.keys[0],w.knob);
       w.key_commands[0]=tile_controls::TOGGLE;
     }else if(mode=="run"){
       const char *text=tile_controls::run_label(d);
       lv_point_t size;lv_text_get_size(&size,text,text_font,0,0,LV_COORD_MAX,LV_TEXT_FLAG_EXPAND);
-      panel_key(w,0,w.panel,m,std::max(m.key_w*3/2,(int)size.x+2*m.run_pad),m.key_h,false);lv_obj_set_style_radius(w.keys[0],LV_RADIUS_CIRCLE,0);
+      panel_key(w,0,w.panel,m,std::max(m.key_w*3/2,(int)size.x+2*m.run_pad),m.key_h,false);lv_obj_set_style_radius(w.keys[0],theme::corner(theme::Shape::button),0);
       panel_icon(w,0,text_font);lv_label_set_text(w.key_icons[0],text);
       w.key_commands[0]=tile_controls::RUN;
     }else{end_panel(w);return 0;}

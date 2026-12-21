@@ -127,7 +127,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.colours = mc::Colours();
   v.colours.segments = o.segments;
   v.colours.thresholds = o.thresholds;
-  static constexpr uint32_t TWO[] = {theme::ha::GREEN, theme::ha::RED}, THREE[] = {theme::ha::GREEN, theme::ha::ORANGE, theme::ha::RED};
+  static constexpr theme::StateColor TWO[] = {theme::ha::GREEN, theme::ha::RED}, THREE[] = {theme::ha::GREEN, theme::ha::ORANGE, theme::ha::RED};
   for (int i = 0; i < o.segments && i < 3; ++i)
     v.colours.colors[i] = o.colors[i] ? o.colors[i] : o.segments == 2 ? TWO[i] : o.segments == 3 ? THREE[i] : 0;
   v.colours.chosen = o.segments == 1 && o.colors[0] != 0;

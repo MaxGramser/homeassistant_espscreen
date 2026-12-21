@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <string>
 #include "screen_text.h"
+#include "theme_design.h"
 #include "ui_scale.h"
 
 namespace media_card {
@@ -95,7 +96,7 @@ struct Layout {
   int art_radius = 0;   // the corner the art is rounded with (baked into the picture by the app)
 };
 
-inline int radius_for(int art) { return std::max(4, art / 12); }
+inline int radius_for(int art) { return std::min(std::max(4, art / 2), theme::corner(theme::Shape::picture, std::max(4, art / 12))); }
 
 // The card's parts inside an area of `width` × `height` whose top left is (0, 0), with the volume row's keys
 // `volume_h` tall (layout() below chooses).

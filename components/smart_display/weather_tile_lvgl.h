@@ -25,7 +25,7 @@ inline lv_obj_t *part_bar(Widgets &w,unsigned i,int x,int y,int width,int height
   if(!p){
     p=lv_obj_create(w.extra);
     for(auto *o:{p,lv_obj_create(p)}){
-      lv_obj_remove_style_all(o);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);lv_obj_set_style_radius(o,LV_RADIUS_CIRCLE,0);
+      lv_obj_remove_style_all(o);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);lv_obj_set_style_radius(o,theme::corner(theme::Shape::disc),0);
       lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
     }
     lv_obj_set_style_bg_grad_dir(lv_obj_get_child(p,0),LV_GRAD_DIR_HOR,0);
@@ -95,8 +95,10 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
   // The head: the circle in the condition's colour with its icon, as on every other card.
   const int disc_y=low?(height-std::min(circle,height))/2:0;
   auto *disc=show(part_dot(w,0,0,disc_y,std::min(circle,height)));
-  set_color(disc,LV_STYLE_BG_COLOR,lv_color_hex(t.available()?theme::field(sky,38):theme::hex(theme::TRACK)));
-  theme::rim(disc,true);
+  const theme::Dress head=theme::icon_disc(sky,t.available(),38);
+  set_color(disc,LV_STYLE_BG_COLOR,theme::rgb(head.ground));
+  set_number(disc,LV_STYLE_RADIUS,theme::corner(theme::Shape::disc));
+  theme::rim(disc,head);
   const int gh=line_of(w.icon_font);
   words(1,w.icon_font,0,disc_y+(std::min(circle,height)-gh)/2,std::min(circle,height),LV_TEXT_ALIGN_CENTER,t.available()?weather_icon(t.state):"\U000F0595",t.available()?theme::icon(sky):theme::hex(theme::OFF));
   const int th=line_of(bold),nh=line_of(text),hy=(circle-th-nh)/2;
@@ -108,7 +110,7 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
     if(line)words(3,text,c0,ty+tfh,col-c0,LV_TEXT_ALIGN_LEFT,cond,muted);
     auto *rule=show(part_dot(w,6,col+gap,ui::px(4),1));
     lv_obj_set_size(rule,1,height-ui::px(8));lv_obj_set_style_radius(rule,0,0);
-    set_color(rule,LV_STYLE_BG_COLOR,theme::color(theme::dark?theme::RAISED_LINE:theme::LINE));
+    set_color(rule,LV_STYLE_BG_COLOR,theme::color(theme::deep()?theme::RAISED_LINE:theme::LINE));
   }else if(wide){
     words(2,bold,circle+gap,hy,col-circle-gap,LV_TEXT_ALIGN_LEFT,t.name,ink);
     words(3,text,circle+gap,hy+th,col-circle-gap,LV_TEXT_ALIGN_LEFT,cond,muted);
@@ -117,7 +119,7 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
     if(!hl.empty())words(7,line_font,0,ty+line_of(tf),col,LV_TEXT_ALIGN_LEFT,hl,muted);
     auto *rule=show(part_dot(w,6,col+gap,ui::px(4),1));
     lv_obj_set_size(rule,1,height-ui::px(8));lv_obj_set_style_radius(rule,0,0);
-    set_color(rule,LV_STYLE_BG_COLOR,theme::color(theme::dark?theme::RAISED_LINE:theme::LINE));
+    set_color(rule,LV_STYLE_BG_COLOR,theme::color(theme::deep()?theme::RAISED_LINE:theme::LINE));
   }else{
     // The temperature large at the end of the row where it fits beside the name; the line under the name says the
     // condition, and feels like where there is room for it.
@@ -203,8 +205,10 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
   const uint32_t sky=t.available()?weather_color_raw(t.state):theme::STATE_OFF;
   if(!l.circle.empty()){
     auto *disc=show(part_dot(w,0,l.circle.x,l.circle.y,l.circle.w));
-    set_color(disc,LV_STYLE_BG_COLOR,lv_color_hex(t.available()?theme::field(sky,38):theme::hex(theme::TRACK)));
-  theme::rim(disc,true);
+    const theme::Dress head=theme::icon_disc(sky,t.available(),38);
+  set_color(disc,LV_STYLE_BG_COLOR,theme::rgb(head.ground));
+  set_number(disc,LV_STYLE_RADIUS,theme::corner(theme::Shape::disc));
+  theme::rim(disc,head);
     const lv_font_t *glyph=l.circle.w>=m.circle||!mini_icon_font?w.icon_font:mini_icon_font;
     const int gh=lv_font_get_line_height(glyph);
     paint(show(part_label(w,1,glyph,l.circle.x,l.circle.y+(l.circle.h-gh)/2,l.circle.w,LV_TEXT_ALIGN_CENTER,t.available()?weather_icon(t.state):"\U000F0595")),
@@ -245,7 +249,7 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
   // Today's pill, below everything else it stands behind.
   if(!l.pill.empty()){
     auto *pill=show(part_dot(w,4,l.pill.x,l.pill.y,0));
-    lv_obj_set_size(pill,l.pill.w,l.pill.h);lv_obj_set_style_radius(pill,std::min(ui::px(large?14:9),l.pill.h/2),0);
+    lv_obj_set_size(pill,l.pill.w,l.pill.h);lv_obj_set_style_radius(pill,theme::corner(theme::Shape::chip,std::min(ui::px(large?14:9),l.pill.h/2)),0);
     set_color(pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));
     if(lv_obj_get_index(pill)!=0)lv_obj_move_to_index(pill,0);
   }
@@ -268,7 +272,7 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
 // shows the values themselves (history_card_lvgl.h); this one only their shape.
 inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height) {
   begin_extra(w,"graph",x+width,y+height);
-  const int stroke=ui::px(large?3:2);
+  const int stroke=theme::stroke(ui::px(large?3:2));
   float xs[graph_picture::MOST],ys[graph_picture::MOST];
   const unsigned n=graph_picture::place(t.history.data(),t.history.size(),width,height,stroke,xs,ys);
   w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::area(0).opa;w.fill_w=width;
@@ -286,7 +290,8 @@ inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int wid
   unsigned count=n>=2?history_view::monotone(xs,ys,n,history_view::curve_steps(xs[1]-xs[0],ui::px(large?7:5)),w.points,POINT_BUFFER):0;
   for(unsigned i=0;i<count;++i){w.points[i].x=std::clamp<lv_value_precise_t>(w.points[i].x,0,width-1);w.points[i].y=std::clamp<lv_value_precise_t>(w.points[i].y,0,height-1);}
   auto *line=part_line(w,0,w.points,count,stroke,x,y);
-  lv_obj_remove_flag(line,LV_OBJ_FLAG_HIDDEN);
+  if(theme_draw::graph_chosen()){lv_obj_add_flag(line,LV_OBJ_FLAG_HIDDEN);w.fill_w=0;lv_obj_invalidate(w.extra);}
+  else lv_obj_remove_flag(line,LV_OBJ_FLAG_HIDDEN);
   w.fill_points=w.points;w.fill_count=count;
 }
 // Sun path: horizon, an arc from sunrise to sunset and the sun at the current
@@ -323,15 +328,15 @@ inline void render_sunpath(Widgets &w,const Tile &t,bool large,int width,int hei
   travelled[filled+1]=sun;
   line[0]={(lv_value_precise_t)0,(lv_value_precise_t)horizon};line[1]={(lv_value_precise_t)(width-1),(lv_value_precise_t)horizon};
   const uint32_t path=theme::hex(theme::SUN_PATH), accent=theme::mark(day?theme::ha::ORANGE:theme::foreground(theme::ha::NIGHT_SKY)), disc=day?theme::ha::SUNNY:theme::hex(theme::MOON);
-  lv_obj_set_style_line_color(part_line(w,3,line,2,2),lv_color_hex(path),0);
-  lv_obj_set_style_line_color(part_line(w,4,arc,segments+1,ui::px(large?2:1)),lv_color_hex(path),0);
-  lv_obj_set_style_line_color(part_line(w,5,travelled,filled+2,ui::px(large?4:3)),lv_color_hex(accent),0);
+  lv_obj_set_style_line_color(part_line(w,3,line,2,theme::stroke(2)),lv_color_hex(path),0);
+  lv_obj_set_style_line_color(part_line(w,4,arc,segments+1,theme::stroke(ui::px(large?2:1))),lv_color_hex(path),0);
+  lv_obj_set_style_line_color(part_line(w,5,travelled,filled+2,theme::stroke(ui::px(large?4:3))),lv_color_hex(accent),0);
   // The sun and the moon as an orb with a glow (theme::orb, theme::gone): full by day, its outline by night.
   auto *halo=part_dot(w,6,int(sun.x)-glow/2,int(sun.y)-glow/2,glow);lv_obj_set_style_bg_color(halo,lv_color_hex(disc),0);lv_obj_set_style_bg_opa(halo,theme::gone(LV_OPA_30),0);
   auto *body=part_dot(w,7,int(sun.x)-size/2,int(sun.y)-size/2,size);
   const theme::Dress orb=theme::orb(disc,day);
   lv_obj_set_style_bg_color(body,lv_color_hex(orb.ground),0);
-  theme::rim(body,orb.rim>0);
+  theme::rim(body,orb);
   if(day){w.fill_points=travelled;w.fill_count=filled+2;w.fill_x=0;w.fill_y=0;w.fill_base=horizon;const theme::Dress under=theme::area(theme::ha::SUNNY);w.fill_color=lv_color_hex(under.ground);w.fill_opa=under.opa;}
 }
 }  // namespace runtime_tiles

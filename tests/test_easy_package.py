@@ -54,8 +54,8 @@ class PackageTests(unittest.TestCase):
             self.assertIn('FONT_DIR: "../fonts"', (ROOT / BOARDS[board]).read_text())
         # Every font a package names comes from that place, so a published screen and a checkout build the same letters.
         for path in sorted((ROOT / 'packages').rglob('*.yaml')):
-            for line in re.findall(r'(?m)^\s*-?\s*file:\s*"?([^"\s]+\.(?:ttf|otf))', path.read_text()):
-                self.assertTrue(line.startswith('${FONT_DIR}/'), f'{path.name}: read the font {line} from ${{FONT_DIR}}/')
+            for line in re.findall(r'(?m)^\s*-?\s*(?:file|THEME_FONT\w*):\s*"?([^"\n]+\.(?:ttf|otf))', path.read_text()):
+                self.assertTrue(line.startswith(('${FONT_DIR}/', '${THEME_DIR}/fonts/')), f'{path.name}: read the font {line} from ${{FONT_DIR}}/')
 
     def test_no_secret_or_local_path_under_packages(self):
         for path in sorted((ROOT / 'packages').rglob('*.yaml')):

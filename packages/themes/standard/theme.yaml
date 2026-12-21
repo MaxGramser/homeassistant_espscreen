@@ -1,0 +1,349 @@
+# Tessera - the standard theme: how every screen looks, all of it in this one file (docs/THEMES.md).
+#
+# A theme is one folder with this file in it. It says which letters a screen writes with, and then in four layers how the
+# screen looks: the base (every colour, corner and line), the parts (what a tile, a key, a chosen segment is made of in
+# each of its states), the tiles (where the icon, the name and the value stand, and how large) and the drawings (the form
+# of a slider, a switch, a dial, a graph, the page). A card only ever says what a thing is; how it looks is said here.
+# A screen is built with its theme, so another theme is another build and never a switch on the glass. The light and the
+# dark look are both in it.
+#
+# To make one, copy this file to packages/themes/<name>/theme.yaml, change what should differ and leave out the rest: a
+# theme lies on top of this one. A screen takes it with `THEME: "<name>"` among its substitutions.
+#
+# This file lists what the firmware draws by itself, so a screen with it is built as one without a theme. The values are
+# also in components/smart_display/theme.h and theme_design.h; tests/test_theme_design.py holds the two equal.
+substitutions:
+  # ---- letters. THEME_FONT is one rule for all of them: a font file here, and every word and digit on the screen is
+  # drawn with it. Empty, each weight has its own file. A file in fonts/, or in a theme of your own also any other
+  # `file:` that ESPHome's font component reads ("gfonts://Jura@300").
+  THEME_FONT: ""
+  THEME_FONT_TEXT: "${FONT_DIR}/Roboto-400.ttf"     # values, notes, settings
+  THEME_FONT_STRONG: "${FONT_DIR}/Roboto-500.ttf"   # card titles, large values, a tile's name on the compact look
+  THEME_FONT_BOLD: "${FONT_DIR}/Roboto-700.ttf"     # a tile's name on the standard look
+  THEME_FONT_DIGITS: "${FONT_DIR}/Roboto-400.ttf"   # the large digits: the clocks, a setpoint
+  # The icons a theme draws itself, each at its code point of Material Design Icons. An icon this font lacks is the standard
+  # one, so a theme need not have them all, and a new icon never breaks a theme.
+  THEME_FONT_ICONS: ""
+  # How large names, small text (a tile's value, notes) and a tile's icon are, as a share of what the look drew: narrow
+  # letters can stand larger in the same room.
+  THEME_NAME_SIZE: "1.0"
+  THEME_TEXT_SIZE: "1.0"
+  THEME_ICON_SIZE: "1.0"
+  # What the font measures, as parts of its size: the clocks take their size from the digits, and the top bar its height
+  # from the letters. `python3 tools/theme_font.py <file>` says them for another font.
+  THEME_DIGIT_H: "0.731"    # how tall a digit is
+  THEME_HOURS_W: "1.124"    # how wide "00" is
+  THEME_TIME_W: "2.49"      # how wide "00:00" is
+  THEME_CAPITAL_H: "0.711"  # how tall a capital is
+  THEME_TAIL_H: "0.21"      # how far g, p and y hang below the line
+
+smart_display:
+  theme:
+    # ---- corners, in pixels of the 4-inch reference screen (170 dpi) and scaled to every other, 0 for a square one, or
+    # `round` for half circles. `standard` is what each card has by itself. What is round because of what it is (a dial, a
+    # clock, a dot, a spinner) stays round.
+    corners:
+      card: standard        # a tile, a card of a full page, a row of the settings
+      sheet: standard       # what lies over a page: the alert, a drawer, a panel, the keyboard
+      key: standard         # a key with a soft corner: a keypad's, a text field, a row under a finger, a badge
+      button: standard      # a wide key with words that ends in half circles
+      round_key: standard   # a key as wide as it is high: back, close, - and +, play
+      segment: standard     # a row of choices in one track, and the choice in it
+      disc: standard        # the ground of an icon
+      toggle: standard      # a switch and its knob
+      slider: standard      # the track of a slider and its fill
+      handle: standard      # the bar inside a slider's fill
+      knob: standard        # the round knob of a slider
+      bar: standard         # a thin bar that fills: progress, a meter
+      picture: standard     # a cover, a camera's picture in a card
+      chip: standard        # a small label over a picture or a card
+
+    # ---- lines, in pixels of the glass, 0 for none. Their colours are line, raised_line and rim below.
+    lines:
+      card: 1   # around a card
+      key: 1    # around a key that has the colour of its card
+      part: 0   # around every other ground: a round key, a track, a button, an empty switch
+      bar: 1    # around the bar with the back key, over a card's page
+
+    # ---- parts: what each thing is made of. A part has a `ground`, an `ink` (its words and its icon), a `line` around it
+    # and the line's `width` in pixels, and the same again under `on:` and `pressed:`, which lie over them as the states of
+    # a style sheet do. A colour is `none`, `state` (Home Assistant's colour for what the thing stands for), `contrast`
+    # (black or white, whichever reads there), a colour of this theme by its name, or "#light #dark"; with a share behind
+    # it (`state 20%`) only that much of it lies over what is under it. `standard` is what each card has by itself.
+    parts:
+      tile: {ground: standard, ink: standard, line: standard, width: standard}      # a plain tile; `on` while what it stands for is on
+      disc: {ground: standard, ink: standard, line: standard, width: standard}      # the ground of an icon, and the icon
+      name: {ink: standard}                                                         # a tile's name
+      value: {ink: standard}                                                        # a tile's value
+      key: {ground: standard, ink: standard, line: standard, width: standard}       # a key; `on` while it is lit
+      main_key: {ground: standard, ink: standard, line: standard, width: standard}  # the key that stands out: play, confirm
+      track: {ground: standard, ink: standard, line: standard, width: standard}     # what a row of choices or a stepper stands on
+      choice: {ground: standard, ink: standard, line: standard, width: standard}    # one of a row of choices; `on` the chosen one
+
+    # ---- tiles: where the icon, the name and the value stand, read as lines of writing. `/` starts the next row, `//` one
+    # as far down as there is room, `>` sends what follows to the right end; a `+` behind a thing makes it a size larger
+    # and `++` as large as fits. "name > icon // value++" is a name with its icon at the right and a large value at the
+    # foot. The icon may be left out. What does not fit a tile becomes smaller, and then standard.
+    tiles:
+      small: standard     # one cell
+      strip: standard     # over a slider or a graph along the tile's foot
+      wide: standard      # beside its control or its graph
+      tall: standard      # more rows, and nothing else on it
+      heading: standard   # over the controls of a tall tile or a full page
+      number: standard    # a sensor that shows its value large
+
+    # ---- drawings: the form of what is drawn, or `own` for one of the theme's own (docs/THEMES.md, "A drawing of your own")
+    drawings:
+      slider: bar      # bar, scale (thin lines), dots, blocks, fader
+      toggle: pill     # pill, box, lamp
+      dial: arc        # arc, ticks, dots
+      graph: line      # line, steps, bars, dots
+      page: plain      # plain, dots, grid, lines
+      button: raised   # a button tile's key: raised on a low edge it sinks into, or flat
+
+    # ---- strengths
+    strokes: 100%      # the width of drawn lines: a dial's arc, a graph, a meter
+    tints: 100%        # the strength of a pale ground in a state's colour; 0% leaves the card's own
+    graph_fill: 100%   # the strength of the soft area under a graph
+
+    # ---- colours: "light look, dark look" as "#RRGGBB #RRGGBB", or one colour for both
+    colors:
+      # surfaces
+      page: "#E7E7E7 #000000"                             # the page behind the tiles, every card and the settings
+      page_soft: "#F8F8F8 #101010"                        # the page of the light's colour controls, a shade lighter
+      page_pressed: "#E3E3E3 #1A1A1A"                     # the Previous and Next bars under a finger
+      card: "#FFFFFF #1A1A1A"                             # tiles, cards, rows, the alert
+      card_pressed: "#F1F1F1 #2A2A2A"                     # a settings row under a finger
+      line: "#DDDDDD #292929"                             # the hairline around a card
+      raised: "#FFFFFF #282828"                           # a card above everything else: the alert
+      raised_line: "#DDDDDD #393939"
+      key: "#EEEEEE #2A2A2A"                              # round keys (back, close), a white key under a finger
+      key_pressed: "#DDDDDD #3A3A3A"                      # a round key under a finger
+      track: "#F1F1F1 #2A2A2A"                            # segment tracks and grey keys inside a card, an unavailable tile's circle, empty history
+      grid: "#EEEEEE #292929"                             # the lines across a history graph
+      tick: "#CCCCCC #4A4A4A"                             # the small marks under a history graph
+      button: "#D9E6F0 #222B32"                           # the plain keys of a simple card (select options, media, timer)
+      setting_key: "#E9EFF4 #2A2F34"                      # -/+ keys and choice chips on the settings page
+      setting_key_pressed: "#C3D5E3 #3A4652"
+      toggle_off: "#C4C4C4 #484848"                       # a switch on the settings page while off
+      switch_off: "#B0B0B0 #484848"                       # the switch on a history card while off
+      panel_toggle_off: "#D7DADF #393C41"                 # the toggle on a wide tile while off
+      panel_toggle_off_pressed: "#C5C9CF #494D52"
+      knob: "#FFFFFF #E8E8E8"                             # handles and knobs
+      stepper_key: "#FFFFFF #3A3A3A"                      # the - and + keys inside a thermostat's or a number's grey stepper (firmware 0.3.3)
+      stepper_key_pressed: "#E4E4E4 #4A4A4A"
+      slider_knob: "#111111 #E8E8E8"                      # the round knob of a card's number or volume slider
+      scrim: "#101820 #000000"                            # behind an alert
+      veil: "#FFFFFF #1A1A1A"                             # the sheet over a busy tile, the haze over the value card
+      spinner_track: "#D9DDE2 #393D42"                    # the ring of the busy spinner
+      # text
+      ink: "#1B1B1B #DADADA"                              # names, values, words on keys
+      ink_soft: "#3A3A3C #BABABA"                         # the alert's second line
+      muted: "#616161 #999999"                            # secondary words: states, times beside a value
+      subtle: "#6B6B6B #8A8A8A"                           # quiet words: axis labels, notes, "Target"
+      slate: "#46525E #9AA6B2"                            # the top bar, units, a value on a coloured card, mode key icons
+      bedside: "#303030 #888888"                          # the bedside clock's digits: ink by day, a soft grey beside a bed at night (firmware 0.8.0)
+      row_icon: "#4A4A4A #B8B8B8"                         # icons at the start of a settings row
+      chevron: "#B0B0B0 #5A5A5A"                          # the arrow at the end of a settings row
+      "off": "#9E9E9E #787878"                            # in quotes, or YAML reads false. Something that is off: its icon, its circle and the fill of its slider
+      on_accent: "#FFFFFF"                                # words and icons on a blue key and on the alert's key
+      # keys that stand out
+      accent: "#009FE3 #0A93D2"                           # the screen's own blue: a chosen segment, the main key, a switch that is on
+      accent_pressed: "#0075B0 #0A6FA3"
+      accent_bright: "#00A6ED #0A9ADB"                    # the value card's fill and a chosen climate chip
+      accent_tint: "#D5EEFC #12384A"                      # pale blue: a choice under a finger, the value card's track, climate power on
+      accent_icon: "#0B6E99 #6CCBF5"                      # the climate power icon while on
+      icon_off: "#8A8A8A #7A7A7A"                         # the climate power icon while off
+      key_on: "#D5EEFC #12384A"                           # a round key that is on: the power key of a light, a fan, a thermostat, a remote
+      key_on_icon: "#0B6E99 #6CCBF5"                      # the glyph on it
+      button_dark: "#1B1B1B #484848"                      # the alert's key
+      button_dark_pressed: "#3A3A3C #585858"
+      # drawings
+      robot_body: "#FFFFFF #383D42"                       # the vacuum seen from above
+      robot_rim: "#CEDDE6 #5A6972"
+      robot_top: "#E3EBEF #4A5358"
+      robot_lens: "#A8BCC8 #7E93A1"
+      battery: "#7D858D #8C959D"                          # a battery's outline and cap
+      sun_path: "#CFD8DC #3E494E"                         # the arc the sun travels
+      moon: "#B0BEC5 #90A4AE"                             # the sun below the horizon
+      amber_track: "#FDEFC3 #483B16"                      # the track of a light's brightness slider
+      history_off: "#CFCFCF #4A4A4A"                      # an off or away stretch on a timeline (the add-on's CFCFCF)
+      history_empty: "#E6E6E6 #2A2A2A"                    # a stretch without data on a timeline (the add-on's E6E6E6)
+      # a camera image: dark in both looks, like a photo viewer (firmware 0.2.57+)
+      camera_page: "#000000"                              # behind the image full screen and in the alert's image frame
+      camera_ink: "#F2F2F2 #DADADA"                       # the camera's name over the image
+      camera_note: "#9E9E9E #8A8A8A"                      # "No image from this camera"
+      camera_track: "#393D42"                             # the ring of the spinner while the first image loads (firmware 0.2.73+)
+      # the media card: a dark ground from its cover's colour in both looks (firmware 0.24.0+); this is its ground
+      # while the app has read no colour, and a cover's own takes its place once it has
+      media_ground: "#000000"
+      # the CYD's touch calibration: dark in both looks, a yellow crosshair
+      calibration_page: "#101820"
+      calibration_ink: "#FFFFFF"
+      calibration_mark: "#FFD34D"
+      # the hotspot's QR code on the Wi-Fi problem screen (firmware 0.38.0): black on white in both looks, as a phone's
+      # camera reads a QR code most surely, with a white quiet zone around it
+      qr_dark: "#000000"
+      qr_light: "#FFFFFF"
+      # the Tessera mark's four colours (docs/images/tessera-mark.svg), the same in both looks: the mosaic a screen shows
+      # while it waits for its first tiles (firmware 0.45.0)
+      mark_amber: "#FFC107"
+      mark_blue: "#009FE3"
+      mark_purple: "#926BC7"
+      mark_green: "#4CAF50"
+      # the energy card (firmware 0.47.0): Home Assistant's energy colours (--energy-*-color), the same in both looks
+      # but the power going back to the grid, which Home Assistant lightens in its dark theme; and power-flow-card-plus's
+      # four device colours, in the order of their places (above the house, below it, top right, bottom right)
+      energy_solar: "#FF9800"
+      energy_grid: "#488FC2"
+      energy_return: "#8353D1 #A280DB"
+      energy_battery_out: "#4DB6AC"
+      energy_battery_in: "#F06292"
+      energy_device_1: "#D0CC5B"
+      energy_device_2: "#964CB5"
+      energy_device_3: "#B54C9D"
+      energy_device_4: "#5BD0CC"
+      energy_rest: "#BDBDBD #707070"                      # Other and Untracked consumption: Home Assistant's --state-unavailable-color
+      # the energy history (module energy_history, docs/ENERGY_HISTORY.md): a device's colour, Home Assistant's chart
+      # palette (--color-1 ... --color-9 of color.globals.ts) by the device's place in the Energy settings, in both looks
+      chart_1: "#4269D0"
+      chart_2: "#F4BD4A"
+      chart_3: "#FF725C"
+      chart_4: "#6CC5B0"
+      chart_5: "#A463F2"
+      chart_6: "#FF8AB7"
+      chart_7: "#9C6B4E"
+      chart_8: "#97BBF5"
+      chart_9: "#01AB63"
+      # the weather card's two-tone icons (its week, weather_chart.h): a cloud in front, a second cloud behind it, as Home
+      # Assistant's own weather pictures draw them; a sun, drops and flakes keep their condition colours
+      weather_cloud: "#B0BEC5 #CFD8DC"
+      weather_cloud_back: "#90A4AE #78909C"
+      # the screensaver's clock faces (module clock_faces, docs/SCREENSAVER.md): white hands on either face, and the
+      # Bauhaus face's five colours, a little deeper in its dark look. A face reads the light or the dark value by its own
+      # look, which need not be the screen's.
+      clock_hand: "#FFFFFF"
+      bauhaus_red: "#D9442B #B23A26"
+      bauhaus_yellow: "#F2B33D #C9932F"
+      bauhaus_blue: "#2B4E9B #284783"
+      bauhaus_black: "#1D1D1B #0B0B0B"
+      bauhaus_cream: "#F2EBDD #1A1A19"
+      # the clock library's own (module clock_faces, docs/CLOCK_FACES.md): the LCD face's grey-green glass, its digits
+      # and the segments they leave unlit, and the one gold dot of the face with one dot. The same in both looks: a
+      # watch's glass is not the screen's.
+      clock_lcd: "#9FA892"
+      clock_lcd_ink: "#1E2418"
+      clock_lcd_ghost: "#929B85"
+      clock_gold: "#B8913A"
+      # The Progress Pride flag (Daniel Quasar, 2018), for the Pride face, the same in both looks: its six stripes and the
+      # five colours of its chevron.
+      pride_red: "#E40303"
+      pride_orange: "#FF8C00"
+      pride_yellow: "#FFED00"
+      pride_green: "#008026"
+      pride_blue: "#004DFF"
+      pride_violet: "#750787"
+      pride_black: "#000000"
+      pride_brown: "#613915"
+      pride_light_blue: "#74D7EE"
+      pride_pink: "#FFAFC8"
+      pride_white: "#FFFFFF"
+      # a light's presets (module light_presets): the brightness on a preset's disc, dark on a pale disc and white on a
+      # deep one. The disc is the light's own colour, so these stay the same in both looks.
+      preset_ink_dark: "#1B1B1B"
+      preset_ink_light: "#FFFFFF"
+      # what lies over a cover drawn as a window (cover_view_lvgl.h): its round handle and the line where it goes, the
+      # chevrons in the handle, the soft shade under them, and a curtain's rings. Home Assistant's own handle.
+      cover_knob: "#FFFFFF #F2F4F6"
+      cover_mark: "#5F6A74 #3A4149"
+      cover_shade: "#000000"
+      cover_ring: "#77828C #6A747D"
+      cover_ring_drawn: "#A9B2BA #97A1AA"
+      # an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
+      # gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
+      # a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
+      instrument: "#0E1621 #0B1119"
+      instrument_line: "#2A3A4C #243243"
+      instrument_ink: "#EEF3F8 #DADFE5"
+      instrument_muted: "#8FA0B3 #7F8FA1"
+      instrument_glow: "#52E3A4 #45D196"
+      # The soft panel behind a section's tiles (module sections, docs/PAGES.md "Sections"): a shade between the page and a
+      # card, light and dark, so the cards stand on it as on the page.
+      section: "#F4F4F4 #101010"
+      # A section that stands out (its option "contrast"): the page's opposite, near black by day and near white in Dark
+      # mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
+      section_contrast: "#202020 #E0E0E0"
+      section_contrast_ink: "#F0F0F0 #181818"
+      # The discs of the settings' parts (settings_screen.h, the menu): the app's tones for the same parts (--tone-* in
+      # web/src/styles/tokens.css, PART_LOOK in web/src/model/settings-parts.ts), the same in both looks as the app has
+      # them. The glyph on a disc is ON_ACCENT. On paper a disc is ink with its glyph left open.
+      part_display: "#E48629"
+      part_standby: "#3F51B5"
+      part_navigation: "#518C43"
+      part_screen: "#B1345C"
+      part_extras: "#00838F"
+      part_plugins: "#F1C447"
+      # The line a theme draws around every ground that is a part (theme_design.h, THEME_LINE_PART): a round key, a track, an
+      # empty switch. The standard theme has no such line; on a glass of ink it is the ink.
+      rim: "#DDDDDD #393939"
+
+    # ---- the colours of a state, the same in both looks: Home Assistant's own. A colour Home Assistant or the app sends
+    # that is one of these is drawn in the theme's.
+    states:
+      amber: "#FFC107"            # on: a light, switch, running script or timer, streaming camera; the sun; lux
+      orange: "#FF9800"           # a paused robot, drying, a battery half full, the sun path by day
+      deep_orange: "#FF6F22"      # temperature, heating
+      red: "#F44336"              # an alarm going off, a robot in trouble, an empty battery
+      purple: "#926BC7"           # covers, scenes, energy
+      deep_purple: "#6E41AB"      # a clear night
+      indigo: "#3F51B5"           # selects, the sun below the horizon, pouring rain
+      blue: "#2196F3"             # cooling, rain, a robot on its way back, someone in a zone, everything else
+      light_blue: "#03A9F4"       # media players, sleet
+      cyan: "#00BCD4"             # fans, hail
+      teal: "#009688"             # numbers, percentages, a robot at work
+      green: "#4CAF50"            # someone at home, auto mode, wind, a full battery
+      grey: "#9E9E9E"             # anything off or away, fog
+      # The rest of the weather, as Home Assistant colours a condition (--state-weather-*-color): clouds, a partly
+      # cloudy sky, lightning, lightning with rain, and snow, which Home Assistant writes as a value of its own.
+      light_grey: "#BDBDBD"
+      blue_grey: "#607D8B"
+      yellow: "#FFEB3B"
+      lime: "#CDDC39"
+      ice: "#C0E0FF"
+      sky: "#00A6ED"              # a robot that is docked or idle
+      switch_on: "#FFB900"        # the switch on a history card while on
+      purple_pressed: "#7552A8"   # a chosen cover key under a finger
+      # The weather card's conditions and the sun card.
+      sunny: "#FFB300"
+      rain: "#1E88E5"
+      snow: "#4FC3F7"
+      lightning: "#FFA000"
+      partly_cloudy: "#7E9BB5"
+      cloudy: "#78909C"
+      night_sky: "#5C6BC0"
+      # Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
+      alarm: "#E53935"
+      charging: "#43A047"
+
+    # ---- the colours a tile can be given in ESP Screens: "on a light card, on a dark card"
+    cards:
+      red: "#FADADD #4A2422"
+      orange: "#FFE1C6 #472F17"
+      yellow: "#FFF0C2 #3E3516"
+      green: "#D9EEDC #243A26"
+      mint: "#D5F0EA #163631"
+      blue: "#D9EAFB #1C3448"
+      purple: "#E9DDF5 #342C40"
+      pink: "#F7DDEC #46202E"
+      gray: "#E5E7EB #2A2D32"
+    # ---- and those of a key: "the key, the words on it"
+    keys:
+      red: "#D93A30 #FFFFFF"
+      orange: "#EF7D14 #FFFFFF"
+      yellow: "#F6C433 #1B1B1B"
+      green: "#3C9A4A #FFFFFF"
+      mint: "#13897B #FFFFFF"
+      blue: "#1F7FD6 #FFFFFF"
+      purple: "#7B55BE #FFFFFF"
+      pink: "#D3437E #FFFFFF"
+      gray: "#6B7078 #FFFFFF"

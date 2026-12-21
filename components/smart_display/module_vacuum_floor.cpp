@@ -48,7 +48,7 @@ struct Scene {
 static bool seen(const Scene &s) { return lv_obj_is_visible(s.canvas) && (s.on_card || !runtime_tiles::card_open()); }
 static robot_floor::Rgb role(theme::Role r) { return rgb(theme::hex(r)); }
 static void robot_colours(robot_floor::Colours &c, const std::string &state) {
-  const auto &k = theme::floor_drawn[theme::dark ? 1 : 0];
+  const auto &k = theme::floor_drawn[theme::deep() ? 1 : 0];
   c.body = rgb(k.body); c.rim = rgb(k.rim); c.top = rgb(k.top); c.lens = rgb(k.lens); c.dock = rgb(k.dock); c.dock_line = rgb(k.dock_line);
   c.light = rgb(state == "error" ? theme::ha::RED : state == "paused" ? theme::ha::ORANGE : theme::FLOOR_LIGHT);
 }
@@ -151,7 +151,7 @@ void floor(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool wood, int ro
   lv_obj_update_layout(canvas);
   const int w = lv_obj_get_width(canvas), h = lv_obj_get_height(canvas);
   auto &f = s.floor;
-  const auto &k = theme::floor_drawn[theme::dark ? 1 : 0];
+  const auto &k = theme::floor_drawn[theme::deep() ? 1 : 0];
   auto &c = f.c;
   robot_colours(c, robot.state);
   c.ground = wood ? rgb(k.plank) : role(theme::TRACK);
@@ -159,7 +159,7 @@ void floor(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool wood, int ro
   c.lane_back = wood ? rgb(k.plank_clean_back) : rgb(theme::field(theme::ha::TEAL, 30));
   c.dust = wood ? rgb(k.plank_dust) : role(theme::OFF);
   c.shade = rgb(wood ? k.plank_shade : k.shade);
-  const std::string look = std::to_string(w) + "x" + std::to_string(h) + (wood ? "w" : "f") + (theme::dark ? "d" : "l") + robot.entity;
+  const std::string look = std::to_string(w) + "x" + std::to_string(h) + (wood ? "w" : "f") + (theme::deep() ? "d" : "l") + robot.entity;
   const bool fresh = look != s.look;
   if (fresh) {
     s.look = look;
@@ -193,10 +193,10 @@ bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
   auto &m = s.map;
   s.canvas = canvas; s.on_map = true; s.on_card = on_card; s.entity = robot.entity; s.own = robot.own;
   lv_obj_update_layout(canvas);
-  const std::string look = robot.entity + (theme::dark ? "d" : "l");
+  const std::string look = robot.entity + (theme::deep() ? "d" : "l");
   const bool made = m.size(lv_obj_get_width(canvas), lv_obj_get_height(canvas), place->ratio / 1000.0f, std::max(ui::mm(17) / 10.0f, 9.0f), place->across / 10000.0f, ui::mm(4));
   robot_colours(m.robot.c, robot.state);
-  m.robot.c.shade = rgb(theme::floor_drawn[theme::dark ? 1 : 0].shade);
+  m.robot.c.shade = rgb(theme::floor_drawn[theme::deep() ? 1 : 0].shade);
   auto at = [&](vacuum_live::Spot p) { return m.place(p.first / 10000.0f, p.second / 10000.0f); };
   if (made || s.run != place->run || s.look != look) {
     s.run = place->run; s.look = look; s.driven = 0;
@@ -237,7 +237,7 @@ void paint(Scene *held, lv_event_t *e) {
   picture(s.lane, s.map.lane.data(), s.map.lane.size(), LV_COLOR_FORMAT_A8, s.map.w, s.map.h, s.map.w);
   d.src = &s.lane;
   d.recolor = lv_color_hex(theme::scene::BRIGHT); d.recolor_opa = LV_OPA_COVER;
-  d.opa = s.own ? LANE_OWN : theme::dark ? 70 : 150;
+  d.opa = s.own ? LANE_OWN : theme::deep() ? 70 : 150;
   lv_draw_image(lv_event_get_layer(e), &d, &a);
   lv_draw_image_dsc_init(&d);
   picture(s.robot, s.sprite.data(), s.sprite.size(), LV_COLOR_FORMAT_ARGB8888, s.side, s.side, s.side * 4);

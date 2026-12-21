@@ -319,7 +319,7 @@ static void draw(lv_event_t *e) {
   const float slot = float(w) / d.n;
   const float share = d.span == eh::WEEK ? 0.46f : d.span == eh::MONTH ? 0.58f : 0.62f;
   const int bar_w = std::max(2, int(slot * share));
-  const int radius = std::min(std::max(1, bar_w / 4), ui::px(4));
+  const int radius = std::min(bar_w / 2, theme::corner(theme::Shape::bar, std::min(std::max(1, bar_w / 4), ui::px(4))));
   for (int i = 0; i < d.n; ++i) {
     const int x1 = left + int(slot * i + (slot - bar_w) / 2), x2 = x1 + bar_w - 1;
     const lv_opa_t opa = shown.finger < 0 || shown.finger == i ? LV_OPA_COVER : LV_OPA_30;
@@ -520,7 +520,7 @@ static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, theme::Role r
   return o;
 }
 static lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char *glyph, bool on, lv_event_cb_t cb, uintptr_t user) {
-  auto *k = box(parent, x, y, size, size, theme::CARD, LV_RADIUS_CIRCLE);
+  auto *k = box(parent, x, y, size, size, theme::CARD, theme::corner(theme::Shape::round_key));
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   theme::rim(k, true);
@@ -566,7 +566,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
   for (size_t i = 0; i < d.rows.size() && int(i) < count; ++i) {
     const eh::Row &r = d.rows[i];
     const int ry = y + int(i) * row_h;
-    auto *hit = box(root, x, ry, w, row_h, theme::CARD, ui::px(8));
+    auto *hit = box(root, x, ry, w, row_h, theme::CARD, theme::corner(theme::Shape::key, ui::px(8)));
     lv_obj_set_style_bg_opa(hit, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(hit, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_bg_color(hit, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
@@ -576,7 +576,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     int tx = x;
     const lv_color_t color = row_color(r);
     if (with_icons) {
-      auto *disc = box(root, x, ry + (row_h - icon) / 2, icon, icon, theme::CARD, LV_RADIUS_CIRCLE);
+      auto *disc = box(root, x, ry + (row_h - icon) / 2, icon, icon, theme::CARD, theme::corner(theme::Shape::disc));
       lv_obj_set_style_bg_color(disc, color, 0);
       lv_obj_set_style_bg_opa(disc, LV_OPA_20, 0);
       const std::string glyph = tile_icon::utf8(r.icon ? r.icon : 0xF140B);  // mdi:flash
@@ -603,7 +603,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
       if (cw > 0) text(root, inside, cx, ty + line - line_h(small), cw, small, theme::SUBTLE);
     }
     const int bw = std::max(bar_h, int((tw) * std::min(1.0f, r.value / biggest)));
-    auto *bar = box(root, tx, ty + line + ui::px(6), bw, bar_h, theme::CARD, bar_h / 2);
+    auto *bar = box(root, tx, ty + line + ui::px(6), bw, bar_h, theme::CARD, theme::corner(theme::Shape::bar, bar_h / 2));
     lv_obj_set_style_bg_color(bar, color, 0);
   }
 }
@@ -815,7 +815,7 @@ void open(lv_obj_t *root) {
       const eh::What w = whats[i];
       const bool on = ask.what == w;
       // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
-      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::KEY, tab_h / 2);
+      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::KEY, theme::corner(theme::Shape::segment, tab_h / 2));
       lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
       lv_obj_set_style_bg_color(tab, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
@@ -847,7 +847,7 @@ void open(lv_obj_t *root) {
     const int seg_x = reach.x + key + gap, seg_w = reach.w - 2 * (key + gap);
     tell("earlier", round_key(root, reach.x, keys_y, key, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
     tell("later", round_key(root, reach.x + reach.w - key, keys_y, key, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
-    auto *track = box(root, seg_x, keys_y, seg_w, key, theme::CARD, key / 2);
+    auto *track = box(root, seg_x, keys_y, seg_w, key, theme::CARD, theme::corner(theme::Shape::segment, key / 2));
     theme::rim(track, true);
     const uint16_t ids[] = {screen_text::txt::energy_history_day, screen_text::txt::energy_history_week,
                             screen_text::txt::energy_history_month, screen_text::txt::energy_history_year};
@@ -1013,9 +1013,9 @@ void open(lv_obj_t *root) {
     card_h = main_h - (card_y - body_y);
   }
   const int card_pad = ui::px(12);
-  auto *card = box(root, card_x, card_y, card_w, card_h, theme::CARD, ui::px(22));
+  auto *card = box(root, card_x, card_y, card_w, card_h, theme::CARD, theme::corner(theme::Shape::card, ui::px(22)));
   theme::rim(card, true);
-  lv_obj_set_style_border_width(card, 1, 0);
+  lv_obj_set_style_border_width(card, theme::card_line(), 0);
   lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
 
   auto status = [&](uint16_t id) {
@@ -1109,8 +1109,8 @@ void open(lv_obj_t *root) {
   if (panel_w || panel_h) {
     const int px = panel_w ? pad + main_w + gap : pad, py = panel_w ? body_y : body_y + main_h + gap;
     const int pw = panel_w ? panel_w : W - 2 * pad, ph = panel_w ? body_h : panel_h;
-    auto *panel = box(root, px, py, pw, ph, theme::CARD, ui::px(22));
-    lv_obj_set_style_border_width(panel, 1, 0);
+    auto *panel = box(root, px, py, pw, ph, theme::CARD, theme::corner(theme::Shape::sheet, ui::px(22)));
+    lv_obj_set_style_border_width(panel, theme::card_line(), 0);
     lv_obj_set_style_border_color(panel, theme::color(theme::LINE), 0);
     theme::rim(panel, true);
     const int ip = ui::px(18), title_h = line_h(tab_font);
@@ -1188,7 +1188,7 @@ static void today_draw(lv_event_t *e) {
   }
   top *= 1.05f;
   const float slot = float(w) / n;
-  const int bar_w = std::max(1, int(slot * 0.62f)), radius = std::min(bar_w / 3, ui::px(2)), base = a.y2, stub = std::max(2, ui::px(4));
+  const int bar_w = std::max(1, int(slot * 0.62f)), radius = std::min(bar_w / 2, theme::corner(theme::Shape::bar, std::min(bar_w / 3, ui::px(2)))), base = a.y2, stub = std::max(2, ui::px(4));
   for (int i = 0; i < n; ++i) {
     const int x1 = a.x1 + int(slot * i + (slot - bar_w) / 2), x2 = x1 + bar_w - 1;
     const float b = i < d.n ? d.bucket(i) : NAN;

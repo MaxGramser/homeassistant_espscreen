@@ -136,7 +136,7 @@ inline void rect(Sink &out, int x1, int y1, int x2, int y2, uint32_t color, lv_o
 // The curve through `ys` (one value per pixel column from x0): straight strokes every few pixels, each in the colour of
 // its middle, opaque, round only at the line's two ends.
 inline void curve(Sink &out, int x0, const std::vector<float> &ys, const std::vector<uint32_t> &colors, int y0, float lw) {
-  const int n = ys.size(), step = std::max(5, (int) ui::px(8)), w = std::max(2, (int) std::lround(lw));
+  const int n = ys.size(), step = std::max(5, (int) ui::px(8)), w = theme::stroke(std::max(2, (int) std::lround(lw)));
   for (int i = 0; i + 1 < n; i += step) {
     const int j = std::min(n - 1, i + step);
     Item it;
@@ -282,7 +282,7 @@ inline void draw_week(Sink &layer, const lv_area_t &area, const Chart &c) {
   const int cw = width / p.cols, x0 = area.x1 + (width - cw * p.cols) / 2, x1 = x0 + cw * p.cols, y0 = area.y1;
   const int inset = ui::px(p.level > 1 ? 8 : 5);
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
-  const uint32_t rule = theme::hex(theme::dark ? theme::RAISED_LINE : theme::LINE);
+  const uint32_t rule = theme::hex(theme::deep() ? theme::RAISED_LINE : theme::LINE);
   // The light grid: a line under the icons and one over the rain, short of the card's sides, and a line between
   // every two days from the first line to the foot of the last row of numbers.
   if (r.rule1 >= 0) rect(layer, x0 + inset, y0 + r.rule1, x1 - inset - 1, y0 + r.rule1, rule);
@@ -396,7 +396,7 @@ inline void draw_hours(Sink &layer, const lv_area_t &area, const Chart &c) {
   if (!std::isfinite(lo)) return;
   const float lw = std::max(1.5f, ui::px(level > 1 ? 5 : 4) / 2.f), in = lw + ui::px(4), span = std::max(1.f, hi - lo);
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
-  const uint32_t rule = theme::hex(theme::dark ? theme::RAISED_LINE : theme::LINE);
+  const uint32_t rule = theme::hex(theme::deep() ? theme::RAISED_LINE : theme::LINE);
   const int inset = ui::px(level > 1 ? 8 : 5);
   rect(layer, area.x1 + inset, rule1, area.x2 - inset, rule1, rule);
   rect(layer, area.x1 + inset, rule2, area.x2 - inset, rule2, rule);

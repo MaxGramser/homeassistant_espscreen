@@ -75,7 +75,7 @@ inline int week_heads(Pen &p, int x, int y, const WeekShape &ws, const Data &d, 
       const std::string ds = std::to_string(dt.day);
       if (day == t.day) {
         const int c = L(m, num), cwid = std::max(c, m.width(num, ds) + P(8, 4));
-        p.box(cx + (ws.cw - cwid) / 2, y + L(m, SMALL), cwid, c, Paint{NOW}, c / 2);
+        p.box(cx + (ws.cw - cwid) / 2, y + L(m, SMALL), cwid, c, Paint{NOW}, theme::corner(theme::Shape::disc, c / 2));
         p.text(cx + (ws.cw - cwid) / 2, y + L(m, SMALL), cwid, num, Paint{ON_NOW}, ds, CENTRE);
       } else p.text(cx, y + L(m, SMALL), ws.cw, num, Paint{weekend ? SUBTLE : INK}, ds, CENTRE);
       p.hit(cx, y, ws.cw, hh, HIT_DAY, day);
@@ -92,7 +92,7 @@ inline int week_heads(Pen &p, int x, int y, const WeekShape &ws, const Data &d, 
     const int cwid = std::max(circ, dw + P(10, 6)), tw = nw + sp + (day == t.day ? cwid : dw), x0 = cx + std::max(0, (ws.cw - tw) / 2);
     p.text(x0, y + (hh - L(m, SMALL)) / 2 + P(2, 1), nw + 2, SMALL, Paint{weekend ? SUBTLE : MUTED}, name);
     if (day == t.day) {
-      p.box(x0 + nw + sp, y + (hh - circ) / 2, cwid, circ, Paint{NOW}, circ / 2);
+      p.box(x0 + nw + sp, y + (hh - circ) / 2, cwid, circ, Paint{NOW}, theme::corner(theme::Shape::disc, circ / 2));
       p.text(x0 + nw + sp, y + (hh - L(m, num)) / 2, cwid, num, Paint{ON_NOW}, ds, CENTRE);
     } else p.text(x0 + nw + sp, y + (hh - L(m, num)) / 2, dw + 2, num, Paint{weekend ? SUBTLE : INK}, ds);
     p.hit(cx, y, ws.cw, hh, HIT_DAY, day);
@@ -204,7 +204,7 @@ inline void week_grid(Pen &p, int x, int y, const WeekShape &ws, const Data &d, 
       const std::string w = with(side ? wd.later : wd.earlier, std::to_string(n));
       const int tw = std::min(ws.cw - 2 * inset, m.width(SMALL, w) + P(14, 6)), th = L(m, SMALL) + P(2, 0);
       const int ty = side ? y + gh + (tag_foot - th) / 2 : y - tag_top + (tag_top - th) / 2;
-      p.box(gx + k * ws.cw + (ws.cw - tw) / 2, ty, tw, th, Paint{TRACK}, th / 2);
+      p.box(gx + k * ws.cw + (ws.cw - tw) / 2, ty, tw, th, Paint{TRACK}, theme::corner(theme::Shape::chip, th / 2));
       p.text(gx + k * ws.cw + (ws.cw - tw) / 2, ty + (th - L(m, SMALL)) / 2, tw, SMALL, Paint{MUTED}, w, CENTRE);
     }
   }
@@ -218,7 +218,7 @@ inline void week_grid(Pen &p, int x, int y, const WeekShape &ws, const Data &d, 
     if (!ws.bare) {
       const std::string nt = wd.clock(t.minute);
       const int tw = m.width(SMALL, nt) + P(10, 4), th = L(m, SMALL) + P(2, 0);
-      p.box(x + std::max(0, ws.gw - P(6, 2) - tw), ny - th / 2, tw, th, Paint{NOW}, th / 2);
+      p.box(x + std::max(0, ws.gw - P(6, 2) - tw), ny - th / 2, tw, th, Paint{NOW}, theme::corner(theme::Shape::chip, th / 2));
       p.text(x + std::max(0, ws.gw - P(6, 2) - tw), ny - th / 2 + (th - L(m, SMALL)) / 2, tw, SMALL, Paint{ON_NOW}, nt, CENTRE);
     }
   }
@@ -323,7 +323,7 @@ inline bool month(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, c
     const int ny = num_y(cy);
     if (day == t.day) {
       const int c = L(m, num) + P(2, 0), cwid = std::max(c, m.width(num, ds) + P(10, 6));
-      p.box(cx + (cw - cwid) / 2, ny, cwid, c, Paint{NOW}, c / 2);
+      p.box(cx + (cw - cwid) / 2, ny, cwid, c, Paint{NOW}, theme::corner(theme::Shape::disc, c / 2));
       p.text(cx + (cw - cwid) / 2, ny + (c - L(m, num)) / 2, cwid, num, Paint{ON_NOW}, ds, CENTRE);
     } else p.text(cx, ny, cw, num, Paint{!in || weekend ? SUBTLE : INK}, ds, CENTRE);
     const int top = titles ? ny + L(m, num) + (below ? P(2, 1) : P(6, 3)) : ny + circle + dot_gap;

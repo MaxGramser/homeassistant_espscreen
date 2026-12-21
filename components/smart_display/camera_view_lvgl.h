@@ -114,7 +114,7 @@ inline void alert_pile_place() {
       alert_edges[i] = plain(alert_pile_root);
       lv_obj_set_style_bg_opa(alert_edges[i], LV_OPA_COVER, 0);
       lv_obj_set_style_border_opa(alert_edges[i], LV_OPA_COVER, 0);
-      lv_obj_set_style_border_width(alert_edges[i], 1, 0);
+      lv_obj_set_style_border_width(alert_edges[i], theme::card_line(), 0);
       lv_obj_set_style_radius(alert_edges[i], lv_obj_get_style_radius(card, LV_PART_MAIN), 0);
     }
     lv_obj_set_parent(card, alert_pile_root);
@@ -143,7 +143,7 @@ inline void alert_pile_paint() {
     // Further back is a little deeper in the shade of the card before it; on a dark look, whose cards are near black
     // already, half as much.
     const int shade = i ? 72 : 38;
-    lv_obj_set_style_bg_color(alert_edges[i], lv_color_mix(theme::color(theme::SCRIM), lv_color_hex(theme::surface(alert_edge_colours[i])), theme::dark ? shade / 2 : shade), 0);
+    lv_obj_set_style_bg_color(alert_edges[i], lv_color_mix(theme::color(theme::SCRIM), lv_color_hex(theme::surface(alert_edge_colours[i])), theme::deep() ? shade / 2 : shade), 0);
     lv_obj_set_style_border_color(alert_edges[i], theme::color(theme::RAISED_LINE), 0);
   }
 }
@@ -160,6 +160,15 @@ inline void alert_pile(size_t behind, uint32_t next, uint32_t last) {
 inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTURE_W, int ah = screen_alert::PICTURE_H) {
   const auto &p = alert_parts;
   if (!p.card || !p.icon || !p.title || !p.subtitle || !p.button) return {};
+  // The corners and the line of the theme: what the board profile gives each part is the standard's.
+  const auto shaped = [](lv_obj_t *o, theme::Shape shape) {
+    if (o) lv_obj_set_style_radius(o, theme::corner(shape, lv_obj_get_style_radius(o, LV_PART_MAIN)), 0);
+  };
+  shaped(p.card, theme::Shape::sheet);
+  lv_obj_set_style_border_width(p.card, theme::card_line(), 0);
+  shaped(p.button, theme::Shape::button);
+  shaped(p.button2, theme::Shape::button);
+  shaped(alert_frame, theme::Shape::picture);
   const auto l = screen_alert::layout(overlay_card::screen_width(), overlay_card::screen_height(),
                                       lv_font_get_line_height(lv_obj_get_style_text_font(p.title, LV_PART_MAIN)),
                                       lv_font_get_line_height(lv_obj_get_style_text_font(p.subtitle, LV_PART_MAIN)),

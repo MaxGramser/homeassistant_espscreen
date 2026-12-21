@@ -68,7 +68,7 @@ inline lv_obj_t *vacuum_command(const char *icon,const char *text,int x,int y,in
   lv_obj_set_style_radius(button,radius,0);
   lv_obj_set_style_bg_color(button,theme::color(primary?theme::ACCENT:theme::CARD),0);
   if(!primary){
-    lv_obj_set_style_border_width(button,1,0);lv_obj_set_style_border_color(button,theme::color(theme::LINE),0);
+    lv_obj_set_style_border_width(button,theme::card_line(),0);lv_obj_set_style_border_color(button,theme::color(theme::LINE),0);
     lv_obj_set_style_bg_color(button,theme::color(theme::KEY),LV_STATE_PRESSED);
   }
   int gap=std::max(6,h/7),icon_w=text_width(icon,icon_font),words=text_width(text,font);
@@ -77,6 +77,7 @@ inline lv_obj_t *vacuum_command(const char *icon,const char *text,int x,int y,in
   lv_obj_set_style_text_font(glyph,icon_font,0);lv_obj_set_style_text_color(glyph,lv_color_hex(ink),0);
   lv_obj_align(glyph,LV_ALIGN_LEFT_MID,left,0);
   button_words(button,font,ink,w-left-icon_w-gap-4,left+icon_w+gap);
+  theme::dress(button,primary?theme::Part::main_key:theme::Part::key);
   return button;
 }
 // The vacuum's rows: the same control, showing the value just tapped while Home Assistant has not answered.
@@ -178,7 +179,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
     if(battery){ty+=space;vacuum_power(hero,t,text_x,ty,text,large);}
     if(locate){
       auto *find=detail_button("",pad+inner-edge_hero-key-6,y+(hero_h-key)/2,key,key,3);
-      lv_obj_set_style_radius(find,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_color(find,theme::color(theme::TRACK),0);
+      lv_obj_set_style_radius(find,theme::corner(theme::Shape::round_key),0);lv_obj_set_style_bg_color(find,theme::color(theme::TRACK),0);
       lv_obj_set_style_bg_color(find,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
       auto *glyph=lv_obj_get_child(find,0);lv_obj_set_style_text_font(glyph,icons,0);lv_label_set_text(glyph,"\U000F034E");
       lv_obj_set_style_text_color(glyph,theme::color(theme::SLATE),0);lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
@@ -198,8 +199,8 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   // Start (or pause, or resume) as the one blue button, dock beside it.
   int start_w=large?(inner-gap)*2/3:(inner-gap)/2;
   vacuum_command(cleaning?"\U000F03E4":"\U000F040A",tr(cleaning?(large?txt::vacuum_pause_cleaning:txt::vacuum_pause):paused?txt::vacuum_resume:(large?txt::vacuum_start_cleaning:txt::vacuum_clean)),
-                 pad,y,start_w,action_h,cleaning?1:0,true,text,icons,large?radius:action_h/2);
-  vacuum_command("\U000F05F8",tr(txt::vacuum_dock),pad+start_w+gap,y,inner-start_w-gap,action_h,2,false,text,icons,large?radius:action_h/2);
+                 pad,y,start_w,action_h,cleaning?1:0,true,text,icons,theme::corner(theme::Shape::button,large?radius:action_h/2));
+  vacuum_command("\U000F05F8",tr(txt::vacuum_dock),pad+start_w+gap,y,inner-start_w-gap,action_h,2,false,text,icons,theme::corner(theme::Shape::button,large?radius:action_h/2));
   y+=action_h+gap;
   card_shaped(t,vacuum_card_shape);
   if(!mode && !suction && !water){

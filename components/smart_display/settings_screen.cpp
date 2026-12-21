@@ -31,7 +31,7 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
   }
   auto *box = plain(card, 0, y, w, h);
   if (d) d->box = box;
-  if (round) lv_obj_set_style_radius(box, std::max(0, m.radius - theme::hairline()), 0);
+  if (round) lv_obj_set_style_radius(box, std::max(0, m.radius - theme::list_line()), 0);
   const Kind kind = rowp ? rowp->kind : Kind::choice;
   const bool tappable = place != Place::page || kind == Kind::page || kind == Kind::toggle || kind == Kind::action ||
                         (kind == Kind::choice && !segment_width(m, *rowp, w - 2 * m.pad));
@@ -63,7 +63,7 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     if (rowp->tone != Tone::none) {
       auto *disc = plain(box, left, (h - m.disc) / 2, m.disc, m.disc);
       lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
+      lv_obj_set_style_radius(disc, theme::corner(theme::Shape::disc), 0);
       theme::ground(disc, disc_role(rowp->tone));
       auto *g = text(disc, rowp->icon, glyphs(), theme::ON_ACCENT);
       lv_obj_set_width(g, LV_SIZE_CONTENT);
@@ -94,8 +94,9 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     const int width = 2 * size + value_w + 2 * inset, x = right - width, y0 = (h - m.step_h) / 2;
     auto *capsule = plain(box, x, y0, width, m.step_h);
     lv_obj_set_style_bg_opa(capsule, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(capsule, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_radius(capsule, theme::corner(theme::Shape::segment), 0);
     theme::ground(capsule, theme::TRACK);
+    theme::dress(capsule, theme::Part::track);
     const int reach = std::max(0, (h - size) / 2 - inset);
     d->minus = key(capsule, "\U000F0374", inset, inset, size, reach, step_event, (void *) (intptr_t) (index * 2));
     d->plus = key(capsule, "\U000F0415", width - inset - size, inset, size, reach, step_event,
@@ -110,11 +111,12 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
       const int inset = ui::px(3) + theme::shape_rim(), width = seg * rowp->option_count + 2 * inset, y0 = (h - m.step_h) / 2;
       auto *track = plain(box, right - width, y0, width, m.step_h);
       lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(track, LV_RADIUS_CIRCLE, 0);
+      lv_obj_set_style_radius(track, theme::corner(theme::Shape::segment), 0);
       theme::ground(track, theme::TRACK);
+      theme::dress(track, theme::Part::track);
       for (int i = 0; i < rowp->option_count && i < (int) d->segs.size(); ++i) {
         auto *s = plain(track, inset + i * seg, inset, seg, m.step_h - 2 * inset);
-        lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_radius(s, theme::corner(theme::Shape::segment), 0);
         lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_ext_click_area(s, std::max(0, (h - m.step_h) / 2));
         auto *word = text(s, option_text(*rowp, i), row_font, theme::INK, LV_TEXT_ALIGN_CENTER);
@@ -204,9 +206,9 @@ void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Vi
       lv_obj_set_pos(title, x + m.pad, y + m.title_h - lv_font_get_line_height(words) - ui::px(m.large ? 4 : 2));
       y += m.title_h;
     }
-    // The card's hairline is the glass's (theme::hairline: one pixel lit, a line of ink on paper), and its rows lie
+    // The card's hairline is the glass's (theme::list_line: one pixel lit, a line of ink on paper), and its rows lie
     // inside it.
-    const int line = theme::hairline(), h = piece.count * row_h + 2 * line;
+    const int line = theme::list_line(), h = piece.count * row_h + 2 * line;
     auto *card = plain(root, x, y, w, h);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(card, theme::color(theme::CARD), 0);

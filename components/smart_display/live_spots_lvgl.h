@@ -86,7 +86,7 @@ inline lv_draw_buf_t *live_badge(live_view::Look &look, int card_w, int card_h) 
   lv_obj_t *chip = lv_obj_create(off);
   lv_obj_remove_style_all(chip);
   lv_obj_set_size(chip, look.loader, look.loader);
-  lv_obj_set_style_radius(chip, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(chip, theme::corner(theme::Shape::chip), 0);
   lv_obj_set_style_bg_color(chip, lv_color_black(), 0);
   lv_obj_set_style_bg_opa(chip, LV_OPA_60, 0);
   lv_obj_t *icon = lv_label_create(chip);
@@ -201,7 +201,7 @@ inline uint32_t live_spot_ask(const live_spots::Spot &spot) {
   q.sources = {picture_question::camera_source(spot.entity)};
   q.w = spot.room.w;
   q.h = spot.room.h;
-  q.dark = theme::dark;
+  q.dark = theme::deep();
   picture_question::Place at;
   at.w = spot.room.w;
   at.h = spot.room.h;

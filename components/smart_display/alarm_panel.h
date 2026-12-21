@@ -86,7 +86,7 @@ inline bool opens_by_itself(const std::string &before, const std::string &now) {
 
 // Home Assistant's colour for the state (--state-alarm_control_panel-*-color): armed green, the three moments in
 // between orange, going off red. Disarmed is inactive, grey (Tile::active).
-constexpr uint32_t GREEN = theme::ha::GREEN, ORANGE = theme::ha::ORANGE, RED = theme::ha::RED;
+constexpr theme::StateColor GREEN = theme::ha::GREEN, ORANGE = theme::ha::ORANGE, RED = theme::ha::RED;
 inline uint32_t color(const std::string &state) {
   if (state == "triggered") return RED;
   if (state == "arming" || state == "pending" || state == "disarming") return ORANGE;

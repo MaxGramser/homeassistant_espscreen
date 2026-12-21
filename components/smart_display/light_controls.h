@@ -42,6 +42,7 @@ struct Values {
 #include "screen_input.h"
 #include "screen_motion.h"
 #include "theme.h"
+#include "theme_drawings.h"
 #include "tile_controls.h"
 #include <functional>
 namespace light_controls {
@@ -73,8 +74,8 @@ inline lv_obj_t *row_card(lv_obj_t *parent, int x, int y, int w, int h) {
   lv_obj_remove_flag(box, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
   lv_obj_set_pos(box, x, y); lv_obj_set_size(box, w, h);
   lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(box, ui::px(ui::large() ? 18 : 10), 0);
-  lv_obj_set_style_border_width(box, 1, 0);
+  lv_obj_set_style_radius(box, theme::corner(theme::Shape::card, ui::px(ui::large() ? 18 : 10)), 0);
+  lv_obj_set_style_border_width(box, theme::card_line(), 0);
   lv_obj_set_style_bg_color(box, theme::color(theme::CARD), 0);
   lv_obj_set_style_border_color(box, theme::color(theme::LINE), 0);
   return box;
@@ -96,6 +97,7 @@ inline void choose(Row &row, int chosen) {
     const bool on = n == chosen;
     theme::ground(key, on ? theme::KEY_ON : theme::KEY);
     lv_obj_set_style_text_color(key, theme::color(on ? theme::KEY_ON_ICON : theme::INK), 0);
+    theme::dress(key, theme::Part::choice, theme::when(on));
   }
 }
 inline void choice_tapped(lv_event_t *e) {
@@ -185,7 +187,7 @@ inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
 }
 inline lv_obj_t *round_end(lv_obj_t *parent, int x, int y, int size, uint32_t color) {
   auto *end = plain(parent, x, y, size, size);
-  lv_obj_set_style_radius(end, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(end, theme::corner(theme::Shape::slider), 0);
   lv_obj_set_style_bg_opa(end, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(end, lv_color_hex(color), 0);
   return end;
@@ -269,8 +271,8 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
     row.h = !still ? card_h : head + under + (i < 2 ? grids[i].rows * key_h + (grids[i].rows - 1) * key_gap : level_h);
     row.box = plain(parent, margin, top + i * spacing, w, row.h);
     lv_obj_set_style_bg_opa(row.box, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(row.box, ui::px(large ? 18 : 10), 0);
-    lv_obj_set_style_border_width(row.box, 1, 0);
+    lv_obj_set_style_radius(row.box, theme::corner(theme::Shape::card, ui::px(large ? 18 : 10)), 0);
+    lv_obj_set_style_border_width(row.box, theme::card_line(), 0);
     lv_obj_set_style_text_font(row.box, font, 0);
     int text_x = inset;
     if (icon_font) {
@@ -292,7 +294,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
         auto *key = row.keys[n] = plain(row.box, track_x + (n % g.columns) * (key_w + key_gap), head + (n / g.columns) * (key_h + key_gap), key_w, key_h);
         lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-        lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_radius(key, theme::corner(theme::Shape::button), 0);
         lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
         auto *word = lv_label_create(key);
         lv_label_set_text(word, screen_text::tr((i == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n));
@@ -309,6 +311,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       track_y = head;
     }
     row.slider = lv_slider_create(row.box);
+    theme_draw::as_slider(row.slider);
     lv_obj_remove_style_all(row.slider);
     lv_obj_remove_flag(row.slider, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_ext_click_area(row.slider, ui::px(large ? 12 : 8));
@@ -331,7 +334,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_MAIN);
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_INDICATOR);
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+      lv_obj_set_style_radius(row.slider, theme::corner(theme::Shape::knob), LV_PART_KNOB);
       lv_obj_set_style_pad_all(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
       lv_obj_set_style_border_width(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
       lv_obj_set_style_outline_width(row.slider, 1, LV_PART_KNOB);
@@ -344,7 +347,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       // the track's radius: a smaller one makes LVGL draw the fill into its own full-size buffer on
       // every redraw (20 KB on the CYD) and clip it to the track.
       lv_obj_set_pos(row.slider, track_x, track_y); lv_obj_set_size(row.slider, track_w, track_h);
-      int corner = track_h * 12 / 42;
+      int corner = theme::corner(theme::Shape::slider, track_h * 12 / 42);
       lv_obj_set_style_radius(row.slider, corner, LV_PART_MAIN);
       lv_obj_set_style_radius(row.slider, corner, LV_PART_INDICATOR);
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_MAIN);
@@ -353,7 +356,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       // White handle inside the end of the fill, as on the tiles (runtime_tiles::slider_handle).
       int handle = ui::px(large ? 4 : 3), back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, 2, LV_PART_KNOB);
+      lv_obj_set_style_radius(row.slider, theme::corner(theme::Shape::handle, 2), LV_PART_KNOB);
       lv_obj_set_style_pad_left(row.slider, back + handle / 2 - half, LV_PART_KNOB);
       lv_obj_set_style_pad_right(row.slider, handle / 2 - back - (track_h - half), LV_PART_KNOB);
       lv_obj_set_style_pad_top(row.slider, -(track_h / 4), LV_PART_KNOB);

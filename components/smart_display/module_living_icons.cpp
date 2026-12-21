@@ -161,6 +161,7 @@ struct Pill {
   float x = 0, vx = 0, w = 0, vw = 0, to = 0, to_w = 0, show = 0, to_show = 0, mix = 1;
   int h = 0, y = 0;
   uint32_t from = 0, colour = 0, on = 0, off = 0, stepped = 0;
+  theme::Dress worn;  // the chosen one as the theme has it (its ground, or none, and its line)
   void stand() { x = to; w = to_w; vx = vw = 0; show = to_show; mix = 1; }
   bool stands() const { return x == to && w == to_w && show == to_show && mix >= 1; }
 };
@@ -190,8 +191,9 @@ static void pill_paint(lv_event_t *e) {
   lv_draw_rect_dsc_t d;
   lv_draw_rect_dsc_init(&d);
   d.bg_color = lv_color_hex(blend(p.from, p.colour, p.mix));
-  d.bg_opa = lv_opa_t(p.show * 255);
-  d.radius = LV_RADIUS_CIRCLE;
+  d.bg_opa = lv_opa_t(p.show * p.worn.opa);
+  d.radius = theme::corner(theme::Shape::segment, LV_RADIUS_CIRCLE);
+  if (p.worn.rim) { d.border_width = p.worn.rim; d.border_color = lv_color_hex(p.worn.line); d.border_opa = lv_opa_t(p.show * 255); }
   const lv_area_t a = pill_area(p);
   lv_draw_rect(lv_event_get_layer(e), &d, &a);
 }
@@ -237,7 +239,9 @@ void pill(lv_obj_t *track, const std::string &entity, lv_obj_t *const *keys, int
   fresh = fresh || p.entity != entity || int(p.keys.size()) != count;
   p.entity = entity;
   p.keys.assign(keys, keys + count);
-  p.on = on; p.off = off;
+  p.worn = theme::dressed(theme::Part::choice, theme::When::on, colour, theme::hex(theme::CARD), {colour, on});
+  p.on = p.worn.ink; p.off = theme::dressed(theme::Part::choice, theme::When::rest, colour, theme::hex(theme::CARD), {theme::hex(theme::CARD), off, 0}).ink;
+  colour = p.worn.ground;
   lv_obj_update_layout(track);
   const lv_area_t before = pill_area(p);
   p.to_show = chosen >= 0 ? 1 : 0;

@@ -21,7 +21,7 @@ inline void run_key_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const theme::Dress dress=theme::state_disc(tile_controls::accent(t),t.available(),stops);
   set_color(key,LV_STYLE_BG_COLOR,lv_color_hex(dress.ground));
   set_color(key,LV_STYLE_BG_COLOR,lv_color_hex(theme::pressed(dress.ground)),LV_STATE_PRESSED);
-  theme::rim(key,dress.rim>0);
+  theme::rim(key,dress);
   hero_key_face(key,stops?tile_controls::glyph::STOP:icon_for(t),dress.ink);
 }
 inline void run_word_paint(lv_obj_t *word,const Tile &t,const CardPart &){
@@ -44,7 +44,7 @@ inline void render_run_detail(Tile &t,bool large,int width,int height){
   const bool last=automation&&hero_key(card,2*word_h,0).d>=ui::touch_min()*3/2;
   const HeroKey k=hero_key(card,(last?2:1)*word_h,0);
   auto *key=detail_button("",k.cx-k.d/2,k.cy-k.d/2,k.d,k.d,RUN_KEY);
-  lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
+  lv_obj_set_style_radius(key,theme::corner(theme::Shape::round_key),0);
   lv_obj_add_event_cb(key,[](lv_event_t *){if(const Tile *t=detail_tile())run_key_stops=tile_controls::run_stops(*t);},LV_EVENT_PRESSED,nullptr);
   card_bind(key,t,run_key_paint);
   const int inner=ui::px(large?10:6);

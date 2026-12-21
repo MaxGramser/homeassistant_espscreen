@@ -193,6 +193,10 @@ int main() {
     assert(half(true).ground == hex(CARD) && half(true).ink == hex(INK));
     assert(half(false).ground == hex(TRACK) && half(false).ink == hex(MUTED));
     assert(orb(ha::SUNNY, true).ground == ha::SUNNY && orb(hex(MOON), false).ground == hex(MOON));
+    // A theme that says nothing of a card or of where things stand on it changes nothing.
+    assert(!worn_card(ha::AMBER, true, hex(PAGE), Face{}, hex(LINE)).given && !worn_card(ha::AMBER, true, hex(PAGE), Face{}, hex(LINE)).covers);
+    assert(!arranged(Form::small).given() && !arranged(Form::number).given());
+    assert(drawings().slider == SliderForm::bar && drawings().graph == GraphForm::line && drawings().page == PageForm::plain);
     // The stage is dark in both looks, in a cover's colour where it has one.
     assert(stage_ground(0x3A2F6B) == 0x3A2F6B && stage_ink() == hex(CAMERA_INK) && stage_coloured(true) && !stage_coloured(false));
     assert(haze(hex(CAMERA_INK), 56).ground == hex(CAMERA_INK) && haze(hex(CAMERA_INK), 56).opa == 56);

@@ -109,7 +109,7 @@ inline void patch(lv_obj_t *key) {
   lv_obj_add_flag(patch, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_style(patch, theme::style(theme::Paint::page_pressed), 0);
   lv_obj_set_style_bg_opa(patch, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(patch, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(patch, theme::corner(theme::Shape::round_key), 0);
   lv_obj_move_to_index(patch, 0);  // behind the chevron
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(key, patch_event, code, patch);
 }

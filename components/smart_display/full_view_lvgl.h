@@ -15,7 +15,7 @@ inline void camera_request(const std::string &entity, int size, uint32_t backgro
   using picture_question::Fit;
   picture_question::Question q;
   picture_question::Place place;
-  q.dark = theme::dark;
+  q.dark = theme::deep();
   const auto cap = picture_cap();
   q.cap = cap.bytes;
   if (size > 0) {
@@ -298,7 +298,7 @@ inline lv_obj_t *view_key(lv_obj_t *parent, int size, const char *glyph, bool ov
   lv_obj_set_size(key, size, size);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(key, theme::corner(theme::Shape::round_key), 0);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   if (over_map) {
     lv_obj_set_style_bg_color(key, theme::color(theme::INK), 0);
@@ -536,7 +536,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     lv_obj_set_style_text_color(camera_title, theme::color(theme::INK), 0);
     lv_obj_set_style_bg_color(camera_title, theme::color(theme::CARD), 0);
     lv_obj_set_style_bg_opa(camera_title, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(camera_title, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_radius(camera_title, theme::corner(theme::Shape::chip), 0);
     lv_obj_set_style_pad_hor(camera_title, ui::px(large ? 22 : 16), 0);
     lv_obj_set_style_pad_ver(camera_title, std::max(0, (bar - line) / 2), 0);
     lv_obj_set_style_max_width(camera_title, detail_bar::middle(camera_root).w, 0);

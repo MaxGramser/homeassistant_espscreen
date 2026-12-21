@@ -22,6 +22,7 @@ inline void power_key_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool on=t.state=="on";
   theme::ground(key,on?theme::KEY_ON:theme::KEY);
   if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(on?theme::KEY_ON_ICON:theme::ICON_OFF));
+  theme::dress(key,theme::Part::key,theme::when(on));
 }
 // ---- The select card's parts (docs/CARD_PARTS.md), also a remote's activities ----
 // The option the card shows as chosen: a select's state, a remote's activity while it is on.
@@ -38,6 +39,7 @@ inline void choice_row_paint(lv_obj_t *row,bool chosen){
   const int side=lv_obj_get_style_x(name,LV_PART_MAIN);
   set_number(name,LV_STYLE_WIDTH,chosen?lv_obj_get_style_x(mark,LV_PART_MAIN)-side-side/2:lv_obj_get_style_width(row,LV_PART_MAIN)-2*side);
   set_hidden(mark,!chosen);
+  theme::dress(row,theme::Part::choice,theme::when(chosen));
 }
 // A row of the select card (value: its option).
 inline void select_row_paint(lv_obj_t *row,const Tile &t,const CardPart &part){choice_row_paint(row,part.value==select_current(t));}
@@ -87,7 +89,7 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
     auto *row=lv_obj_create(card);lv_obj_remove_style_all(row);
     lv_obj_set_pos(row,inset+c*(col_w+gap),inset+r*(row_h+gap));lv_obj_set_size(row,col_w,row_h);
     lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(row,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(row,ui::px(large?12:8),0);
+    lv_obj_set_style_radius(row,theme::corner(theme::Shape::key,ui::px(large?12:8)),0);
     lv_obj_set_style_bg_opa(row,chosen?LV_OPA_COVER:LV_OPA_TRANSP,0);lv_obj_set_style_bg_color(row,theme::color(theme::ACCENT_TINT),0);
     lv_obj_set_style_bg_opa(row,LV_OPA_COVER,LV_STATE_PRESSED);
     lv_obj_set_style_bg_color(row,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);

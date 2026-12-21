@@ -23,7 +23,8 @@
 #   --every-board                    with --firmware --affected: every board the change reaches, also when that is all of them
 #   tools/check.sh --all             both
 #   tools/check.sh --render          builds every board as a host program (tools/render/run.py): its self test must pass,
-#                                    and what it draws is saved as PNGs under .esphome/render/out (needs SDL2)
+#                                    and what it draws is saved as PNGs under .esphome/render/out (needs SDL2); then every
+#                                    theme of packages/themes on the CYD and the Guition
 #   --baseline BYTES                 with --firmware: the CYD image of the last release, to print the growth
 #
 # Environment:
@@ -191,6 +192,8 @@ catalogue_current() {
 # What every board looks like, as the manager reads it (screen_manager/app/boards.json from the board files).
 shapes_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_shapes.py --check; }
 entries_current() { cd "$ROOT" && "$PYTHON" tools/generate_entries.py --check; }
+# The manager's own reading of a theme and what a board says of its letters (docs/THEMES.md), from the firmware's files.
+themes_current() { cd "$ROOT" && "$PYTHON" tools/generate_theme_data.py --check; }
 # The board dropdown in the bug report and question issue templates (.github/ISSUE_TEMPLATE), from boards.yaml.
 issue_templates_current() { cd "$ROOT" && "$PYTHON" tools/generate_issue_templates.py --check; }
 # A firmware change with no higher number for the boards it reaches (docs/BOARD_RELEASES.md): those screens would
@@ -529,6 +532,7 @@ if ((want_fast)); then
   run "C++ tests" cpp_tests
   run "Packages fit together" packages_current
   run "Board shapes for the manager" shapes_current
+  run "Themes for the manager" themes_current
   run "Entry files of every board" entries_current
   run "Issue template boards" issue_templates_current
   run "Firmware numbers for what changed" firmware_numbers_raised
@@ -555,6 +559,7 @@ if ((want_app)); then
     run "Python packages" python_packages
     run "Python tests" python_tests
     run "Board shapes for the manager" shapes_current
+    run "Themes for the manager" themes_current
     run "Entry files of every board" entries_current
     run "Issue template boards" issue_templates_current
     run "Icons match tile_icons.py" icons_current
@@ -643,20 +648,41 @@ fi
 
 # ---- Every board on the host: its self test, and what it draws (tools/render/run.py) ----
 
-render_boards() {
-  local python=${RENDER_PYTHON:-} out="$ROOT/.esphome/render/out"
+# The Python that drives the host programs: RENDER_PYTHON, else the one next to ESPHOME.
+render_python() {
+  local python=${RENDER_PYTHON:-}
   if [[ -z $python ]]; then
     python=$(dirname "$(command -v "${ESPHOME_CMD[0]}" 2>/dev/null || echo "${ESPHOME_CMD[0]}")")/python
     [[ -x $python ]] || python=$PYTHON
   fi
+  echo "$python"
+}
+render_boards() {
+  local python out="$ROOT/.esphome/render/out"
+  python=$(render_python)
   command -v sdl2-config > /dev/null || { echo "SDL2 is missing: brew install sdl2, or apt install libsdl2-dev"; return 1; }
   cd "$ROOT" || return 1
   ESPHOME="${ESPHOME_CMD[*]}" "$python" tools/render/run.py --out "$out" ${render_only[@]+"${render_only[@]}"} || { note "see $out/summary.json"; return 1; }
   note "$(tail -n 1 "$out/summary.txt" 2>/dev/null)"
 }
+# Every theme of packages/themes on the smallest glass and one in the middle (docs/THEMES.md): the standard one is what
+# the boards above are built with, so a theme that no longer builds, or no longer fits, shows only here.
+render_themes() {
+  local python theme out
+  python=$(render_python)
+  cd "$ROOT" || return 1
+  for theme in packages/themes/*/; do
+    theme=$(basename "$theme")
+    [[ $theme == standard ]] && continue
+    out="$ROOT/.esphome/render/out-$theme"
+    ESPHOME="${ESPHOME_CMD[*]}" "$python" tools/render/run.py --theme "$theme" --work "$ROOT/.esphome/render/build-theme-$theme" --out "$out" cyd guition || { note "$theme: see $out/summary.json"; return 1; }
+    note "$theme: $(tail -n 1 "$out/summary.txt" 2>/dev/null)"
+  done
+}
 
 if ((want_render)); then
   run "Every board on the host" render_boards
+  run "Every theme on the host" render_themes
 fi
 
 echo

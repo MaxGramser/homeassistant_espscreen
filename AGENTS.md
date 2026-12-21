@@ -45,6 +45,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add an icon to the fixed set, or change how a screen gets icons of its own | docs/ICONS.md | `screen_manager/app/tile_icons.py`, `screen_manager/app/screen_icons.py` |
 | change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
 | change a colour | docs/THEME.md | `components/smart_display/theme.h` |
+| make a theme (letters, colours, parts, tiles, drawings), or give a new thing on a card its corner, line, part or drawing | docs/THEMES.md | `packages/themes/`, `theme_design.h`, `theme_drawings.h`, `tile_arrange.h`, `theming.py`, `tools/theme_font.py` |
 | change who draws the editor's tiles (this browser, or the app for one that cannot), or how the app draws them | docs/EMULATOR_ARCHITECTURE.md, "Who draws" | `web/src/stores/who-draws.ts`, `web/src/components/AppPreview.vue`, `screen_manager/app/face_drawer.py`, `screen_manager/app/drawer/draw.mjs`, `screen_manager/app/node_runtime.py` |
 | change what the app draws ahead while nobody uses the editor, or when | docs/EMULATOR_ARCHITECTURE.md, "Drawn ahead" | `screen_manager/app/faces_ahead.py`, `web/src/composables/useLibraryAhead.ts` |
 | change Layoutbot, the editor's chat that arranges pages | docs/LAYOUTBOT.md | `screen_manager/app/layoutbot.py`, `web/src/stores/layoutbot.ts` |

@@ -1113,6 +1113,9 @@ class Build:
             if n != 1:
                 shape_error('esphome.platformio_options.build_flags of packages/core.yaml')
         (mirror / 'core.yaml').write_text(core)
+        # Every theme (packages/themes), whichever the program takes: letters, colours and shapes, nothing of it hardware.
+        if (tree / 'packages' / 'themes').is_dir():
+            shutil.copytree(tree / 'packages' / 'themes', mirror / 'themes', dirs_exist_ok=True)
         (mirror_root / 'host-hw.yaml').write_text(host_hw(board.read_text(), chain))
         (mirror_root / 'chain.txt').write_text('\n'.join([str(f) for f in chain.files] + [''] + chain.notes) + '\n')
         chain_text = ''.join((mirror / f).read_text() for f in chain.files)
@@ -1127,6 +1130,9 @@ class Build:
         paper_component = ', paper_glass' if self.inks else ''
         actions = ACTIONS + PROBES + ALARM_PROBE + MEDIA_PROBE + SAVER_PROBE + VACUUM_PROBE + TALK_PROBE + (SKIP_CALIBRATION if 'screen_calibration::' in chain_text else '')
         turned = f'\n  LVGL_ROTATION: "{item.rotation}"' if item.rotation else ''
+        worn = os.environ.get('THEME') or ''  # tools/render/run.py --theme: one of packages/themes, or a folder
+        if worn and '/' not in worn:
+            turned += f'\n  THEME: "{worn}"'
         if self.grid:
             way = '_PORTRAIT' if item.rotation else ''
             turned += f'\n  GRID_COLS{way}: "{self.grid[0]}"\n  GRID_ROWS{way}: "{self.grid[1]}"'
@@ -1134,12 +1140,15 @@ class Build:
         plugin_package = plugin_component = ''
         if self.plugin:
             # As plugins.sidecar writes it for a test folder: the package by its path, the components beside it.
-            plugins = self.work / 'plugins'
-            shutil.rmtree(plugins, ignore_errors=True)
-            plugins.mkdir()
-            (plugins / self.plugin.name).symlink_to(self.plugin)
+            self.beside(self.plugin)
             plugin_package = f'\n  plugin_{self.plugin.name}: !include plugins/{self.plugin.name}/plugin.yaml'
             plugin_component = f'\n  - source:\n      type: local\n      path: plugins/{self.plugin.name}/components'
+        if '/' in worn:
+            # And as it writes a theme: its file over the standard theme, and where its fonts and its drawings are.
+            theme = Path(worn).resolve()
+            self.beside(theme, keep=bool(self.plugin))
+            turned += f'\n  THEME_DIR: "plugins/{theme.name}"'
+            plugin_package += f'\n  plugin_{theme.name}: !include plugins/{theme.name}/theme.yaml'
         return f'''# Host build of {item.key} from {tree} (tools/render/host.py): core and board chain, hardware swapped for SDL.
 substitutions:
   FONT_DIR: "{tree / 'fonts'}"{turned}
@@ -1164,6 +1173,14 @@ api:
   port: {item.port}
   actions:
 {actions}'''
+
+    def beside(self, folder, keep=False):
+        """A plugin's folder beside the config, where a screen's is."""
+        plugins = self.work / 'plugins'
+        if not keep:
+            shutil.rmtree(plugins, ignore_errors=True)
+        plugins.mkdir(exist_ok=True)
+        (plugins / folder.name).symlink_to(folder)
 
     def config(self):
         """Write the host package and the config that includes it; returns the config's path."""

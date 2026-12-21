@@ -12,35 +12,34 @@ namespace theme::on_lit {
 
 // ---- a state's colour
 // Grey is what Home Assistant draws for something off; the add-on's timelines add a lighter grey for off and one for no
-// data. In dark those greys come from the table; every other state colour stays itself.
+// data. Those greys come from the table; every other state colour stays itself, or is the theme's own for that state.
 inline uint32_t state(uint32_t color) {
-  if (!dark) return color;
-  if (color == STATE_OFF) return ROLES[OFF].dark;
-  if (color == ROLES[HISTORY_OFF].light) return ROLES[HISTORY_OFF].dark;
-  if (color == ROLES[HISTORY_EMPTY].light) return ROLES[HISTORY_EMPTY].dark;
+  color = state_of_the_theme(color);
+  if (color == STATE_OFF) return hex(OFF);
+  if (color == standard::ROLES[HISTORY_OFF].light || color == ROLES[HISTORY_OFF].light) return hex(HISTORY_OFF);
+  if (color == standard::ROLES[HISTORY_EMPTY].light || color == ROLES[HISTORY_EMPTY].light) return hex(HISTORY_EMPTY);
   return color;
 }
 // Drawn as a glyph, a line or words on the page or a card. Dark lifts the deep ones (indigo, purple) until they read
 // on graphite.
 inline uint32_t foreground(uint32_t color) {
   color = state(color);
-  if (!dark) return color;
+  if (!deep()) return color;
   const uint32_t l = lightness(color);
   return l >= 110 ? color : mix(color, 0xFFFFFF, static_cast<uint8_t>(255 - (110 - l) * 3 / 2));
 }
-// The colour at `amount` over white in light, and over the card in dark, where the same share would vanish, a little
-// more.
+// The colour at `amount` over the card, and a little more over a dark one, where the same share would vanish; a theme
+// with quieter or stronger grounds says so (THEME_TINT).
 inline uint32_t tint(uint32_t color, uint8_t amount) {
   color = state(color);
-  if (!dark) return mix(color, 0xFFFFFF, amount);
-  const unsigned stronger = amount + amount / 3 + 8;
-  return mix(color, hex(CARD), static_cast<uint8_t>(stronger > 255 ? 255 : stronger));
+  const unsigned share = (deep() ? amount + amount / 3 + 8 : amount) * THEME_TINT / 100;
+  return mix(color, hex(CARD), static_cast<uint8_t>(share > 255 ? 255 : share));
 }
 inline uint32_t field(uint32_t color, uint8_t amount) { return tint(color, amount); }
 // A touch darker in light, so a pale bulb still shows; a touch lighter in dark.
 inline uint32_t icon(uint32_t color) {
   color = state(color);
-  return dark ? mix(foreground(color), 0xFFFFFF, 230) : mix(color, 0x333333, 205);
+  return deep() ? mix(foreground(color), 0xFFFFFF, 230) : mix(color, 0x333333, 205);
 }
 inline uint32_t disc(uint32_t color) { return tint(color, 38); }
 inline uint32_t on_disc(uint32_t color) { return icon(color); }
@@ -59,13 +58,13 @@ inline uint32_t key_swatch(uint32_t key) { return key; }
 
 // ---- a card and what stands in it
 inline uint32_t key_on(uint32_t card, uint8_t depth) {
-  return dark ? mix(card, 0xFFFFFF, static_cast<uint8_t>(255 - (255 - depth) * 3 / 2)) : mix(card, 0x000000, depth);
+  return deep() ? mix(card, 0xFFFFFF, static_cast<uint8_t>(255 - (255 - depth) * 3 / 2)) : mix(card, 0x000000, depth);
 }
-// An eighth of the way to black in light and to white in dark, the same share on white, on a pastel and on graphite.
-inline uint32_t pressed(uint32_t card) { return mix(card, dark ? 0xFFFFFF : 0x000000, 224); }
+// An eighth of the way to black on a light card and to white on a dark one, the same share on white, on a pastel and on graphite.
+inline uint32_t pressed(uint32_t card) { return mix(card, deep() ? 0xFFFFFF : 0x000000, 224); }
 inline uint32_t surface(Face f) {
   switch (f.kind) {
-    case Face::SWATCH: return dark ? SWATCHES[f.swatch].dark : SWATCHES[f.swatch].light;
+    case Face::SWATCH: return deep() ? SWATCHES[f.swatch].dark : SWATCHES[f.swatch].light;
     case Face::INSTRUMENT: return hex(INSTRUMENT);
     default: return hex(CARD);
   }
@@ -73,24 +72,24 @@ inline uint32_t surface(Face f) {
 // Any light value that is no swatch stands as it is in the light look and is the card in the dark one.
 inline uint32_t surface(uint32_t own) {
   if (!own) return hex(CARD);
-  if (!dark) return own;
+  if (!deep()) return own;
   for (const auto &s : SWATCHES) if (s.light == own) return s.dark;
   return hex(CARD);
 }
 // The card's own colour a little darker in light, a little lighter in dark.
 inline uint32_t outline(Face f) {
   switch (f.kind) {
-    case Face::SWATCH: return dark ? mix(surface(f), 0xFFFFFF, 232) : mix(SWATCHES[f.swatch].light, 0x000000, 220);
+    case Face::SWATCH: return deep() ? mix(surface(f), 0xFFFFFF, 232) : mix(SWATCHES[f.swatch].light, 0x000000, 220);
     case Face::INSTRUMENT: return hex(INSTRUMENT_LINE);
     default: return hex(LINE);
   }
 }
 inline uint32_t outline(uint32_t own) {
   if (!own) return hex(LINE);
-  return dark ? mix(surface(own), 0xFFFFFF, 232) : mix(own, 0x000000, 220);
+  return deep() ? mix(surface(own), 0xFFFFFF, 232) : mix(own, 0x000000, 220);
 }
 // An instrument's face is dark in both looks, so it goes towards white in both.
-inline uint32_t pressed(Face f) { return mix(surface(f), dark || f.kind == Face::INSTRUMENT ? 0xFFFFFF : 0x000000, 224); }
+inline uint32_t pressed(Face f) { return mix(surface(f), deep() || f.kind == Face::INSTRUMENT ? 0xFFFFFF : 0x000000, 224); }
 // A button's key. Neutral: the stepper's key (white by day, graphite at night) on a grey edge, words in ink and the
 // icon in the screen's blue. Pure white and pure black: that face exactly, with dark words on white and white on
 // black, on a grey edge. In a colour, soft (the default): a pastel
@@ -104,6 +103,7 @@ inline uint32_t pressed(Face f) { return mix(surface(f), dark || f.kind == Face:
 // lighter at night on any other, and black's edge at night where black would melt into the page.
 inline Cap cap(int32_t color, bool down, bool bold) {
   Cap c;
+  const bool dark = deep();
   const bool neutral = color < 0, white = color == 0xFFFFFF, black = color == 0;
   const uint32_t rgb = neutral ? 0 : uint32_t(color);
   uint32_t face = hex(STEPPER_KEY);
@@ -134,14 +134,24 @@ inline Cap cap(int32_t color, bool down, bool bold) {
   c.foot = neutral ? mix(0x000000, rest, dark ? 120 : 52) : black ? 0x404040 : white ? 0xBDBDBD
          : bold ? mix(0x000000, rest, 92) : tint(rgb, dark ? 120 : 130);
   c.line = neutral ? hex(LINE) : black && dark ? c.foot : dark ? mix(rest, 0xFFFFFF, 232) : mix(rest, 0x000000, 220);
-  c.rim = 1;
-  c.sinks = true;
+  c.rim = THEME_LINE_KEY;
+  c.sinks = DRAWINGS.button == ButtonForm::raised;
   return c;
 }
 
 // ---- lines and strengths
-inline int hairline() { return 1; }
-inline int shape_rim() { return 0; }
+inline int hairline() { return THEME_LINE_KEY; }
+inline int card_line() { return THEME_LINE_CARD; }
+inline int bar_line() { return THEME_LINE_BAR; }
+inline int list_line() { return THEME_LINE_CARD; }
+inline int shape_rim() { return THEME_LINE_PART; }
+inline bool lined() {
+#ifdef THEME_HAS_PARTS
+  return true;
+#else
+  return THEME_LINE_PART > 0;
+#endif
+}
 inline uint32_t line(uint32_t color) { return color; }
 inline uint8_t gone(uint8_t opa) { return opa; }
 inline uint8_t whole(uint8_t opa) { return opa; }
@@ -153,12 +163,83 @@ inline bool stage_coloured(bool own) { return own; }
 inline uint32_t stage_ground(uint32_t own) { return own; }
 inline uint32_t stage_ink() { return hex(CAMERA_INK); }
 
-// ---- parts with a ground and what stands on it
-inline Dress state_disc(uint32_t color, bool available, bool, uint8_t amount) {
-  return {available ? tint(color, amount) : hex(TRACK), available ? icon(color) : hex(OFF)};
+// ---- the theme's rules for a part
+// A colour of a rule over what is under it. STATE is the colour the card named, as a fill or, for words and lines, as it
+// reads on a card.
+inline uint32_t tone(const Tone &t, uint32_t color, uint32_t under, uint32_t own, bool written) {
+  uint32_t full = own;
+  switch (t.from) {
+    case Tone::NONE: return under;
+    case Tone::STATE: full = written ? foreground(color) : state(color); break;
+    case Tone::ROLE: full = hex(static_cast<Role>(t.role)); break;
+    case Tone::OWN: full = deep() ? t.dark : t.light; break;
+    case Tone::CONTRAST: full = contrast(0xFFFFFF, under) >= contrast(0x141414, under) ? 0xFFFFFF : 0x141414; break;
+    default: break;
+  }
+  return t.share >= 100 ? full : mix(full, under, static_cast<uint8_t>(t.share * 255 / 100));
 }
+// `own` is the part as the standard theme has it; what the theme says of it lies over that. A rule that changes the ground
+// and names no ink keeps what stands on it readable: the part's own ink, or else the colour or the ink that reads there.
+inline Dress dressed([[maybe_unused]] Part part, [[maybe_unused]] When when, [[maybe_unused]] uint32_t color, [[maybe_unused]] uint32_t under, Dress own) {
+#ifdef THEME_HAS_PARTS
+  const Rule &r = rule(part, when);
+  if (!r.given()) return own;
+  Dress d = own;
+  if (r.ground.from) { d.ground = tone(r.ground, color, under, own.ground, false); d.opa = r.ground.from == Tone::NONE ? 0 : 255; }
+  const uint32_t stands_on = d.opa ? d.ground : under;
+  if (r.ink.from) d.ink = r.ink.from == Tone::STATE ? readable(tone(r.ink, color, stands_on, own.ink, true), stands_on) : tone(r.ink, color, stands_on, own.ink, true);
+  else if (r.ground.from && contrast(d.ink, stands_on) < 2.5f) d.ink = contrast(foreground(color), stands_on) >= 2.5f ? foreground(color) : tone(Tone{Tone::CONTRAST}, 0, stands_on, 0, true);
+  if (r.width >= 0) d.rim = static_cast<uint8_t>(r.width);
+  else if (r.line.from && r.line.from != Tone::NONE && !d.rim) d.rim = static_cast<uint8_t>(THEME_LINE_PART > 0 ? THEME_LINE_PART : 1);
+  if (r.line.from == Tone::NONE) d.rim = 0;
+  else if (r.line.from) d.line = tone(r.line, color, stands_on, own.line, true);
+  else if (!d.line) d.line = hex(RIM);
+  return d;
+#else
+  return own;
+#endif
+}
+
+// ---- parts with a ground and what stands on it
+inline Dress state_disc(uint32_t color, bool available, bool on, uint8_t amount) {
+  const Dress own{available ? tint(color, amount) : hex(TRACK), available ? icon(color) : hex(OFF)};
+  return dressed(Part::disc, on && available && state(color) != hex(OFF) ? When::on : When::rest, available ? color : hex(OFF), hex(CARD), own);
+}
+// Whether an icon stands in a disc at all: without a ground and a line it is a glyph, and takes a glyph's room.
+inline bool disc_shown() {
+  const Rule &r = rule(Part::disc, When::on);
+  return r.ground.from != Tone::NONE || r.line.from > Tone::NONE || r.width > 0;
+}
+inline Dress icon_disc(uint32_t color, bool available, uint8_t amount, bool) { return state_disc(color, available, true, amount); }
 inline Dress tile_disc(uint32_t color, bool available, bool, bool) { return state_disc(color, available, true, 38); }
 inline uint32_t on_key(uint32_t, bool) { return hex(INK); }
+inline uint32_t name_ink(uint32_t color, bool on, uint32_t quiet, uint32_t ground) {
+  return reading(dressed(Part::name, on ? When::on : When::rest, color, ground, {ground, quiet}).ink, quiet, ground);
+}
+inline uint32_t value_ink(uint32_t color, bool on, uint32_t quiet, uint32_t ground) {
+  return reading(dressed(Part::value, on ? When::on : When::rest, color, ground, {ground, quiet}).ink, quiet, ground);
+}
+inline Worn worn_card([[maybe_unused]] uint32_t color, [[maybe_unused]] bool on, [[maybe_unused]] uint32_t under, [[maybe_unused]] Face face, [[maybe_unused]] uint32_t line) {
+  Worn w;
+#ifdef THEME_HAS_PARTS
+  const When when = on ? When::on : When::rest;
+  if (!rule(Part::tile, when).given()) return w;
+  w.given = true;
+  w.card = dressed(Part::tile, when, state(color), under, {surface(face), hex(INK), 255, static_cast<uint8_t>(card_line()), line});
+  w.pressed = pressed(w.card.opa ? w.card.ground : under);
+  // A ground hardly apart from the card's own changes nothing of what stands on it.
+  w.covers = w.card.opa && contrast(w.card.ground, surface(face)) > 1.3f;
+  if (!w.covers) return w;
+  w.ink = w.card.ink;
+  // What is drawn is large enough to keep the state's colour where that is only told apart from the ground.
+  w.drawn = contrast(foreground(color), w.card.ground) > 1.7f ? foreground(color) : w.ink;
+  w.track = mix(w.drawn, w.card.ground, 70);
+  w.disc = rule(Part::disc, When::on).ground.from != Tone::STANDARD;
+#endif
+  return w;
+}
+inline Arrangement arranged(Form form) { return arrangement(form); }
+inline Drawings drawings() { return DRAWINGS; }
 inline Dress half(bool chosen) { return {hex(chosen ? CARD : TRACK), hex(chosen ? INK : MUTED)}; }
 inline Dress pager_dot(bool current, Role rest, uint8_t rest_opa) {
   return {hex(current ? INK : rest), 0, static_cast<uint8_t>(current ? 255 : rest_opa)};
@@ -173,9 +254,9 @@ inline Dress orb(uint32_t color, bool) { return {color, color}; }
 // the words on it, a progress track, and what is past, a step towards the card. The same shares as Apple's and the
 // frontend's events: the colour reads, the words stay dark (light in dark).
 inline uint32_t calendar_key(uint32_t c) { return c; }
-inline uint32_t calendar_block(uint32_t c) { return dark ? mix(c, hex(CARD), 80) : mix(c, 0xFFFFFF, 58); }
-inline uint32_t calendar_ink(uint32_t c) { return dark ? mix(c, 0xFFFFFF, 110) : mix(c, 0x000000, 120); }
-inline uint32_t calendar_track(uint32_t c) { return dark ? mix(c, hex(CARD), 90) : mix(c, 0xFFFFFF, 70); }
+inline uint32_t calendar_block(uint32_t c) { return deep() ? mix(c, hex(CARD), 80) : mix(c, hex(CARD), 58); }
+inline uint32_t calendar_ink(uint32_t c) { return deep() ? mix(c, 0xFFFFFF, 110) : mix(c, 0x000000, 120); }
+inline uint32_t calendar_track(uint32_t c) { return deep() ? mix(c, hex(CARD), 90) : mix(c, hex(CARD), 70); }
 inline uint32_t calendar_past(uint32_t c) { return mix(c, hex(CARD), 130); }
 inline uint32_t calendar_key_past(uint32_t c) { return calendar_past(c); }
 inline uint32_t calendar_block_past(uint32_t c) { return calendar_past(calendar_block(c)); }

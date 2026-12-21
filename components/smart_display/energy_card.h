@@ -31,6 +31,7 @@
 #include <string>
 #include <vector>
 
+#include "theme_design.h"
 #include "ui_scale.h"
 
 namespace energy_card {
@@ -343,7 +344,7 @@ inline Fit fit(const Measure &m, int w, int h, const Shape &sh, const std::vecto
 }
 
 // A circle's diameter on the grid: odd lines, odd circles, so both are centred on a pixel's middle.
-inline int line_width(int d) { return std::max(1, int(std::lround(d / 80.f))); }
+inline int line_width(int d) { return theme::stroke(std::max(1, int(std::lround(d / 80.f)))); }
 inline int on_grid(int d) { const int lw = line_width(d); return d % 2 == lw % 2 ? d : d - 1; }
 // The width a name may take: its column's pitch less some air, so neighbouring names never touch.
 inline int name_width(const Fit &x, int w) {

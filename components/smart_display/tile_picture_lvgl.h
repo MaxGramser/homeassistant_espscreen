@@ -46,7 +46,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
     a.index = w.index;
     a.entity = t.entity;
     a.mark = t.extra().vacuum ? t.extra().vacuum->map_mark : std::string();
-    a.dark = theme::dark;
+    a.dark = theme::deep();
     a.drawn = true;
     a.source = picture_question::vacuum_source(t.entity);
     return true;
@@ -75,7 +75,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   a.mark = t.cover_tile() ? t.extra().media_picture : t.favorite() ? t.extra().fav_mark : t.is_map() ? t.extra().map_mark
          : t.photo_button() ? t.button->image : std::string();
   a.circle = lv_obj_get_style_width(w.circle, LV_PART_MAIN);
-  a.dark = theme::dark;
+  a.dark = theme::deep();
   // A tile set to Live (pace 0) that cannot stream (another board, no room, an app without streams) refreshes its
   // still at the pace every camera tile takes by default.
   a.every = t.live() ? (t.refresh ? t.refresh : 15u) * 1000u : 0;

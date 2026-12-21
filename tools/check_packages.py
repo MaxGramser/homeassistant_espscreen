@@ -271,9 +271,19 @@ def main():
     if problem:
         fail(problem)
 
+    # A theme (docs/THEMES.md) holds letters, colours, corners and lines, and nothing else of a screen.
+    names = set(profiles.substitutions_of(ROOT / 'packages/themes/standard/theme.yaml'))
+    for path in sorted((ROOT / 'packages' / 'themes').glob('*.yaml')):
+        sections = set(re.findall(r'(?m)^([a-z_0-9]+):', path.read_text())) - {'substitutions', 'smart_display'}
+        other = set(profiles.substitutions_of(path)) - names
+        if sections or other:
+            fail(f'{path.relative_to(ROOT)} holds {sorted(sections | other)}: a theme sets the THEME_ names of '
+                 f'themes/standard/theme.yaml and smart_display: theme:, nothing else')
+
     # Nothing the shared files define is dead.
     shared = [profiles.CORE, *sorted((ROOT / 'packages' / 'looks').glob('*.yaml')),
-              *sorted((ROOT / 'packages' / 'features').glob('*.yaml'))]
+              *sorted((ROOT / 'packages' / 'features').glob('*.yaml')),
+              *sorted((ROOT / 'packages' / 'themes').glob('*.yaml'))]
     everywhere = '\n'.join(without_comments(p.read_text()) for p in (ROOT / 'packages').rglob('*.yaml'))
     everywhere += '\n'.join(without_comments(p.read_text()) for p in ROOT.glob('*.yaml'))
     read = used_names(everywhere) | READ_BY_TOOLS

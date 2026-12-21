@@ -65,8 +65,8 @@ inline void light_slider_event(lv_event_t *e) {
 // The standing slider of the card, drawn like the blind's: one radius on the track and the fill (a fill rounded
 // less than its track costs a layer of tens of kilobytes on every redraw), a handle bar inside the fill.
 inline lv_obj_t *light_slider(int x,int y,int w,int h,int raw,uint32_t accent,bool enabled,bool amber) {
-  const int radius=std::max(8,w/7),handle_h=std::max(4,w/18),handle_w=w*2/5,inset=std::max(6,w/9);
-  auto *slider=lv_slider_create(detail_root);lv_obj_remove_style_all(slider);
+  const int radius=theme::corner(theme::Shape::slider,std::max(8,w/7)),handle_h=std::max(4,w/18),handle_w=w*2/5,inset=std::max(6,w/9);
+  auto *slider=lv_slider_create(detail_root);lv_obj_remove_style_all(slider);theme_draw::as_slider(slider);
   lv_obj_set_pos(slider,x,y);lv_obj_set_size(slider,w,h);lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_VERTICAL);
   lv_obj_set_style_radius(slider,radius,LV_PART_MAIN);lv_obj_set_style_radius(slider,radius,LV_PART_INDICATOR);
   // A light's track is the pale amber Home Assistant gives it; a fan's is the neutral one, so the track
@@ -74,7 +74,7 @@ inline lv_obj_t *light_slider(int x,int y,int w,int h,int raw,uint32_t accent,bo
   lv_obj_set_style_bg_color(slider,theme::color(amber&&raw>0?theme::AMBER_TRACK:theme::TRACK),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);
   lv_obj_set_style_bg_color(slider,lv_color_hex(accent),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
   lv_obj_set_style_bg_color(slider,theme::color(theme::KNOB),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-  lv_obj_set_style_radius(slider,LV_RADIUS_CIRCLE,LV_PART_KNOB);
+  lv_obj_set_style_radius(slider,theme::corner(theme::Shape::handle),LV_PART_KNOB);
   lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
   // LVGL centres the knob on the end of the fill in a square as wide as the slider; the pads shrink that square
   // to a handle bar and drop it an inset inside the fill, the way the blind's handle sits inside the blind.
@@ -115,6 +115,7 @@ inline void light_icon_paint(lv_obj_t *glyph,const Tile &t,const CardPart &part)
   label(glyph,icon_for(t));
   set_color(glyph,LV_STYLE_TEXT_COLOR,lv_color_hex(part.arg?(raw>0?theme::hex(theme::ON_ACCENT):theme::hex(theme::ICON_OFF))
                                                           :(on?tile_controls::accent(t):theme::hex(theme::ICON_OFF))));
+  if(part.arg)theme_draw::carried(glyph,raw>0?theme::icon(tile_controls::accent(t)):theme::hex(theme::ICON_OFF));
 }
 inline void light_value_paint(lv_obj_t *value,const Tile &t,const CardPart &){label(value,light_value_text(t));}
 #ifdef SD_MOD_LIGHT_PRESETS
@@ -188,6 +189,7 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
                            :(on?accent:theme::hex(theme::ICON_OFF));
     auto *glyph=detail_text(detail_root,icon_for(t),l.icon.x,l.icon.y,l.icon.w,icons,LV_TEXT_ALIGN_CENTER,ink);
     lv_obj_remove_flag(glyph,LV_OBJ_FLAG_CLICKABLE);
+    if(dims)theme_draw::carried(glyph,raw>0?theme::icon(accent):theme::hex(theme::ICON_OFF));
     card_bind(glyph,t,light_icon_paint,"",dims);
   }
   light_value=card_bind(detail_text(detail_root,light_value_text(t),l.value.x,l.value.y,l.value.w,big,

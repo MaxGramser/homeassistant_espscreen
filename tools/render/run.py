@@ -6819,11 +6819,14 @@ def main():
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '
                         'with one of its choice: the cells of a page for the way each variant hangs')
+    parser.add_argument('--theme', help='build with this theme in place of the standard: one of packages/themes, or the path of a folder with a theme.yaml (docs/THEMES.md)')
     parser.add_argument('--greys', action='store_true', help='with the board\'s setting Greys on (docs/PAPER.md, "Four greys"): '
                         'a board of e-paper that prints four greys when its owner asks is rendered in them, switched '
                         'while the program runs, as on a screen; without it such a board is rendered in black and white')
     parser.add_argument('--port-base', type=int, help='the first API port (default host.PORT_BASE); another worktree may use it')
     args = parser.parse_args()
+    if args.theme:
+        os.environ['THEME'] = args.theme  # tools/render/host.py writes it into the program's substitutions
     # The programs write their pictures from their own folder, so every path they get is absolute.
     args.out = args.out.resolve()
     if args.port_base:

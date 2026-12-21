@@ -171,6 +171,7 @@ esphome:
     - <esphome/components/smart_display/settings_screen.h>
     - <esphome/components/smart_display/glass_kind.h>
     - <esphome/components/smart_display/still_glass_lvgl.h>
+    - <esphome/components/smart_display/theme_drawings.h>
     - <esphome/components/smart_display/screen_power.h>
     - <esphome/components/smart_display/screen_standby.h>
     - <esphome/components/smart_display/glass_owner.h>
@@ -296,6 +297,8 @@ esphome:
           still_glass::watch();
           theme::paints();
           theme::set_dark(settings_screen::dark_mode != 0);
+          // The theme's pattern on the page, if it has one (theme_drawings.h, `page`).
+          theme_draw::as_page(id(home_page).obj);
           // The paints are styles the profile's widgets already wear, most of them empty until this first fill. LVGL
           // notes per widget which kinds of property its styles hold (LV_OBJ_STYLE_CACHE) when a style is put on, so
           // a colour that comes into an empty style afterwards is not looked up: a page key's chevron wore paint_ink
@@ -509,6 +512,9 @@ esphome:
           // The cards of the grid, one per cell, in the styles below (firmware 0.53.0+: made in C++, so the grid is
           // no longer fixed by a file of cards per board); runtime_tiles::make_card builds more of them for the kept
           // pages of a board with PSRAM (firmware 0.3.2+).
+          // Their corners and their line are the theme's (packages/themes); what the styles say is the standard's.
+          theme::framed(id(style_tile), theme::Shape::card, ${TILE_RADIUS});
+          theme::shaped(id(style_icon_circle), theme::Shape::disc, 999);
           runtime_tiles::card_look = {id(style_tile), id(style_icon_circle), id(style_title), id(style_value)};
           runtime_tiles::make_cells(id(materialdesign_icons)->get_lv_font(), ${TILE_ICON_SIZE});
           // Another grid from ESP Screens (firmware 0.53.0+) shows in the Screen layout sensor at once, not a minute later.
@@ -1186,7 +1192,7 @@ font:
   # NotoSansSymbols2-hearts.ttf (OFL): Noto Sans Symbols 2 cut to those three with fontTools' pyftsubset, its U+2764 given
   # the U+2665 heart, as Noto's own is a squat one lying on its side. tools/profiles.py glyphs() reads both lists.
   # The last entry, ${SCRIPT_GLYPHS}, is empty on every screen but one built in a language of another script.
-  - file: "${FONT_DIR}/Roboto-500.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_STRONG }"
     id: headline
     size: ${FONT_HEADLINE_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1207,7 +1213,7 @@ font:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
 
-  - file: "${FONT_DIR}/Roboto-500.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_STRONG }"
     id: watch_value
     size: ${FONT_WATCH_VALUE_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1229,7 +1235,7 @@ font:
         glyphs: ['♡','♥','❤']
 
   # Clock card digits only; the date line reuses the tile title font.
-  - file: "${FONT_DIR}/Roboto-500.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_STRONG }"
     id: clock_digits
     size: ${FONT_CLOCK_DIGITS_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1237,7 +1243,7 @@ font:
 
   # The display step (firmware 0.17.0+): half a page's width, the flip clock's blocks and the bedside clock
   # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); only the digits and the colon.
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_DIGITS }"
     id: display_digits
     size: ${FONT_DISPLAY_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1245,7 +1251,7 @@ font:
 
   # The bedside clock's own step (firmware 0.8.0+), only where the whole page takes a fifth larger digits than the display
   # step; elsewhere it stays at 8 px and the clock takes the display step (packages/looks/shared/digits.yaml).
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_DIGITS }"
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1253,21 +1259,21 @@ font:
 
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
   # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_DIGITS }"
     id: tile_digits
     size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
     glyphs: [':','0','1','2','3','4','5','6','7','8','9']
 
   # The climate card's setpoint, large enough to read across the room; a humidifier's in percent (firmware 0.42.0+).
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_DIGITS }"
     id: setpoint_digits
     size: ${FONT_SETPOINT_SIZE}
     bpp: ${FONT_TEXT_BPP}
     glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
 
-  # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE), the same glyphs either way.
-  - file: "${FONT_DIR}/${TILE_NAME_FONT_FILE}"
+  # A tile's name: bold, or medium on the compact look (TILE_NAME_WEIGHT), the same glyphs either way.
+  - file: "${ THEME_FONT or (THEME_FONT_BOLD if TILE_NAME_WEIGHT == 'bold' else THEME_FONT_STRONG) }"
     id: label
     size: ${FONT_LABEL_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1288,7 +1294,7 @@ font:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
 
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_TEXT }"
     id: sublabel
     size: ${FONT_SUBLABEL_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -1309,7 +1315,7 @@ font:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
 
-  - file: "${FONT_DIR}/Roboto-400.ttf"
+  - file: "${ THEME_FONT or THEME_FONT_TEXT }"
     id: sublabel_big
     size: ${FONT_SUBLABEL_BIG_SIZE}
     bpp: ${FONT_TEXT_BPP}
@@ -2991,6 +2997,7 @@ script:
 smart_display:
   language: ${LANGUAGE}
   camera_orientation: ${CAMERA_ORIENTATION}
+  icon_font: "${THEME_FONT_ICONS}"
 
 # HA blueprint transport; never publishes the JSON command as an HA state.
 text:

@@ -176,7 +176,7 @@ lv_obj_t *disc(lv_obj_t *parent, int x, int y, int d, uint32_t fill, const char 
   auto *o = plain(parent);
   lv_obj_set_pos(o, x, y);
   lv_obj_set_size(o, d, d);
-  lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(o, theme::corner(theme::Shape::disc), 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(o, lv_color_hex(fill), 0);
   auto *g = lv_label_create(o);
@@ -615,7 +615,7 @@ void open_list() {
   auto *panel = plain(list);
   lv_obj_set_size(panel, panel_w, panel_h);
   lv_obj_center(panel);
-  lv_obj_set_style_radius(panel, ui::px(ui::large() ? 28 : 18), 0);
+  lv_obj_set_style_radius(panel, theme::corner(theme::Shape::sheet, ui::px(ui::large() ? 28 : 18)), 0);
   lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(panel, theme::color(theme::CARD), 0);
   const int pad = ui::px(ui::large() ? 24 : 14), d = key_d();

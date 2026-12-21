@@ -156,9 +156,9 @@ inline void humidity_ring(const Tile &t,const climate_card::Rect &card,const cli
   const uint32_t colour=off?theme::hex(theme::OFF):theme::state(tile_controls::accent(t));
   auto arc=[&](int a0,int a1,uint32_t c,lv_opa_t opa){
     if(a1<=a0)return;
-    auto *o=lv_arc_create(detail_root);lv_obj_remove_style_all(o);lv_obj_set_size(o,d,d);lv_obj_set_pos(o,cx-d/2,cy-d/2);
+    auto *o=lv_arc_create(detail_root);lv_obj_remove_style_all(o);theme_draw::as_dial(o);lv_obj_set_size(o,d,d);lv_obj_set_pos(o,cx-d/2,cy-d/2);
     lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_arc_width(o,w,LV_PART_MAIN);lv_obj_set_style_arc_rounded(o,true,LV_PART_MAIN);
+    lv_obj_set_style_arc_width(o,theme::stroke(w),LV_PART_MAIN);lv_obj_set_style_arc_rounded(o,true,LV_PART_MAIN);
     lv_obj_set_style_arc_color(o,lv_color_hex(c),LV_PART_MAIN);lv_obj_set_style_arc_opa(o,opa,LV_PART_MAIN);
     lv_obj_set_style_arc_opa(o,LV_OPA_TRANSP,LV_PART_INDICATOR);
     lv_arc_set_bg_angles(o,a0%360,a1%360);
@@ -199,6 +199,7 @@ inline void climate_power_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool off=tile_controls::climate_off(t);
   theme::ground(key,off?theme::KEY:theme::KEY_ON);
   if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::KEY_ON_ICON));
+  theme::dress(key,theme::Part::key,theme::when(!off));
 }
 // The number between - and +: the value being set, grey while the device is off.
 inline void climate_number_paint(lv_obj_t *number,const Tile &t,const CardPart &){
@@ -220,6 +221,7 @@ inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part)
   set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
   if(auto *glyph=lv_obj_get_child(key,0)){
     set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
+    theme::dress(key,theme::Part::choice,theme::when(selected),colour);
 #ifdef SD_MOD_LIVING_ICONS
     living_icons::dress(glyph,selected&&tile_controls::at_work(t));
 #endif
@@ -263,7 +265,7 @@ inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,
   auto *key=lv_obj_create(detail_root);lv_obj_remove_style_all(key);
   lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
   lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key,r.h/2,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,0);
+  lv_obj_set_style_radius(key,theme::corner(theme::Shape::button,r.h/2),0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,0);
   theme::ground(key,theme::TRACK);theme::ground(key,theme::KEY_PRESSED,LV_STATE_PRESSED);
   lv_obj_set_style_opa(key,LV_OPA_50,LV_STATE_DISABLED);
   const lv_font_t *glyphs=mini_icon_font?mini_icon_font:font;
@@ -439,12 +441,12 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     // A section's line has square ends (the scale reads only its width, colour and opacity): the band's two round
     // ends are two discs, opaque in the half-mixed colour, so where they overlap the section's end nothing darkens.
     for(int i=0;i<2;++i){
-      auto *cap=detail_shape(detail_root,(i?climate_track_x+climate_track_w:climate_track_x)-track_h/2,climate_track_y-track_h/2,track_h,track_h,theme::mix(tile_controls::mode_color(sides[i]),theme::hex(theme::CARD),128),LV_RADIUS_CIRCLE);
+      auto *cap=detail_shape(detail_root,(i?climate_track_x+climate_track_w:climate_track_x)-track_h/2,climate_track_y-track_h/2,track_h,track_h,theme::mix(tile_controls::mode_color(sides[i]),theme::hex(theme::CARD),128),theme::corner(theme::Shape::slider));
       lv_obj_remove_flag(cap,LV_OBJ_FLAG_CLICKABLE);
     }
     for(uint8_t i=0;i<2;++i){
       auto *knob=detail_button("",0,0,climate_knob_d,climate_knob_d,i?CLIMATE_END_HIGH:CLIMATE_END_LOW);
-      lv_obj_set_style_radius(knob,LV_RADIUS_CIRCLE,0);
+      lv_obj_set_style_radius(knob,theme::corner(theme::Shape::knob),0);
       lv_obj_set_style_bg_color(knob,theme::color(theme::CARD),0);
       lv_obj_set_style_bg_color(knob,lv_color_hex(range_tint(i?tile_controls::RANGE_HIGH:tile_controls::RANGE_LOW)),LV_STATE_PRESSED);
       lv_obj_set_style_border_color(knob,lv_color_hex(tile_controls::mode_color(sides[i])),0);
@@ -482,7 +484,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     const lv_font_t *mode_icons=tile_icons&&lv_font_get_line_height(tile_icons)<=l.modes.h-ui::px(6)?tile_icons:mini;
     for(int i=0;i<shown_modes;++i){
       auto *key=detail_button("",l.modes.x+i*(key_w+l.mode_gap),l.modes.y,key_w,l.modes.h,commands[i]);
-      lv_obj_set_style_radius(key,l.modes.h/2,0);
+      lv_obj_set_style_radius(key,theme::corner(theme::Shape::button,l.modes.h/2),0);
       lv_obj_set_style_bg_color(key,theme::color(theme::KEY),LV_STATE_PRESSED);
       lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
       auto *glyph=lv_obj_get_child(key,0);

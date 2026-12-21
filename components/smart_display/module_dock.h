@@ -386,7 +386,7 @@ inline bool build(bool finger) {
   drawer_h = layout.height;
   // The drawer reaches below the glass by its corner and the overshoot's way, so the bottom never shows a gap.
   below = std::max(ui::mm(5), drawer_h / 8);
-  corner = ui::mm(6);
+  corner = theme::corner(theme::Shape::sheet, ui::mm(6));
 
   drawer = lv_obj_create(root);
   lv_obj_remove_style_all(drawer);
@@ -438,7 +438,7 @@ inline bool build(bool finger) {
       lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
       lv_obj_set_pos(item, pad + col * (item_w + gap), row * (item_h + gap));
       lv_obj_set_size(item, item_w, item_h);
-      lv_obj_set_style_radius(item, ui::mm(3), 0);
+      lv_obj_set_style_radius(item, theme::corner(theme::Shape::key, ui::mm(3)), 0);
       // Under a finger the page dims a little; the page on the glass has its ring and its name in the accent.
       lv_obj_set_style_opa(item, LV_OPA_60, LV_STATE_PRESSED);
       lv_obj_add_event_cb(item, pick, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(page)));

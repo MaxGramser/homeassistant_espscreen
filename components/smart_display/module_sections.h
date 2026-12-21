@@ -180,7 +180,7 @@ inline void paint(Drawn &d) {
 inline void make(int page) {
   auto &list = drawn[page];
   list.reserve(of(page).size());  // exactly its room, as the page's own list (tile_catalogue::SECTION_BYTES)
-  const int32_t top = title_top(), corner = radius() + gap();
+  const int32_t top = title_top(), corner = theme::corner(theme::Shape::sheet, radius() + gap());
   for (const auto &s : of(page)) {
     Drawn d;
     d.contrast = s.contrast;

@@ -49,7 +49,7 @@ inline bool known(const std::string &state) {
   return state == "locked" || state == "unlocked" || state == "open" || state == "jammed" || moving(state);
 }
 
-constexpr uint32_t GREEN = theme::ha::GREEN, ORANGE = theme::ha::ORANGE, RED = theme::ha::RED;
+constexpr theme::StateColor GREEN = theme::ha::GREEN, ORANGE = theme::ha::ORANGE, RED = theme::ha::RED;
 inline uint32_t color(const std::string &state) {
   if (state == "locked") return GREEN;
   if (moving(state)) return ORANGE;

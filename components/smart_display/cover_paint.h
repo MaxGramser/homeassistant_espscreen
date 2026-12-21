@@ -12,7 +12,7 @@
 
 namespace cover_paint {
 // Home Assistant's purple for covers; the track and the slats are its tints.
-inline constexpr uint32_t ACCENT = theme::ha::PURPLE;
+inline constexpr theme::StateColor ACCENT = theme::ha::PURPLE;
 // The ground under a key's glyph and behind a level: its tint, and paper on a glass of ink (theme::field).
 inline uint32_t track() { return theme::field(ACCENT, 37); }
 inline uint32_t slats() { return theme::tint(ACCENT, 80); }
@@ -47,7 +47,7 @@ inline void slats_draw(lv_event_t *e) {
 // range is reversed, open at the left and closed at the right, as Home Assistant's cover-tilt-position feature
 // (`inverted`) and the position bar beside it.
 inline lv_obj_t *tilt_bar(lv_obj_t *parent, int x, int y, int w, int h, float value, bool middle = false) {
-  const int radius = h > 20 ? h * 12 / 42 : LV_RADIUS_CIRCLE, handle = std::max(4, h / 9), inset = std::max(4, h / 6);
+  const int radius = theme::corner(theme::Shape::slider, h > 20 ? h * 12 / 42 : LV_RADIUS_CIRCLE), handle = std::max(4, h / 9), inset = std::max(4, h / 6);
   auto *back = lv_obj_create(parent);
   lv_obj_remove_style_all(back);
   lv_obj_remove_flag(back, LV_OBJ_FLAG_CLICKABLE);
@@ -68,7 +68,7 @@ inline lv_obj_t *tilt_bar(lv_obj_t *parent, int x, int y, int w, int h, float va
   lv_obj_set_style_opa(slider, LV_OPA_50, LV_STATE_DISABLED);
   lv_obj_set_style_bg_color(slider, lv_color_hex(ACCENT), LV_PART_KNOB);
   lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
-  lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+  lv_obj_set_style_radius(slider, theme::corner(theme::Shape::handle), LV_PART_KNOB);
   // LVGL's knob is a square as high as the bar; the pads make it an upright handle.
   const int across = -(h - 2 * handle) / 2, along = -(h - h * 3 / 5) / 2;
   lv_obj_set_style_pad_left(slider, across, LV_PART_KNOB);

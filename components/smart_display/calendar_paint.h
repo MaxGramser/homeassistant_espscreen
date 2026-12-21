@@ -70,7 +70,8 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
       d.bg_opa = theme::solid(b.opa);
       d.radius = b.radius;
       if (b.border) {
-        d.border_width = b.rim ? std::max(b.border, theme::shape_rim()) : b.border;
+        const int width = b.border == cc::HAIRLINE ? theme::card_line() : b.border;
+        d.border_width = b.rim ? std::max(width, theme::shape_rim()) : width;
         d.border_color = lv_color_hex(theme::line(colour(b.line, colors)));
         d.border_opa = LV_OPA_COVER;
       }
@@ -83,7 +84,7 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
         const bool own_blank = (role == cc::CAL_KEY || role == cc::CAL_KEY_PAST) && colour(b.paint, colors) == theme::hex(theme::CARD);
         if (own_blank || role == cc::ACCENT_TINT || role == cc::CAL_BLOCK || role == cc::CAL_BLOCK_PAST || role == cc::OFF_TINT || role == cc::TRACK || role == cc::KEY) {
           d.border_width = rim;
-          d.border_color = lv_color_hex(theme::hex(theme::INK));
+          d.border_color = lv_color_hex(theme::hex(theme::RIM));
           d.border_opa = LV_OPA_COVER;
         }
       }

@@ -91,10 +91,10 @@ inline lv_obj_t *capsule(lv_obj_t *parent) {
   lv_obj_set_size(bar, at.w, at.h);
   lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_remove_flag(bar, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(bar, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(bar, theme::corner(theme::Shape::round_key), 0);
   lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
   lv_obj_add_style(bar, theme::style(theme::Paint::card), 0);
-  lv_obj_set_style_border_width(bar, 1, 0);  // a card's hairline (card_parts_lvgl.h)
+  lv_obj_set_style_border_width(bar, theme::bar_line(), 0);  // a card's hairline (card_parts_lvgl.h)
   return bar;
 }
 // A capsule on a ground of its own colour (the media card's stage, a camera's dark page): a haze of the words' colour
@@ -112,7 +112,7 @@ inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_eve
   lv_obj_set_size(key, at.w, at.h);
   lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(key, theme::corner(theme::Shape::round_key), 0);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   // On a glass of ink the key's grey is the card's own paper: the rim is what shows where a finger taps.
   theme::ground(key, theme::KEY);
@@ -123,6 +123,7 @@ inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_eve
   lv_obj_set_style_text_color(label, theme::color(theme::INK), 0);
   lv_label_set_text(label, glyph);
   lv_obj_center(label);
+  theme::dress(key, theme::Part::key);
   if (handler) lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, user);
   return key;
 }

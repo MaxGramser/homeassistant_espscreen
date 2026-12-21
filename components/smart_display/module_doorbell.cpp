@@ -246,7 +246,7 @@ lv_obj_t *pill(lv_obj_t *root, const live_view::Rect &at, lv_obj_t *&icon, lv_ob
   lv_obj_set_size(key, at.w, at.h);
   lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_radius(key, theme::corner(theme::Shape::button), 0);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   // The glyph a padding in from the left, the word a quarter of the key's height after it, both on its middle line
   // (this LVGL has no flex layout).

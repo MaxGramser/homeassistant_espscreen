@@ -105,7 +105,7 @@ int main() {{
         # or look (picture_question.alert_box): the fonts' own measure, the look's sizes, and every board's result.
         core = profiles.CORE.read_text()
         for font_id in ('headline', 'sublabel_big'):
-            font = ROOT / font_metrics.font_file(core, font_id)
+            font = ROOT / font_metrics.font_file(core, font_id, profiles.board_values('guition'))
             for size in range(8, 97):
                 self.assertEqual(alert_layout.font_line(size), font_metrics.line_height(font, size), (font_id, size))
         for look, (reference, title, words) in alert_layout.LOOK_FONTS.items():

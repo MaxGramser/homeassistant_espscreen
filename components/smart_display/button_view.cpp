@@ -17,7 +17,7 @@ using namespace runtime_tiles;
 // and no shadow, so the key stands no higher than the cards round it (a foot of 1 to 1.5 mm with a shadow, firmware
 // 0.74.0, stood out of the page). A finger pushes the face down into its edge (cap_sink, animated by press). Drawn
 // under what the card holds (its icon and words stand on the face and go down with it).
-int foot_of() { return std::max(ui::px(2), (ui::mm(1) + 1) / 2); }
+int foot_of() { return theme::DRAWINGS.button != theme::ButtonForm::raised ? 0 : std::max(ui::px(2), (ui::mm(1) + 1) / 2); }
 static int32_t color_of(const Widgets &w) {
   const auto &t = model.tiles[w.index];
   return t.button ? t.button->paint() : theme::NEUTRAL;

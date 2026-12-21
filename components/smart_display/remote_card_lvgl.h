@@ -55,7 +55,7 @@ inline void render_remote_keypad(const Tile &t,bool large,int width,int height,i
   for(const auto &z:zones){
     auto *zone=lv_obj_create(disc);lv_obj_remove_style_all(zone);lv_obj_set_pos(zone,z.x,z.y);lv_obj_set_size(zone,z.w,z.h);
     lv_obj_add_flag(zone,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(zone,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(zone,ui::px(large?18:12),0);
+    lv_obj_set_style_radius(zone,theme::corner(theme::Shape::key,ui::px(large?18:12)),0);
     lv_obj_set_style_bg_color(zone,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);lv_obj_set_style_bg_opa(zone,LV_OPA_COVER,LV_STATE_PRESSED);
     auto *glyph=lv_label_create(zone);lv_label_set_text(glyph,z.glyph);lv_obj_set_style_text_font(glyph,arrows,0);
     lv_obj_set_style_text_color(glyph,theme::color(theme::INK),0);lv_obj_center(glyph);

@@ -16,6 +16,7 @@
 // dots or titles; a tapped event opens a sheet with everything Home Assistant knows of it.
 // Every decision follows from the room and the board's faces and millimetres, never from a board's name.
 // Its test: tests/test_calendar_card.cpp.
+#include "theme_design.h"
 #include "ui_scale.h"
 // The tier's modules (SD_MOD_CALENDAR_GRID, docs/MODULES.md) come from ESPHome's defines: every unit that includes this
 // header sees the same ones, so its inline functions are the same everywhere. A test on a PC says its own.
@@ -133,6 +134,7 @@ inline Paint cal(Role r, uint8_t c) { return Paint{r, c}; }
 // `cw` > 0: drawn only inside (cx, cy, cw, ch), so a rounded shape can be cut to a strip of itself (the card's edge).
 // `rim`: its line is at least the one a glass gives a shape (theme::shape_rim, the rim of paper on a glass of ink), for
 // a part that stands over others as a key does (the keyboard's accent strip).
+constexpr int HAIRLINE = -1;  // a box's border as wide as a card's line (theme::card_line), which its painter knows
 struct Box { int x = 0, y = 0, w = 0, h = 0, radius = 0; Paint paint; uint8_t opa = 255; int border = 0; Paint line; int cx = 0, cy = 0, cw = 0, ch = 0; bool rim = false; };
 enum Align : uint8_t { LEFT, CENTRE, RIGHT };
 struct Text { int x = 0, y = 0, w = 0; Face face = SMALL; Paint paint; Align align = LEFT; std::string s; };
@@ -278,7 +280,7 @@ struct Pen {
     if (w <= 0 || h <= 0) return;
     sc.boxes.push_back({x, y, w, h, radius, p, opa, 0, {}});
   }
-  void framed(int x, int y, int w, int h, Paint p, Paint line, int radius, int border = 1) {
+  void framed(int x, int y, int w, int h, Paint p, Paint line, int radius, int border = HAIRLINE) {
     if (w <= 0 || h <= 0) return;
     sc.boxes.push_back({x, y, w, h, radius, p, 255, border, line});
   }
@@ -402,7 +404,7 @@ inline void head(Pen &p, int x, int y, int w, int h, bool on, const std::string 
   const int block = std::max(circle, L(m, LABEL) + gap + L(m, SMALL)), y0 = y + std::max(0, (h - block) / 2);
   // A room lower than the two lines keeps the circle inside it (the lines may reach into the card's padding).
   const int cy = block > h ? y + (h - circle) / 2 : y0 + (block - circle) / 2;
-  p.box(x, cy, circle, circle, Paint{on ? ON_TINT : OFF_TINT}, circle / 2);
+  p.box(x, cy, circle, circle, Paint{on ? ON_TINT : OFF_TINT}, theme::corner(theme::Shape::disc, circle / 2));
   const Face g = circle >= P(40, 28) ? TILE_ICON : ICON;
   p.sc.texts.push_back({x, cy + (circle - L(m, g)) / 2, circle, g, Paint{on ? ON_ICON : OFF_ICON}, CENTRE, on ? GLYPH_ON : GLYPH_OFF});
   const int tx = x + circle + P(10, 12), tw = w - (tx - x), th = L(m, LABEL) + gap + L(m, SMALL), ty = block > h ? y + (h - th) / 2 : y0 + (block - th) / 2;
@@ -412,7 +414,7 @@ inline void head(Pen &p, int x, int y, int w, int h, bool on, const std::string 
 }
 
 inline int module_pad() { return P(12, 6); }
-inline int module_radius() { return P(14, 8); }
+inline int module_radius() { return theme::corner(theme::Shape::key, P(14, 8)); }
 inline int row_gap() { return P(10, 4); }
 
 // ---- Up next: the event of the moment, or the next one, in a block of its colour. The title takes the largest face
@@ -436,7 +438,7 @@ inline void up_next(Pen &p, int x, int y, int w, int h, const Data &d, Moment t,
   else p.box(x, y, w, h, Paint{TRACK}, module_radius());
   p.hit(x, y, w, h, HIT_EVENT, i);
   const int bar = P(4, 3), tx = x + mp + bar + P(10, 6), W = x + w - mp - tx;
-  p.box(x + mp, y + mp, bar, h - 2 * mp, cal(CAL_KEY, e.cal), bar / 2);
+  p.box(x + mp, y + mp, bar, h - 2 * mp, cal(CAL_KEY, e.cal), theme::corner(theme::Shape::bar, bar / 2));
   std::string left_words, right_words;
   if (running) { left_words = all_day(e) ? wd.all_day : span_of(wd, d, e); right_words = left_of(wd, d, e, t); }
   else {
@@ -469,8 +471,8 @@ inline void up_next(Pen &p, int x, int y, int w, int h, const Data &d, Moment t,
     // More than one event at a time: the bar leaves room at its end for how many more run now (a tap opens the day).
     const std::string also = s.also && !wd.also.empty() ? with(wd.also, std::to_string(s.also)) : "";
     const int aw = also.empty() ? 0 : m.width(mf, also) + P(12, 6), bw = W - aw;
-    p.box(tx, by, bw, bh, cal(CAL_TRACK, e.cal), bh / 2);
-    p.box(tx, by, std::max(bh, bw * done / 1000), bh, cal(CAL_KEY, e.cal), bh / 2);
+    p.box(tx, by, bw, bh, cal(CAL_TRACK, e.cal), theme::corner(theme::Shape::bar, bh / 2));
+    p.box(tx, by, std::max(bh, bw * done / 1000), bh, cal(CAL_KEY, e.cal), theme::corner(theme::Shape::bar, bh / 2));
     if (aw) p.text(tx + bw, by + bh / 2 - L(m, mf) / 2, aw, mf, soft, also, RIGHT);
   }
 }
@@ -501,7 +503,7 @@ inline std::vector<int> coming(const Data &d, Moment t, const Status &s, int fro
 inline void event_line(Pen &p, int x, int y, int w, const Data &d, const Event &e, int index, const Words &wd, bool past = false) {
   const auto &m = p.m;
   const int bar = P(4, 3), h = row_of(m, e), tx = x + bar + P(10, 6), tw = w - (tx - x);
-  p.box(x, y, bar, h, cal(past ? CAL_KEY_PAST : CAL_KEY, e.cal), bar / 2);
+  p.box(x, y, bar, h, cal(past ? CAL_KEY_PAST : CAL_KEY, e.cal), theme::corner(theme::Shape::bar, bar / 2));
   p.hit(x, y, w, h, HIT_EVENT, index);
   if (all_day(e)) {
     const int aw = m.width(meta_face(), wd.all_day) + 2;
@@ -615,7 +617,7 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
 // meeting), as many as fit before the next. A wide card keeps the room's day beside it. Too low for the word and its
 // line, it says both in one ("Free · Until 13:30") and leaves booking to the full screen.
 inline void pill(Pen &p, int x, int y, int w, int h, Paint fill, Paint ink, Face f, const std::string &s) {
-  p.box(x, y, w, h, fill, h / 2);
+  p.box(x, y, w, h, fill, theme::corner(theme::Shape::chip, h / 2));
   p.text(x, y + (h - L(p.m, f)) / 2, w, f, ink, s, CENTRE);
 }
 inline int room_min(const Measure &m) { return P(18, 8) * 2 + L(m, SMALL) + L(m, LABEL); }
@@ -670,8 +672,8 @@ inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o
   }
   if (busy) {
     const int by = bottom - bar_h, done = std::clamp(1000 * (t.at() - e->start) / std::max(1, e->end - e->start), 0, 1000);
-    p.box(x, by, W, bar_h, cal(CAL_TRACK, c), bar_h / 2);
-    p.box(x, by, std::max(bar_h, W * done / 1000), bar_h, cal(CAL_KEY, c), bar_h / 2);
+    p.box(x, by, W, bar_h, cal(CAL_TRACK, c), theme::corner(theme::Shape::bar, bar_h / 2));
+    p.box(x, by, std::max(bar_h, W * done / 1000), bar_h, cal(CAL_KEY, c), theme::corner(theme::Shape::bar, bar_h / 2));
     p.hit(0, 0, sw, h, HIT_EVENT, s.now);
   } else if (!keys.empty()) {
     const int gap = P(10, 5);
@@ -778,8 +780,8 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
         head(p, 0, y0, w, hh, hw.on, hw.first, hw.second, hw.brief);
         const auto &e = d.events[s.now];
         const int done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000), by = y0 + hh + P(14, 6);
-        p.box(0, by, w, bar, Paint{TRACK}, bar / 2);
-        p.box(0, by, std::max(bar, w * done / 1000), bar, cal(CAL_KEY, e.cal), bar / 2);
+        p.box(0, by, w, bar, Paint{TRACK}, theme::corner(theme::Shape::bar, bar / 2));
+        p.box(0, by, std::max(bar, w * done / 1000), bar, cal(CAL_KEY, e.cal), theme::corner(theme::Shape::bar, bar / 2));
       } else {
         head(p, 0, 0, w, h, hw.on, hw.first, hw.second, hw.brief);
         if (s.now >= 0 && edge.radius > 0) {
@@ -844,7 +846,7 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   const auto &m = p.m;
   const int d = key_size(m), y = margin;
   auto round_key = [&](int x, const char *g, HitKind k) {
-    p.box(x, y, d, d, Paint{KEY}, d / 2);
+    p.box(x, y, d, d, Paint{KEY}, theme::corner(theme::Shape::round_key, d / 2));
     p.sc.texts.push_back({x, y + (d - L(m, ICON)) / 2, d, ICON, Paint{INK}, CENTRE, g});
     p.hit(x - P(4, 2), y - P(4, 2), d + P(8, 4), d + P(8, 4), k);
   };
@@ -863,13 +865,13 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   rx -= today_w;
   if (icon) round_key(rx, GLYPH_CALENDAR, HIT_TODAY);
   else {
-    p.box(rx, y, today_w, d, Paint{KEY}, d / 2);
+    p.box(rx, y, today_w, d, Paint{KEY}, theme::corner(theme::Shape::round_key, d / 2));
     p.text(rx, y + (d - L(m, kf)) / 2, today_w, kf, Paint{INK}, wd.today_key, CENTRE);
     p.hit(rx, y - P(4, 2), today_w, d + P(8, 4), HIT_TODAY);
   }
   if (arrows) round_key(rx - P(8, 4) - d, GLYPH_LEFT, HIT_PREV);
   const int vx = view_x(today_w);
-  p.box(vx, y, vw, d, Paint{KEY}, d / 2);
+  p.box(vx, y, vw, d, Paint{KEY}, theme::corner(theme::Shape::round_key, d / 2));
   p.text(vx + P(16, 8), y + (d - L(m, kf)) / 2, vw - gw - P(16, 8), kf, Paint{INK}, view_word);
   p.sc.texts.push_back({vx + vw - gw - P(10, 4), y + (d - L(m, ICON)) / 2, gw, ICON, Paint{INK}, CENTRE, GLYPH_MENU});
   p.hit(vx, y - P(4, 2), vw, d + P(8, 4), HIT_VIEW_KEY);
@@ -898,7 +900,7 @@ inline void day_strip(Pen &p, int x, int y, int w, const Data &d, Moment t, cons
     const std::string ds = std::to_string(dt.day);
     if (day == t.day) {
       const int c = L(m, num) + P(2, 0), cwid = std::max(c, m.width(num, ds) + P(10, 6));
-      p.box(cx + (cw - cwid) / 2, ny, cwid, c, Paint{NOW}, c / 2);
+      p.box(cx + (cw - cwid) / 2, ny, cwid, c, Paint{NOW}, theme::corner(theme::Shape::disc, c / 2));
       p.text(cx + (cw - cwid) / 2, ny + (c - L(m, num)) / 2, cwid, num, Paint{ON_NOW}, ds, CENTRE);
     } else p.text(cx, ny, cw, num, Paint{weekend ? SUBTLE : INK}, ds, CENTRE);
     std::vector<uint8_t> cals;
@@ -939,7 +941,7 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
     const bool running = day[k] == s.now, past = sel == t.day && !all_day(e) && e.end <= T;
     event_block(p, x, yy, w, h1, e, past, P(12, 6));
     const int bar = P(4, 3);
-    p.box(x + mp, yy + mp / 2 + P(2, 1), bar, h1 - mp - P(4, 2), cal(CAL_KEY, e.cal), bar / 2);
+    p.box(x + mp, yy + mp / 2 + P(2, 1), bar, h1 - mp - P(4, 2), cal(CAL_KEY, e.cal), theme::corner(theme::Shape::bar, bar / 2));
     p.hit(x, yy, w, h1, HIT_EVENT, day[k]);
     const int tx = x + mp + bar + P(10, 6), W = x + w - mp - tx;
     const Paint ink = cal(past ? CAL_INK_PAST : CAL_INK, e.cal);
@@ -979,19 +981,19 @@ inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Mome
   const int th = title_lines * L(m, LABEL) + head_gap() + L(m, SMALL), hh = std::max({k, m.circle, th});
   const int H = 2 * pad + hh + P(16, 6) + L(m, tf) + L(m, mf) + P(12, 4) + (e.place.empty() ? 0 : L(m, mf) + P(12, 4)) + lines_note * L(m, mf);
   const int h = std::min(H, height - 2 * margin), x = (width - w) / 2, y = std::max(margin, (height - h) / 2);
-  p.framed(x, y, w, h, Paint{RAISED}, Paint{RAISED_LINE}, P(22, 14));
+  p.framed(x, y, w, h, Paint{RAISED}, Paint{RAISED_LINE}, theme::corner(theme::Shape::sheet, P(22, 14)));
   p.hit(x, y, w, h, HIT_SHEET);
   int yy = y + pad;
   const int W = w - 2 * pad;
   const int circle = std::min(m.circle, hh);
-  p.box(x + pad, yy + (hh - circle) / 2, circle, circle, cal(CAL_BLOCK, e.cal), circle / 2);
+  p.box(x + pad, yy + (hh - circle) / 2, circle, circle, cal(CAL_BLOCK, e.cal), theme::corner(theme::Shape::disc, circle / 2));
   const Face g = circle >= P(40, 28) ? TILE_ICON : ICON;
   p.sc.texts.push_back({x + pad, yy + (hh - L(m, g)) / 2, circle, g, cal(CAL_KEY, e.cal), CENTRE, GLYPH_CALENDAR});
   const int tx = x + pad + circle + P(10, 12);
   p.para(tx, yy + (hh - th) / 2, tw, LABEL, Paint{INK}, title, title_lines);
   p.text(tx, yy + (hh - th) / 2 + title_lines * L(m, LABEL) + head_gap(), tw, SMALL, Paint{MUTED}, e.cal < d.names.size() ? d.names[e.cal] : "");
   const int kx = x + pad + W - k;
-  p.box(kx, yy + (hh - k) / 2, k, k, Paint{KEY}, k / 2);
+  p.box(kx, yy + (hh - k) / 2, k, k, Paint{KEY}, theme::corner(theme::Shape::round_key, k / 2));
   p.sc.texts.push_back({kx, yy + (hh - k) / 2 + (k - L(m, ICON)) / 2, k, ICON, Paint{INK}, CENTRE, GLYPH_CLOSE});
   p.hit(kx - P(4, 2), yy + (hh - k) / 2 - P(4, 2), k + P(8, 4), k + P(8, 4), HIT_CLOSE);
   yy += hh + P(16, 6);
@@ -1030,7 +1032,7 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
   const bool chips = d.names.size() > 1 && views_h + calendars_h <= room;
   const int sheet_h = std::min(views_h + (chips ? calendars_h : 0), room);
   const int x = std::clamp(hp.view_x + hp.view_w - w, margin, width - margin - w), y = hp.bottom + P(8, 4);
-  p.framed(x, y, w, sheet_h, Paint{RAISED}, Paint{RAISED_LINE}, P(18, 10));
+  p.framed(x, y, w, sheet_h, Paint{RAISED}, Paint{RAISED_LINE}, theme::corner(theme::Shape::sheet, P(18, 10)));
   p.hit(x, y, w, sheet_h, HIT_SHEET);
   for (int i = 0; i < VIEWS; ++i) {
     const int ry = y + P(8, 4) + i * rh;
@@ -1053,8 +1055,8 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
     const bool shown = !(hidden & (1u << c));
     const int tw = std::min(m.width(CONTROL, d.names[c]), w / 2), chip_w = dot + P(10, 5) + tw + P(32, 16);
     if (cx + chip_w > x + w - ix) { if (row) break; ++row; cx = x + ix; yy += chip_h + P(8, 4); if (yy + chip_h > y + sheet_h) break; }
-    if (shown) p.box(cx, yy, chip_w, chip_h, cal(CAL_BLOCK, (uint8_t) c), chip_h / 2);
-    else p.framed(cx, yy, chip_w, chip_h, Paint{RAISED}, Paint{GRID}, chip_h / 2, P(2, 1));
+    if (shown) p.box(cx, yy, chip_w, chip_h, cal(CAL_BLOCK, (uint8_t) c), theme::corner(theme::Shape::chip, chip_h / 2));
+    else p.framed(cx, yy, chip_w, chip_h, Paint{RAISED}, Paint{GRID}, theme::corner(theme::Shape::chip, chip_h / 2), P(2, 1));
     p.box(cx + P(16, 8), yy + (chip_h - dot) / 2, dot, dot, shown ? cal(CAL_KEY, (uint8_t) c) : Paint{SUBTLE}, dot / 2);
     p.text(cx + P(16, 8) + dot + P(10, 5), yy + (chip_h - L(m, CONTROL)) / 2, tw + 2, CONTROL, shown ? cal(CAL_INK, (uint8_t) c) : Paint{MUTED}, d.names[c]);
     p.hit(cx, yy, chip_w, chip_h, HIT_CALENDAR, (int) c);
