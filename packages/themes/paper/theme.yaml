@@ -1,0 +1,107 @@
+# Tessera - Paper: a page of a notebook on a glass with colours. Cards of cream paper without a line round them on a sheet
+# of squared paper, names and values written with a pen, colour as a wash of watercolour behind an icon, a slider drawn by
+# hand with a dot that marks where it stands (drawings.h, next to this file). By night the same on dark paper. It is the
+# opposite of Synth in everything a theme can say (docs/THEMES.md). What it does not name is as the standard theme.
+#
+# For a glass of ink see docs/PAPER.md: that is a kind of glass, not a theme.
+substitutions:
+  THEME_FONT_TEXT: "${THEME_DIR}/fonts/TesseraPen-Text.ttf"
+  THEME_FONT_STRONG: "${THEME_DIR}/fonts/TesseraPen-Strong.ttf"
+  THEME_FONT_BOLD: "${THEME_DIR}/fonts/TesseraPen-Strong.ttf"
+  THEME_FONT_DIGITS: "${THEME_DIR}/fonts/TesseraPen-Digits.ttf"
+  THEME_NAME_SIZE: "1.05"
+  THEME_TEXT_SIZE: "1.05"
+  THEME_DIGIT_H: "0.72"
+  THEME_HOURS_W: "1.204"
+  THEME_TIME_W: "2.576"
+  THEME_CAPITAL_H: "0.709"
+  THEME_TAIL_H: "0.008"
+
+smart_display:
+  theme:
+    corners: {card: 4, sheet: 4, key: round, button: round, round_key: round, segment: round, disc: round, toggle: round, slider: round, knob: round, bar: round, picture: 2, chip: 3}
+    lines: {card: 0, key: 1, part: 1, bar: 0}
+    parts:
+      tile: {on: {ground: state 16%}}
+      disc: {ground: none, ink: ink_soft, on: {ground: state 38%, ink: ink}}
+      value: {ink: muted}
+      key: {ground: none, line: ink_soft, width: 1, on: {ground: state 45%, ink: ink, line: ink_soft}}
+      main_key: {ground: ink, ink: card}
+      track: {ground: none, line: tick, width: 1}
+      choice: {ground: none, on: {ground: ink, ink: card}}
+    tiles:
+      small: "icon / name / value"
+      wide: "icon / name / value"
+      tall: "name / value // icon++"
+      number: "value++ / name"
+    drawings: {slider: own fader, toggle: box, dial: dots, graph: bars, page: grid, button: flat}
+    own_drawings: "${THEME_DIR}/drawings.h"
+    strokes: 80%
+    colors:
+      page: "#E9E1CE #1D1B17"
+      page_soft: "#EFE8D8 #211F1A"
+      page_pressed: "#DED4BC #2C2922"
+      card: "#FBF7EC #2A2721"
+      card_pressed: "#EFE7D4 #37332B"
+      raised: "#FFFCF4 #322E27"
+      line: "#D3C8AF #3B372E"
+      raised_line: "#B8AB8E #4F4A3E"
+      grid: "#DCD2BA #2B2822"
+      key: "#F3ECDB #332F28"
+      key_pressed: "#E0D6BF #423D33"
+      track: "#EFE7D5 #37332B"
+      tick: "#B8AB8E #625B4C"
+      button: "#EFE7D5 #37332B"
+      setting_key: "#EFE7D5 #37332B"
+      setting_key_pressed: "#DDD2BA #48433A"
+      stepper_key: "#FFFCF4 #3A362E"
+      stepper_key_pressed: "#E6DDC8 #4A453A"
+      toggle_off: "#C9BD9F #514B3F"
+      switch_off: "#C9BD9F #514B3F"
+      panel_toggle_off: "#D8CDB4 #453F35"
+      panel_toggle_off_pressed: "#C9BD9F #514B3F"
+      knob: "#FFFCF4 #EAE2D0"
+      slider_knob: "#2A2620 #EAE2D0"
+      veil: "#FBF7EC #2A2721"
+      spinner_track: "#D3C8AF #3B372E"
+      scrim: "#4A4335 #0F0E0C"
+      ink: "#2A2620 #EAE2D0"
+      ink_soft: "#4B4437 #C9BFA9"
+      muted: "#6E6553 #A89F8B"
+      subtle: "#7A705C #978E7B"
+      slate: "#5C5547 #ADA48F"
+      bedside: "#2A2620 #A89F8B"
+      row_icon: "#4B4437 #C9BFA9"
+      chevron: "#A3977C #6E6655"
+      "off": "#958A73 #847B69"
+      icon_off: "#958A73 #847B69"
+      on_accent: "#FBF7EC #1D1B17"
+      accent: "#2F5D8C #8FB4D8"
+      accent_pressed: "#234769 #6F97BE"
+      accent_bright: "#3C73AB #8FB4D8"
+      accent_tint: "#D8DFDE #333A40"
+      accent_icon: "#2F5D8C #8FB4D8"
+      key_on: "#D8DFDE #333A40"
+      key_on_icon: "#2F5D8C #8FB4D8"
+      button_dark: "#2A2620 #EAE2D0"
+      button_dark_pressed: "#4B4437 #C9BFA9"
+    states:
+      amber: "#D99A2B"
+      orange: "#CC6B2C"
+      deep_orange: "#B8502E"
+      red: "#B23A3A"
+      purple: "#7B5C9E"
+      deep_purple: "#664B8C"
+      indigo: "#4A5A96"
+      blue: "#3C73AB"
+      light_blue: "#4F8FB8"
+      cyan: "#3F8F98"
+      teal: "#3B8573"
+      green: "#5B8A46"
+      grey: "#8A8272"
+      sunny: "#DDA23A"
+      rain: "#4F7FAE"
+      cloudy: "#8D8A80"
+      partly_cloudy: "#8FA0AA"
+      switch_on: "#5B8A46"
+      charging: "#5B8A46"

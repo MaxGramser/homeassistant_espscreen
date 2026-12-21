@@ -1,0 +1,6 @@
+TesseraLine (Text, Strong, Digits) is drawn for Tessera by tools/line_font.py of its repository
+(https://github.com/MaxGramser/homeassistant_espscreen) and is under the licence of that repository (AGPL-3.0).
+
+TesseraLine-Icons holds icons of Material Design Icons (https://pictogrammers.com), under the Apache License 2.0
+(fonts/MDI-LICENSE.txt in that repository), changed: an icon that has an outlined
+drawing has that one in place of the filled one.

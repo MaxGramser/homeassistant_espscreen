@@ -1,0 +1,124 @@
+# Tessera - Synth: the screen of a small synthesizer. Colour is in what is said and never behind it: tall thin letters and
+# digits in blue, green, red and white on charcoal, pictograms of one line, frames that are hardly there, and a level that
+# is a scale of lines (docs/THEMES.md). By day the same in ink on off-white. What it does not name is as standard.yaml.
+#
+# The letters are Tessera Line, which tools/line_font.py draws, and the icons the outlined ones of Material Design Icons.
+substitutions:
+  THEME_FONT_TEXT: "${THEME_DIR}/fonts/TesseraLine-Text.ttf"
+  THEME_FONT_STRONG: "${THEME_DIR}/fonts/TesseraLine-Text.ttf"
+  THEME_FONT_BOLD: "${THEME_DIR}/fonts/TesseraLine-Strong.ttf"
+  THEME_FONT_DIGITS: "${THEME_DIR}/fonts/TesseraLine-Digits.ttf"
+  THEME_FONT_ICONS: "${THEME_DIR}/fonts/TesseraLine-Icons.ttf"
+  THEME_NAME_SIZE: "1.1"
+  THEME_TEXT_SIZE: "1.25"
+  THEME_ICON_SIZE: "1.2"
+  THEME_DIGIT_H: "0.7"
+  THEME_HOURS_W: "1.008"
+  THEME_TIME_W: "2.17"
+  THEME_CAPITAL_H: "0.7"
+  THEME_TAIL_H: "0.0"
+
+smart_display:
+  theme:
+    corners: {card: 0, sheet: 0, key: 0, button: 0, round_key: 0, segment: 0, disc: 0, toggle: 0, slider: 0, handle: 0, knob: 0, bar: 0, picture: 0, chip: 0}
+    lines: {card: 1, key: 2, part: 2, bar: 0}
+    parts:
+      disc: {ground: none, ink: state}
+      name: {ink: muted, on: {ink: ink}}
+      value: {ink: state}
+      key: {ground: none, line: line, on: {ink: state, line: state}}
+      main_key: {ground: none, ink: accent, line: accent}
+      track: {ground: none, line: none}
+      choice: {ground: none, ink: muted, on: {ink: ink, line: ink, width: 2}}
+    tiles:
+      small: "name > icon // value++"
+      strip: "name > value+"
+      wide: "name > icon // value++"
+      tall: "icon++ // name / value++"
+      heading: "name > icon / value+"
+      number: "name > icon // value++"
+    drawings: {slider: scale, toggle: lamp, dial: ticks, graph: steps, button: flat}
+    strokes: 50%
+    tints: 0%
+    graph_fill: 0%
+    colors:
+      # one ground for the page and everything on it
+      page: "#EFEFE7 #212021"
+      page_soft: "#EFEFE7 #212021"
+      card: "#EFEFE7 #212021"
+      raised: "#EFEFE7 #212021"
+      section: "#EFEFE7 #212021"
+      key: "#EFEFE7 #212021"
+      track: "#EFEFE7 #212021"
+      button: "#EFEFE7 #212021"
+      setting_key: "#EFEFE7 #212021"
+      stepper_key: "#EFEFE7 #212021"
+      toggle_off: "#EFEFE7 #212021"
+      switch_off: "#EFEFE7 #212021"
+      panel_toggle_off: "#EFEFE7 #212021"
+      veil: "#EFEFE7 #212021"
+      amber_track: "#EFEFE7 #212021"
+      accent_tint: "#EFEFE7 #212021"
+      key_on: "#EFEFE7 #212021"
+      line: "#C4C3BC #352E5C"
+      rim: "#C4C3BC #352E5C"
+      grid: "#C4C3BC #352E5C"
+      spinner_track: "#C4C3BC #352E5C"
+      page_pressed: "#DCDCD5 #352E5C"
+      card_pressed: "#DCDCD5 #352E5C"
+      key_pressed: "#DCDCD5 #352E5C"
+      setting_key_pressed: "#DCDCD5 #352E5C"
+      stepper_key_pressed: "#DCDCD5 #352E5C"
+      panel_toggle_off_pressed: "#DCDCD5 #352E5C"
+      raised_line: "#1A1A1A #8C78D0"
+      tick: "#8A8982 #6E6894"
+      knob: "#1A1A1A #F4F4F4"
+      slider_knob: "#1A1A1A #F4F4F4"
+      scrim: "#EFEFE7 #101010"
+      # words
+      ink: "#1A1A1A #F4F4F4"
+      ink_soft: "#3A3A3A #C9C6DC"
+      muted: "#66655F #9088C0"
+      subtle: "#77766F #7C75A6"
+      slate: "#66655F #9088C0"
+      bedside: "#1A1A1A #6F8FDC"
+      row_icon: "#3A3A3A #9088C0"
+      chevron: "#8A8982 #5E5690"
+      "off": "#96958E #6E6894"
+      icon_off: "#96958E #6E6894"
+      # what stands out
+      on_accent: "#EFEFE7 #212021"
+      accent: "#E23A52 #F04A64"
+      accent_pressed: "#B02C40 #B8384C"
+      accent_bright: "#3E62B8 #6F8FDC"
+      accent_icon: "#3E62B8 #6F8FDC"
+      key_on_icon: "#2C9A5E #5CCB8C"
+      button_dark: "#1A1A1A #F4F4F4"
+      button_dark_pressed: "#3A3A3A #C9C6DC"
+    states:
+      amber: "#D8A83C"
+      orange: "#F0703C"
+      deep_orange: "#F0583C"
+      red: "#F04A64"
+      purple: "#9A7CE0"
+      deep_purple: "#8468D0"
+      indigo: "#6C78D8"
+      blue: "#6F8FDC"
+      light_blue: "#6CB4E4"
+      cyan: "#58C4CC"
+      teal: "#54C4A4"
+      green: "#5CCB8C"
+      grey: "#77777C"
+      sunny: "#E0B048"
+      rain: "#6C8EE0"
+      snow: "#A8D0F0"
+      lightning: "#F07848"
+      partly_cloudy: "#A49ED0"
+      cloudy: "#8C86B8"
+      night_sky: "#7C70CC"
+      light_grey: "#B4B0CC"
+      blue_grey: "#8078A8"
+      sky: "#74A0E4"
+      switch_on: "#5CCF90"
+      alarm: "#F24C62"
+      charging: "#5CCF8C"

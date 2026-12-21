@@ -1,0 +1,2 @@
+TesseraPen (Text, Strong, Digits) is drawn for Tessera by tools/line_font.py of its repository
+(https://github.com/MaxGramser/homeassistant_espscreen) and is under the licence of that repository (AGPL-3.0).
