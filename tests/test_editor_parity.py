@@ -510,7 +510,7 @@ int main() {
     const bool on = t.active();
     const uint32_t plain = tile_controls::accent(t);
     uint32_t colour = plain;
-    if (t.domain() == "light" && on && t.has_hs_color) colour = tile_controls::lamp_color(t.hue, t.saturation);
+    if (t.domain() == runtime_tiles::Domain::LIGHT && on && t.has_hs_color) colour = tile_controls::lamp_color(t.hue, t.saturation);
     std::printf("%d %u %u\\n", on ? 1 : 0, colour, plain);
   }
 }
