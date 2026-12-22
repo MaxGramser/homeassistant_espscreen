@@ -18,9 +18,9 @@
 // ESCALATE_GAP_MS at most (a burst of twenty resets in half a second is one sign); every REST_MS without a sign the
 // screen steps back down one, the highest work first. A sign of a work above the live tiles takes them at once: the
 // wake word falling behind climbs straight to the step that squeezes the tiles (FLOOR), as its resets came seconds or
-// a minute apart on a reTerminal D1001 and the slow climb then never reached them (2026-10-28). Measured on a reTerminal D1001 (2026-10-28): slider drags in a
-// light's card with four live tiles and the camera's video brought 27 wake word resets and a frame of the panel run dry,
-// and none of that without the tiles.
+// a minute apart on a reTerminal D1001 and the slow climb then never reached them (2026-10-28). Measured on a
+// reTerminal D1001 (2026-10-28): slider drags in a light's card with four live tiles and the camera's video brought 27
+// wake word resets and a frame of the panel run dry, and none of that without the tiles.
 //
 // And before any sign: while a finger is on the glass, the camera, sensing and the background step down one; once it
 // drags or a page moves, the live tiles too. A second after it lets go, all back at once.
@@ -43,6 +43,7 @@ constexpr uint8_t STEPS[MOST + 1][WORKS] = {
     {0, 0, 0, 1, 2, 1, 1},
     {0, 0, 0, 2, 2, 1, 1},
 };
+
 constexpr uint32_t SIGNAL_WINDOW_MS = 20000, REST_MS = 10000, ESCALATE_GAP_MS = 2000, LET_GO_MS = 1000;
 // The least step each sign brings, by Sign: the wake word's reset at once to the step that squeezes the live tiles.
 constexpr uint8_t FLOOR[SIGNS] = {0, 0, 2};
@@ -73,11 +74,12 @@ class Governor {
     last_sign_ = climbed_ = changed_ = stamp(now);
   }
   // Someone hears the screen's microphone (plugin API 0.23, capturing(SOUND): its camera watched with its sound, a
-  // call): a conversation, which goes before the live tiles on the sending side too. The tiles stay at half at least while
-  // it lasts, whatever the steps say; the camera, sensing and the background follow the steps as before. On a
+  // call): a conversation, which goes before the live tiles on the sending side too. The tiles stay at half at least
+  // while it lasts, whatever the steps say; the camera, sensing and the background follow the steps as before. On a
   // reTerminal D1001 four live tiles beside its own video stalled its Wi-Fi uplink and the sound reached the viewer in
-  // bursts a second late, 2.4 s at most (2026-10-29, docs/PLATFORM_PLAN.md 5.1). Half since 2026-11-09: a quarter or none made
-  // no difference to the video on the same board (11 to 12 frames a second either way), and the tiles went from 1.5 to 3.
+  // bursts a second late, 2.4 s at most (2026-10-29, docs/PLATFORM_PLAN.md 5.1). Half since 2026-11-09: a quarter or
+  // none made no difference to the video on the same board (11 to 12 frames a second either way), and the tiles went
+  // from 1.5 to 3.
   void heard(bool on) { heard_ = on; }
   bool heard() const { return heard_; }
   // The finger: on the glass, and whether it drags (past the tap's limit) or a page moves.
@@ -109,7 +111,8 @@ class Governor {
     }
     // While someone hears the microphone (a camera opened full screen with sound on another screen, a conversation),
     // the screen's own camera is the conversation: its frames go whole, whatever the step or a finger (2026-10-29, Max
-    // and a Guition 10.1 watching a reTerminal D1001 full screen: each tap and each slow loop halved his picture there).
+    // and a Guition 10.1 watching a reTerminal D1001 full screen: each tap and each slow loop halved his picture
+    // there).
     if (w == OWN_CAMERA && heard_) return 0;
     const uint8_t stepped = STEPS[step_][w];
     // The live tiles give way while someone hears the microphone only when there are two or more of them: one tile

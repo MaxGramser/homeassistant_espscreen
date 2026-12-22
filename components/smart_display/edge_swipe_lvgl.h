@@ -14,6 +14,7 @@ inline void page_dots_open(lv_obj_t *number) {
   (void) number;
 #endif
 }
+
 // That key as wide as the dots it shows, so the rest of the bar stays the chevrons'.
 inline void page_dots_fit(lv_obj_t *number, int shown) {
 #ifdef SD_MOD_DOCK
@@ -23,6 +24,7 @@ inline void page_dots_fit(lv_obj_t *number, int shown) {
   (void) shown;
 #endif
 }
+
 namespace touch_input {
 
 // The edge swipe of every board, in the touchscreen's own coordinates: where a touch starts, where it goes, and when
@@ -49,18 +51,23 @@ inline void edge_move(int x, int y) {
   using Gesture = screen_input::EdgeSwipe::Gesture;
 #ifdef SD_MOD_DOCK
   // The finger that opened the Dock carries it until it lets go.
-  if (dock::lifting()) { dock::lift_move(sy); return; }
+  if (dock::lifting()) {
+    dock::lift_move(sy);
+    return;
+  }
 #endif
   const auto gesture = screen_input::edge_swipe.update(sx, sy);
   if (gesture == Gesture::none) return;
 #ifdef SD_MOD_DOCK
   // While the Dock is open a page turns only by a tap in it, and up from the bottom once more goes home: one swipe up
-  // shows the Dock, a second one goes further out, as on a tablet. The Dock closes on the way (go_home closes every card).
+  // shows the Dock, a second one goes further out, as on a tablet. The Dock closes on the way (go_home closes every
+  // card).
   if (dock::open() && gesture != Gesture::settings) {
     screen_input::touch_guard.consume();
     if (gesture == Gesture::home) {
       ESP_LOGI("touch", "edge swipe up over the Dock: back home");
-      for (auto *indev = lv_indev_get_next(nullptr); indev; indev = lv_indev_get_next(indev)) lv_indev_wait_release(indev);
+      for (auto *indev = lv_indev_get_next(nullptr); indev; indev = lv_indev_get_next(indev))
+        lv_indev_wait_release(indev);
       swipe_glow(Edge::bottom);
       if (back_home) back_home();
       else dock::close();
@@ -73,18 +80,21 @@ inline void edge_move(int x, int y) {
   const bool page = gesture == Gesture::previous || gesture == Gesture::next;
   const bool detail_open = detail_shown();
   const char *held = swipe_blocked ? swipe_blocked() : nullptr;
-  const char *blocked = !enabled                ? "no runtime tiles"
-                      : !swipe_pages            ? "setting off"
-                      : captured_slider         ? "a slider is being dragged"
-                      : held                    ? held
-                      : !page                   ? nullptr
-                      : !navigation_ready()     ? "configuration not ready"
-                      : camera_visible()        ? "camera open"
-                      : detail_open             ? "detail card open"
-                      : card_open && card_open() ? "card open"
-                      : settings_screen::visible() ? "settings page open"
-                      : nullptr;
-  if (blocked) { ESP_LOGI("touch", "edge swipe ignored: %s", blocked); return; }
+  const char *blocked = !enabled                     ? "no runtime tiles"
+                        : !swipe_pages               ? "setting off"
+                        : captured_slider            ? "a slider is being dragged"
+                        : held                       ? held
+                        : !page                      ? nullptr
+                        : !navigation_ready()        ? "configuration not ready"
+                        : camera_visible()           ? "camera open"
+                        : detail_open                ? "detail card open"
+                        : card_open && card_open()   ? "card open"
+                        : settings_screen::visible() ? "settings page open"
+                                                     : nullptr;
+  if (blocked) {
+    ESP_LOGI("touch", "edge swipe ignored: %s", blocked);
+    return;
+  }
   screen_input::touch_guard.consume();
   for (auto *indev = lv_indev_get_next(nullptr); indev; indev = lv_indev_get_next(indev)) lv_indev_wait_release(indev);
   // Up from the bottom edge closes whatever is open and goes home (firmware 0.2.100+, over everything 0.28.0+), in
@@ -95,8 +105,9 @@ inline void edge_move(int x, int y) {
     // Full: up from the bottom opens the dock once the pages are there to show, but only from a page of tiles. Over
     // anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
     // plugin's card) the swipe is Back alone: it closes that and goes home, and a second swipe up opens the Dock.
-    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) || settings_screen::visible() ||
-                           effects_page::visible() || group_page::visible() || screen_hooks::is_away();
+    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) ||
+                           settings_screen::visible() || effects_page::visible() || group_page::visible() ||
+                           screen_hooks::is_away();
     if (over_page) ESP_LOGI("touch", "edge swipe up over an open card: back home, no dock");
     if (!over_page && navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
       // No glow: the drawer under the finger is the answer, and a haze fading under it would draw its area anew.
@@ -114,7 +125,10 @@ inline void edge_move(int x, int y) {
   if (gesture == Gesture::settings) {
     if (settings_screen::visible()) return;
     if (dismiss) dismiss();
-    if (settings_screen::may_open && !settings_screen::may_open()) { ESP_LOGI("touch", "edge swipe down: settings page may not open"); return; }
+    if (settings_screen::may_open && !settings_screen::may_open()) {
+      ESP_LOGI("touch", "edge swipe down: settings page may not open");
+      return;
+    }
     ESP_LOGI("touch", "edge swipe down: settings page");
     settings_screen::open();
     return;
@@ -127,7 +141,8 @@ inline void edge_release() {
   dock::lift_release();
 #endif
   if (screen_input::edge_swipe.armed() && screen_input::edge_swipe.inward() > 0)
-    ESP_LOGI("touch", "edge swipe not fired: %d px travelled, %d px across", screen_input::edge_swipe.inward(), screen_input::edge_swipe.sideways());
+    ESP_LOGI("touch", "edge swipe not fired: %d px travelled, %d px across", screen_input::edge_swipe.inward(),
+             screen_input::edge_swipe.sideways());
   screen_input::edge_swipe.end();
 }
 
@@ -177,13 +192,17 @@ inline void cancel_layout_input(bool invalidate_widgets) {
   if (dismiss) dismiss();
   saver_forget();
   camera_close();
-  // Every picture is asked for anew by what the next layout draws; what the store kept for this one goes (forget, below).
+  // Every picture is asked for anew by what the next layout draws; what the store kept for this one goes (forget,
+  // below).
   media_card_cover = CoverAsk{};
   tile_pictures_reset();
   history_asked_entity.clear();
   history = History{};
   if (invalidate_widgets) {
-    for (auto &w : widgets) { w.index = grid.max_tiles(); w.paint_again(); }
+    for (auto &w : widgets) {
+      w.index = grid.max_tiles();
+      w.paint_again();
+    }
     // The next layout's cover cards start at their primary control: an index may be another cover's now.
     cover_swapped.fill(0);
     forget_kept();

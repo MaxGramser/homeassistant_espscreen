@@ -15,7 +15,8 @@
 // of its own (it moves beside the icon), then the name. Today's column stands on a pale pill, and that pill keeps
 // its padding on every side: every column is as wide as the pill around the widest text, so the row holds one day
 // fewer rather than a pill that touches its digits. A cell too short for the pill's padding, or too narrow for two
-// columns with it, draws no pill. Nothing here asks LVGL for a size; the caller measures the strings (Metrics) once a render.
+// columns with it, draws no pill. Nothing here asks LVGL for a size; the caller measures the strings (Metrics) once a
+// render.
 #include <algorithm>
 #include <array>
 
@@ -39,26 +40,26 @@ struct Metrics {
   // glyph of it and is never taken.
   std::array<int, FACES> face_h{75, 45, 32};
   std::array<int, FACES> face_w{0, 0, 0};
-  int text_h = 19;      // the value font: the condition, a day's name on a column, the low, the rain
-  int bold_h = 21;      // the title font: the high, a day's name on a row
-  int icon_h = 30;      // the mini icon font's line: a day's condition
-  int circle = 54;      // the board's icon circle (TILE_ICON_SIZE)
-  int cond_w = 0;       // the condition, value font
-  int line_w = 0;       // the longer line under the temperature on a tall cell ("Rainy · Feels like 17°")
-  int temps_w = 0;      // the widest "21° 11°" of the days: the high, a thin space and the low
-  int name_w = 0;       // the widest day name, value font
-  int row_name_w = 0;   // the widest day name, title font
-  int rain_w = 0;       // the widest chance of rain ("95%"), value font
-  int low_w = 0;        // the widest low, value font
-  int high_w = 0;       // the widest high, title font
-  bool rain = false;    // one of the shown days has a chance of rain worth saying (30 % or more)
+  int text_h = 19;     // the value font: the condition, a day's name on a column, the low, the rain
+  int bold_h = 21;     // the title font: the high, a day's name on a row
+  int icon_h = 30;     // the mini icon font's line: a day's condition
+  int circle = 54;     // the board's icon circle (TILE_ICON_SIZE)
+  int cond_w = 0;      // the condition, value font
+  int line_w = 0;      // the longer line under the temperature on a tall cell ("Rainy · Feels like 17°")
+  int temps_w = 0;     // the widest "21° 11°" of the days: the high, a thin space and the low
+  int name_w = 0;      // the widest day name, value font
+  int row_name_w = 0;  // the widest day name, title font
+  int rain_w = 0;      // the widest chance of rain ("95%"), value font
+  int low_w = 0;       // the widest low, value font
+  int high_w = 0;      // the widest high, title font
+  bool rain = false;   // one of the shown days has a chance of rain worth saying (30 % or more)
 
   int gap() const { return ui::px(large ? 8 : 4); }
-  int text_gap() const { return ui::px(large ? 12 : 6); }       // between the circle and the temperature
-  int pad_x() const { return ui::px(large ? 6 : 3); }          // today's pill around its text, left and right
-  int pad_y() const { return ui::px(large ? 6 : 3); }           // above and under
-  int column_air() const { return 1; }      // between two columns' pills
-  int inline_gap() const { return ui::px(large ? 4 : 2); }      // a name beside its icon
+  int text_gap() const { return ui::px(large ? 12 : 6); }   // between the circle and the temperature
+  int pad_x() const { return ui::px(large ? 6 : 3); }       // today's pill around its text, left and right
+  int pad_y() const { return ui::px(large ? 6 : 3); }       // above and under
+  int column_air() const { return 1; }                      // between two columns' pills
+  int inline_gap() const { return ui::px(large ? 4 : 2); }  // a name beside its icon
   int row_h() const { return std::max(bold_h, icon_h) + ui::px(large ? 4 : 2); }
   int min_bar() const { return ui::px(large ? 40 : 24); }
   int bar_h() const { return ui::px(large ? 7 : 4); }
@@ -67,30 +68,35 @@ struct Metrics {
 struct Column {
   Rect name, icon, temps, rain;  // name or rain empty when given up; the name beside the icon on a short cell
 };
+
 struct Row {
   Rect name, icon, rain, low, bar, high;  // rain empty where the row is too narrow for it
 };
 
 struct Layout {
   Form form = Form::side;
-  int face = -1;             // the temperature's face (index into Metrics::face_h); -1: none fits
-  Rect circle, temp, line;   // line: the condition, or on a tall cell the longer line; empty when given up
-  bool long_line = false;    // the line is Metrics::line_w's, not only the condition
-  int days = 0;              // columns or rows drawn
+  int face = -1;            // the temperature's face (index into Metrics::face_h); -1: none fits
+  Rect circle, temp, line;  // line: the condition, or on a tall cell the longer line; empty when given up
+  bool long_line = false;   // the line is Metrics::line_w's, not only the condition
+  int days = 0;             // columns or rows drawn
   std::array<Column, DAYS> columns{};
-  Rect pill;                 // today's pill; empty when today is not among the columns
+  Rect pill;  // today's pill; empty when today is not among the columns
   std::array<Row, DAYS> rows{};
 };
 
 namespace detail {
 // One way of stacking a day column, from the fullest to the barest.
-struct Stack { bool name, name_inline, rain; };
-constexpr Stack STACKS[] = {{true, false, true}, {true, false, false}, {true, true, true}, {true, true, false},
-                            {false, false, false}};
+struct Stack {
+  bool name, name_inline, rain;
+};
+
+constexpr Stack STACKS[] = {
+    {true, false, true}, {true, false, false}, {true, true, true}, {true, true, false}, {false, false, false}};
 
 inline int stack_h(const Metrics &m, const Stack &s) {
   return (s.name && !s.name_inline ? m.text_h : 0) + m.icon_h + m.bold_h + (s.rain ? m.text_h : 0);
 }
+
 inline int stack_w(const Metrics &m, const Stack &s) {
   const int icon_line = s.name && s.name_inline ? m.name_w + m.inline_gap() + m.icon_h : m.icon_h;
   return std::max({m.temps_w, icon_line, s.name && !s.name_inline ? m.name_w : 0, s.rain ? m.rain_w : 0});
@@ -105,45 +111,48 @@ inline void columns(const Metrics &m, Layout &l, Rect area, int days, int today)
   // Today's pill is the first thing a short cell gives up, before a single day: a cell with no room for the pill's
   // padding above and under the barest column draws that column without it.
   for (int attempt = 0; attempt < 2; ++attempt) {
-  const bool pill = today >= 0 && attempt == 0;
-  if (attempt && today < 0) return;
-  for (Stack s : STACKS) {
-    if (s.rain && !m.rain) continue;
-    const int h = stack_h(m, s), content = stack_w(m, s);
-    if (h + (pill ? 2 * m.pad_y() : 0) > area.h) continue;
-    // A column is as wide as the pill around the widest text; without the pill, a little air on each side.
-    const int need = content + (pill ? 2 * m.pad_x() : ui::px(m.large ? 6 : 3)) + m.column_air();
-    const int n = std::min(days, area.w / std::max(1, need));
-    if (n < 2) {
-      if (pill) break;  // a narrow card gives up the pill before it gives up a day
+    const bool pill = today >= 0 && attempt == 0;
+    if (attempt && today < 0) return;
+    for (Stack s : STACKS) {
+      if (s.rain && !m.rain) continue;
+      const int h = stack_h(m, s), content = stack_w(m, s);
+      if (h + (pill ? 2 * m.pad_y() : 0) > area.h) continue;
+      // A column is as wide as the pill around the widest text; without the pill, a little air on each side.
+      const int need = content + (pill ? 2 * m.pad_x() : ui::px(m.large ? 6 : 3)) + m.column_air();
+      const int n = std::min(days, area.w / std::max(1, need));
+      if (n < 2) {
+        if (pill) break;  // a narrow card gives up the pill before it gives up a day
+        return;
+      }
+      const int col = area.w / n, top = area.y + (area.h - h) / 2;
+      for (int k = 0; k < n; ++k) {
+        Column &c = l.columns[k];
+        const int x = area.x + k * col;
+        int y = top;
+        c = {};
+        if (s.name && !s.name_inline) {
+          c.name = {x, y, col, m.text_h};
+          y += m.text_h;
+        }
+        if (s.name && s.name_inline) {
+          const int line = m.name_w + m.inline_gap() + m.icon_h, x0 = x + (col - line) / 2;
+          c.name = {x0, y + (m.icon_h - m.text_h) / 2, m.name_w, m.text_h};
+          c.icon = {x0 + m.name_w + m.inline_gap(), y, m.icon_h, m.icon_h};
+        } else {
+          c.icon = {x, y, col, m.icon_h};
+        }
+        y += m.icon_h;
+        c.temps = {x, y, col, m.bold_h};
+        y += m.bold_h;
+        if (s.rain) c.rain = {x, y, col, m.text_h};
+      }
+      l.days = n;
+      if (pill && today < n) {
+        const int w = content + 2 * m.pad_x();
+        l.pill = {area.x + today * col + (col - w) / 2, top - m.pad_y(), w, h + 2 * m.pad_y()};
+      }
       return;
     }
-    const int col = area.w / n, top = area.y + (area.h - h) / 2;
-    for (int k = 0; k < n; ++k) {
-      Column &c = l.columns[k];
-      const int x = area.x + k * col;
-      int y = top;
-      c = {};
-      if (s.name && !s.name_inline) { c.name = {x, y, col, m.text_h}; y += m.text_h; }
-      if (s.name && s.name_inline) {
-        const int line = m.name_w + m.inline_gap() + m.icon_h, x0 = x + (col - line) / 2;
-        c.name = {x0, y + (m.icon_h - m.text_h) / 2, m.name_w, m.text_h};
-        c.icon = {x0 + m.name_w + m.inline_gap(), y, m.icon_h, m.icon_h};
-      } else {
-        c.icon = {x, y, col, m.icon_h};
-      }
-      y += m.icon_h;
-      c.temps = {x, y, col, m.bold_h};
-      y += m.bold_h;
-      if (s.rain) c.rain = {x, y, col, m.text_h};
-    }
-    l.days = n;
-    if (pill && today < n) {
-      const int w = content + 2 * m.pad_x();
-      l.pill = {area.x + today * col + (col - w) / 2, top - m.pad_y(), w, h + 2 * m.pad_y()};
-    }
-    return;
-  }
   }
 }
 
@@ -193,20 +202,24 @@ inline Layout layout(const Metrics &m, int width, int height, int days, int toda
   // Rows, when the card holds the weather now in a face of its own and four rows (or every day) under it. The
   // largest face that still leaves all rows wins; otherwise the largest that leaves the least.
   const int least = std::min(days, 4);
-  const int row_fixed = m.row_name_w + ui::px(m.large ? 10 : 5) + m.icon_h + ui::px(m.large ? 8 : 4) +
-                        m.low_w + ui::px(m.large ? 10 : 5) + m.high_w + ui::px(m.large ? 8 : 4);
+  const int row_fixed = m.row_name_w + ui::px(m.large ? 10 : 5) + m.icon_h + ui::px(m.large ? 8 : 4) + m.low_w +
+                        ui::px(m.large ? 10 : 5) + m.high_w + ui::px(m.large ? 8 : 4);
   if (tall && days >= 2 && width >= row_fixed + m.min_bar()) {
     int face = -1, count = 0;
     for (int f = 0; f < FACES; ++f) {
       if (m.face_w[f] <= 0) continue;
       const int n = std::min(days, detail::rows_fit(m, height - m.face_h[f] - m.text_h - 2 * g));
-      if (n > count) { face = f; count = n; }
+      if (n > count) {
+        face = f;
+        count = n;
+      }
       if (n >= days) break;
     }
     if (face >= 0 && count >= least) {
       l.form = Form::rows;
       Metrics top = m;  // the head takes this face only: now_block picks the first that fits
-      for (int f = 0; f < FACES; ++f) if (f != face) top.face_w[f] = 0;
+      for (int f = 0; f < FACES; ++f)
+        if (f != face) top.face_w[f] = 0;
       const int now_h = m.face_h[face] + m.text_h;
       const int circle = std::min(m.circle * 5 / 4, now_h);
       detail::now_block(top, l, {0, 0, width, now_h}, circle, width, true);
@@ -245,7 +258,8 @@ inline Layout layout(const Metrics &m, int width, int height, int days, int toda
     detail::columns(m, trial, below, days, today);
     if (trial.days < 2) continue;
     Metrics top = m;
-    for (int k = 0; k < FACES; ++k) if (k != f) top.face_w[k] = 0;
+    for (int k = 0; k < FACES; ++k)
+      if (k != f) top.face_w[k] = 0;
     trial.form = Form::stacked;
     detail::now_block(top, trial, {0, 0, width, now_h}, std::min(m.circle * 5 / 4, now_h), width, true);
     return trial;

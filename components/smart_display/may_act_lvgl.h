@@ -23,7 +23,10 @@ inline bool feed_alive() { return esphome::millis() - last_received < keepalive_
 // Assistant connected and the app's feed alive. Not transfer.begun: a hello from an app that starts again clears it
 // while the layout held stays true, and asking it greyed every value and drew every card twice at each start of the
 // app (docs/PAGES.md, "A hello"; the host render's hello_again round).
-inline bool fresh() { return protocol_problem == ProtocolProblem::none && transfer.whole(model.ready()) && ha_connected() && feed_alive(); }
+inline bool fresh() {
+  return protocol_problem == ProtocolProblem::none && transfer.whole(model.ready()) && ha_connected() && feed_alive();
+}
+
 // The number a tile's own tap is known by to the bounce guard: far above the numbers of the buttons on a card or a
 // control (300+, 400+, 2000+ ...), so a screen of hundreds of tiles never shares one with them (firmware 0.34.0+).
 constexpr int TILE_TOUCH = 100000;
@@ -40,6 +43,7 @@ inline bool allowed(uint32_t now, int tile, const std::string &what) {
   ESP_LOGI("touch", "tap on %s ignored: %s", what.c_str(), screen_input::touch_guard.reason().c_str());
   return false;
 }
+
 // A control that wishes (docs/OPTIMISTIC.md) takes every clean tap, as the -/+ keys do: the wish folds a burst into
 // one action, so only a bounce of the same key is dropped, never a second tap of the finger.
 inline bool allowed_wish(uint32_t now, int tile, const std::string &what) {

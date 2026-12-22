@@ -41,6 +41,7 @@ struct Event {
   uint8_t cal = 0;         // which calendar of the card
   std::string title, place;
 };
+
 constexpr uint8_t ALL_DAY = 1, TENTATIVE = 2, PRIVATE = 4;
 struct Data {
   int year = 0, month = 0, day = 0, weekday = 0;  // today; weekday 0 is Monday
@@ -57,19 +58,21 @@ struct Data {
   // key books on, the place and the title the booking gets.
   std::string book_on, book_place, book_title;
 };
-// The rest of a tapped event, the app's answer when the events are short (Data::asks): its whole title, place and notes,
-// for the event of that calendar, start and end.
+
+// The rest of a tapped event, the app's answer when the events are short (Data::asks): its whole title, place and
+// notes, for the event of that calendar, start and end.
 struct Detail {
   int cal = -1, start = 0, end = 0;
   bool answered = false;
   std::string title, place, notes;
   bool of(const Event &e) const { return answered && e.cal == cal && e.start == start && e.end == end; }
 };
+
 inline bool all_day(const Event &e) { return e.flags & ALL_DAY; }
 inline int day_of(int minute) { return minute >= 0 ? minute / 1440 : -((-minute + 1439) / 1440); }
 inline bool on_day(const Event &e, int d) { return e.start < (d + 1) * 1440 && e.end > d * 1440; }
-// A timed event of a day or more stands with the all-day ones in a week (as in Apple's and Google's calendars); a shorter
-// one over midnight stands in both days' hours.
+// A timed event of a day or more stands with the all-day ones in a week (as in Apple's and Google's calendars); a
+// shorter one over midnight stands in both days' hours.
 inline bool banded(const Event &e) { return all_day(e) || e.end - e.start >= 1440; }
 // Where a timed event lies in the hours of `day`: its minutes from that midnight, cut to the day.
 inline int start_in(const Event &e, int day) { return std::max(e.start - day * 1440, 0); }
@@ -77,15 +80,15 @@ inline int end_in(const Event &e, int day) { return std::min(e.end - day * 1440,
 
 // ---- The card's own choices (the tile's options, from the inspector).
 struct Options {
-  bool busy_free = false;  // "Free or busy": the head says Free, Starts soon or Busy, the title second
-  int soon = 0;            // minutes before an event that the head calls "Starts soon" (0: never)
-  std::string start_view;  // the full screen's first view: "", "up_next", "day", "week", "month"
-  bool from_monday = false;  // a week from its Monday instead of from today
+  bool busy_free = false;            // "Free or busy": the head says Free, Starts soon or Busy, the title second
+  int soon = 0;                      // minutes before an event that the head calls "Starts soon" (0: never)
+  std::string start_view;            // the full screen's first view: "", "up_next", "day", "week", "month"
+  bool from_monday = false;          // a week from its Monday instead of from today
   int hours_from = 0, hours_to = 0;  // the hours a week shows (0, 0: the events' own, eight to eight at least)
-  bool week_numbers = false;  // the month's weeks numbered (ISO 8601, as most of Europe counts them)
-  bool room = false;      // "Status and booking": the room's state in one large word, green or red (a door's sign)
-  bool book = false;      // ... with keys that book it now (the app sends it only for a calendar that takes new events)
-  int booking = -1;       // the end (minutes of the day) of a booking on its way: its key says so until the events come
+  bool week_numbers = false;         // the month's weeks numbered (ISO 8601, as most of Europe counts them)
+  bool room = false;  // "Status and booking": the room's state in one large word, green or red (a door's sign)
+  bool book = false;  // ... with keys that book it now (the app sends it only for a calendar that takes new events)
+  int booking = -1;   // the end (minutes of the day) of a booking on its way: its key says so until the events come
 };
 
 // ---- What the card says, in the screen's language (calendar_view.cpp fills it from the screen's texts).
@@ -96,17 +99,22 @@ struct Words {
   std::array<std::string, 12> months, months_short;
   std::array<std::string, 4> views, view_notes;  // Up next, Day, Week, Month and a line under each in the choice
   std::string today_key;
-  std::string booking;  // a booking on its way ("Booking...")
-  std::string calendars;  // the heading of the calendars in the view choice
-  std::string also;  // "+{x} now": how many more events run at the same time (empty: not said)
-  std::function<std::string(int)> clock;          // a minute of the day as the screen writes times
-  std::function<std::string(int)> duration;       // minutes as the screen writes a span ("50 min", "2 h 10 min")
+  std::string booking;                       // a booking on its way ("Booking...")
+  std::string calendars;                     // the heading of the calendars in the view choice
+  std::string also;                          // "+{x} now": how many more events run at the same time (empty: not said)
+  std::function<std::string(int)> clock;     // a minute of the day as the screen writes times
+  std::function<std::string(int)> duration;  // minutes as the screen writes a span ("50 min", "2 h 10 min")
 };
+
 inline std::string with(const std::string &pattern, const std::string &value) {
   const auto at = pattern.find("{x}");
   return at == std::string::npos ? pattern + " " + value : pattern.substr(0, at) + value + pattern.substr(at + 3);
 }
-inline std::string span(const Words &w, int a, int b) { return w.clock((a % 1440 + 1440) % 1440) + " – " + w.clock((b % 1440 + 1440) % 1440); }
+
+inline std::string span(const Words &w, int a, int b) {
+  return w.clock((a % 1440 + 1440) % 1440) + " – " + w.clock((b % 1440 + 1440) % 1440);
+}
+
 inline std::string plain_duration(int minutes) {
   char b[24];
   if (minutes >= 1440 && minutes % 1440 == 0) snprintf(b, sizeof b, "%d d", minutes / 1440);
@@ -116,30 +124,93 @@ inline std::string plain_duration(int minutes) {
   return b;
 }
 
-inline std::string dur(const Words &w, int minutes) { return w.duration ? w.duration(minutes) : plain_duration(minutes); }
+inline std::string dur(const Words &w, int minutes) {
+  return w.duration ? w.duration(minutes) : plain_duration(minutes);
+}
 
 // ---- The plan: rectangles, texts and the places a finger may hit, in the card's own coordinates.
 enum Face : uint8_t { LABEL, SMALL, CONTROL, HEADLINE, VALUE, DIGITS, ICON, TILE_ICON, FACES };
 enum Role : uint8_t {
-  INK, MUTED, SUBTLE, TRACK, GRID, SOFT, CARD, KEY, NOW, ON_NOW, RAISED, RAISED_LINE, SCRIM, ACCENT, ACCENT_TINT,
-  ON_TINT, ON_ICON, OFF_TINT, OFF_ICON,                 // the head's circle while an event runs, and while none does
-  CAL_KEY, CAL_BLOCK, CAL_INK, CAL_TRACK,               // a calendar's own colour, its pale block, words on it, a track
-  CAL_KEY_PAST, CAL_BLOCK_PAST, CAL_INK_PAST, ROLES
+  INK,
+  MUTED,
+  SUBTLE,
+  TRACK,
+  GRID,
+  SOFT,
+  CARD,
+  KEY,
+  NOW,
+  ON_NOW,
+  RAISED,
+  RAISED_LINE,
+  SCRIM,
+  ACCENT,
+  ACCENT_TINT,
+  ON_TINT,
+  ON_ICON,
+  OFF_TINT,
+  OFF_ICON,  // the head's circle while an event runs, and while none does
+  CAL_KEY,
+  CAL_BLOCK,
+  CAL_INK,
+  CAL_TRACK,  // a calendar's own colour, its pale block, words on it, a track
+  CAL_KEY_PAST,
+  CAL_BLOCK_PAST,
+  CAL_INK_PAST,
+  ROLES
 };
-struct Paint { Role role = INK; uint8_t cal = 0; };
+
+struct Paint {
+  Role role = INK;
+  uint8_t cal = 0;
+};
+
 // Two colours a calendar never has: the room's free and busy (Home Assistant's green and red, calendar_paint.h).
 constexpr uint8_t FREE_COLOUR = 254, BUSY_COLOUR = 255;
 inline Paint cal(Role r, uint8_t c) { return Paint{r, c}; }
 // `cw` > 0: drawn only inside (cx, cy, cw, ch), so a rounded shape can be cut to a strip of itself (the card's edge).
 // `rim`: its line is at least the one a glass gives a shape (theme::shape_rim, the rim of paper on a glass of ink), for
 // a part that stands over others as a key does (the keyboard's accent strip).
-struct Box { int x = 0, y = 0, w = 0, h = 0, radius = 0; Paint paint; uint8_t opa = 255; int border = 0; Paint line; int cx = 0, cy = 0, cw = 0, ch = 0; bool rim = false; };
+struct Box {
+  int x = 0, y = 0, w = 0, h = 0, radius = 0;
+  Paint paint;
+  uint8_t opa = 255;
+  int border = 0;
+  Paint line;
+  int cx = 0, cy = 0, cw = 0, ch = 0;
+  bool rim = false;
+};
+
 enum Align : uint8_t { LEFT, CENTRE, RIGHT };
-struct Text { int x = 0, y = 0, w = 0; Face face = SMALL; Paint paint; Align align = LEFT; std::string s; };
-enum HitKind : uint8_t { HIT_NONE, HIT_EVENT, HIT_DAY, HIT_VIEW_KEY, HIT_TODAY, HIT_PREV, HIT_NEXT, HIT_CLOSE, HIT_VIEW, HIT_SHEET, HIT_SCRIM,
-                         HIT_BOOK,       // a room's key that books it now: arg the minutes, the booking's end as minutes of the day
-                         HIT_CALENDAR }; // a calendar's key in the view choice: arg the calendar, shown or hidden
-struct Hit { int x = 0, y = 0, w = 0, h = 0; HitKind kind = HIT_NONE; int arg = 0; };
+struct Text {
+  int x = 0, y = 0, w = 0;
+  Face face = SMALL;
+  Paint paint;
+  Align align = LEFT;
+  std::string s;
+};
+
+enum HitKind : uint8_t {
+  HIT_NONE,
+  HIT_EVENT,
+  HIT_DAY,
+  HIT_VIEW_KEY,
+  HIT_TODAY,
+  HIT_PREV,
+  HIT_NEXT,
+  HIT_CLOSE,
+  HIT_VIEW,
+  HIT_SHEET,
+  HIT_SCRIM,
+  HIT_BOOK,  // a room's key that books it now: arg the minutes, the booking's end as minutes of the day
+  HIT_CALENDAR
+};  // a calendar's key in the view choice: arg the calendar, shown or hidden
+struct Hit {
+  int x = 0, y = 0, w = 0, h = 0;
+  HitKind kind = HIT_NONE;
+  int arg = 0;
+};
+
 struct Scene {
   std::vector<Box> boxes;
   std::vector<Text> texts;
@@ -148,8 +219,17 @@ struct Scene {
   // Where the layer above begins: the boxes and texts from these on are painted after all the others, so a part that
   // lies over the rest (the keyboard's accent strip) is not drawn through by the texts under it. None until lift().
   size_t above_boxes = SIZE_MAX, above_texts = SIZE_MAX;
-  void lift() { above_boxes = boxes.size(); above_texts = texts.size(); }
-  void clear() { boxes.clear(); texts.clear(); hits.clear(); height = 0; above_boxes = above_texts = SIZE_MAX; }
+  void lift() {
+    above_boxes = boxes.size();
+    above_texts = texts.size();
+  }
+  void clear() {
+    boxes.clear();
+    texts.clear();
+    hits.clear();
+    height = 0;
+    above_boxes = above_texts = SIZE_MAX;
+  }
 };
 
 // ---- The board: line heights and widths of its faces, and its icon circle.
@@ -158,6 +238,7 @@ struct Measure {
   std::function<int(Face, const std::string &)> width;
   int circle = 54;  // the board's icon circle (TILE_ICON_SIZE)
 };
+
 inline int L(const Measure &m, Face f) { return m.line[f]; }
 
 // ---- What differs between two plans of one place: the box around every shape that stands in one and not in the
@@ -170,20 +251,35 @@ struct Area {
   bool empty() const { return x2 < x1 || y2 < y1; }
   void add(int x, int y, int w, int h) {
     if (w <= 0 || h <= 0) return;
-    if (empty()) { x1 = x; y1 = y; x2 = x + w - 1; y2 = y + h - 1; return; }
-    x1 = std::min(x1, x); y1 = std::min(y1, y); x2 = std::max(x2, x + w - 1); y2 = std::max(y2, y + h - 1);
+    if (empty()) {
+      x1 = x;
+      y1 = y;
+      x2 = x + w - 1;
+      y2 = y + h - 1;
+      return;
+    }
+    x1 = std::min(x1, x);
+    y1 = std::min(y1, y);
+    x2 = std::max(x2, x + w - 1);
+    y2 = std::max(y2, y + h - 1);
   }
 };
+
 inline auto shape_key(const Box &b) {
-  return std::tie(b.y, b.x, b.w, b.h, b.radius, b.paint.role, b.paint.cal, b.opa, b.border, b.line.role, b.line.cal, b.cx, b.cy, b.cw,
-                  b.ch, b.rim);
+  return std::tie(b.y, b.x, b.w, b.h, b.radius, b.paint.role, b.paint.cal, b.opa, b.border, b.line.role, b.line.cal,
+                  b.cx, b.cy, b.cw, b.ch, b.rim);
 }
-inline auto shape_key(const Text &t) { return std::tie(t.y, t.x, t.w, t.face, t.paint.role, t.paint.cal, t.align, t.s); }
+
+inline auto shape_key(const Text &t) {
+  return std::tie(t.y, t.x, t.w, t.face, t.paint.role, t.paint.cal, t.align, t.s);
+}
+
 // The shapes of one kind that stand in only one of the two lists, each handed to `mark`.
 template <typename Shape, typename Mark>
 void unmatched(const std::vector<Shape> &a, const std::vector<Shape> &b, Mark mark) {
   std::vector<const Shape *> x, y;
-  x.reserve(a.size()); y.reserve(b.size());
+  x.reserve(a.size());
+  y.reserve(b.size());
   for (const auto &s : a) x.push_back(&s);
   for (const auto &s : b) y.push_back(&s);
   const auto less = [](const Shape *p, const Shape *q) { return shape_key(*p) < shape_key(*q); };
@@ -193,9 +289,13 @@ void unmatched(const std::vector<Shape> &a, const std::vector<Shape> &b, Mark ma
   while (i < x.size() || j < y.size()) {
     if (j == y.size() || (i < x.size() && less(x[i], y[j]))) mark(*x[i++]);
     else if (i == x.size() || less(y[j], x[i])) mark(*y[j++]);
-    else { ++i; ++j; }
+    else {
+      ++i;
+      ++j;
+    }
   }
 }
+
 // `slack`: what a glyph may reach past its line's box, on every side.
 inline Area changed(const Scene &before, const Scene &after, const Measure &m, int slack = 4) {
   Area out;
@@ -213,6 +313,7 @@ inline Area changed(const Scene &before, const Scene &after, const Measure &m, i
   });
   return out;
 }
+
 inline bool large() { return ui::large(); }
 inline int P(int big, int small) { return ui::px(large() ? big : small); }
 // The bold label face on the standard look; the compact look's label is 11 px, too small to read a list on the CYD,
@@ -229,28 +330,47 @@ inline std::string fit(const Measure &m, Face f, const std::string &s, int w) {
   const std::string dots = "...";
   while (!out.empty()) {
     // Cut whole UTF-8 characters.
-    do out.pop_back(); while (!out.empty() && (static_cast<uint8_t>(out.back()) & 0xC0) == 0x80);
-    if (!out.empty() && (static_cast<uint8_t>(out.back()) & 0x80)) { out.pop_back(); continue; }
+    do out.pop_back();
+    while (!out.empty() && (static_cast<uint8_t>(out.back()) & 0xC0) == 0x80);
+    if (!out.empty() && (static_cast<uint8_t>(out.back()) & 0x80)) {
+      out.pop_back();
+      continue;
+    }
     while (!out.empty() && out.back() == ' ') out.pop_back();
     if (m.width(f, out + dots) <= w) return out + dots;
   }
   return m.width(f, dots) <= w ? dots : "";
 }
+
 // Words wrapped onto at most `lines` lines; the last one ends in dots when the rest does not fit. A word wider than the
 // box is never broken in two: it stands alone and ends in dots.
 inline std::vector<std::string> wrap(const Measure &m, Face f, const std::string &s, int w, int lines) {
   std::vector<std::string> out, words;
   std::string cur;
-  for (char c : s) { if (c == ' ') { if (!cur.empty()) words.push_back(cur); cur.clear(); } else cur += c; }
+  for (char c : s) {
+    if (c == ' ') {
+      if (!cur.empty()) words.push_back(cur);
+      cur.clear();
+    } else cur += c;
+  }
   if (!cur.empty()) words.push_back(cur);
   std::string line;
   size_t i = 0;
   while (i < words.size() && (int) out.size() < lines) {
     const std::string trial = line.empty() ? words[i] : line + " " + words[i];
     if (m.width(f, trial) <= w || line.empty()) {
-      if (line.empty() && m.width(f, words[i]) > w) { out.push_back(fit(m, f, words[i], w)); ++i; line.clear(); continue; }
-      line = trial; ++i;
-    } else { out.push_back(line); line.clear(); }
+      if (line.empty() && m.width(f, words[i]) > w) {
+        out.push_back(fit(m, f, words[i], w));
+        ++i;
+        line.clear();
+        continue;
+      }
+      line = trial;
+      ++i;
+    } else {
+      out.push_back(line);
+      line.clear();
+    }
   }
   if (!line.empty() && (int) out.size() < lines) out.push_back(line);
   if (i < words.size() && !out.empty()) {
@@ -260,12 +380,19 @@ inline std::vector<std::string> wrap(const Measure &m, Face f, const std::string
   }
   return out;
 }
-inline int lines_needed(const Measure &m, Face f, const std::string &s, int w) { return (int) wrap(m, f, s, w, 99).size(); }
+
+inline int lines_needed(const Measure &m, Face f, const std::string &s, int w) {
+  return (int) wrap(m, f, s, w, 99).size();
+}
+
 inline int longest_word(const Measure &m, Face f, const std::string &s) {
-  int most = 0; std::string cur;
+  int most = 0;
+  std::string cur;
   for (size_t i = 0; i <= s.size(); ++i) {
-    if (i == s.size() || s[i] == ' ') { most = std::max(most, m.width(f, cur)); cur.clear(); }
-    else cur += s[i];
+    if (i == s.size() || s[i] == ' ') {
+      most = std::max(most, m.width(f, cur));
+      cur.clear();
+    } else cur += s[i];
   }
   return most;
 }
@@ -298,13 +425,22 @@ struct Pen {
 // calendar stripes) is the card with a line in the calendar's colour round it: it reads on every glass and costs no
 // stripes to draw.
 inline void event_block(Pen &p, int x, int y, int w, int h, const Event &e, bool past, int radius) {
-  if (e.flags & TENTATIVE) p.framed(x, y, w, h, Paint{CARD}, cal(past ? CAL_KEY_PAST : CAL_KEY, e.cal), radius, P(2, 1));
+  if (e.flags & TENTATIVE)
+    p.framed(x, y, w, h, Paint{CARD}, cal(past ? CAL_KEY_PAST : CAL_KEY, e.cal), radius, P(2, 1));
   else p.box(x, y, w, h, cal(past ? CAL_BLOCK_PAST : CAL_BLOCK, e.cal), radius);
 }
 
 // ---- What is on now.
-struct Moment { int day = 0, minute = 0; int at() const { return day * 1440 + minute; } };
-struct Status { int now = -1, next = -1, also = 0; bool soon = false; };
+struct Moment {
+  int day = 0, minute = 0;
+  int at() const { return day * 1440 + minute; }
+};
+
+struct Status {
+  int now = -1, next = -1, also = 0;
+  bool soon = false;
+};
+
 // A timed event that runs now wins over an all-day one (Home Assistant's state picks the earliest start, so a day-long
 // event would hide the meeting); the next is the first that starts after now.
 inline Status status(const Data &d, Moment t, const Options &o) {
@@ -313,28 +449,60 @@ inline Status status(const Data &d, Moment t, const Options &o) {
   for (size_t i = 0; i < d.events.size(); ++i) {
     const auto &e = d.events[i];
     if (all_day(e)) continue;
-    if (e.start <= T && T < e.end) { if (s.now < 0) s.now = (int) i; else ++s.also; }
-    else if (e.start > T && (s.next < 0 || e.start < d.events[s.next].start)) s.next = (int) i;
+    if (e.start <= T && T < e.end) {
+      if (s.now < 0) s.now = (int) i;
+      else ++s.also;
+    } else if (e.start > T && (s.next < 0 || e.start < d.events[s.next].start)) s.next = (int) i;
   }
   if (s.next < 0)
     for (size_t i = 0; i < d.events.size(); ++i)
-      if (all_day(d.events[i]) && d.events[i].start > T) { s.next = (int) i; break; }
+      if (all_day(d.events[i]) && d.events[i].start > T) {
+        s.next = (int) i;
+        break;
+      }
   s.soon = s.now < 0 && s.next >= 0 && o.soon > 0 && !all_day(d.events[s.next]) && d.events[s.next].start - T <= o.soon;
   return s;
 }
-inline std::string title_of(const Event &e, const Words &w) { return (e.flags & PRIVATE) || e.title.empty() ? w.private_title : e.title; }
+
+inline std::string title_of(const Event &e, const Words &w) {
+  return (e.flags & PRIVATE) || e.title.empty() ? w.private_title : e.title;
+}
+
 // The date of a day from today (the month's day number), with the months' lengths.
 inline int days_in(int year, int month) {
   static const int n[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
   return month == 2 && ((year % 4 == 0 && year % 100) || year % 400 == 0) ? 29 : n[(month + 11) % 12];
 }
-struct Date { int year, month, day, weekday; };
+
+struct Date {
+  int year, month, day, weekday;
+};
+
 inline Date date_of(const Data &d, int offset) {
   Date r{d.year, d.month, d.day, ((d.weekday + offset) % 7 + 7) % 7};
-  while (offset > 0) { if (++r.day > days_in(r.year, r.month)) { r.day = 1; if (++r.month > 12) { r.month = 1; ++r.year; } } --offset; }
-  while (offset < 0) { if (--r.day < 1) { if (--r.month < 1) { r.month = 12; --r.year; } r.day = days_in(r.year, r.month); } ++offset; }
+  while (offset > 0) {
+    if (++r.day > days_in(r.year, r.month)) {
+      r.day = 1;
+      if (++r.month > 12) {
+        r.month = 1;
+        ++r.year;
+      }
+    }
+    --offset;
+  }
+  while (offset < 0) {
+    if (--r.day < 1) {
+      if (--r.month < 1) {
+        r.month = 12;
+        --r.year;
+      }
+      r.day = days_in(r.year, r.month);
+    }
+    ++offset;
+  }
   return r;
 }
+
 inline std::string short_day(const Words &w, const Data &d, int day, int today) {
   if (day == today) return w.today;
   if (day == today + 1) return w.tomorrow;
@@ -343,15 +511,21 @@ inline std::string short_day(const Words &w, const Data &d, int day, int today) 
   const bool far = std::abs(day - today) >= 7 && !w.months_short[dt.month - 1].empty();
   return w.days[dt.weekday] + " " + std::to_string(dt.day) + (far ? " " + w.months_short[dt.month - 1] : "");
 }
+
 inline std::string long_day(const Words &w, const Data &d, int day) {
   const Date dt = date_of(d, day);
   return w.days_long[dt.weekday] + " " + std::to_string(dt.day) + " " + w.months[dt.month - 1];
 }
+
 inline std::string at_time(const Words &w, const Data &d, int minute, int today, bool end = false) {
   const int day = day_of(end ? minute - 1 : minute), clock = ((minute % 1440) + 1440) % 1440;
   return day == today ? w.clock(clock) : short_day(w, d, day, today) + " " + w.clock(clock);
 }
-inline std::string when(const Words &w, const Data &d, const Event &e, int today) { return at_time(w, d, e.start, today); }
+
+inline std::string when(const Words &w, const Data &d, const Event &e, int today) {
+  return at_time(w, d, e.start, today);
+}
+
 // An event's times; one over midnight names its days ("Wed 22:00 – Thu 06:00").
 inline std::string span_of(const Words &w, const Data &d, const Event &e) {
   const int a = day_of(e.start), z = day_of(e.end - 1);
@@ -366,24 +540,46 @@ inline bool far_end(const Event &e, Moment t) { return day_of(e.end - 1) != t.da
 inline std::string left_of(const Words &w, const Data &d, const Event &e, Moment t) {
   return far_end(e, t) ? with(w.until, at_time(w, d, e.end, t.day, true)) : with(w.left, dur(w, e.end - t.at()));
 }
+
 // The head's two lines on a small card: what runs (or Free), and until when or what comes next.
-// `brief`: the second line when the whole one does not fit, the one thing it must say (until when, when the next starts).
-struct HeadWords { std::string first, second, brief; bool on = false; };
+// `brief`: the second line when the whole one does not fit, the one thing it must say (until when, when the next
+// starts).
+struct HeadWords {
+  std::string first, second, brief;
+  bool on = false;
+};
+
 inline HeadWords head_words(const Data &d, Moment t, const Options &o, const Words &w, const std::string &name) {
   HeadWords h;
   const Status s = status(d, t, o);
   h.on = s.now >= 0;
   if (s.now >= 0) {
     const auto &e = d.events[s.now];
-    const std::string until = with(w.until, at_time(w, d, e.end, t.day, true)), left = far_end(e, t) ? "" : with(w.left, dur(w, e.end - t.at()));
-    if (o.busy_free) { h.first = w.busy; h.second = until + " · " + title_of(e, w); }
-    else { h.first = title_of(e, w); h.second = left.empty() ? until : until + " · " + left; }
+    const std::string until = with(w.until, at_time(w, d, e.end, t.day, true)),
+                      left = far_end(e, t) ? "" : with(w.left, dur(w, e.end - t.at()));
+    if (o.busy_free) {
+      h.first = w.busy;
+      h.second = until + " · " + title_of(e, w);
+    } else {
+      h.first = title_of(e, w);
+      h.second = left.empty() ? until : until + " · " + left;
+    }
     h.brief = until;
   } else if (s.next >= 0) {
     const auto &e = d.events[s.next];
-    if (s.soon) { h.first = w.starts_soon; h.second = with(w.in, dur(w, e.start - t.at())) + " · " + title_of(e, w); h.brief = with(w.in, dur(w, e.start - t.at())); }
-    else { h.first = w.free; h.second = with(w.next, when(w, d, e, t.day)) + " · " + title_of(e, w); h.brief = with(w.next, when(w, d, e, t.day)); }
-  } else { h.first = w.free; h.second = h.brief = w.nothing; }
+    if (s.soon) {
+      h.first = w.starts_soon;
+      h.second = with(w.in, dur(w, e.start - t.at())) + " · " + title_of(e, w);
+      h.brief = with(w.in, dur(w, e.start - t.at()));
+    } else {
+      h.first = w.free;
+      h.second = with(w.next, when(w, d, e, t.day)) + " · " + title_of(e, w);
+      h.brief = with(w.next, when(w, d, e, t.day));
+    }
+  } else {
+    h.first = w.free;
+    h.second = h.brief = w.nothing;
+  }
   (void) name;
   return h;
 }
@@ -396,7 +592,8 @@ inline const char *GLYPH_ON = "\U000F00EF", *GLYPH_OFF = "\U000F00EE", *GLYPH_CL
                   *GLYPH_LEFT = "\U000F0141", *GLYPH_RIGHT = "\U000F0142", *GLYPH_MENU = "\U000F035D",
                   *GLYPH_CHECK = "\U000F012C", *GLYPH_PLACE = "\U000F07D9", *GLYPH_CLOCK = "\U000F0150",
                   *GLYPH_CALENDAR = "\U000F00ED";
-inline void head(Pen &p, int x, int y, int w, int h, bool on, const std::string &first, const std::string &second, const std::string &brief = "") {
+inline void head(Pen &p, int x, int y, int w, int h, bool on, const std::string &first, const std::string &second,
+                 const std::string &brief = "") {
   const auto &m = p.m;
   const int circle = std::max(1, std::min(m.circle, h)), gap = head_gap();
   const int block = std::max(circle, L(m, LABEL) + gap + L(m, SMALL)), y0 = y + std::max(0, (h - block) / 2);
@@ -404,11 +601,15 @@ inline void head(Pen &p, int x, int y, int w, int h, bool on, const std::string 
   const int cy = block > h ? y + (h - circle) / 2 : y0 + (block - circle) / 2;
   p.box(x, cy, circle, circle, Paint{on ? ON_TINT : OFF_TINT}, circle / 2);
   const Face g = circle >= P(40, 28) ? TILE_ICON : ICON;
-  p.sc.texts.push_back({x, cy + (circle - L(m, g)) / 2, circle, g, Paint{on ? ON_ICON : OFF_ICON}, CENTRE, on ? GLYPH_ON : GLYPH_OFF});
-  const int tx = x + circle + P(10, 12), tw = w - (tx - x), th = L(m, LABEL) + gap + L(m, SMALL), ty = block > h ? y + (h - th) / 2 : y0 + (block - th) / 2;
+  p.sc.texts.push_back(
+      {x, cy + (circle - L(m, g)) / 2, circle, g, Paint{on ? ON_ICON : OFF_ICON}, CENTRE, on ? GLYPH_ON : GLYPH_OFF});
+  const int tx = x + circle + P(10, 12), tw = w - (tx - x), th = L(m, LABEL) + gap + L(m, SMALL),
+            ty = block > h ? y + (h - th) / 2 : y0 + (block - th) / 2;
   p.text(tx, ty, tw, LABEL, Paint{INK}, first);
-  // A second line that does not fit says its one essential thing whole ("Until 15:00") rather than cut ("Until 15:00 · 50...").
-  p.text(tx, ty + L(m, LABEL) + gap, tw, SMALL, Paint{MUTED}, !brief.empty() && m.width(SMALL, second) > tw ? brief : second);
+  // A second line that does not fit says its one essential thing whole ("Until 15:00") rather than cut ("Until 15:00
+  // · 50...").
+  p.text(tx, ty + L(m, LABEL) + gap, tw, SMALL, Paint{MUTED},
+         !brief.empty() && m.width(SMALL, second) > tw ? brief : second);
 }
 
 inline int module_pad() { return P(12, 6); }
@@ -417,7 +618,10 @@ inline int row_gap() { return P(10, 4); }
 
 // ---- Up next: the event of the moment, or the next one, in a block of its colour. The title takes the largest face
 // in which it fits on two lines with every word whole; the time sits above it, how far it has come under it.
-inline int up_next_min(const Measure &m) { return 2 * module_pad() + L(m, meta_face()) + P(6, 3) + L(m, title_face()) + P(10, 5) + P(6, 4); }
+inline int up_next_min(const Measure &m) {
+  return 2 * module_pad() + L(m, meta_face()) + P(6, 3) + L(m, title_face()) + P(10, 5) + P(6, 4);
+}
+
 inline void up_next(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd) {
   const auto &m = p.m;
   const int mp = module_pad();
@@ -438,34 +642,43 @@ inline void up_next(Pen &p, int x, int y, int w, int h, const Data &d, Moment t,
   const int bar = P(4, 3), tx = x + mp + bar + P(10, 6), W = x + w - mp - tx;
   p.box(x + mp, y + mp, bar, h - 2 * mp, cal(CAL_KEY, e.cal), bar / 2);
   std::string left_words, right_words;
-  if (running) { left_words = all_day(e) ? wd.all_day : span_of(wd, d, e); right_words = left_of(wd, d, e, t); }
-  else {
+  if (running) {
+    left_words = all_day(e) ? wd.all_day : span_of(wd, d, e);
+    right_words = left_of(wd, d, e, t);
+  } else {
     const std::string at = all_day(e) ? wd.all_day : span_of(wd, d, e);
-    left_words = (o.busy_free && s.soon ? wd.starts_soon : wd.next.substr(0, wd.next.find("{x}"))) ;
+    left_words = (o.busy_free && s.soon ? wd.starts_soon : wd.next.substr(0, wd.next.find("{x}")));
     while (!left_words.empty() && left_words.back() == ' ') left_words.pop_back();
     const int day = day_of(e.start);
     left_words += (left_words.empty() ? "" : " · ") + (day == t.day ? at : short_day(wd, d, day, t.day) + " " + at);
     // Days away, the days count ("in 3 d"), not the hours of them.
     const int days = day_of(e.start) - t.day;
-    right_words = with(wd.in, e.start - t.at() > 720 && days > 0 ? dur(wd, days * 1440) : dur(wd, std::max(1, e.start - t.at())));
+    right_words =
+        with(wd.in, e.start - t.at() > 720 && days > 0 ? dur(wd, days * 1440) : dur(wd, std::max(1, e.start - t.at())));
   }
   const int rw = m.width(mf, right_words) + 2, lw = W - rw - P(8, 4);
   const bool both = m.width(mf, left_words) <= lw;
   p.text(tx, y + mp, both ? lw : W, mf, soft, left_words);
   if (both) p.text(tx + W - rw, y + mp, rw, mf, soft, right_words, RIGHT);
-  const int bar_h = running ? P(6, 4) + P(10, 5) : 0, top = y + mp + L(m, mf) + P(6, 3), room = y + h - mp - bar_h - top;
+  const int bar_h = running ? P(6, 4) + P(10, 5) : 0, top = y + mp + L(m, mf) + P(6, 3),
+            room = y + h - mp - bar_h - top;
   Face face = title_face();
   int lines = 1;
   const std::string title = title_of(e, wd);
   for (Face c : {VALUE, HEADLINE, title_face()}) {
     if (!L(m, c)) continue;
     const int need = lines_needed(m, c, title, W);
-    if (need <= 2 && need * L(m, c) <= room && longest_word(m, c, title) <= W) { face = c; lines = need; break; }
+    if (need <= 2 && need * L(m, c) <= room && longest_word(m, c, title) <= W) {
+      face = c;
+      lines = need;
+      break;
+    }
   }
   lines = std::max(1, std::min(lines, room / std::max(1, L(m, face))));
   p.para(tx, top + std::max(0, (room - lines * L(m, face)) / 2), W, face, ink, title, lines);
   if (running) {
-    const int bh = P(6, 4), by = y + h - mp - bh, done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000);
+    const int bh = P(6, 4), by = y + h - mp - bh,
+              done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000);
     // More than one event at a time: the bar leaves room at its end for how many more run now (a tap opens the day).
     const std::string also = s.also && !wd.also.empty() ? with(wd.also, std::to_string(s.also)) : "";
     const int aw = also.empty() ? 0 : m.width(mf, also) + P(12, 6), bw = W - aw;
@@ -498,7 +711,9 @@ inline std::vector<int> coming(const Data &d, Moment t, const Status &s, int fro
   });
   return out;
 }
-inline void event_line(Pen &p, int x, int y, int w, const Data &d, const Event &e, int index, const Words &wd, bool past = false) {
+
+inline void event_line(Pen &p, int x, int y, int w, const Data &d, const Event &e, int index, const Words &wd,
+                       bool past = false) {
   const auto &m = p.m;
   const int bar = P(4, 3), h = row_of(m, e), tx = x + bar + P(10, 6), tw = w - (tx - x);
   p.box(x, y, bar, h, cal(past ? CAL_KEY_PAST : CAL_KEY, e.cal), bar / 2);
@@ -511,19 +726,25 @@ inline void event_line(Pen &p, int x, int y, int w, const Data &d, const Event &
   }
   p.text(tx, y, tw, title_face(), Paint{past ? MUTED : INK}, title_of(e, wd));
   const std::string times = span_of(wd, d, e), with_place = times + (e.place.empty() ? "" : " · " + e.place);
-  p.text(tx, y + L(m, title_face()) + P(2, 1), tw, meta_face(), Paint{MUTED}, m.width(meta_face(), with_place) <= tw ? with_place : times);
+  p.text(tx, y + L(m, title_face()) + P(2, 1), tw, meta_face(), Paint{MUTED},
+         m.width(meta_face(), with_place) <= tw ? with_place : times);
 }
+
 // The list module: a grey block of rows grouped by day. Wide enough (70 mm), the date stands in a column at the left;
 // narrow, a quiet day word heads each day. At most `cap` rows; the last line says how many more there are.
 // `shown`: the event the up next block above already shows (the next one while nothing runs), left out of the rows.
-inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int cap, int shown = -1) {
+inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int cap,
+                 int shown = -1) {
   const auto &m = p.m;
   const int mp = module_pad(), W = w - 2 * mp, bottom = y + h - mp, gap = row_gap();
   p.box(x, y, w, h, Paint{TRACK}, module_radius());
   auto items = coming(d, t, s);
   items.erase(std::remove(items.begin(), items.end(), shown), items.end());
   const Face mf = meta_face();
-  if (items.empty()) { p.text(x + mp, y + (h - L(m, mf)) / 2, W, mf, Paint{MUTED}, wd.nothing_more); return; }
+  if (items.empty()) {
+    p.text(x + mp, y + (h - L(m, mf)) / 2, W, mf, Paint{MUTED}, wd.nothing_more);
+    return;
+  }
   const bool date_column = w >= ui::mm(70);
   const Face num = num_face();
   int widest_day = 0;
@@ -532,7 +753,10 @@ inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, co
   // In the date column a day's first row is at least as tall as its date (the weekday over the number), so a day of
   // one all-day line never lets the next day's date run into it.
   const int date_h = L(m, SMALL) + L(m, num);
-  auto row_h = [&](int k, bool first) { const int h = row_of(m, d.events[items[k]]); return first && date_column ? std::max(h, date_h) : h; };
+  auto row_h = [&](int k, bool first) {
+    const int h = row_of(m, d.events[items[k]]);
+    return first && date_column ? std::max(h, date_h) : h;
+  };
   auto need_of = [&](int k, int day) {
     const int dd = shown_day(d.events[items[k]], t.day);
     const bool nd = dd != day;
@@ -543,7 +767,8 @@ inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, co
     for (; k < (int) items.size() && k < cap; ++k) {
       const int need = need_of(k, day), left = (int) items.size() - k - 1;
       if (yy + need + (left > 0 ? reserve : 0) > bottom) break;
-      yy += need; day = shown_day(d.events[items[k]], t.day);
+      yy += need;
+      day = shown_day(d.events[items[k]], t.day);
     }
     return k;
   };
@@ -561,7 +786,10 @@ inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, co
         const Paint c = dd == t.day ? Paint{NOW} : Paint{MUTED};
         p.text(x + mp, yy, date_w, SMALL, c, wd.days[dt.weekday]);
         p.text(x + mp, yy + L(m, SMALL), date_w, num, dd == t.day ? Paint{NOW} : Paint{INK}, std::to_string(dt.day));
-      } else { p.text(x + mp, yy, W, SMALL, Paint{MUTED}, short_day(wd, d, dd, t.day)); yy += caption_h; }
+      } else {
+        p.text(x + mp, yy, W, SMALL, Paint{MUTED}, short_day(wd, d, dd, t.day));
+        yy += caption_h;
+      }
       day = dd;
     } else yy += P(6, 2);
     event_line(p, x + mp + (date_column ? date_w : 0), yy, W - (date_column ? date_w : 0), d, e, items[k], wd);
@@ -588,6 +816,7 @@ inline int gutter(const Measure &m, const Words *wd = nullptr) {
   for (int h = 0; wd && wd->clock && h < 24; ++h) w = std::max(w, m.width(SMALL, wd->clock(h * 60)));
   return w + P(10, 4);
 }
+
 // A day's head ("Wed 30") needs about six characters; the 16 mm a column needs for a title are more on every board.
 inline int day_min(const Measure &m) { return std::max(ui::mm(16), m.width(SMALL, "000 00") + P(10, 6)); }
 inline int fit_days(const Measure &m, int w) { return std::clamp((w - gutter(m)) / std::max(1, day_min(m)), 1, 7); }
@@ -599,9 +828,14 @@ inline int allday_h(const Measure &m) { return L(m, SMALL) + P(8, 4); }
 inline bool week_fits(const Measure &m, int w, int h, bool card = true) {
   return fit_days(m, w) >= (card ? 4 : 3) && (h - header_h(m) - 2 * allday_h(m) - L(m, SMALL)) / hour_pref(m) >= 6;
 }
-inline int week_start(const Data &d, Moment t, const Options &o) { return o.from_monday ? t.day - date_of(d, t.day).weekday : t.day; }
+
+inline int week_start(const Data &d, Moment t, const Options &o) {
+  return o.from_monday ? t.day - date_of(d, t.day).weekday : t.day;
+}
+
 // The day's list, which the month keeps beside it (defined with the day view below).
-inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int sel);
+inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
+                     int sel);
 #ifdef SD_MOD_CALENDAR_GRID
 // The columns, the week on a card and the full screen, and the month (module calendar_grid, docs/MODULES.md): a lite
 // screen's card stops at its agenda, and its full screen keeps Up next and the day's list.
@@ -618,8 +852,10 @@ inline void pill(Pen &p, int x, int y, int w, int h, Paint fill, Paint ink, Face
   p.box(x, y, w, h, fill, h / 2);
   p.text(x, y + (h - L(p.m, f)) / 2, w, f, ink, s, CENTRE);
 }
+
 inline int room_min(const Measure &m) { return P(18, 8) * 2 + L(m, SMALL) + L(m, LABEL); }
-inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd, const std::string &name) {
+inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd,
+                 const std::string &name) {
   const auto &m = p.m;
   const Status s = status(d, t, o);
   const bool busy = s.now >= 0;
@@ -636,22 +872,30 @@ inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o
   const bool next_today = e && day_of(e->start) == t.day;
   // The foot: on a busy room the bar of the meeting; on a free one the keys that fit before the next meeting.
   const int key_h = std::max(ui::touch_min(), L(m, CONTROL) + P(18, 8)), bar_h = P(8, 5);
-  struct Key { std::string word; int end; };
+  struct Key {
+    std::string word;
+    int end;
+  };
   std::vector<Key> keys;
   if (!busy && o.book) {
     const int T = t.at(), free_until = next_today ? e->start : (t.day + 1) * 1440;
     for (int minutes : {15, 30, 60})
       if (T + minutes <= free_until) keys.push_back({dur(wd, minutes), T + minutes});
-    if (next_today && free_until - T < 120 && free_until - T > 15) keys.push_back({with(wd.until, wd.clock(free_until % 1440)), free_until});
+    if (next_today && free_until - T < 120 && free_until - T > 15)
+      keys.push_back({with(wd.until, wd.clock(free_until % 1440)), free_until});
     if (keys.size() > 3) keys.erase(keys.begin() + 2);
   }
   if (!keys.empty() && bottom - key_h - P(14, 6) - top < L(m, LABEL)) keys.clear();
   const int foot = busy ? bar_h : keys.empty() ? 0 : key_h;
   const Face big = L(m, VALUE) ? VALUE : HEADLINE, sub = large() ? HEADLINE : LABEL, mf = meta_face();
   const std::string state = busy ? wd.busy : wd.free;
-  const std::string until = busy ? with(wd.until, at_time(wd, d, e->end, t.day, true)) : next_today ? with(wd.until, wd.clock(e->start % 1440)) : "";
+  const std::string until = busy         ? with(wd.until, at_time(wd, d, e->end, t.day, true))
+                            : next_today ? with(wd.until, wd.clock(e->start % 1440))
+                                         : "";
   const std::string what = busy ? title_of(*e, wd) : "";
-  const Event *after = busy ? (s.next >= 0 && day_of(d.events[s.next].start) == t.day ? &d.events[s.next] : nullptr) : next_today ? e : nullptr;
+  const Event *after = busy ? (s.next >= 0 && day_of(d.events[s.next].start) == t.day ? &d.events[s.next] : nullptr)
+                       : next_today ? e
+                                    : nullptr;
   const std::string next = after ? with(wd.next, wd.clock(after->start % 1440)) + " · " + title_of(*after, wd) : "";
   const int room_h = bottom - foot - (foot ? P(14, 6) : 0) - top;
   int need = L(m, big) + (until.empty() ? 0 : L(m, sub));
@@ -660,28 +904,46 @@ inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o
   const bool show_next = !next.empty() && need + P(10, 4) + L(m, mf) <= room_h;
   if (show_next) need += P(10, 4) + L(m, mf);
   if (need > room_h) {
-    p.text(x, top + std::max(0, (room_h - L(m, LABEL)) / 2), W, LABEL, ink, until.empty() ? state : state + " · " + until);
+    p.text(x, top + std::max(0, (room_h - L(m, LABEL)) / 2), W, LABEL, ink,
+           until.empty() ? state : state + " · " + until);
   } else {
     int y = top + (room_h - need) / 2;
-    p.text(x, y, W, big, ink, state); y += L(m, big);
-    if (!until.empty()) { p.text(x, y, W, sub, ink, until); y += L(m, sub); }
-    if (show_what) { y += P(8, 3); p.text(x, y, W, title_face(), ink, what); y += L(m, title_face()); }
-    if (show_next) { y += P(10, 4); p.text(x, y, W, mf, ink, next); }
+    p.text(x, y, W, big, ink, state);
+    y += L(m, big);
+    if (!until.empty()) {
+      p.text(x, y, W, sub, ink, until);
+      y += L(m, sub);
+    }
+    if (show_what) {
+      y += P(8, 3);
+      p.text(x, y, W, title_face(), ink, what);
+      y += L(m, title_face());
+    }
+    if (show_next) {
+      y += P(10, 4);
+      p.text(x, y, W, mf, ink, next);
+    }
   }
   if (busy) {
-    const int by = bottom - bar_h, done = std::clamp(1000 * (t.at() - e->start) / std::max(1, e->end - e->start), 0, 1000);
+    const int by = bottom - bar_h,
+              done = std::clamp(1000 * (t.at() - e->start) / std::max(1, e->end - e->start), 0, 1000);
     p.box(x, by, W, bar_h, cal(CAL_TRACK, c), bar_h / 2);
     p.box(x, by, std::max(bar_h, W * done / 1000), bar_h, cal(CAL_KEY, c), bar_h / 2);
     p.hit(0, 0, sw, h, HIT_EVENT, s.now);
   } else if (!keys.empty()) {
     const int gap = P(10, 5);
     int n = (int) keys.size(), kw = (W - (n - 1) * gap) / n;
-    for (auto &k : keys) if (m.width(CONTROL, k.word) + P(16, 8) > kw && n > 2) { n = 2; kw = (W - gap) / 2; }
+    for (auto &k : keys)
+      if (m.width(CONTROL, k.word) + P(16, 8) > kw && n > 2) {
+        n = 2;
+        kw = (W - gap) / 2;
+      }
     for (int i = 0; i < n; ++i) {
       const int kx = x + i * (kw + gap), ky = bottom - key_h;
       // A booking on its way: its key says so, the others rest, until the events come back with it.
       const bool going = o.booking == keys[i].end;
-      pill(p, kx, ky, kw, key_h, Paint{CARD}, going ? Paint{MUTED} : ink, CONTROL, going && !wd.booking.empty() ? wd.booking : keys[i].word);
+      pill(p, kx, ky, kw, key_h, Paint{CARD}, going ? Paint{MUTED} : ink, CONTROL,
+           going && !wd.booking.empty() ? wd.booking : keys[i].word);
       if (o.booking < 0) p.hit(kx - gap / 2, ky - P(8, 4), kw + gap, key_h + P(16, 8), HIT_BOOK, keys[i].end);
     }
   }
@@ -709,36 +971,50 @@ inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o
 // ---- The card on a page: it picks the richest view its room allows.
 enum View : uint8_t { NOW_VIEW, UP_NEXT, AGENDA, COLUMNS, WEEK, DAY, BLOCKS, MONTH };
 // A day's column holds a title of about fifteen characters, and is never less than a hand wide.
-inline int column_min(const Measure &m) { return std::max(ui::mm(30), m.width(title_face(), std::string(15, 'n')) + 2 * module_pad() + P(16, 10)); }
+inline int column_min(const Measure &m) {
+  return std::max(ui::mm(30), m.width(title_face(), std::string(15, 'n')) + 2 * module_pad() + P(16, 10));
+}
+
 inline View tile_view(const Measure &m, int w, int h) {
   const int hh = head_height(m), gap = P(12, 6);
   const bool wide = w * 10 >= h * 16;
 #ifdef SD_MOD_CALENDAR_GRID
   if (h - hh - gap > 0 && week_fits(m, w, h - hh - gap)) return WEEK;
   const int ncol = std::min(4, (w + gap) / (column_min(m) + gap));
-  if (wide && ncol >= 3 && h - hh - gap >= up_next_min(m) + 2 * module_pad() + L(m, SMALL) + 2 * event_row(m)) return COLUMNS;
+  if (wide && ncol >= 3 && h - hh - gap >= up_next_min(m) + 2 * module_pad() + L(m, SMALL) + 2 * event_row(m))
+    return COLUMNS;
 #endif
   const int list_two = 2 * module_pad() + 2 * event_row(m) + row_gap();
-  const bool side = wide && (w - gap) / 2 >= ui::mm(45) && h - hh - gap >= std::max(up_next_min(m) + P(20, 10), list_two);
+  const bool side =
+      wide && (w - gap) / 2 >= ui::mm(45) && h - hh - gap >= std::max(up_next_min(m) + P(20, 10), list_two);
   if (side || h - hh - gap >= up_next_min(m) + gap + list_two) return AGENDA;
   if (h - hh - gap >= up_next_min(m)) return UP_NEXT;
   return NOW_VIEW;
 }
+
 // The card's own edge around the content the plan draws in: its padding on each side and its corner radius.
-struct Edge { int left = 0, top = 0, right = 0, bottom = 0, radius = 0; };
-inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd, const std::string &name, const Edge &edge = Edge{}) {
+struct Edge {
+  int left = 0, top = 0, right = 0, bottom = 0, radius = 0;
+};
+
+inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, Moment t, const Options &o,
+                      const Words &wd, const std::string &name, const Edge &edge = Edge{}) {
   sc.clear();
   Pen p{sc, m};
   const View v = tile_view(m, w, h);
   const HeadWords hw = head_words(d, t, o, wd, name);
   const int hh = head_height(m), gap = P(12, 6);
   const Status s = status(d, t, o);
-  // "Free or busy": the head says it on every size (Free, Starts soon, Busy, and until when); else the name and the day.
+  // "Free or busy": the head says it on every size (Free, Starts soon, Busy, and until when); else the name and the
+  // day.
   const std::string head_first = o.busy_free ? hw.first : name;
   const std::string day_line = o.busy_free ? hw.second : long_day(wd, d, t.day);
   const int shown = s.now >= 0 ? -1 : s.next;
   // A room's sign on every card with room for its word; a single cell keeps the head (Free, Busy, until when).
-  if (o.room && v != NOW_VIEW && h >= room_min(m)) { room(p, w, h, d, t, o, wd, name); return v; }
+  if (o.room && v != NOW_VIEW && h >= room_min(m)) {
+    room(p, w, h, d, t, o, wd, name);
+    return v;
+  }
   switch (v) {
 #ifdef SD_MOD_CALENDAR_GRID
     case WEEK: {
@@ -756,10 +1032,14 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
       head(p, 0, 0, w, hh, hw.on, head_first, day_line);
       const int y = hh + gap, H = h - y;
       const bool wide = w * 10 >= h * 16 && (w - gap) / 2 >= ui::mm(45);
-      if (wide) { const int lw = (w - gap) / 2; up_next(p, 0, y, lw, H, d, t, o, wd); list(p, lw + gap, y, w - lw - gap, H, d, t, s, wd, large() ? 4 : 3, shown); }
-      else {
+      if (wide) {
+        const int lw = (w - gap) / 2;
+        up_next(p, 0, y, lw, H, d, t, o, wd);
+        list(p, lw + gap, y, w - lw - gap, H, d, t, s, wd, large() ? 4 : 3, shown);
+      } else {
         const int list_two = 2 * module_pad() + 2 * event_row(m) + row_gap();
-        const int uh = std::max(up_next_min(m), std::min(H - gap - list_two, up_next_min(m) + L(m, large() ? VALUE : HEADLINE)));
+        const int uh =
+            std::max(up_next_min(m), std::min(H - gap - list_two, up_next_min(m) + L(m, large() ? VALUE : HEADLINE)));
         up_next(p, 0, y, w, uh, d, t, o, wd);
         list(p, 0, y + uh + gap, w, H - uh - gap, d, t, s, wd, large() ? 4 : 3, shown);
       }
@@ -777,7 +1057,8 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
         const int y0 = (h - room) / 2;
         head(p, 0, y0, w, hh, hw.on, hw.first, hw.second, hw.brief);
         const auto &e = d.events[s.now];
-        const int done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000), by = y0 + hh + P(14, 6);
+        const int done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000),
+                  by = y0 + hh + P(14, 6);
         p.box(0, by, w, bar, Paint{TRACK}, bar / 2);
         p.box(0, by, std::max(bar, w * done / 1000), bar, cal(CAL_KEY, e.cal), bar / 2);
       } else {
@@ -787,10 +1068,19 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
           // (its rounded corners too), in the event's colour.
           const auto &e = d.events[s.now];
           const int done = std::clamp(1000 * (t.at() - e.start) / std::max(1, e.end - e.start), 0, 1000);
-          const int X = -edge.left, Y = -edge.top, W = w + edge.left + edge.right, H = h + edge.top + edge.bottom, strip = P(4, 3);
+          const int X = -edge.left, Y = -edge.top, W = w + edge.left + edge.right, H = h + edge.top + edge.bottom,
+                    strip = P(4, 3);
           Box b;
-          b.x = X; b.y = Y; b.w = W; b.h = H; b.radius = edge.radius; b.paint = cal(CAL_KEY, e.cal);
-          b.cx = X; b.cy = Y + H - strip; b.cw = std::max(1, W * done / 1000); b.ch = strip;
+          b.x = X;
+          b.y = Y;
+          b.w = W;
+          b.h = H;
+          b.radius = edge.radius;
+          b.paint = cal(CAL_KEY, e.cal);
+          b.cx = X;
+          b.cy = Y + H - strip;
+          b.cw = std::max(1, W * done / 1000);
+          b.ch = strip;
           sc.boxes.push_back(b);
         }
       }
@@ -802,14 +1092,15 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
 
 // ---- The full screen.
 struct Full {
-  Scene fixed;   // the header, the day heads, the all-day rows: they stay while the hours scroll
-  Scene scroll;  // the hours (week, a tall day), drawn in a scrolling box
+  Scene fixed;                         // the header, the day heads, the all-day rows: they stay while the hours scroll
+  Scene scroll;                        // the hours (week, a tall day), drawn in a scrolling box
   int sx = 0, sy = 0, sw = 0, sh = 0;  // the scrolling box; sh 0 when there is none
   int scroll_to = 0;                   // where it opens: an hour before now
-  Scene overlay;  // the view key's choice or an event's sheet
+  Scene overlay;                       // the view key's choice or an event's sheet
   View view = DAY;
   bool month_list = false;  // the month keeps the chosen day's events with it (a tap on a day stays in the month)
 };
+
 struct State {
   View view = UP_NEXT;  // the view on show
   bool chosen = false;  // the view key was used: the full screen keeps that view while it stays open
@@ -821,6 +1112,7 @@ struct State {
   Detail detail;        // the rest of it, once the app answered
   uint8_t hidden = 0;   // calendars hidden on the glass from the view choice (bit n: calendar n), until it closes
 };
+
 // The views a glass takes: the week where it holds three days and six hours, else the day; the month on any glass.
 inline View first_view(const Measure &m, int w, int h, const Options &o) {
   if (o.start_view == "up_next") return UP_NEXT;
@@ -832,15 +1124,22 @@ inline View first_view(const Measure &m, int w, int h, const Options &o) {
   return week_ok ? WEEK : DAY;
 #else
   // A lite screen has no week and no month (module calendar_grid): its full screen opens on the day.
-  (void) m; (void) w; (void) h;
+  (void) m;
+  (void) w;
+  (void) h;
   return DAY;
 #endif
 }
+
 inline int key_size(const Measure &m) { return std::max(ui::touch_min(), L(m, ICON) + P(14, 6)); }
-struct HeaderPlace { int view_x = 0, view_w = 0, bottom = 0; };
+struct HeaderPlace {
+  int view_x = 0, view_w = 0, bottom = 0;
+};
+
 // The header: close, the name with the week or day under it, the view key, Today, back and forward. Narrow glass keeps
 // close, the view key and Today; back and forward are a swipe there.
-inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name, const std::string &second, const std::string &view_word, const Words &wd, const std::string &period = "") {
+inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name, const std::string &second,
+                          const std::string &view_word, const Words &wd, const std::string &period = "") {
   const auto &m = p.m;
   const int d = key_size(m), y = margin;
   auto round_key = [&](int x, const char *g, HitKind k) {
@@ -850,7 +1149,8 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   };
   round_key(margin, GLYPH_CLOSE, HIT_CLOSE);
   const Face kf = SMALL, tf = large() ? HEADLINE : CONTROL;
-  const int word_w = m.width(kf, wd.today_key) + P(28, 14), gw = L(m, ICON), vw = m.width(kf, view_word) + gw + P(30, 14), g = P(16, 8);
+  const int word_w = m.width(kf, wd.today_key) + P(28, 14), gw = L(m, ICON),
+            vw = m.width(kf, view_word) + gw + P(30, 14), g = P(16, 8);
   const int tx = margin + d + P(14, 8);
   const bool arrows = width - 2 * margin >= d + g + vw + g + 2 * d + word_w + 2 * g;
   auto view_x = [&](int today_w) { return width - margin - (arrows ? 2 * (d + P(8, 4)) : 0) - today_w - g - vw; };
@@ -859,7 +1159,11 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   const bool icon = m.width(tf, name) > view_x(word_w) - P(14, 8) - tx;
   const int today_w = icon ? d : word_w;
   int rx = width - margin;
-  if (arrows) { rx -= d; round_key(rx, GLYPH_RIGHT, HIT_NEXT); rx -= P(8, 4); }
+  if (arrows) {
+    rx -= d;
+    round_key(rx, GLYPH_RIGHT, HIT_NEXT);
+    rx -= P(8, 4);
+  }
   rx -= today_w;
   if (icon) round_key(rx, GLYPH_CALENDAR, HIT_TODAY);
   else {
@@ -880,6 +1184,7 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   p.text(tx, y + (d - th) / 2 + L(m, tf), tw, SMALL, Paint{MUTED}, short_line ? period : second);
   return {vx, vw, y + d};
 }
+
 // The day: a strip of the week's days with a dot per calendar busy that day; under it the chosen day, as blocks in
 // their colours (the Watch's list), earlier events of today folded into one line, or on tall glass as a timeline.
 inline int strip_height(const Measure &m) { return L(m, SMALL) + L(m, num_face()) + P(6, 3) + P(8, 4) + P(10, 4); }
@@ -902,13 +1207,17 @@ inline void day_strip(Pen &p, int x, int y, int w, const Data &d, Moment t, cons
       p.text(cx + (cw - cwid) / 2, ny + (c - L(m, num)) / 2, cwid, num, Paint{ON_NOW}, ds, CENTRE);
     } else p.text(cx, ny, cw, num, Paint{weekend ? SUBTLE : INK}, ds, CENTRE);
     std::vector<uint8_t> cals;
-    for (auto &e : d.events) if (on_day(e, day) && std::find(cals.begin(), cals.end(), e.cal) == cals.end()) cals.push_back(e.cal);
+    for (auto &e : d.events)
+      if (on_day(e, day) && std::find(cals.begin(), cals.end(), e.cal) == cals.end()) cals.push_back(e.cal);
     if (cals.size() > 4) cals.resize(4);
-    const int n = (int) cals.size(), dw = n * dot + std::max(0, n - 1) * P(4, 2), dx = cx + (cw - dw) / 2, dy = ny + L(m, num) + P(6, 3);
+    const int n = (int) cals.size(), dw = n * dot + std::max(0, n - 1) * P(4, 2), dx = cx + (cw - dw) / 2,
+              dy = ny + L(m, num) + P(6, 3);
     for (int k2 = 0; k2 < n; ++k2) p.box(dx + k2 * (dot + P(4, 2)), dy, dot, dot, cal(CAL_KEY, cals[k2]), dot / 2);
   }
 }
-inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int sel) {
+
+inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
+                     int sel) {
   const auto &m = p.m;
   const int T = t.at(), mp = P(10, 5), bottom = y + h;
   const Face mf = meta_face(), tf = title_face();
@@ -917,7 +1226,10 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
   for (size_t i = 0; i < d.events.size(); ++i) {
     const auto &e = d.events[i];
     if (!on_day(e, sel)) continue;
-    if (sel == t.day && !all_day(e) && e.end <= T) { ++earlier; continue; }
+    if (sel == t.day && !all_day(e) && e.end <= T) {
+      ++earlier;
+      continue;
+    }
     day.push_back((int) i);
   }
   std::stable_sort(day.begin(), day.end(), [&](int a, int b) {
@@ -926,14 +1238,21 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
     return x1.start < y1.start;
   });
   int yy = y;
-  if (earlier) { p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, with(wd.earlier, std::to_string(earlier))); yy += L(m, mf) + P(8, 4); }
-  if (day.empty()) { p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, wd.nothing); return; }
+  if (earlier) {
+    p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, with(wd.earlier, std::to_string(earlier)));
+    yy += L(m, mf) + P(8, 4);
+  }
+  if (day.empty()) {
+    p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, wd.nothing);
+    return;
+  }
   const int bh = L(m, tf) + P(2, 1) + L(m, mf) + 2 * mp, ah = L(m, tf) + 2 * P(6, 3);
   for (size_t k = 0; k < day.size(); ++k) {
     const auto &e = d.events[day[k]];
     const int h1 = all_day(e) ? ah : bh, left = (int) day.size() - (int) k - 1;
     if (yy + h1 > bottom || (left > 0 && yy + h1 + P(8, 4) + L(m, mf) > bottom)) {
-      p.text(x + P(4, 2), std::min(yy, bottom - L(m, mf)), w, mf, Paint{MUTED}, with(wd.more, std::to_string((int) day.size() - (int) k)));
+      p.text(x + P(4, 2), std::min(yy, bottom - L(m, mf)), w, mf, Paint{MUTED},
+             with(wd.more, std::to_string((int) day.size() - (int) k)));
       break;
     }
     const bool running = day[k] == s.now, past = sel == t.day && !all_day(e) && e.end <= T;
@@ -943,7 +1262,11 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
     p.hit(x, yy, w, h1, HIT_EVENT, day[k]);
     const int tx = x + mp + bar + P(10, 6), W = x + w - mp - tx;
     const Paint ink = cal(past ? CAL_INK_PAST : CAL_INK, e.cal);
-    if (all_day(e)) { p.text(tx, yy + (h1 - L(m, tf)) / 2, W, tf, ink, title_of(e, wd)); yy += h1 + P(8, 4); continue; }
+    if (all_day(e)) {
+      p.text(tx, yy + (h1 - L(m, tf)) / 2, W, tf, ink, title_of(e, wd));
+      yy += h1 + P(8, 4);
+      continue;
+    }
     p.text(tx, yy + mp, W, tf, ink, title_of(e, wd));
     const std::string right = running ? left_of(wd, d, e, t) : "";
     const int rw = right.empty() ? 0 : m.width(mf, right) + 2;
@@ -953,14 +1276,19 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
     yy += h1 + P(8, 4);
   }
 }
+
 // A tapped event: a sheet over the view with everything Home Assistant knows of it.
-inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Moment t, const Words &wd, int index, const Detail &more = Detail{}) {
+inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Moment t, const Words &wd, int index,
+                  const Detail &more = Detail{}) {
   const auto &m = p.m;
   if (index < 0 || index >= (int) d.events.size()) return;
   // The app's answer takes the place of the short title and place, and brings this event's own notes.
   Event e = d.events[index];
   const bool answered = more.of(e);
-  if (answered && !(e.flags & PRIVATE)) { if (!more.title.empty()) e.title = more.title; e.place = more.place; }
+  if (answered && !(e.flags & PRIVATE)) {
+    if (!more.title.empty()) e.title = more.title;
+    e.place = more.place;
+  }
   p.box(0, 0, width, height, Paint{SCRIM}, 0, 128);
   p.hit(0, 0, width, height, HIT_SCRIM);
   const int w = std::min(width - 2 * margin, ui::mm(95)), pad = P(20, 10);
@@ -975,9 +1303,11 @@ inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Mome
   const int W0 = w - 2 * pad, tw = W0 - m.circle - P(10, 12) - k - P(10, 4);
   const std::string title = title_of(e, wd);
   const int title_lines = std::max(1, (int) wrap(m, LABEL, title, tw, 2).size());
-  const int lines_note = has_note ? std::max(1, std::min(most_notes, (int) wrap(m, mf, note, W0 - iw, most_notes).size())) : 0;
+  const int lines_note =
+      has_note ? std::max(1, std::min(most_notes, (int) wrap(m, mf, note, W0 - iw, most_notes).size())) : 0;
   const int th = title_lines * L(m, LABEL) + head_gap() + L(m, SMALL), hh = std::max({k, m.circle, th});
-  const int H = 2 * pad + hh + P(16, 6) + L(m, tf) + L(m, mf) + P(12, 4) + (e.place.empty() ? 0 : L(m, mf) + P(12, 4)) + lines_note * L(m, mf);
+  const int H = 2 * pad + hh + P(16, 6) + L(m, tf) + L(m, mf) + P(12, 4) + (e.place.empty() ? 0 : L(m, mf) + P(12, 4)) +
+                lines_note * L(m, mf);
   const int h = std::min(H, height - 2 * margin), x = (width - w) / 2, y = std::max(margin, (height - h) / 2);
   p.framed(x, y, w, h, Paint{RAISED}, Paint{RAISED_LINE}, P(22, 14));
   p.hit(x, y, w, h, HIT_SHEET);
@@ -989,7 +1319,8 @@ inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Mome
   p.sc.texts.push_back({x + pad, yy + (hh - L(m, g)) / 2, circle, g, cal(CAL_KEY, e.cal), CENTRE, GLYPH_CALENDAR});
   const int tx = x + pad + circle + P(10, 12);
   p.para(tx, yy + (hh - th) / 2, tw, LABEL, Paint{INK}, title, title_lines);
-  p.text(tx, yy + (hh - th) / 2 + title_lines * L(m, LABEL) + head_gap(), tw, SMALL, Paint{MUTED}, e.cal < d.names.size() ? d.names[e.cal] : "");
+  p.text(tx, yy + (hh - th) / 2 + title_lines * L(m, LABEL) + head_gap(), tw, SMALL, Paint{MUTED},
+         e.cal < d.names.size() ? d.names[e.cal] : "");
   const int kx = x + pad + W - k;
   p.box(kx, yy + (hh - k) / 2, k, k, Paint{KEY}, k / 2);
   p.sc.texts.push_back({kx, yy + (hh - k) / 2 + (k - L(m, ICON)) / 2, k, ICON, Paint{INK}, CENTRE, GLYPH_CLOSE});
@@ -1000,24 +1331,30 @@ inline void sheet(Pen &p, int width, int height, int margin, const Data &d, Mome
   p.text(x + pad + iw, yy, W - iw, tf, Paint{INK}, long_day(wd, d, day));
   yy += L(m, tf);
   const bool running = !all_day(e) && e.start <= t.at() && t.at() < e.end;
-  p.text(x + pad + iw, yy, W - iw, mf, Paint{MUTED}, (all_day(e) ? wd.all_day : span_of(wd, d, e)) + (running ? " · " + left_of(wd, d, e, t) : ""));
+  p.text(x + pad + iw, yy, W - iw, mf, Paint{MUTED},
+         (all_day(e) ? wd.all_day : span_of(wd, d, e)) + (running ? " · " + left_of(wd, d, e, t) : ""));
   yy += L(m, mf) + P(12, 4);
   if (!e.place.empty()) {
     p.sc.texts.push_back({x + pad, yy + (L(m, mf) - L(m, ICON)) / 2, iw, ICON, Paint{MUTED}, LEFT, GLYPH_PLACE});
     p.text(x + pad + iw, yy, W - iw, mf, Paint{INK}, e.place);
     yy += L(m, mf) + P(12, 4);
   }
-  if (has_note && yy < y + h - pad) p.para(x + pad + iw, yy, W - iw, mf, Paint{MUTED}, note, std::min(lines_note, (y + h - pad - yy) / std::max(1, L(m, mf))));
+  if (has_note && yy < y + h - pad)
+    p.para(x + pad + iw, yy, W - iw, mf, Paint{MUTED}, note,
+           std::min(lines_note, (y + h - pad - yy) / std::max(1, L(m, mf))));
 }
+
 // The view key's choice: four views, the one on show ticked, in a sheet under the key.
 // The view key's choice: the four views, and under them the card's calendars when it has more than one, a tap showing
 // or hiding one while the full screen stays open (only where the glass has room for the row).
-inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace &hp, View on, const Words &wd, const Data &d, uint8_t hidden, const std::string &week_word) {
+inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace &hp, View on, const Words &wd,
+                   const Data &d, uint8_t hidden, const std::string &week_word) {
   const auto &m = p.m;
   p.box(0, hp.bottom + P(6, 3), width, height - hp.bottom - P(6, 3), Paint{SCRIM}, 0, 76);
   p.hit(0, 0, width, height, HIT_SCRIM);
   const Face tf = title_face(), mf = meta_face();
-  const int rh = L(m, tf) + L(m, mf) + 2 * P(12, 6), w = std::min(width - 2 * margin, std::max(ui::mm(70), hp.view_w * 3));
+  const int rh = L(m, tf) + L(m, mf) + 2 * P(12, 6),
+            w = std::min(width - 2 * margin, std::max(ui::mm(70), hp.view_w * 3));
   const int chip_h = std::max(ui::touch_min(), L(m, CONTROL) + P(16, 8)), caption = L(m, SMALL) + P(12, 6);
 #ifdef SD_MOD_CALENDAR_GRID
   const View views[] = {UP_NEXT, DAY, WEEK, MONTH};
@@ -1040,7 +1377,8 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
     const int ix = P(20, 10), cw = L(m, ICON);
     p.text(x + ix, ry + P(12, 6), w - 2 * ix - cw, tf, Paint{INK}, views[i] == WEEK ? week_word : wd.views[i]);
     p.text(x + ix, ry + P(12, 6) + L(m, tf), w - 2 * ix - cw, mf, Paint{MUTED}, wd.view_notes[i]);
-    if (chosen) p.sc.texts.push_back({x + w - ix - cw, ry + (rh - L(m, ICON)) / 2, cw, ICON, Paint{ACCENT}, CENTRE, GLYPH_CHECK});
+    if (chosen)
+      p.sc.texts.push_back({x + w - ix - cw, ry + (rh - L(m, ICON)) / 2, cw, ICON, Paint{ACCENT}, CENTRE, GLYPH_CHECK});
     p.hit(x, ry, w, rh, HIT_VIEW, (int) views[i]);
   }
   if (!chips) return;
@@ -1052,29 +1390,47 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
   for (size_t c = 0; c < d.names.size() && c < 8; ++c) {
     const bool shown = !(hidden & (1u << c));
     const int tw = std::min(m.width(CONTROL, d.names[c]), w / 2), chip_w = dot + P(10, 5) + tw + P(32, 16);
-    if (cx + chip_w > x + w - ix) { if (row) break; ++row; cx = x + ix; yy += chip_h + P(8, 4); if (yy + chip_h > y + sheet_h) break; }
+    if (cx + chip_w > x + w - ix) {
+      if (row) break;
+      ++row;
+      cx = x + ix;
+      yy += chip_h + P(8, 4);
+      if (yy + chip_h > y + sheet_h) break;
+    }
     if (shown) p.box(cx, yy, chip_w, chip_h, cal(CAL_BLOCK, (uint8_t) c), chip_h / 2);
     else p.framed(cx, yy, chip_w, chip_h, Paint{RAISED}, Paint{GRID}, chip_h / 2, P(2, 1));
     p.box(cx + P(16, 8), yy + (chip_h - dot) / 2, dot, dot, shown ? cal(CAL_KEY, (uint8_t) c) : Paint{SUBTLE}, dot / 2);
-    p.text(cx + P(16, 8) + dot + P(10, 5), yy + (chip_h - L(m, CONTROL)) / 2, tw + 2, CONTROL, shown ? cal(CAL_INK, (uint8_t) c) : Paint{MUTED}, d.names[c]);
+    p.text(cx + P(16, 8) + dot + P(10, 5), yy + (chip_h - L(m, CONTROL)) / 2, tw + 2, CONTROL,
+           shown ? cal(CAL_INK, (uint8_t) c) : Paint{MUTED}, d.names[c]);
     p.hit(cx, yy, chip_w, chip_h, HIT_CALENDAR, (int) c);
     cx += chip_w + P(10, 5);
   }
 }
-inline const char *view_word(const Words &wd, View v) { return (v == UP_NEXT ? wd.views[0] : v == DAY ? wd.views[1] : v == MONTH ? wd.views[3] : wd.views[2]).c_str(); }
+
+inline const char *view_word(const Words &wd, View v) {
+  return (v == UP_NEXT ? wd.views[0] : v == DAY ? wd.views[1] : v == MONTH ? wd.views[3] : wd.views[2]).c_str();
+}
+
 // Plans the whole full screen for a state; returns the view drawn (a week the glass cannot hold becomes the Watch's
 // week without words; a day on tall glass becomes a scrolling timeline).
-inline View plan_full(Full &f, const Measure &m, int width, int height, int margin, const Data &all, Moment t, const Options &o, const Words &wd, const std::string &name, const State &st) {
+inline View plan_full(Full &f, const Measure &m, int width, int height, int margin, const Data &all, Moment t,
+                      const Options &o, const Words &wd, const std::string &name, const State &st) {
   // Calendars hidden from the view choice leave the plan, their events and their dots in the month.
   Data kept;
   if (st.hidden) {
     kept = all;
     kept.events.clear();
-    for (auto &e : all.events) if (!(st.hidden & (1u << std::min<int>(e.cal, 7)))) kept.events.push_back(e);
+    for (auto &e : all.events)
+      if (!(st.hidden & (1u << std::min<int>(e.cal, 7)))) kept.events.push_back(e);
     for (auto &mask : kept.glance) mask &= uint8_t(~st.hidden);
   }
   const Data &d = st.hidden ? kept : all;
-  f.fixed.clear(); f.scroll.clear(); f.overlay.clear(); f.sh = 0; f.scroll_to = 0; f.month_list = false;
+  f.fixed.clear();
+  f.scroll.clear();
+  f.overlay.clear();
+  f.sh = 0;
+  f.scroll_to = 0;
+  f.month_list = false;
   Pen p{f.fixed, m};
   const int body_y = margin + key_size(m) + P(12, 6), bw = width - 2 * margin, bh = height - body_y - margin;
   View v = st.view;
@@ -1095,28 +1451,44 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
   } else if (v == MONTH) {
     const Date dt = date_of(d, t.day);
     int mo = dt.month - 1 + st.month, yr = dt.year;
-    while (mo < 0) { mo += 12; --yr; }
-    while (mo > 11) { mo -= 12; ++yr; }
+    while (mo < 0) {
+      mo += 12;
+      --yr;
+    }
+    while (mo > 11) {
+      mo -= 12;
+      ++yr;
+    }
     second = wd.months[mo] + " " + std::to_string(yr);
   } else second = long_day(wd, d, v == DAY ? st.day : t.day);
   // The period on show, short: "18 – 24 Oct", "Sun 18 Oct", "October 2026".
-  auto month_short = [&](int month) { return wd.months_short[month - 1].empty() ? wd.months[month - 1] : wd.months_short[month - 1]; };
+  auto month_short = [&](int month) {
+    return wd.months_short[month - 1].empty() ? wd.months[month - 1] : wd.months_short[month - 1];
+  };
   std::string period;
   if (v == WEEK || v == BLOCKS) {
     const Date a = date_of(d, week_d0), z = date_of(d, week_d0 + week_days - 1);
     period = a.month == z.month ? std::to_string(a.day) + " – " + std::to_string(z.day) + " " + month_short(z.month)
-                                : std::to_string(a.day) + " " + month_short(a.month) + " – " + std::to_string(z.day) + " " + month_short(z.month);
+                                : std::to_string(a.day) + " " + month_short(a.month) + " – " + std::to_string(z.day) +
+                                      " " + month_short(z.month);
   } else if (v == DAY || v == UP_NEXT) {
     const Date dt = date_of(d, v == DAY ? st.day : t.day);
     period = wd.days[dt.weekday] + " " + std::to_string(dt.day) + " " + month_short(dt.month);
   } else {
     const Date dt = date_of(d, t.day);
     int mo = dt.month - 1 + st.month, yr = dt.year;
-    while (mo < 0) { mo += 12; --yr; }
-    while (mo > 11) { mo -= 12; ++yr; }
+    while (mo < 0) {
+      mo += 12;
+      --yr;
+    }
+    while (mo > 11) {
+      mo -= 12;
+      ++yr;
+    }
     period = month_short(mo + 1) + " " + std::to_string(yr);
   }
-  const HeaderPlace hp = header(p, width, margin, name, second, v == WEEK ? week_word : std::string(view_word(wd, v)), wd, period);
+  const HeaderPlace hp =
+      header(p, width, margin, name, second, v == WEEK ? week_word : std::string(view_word(wd, v)), wd, period);
   const Status s = status(d, t, o);
   if (v == UP_NEXT) {
     const int uh = std::max(up_next_min(m), std::min(bh / 2, up_next_min(m) + 2 * L(m, VALUE)));
@@ -1128,7 +1500,8 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
 #endif
   } else if (v == DAY) {
     // The strip runs from today, a week at a time, as the week does.
-    const int w0 = week_start(d, t, o), d0 = w0 + 7 * ((st.day - w0) >= 0 ? (st.day - w0) / 7 : -((w0 - st.day + 6) / 7));
+    const int w0 = week_start(d, t, o),
+              d0 = w0 + 7 * ((st.day - w0) >= 0 ? (st.day - w0) / 7 : -((w0 - st.day + 6) / 7));
     day_strip(p, margin, body_y, bw, d, t, wd, st.day, d0);
     const int y = body_y + strip_height(m) + P(12, 6), h = body_y + bh - y;
     // Tall glass (standing up): the day as a scrolling timeline, hours down; a list would leave half the glass empty.
@@ -1136,16 +1509,24 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
 #ifdef SD_MOD_CALENDAR_GRID
     if (h / hour_pref(m) >= 12) {
       WeekShape ws;
-      ws.days = 1; ws.d0 = st.day; ws.gw = gutter(m, &wd); ws.cw = bw - ws.gw;
+      ws.days = 1;
+      ws.d0 = st.day;
+      ws.gw = gutter(m, &wd);
+      ws.cw = bw - ws.gw;
       const int ar = all_day_rows(p, margin, y, ws, d, wd);
-      ws.h0 = 0; ws.h1 = 24;
+      ws.h0 = 0;
+      ws.h1 = 24;
       ws.hour_h = std::max(hour_pref(m), (h - ar) / 12);
-      f.sx = margin; f.sy = y + ar; f.sw = bw; f.sh = h - ar;
+      f.sx = margin;
+      f.sy = y + ar;
+      f.sw = bw;
+      f.sh = h - ar;
       Pen sp{f.scroll, m};
       const int top = L(m, SMALL);
       week_grid(sp, 0, top, ws, d, t, wd, false, 0, 0);
       f.scroll.height = top + 24 * ws.hour_h + top;
-      f.scroll_to = std::clamp((st.day == t.day ? t.minute / 60 - 1 : 7) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
+      f.scroll_to =
+          std::clamp((st.day == t.day ? t.minute / 60 - 1 : 7) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
     } else
 #endif
       day_list(p, margin, y, bw, h, d, t, s, wd, st.day);
@@ -1164,23 +1545,33 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
     const int h = body_y + bh - y;
     if (ws.bare) {
       // The Watch's week on small glass: seven narrow days of colour without words, the hours every three, no scroll.
-      WeekShape probe = ws; hours_of(probe, d, t, 0);
-      ws.h0 = probe.h0; ws.h1 = probe.h1;
+      WeekShape probe = ws;
+      hours_of(probe, d, t, 0);
+      ws.h0 = probe.h0;
+      ws.h1 = probe.h1;
       const int top = L(m, SMALL) / 2;
       ws.hour_h = std::max(1, (h - top - P(4, 2)) / std::max(1, ws.h1 - ws.h0));
       week_grid(p, margin, y + top, ws, d, t, wd, false, 0, 0);
     } else {
-      ws.h0 = 0; ws.h1 = 24;
-      if (o.hours_to > o.hours_from) { ws.h0 = o.hours_from; ws.h1 = o.hours_to; }
+      ws.h0 = 0;
+      ws.h1 = 24;
+      if (o.hours_to > o.hours_from) {
+        ws.h0 = o.hours_from;
+        ws.h1 = o.hours_to;
+      }
       // Generous rows: about eleven hours on the glass, never less than a half-hour event needs for its title.
       ws.hour_h = std::max(hour_pref(m), h / std::min(11, ws.h1 - ws.h0));
-      f.sx = margin; f.sy = y; f.sw = bw; f.sh = h;
+      f.sx = margin;
+      f.sy = y;
+      f.sw = bw;
+      f.sh = h;
       Pen sp{f.scroll, m};
       const int top = L(m, SMALL);
       week_grid(sp, 0, top, ws, d, t, wd, false, 0, 0);
       f.scroll.height = top + (ws.h1 - ws.h0) * ws.hour_h + top;
       const bool this_week = t.day >= ws.d0 && t.day < ws.d0 + ws.days;
-      f.scroll_to = std::clamp(((this_week ? t.minute / 60 - 1 : 7) - ws.h0) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
+      f.scroll_to =
+          std::clamp(((this_week ? t.minute / 60 - 1 : 7) - ws.h0) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
     }
   }
 #endif

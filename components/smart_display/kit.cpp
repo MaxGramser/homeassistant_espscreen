@@ -61,6 +61,7 @@ static int width_of(const std::string &text, const lv_font_t *font) {
   lv_text_get_size(&size, text.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
   return size.x;
 }
+
 // The one label words, icons and the faces of keys are.
 static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *font, const Colour &ink) {
   auto *l = lv_label_create(parent);
@@ -77,7 +78,8 @@ lv_obj_t *words(lv_obj_t *parent, const std::string &text, const Words &props) {
   if (props.align != LV_TEXT_ALIGN_LEFT) lv_obj_set_style_text_align(l, props.align, 0);
   if (props.x || props.y) lv_obj_set_pos(l, props.x, props.y);
   if (props.w != CONTENT) lv_obj_set_width(l, props.w > 1 ? props.w : 1);
-  if (props.lines) lv_obj_set_height(l, props.lines * lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
+  if (props.lines)
+    lv_obj_set_height(l, props.lines * lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
   return l;
 }
 
@@ -115,7 +117,8 @@ lv_obj_t *key(lv_obj_t *parent, const Key &props) {
     lv_obj_set_user_data(k, reinterpret_cast<void *>(static_cast<intptr_t>(props.margin)));
     say(k, props.words);
   } else if (props.words) {
-    lv_obj_center(words(k, props.words, {.w = props.at.w - 2 * props.margin, .font = props.font, .align = LV_TEXT_ALIGN_CENTER}));
+    lv_obj_center(
+        words(k, props.words, {.w = props.at.w - 2 * props.margin, .font = props.font, .align = LV_TEXT_ALIGN_CENTER}));
   } else if (props.icon) {
     lv_obj_center(letters(k, props.icon, props.font ? props.font : detail_bar::icon_font, props.tone.ink));
   }
@@ -134,7 +137,8 @@ void say(lv_obj_t *key, const std::string &words) {
   const lv_font_t *font = lv_obj_get_style_text_font(text, LV_PART_MAIN);
   const int w = lv_obj_get_style_width(key, LV_PART_MAIN), h = lv_obj_get_style_height(key, LV_PART_MAIN);
   const int margin = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(key)));
-  const int icon_w = width_of(lv_label_get_text(icon), lv_obj_get_style_text_font(icon, LV_PART_MAIN)), words_w = width_of(words, font);
+  const int icon_w = width_of(lv_label_get_text(icon), lv_obj_get_style_text_font(icon, LV_PART_MAIN)),
+            words_w = width_of(words, font);
   // Half a word says less than the icon, which says the same thing.
   const int gap = std::max(6, h / 7);
   const bool fits = icon_w + gap + words_w <= w - 2 * margin;
@@ -153,7 +157,8 @@ void again(lv_obj_t *key, const Key &props) {
   wear(key, props.tone);
   auto *on = face(key);
   const char *shows = props.icon ? props.icon : props.words ? props.words : "";
-  if (props.font && lv_obj_get_style_text_font(on, LV_PART_MAIN) != props.font) lv_obj_set_style_text_font(on, props.font, 0);
+  if (props.font && lv_obj_get_style_text_font(on, LV_PART_MAIN) != props.font)
+    lv_obj_set_style_text_font(on, props.font, 0);
   if (strcmp(lv_label_get_text(on), shows)) lv_label_set_text(on, shows);
   if (lv_obj_has_state(key, LV_STATE_DISABLED) != props.enabled) return;
   if (props.enabled) lv_obj_remove_state(key, LV_STATE_DISABLED);
@@ -165,7 +170,8 @@ void wear(lv_obj_t *key, const Tone &tone) {
   theme::put(key, LV_STYLE_BG_COLOR, tone.pressed.color(), LV_STATE_PRESSED);
   theme::put(key, LV_STYLE_BG_OPA, tone.strength, 0);
   if (tone.strength != LV_OPA_COVER) theme::put(key, LV_STYLE_BG_OPA, LV_OPA_COVER, LV_STATE_PRESSED);
-  const bool rim = tone.rim == Tone::ALWAYS || (tone.rim == Tone::BY_ROLE && tone.ground.by_role() && theme::rimmed(tone.ground.role()));
+  const bool rim = tone.rim == Tone::ALWAYS ||
+                   (tone.rim == Tone::BY_ROLE && tone.ground.by_role() && theme::rimmed(tone.ground.role()));
   const int line = tone.line ? theme::hairline() : rim ? theme::shape_rim() : 0;
   if (line != lv_obj_get_style_border_width(key, LV_PART_MAIN)) theme::put(key, LV_STYLE_BORDER_WIDTH, line, 0);
   if (line) theme::put(key, LV_STYLE_BORDER_COLOR, (tone.line ? tone.line : Colour(theme::INK)).color(), 0);
@@ -186,16 +192,23 @@ std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props) {
   };
   const lv_font_t *font = props.font, *smaller = props.smaller;
   int words = all(font);
-  if (words + n * ui::px(10) > room && smaller && smaller != font && lv_font_get_line_height(smaller) <= h) words = all(font = smaller);
+  if (words + n * ui::px(10) > room && smaller && smaller != font && lv_font_get_line_height(smaller) <= h)
+    words = all(font = smaller);
   const int share = (room - words) / n;
   int x = at.x + inset;
   for (int i = 0; i < n; ++i) {
-    const int w = i == n - 1                    ? at.right() - inset - x
+    const int w = i == n - 1                   ? at.right() - inset - x
                   : props.even || words > room ? room / n
                                                : width_of(props.labels[i], font) + share;
-    made.push_back(key(parent, {.at = {x, at.y + inset, w, h}, .words = props.labels[i].c_str(), .font = font,
-                                .tone = i == props.chosen ? CHOSEN : UNCHOSEN, .radius = h / 2, .margin = 3, .sinks = true,
-                                .reach = overlay_card::grown(h), .faded = LV_OPA_50}));
+    made.push_back(key(parent, {.at = {x, at.y + inset, w, h},
+                                .words = props.labels[i].c_str(),
+                                .font = font,
+                                .tone = i == props.chosen ? CHOSEN : UNCHOSEN,
+                                .radius = h / 2,
+                                .margin = 3,
+                                .sinks = true,
+                                .reach = overlay_card::grown(h),
+                                .faded = LV_OPA_50}));
     x += w;
   }
   return made;
@@ -206,37 +219,48 @@ std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props) {
 struct BarGrip {
   int handle, inset, stub;
   BarGrip(const Slider &props, int thick)
-      : handle(props.handle ? props.handle : thick > 20 ? 4 : 2), inset(std::max(1, thick / 8) + handle / 2),
+      : handle(props.handle ? props.handle
+               : thick > 20 ? 4
+                            : 2),
+        inset(std::max(1, thick / 8) + handle / 2),
         stub(std::max(thick / 3, 2 * std::max(1, thick / 8) + handle)) {}
 };
+
 // A LEVER of a slider this wide.
 struct LeverGrip {
   int w, h, inset;
   explicit LeverGrip(int thick) : w(thick * 2 / 5), h(std::max(4, thick / 18)), inset(std::max(6, thick / 9)) {}
 };
+
 // A MARK of a slider this thick: half its thickness, and how far it stays from either end.
 struct MarkGrip {
   int half, inset;
   MarkGrip(int thick, bool standing)
-      : half(std::max(4, thick / (standing ? 18 : 9))), inset(standing ? std::max(6, thick / 9) : std::max(4, thick / 6)) {}
+      : half(std::max(4, thick / (standing ? 18 : 9))),
+        inset(standing ? std::max(6, thick / 9) : std::max(4, thick / 6)) {}
 };
+
 static int bar_corner(int thick) { return thick > 20 ? thick * 12 / 42 : ROUND; }  // a thinner one would not show them
 static int lever_corner(int thick) { return std::max(8, thick / 7); }
-// LVGL centres the knob on the end of the fill, in a square as wide as the slider is thick; the pads make a handle of it.
+// LVGL centres the knob on the end of the fill, in a square as wide as the slider is thick; the pads make a handle of
+// it.
 static void knob_pads(lv_obj_t *slider, int before, int after, int side, bool standing) {
   theme::put(slider, standing ? LV_STYLE_PAD_BOTTOM : LV_STYLE_PAD_LEFT, before, LV_PART_KNOB);
   theme::put(slider, standing ? LV_STYLE_PAD_TOP : LV_STYLE_PAD_RIGHT, after, LV_PART_KNOB);
   theme::put(slider, standing ? LV_STYLE_PAD_LEFT : LV_STYLE_PAD_TOP, side, LV_PART_KNOB);
   theme::put(slider, standing ? LV_STYLE_PAD_RIGHT : LV_STYLE_PAD_BOTTOM, side, LV_PART_KNOB);
 }
+
 // Track and fill share one radius: a fill rounded less than its track makes LVGL draw it into a buffer of its own on
 // every redraw (15 KB on a CYD's card, tens of KB on a standing slider), which a small board's heap can't spare.
 static void corners(lv_obj_t *slider, int radius) {
   theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_MAIN);
   theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_INDICATOR);
 }
+
 static void range(lv_obj_t *slider, int low, int high) {
-  if (lv_slider_get_min_value(slider) != low || lv_slider_get_max_value(slider) != high) lv_slider_set_range(slider, low, high);
+  if (lv_slider_get_min_value(slider) != low || lv_slider_get_max_value(slider) != high)
+    lv_slider_set_range(slider, low, high);
 }
 
 void shape(lv_obj_t *slider, const Slider &props) {

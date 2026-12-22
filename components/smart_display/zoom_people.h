@@ -1,6 +1,6 @@
 #pragma once
-// The people of a Zoom meeting as a screen keeps them: plain data without LVGL (tests/test_zoom_people.cpp). The flags are
-// the engine's (bridges/zoom/engine.cpp, `Flag`); tests/test_zoom_calls.py holds the two together.
+// The people of a Zoom meeting as a screen keeps them: plain data without LVGL (tests/test_zoom_people.cpp). The flags
+// are the engine's (bridges/zoom/engine.cpp, `Flag`); tests/test_zoom_calls.py holds the two together.
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -40,14 +40,17 @@ inline std::string letter(const std::string &name) {
 }
 
 struct Meeting {
-  std::string call;            // the call these people belong to; a late message of another one is nothing here
+  std::string call;  // the call these people belong to; a late message of another one is nothing here
   bool zoom = false, host = false, speaker = false, share = false;
-  int total = 0;               // people() without the ones the message had no room for
+  int total = 0;  // people() without the ones the message had no room for
   std::vector<Person> rows, coming;
   std::vector<uint32_t> asked;  // who was asked to turn their microphone on, until it is
 
   void begin(const std::string &key, bool is_zoom) {
-    if (key != call) { *this = Meeting{}; call = key; }
+    if (key != call) {
+      *this = Meeting{};
+      call = key;
+    }
     zoom = is_zoom;
   }
   int waiting() const {
@@ -55,13 +58,18 @@ struct Meeting {
     for (const auto &p : rows) n += p.is(WAITS);
     return n;
   }
-  int people() const { const int n = total - waiting(); return n > 0 ? n : 0; }
+  int people() const {
+    const int n = total - waiting();
+    return n > 0 ? n : 0;
+  }
   bool was_asked(uint32_t id) const {
-    for (auto a : asked) if (a == id) return true;
+    for (auto a : asked)
+      if (a == id) return true;
     return false;
   }
   Person *find(uint32_t id) {
-    for (auto &p : rows) if (p.id == id) return &p;
+    for (auto &p : rows)
+      if (p.id == id) return &p;
     return nullptr;
   }
   // A part of the list came: true once it is whole.
@@ -72,12 +80,15 @@ struct Meeting {
     rows = std::move(coming);
     coming.clear();
     std::vector<uint32_t> still;
-    for (auto id : asked) { const auto *p = find(id); if (p && !p->is(MIC)) still.push_back(id); }
+    for (auto id : asked) {
+      const auto *p = find(id);
+      if (p && !p->is(MIC)) still.push_back(id);
+    }
     asked = std::move(still);
     return true;
   }
-  // The microphone key of a person: a host mutes them, which shows at once, or asks them to speak, which is theirs to do.
-  // What to send, empty when there is nothing to do.
+  // The microphone key of a person: a host mutes them, which shows at once, or asks them to speak, which is theirs to
+  // do. What to send, empty when there is nothing to do.
   std::string microphone(uint32_t id) {
     auto *p = find(id);
     if (!p || !host || p->is(WAITS)) return "";

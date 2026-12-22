@@ -54,6 +54,7 @@ inline lv_obj_t *boot_brand_create(lv_obj_t *parent) {
   lv_obj_set_size(box, width, height);
   return box;
 }
+
 // `cover`: over everything on the page, opaque, with the spinner turning ("Preparing pages", firmware 0.3.2+).
 // `facts` and `hint` (firmware 0.38.0): small lines under the text, what the screen knows of the step it is on (its
 // network, its address, how long it has waited) and, once a step takes long, what usually fixes it.
@@ -61,9 +62,13 @@ inline lv_obj_t *boot_brand_create(lv_obj_t *parent) {
 // drawn with LVGL's QR code where the board builds it (features/hotspot.yaml, the boards with a hotspot).
 inline lv_obj_t *boot_facts = nullptr, *boot_hint = nullptr, *boot_qr = nullptr, *boot_steps = nullptr;
 // What a person does next, one line per step, each after a small tile in one of the Tessera mark's colours (firmware
-// 0.45.0): what a screen shows while it waits for its first tiles. The lines start under each other and the block stands
-// in the middle; a line too long for the glass wraps under its own start. Returns the block, sized.
-struct StepsSize { int tile, gap, row_gap, widest, width, height; std::vector<int> heights; };
+// 0.45.0): what a screen shows while it waits for its first tiles. The lines start under each other and the block
+// stands in the middle; a line too long for the glass wraps under its own start. Returns the block, sized.
+struct StepsSize {
+  int tile, gap, row_gap, widest, width, height;
+  std::vector<int> heights;
+};
+
 inline StepsSize steps_measure(const std::vector<std::string> &steps, const lv_font_t *font, int width) {
   StepsSize m{};
   const int line = lv_font_get_line_height(font);
@@ -82,7 +87,9 @@ inline StepsSize steps_measure(const std::vector<std::string> &steps, const lv_f
   m.width = m.tile + m.gap + m.widest;
   return m;
 }
-inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &steps, const lv_font_t *font, int width) {
+
+inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &steps, const lv_font_t *font,
+                              int width) {
   static constexpr theme::Role marks[] = {theme::MARK_AMBER, theme::MARK_BLUE, theme::MARK_PURPLE, theme::MARK_GREEN};
   const int line = lv_font_get_line_height(font);
   const auto m = steps_measure(steps, font, width);
@@ -91,7 +98,8 @@ inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &
   auto *box = kit::room(parent);
   int y = 0;
   for (size_t i = 0; i < steps.size(); ++i) {
-    auto *mark = kit::box(box, {.at = {0, 0, tile, tile}, .ground = theme::mark(theme::hex(marks[i % 4])), .radius = tile * 26 / 100});
+    auto *mark = kit::box(
+        box, {.at = {0, 0, tile, tile}, .ground = theme::mark(theme::hex(marks[i % 4])), .radius = tile * 26 / 100});
     // On the middle of the first line.
     lv_obj_set_pos(mark, 0, y + (line - tile) / 2);
     auto *words = lv_label_create(box);
@@ -106,12 +114,14 @@ inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &
   lv_obj_set_size(box, tile + gap + widest, y);
   return box;
 }
+
 inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, bool cover = false,
                         const std::string &facts = std::string(), const std::string &hint = std::string(),
                         const std::string &qr = std::string(), const std::vector<std::string> &steps = {}) {
   const int width = lv_display_get_horizontal_resolution(lv_obj_get_display(page));
   const bool large = ui::large();
-  const int ring = ui::px(large ? 48 : 32), gap = ui::px(large ? 24 : 16), text_width = width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
+  const int ring = ui::px(large ? 48 : 32), gap = ui::px(large ? 24 : 16),
+            text_width = width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
   const int line_gap = ui::px(large ? 8 : 4);
   const lv_font_t *font = watch_font ? watch_font : lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
   const lv_font_t *note_font = small_font ? small_font : font;
@@ -184,9 +194,14 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
   if (!steps.empty()) {
     const int glass_h = lv_display_get_vertical_resolution(lv_obj_get_display(page));
     const int lockup = boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) + 2 * gap : 0;
-    struct Step { const lv_font_t *title, *steps; bool lockup; };
-    const Step ladder[] = {{watch_value_font, font, true}, {watch_value_font, font, false},
-                           {font, steps_font, true}, {font, steps_font, false}};
+    struct Step {
+      const lv_font_t *title, *steps;
+      bool lockup;
+    };
+    const Step ladder[] = {{watch_value_font, font, true},
+                           {watch_value_font, font, false},
+                           {font, steps_font, true},
+                           {font, steps_font, false}};
     for (const auto &step : ladder) {
       if (!step.title || !step.steps) continue;
       const auto m = steps_measure(steps, step.steps, text_width);
@@ -199,11 +214,13 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
       }
     }
   }
-  if (lv_obj_get_style_text_font(boot_text, LV_PART_MAIN) != title_font) lv_obj_set_style_text_font(boot_text, title_font, 0);
+  if (lv_obj_get_style_text_font(boot_text, LV_PART_MAIN) != title_font)
+    lv_obj_set_style_text_font(boot_text, title_font, 0);
   const int text_h = height(text, title_font);
   const int facts_h = facts.empty() ? 0 : line_gap + height(facts.c_str(), note_font);
   const int hint_h = hint.empty() ? 0 : gap + height(hint.c_str(), note_font);
-  int brand = boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) : 0, brand_gap = boot_brand ? 2 * gap : 0;
+  int brand = boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) : 0,
+      brand_gap = boot_brand ? 2 * gap : 0;
   int qr_h = 0;
 #if LV_USE_QRCODE
   if (!qr.empty()) {
@@ -212,7 +229,10 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
     const int height = lv_display_get_vertical_resolution(lv_obj_get_display(page));
     const int foot = boot_version ? 2 * ui::px(large ? 16 : 8) + lv_obj_get_height(boot_version) : gap;
     auto room = [&]() { return height - foot - gap - (brand + brand_gap + text_h + facts_h + hint_h) - gap; };
-    if (room() < ui::px(120) && boot_brand) { set_hidden(boot_brand, true); brand = brand_gap = 0; }
+    if (room() < ui::px(120) && boot_brand) {
+      set_hidden(boot_brand, true);
+      brand = brand_gap = 0;
+    }
     const int side = std::max(ui::px(60), std::min(width / 2, room()));
     const int zone = std::max(4, side / 10), code = side - 2 * zone;
     if (!boot_qr) {
@@ -234,23 +254,44 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
   // The steps a person takes next, under the text (firmware 0.45.0): made again when they change, gone without.
   static std::vector<std::string> shown_steps;
   static const lv_font_t *shown_font = nullptr;
-  if (boot_steps && (steps != shown_steps || steps_font != shown_font)) { lv_obj_delete(boot_steps); boot_steps = nullptr; }
+  if (boot_steps && (steps != shown_steps || steps_font != shown_font)) {
+    lv_obj_delete(boot_steps);
+    boot_steps = nullptr;
+  }
   if (!steps.empty() && !boot_steps) boot_steps = steps_create(boot_panel, steps, steps_font, text_width);
   shown_steps = steps;
   shown_font = steps_font;
   const int steps_h = boot_steps ? 2 * gap + (int) lv_obj_get_style_height(boot_steps, LV_PART_MAIN) : 0;
-  if (boot_steps && !lockup_shown && boot_brand) { set_hidden(boot_brand, true); brand = brand_gap = 0; }
+  if (boot_steps && !lockup_shown && boot_brand) {
+    set_hidden(boot_brand, true);
+    brand = brand_gap = 0;
+  }
   const int block = brand + brand_gap + text_h + facts_h + hint_h + qr_h + steps_h + (waiting ? gap + ring : 0);
   int top = -block / 2;
-  if (boot_brand && brand) { lv_obj_align(boot_brand, LV_ALIGN_CENTER, 0, top + brand / 2); top += brand + brand_gap; }
+  if (boot_brand && brand) {
+    lv_obj_align(boot_brand, LV_ALIGN_CENTER, 0, top + brand / 2);
+    top += brand + brand_gap;
+  }
   lv_obj_align(boot_text, LV_ALIGN_CENTER, 0, top + text_h / 2);
   top += text_h;
-  if (facts_h) { lv_obj_align(boot_facts, LV_ALIGN_CENTER, 0, top + line_gap + (facts_h - line_gap) / 2); top += facts_h; }
-  if (hint_h) { lv_obj_align(boot_hint, LV_ALIGN_CENTER, 0, top + gap + (hint_h - gap) / 2); top += hint_h; }
+  if (facts_h) {
+    lv_obj_align(boot_facts, LV_ALIGN_CENTER, 0, top + line_gap + (facts_h - line_gap) / 2);
+    top += facts_h;
+  }
+  if (hint_h) {
+    lv_obj_align(boot_hint, LV_ALIGN_CENTER, 0, top + gap + (hint_h - gap) / 2);
+    top += hint_h;
+  }
 #if LV_USE_QRCODE
-  if (qr_h && boot_qr) { lv_obj_align(boot_qr, LV_ALIGN_CENTER, 0, top + gap + (qr_h - gap) / 2); top += qr_h; }
+  if (qr_h && boot_qr) {
+    lv_obj_align(boot_qr, LV_ALIGN_CENTER, 0, top + gap + (qr_h - gap) / 2);
+    top += qr_h;
+  }
 #endif
-  if (steps_h) { lv_obj_align(boot_steps, LV_ALIGN_CENTER, 0, top + 2 * gap + (steps_h - 2 * gap) / 2); top += steps_h; }
+  if (steps_h) {
+    lv_obj_align(boot_steps, LV_ALIGN_CENTER, 0, top + 2 * gap + (steps_h - 2 * gap) / 2);
+    top += steps_h;
+  }
   top += gap;
   if (boot_spinner) lv_obj_align(boot_spinner, LV_ALIGN_CENTER, 0, top + ring / 2);
   // The version under the block, where the block leaves it room (firmware 0.45.0): a long hint with its spinner on
@@ -261,6 +302,7 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
     set_hidden(boot_version, block / 2 > height / 2 - foot);
   }
 }
+
 // A connection that left before it said who it was (firmware 0.38.0, ESPHome's api on_client_disconnected): every
 // client names itself in its first message after the encrypted handshake, so one without a name never got through it.
 // That is Home Assistant (or another ESPHome client) with a key that is not this screen's, and the starting screen says
@@ -269,11 +311,14 @@ SD_GLOBAL std::string turned_away;
 inline void client_left(const std::string &name, const std::string &address) {
   if (name.empty() && !address.empty()) turned_away = address;
 }
+
 inline void client_came() { turned_away.clear(); }
 inline void boot_forget() {
   if (boot_panel) lv_obj_delete(boot_panel);
-  boot_panel = boot_text = boot_spinner = boot_brand = boot_version = boot_facts = boot_hint = boot_qr = boot_steps = nullptr;
+  boot_panel = boot_text = boot_spinner = boot_brand = boot_version = boot_facts = boot_hint = boot_qr = boot_steps =
+      nullptr;
 }
+
 // A line of fun under "Preparing pages", about what the page being built holds: a joke is welcome where nothing is at
 // stake, and waiting for a screen to load is such a moment. Its first tile of a kind with a line of its own picks it;
 // every line only looks, so nobody wonders what the screen is doing to a device.
@@ -298,11 +343,13 @@ inline uint16_t prepare_joke(int page) {
     if (d == Domain::VACUUM) return txt::preparing_vacuum;
     if (d == Domain::SUN) return txt::preparing_sun;
     if (d == Domain::SCENE || d == Domain::SCRIPT || d == Domain::AUTOMATION) return txt::preparing_scene;
-    if (d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN || d == Domain::REMOTE) return txt::preparing_switch;
+    if (d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN || d == Domain::REMOTE)
+      return txt::preparing_switch;
     if (d == Domain::SENSOR || d == Domain::BINARY_SENSOR) return txt::preparing_sensor;
   }
   return txt::preparing_default;
 }
+
 inline int next_to_prepare();
 // "Preparing pages 3/8" over everything while the pages are built after the first layout (firmware 0.3.2+), with the
 // line of fun for the page that is next.
@@ -310,18 +357,23 @@ inline void prepare_status() {
   if (!room_label) return;
   const unsigned shown = std::min(preparing.done + 1, std::max(1u, preparing.total));
   const int next = next_to_prepare();
-  const std::string text = fill(fill(txt::status_preparing_pages, "n", (int) shown), "total", std::to_string(preparing.total)) +
-                           "\n" + tr(next >= 0 ? prepare_joke(next) : txt::preparing_default);
+  const std::string text =
+      fill(fill(txt::status_preparing_pages, "n", (int) shown), "total", std::to_string(preparing.total)) + "\n" +
+      tr(next >= 0 ? prepare_joke(next) : txt::preparing_default);
   boot_status(lv_obj_get_parent(room_label), text.c_str(), true, true);
 }
+
 // The network as a line of facts: its name, the signal and the address, as far as the screen has them.
 inline std::string network_facts(const wifi_status::Link &link) {
   std::string facts = link.ssid;
-  auto add = [&](const std::string &part) { if (!part.empty()) facts += (facts.empty() ? "" : " \u00B7 ") + part; };
+  auto add = [&](const std::string &part) {
+    if (!part.empty()) facts += (facts.empty() ? "" : " \u00B7 ") + part;
+  };
   if (link.connected && link.rssi < 0) add(std::to_string(link.rssi) + " dBm");
   add(link.address);
   return facts;
 }
+
 // What keeps the screen off its network, in words (wifi_status::trouble), empty while nothing is known to be wrong.
 inline std::string trouble_text(const wifi_status::Link &link) {
   switch (wifi_status::trouble(link)) {
@@ -333,8 +385,9 @@ inline std::string trouble_text(const wifi_status::Link &link) {
     default: return std::string();
   }
 }
-// A network the screen cannot reach, said on the loading screen over everything (firmware 0.19.0, wifi_status.h): what is
-// wrong, then what fixes it, the hotspot to join with its password or, without one, the way over USB. Since firmware
+
+// A network the screen cannot reach, said on the loading screen over everything (firmware 0.19.0, wifi_status.h): what
+// is wrong, then what fixes it, the hotspot to join with its password or, without one, the way over USB. Since firmware
 // 0.38.0 the network it tries and why that fails stand between the two.
 // What a phone's camera reads to join the hotspot: the Wi-Fi QR code every phone knows (WIFI:T:WPA;S:...;P:...;;), with
 // the characters it reserves escaped.
@@ -342,17 +395,22 @@ inline std::string hotspot_qr(const wifi_status::Problem &wifi) {
   if (!wifi.hotspot || wifi.ssid.empty()) return std::string();
   auto escape = [](const std::string &value) {
     std::string out;
-    for (char c : value) { if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"') out += '\\'; out += c; }
+    for (char c : value) {
+      if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"') out += '\\';
+      out += c;
+    }
     return out;
   };
-  return "WIFI:T:" + std::string(wifi.password.empty() ? "nopass" : "WPA") + ";S:" + escape(wifi.ssid) + ";P:" +
-         escape(wifi.password) + ";;";
+  return "WIFI:T:" + std::string(wifi.password.empty() ? "nopass" : "WPA") + ";S:" + escape(wifi.ssid) +
+         ";P:" + escape(wifi.password) + ";;";
 }
+
 inline std::string wifi_fix_text(const wifi_status::Problem &wifi) {
   return wifi.hotspot
-      ? fill(fill(std::string(tr(txt::status_wifi_hotspot)), "name", wifi.ssid), "password", wifi.password)
-      : std::string(tr(txt::status_wifi_usb));
+             ? fill(fill(std::string(tr(txt::status_wifi_hotspot)), "name", wifi.ssid), "password", wifi.password)
+             : std::string(tr(txt::status_wifi_usb));
 }
+
 // The starting screen, step by step (firmware 0.38.0). People asked what the screen is doing while it starts, and the
 // screen knows: which network it tries and why that fails, its address once it has one, whether Home Assistant came,
 // whether Tessera sent the tiles and how many of them arrived. Every step says itself with what the screen knows of it
@@ -361,7 +419,11 @@ inline std::string wifi_fix_text(const wifi_status::Problem &wifi) {
 enum class BootStep : uint8_t { wifi, address, home_assistant, tessera, choose, tiles };
 // `choose`: Tessera said in its hello that it has no tiles for this screen yet (app 0.4.74+, page_protocol.h), so the
 // screen waits for a person, not for a program: it says how its tiles are chosen, step by step.
-struct BootView { std::string title, facts, hint; std::vector<std::string> steps; };
+struct BootView {
+  std::string title, facts, hint;
+  std::vector<std::string> steps;
+};
+
 // Set by every hello: whether Tessera has no tiles for this screen yet. The first tiles of a layout clear it.
 inline bool awaiting_tiles = false;
 // This screen's name as its YAML gives it (esphome: friendly_name), the one Tessera lists it under.
@@ -375,6 +437,7 @@ inline std::string elapsed_text(uint32_t ms) {
   snprintf(text, sizeof(text), "%u:%02u", (unsigned) (seconds / 60), (unsigned) (seconds % 60));
   return text;
 }
+
 inline std::string screen_name() {
 #ifndef ESP_SCREEN_HOST
   const auto &friendly = esphome::App.get_friendly_name();
@@ -383,12 +446,18 @@ inline std::string screen_name() {
   return std::string();
 #endif
 }
+
 inline BootView boot_view(uint32_t now) {
   const auto link = wifi_status::link();
   const BootStep step = link.wifi && !link.connected ? (link.joined ? BootStep::address : BootStep::wifi)
-                      : !ha_connected() ? BootStep::home_assistant
-                      : transfer.begun ? BootStep::tiles : awaiting_tiles ? BootStep::choose : BootStep::tessera;
-  if (step != boot_step || !boot_step_since) { boot_step = step; boot_step_since = now ? now : 1; }
+                        : !ha_connected()            ? BootStep::home_assistant
+                        : transfer.begun             ? BootStep::tiles
+                        : awaiting_tiles             ? BootStep::choose
+                                                     : BootStep::tessera;
+  if (step != boot_step || !boot_step_since) {
+    boot_step = step;
+    boot_step_since = now ? now : 1;
+  }
   const uint32_t waited = now - boot_step_since;
   BootView view;
   if (step == BootStep::choose) {
@@ -419,15 +488,17 @@ inline BootView boot_view(uint32_t now) {
     case BootStep::choose: break;  // said above, with its steps
     case BootStep::tiles:
       view.title = transfer.expected_tiles
-          ? fill(fill(txt::status_loading_tiles_count, "n", (int) transfer.tiles.count()), "total", std::to_string(transfer.expected_tiles))
-          : std::string(tr(txt::status_loading_tiles));
+                       ? fill(fill(txt::status_loading_tiles_count, "n", (int) transfer.tiles.count()), "total",
+                              std::to_string(transfer.expected_tiles))
+                       : std::string(tr(txt::status_loading_tiles));
       break;
   }
   // The time a step takes, once it takes long enough to wonder about (a normal start passes each step in a second).
   // Not on a still glass: a clock that counts seconds would be a print for each of them.
   if (waited >= 3000 && !screen_motion::still()) status += (status.empty() ? "" : " \u00B7 ") + elapsed_text(waited);
   if (!status.empty()) lines.push_back(status);
-  for (const auto &line : lines) if (!line.empty()) view.facts += (view.facts.empty() ? "" : "\n") + line;
+  for (const auto &line : lines)
+    if (!line.empty()) view.facts += (view.facts.empty() ? "" : "\n") + line;
   return view;
 }
 }  // namespace runtime_tiles

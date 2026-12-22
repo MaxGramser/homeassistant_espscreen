@@ -80,6 +80,7 @@ inline int glass_left(const lv_obj_t *parent) {
          lv_obj_get_style_border_width(o, LV_PART_MAIN);
   return -x;
 }
+
 inline int glass_top(const lv_obj_t *parent) {
   int y = 0;
   for (const lv_obj_t *o = parent; o && lv_obj_get_parent(o); o = lv_obj_get_parent(o))
@@ -101,8 +102,14 @@ inline void centre(lv_obj_t *root, uint32_t pinned = 0) {
     lv_obj_t *child = lv_obj_get_child(root, i);
     if (!child || lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN)) continue;
     const int y = lv_obj_get_y(child), end = y + lv_obj_get_height(child);
-    if (lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING)) { foot = std::min(foot, y); continue; }
-    if (i < pinned) { bar = std::max(bar, end); continue; }
+    if (lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING)) {
+      foot = std::min(foot, y);
+      continue;
+    }
+    if (i < pinned) {
+      bar = std::max(bar, end);
+      continue;
+    }
     top = std::min(top, y);
     bottom = std::max(bottom, end);
   }
@@ -121,7 +128,10 @@ inline void centre(lv_obj_t *root, uint32_t pinned = 0) {
 // A row a finger works inside a card that fills the glass: never wider than a hand spans, and in the middle
 // of the card. `room` is what the card would have given it (its width less its padding); `x` comes back as
 // the place inside the card. On a CYD or a Guition the room is already narrower than a hand, so nothing moves.
-struct Reach { int x, w; };
+struct Reach {
+  int x, w;
+};
+
 inline Reach reach(int card_width, int room) {
   const int w = std::min(room, ui::control_max_width());
   return {(card_width - w) / 2, w};

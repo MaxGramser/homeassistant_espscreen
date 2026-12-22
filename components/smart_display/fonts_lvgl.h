@@ -23,10 +23,11 @@ inline const lv_font_t *large_setpoint_font = nullptr;
 inline const lv_font_t *clock_font = nullptr;
 // The climate card's setpoint, big enough to read across the room (FONT_SETPOINT_SIZE in the board file).
 inline const lv_font_t *setpoint_font = nullptr;
-// The bedside clock's own digit step (firmware 0.8.0+), where the board has one (FONT_BEDSIDE_SIZE, looks/shared/digits.yaml).
+// The bedside clock's own digit step (firmware 0.8.0+), where the board has one (FONT_BEDSIDE_SIZE,
+// looks/shared/digits.yaml).
 inline const lv_font_t *bedside_font = nullptr;
-// The clock tile's own step (module clock_tiles, FONT_TILE_SIZE, looks/shared/digits.yaml): the time a clock card of two
-// cells takes; an 8 px place holder on a board with 4 MB of flash.
+// The clock tile's own step (module clock_tiles, FONT_TILE_SIZE, looks/shared/digits.yaml): the time a clock card of
+// two cells takes; an 8 px place holder on a board with 4 MB of flash.
 inline const lv_font_t *tile_font = nullptr;
 // The display step (firmware 0.17.0+, packages/looks/shared/digits.yaml): digits as large as half a page's width.
 inline const lv_font_t *display_font = nullptr;

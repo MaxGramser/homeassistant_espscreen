@@ -22,17 +22,23 @@ SD_GLOBAL std::function<void()> standby_now;
 inline void button_local(uint8_t local) {
   switch (local) {
     case button_press::BACK: go_back(); break;
-    case button_press::HOME: if (back_home) back_home(); break;
-    case button_press::STANDBY: if (standby_now) standby_now(); break;
+    case button_press::HOME:
+      if (back_home) back_home();
+      break;
+    case button_press::STANDBY:
+      if (standby_now) standby_now();
+      break;
     case button_press::SETTINGS: settings_screen::open(0); break;
     default: break;
   }
 }
+
 // The battery the top bar can show (firmware 0.41.0, docs/BATTERY.md): the first of the screen's sensors in Home
-// Assistant's `battery` device class (percent), and the first binary sensor in its `battery_charging` class. Whatever the
-// board measures them with, a fuel gauge, a power chip, a voltage on a pin and a formula or the Tab5's INA226, the
-// firmware reads them itself, so the item stays right while Home Assistant is away. Found once at boot (packages/core.yaml);
-// a screen without such a sensor has no battery, says none in its hello, and ESP Screens offers no item for it.
+// Assistant's `battery` device class (percent), and the first binary sensor in its `battery_charging` class. Whatever
+// the board measures them with, a fuel gauge, a power chip, a voltage on a pin and a formula or the Tab5's INA226, the
+// firmware reads them itself, so the item stays right while Home Assistant is away. Found once at boot
+// (packages/core.yaml); a screen without such a sensor has no battery, says none in its hello, and ESP Screens offers
+// no item for it.
 #ifndef ESP_SCREEN_HOST
 inline bool has_device_class(const esphome::EntityBase *entity, const char *wanted) {
   std::array<char, esphome::MAX_DEVICE_CLASS_LENGTH> buffer{};
@@ -61,37 +67,51 @@ inline void find_battery() {
 #endif
 #endif
 }
-// What the screen's own top bar items read (firmware 0.38.0): its network and whether Home Assistant and Tessera are there,
-// and its battery (firmware 0.41.0).
+
+// What the screen's own top bar items read (firmware 0.38.0): its network and whether Home Assistant and Tessera are
+// there, and its battery (firmware 0.41.0).
 inline header_bar::Device header_device() {
   const auto link = wifi_status::link();
   return {link.connected, link.rssi, ha_connected() && feed_alive(), battery_status::read()};
 }
+
 inline const header_bar::Bar *shown_bar() {
   const int index = shown_page ? *shown_page : 0;
   return model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size()
-       ? &model.page_data.records[index].bar : nullptr;
+             ? &model.page_data.records[index].bar
+             : nullptr;
 }
+
 inline page_header::Renderer header_renderer;
 inline void draw_header(bool live) {
   const int index = shown_page ? *shown_page : 0;
   const auto *record = model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size()
-                     ? &model.page_data.records[index] : nullptr;
+                           ? &model.page_data.records[index]
+                           : nullptr;
   const header_bar::Bar empty;
   using page_header::Leading;
-  const auto leading = !record ? Leading::none : header_back() ? Leading::back
-                     : record->home_control && settings_screen::home_button ? Leading::home : Leading::none;
-  page_header::View view{record ? record->bar : empty, header_name, now_time ? now_time() : esphome::ESPTime{},
-                         now_epoch(), leading, live, screen_settings::current.clock_24h != 0, header_device()};
-  header_renderer.draw({room_label, time_label, tile_grid, settings_screen::hold_area,
-                        header_text_font, header_icon_font, header_home_mark, header_back_font, header_status_font},
+  const auto leading = !record                                                ? Leading::none
+                       : header_back()                                        ? Leading::back
+                       : record->home_control && settings_screen::home_button ? Leading::home
+                                                                              : Leading::none;
+  page_header::View view{record ? record->bar : empty,
+                         header_name,
+                         now_time ? now_time() : esphome::ESPTime{},
+                         now_epoch(),
+                         leading,
+                         live,
+                         screen_settings::current.clock_24h != 0,
+                         header_device()};
+  header_renderer.draw({room_label, time_label, tile_grid, settings_screen::hold_area, header_text_font,
+                        header_icon_font, header_home_mark, header_back_font, header_status_font},
                        view, []() {
-    // The leading key keeps its existing place in the shared action guard.
-    if (!allowed(esphome::millis(), 14, "header navigation")) return;
-    if (header_back()) go_back();
-    else if (back_home) back_home();
-  });
+                         // The leading key keeps its existing place in the shared action guard.
+                         if (!allowed(esphome::millis(), 14, "header navigation")) return;
+                         if (header_back()) go_back();
+                         else if (back_home) back_home();
+                       });
 }
+
 // A tap on the Wi-Fi item or the link mark opens "This screen" (firmware 0.38.0), the network and links in words.
 SD_GLOBAL std::function<void()> open_this_screen;
 inline void render_header() {
@@ -102,9 +122,9 @@ inline void render_header() {
     if (!allowed(esphome::millis(), 14, "header navigation")) return;
     if (open_this_screen) open_this_screen();
   });
-  // An entity in the top bar (firmware 0.56.0+) opens its tile's card through hold_card, and does nothing else: a switch
-  // there opens its card instead of switching. Its tile is one on a page or a tile of the top bar (Tile::BAR_TILE), and
-  // an unavailable entity opens nothing, as its tile does.
+  // An entity in the top bar (firmware 0.56.0+) opens its tile's card through hold_card, and does nothing else: a
+  // switch there opens its card instead of switching. Its tile is one on a page or a tile of the top bar
+  // (Tile::BAR_TILE), and an unavailable entity opens nothing, as its tile does.
   header_renderer.on_item([](size_t item) {
     const auto *bar = shown_bar();
 #ifdef SD_MOD_DOORBELL

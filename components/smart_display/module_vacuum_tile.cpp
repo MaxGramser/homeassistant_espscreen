@@ -28,20 +28,23 @@ namespace vacuum_face {
 namespace vt = vacuum_tile;
 using vacuum_model::Key;
 
-const char *const PLAY = "\U000F040A", *const PAUSE = "\U000F03E4", *const STOP = "\U000F04DB", *const DOCK = "\U000F05F8",
-                  *const MORE = "\U000F01D8", *const AREA = "\U000F0FE6", *const ROBOT = "\U000F070D",
-                  *const CHARGING = "\U000F0084";
+const char *const PLAY = "\U000F040A", *const PAUSE = "\U000F03E4", *const STOP = "\U000F04DB",
+                  *const DOCK = "\U000F05F8", *const MORE = "\U000F01D8", *const AREA = "\U000F0FE6",
+                  *const ROBOT = "\U000F070D", *const CHARGING = "\U000F0084";
 
 struct View : FaceState {
-  ~View() override { if (scene) vacuum_floor::release(scene); }
+  ~View() override {
+    if (scene) vacuum_floor::release(scene);
+  }
   std::string entity;          // the robot the picks are for
   std::vector<uint8_t> picks;  // rooms in the order of the taps
   vt::Input input;
   vt::Layout plan;
-  vt::Hit pressed;             // the part under the finger, drawn pressed
+  vt::Hit pressed;  // the part under the finger, drawn pressed
   std::shared_ptr<const vacuum_model::Data> data;
   vacuum_floor::Scene *scene = nullptr;  // the floor it drives on, or the robot on its map
 };
+
 // The tile's parts (Widgets::parts), from the ground up.
 constexpr unsigned UNDER = 0, MAP = 1, OVER = 2, SCENE = 3;
 static bool floors(const std::string &face) { return face == "floor" || face == "floor_wood"; }
@@ -49,12 +52,15 @@ static bool floors(const std::string &face) { return face == "floor" || face == 
 // ---- What the robot has ----
 inline const vacuum_model::Data *data_of(const Tile &t) { return t.extra().vacuum.get(); }
 bool shows(const Tile &t) {
-  return t.domain() == Domain::VACUUM && (floors(t.controls) || t.controls == "map" || t.controls == "rooms" || t.controls == "routines" || t.controls == "map_rooms");
+  return t.domain() == Domain::VACUUM && (floors(t.controls) || t.controls == "map" || t.controls == "rooms" ||
+                                          t.controls == "routines" || t.controls == "map_rooms");
 }
+
 static bool has_map(const Tile &t) {
   const auto *d = data_of(t);
   return d && d->has_map() && camera_supported() && (t.controls == "map" || t.controls == "map_rooms");
 }
+
 static vacuum_model::Can can_of(const Tile &t) { return vacuum_model::can(t.supported); }
 static bool starting(const Tile &t) { return vacuum_live::starting(t.entity, t.state); }
 // The second key; while the robot starts it is Dock, so it can still be called back.
@@ -74,6 +80,7 @@ static const lv_font_t *face(vt::Face f) {
     default: return watch_icon_font ? watch_icon_font : (mini_icon_font ? mini_icon_font : detail_font);
   }
 }
+
 static vt::Measure measure() {
   vt::Measure m;
   for (int i = 0; i < vt::FACES; ++i) m.line[i] = lv_font_get_line_height(face(static_cast<vt::Face>(i)));
@@ -81,6 +88,7 @@ static vt::Measure measure() {
   m.width = [](vt::Face f, const std::string &s) { return text_width(s, face(f)); };
   return m;
 }
+
 // A line that never leaves its box: too long ends in three dots, as a label of LVGL's does.
 static std::string fit(vt::Face f, const std::string &s, int w) {
   const lv_font_t *font = face(f);
@@ -88,23 +96,30 @@ static std::string fit(vt::Face f, const std::string &s, int w) {
   if (text_width(s, font) <= w) return s;
   std::string out = s;
   while (!out.empty()) {
-    do out.pop_back(); while (!out.empty() && (static_cast<uint8_t>(out.back()) & 0xC0) == 0x80);
-    if (!out.empty() && (static_cast<uint8_t>(out.back()) & 0x80)) { out.pop_back(); continue; }
+    do out.pop_back();
+    while (!out.empty() && (static_cast<uint8_t>(out.back()) & 0xC0) == 0x80);
+    if (!out.empty() && (static_cast<uint8_t>(out.back()) & 0x80)) {
+      out.pop_back();
+      continue;
+    }
     while (!out.empty() && out.back() == ' ') out.pop_back();
     if (text_width(out + "...", font) <= w) return out + "...";
   }
   return "";
 }
+
 static std::string room_glyph(uint32_t icon) {
   lv_font_glyph_dsc_t g;
   const lv_font_t *f = face(vt::MINI);
   return icon && f && lv_font_get_glyph_dsc(f, &g, icon, 0) ? tile_icon::utf8(icon) : AREA;
 }
+
 // Home Assistant's battery icon for the level, in tens (battery_status::LEVEL_GLYPHS, tile icons all of them).
 static std::string battery_glyph(float level) {
   const int round = battery_status::tens(level);
   return tile_icon::utf8(battery_status::LEVEL_GLYPHS[round < 1 ? 1 : round > 10 ? 10 : round]);
 }
+
 static const char *key_icon(Key k) {
   switch (k) {
     case Key::PAUSE: return PAUSE;
@@ -113,13 +128,15 @@ static const char *key_icon(Key k) {
     default: return PLAY;
   }
 }
+
 static std::string state_words(const Tile &t, const View &v) {
   const auto *d = v.data.get();
   // Why it stopped where the robot says, else Home Assistant's word.
   if (t.state == "error" && d && !d->error.empty()) return d->error;
   std::string words = vacuum_badge_text(t);
   // How far it is, and the room it is in.
-  if ((t.state == "cleaning" || t.state == "paused") && v.input.progress >= 0) words += "  ·  " + screen_text::percent(v.input.progress);
+  if ((t.state == "cleaning" || t.state == "paused") && v.input.progress >= 0)
+    words += "  ·  " + screen_text::percent(v.input.progress);
   if (t.state == "cleaning" && !t.extra().room.empty()) words += "  ·  " + t.extra().room;
   return words;
 }
@@ -135,7 +152,11 @@ struct Pen {
     d.bg_color = lv_color_hex(colour);
     d.bg_opa = LV_OPA_COVER;
     d.radius = radius;
-    if (border) { d.border_width = border; d.border_color = lv_color_hex(line); d.border_opa = LV_OPA_COVER; }
+    if (border) {
+      d.border_width = border;
+      d.border_color = lv_color_hex(line);
+      d.border_opa = LV_OPA_COVER;
+    }
     lv_area_t a{ox + b.x, oy + b.y, ox + b.x + b.w - 1, oy + b.y + b.h - 1};
     lv_draw_rect(layer, &d, &a);
   }
@@ -146,7 +167,8 @@ struct Pen {
     const bool paper = colour == theme::hex(theme::CARD) || colour == theme::hex(theme::TRACK);
     box(b, colour, radius, paper ? theme::shape_rim() : 0, theme::hex(theme::INK));
   }
-  void text(vt::Face f, const std::string &s, int x, int y, int w, uint32_t colour, lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
+  void text(vt::Face f, const std::string &s, int x, int y, int w, uint32_t colour,
+            lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
     const lv_font_t *font = face(f);
     if (s.empty() || w <= 0 || !font) return;
     lv_draw_label_dsc_t d;
@@ -168,11 +190,13 @@ struct Pen {
     text(f, g, b.x, b.y + (b.h - lv_font_get_line_height(font)) / 2, b.w, colour, LV_TEXT_ALIGN_CENTER);
   }
 };
+
 static View *view_of(lv_obj_t *canvas) { return state_under<View>(canvas, Drawn::VACUUM); }
 static const Tile *tile_of(lv_obj_t *canvas) {
   const Widgets *owner = card_of(canvas);
   return owner && owner->index < model.count ? &model.tiles[owner->index] : nullptr;
 }
+
 static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(colour) : colour; }
 
 // The canvases are a card's padding larger than its content on every side: the plan's boxes are the content's.
@@ -244,7 +268,8 @@ static void draw_over(lv_event_t *e) {
     const vt::Box disc{p.x + (p.w - c) / 2, top, c, c};
     pen.key(disc, pressed(at ? accent : card, down), c / 2);
     pen.glyph(room_icon, room_glyph(d->rooms[p.index].icon), disc, at ? on_accent : slate);
-    pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, p.w - ui::px(4)), p.x + ui::px(2), top + c + ui::px(3), p.w - ui::px(4), ink, LV_TEXT_ALIGN_CENTER);
+    pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, p.w - ui::px(4)), p.x + ui::px(2), top + c + ui::px(3),
+             p.w - ui::px(4), ink, LV_TEXT_ALIGN_CENTER);
     if (at) {
       const vt::Box badge{disc.x + c - n * 3 / 4, disc.y - n / 4, n, n};
       pen.box(badge, card, n / 2, 2, accent);
@@ -259,7 +284,8 @@ static void draw_over(lv_event_t *e) {
     const std::string words = "+" + std::to_string(l.more.count);
     if (l.words) {
       if (down) pen.box(l.more, theme::pressed(track), l.more.h / 2);
-      pen.text(vt::SMALL, words, l.more.x + ui::px(6), l.more.y + (l.more.h - sh) / 2, l.more.w - ui::px(12), hides ? accent : muted);
+      pen.text(vt::SMALL, words, l.more.x + ui::px(6), l.more.y + (l.more.h - sh) / 2, l.more.w - ui::px(12),
+               hides ? accent : muted);
     } else {
       const int c = l.room_circle, top = l.more.y + (l.more.h - c - ui::px(3) - sh) / 2;
       const vt::Box disc{l.more.x + (l.more.w - c) / 2, top, c, c};
@@ -270,7 +296,8 @@ static void draw_over(lv_event_t *e) {
   }
   // A robot that cleans by area with no room linked yet: Home Assistant's own words, which the card explains.
   if (v->input.face == "rooms" && d && d->rooms.empty() && !l.inner.empty())
-    pen.text(vt::SMALL, fit(vt::SMALL, tr(txt::vacuum_no_rooms), l.inner.w), l.inner.x, l.inner.y + (l.inner.h - sh) / 2, l.inner.w, muted, LV_TEXT_ALIGN_CENTER);
+    pen.text(vt::SMALL, fit(vt::SMALL, tr(txt::vacuum_no_rooms), l.inner.w), l.inner.x,
+             l.inner.y + (l.inner.h - sh) / 2, l.inner.w, muted, LV_TEXT_ALIGN_CENTER);
   // The routines: a play mark and the name; a tap runs one.
   const int mark = text_width(PLAY, face(vt::MINI));
   for (const auto &p : l.routines) {
@@ -311,14 +338,17 @@ static void draw_over(lv_event_t *e) {
   pen.text(vt::LABEL, name, l.text.x, ty, l.text.w, ink);
   if (!level.empty() && name_w > 0) {
     const std::string icon = t.extra().charging ? CHARGING : battery_glyph(t.battery);
-    const uint32_t colour = t.extra().charging ? theme::foreground(theme::ha::CHARGING) : t.battery <= 20 ? theme::foreground(theme::ha::RED) : slate;
+    const uint32_t colour = t.extra().charging ? theme::foreground(theme::ha::CHARGING)
+                            : t.battery <= 20  ? theme::foreground(theme::ha::RED)
+                                               : slate;
     const int x = l.text.x + text_width(name, face(vt::LABEL)) + ui::px(8), iw = text_width(icon, face(vt::WATCH_ICON));
     pen.glyph(vt::WATCH_ICON, icon, {x, ty, iw, lh}, colour);
     pen.text(vt::SMALL, level, x + iw + ui::px(3), ty + (lh - sh) / 2, l.text.x + l.text.w - x - iw, muted);
   }
   std::string words = state_words(t, *v);
   if (error && text_width(words, face(vt::SMALL)) > l.text.w) words = tr(txt::ha_vacuum_error);
-  pen.text(vt::SMALL, fit(vt::SMALL, words, l.text.w), l.text.x, ty + lh + ui::px(2), l.text.w, error ? theme::foreground(theme::ha::RED) : muted);
+  pen.text(vt::SMALL, fit(vt::SMALL, words, l.text.w), l.text.x, ty + lh + ui::px(2), l.text.w,
+           error ? theme::foreground(theme::ha::RED) : muted);
   // The keys: a robot that is not there has none. The word that opens the rooms and the second key stand quiet on
   // grey, the first in blue, with the rooms picked on it.
   if (!t.available()) return;
@@ -341,7 +371,8 @@ static void draw_over(lv_event_t *e) {
       const int b = std::max(sh, l.first.h * 2 / 5);
       const vt::Box badge{l.first.x + l.first.w - b, l.first.y, b, b};
       pen.box(badge, card, b / 2, 2, accent);
-      pen.text(vt::SMALL, std::to_string(v->picks.size()), badge.x, badge.y + (b - sh) / 2, b, accent, LV_TEXT_ALIGN_CENTER);
+      pen.text(vt::SMALL, std::to_string(v->picks.size()), badge.x, badge.y + (b - sh) / 2, b, accent,
+               LV_TEXT_ALIGN_CENTER);
     }
   }
 }
@@ -363,6 +394,7 @@ static vt::Hit hit_at(Widgets &w, lv_obj_t *canvas) {
   lv_obj_get_coords(canvas, &a);
   return vt::hit(v->plan, p.x - a.x1 - v->input.pad, p.y - a.y1 - v->input.pad_top);
 }
+
 static void finger(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   Widgets *w = card_of(canvas);
@@ -409,10 +441,12 @@ static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger)
   auto *o = kit::canvas(parent, draw);
   if (!takes_finger) return o;
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED,
+                    LV_EVENT_LONG_PRESSED})
     lv_obj_add_event_cb(o, finger, code, nullptr);
   return o;
 }
+
 static void replan(Widgets &w, const Tile &t, int width, int height) {
   View &v = state_on<View>(w);
   const auto *d = data_of(t);
@@ -441,34 +475,45 @@ static void replan(Widgets &w, const Tile &t, int width, int height) {
   in.pad_top = lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN);
   v.plan = vt::plan(measure(), in);
 }
+
 // What moves in the ground: the floor over all of it, or the robot over its map.
 static void stand_scene(Widgets &w, const Tile &t) {
   View &v = state_on<View>(w);
   auto *scene = w.parts[SCENE];
   const bool floor = floors(v.input.face);
   const vt::Box &b = floor ? v.plan.hero : v.plan.map;
-  const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t), v.data && v.data->own_map()};
+  const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t),
+                                  v.data && v.data->own_map()};
   bool shown = false;
   if (!b.empty()) {
     lv_obj_remove_flag(scene, LV_OBJ_FLAG_HIDDEN);
     kit::place(scene, {b.x, b.y, b.w, b.h});
-    if (floor) { vacuum_floor::floor(v.scene, scene, robot, v.input.face == "floor_wood", v.input.radius); shown = true; }
-    else shown = vacuum_floor::map(v.scene, scene, robot);
+    if (floor) {
+      vacuum_floor::floor(v.scene, scene, robot, v.input.face == "floor_wood", v.input.radius);
+      shown = true;
+    } else shown = vacuum_floor::map(v.scene, scene, robot);
   }
   if (!shown) lv_obj_add_flag(scene, LV_OBJ_FLAG_HIDDEN);
 }
+
 // A robot's place came: its maps on this page follow.
 void moved(const std::string &entity) {
   for (auto &w : widgets) {
     const View *v = state_of<View>(w, Drawn::VACUUM);
-    if (v && w.index < model.count && model.tiles[w.index].entity == entity && !floors(v->input.face)) stand_scene(w, model.tiles[w.index]);
+    if (v && w.index < model.count && model.tiles[w.index].entity == entity && !floors(v->input.face))
+      stand_scene(w, model.tiles[w.index]);
   }
 }
+
 void render(Widgets &w, const Tile &t, int width, int height) {
   begin_extra(w, Drawn::VACUUM, width, height);
   View &v = state_on<View>(w);
   // The picks are the robot's: another robot in this slot starts without any, rooms gone are dropped.
-  if (v.entity != t.entity) { v.entity = t.entity; v.picks.clear(); v.pressed = {}; }
+  if (v.entity != t.entity) {
+    v.entity = t.entity;
+    v.picks.clear();
+    v.pressed = {};
+  }
   if (const auto *d = data_of(t)) vacuum_model::keep_valid(v.picks, d->rooms.size());
   auto *&under = w.parts[UNDER];
   auto *&map = w.parts[MAP];
@@ -487,7 +532,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   replan(w, t, width, height);
   // The ground runs to the card's edges: the canvases take the card's padding too, and the layer shows them there.
   const int pad = v.input.pad, top = v.input.pad_top;
-  for (auto *o : {under, over}) { kit::place(o, {-pad, -top, width + 2 * pad, height + 2 * top}); }
+  for (auto *o : {under, over}) {
+    kit::place(o, {-pad, -top, width + 2 * pad, height + 2 * top});
+  }
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
   stand_scene(w, t);
@@ -501,9 +548,13 @@ bool map_place(const Widgets &w, int &x, int &y, int &width, int &height) {
   const View *v = state_of<View>(w, Drawn::VACUUM);
   if (!v || v->plan.map.empty()) return false;
   const auto &m = v->plan.map;
-  x = m.x; y = m.y; width = m.w; height = m.h;
+  x = m.x;
+  y = m.y;
+  width = m.w;
+  height = m.h;
   return true;
 }
+
 lv_obj_t *picture(const Widgets &w) { return w.face_state && w.drawn == Drawn::VACUUM ? w.parts[MAP] : nullptr; }
 void picture_place(Widgets &w, const Tile &t) {
 #if LV_USE_IMAGE
@@ -528,7 +579,8 @@ void picture_place(Widgets &w, const Tile &t) {
   lv_obj_remove_flag(image, LV_OBJ_FLAG_HIDDEN);
   lv_obj_invalidate(image);
 #else
-  (void) w; (void) t;
+  (void) w;
+  (void) t;
 #endif
 }
 
@@ -541,7 +593,8 @@ std::string describe(const Widgets &w) {
   std::string out = v->input.face + "|";
   auto add = [&](int kind, int arg, const vt::Box &b) {
     if (b.empty()) return;
-    out += std::to_string(kind) + ":" + std::to_string(arg) + "@" + std::to_string(a.x1 + v->input.pad + b.x + b.w / 2) + "," +
+    out += std::to_string(kind) + ":" + std::to_string(arg) + "@" +
+           std::to_string(a.x1 + v->input.pad + b.x + b.w / 2) + "," +
            std::to_string(a.y1 + v->input.pad_top + b.y + b.h / 2) + ";";
   };
   const auto &l = v->plan;
@@ -554,7 +607,8 @@ std::string describe(const Widgets &w) {
   add(vt::HIT_PILL, 0, l.pill);
   out += "|picks=";
   for (uint8_t k : v->picks) out += std::to_string(k) + ",";
-  out += "|map=" + std::to_string(l.map.x) + "," + std::to_string(l.map.y) + "," + std::to_string(l.map.w) + "," + std::to_string(l.map.h);
+  out += "|map=" + std::to_string(l.map.x) + "," + std::to_string(l.map.y) + "," + std::to_string(l.map.w) + "," +
+         std::to_string(l.map.h);
   return out;
 }
 
@@ -570,16 +624,21 @@ bool card_tap(Widgets &w, const Tile &tile) {
   (void) tile;
   // The guard every key has: a second tap of one contact, drift and bounce go (touch_guard).
   if (!allowed(now, 3200 + static_cast<int>(w.index) * 8 + static_cast<int>(h.kind), t.entity)) return true;
-  if (h.kind == vt::HIT_MORE) { hold_card(w.index); return true; }
+  if (h.kind == vt::HIT_MORE) {
+    hold_card(w.index);
+    return true;
+  }
   // The word beside the map: the card, on its rooms.
-  if (h.kind == vt::HIT_PILL) { hold_card(w.index); vacuum_card::open_rooms(); return true; }
+  if (h.kind == vt::HIT_PILL) {
+    hold_card(w.index);
+    vacuum_card::open_rooms();
+    return true;
+  }
   if (!fresh() || !t.available() || t.waiting(now)) return true;
   const auto *d = v->data.get();
   const auto can = can_of(t);
   switch (h.kind) {
-    case vt::HIT_ROOM:
-      vacuum_model::toggle(v->picks, static_cast<uint8_t>(h.arg));
-      break;
+    case vt::HIT_ROOM: vacuum_model::toggle(v->picks, static_cast<uint8_t>(h.arg)); break;
     case vt::HIT_ROUTINE:
       if (d && h.arg < static_cast<int>(d->routines.size())) action("button.press", d->routines[h.arg].entity);
       break;

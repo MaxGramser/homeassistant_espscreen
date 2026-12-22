@@ -20,8 +20,8 @@ SD_GLOBAL tile_picture::Questions tile_questions;
 inline bool tile_pictures_supported() { return static_cast<bool>(camera_live.load); }
 // The detail card a tap opens (detail_root) is up.
 // Any card over the page: the detail card, a lamp's colour card, and the effects or lamps page a card opens. One notion
-// for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour card
-// in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).
+// for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour
+// card in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).
 inline bool card_open() { return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible(); }
 // Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
 // the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
@@ -29,19 +29,21 @@ inline bool card_open() { return detail_shown() || colour_shown() || effects_pag
 inline bool keeps_icon(const Tile &t) {
   return !theme::shades() && card_art(t) && (t.cover_tile() || t.favorite() || t.photo_button());
 }
+
 // What a card's picture is: its place measured on the card as LVGL laid it out, how the app paints it, and its pace.
 // False when the tile shows no picture, or the card has no size yet.
 inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   // The question's look (a.dark, part of the picture's key) and its ground are the card's (docs/THEME.md).
   CardScope look(w);
   // A plugin tile's places (plugin API 0.10): its parts, measured by the host.
-  if (w.drawn==Drawn::PLUGIN) return plugin_host::picture_ask(w, t, a);
+  if (w.drawn == Drawn::PLUGIN) return plugin_host::picture_ask(w, t, a);
 #ifdef SD_MOD_VACUUM_CARD
   // A robot's map on its larger tile: the map's place, on the frame's colour, drawn by the app from the robot's map.
   if (vacuum_face::picture(w)) {
     int x, y, width, height;
     if (!t.pictured() || !vacuum_face::map_place(w, x, y, width, height) || width <= 0 || height <= 0) return false;
-    a.frame = tile_picture::frame(width, height, 0, 0, theme::hex(theme::TRACK), theme::hex(theme::TRACK), picture_cap());
+    a.frame =
+        tile_picture::frame(width, height, 0, 0, theme::hex(theme::TRACK), theme::hex(theme::TRACK), picture_cap());
     a.index = w.index;
     a.entity = t.entity;
     a.mark = t.extra().vacuum ? t.extra().vacuum->map_mark : std::string();
@@ -71,8 +73,11 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   a.entity = t.entity;
   // A favourite's picture is what it plays (firmware 0.24.0+), never the player's cover; a map's mark is where its
   // people are (app 0.4.33). A camera has none: its next picture is the same picture, newer.
-  a.mark = t.cover_tile() ? t.extra().media_picture : t.favorite() ? t.extra().fav_mark : t.is_map() ? t.extra().map_mark
-         : t.photo_button() ? t.button->image : std::string();
+  a.mark = t.cover_tile()     ? t.extra().media_picture
+           : t.favorite()     ? t.extra().fav_mark
+           : t.is_map()       ? t.extra().map_mark
+           : t.photo_button() ? t.button->image
+                              : std::string();
   a.circle = lv_obj_get_style_width(w.circle, LV_PART_MAIN);
   a.dark = theme::dark;
   // A tile set to Live (pace 0) that cannot stream (another board, no room, an app without streams) refreshes its
@@ -81,6 +86,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   a.drawn = t.is_map();
   return true;
 }
+
 // Asks the app for a tile's picture: `esphome.screen_camera` as a page of one tile (tile_picture::fields), numbered so
 // the answer finds its tile.
 // A tile's question (tile_picture::question): a tile's own picture, or a plugin tile's places (plugin API 0.10).
@@ -91,34 +97,43 @@ inline picture_question::Question tile_question(const tile_picture::Ask &a) {
   q.cap = picture_cap().bytes;
   return q;
 }
+
 inline void tile_picture_request(const tile_picture::Ask &a) {
   if (inbox.empty()) return;
   picture_ask(tile_question(a), "live", a.entity, tile_questions.ask(a.index));
   ESP_LOGI("camera", "asked for the picture of tile %u, %s", (unsigned) a.index, a.entity.c_str());
 }
+
 // Whether a card on the glass waits for its picture: until the tile's first try at it (here, failed, or the app has
 // none). A refresh of a picture on the glass never starts the spinner. A screen that cannot ask right now (after a
 // restart, before the app has sent the layout again; Home Assistant away) waits for nothing: the card shows its head as
 // every card does then, not a spinner that never ends.
 inline bool tile_picture_waiting(const Widgets &w, const Tile &t) {
   if (!tile_pictures_supported() || !fresh() || !t.pictured() || keeps_icon(t) ||
-      !camera_view::pictures_on_glass(tiles_seen(), card_open(), camera_root != nullptr)) return false;
+      !camera_view::pictures_on_glass(tiles_seen(), card_open(), camera_root != nullptr))
+    return false;
   if (w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
 }
+
 // The card's picture in its place: the whole card, or the icon's circle of `size` at x, y. The picture is the one the
 // card's last round asked for (art_key, card_picture_wants), drawn at its own pixels in the middle of its place (one
 // over the cap is smaller, on the card's dark). Without it the card keeps the one it shows of the same place (the last
 // track's cover, a map before someone moved) until the next is here.
 inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y) {
   CardScope scope(w);  // also reached from a picture's arrival, outside render_slot
-  w.art_size = size; w.art_x = x; w.art_y = y;
+  w.art_size = size;
+  w.art_x = x;
+  w.art_y = y;
 #ifdef SD_MOD_VACUUM_CARD
-  if (vacuum_face::picture(w)) { vacuum_face::picture_place(w, t); return; }
+  if (vacuum_face::picture(w)) {
+    vacuum_face::picture_place(w, t);
+    return;
+  }
 #endif
   // A plugin tile's picture is an atlas of its places' pieces (plugin API 0.10): the host lays each on its place.
-  if (w.drawn==Drawn::PLUGIN) {
+  if (w.drawn == Drawn::PLUGIN) {
     const bool its = tile_picture::belongs(w.art_key, w.index, t.entity);
     lv_image_dsc_t *src = its ? picture_of(w.art_key) : nullptr;
 #if LV_USE_IMAGE
@@ -152,12 +167,15 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
       lv_obj_remove_flag(w.picture, LV_OBJ_FLAG_CLICKABLE);
     }
     lv_image_set_src(w.picture, src);
-    const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN), top = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
+    const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN),
+              top = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
     // A button's photo is its face, the card less its edge, and goes down with it under a finger (button_view.cpp).
     const int foot = t.photo_button() ? button_view::foot_of() : 0;
-    const int width = background ? lv_obj_get_width(w.tile) : size, height = background ? lv_obj_get_height(w.tile) - foot : size;
+    const int width = background ? lv_obj_get_width(w.tile) : size,
+              height = background ? lv_obj_get_height(w.tile) - foot : size;
     const int pw = src->header.w, ph = src->header.h;
-    kit::place(w.picture, {(background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2, pw, ph});
+    kit::place(w.picture,
+               {(background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2, pw, ph});
     lv_obj_set_style_translate_y(w.picture, t.photo_button() ? w.cap_sink : 0, 0);
     if (background && t.photo_button()) lv_obj_move_to_index(w.picture, 0);
     else if (background) {
@@ -181,9 +199,14 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
   if (!background) set_hidden(w.circle, src != nullptr);
   else if (!src) set_hidden(w.circle, false);
 #else
-  (void) w; (void) t; (void) size; (void) x; (void) y;
+  (void) w;
+  (void) t;
+  (void) size;
+  (void) x;
+  (void) y;
 #endif
 }
+
 // Background downloads share the drawing loop. Keep the title readable but still until the picture is placed (or its
 // first try is over), then reuse LVGL's reading pause. No extra animation or per-tile timer is needed.
 inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t) {
@@ -193,22 +216,23 @@ inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t) {
   if (w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return true;
   return !tile_picture_waiting(w, t);
 }
+
 // The picture of a tile came, or did not (the app has none, the download failed). One that came goes on its card at
-// once, on the glass or on a kept page, in the place the card gave it, as a media card's cover does (tile_cover_arrived):
-// a picture no card draws is the first the store lets go when it is over its budget, and one let go is fetched again.
-// The card then draws itself again, on the glass now and on a kept page when that page comes back (its change number).
+// once, on the glass or on a kept page, in the place the card gave it, as a media card's cover does
+// (tile_cover_arrived): a picture no card draws is the first the store lets go when it is over its budget, and one let
+// go is fetched again. The card then draws itself again, on the glass now and on a kept page when that page comes back
+// (its change number).
 inline void tile_picture_done(size_t index, picture_loader::Outcome outcome) {
   if (!shows(outcome))
-    ESP_LOGI("camera", "tile %u: %s", (unsigned) index, outcome == picture_loader::Outcome::NONE ? "no picture" : "the picture failed");
-  else if (outcome == picture_loader::Outcome::LOADED)
-    ESP_LOGI("camera", "tile %u: picture loaded", (unsigned) index);
-  else
-    ESP_LOGD("picture", "tile %u: shows the picture the store kept", (unsigned) index);
+    ESP_LOGI("camera", "tile %u: %s", (unsigned) index,
+             outcome == picture_loader::Outcome::NONE ? "no picture" : "the picture failed");
+  else if (outcome == picture_loader::Outcome::LOADED) ESP_LOGI("camera", "tile %u: picture loaded", (unsigned) index);
+  else ESP_LOGD("picture", "tile %u: shows the picture the store kept", (unsigned) index);
   // A plugin card that kept its last picture while asking lets go of it when the next one did not come: its places show
   // their blocks, not a picture of the addresses before.
   if (!shows(outcome) && index < model.count)
     each_card([&](Widgets &w) {
-      if (w.index != index || w.drawn!=Drawn::PLUGIN) return;
+      if (w.index != index || w.drawn != Drawn::PLUGIN) return;
       plugin_host::picture_place(w, nullptr);
       plugin_host::picture_outcome(w, outcome);  // the plugin hears it (0.17, Tile::on_picture)
     });
@@ -216,17 +240,23 @@ inline void tile_picture_done(size_t index, picture_loader::Outcome outcome) {
     each_card([&](Widgets &w) {
       if (w.index != index || !w.tile) return;
       tile_picture_place(w, model.tiles[index], w.art_size, w.art_x, w.art_y);
-      ESP_LOGD("picture", "tile %u: %s on its card %s", (unsigned) index, w.art_key.c_str(), on_glass(w) ? "on the glass" : "of a kept page");
+      ESP_LOGD("picture", "tile %u: %s on its card %s", (unsigned) index, w.art_key.c_str(),
+               on_glass(w) ? "on the glass" : "of a kept page");
     });
   refresh_tile(index, redraw_log::TileWhy::picture);
 }
+
 // The app's answer to a tile's question, found by the question's number: a link, or "" when it has no picture.
 inline void tile_picture_answer(uint32_t number, const std::string &url, uint32_t now) {
   const int index = tile_questions.answered(number);
   ESP_LOGD("picture", "answer %u for tile %d: %s", (unsigned) number, index, url.empty() ? "no picture" : url.c_str());
-  if (index >= 0 && live_view::is_stream(url)) { live_tile_answer(static_cast<size_t>(index), url); return; }
+  if (index >= 0 && live_view::is_stream(url)) {
+    live_tile_answer(static_cast<size_t>(index), url);
+    return;
+  }
   if (index >= 0) loader.answer(tile_picture::tag(static_cast<size_t>(index)), url, now);
 }
+
 // Every tile asks for its picture anew: another layout (what the store kept for the last one goes with forget_kept), or
 // a render that wants the question again (tools/render, render_live_reset).
 inline void slot_letgo(picture_loader::Slot slot);
@@ -238,6 +268,7 @@ inline void tile_pictures_reset() {
   });
   slot_letgo(picture_loader::Slot::LIVE);
 }
+
 // A download let go of its slot (a picture the store had no place for, or a host program without the store, drew it):
 // every card that drew it lets go first and draws itself again. The words over the picture take the card's own ink in
 // the same moment (style_tall reads whether the picture is there): the card is drawn again a tenth of a second later
@@ -256,7 +287,10 @@ inline void tile_pictures_letgo() {
         took = true;
       }
     if (!took || w.index >= model.count) return;
-    { CardScope look(w); style_tall(w, model.tiles[w.index]); }
+    {
+      CardScope look(w);
+      style_tall(w, model.tiles[w.index]);
+    }
     refresh_tile(w.index, redraw_log::TileWhy::picture);
   });
 #endif

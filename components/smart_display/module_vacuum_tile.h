@@ -20,7 +20,8 @@ struct View;  // the tile's plan, its picks and what its finger presses
 bool shows(const Tile &t);
 // Draws the face into the slot's extra layer, `width` x `height` (the card's content).
 void render(Widgets &w, const Tile &t, int width, int height);
-// A tap on the card: true when it landed on one of the face's parts, which then acted; false lets the card's own tap go on.
+// A tap on the card: true when it landed on one of the face's parts, which then acted; false lets the card's own tap go
+// on.
 bool card_tap(Widgets &w, const Tile &t);
 // The map's place for the tile's picture: false when the face shows no map. In the content's coordinates.
 bool map_place(const Widgets &w, int &x, int &y, int &width, int &height);

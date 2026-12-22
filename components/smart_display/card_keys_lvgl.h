@@ -26,16 +26,19 @@ enum class When : uint8_t {
   WISH,     // its change shows at once (docs/OPTIMISTIC.md), so taps that follow fast fold into one action
   COMMAND,  // one at a time: nothing goes out while Home Assistant has the last
 };
+
 struct Does {
   CardTap tap;
   int arg = 0;
   When when = When::COMMAND;
   bool waits = true;  // faded while the card waits for Home Assistant
 };
+
 struct CardKey {
   lv_obj_t *obj;
   Does does;
 };
+
 // Of the card that is open; show_detail empties it before it builds one.
 SD_GLOBAL std::vector<CardKey> card_keys;
 
@@ -48,8 +51,11 @@ inline bool card_key_may(const Does &does, const Tile &t) {
   const auto what = reinterpret_cast<uintptr_t>(does.tap) * 31 + static_cast<unsigned>(does.arg);
   const int touch = 1 << 28 | static_cast<int>(what & 0x0FFFFFFF);
   const std::string name = "card key " + t.entity;
-  return does.when == When::VIEW || does.when == When::DIRECT || does.when == When::COMMAND ? allowed(now, touch, name) : allowed_wish(now, touch, name);
+  return does.when == When::VIEW || does.when == When::DIRECT || does.when == When::COMMAND
+             ? allowed(now, touch, name)
+             : allowed_wish(now, touch, name);
 }
+
 inline void card_key_event(lv_event_t *e) {
   const size_t i = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
   if (i >= card_keys.size()) return;
@@ -65,6 +71,7 @@ inline lv_obj_t *answers(lv_obj_t *obj, Does does) {
   card_keys.push_back({obj, does});
   return obj;
 }
+
 // A key of the card, which sinks a little under a finger.
 inline lv_obj_t *card_key(kit::Key look, const Does &does) {
   look.sinks = true;
@@ -72,11 +79,13 @@ inline lv_obj_t *card_key(kit::Key look, const Does &does) {
   if (look.words && !look.font) look.font = detail_font;
   return answers(kit::key(detail_root, look), does);
 }
+
 // A row of a list, a chip, an arrow: it answers as a key and stays where it is under a finger.
 inline lv_obj_t *card_row(lv_obj_t *parent, kit::Key look, const Does &does) {
   look.faded = LV_OPA_50;
   return answers(kit::key(parent, look), does);
 }
+
 // A row of choices, one chosen: choice `i` answers with `first` + i.
 inline std::vector<lv_obj_t *> card_segments(const kit::Segments &look, Does does) {
   const auto made = kit::segments(detail_root, look);
@@ -86,11 +95,13 @@ inline std::vector<lv_obj_t *> card_segments(const kit::Segments &look, Does doe
   }
   return made;
 }
+
 // A part that is no key and waits with them: a slider, a switch.
 inline lv_obj_t *waits(lv_obj_t *obj) {
   card_keys.push_back({obj, {nullptr}});
   return obj;
 }
+
 inline void card_keys_wait(bool wait) {
   for (const auto &key : card_keys) {
     if (!key.does.waits) continue;
@@ -116,16 +127,19 @@ inline void reach_down(lv_obj_t *key, int bottom) {
   auto *catcher = kit::room(detail_root, {a.x1 - root.x1, top, a.x2 - a.x1 + 1, bottom - top});
   lv_obj_add_flag(catcher, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_user_data(catcher, key);
-  lv_obj_add_event_cb(catcher, [](lv_event_t *e) {
-    auto *k = static_cast<lv_obj_t *>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)));
-    switch (lv_event_get_code(e)) {
-      case LV_EVENT_PRESSED: lv_obj_add_state(k, LV_STATE_PRESSED); break;
-      case LV_EVENT_RELEASED:
-      case LV_EVENT_PRESS_LOST: lv_obj_remove_state(k, LV_STATE_PRESSED); break;
-      case LV_EVENT_SHORT_CLICKED: card_key_event(e); break;
-      default: break;
-    }
-  }, LV_EVENT_ALL, reinterpret_cast<void *>(static_cast<uintptr_t>(known - card_keys.begin())));
+  lv_obj_add_event_cb(
+      catcher,
+      [](lv_event_t *e) {
+        auto *k = static_cast<lv_obj_t *>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)));
+        switch (lv_event_get_code(e)) {
+          case LV_EVENT_PRESSED: lv_obj_add_state(k, LV_STATE_PRESSED); break;
+          case LV_EVENT_RELEASED:
+          case LV_EVENT_PRESS_LOST: lv_obj_remove_state(k, LV_STATE_PRESSED); break;
+          case LV_EVENT_SHORT_CLICKED: card_key_event(e); break;
+          default: break;
+        }
+      },
+      LV_EVENT_ALL, reinterpret_cast<void *>(static_cast<uintptr_t>(known - card_keys.begin())));
 }
 
 // ---- What a key's number says where one is not enough ----
@@ -139,19 +153,31 @@ constexpr unsigned place_of(int arg) { return arg & 0xFF; }
 inline void power_tap(Tile &t, int) { toggle_wish(t); }
 // Lit while it is on. Of a light, a fan, a remote, an automation and a thermostat.
 inline kit::Tone power_tone(bool on) {
-  return on ? kit::Tone{theme::KEY_ON, theme::KEY_PRESSED, theme::KEY_ON_ICON} : kit::Tone{theme::KEY, theme::KEY_PRESSED, theme::ICON_OFF};
+  return on ? kit::Tone{theme::KEY_ON, theme::KEY_PRESSED, theme::KEY_ON_ICON}
+            : kit::Tone{theme::KEY, theme::KEY_PRESSED, theme::ICON_OFF};
 }
-inline void power_key_paint(lv_obj_t *key, const Tile &t, const CardPart &) { kit::wear(key, power_tone(t.state == "on")); }
+
+inline void power_key_paint(lv_obj_t *key, const Tile &t, const CardPart &) {
+  kit::wear(key, power_tone(t.state == "on"));
+}
+
 inline lv_obj_t *power_key(const Tile &t, const Rect &at, const lv_font_t *icons) {
-  return card_bind(card_key({.at = at, .icon = tile_controls::glyph::POWER, .font = icons, .tone = power_tone(t.state == "on")},
-                            {power_tap, 0, When::WISH}), t, power_key_paint);
+  return card_bind(
+      card_key({.at = at, .icon = tile_controls::glyph::POWER, .font = icons, .tone = power_tone(t.state == "on")},
+               {power_tap, 0, When::WISH}),
+      t, power_key_paint);
 }
+
 // In the top bar, across from the back key.
-inline lv_obj_t *power_key(const Tile &t) { return power_key(t, bar_key(), mini_icon_font ? mini_icon_font : detail_font); }
+inline lv_obj_t *power_key(const Tile &t) {
+  return power_key(t, bar_key(), mini_icon_font ? mini_icon_font : detail_font);
+}
+
 // A group's own page over the card: of its covers, or of its lamps.
 inline void group_tap(Tile &t, int) { group_page::open(t.entity); }
 inline void group_key(const char *icon, int place) {
-  card_key({.at = bar_key(place), .icon = icon, .font = mini_icon_font ? mini_icon_font : detail_font}, {group_tap, 0, When::LOCAL});
+  card_key({.at = bar_key(place), .icon = icon, .font = mini_icon_font ? mini_icon_font : detail_font},
+           {group_tap, 0, When::LOCAL});
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

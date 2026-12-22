@@ -10,5 +10,5 @@ namespace tile_palette {
 // words that read).
 inline uint32_t color(const std::string &name) { return theme::swatch(name); }
 // "None": no card behind the tile contents. Older firmware treats it as automatic.
-inline bool transparent(const std::string &name) { return name=="none"; }
-}
+inline bool transparent(const std::string &name) { return name == "none"; }
+}  // namespace tile_palette

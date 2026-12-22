@@ -49,6 +49,7 @@ class Colour {
   uint32_t value_ = 0;
   Kind kind_ = NOTHING;
 };
+
 inline constexpr Colour NONE{};
 
 // ---- A box: a ground of a colour. A room: a place without one, for other parts ----
@@ -56,9 +57,10 @@ struct Box {
   Rect at;
   Colour ground = NONE;
   int radius = 0;
-  Colour line = NONE;    // a hairline around it
-  bool stands = false;   // it has to be told from what is under it: on a glass of ink, a ground of paper takes its rim
+  Colour line = NONE;   // a hairline around it
+  bool stands = false;  // it has to be told from what is under it: on a glass of ink, a ground of paper takes its rim
 };
+
 // A finger on either goes to what it stands in, until it is made to answer one itself.
 lv_obj_t *box(lv_obj_t *parent, const Box &props);
 // Without a place, whoever makes the room places it later.
@@ -68,6 +70,7 @@ inline void place(lv_obj_t *part, const Rect &at) {
   lv_obj_set_pos(part, at.x, at.y);
   lv_obj_set_size(part, at.w, at.h);
 }
+
 // A room its maker draws itself: `draw` hears LV_EVENT_DRAW_MAIN, with `user` as its data.
 lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, const Rect &at = {}, void *user = nullptr);
 // A room a finger scrolls up and down, with a thin bar at its side while it moves.
@@ -76,17 +79,20 @@ lv_obj_t *scroller(lv_obj_t *parent, const Rect &at = {});
 // nothing leaks through to the tiles and the keys behind it.
 lv_obj_t *page(lv_obj_t *parent, Colour ground, lv_opa_t strength = LV_OPA_COVER);
 // A card's paper with its hairline.
-inline lv_obj_t *card(lv_obj_t *parent, const Rect &at, int radius) { return box(parent, {at, theme::CARD, radius, theme::LINE}); }
+inline lv_obj_t *card(lv_obj_t *parent, const Rect &at, int radius) {
+  return box(parent, {at, theme::CARD, radius, theme::LINE});
+}
 
 // ---- Words, and an icon (a glyph of an icon font) ----
 struct Words {
   int x = 0, y = 0;
-  int w = CONTENT;      // words longer than this end in dots
-  int lines = 1;        // the lines its room is high; 0: as many as the words take at that width, none of them cut
+  int w = CONTENT;  // words longer than this end in dots
+  int lines = 1;    // the lines its room is high; 0: as many as the words take at that width, none of them cut
   const lv_font_t *font = nullptr;
   Colour ink = theme::INK;
   lv_text_align_t align = LV_TEXT_ALIGN_LEFT;
 };
+
 lv_obj_t *words(lv_obj_t *parent, const std::string &text, const Words &props);
 // As large as its glyph, where `x` and `y` say.
 struct Icon {
@@ -94,6 +100,7 @@ struct Icon {
   const lv_font_t *font = nullptr;
   Colour ink = theme::INK;
 };
+
 lv_obj_t *icon(lv_obj_t *parent, const std::string &glyph, const Icon &props);
 
 // A round ground with an icon on its middle, that no finger taps.
@@ -106,6 +113,7 @@ struct Disc {
   bool stands = false;               // as a box's
   lv_opa_t strength = LV_OPA_COVER;  // of its ground
 };
+
 lv_obj_t *disc(lv_obj_t *parent, const Disc &props);
 // The glyph of an icon by its number where `font` carries it, else `otherwise`: a board's icon font holds a fixed set.
 std::string glyph_in(const lv_font_t *font, uint32_t icon, const char *otherwise);
@@ -119,14 +127,18 @@ struct Tone {
   lv_opa_t strength = LV_OPA_COVER;  // of the ground while no finger is on it
   Colour line = NONE;                // a card's hairline around it, on either kind of glass
 };
-inline constexpr Tone GREY{theme::KEY, theme::KEY_PRESSED, theme::INK};                // a page's own keys
-inline constexpr Tone RIMLESS{theme::KEY, theme::KEY_PRESSED, theme::INK, Tone::NEVER};  // the same where a glass of ink needs no rim to show it
+
+inline constexpr Tone GREY{theme::KEY, theme::KEY_PRESSED, theme::INK};  // a page's own keys
+inline constexpr Tone RIMLESS{theme::KEY, theme::KEY_PRESSED, theme::INK,
+                              Tone::NEVER};  // the same where a glass of ink needs no rim to show it
 inline constexpr Tone ACCENT{theme::ACCENT, theme::ACCENT_PRESSED, theme::ON_ACCENT};  // the one that matters most
-inline constexpr Tone LINED{theme::CARD, theme::KEY, theme::INK, Tone::NEVER, LV_OPA_COVER, theme::LINE};  // beside an ACCENT one
+inline constexpr Tone LINED{theme::CARD, theme::KEY,   theme::INK,
+                            Tone::NEVER, LV_OPA_COVER, theme::LINE};                      // beside an ACCENT one
 inline constexpr Tone PAPER{theme::CARD, theme::CARD_PRESSED, theme::INK, Tone::ALWAYS};  // on the page, beside cards
 // The - and + inside a stepper's pill: the pill has the rim, its keys are its parts.
 inline constexpr Tone STEPPER{theme::STEPPER_KEY, theme::STEPPER_KEY_PRESSED, theme::INK, Tone::NEVER};
-inline constexpr Tone CAMERA{theme::CAMERA_TRACK, theme::KEY_PRESSED, theme::CAMERA_INK, Tone::NEVER};  // on the dark page
+inline constexpr Tone CAMERA{theme::CAMERA_TRACK, theme::KEY_PRESSED, theme::CAMERA_INK,
+                             Tone::NEVER};  // on the dark page
 struct Key {
   Rect at;
   // What stands on it: an icon; or words, in dots where they do not fit; or an icon with the words beside it, and the
@@ -138,16 +150,17 @@ struct Key {
   Colour icon_ink = NONE;                // of that icon; NONE: as the words
   Tone tone = GREY;
   int radius = ROUND;
-  int margin = 6;                   // what its words keep free at either side
-  bool sinks = false;               // a little smaller under a finger
-  int reach = 0;                    // how far past its edge it takes a finger
-  lv_opa_t faded = LV_OPA_COVER;    // its strength while it is not enabled
+  int margin = 6;                 // what its words keep free at either side
+  bool sinks = false;             // a little smaller under a finger
+  int reach = 0;                  // how far past its edge it takes a finger
+  lv_opa_t faded = LV_OPA_COVER;  // its strength while it is not enabled
   bool enabled = true;
   lv_event_cb_t on_tap = nullptr;
   void *user = nullptr;
   lv_event_code_t when = LV_EVENT_SHORT_CLICKED;
-  bool repeats = false;             // held, it goes on
+  bool repeats = false;  // held, it goes on
 };
+
 lv_obj_t *key(lv_obj_t *parent, const Key &props);
 // A key that is there already, as `props` say now: its place, its tone, what stands on it and whether it is enabled.
 // Only what differs is set. What its tap does stays.
@@ -165,14 +178,15 @@ inline constexpr Tone CHOSEN{theme::ACCENT, theme::ACCENT, theme::ON_ACCENT, Ton
 inline constexpr Tone UNCHOSEN{theme::ACCENT, theme::ACCENT_TINT, theme::INK, Tone::NEVER, LV_OPA_TRANSP};
 struct Segments {
   Rect at;
-  std::vector<std::string> labels;   // six at most
+  std::vector<std::string> labels;  // six at most
   int chosen = -1;
   const lv_font_t *font = nullptr;
   const lv_font_t *smaller = nullptr;  // where the words do not fit in `font`: they shrink before they are cut
   Colour track = theme::TRACK;
   Colour line = NONE;
-  bool even = false;                 // all as wide, instead of each by its words with an equal share of the rest
+  bool even = false;  // all as wide, instead of each by its words with an equal share of the rest
 };
+
 // The keys on the row's track, from left to right, for whoever makes them answer. However thin the row is drawn, each
 // takes a finger's worth of touch.
 std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props);
@@ -187,26 +201,29 @@ enum class Grip : uint8_t {
   LEVER,  // a wide handle inside a slider as wide as a hand is: the brightness on a light's card
   MARK,   // a handle on its place, without a fill, that never leaves the track: the tilt of a blind
 };
+
 struct Slider {
   Rect at;
   Grip grip = Grip::BAR;
-  bool standing = false;      // its fill rises from the foot
-  bool reversed = false;      // its lowest value is at the far end: the right, or the top a blind hangs from
-  Colour track = NONE;        // under a MARK a box of its own, so what the slider draws first lies on it; NONE: whoever paints it sets both, as a tile does in its own colour
+  bool standing = false;  // its fill rises from the foot
+  bool reversed = false;  // its lowest value is at the far end: the right, or the top a blind hangs from
+  Colour track = NONE;    // under a MARK a box of its own, so what the slider draws first lies on it; NONE: whoever
+                          // paints it sets both, as a tile does in its own colour
   Colour fill = NONE;
   Colour knob = theme::KNOB;
   const uint32_t *colours = nullptr;  // of a RING's track, from its start to its end
   int colour_count = 0;
   int low = 0, high = 1000, value = 0;
-  bool stub = true;           // of a BAR: at its lowest a little fill stays, so that its handle has something to stand in
-  int handle = 0;             // how thick a BAR's is, or how far a ROUND or a RING stands out; 0: as the slider asks
-  int corner = -1;            // of a BAR's track and fill; -1: as the slider asks
-  int reach = 0;              // how far past its edge it takes a finger
+  bool stub = true;  // of a BAR: at its lowest a little fill stays, so that its handle has something to stand in
+  int handle = 0;    // how thick a BAR's is, or how far a ROUND or a RING stands out; 0: as the slider asks
+  int corner = -1;   // of a BAR's track and fill; -1: as the slider asks
+  int reach = 0;     // how far past its edge it takes a finger
   lv_opa_t faded = LV_OPA_COVER;
   bool enabled = true;
   lv_event_cb_t on_move = nullptr;  // every event of it
   void *user = nullptr;
 };
+
 lv_obj_t *slider(lv_obj_t *parent, const Slider &props);
 // The place, the grip and the range of a slider that is there already: a tile's, whose card became another size.
 void shape(lv_obj_t *slider, const Slider &props);

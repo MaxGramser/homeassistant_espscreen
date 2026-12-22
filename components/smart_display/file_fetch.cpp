@@ -52,21 +52,39 @@ static psram_task::Task task;
 
 static void download() {
   const http_get::Address a = http_get::split(running.url);
-  if (!a.ok) { ESP_LOGW(TAG, "not a link: %s", running.url.c_str()); return; }
+  if (!a.ok) {
+    ESP_LOGW(TAG, "not a link: %s", running.url.c_str());
+    return;
+  }
   const int fd = http_get::connect_to(a, RECV_MS);
-  if (fd < 0) { ESP_LOGW(TAG, "no connection to %s:%u", a.host.c_str(), a.port); return; }
-  const std::string request = "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
-                              "\r\nConnection: close\r\n\r\n";
-  if (!http_get::send_all(fd, request)) { ESP_LOGW(TAG, "the request did not go out"); close(fd); return; }
+  if (fd < 0) {
+    ESP_LOGW(TAG, "no connection to %s:%u", a.host.c_str(), a.port);
+    return;
+  }
+  const std::string request =
+      "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) + "\r\nConnection: close\r\n\r\n";
+  if (!http_get::send_all(fd, request)) {
+    ESP_LOGW(TAG, "the request did not go out");
+    close(fd);
+    return;
+  }
   auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) { ESP_LOGW(TAG, "no memory for the download"); close(fd); return; }
+  if (!chunk) {
+    ESP_LOGW(TAG, "no memory for the download");
+    close(fd);
+    return;
+  }
   roomy::Text head;
   http_get::Head answer;
   uint8_t *body = nullptr;
   size_t have = 0, room = 0;
   bool closed = false, failed = false;
   while (!closed && !failed) {
-    if (esphome::millis() - started > WHOLE_MS) { ESP_LOGW(TAG, "took too long"); failed = true; break; }
+    if (esphome::millis() - started > WHOLE_MS) {
+      ESP_LOGW(TAG, "took too long");
+      failed = true;
+      break;
+    }
     const auto n = recv(fd, chunk, CHUNK, 0);
     if (n < 0) {
       if (errno == EINTR) continue;
@@ -74,25 +92,40 @@ static void download() {
       failed = true;
       break;
     }
-    if (n == 0) { closed = true; break; }
+    if (n == 0) {
+      closed = true;
+      break;
+    }
     const uint8_t *data = chunk;
     size_t size = static_cast<size_t>(n);
     if (!answer.complete) {
       head.append(reinterpret_cast<const char *>(data), size);
       answer = http_get::parse_head(head.data(), head.size());
       if (!answer.complete) {
-        if (head.size() > HEAD_MAX) { ESP_LOGW(TAG, "no file in the answer"); failed = true; }
+        if (head.size() > HEAD_MAX) {
+          ESP_LOGW(TAG, "no file in the answer");
+          failed = true;
+        }
         continue;
       }
-      if (answer.status != 200) { ESP_LOGW(TAG, "HTTP %d for %s", answer.status, a.path.c_str()); failed = true; break; }
+      if (answer.status != 200) {
+        ESP_LOGW(TAG, "HTTP %d for %s", answer.status, a.path.c_str());
+        failed = true;
+        break;
+      }
       if (answer.has_length && answer.content_length > running.most) {
-        ESP_LOGW(TAG, "%s is %u bytes, more than the %u allowed", a.path.c_str(), (unsigned) answer.content_length, (unsigned) running.most);
+        ESP_LOGW(TAG, "%s is %u bytes, more than the %u allowed", a.path.c_str(), (unsigned) answer.content_length,
+                 (unsigned) running.most);
         failed = true;
         break;
       }
       room = answer.has_length ? answer.content_length : running.most;
       body = static_cast<uint8_t *>(roomy::allocate(room ? room : 1));
-      if (!body) { ESP_LOGW(TAG, "no memory for %u bytes", (unsigned) room); failed = true; break; }
+      if (!body) {
+        ESP_LOGW(TAG, "no memory for %u bytes", (unsigned) room);
+        failed = true;
+        break;
+      }
       data = reinterpret_cast<const uint8_t *>(head.data()) + answer.length;
       size = head.size() - answer.length;
     }
@@ -103,7 +136,10 @@ static void download() {
     }
     std::memcpy(body + have, data, size);
     have += size;
-    if (answer.has_length && have == answer.content_length) { closed = true; break; }
+    if (answer.has_length && have == answer.content_length) {
+      closed = true;
+      break;
+    }
   }
   close(fd);
   roomy::release(chunk);

@@ -87,8 +87,9 @@ constexpr unsigned BEDSIDE_KEYS = 3;
 constexpr size_t PAGES_MAX = page_protocol::MAX_PAGES;
 // The grids a screen may be given (firmware 0.53.0+): ESP Screens sends one with a layout and the screen keeps it, one
 // for each way the glass hangs. The board's own pair is where a screen starts. The least is one cell; the most is what
-// the glass holds at the look's smallest cell (GRID_CELL_MIN_W_MM x GRID_CELL_MIN_H_MM, packages/looks/shared/grid.yaml),
-// wide on purpose: a grid that is too fine is someone's to see and to change back. A screen's own YAML may move both.
+// the glass holds at the look's smallest cell (GRID_CELL_MIN_W_MM x GRID_CELL_MIN_H_MM,
+// packages/looks/shared/grid.yaml), wide on purpose: a grid that is too fine is someone's to see and to change back. A
+// screen's own YAML may move both.
 #ifndef GRID_MIN_COLUMNS
 #define GRID_MIN_COLUMNS 1
 #endif
@@ -115,12 +116,14 @@ struct GridRange {
   }
   constexpr size_t most_cells() const { return max_columns * max_rows; }
 };
-constexpr GridRange GRID_RANGES[2] = {{GRID_MIN_COLUMNS, GRID_MIN_ROWS, GRID_MAX_COLUMNS, GRID_MAX_ROWS},
-                                      {GRID_MIN_COLUMNS, GRID_MIN_ROWS, GRID_MAX_COLUMNS_PORTRAIT, GRID_MAX_ROWS_PORTRAIT}};
+
+constexpr GridRange GRID_RANGES[2] = {
+    {GRID_MIN_COLUMNS, GRID_MIN_ROWS, GRID_MAX_COLUMNS, GRID_MAX_ROWS},
+    {GRID_MIN_COLUMNS, GRID_MIN_ROWS, GRID_MAX_COLUMNS_PORTRAIT, GRID_MAX_ROWS_PORTRAIT}};
 // The biggest grid either way: what the page's own arrays and the grid descriptors are sized for. The cards themselves
 // are made for the grid in use only (make_cells), so a screen pays in cards for the grid it shows, not for the most.
 constexpr size_t CELLS_MAX = GRID_RANGES[0].most_cells() > GRID_RANGES[1].most_cells() ? GRID_RANGES[0].most_cells()
-                                                                                         : GRID_RANGES[1].most_cells();
+                                                                                       : GRID_RANGES[1].most_cells();
 constexpr size_t dim_max(size_t a, size_t b, size_t c, size_t d) {
   size_t most = a;
   if (b > most) most = b;
@@ -128,10 +131,13 @@ constexpr size_t dim_max(size_t a, size_t b, size_t c, size_t d) {
   if (d > most) most = d;
   return most;
 }
+
 constexpr size_t DIM_MAX = dim_max(GRID_MAX_COLUMNS, GRID_MAX_ROWS, GRID_MAX_COLUMNS_PORTRAIT, GRID_MAX_ROWS_PORTRAIT);
-static_assert(GRID_COLS >= 1 && GRID_ROWS >= 1 && GRID_COLS_PORTRAIT >= 1 && GRID_ROWS_PORTRAIT >= 1, "a grid needs a cell");
+static_assert(GRID_COLS >= 1 && GRID_ROWS >= 1 && GRID_COLS_PORTRAIT >= 1 && GRID_ROWS_PORTRAIT >= 1,
+              "a grid needs a cell");
 // The board's own grid lies between GRID_MIN_* and GRID_MAX_*, each way.
-constexpr bool OWN_GRIDS_TAKEN = GRID_RANGES[0].takes(GRID_COLS, GRID_ROWS) && GRID_RANGES[1].takes(GRID_COLS_PORTRAIT, GRID_ROWS_PORTRAIT);
+constexpr bool OWN_GRIDS_TAKEN =
+    GRID_RANGES[0].takes(GRID_COLS, GRID_ROWS) && GRID_RANGES[1].takes(GRID_COLS_PORTRAIT, GRID_ROWS_PORTRAIT);
 static_assert(OWN_GRIDS_TAKEN, "the board's own grid is out of its range");
 // The editor's preview holds eight by eight (web/wasm/build.py), and a size goes as "CxR" with one digit each.
 static_assert(DIM_MAX <= 8, "at most eight columns and eight rows");
@@ -159,11 +165,12 @@ struct Grid {
   constexpr size_t column_of(size_t slot) const { return slot % columns; }
   constexpr size_t row_of(size_t slot) const { return slot % slots() / columns; }
 };
+
 // The grid this screen runs on. It stands at the board's landscape grid until grid_select reads the canvas, so a
 // host test or a board that never turns needs no boot step.
 inline Grid grid{GRID_COLS, GRID_ROWS};
-// The grid for each way the glass hangs, lying down first: the board's own until ESP Screens sends another with a layout
-// (firmware 0.53.0+), which the screen keeps (runtime_tiles::load_settings) and reports in its hello.
+// The grid for each way the glass hangs, lying down first: the board's own until ESP Screens sends another with a
+// layout (firmware 0.53.0+), which the screen keeps (runtime_tiles::load_settings) and reports in its hello.
 inline Grid chosen_grids[2] = {{GRID_COLS, GRID_ROWS}, {GRID_COLS_PORTRAIT, GRID_ROWS_PORTRAIT}};
 // Whether the canvas stands up, as grid_select last read it.
 inline bool canvas_upright = false;
@@ -175,24 +182,29 @@ inline void grid_select(int canvas_width, int canvas_height) {
   grid = chosen_grids[canvas_upright ? 1 : 0];
 #endif
 }
+
 using page_protocol::TileSet;
 // A navigation tile (screen.page_<n>, firmware 0.2.62+) and the page it goes to, counted from one: one digit, or two
 // without a leading zero on a screen with more than nine pages (firmware 0.34.0+). 0 for anything else.
 inline unsigned page_number(const std::string &entity) {
-  if (entity.size() < 13 || entity.size() > 14 || entity.compare(0, 12, "screen.page_") != 0 || entity[12] < '1' || entity[12] > '9')
+  if (entity.size() < 13 || entity.size() > 14 || entity.compare(0, 12, "screen.page_") != 0 || entity[12] < '1' ||
+      entity[12] > '9')
     return 0;
   if (entity.size() == 13) return static_cast<unsigned>(entity[12] - '0');
   if (entity[13] < '0' || entity[13] > '9') return 0;
   return static_cast<unsigned>(entity[12] - '0') * 10 + static_cast<unsigned>(entity[13] - '0');
 }
+
 inline bool page_entity(const std::string &entity) { return page_number(entity) > 0; }
 // A key of a plugin's part (docs/PLUGINS.md): plugin:<plugin>.<part>, each an id of a-z, 0-9 and _ that starts with a
 // letter; a tile in a layout, an item in a top bar, a tap action. Whether this screen has that plugin decides only how
-// it is drawn (plugin_host::known); any such key is valid. (A plugin tile's Home Assistant entity is Extra::plugin_entity.)
+// it is drawn (plugin_host::known); any such key is valid. (A plugin tile's Home Assistant entity is
+// Extra::plugin_entity.)
 inline bool plugin_key(const std::string &entity) {
   if (entity.size() > 72 || entity.rfind("plugin:", 0) != 0) return false;
   const size_t dot = entity.find('.', 7);
-  if (dot == std::string::npos || dot == 7 || dot + 1 == entity.size() || dot - 7 > 32 || entity.size() - dot - 1 > 32) return false;
+  if (dot == std::string::npos || dot == 7 || dot + 1 == entity.size() || dot - 7 > 32 || entity.size() - dot - 1 > 32)
+    return false;
   for (size_t i = 7; i < entity.size(); ++i) {
     const char c = entity[i];
     if (i == dot) continue;
@@ -201,6 +213,7 @@ inline bool plugin_key(const std::string &entity) {
   }
   return true;
 }
+
 // What kind of thing a tile shows: the domain of its entity (the part of its id before the dot), one name of the tile
 // catalogue's list. Everything that differs by type asks for this and never for the text.
 using tile_catalogue::Domain;
@@ -211,21 +224,25 @@ inline Domain domain_of(const std::string &entity) {
     if (name == tile_catalogue::DOMAINS[i]) return static_cast<Domain>(i);
   return Domain::OTHER;
 }
+
 // Home Assistant's name of an action of this type: service(Domain::LIGHT, "turn_on") is "light.turn_on".
 inline std::string service(Domain domain, const char *action) {
   const auto i = static_cast<size_t>(domain);
   return std::string(i < std::size(tile_catalogue::DOMAINS) ? tile_catalogue::DOMAINS[i] : "") + "." + action;
 }
+
 // An entity id as Home Assistant writes it (domain.object_id: lowercase letters, digits, underscores), of any domain.
 inline bool entity_id(const std::string &entity) {
   if (entity.size() > 120) return false;
   auto dot = entity.find('.');
   if (dot == std::string::npos || dot == 0 || dot + 1 == entity.size()) return false;
   for (size_t i = 0; i < entity.size(); ++i)
-    if (i != dot && !(entity[i] >= 'a' && entity[i] <= 'z') &&
-        !(entity[i] >= '0' && entity[i] <= '9') && entity[i] != '_') return false;
+    if (i != dot && !(entity[i] >= 'a' && entity[i] <= 'z') && !(entity[i] >= '0' && entity[i] <= '9') &&
+        entity[i] != '_')
+      return false;
   return true;
 }
+
 inline bool valid_entity(const std::string &entity) {
   if (entity.size() > 120) return false;
   if (entity.rfind("plugin:", 0) == 0) return plugin_key(entity);
@@ -236,8 +253,9 @@ inline bool valid_entity(const std::string &entity) {
   if (domain == Domain::SCREEN) {
     // screen.map (firmware 0.21.0+): the map of the screen's own cards, a picture the app draws. screen.energy
     // (firmware 0.47.0+): the house's power, Home Assistant's energy distribution live (energy_card.h).
-    if (entity == "screen.clock" || entity == "screen.settings" || entity == "screen.nightstand" || entity == "screen.map" ||
-        entity == "screen.energy") return true;
+    if (entity == "screen.clock" || entity == "screen.settings" || entity == "screen.nightstand" ||
+        entity == "screen.map" || entity == "screen.energy")
+      return true;
 #ifdef SD_MOD_TEXT_CARD
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
@@ -258,18 +276,20 @@ inline bool valid_entity(const std::string &entity) {
     if (entity == "screen.button") return true;
     return page_entity(entity) && page_number(entity) <= grid.pages();
   }
-  // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
+  // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor
+  // take.
 #ifndef SD_MOD_TODO
   // A to-do list is the module todo's (docs/TODO.md): a screen without it has no such tile.
   if (domain == Domain::TODO) return false;
 #endif
   return domain != Domain::OTHER;
 }
+
 // A comma-separated list of entities (a page's live camera tiles, firmware 0.2.77+); an empty item stands for a tile
 // without a picture.
 inline bool valid_entity_list(const std::string &list) {
   if (list.empty() || list.size() > 400) return false;
-  for (size_t start = 0;; ) {
+  for (size_t start = 0;;) {
     const size_t comma = list.find(',', start);
     const std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
     if (!item.empty() && !valid_entity(item)) return false;
@@ -277,23 +297,36 @@ inline bool valid_entity_list(const std::string &list) {
     start = comma + 1;
   }
 }
+
 // An action as Home Assistant names it (domain.action: lowercase letters, digits, underscores), of any integration.
 inline bool valid_action(const std::string &action) {
   if (action.size() > 64) return false;
   auto dot = action.find('.');
-  if (dot == std::string::npos || dot == 0 || dot + 1 == action.size() || action.find('.', dot + 1) != std::string::npos) return false;
+  if (dot == std::string::npos || dot == 0 || dot + 1 == action.size() ||
+      action.find('.', dot + 1) != std::string::npos)
+    return false;
   for (size_t i = 0; i < action.size(); ++i)
-    if (i != dot && !(action[i] >= 'a' && action[i] <= 'z') && !(action[i] >= '0' && action[i] <= '9') && action[i] != '_') return false;
+    if (i != dot && !(action[i] >= 'a' && action[i] <= 'z') && !(action[i] >= '0' && action[i] <= '9') &&
+        action[i] != '_')
+      return false;
   return true;
 }
+
 // A tile keeps a fingerprint (FNV-1a) of its last state message instead of a copy of it. It is also an
 // ArduinoJson writer: the firmware hashes the attributes while serializing them, without a string.
 struct Fingerprint {
   uint32_t value = 2166136261u;
-  size_t write(uint8_t c) { value = (value ^ c) * 16777619u; return 1; }
-  size_t write(const uint8_t *data, size_t size) { for (size_t i = 0; i < size; ++i) write(data[i]); return size; }
+  size_t write(uint8_t c) {
+    value = (value ^ c) * 16777619u;
+    return 1;
+  }
+  size_t write(const uint8_t *data, size_t size) {
+    for (size_t i = 0; i < size; ++i) write(data[i]);
+    return size;
+  }
   void add(const std::string &text) { write(reinterpret_cast<const uint8_t *>(text.data()), text.size()); }
 };
+
 inline uint32_t state_revision(const std::string &state, const std::string &attributes) {
   Fingerprint f;
   f.add(state);
@@ -301,10 +334,21 @@ inline uint32_t state_revision(const std::string &state, const std::string &attr
   f.add(attributes);
   return f.value;
 }
+
 // weekday: Sunday 0, from a screen that draws the week (its hello said weather_week); -1 from an older app.
-struct Forecast { std::string day, condition; float high = NAN, low = NAN, rain = NAN, mm = NAN; int8_t weekday = -1; };
+struct Forecast {
+  std::string day, condition;
+  float high = NAN, low = NAN, rain = NAN, mm = NAN;
+  int8_t weekday = -1;
+};
+
 // at: hours since today's midnight, local time (weather_week), -1 from an older app.
-struct Hour { std::string time, condition; float temp = NAN, rain = NAN, mm = NAN; int16_t at = -1; };
+struct Hour {
+  std::string time, condition;
+  float temp = NAN, rain = NAN, mm = NAN;
+  int16_t at = -1;
+};
+
 // One row of choices on a vacuum card (firmware 0.2.39+), found by the manager on the robot's device:
 // kind 'm' a cleaning mode select (Roborock: vacuum, mop or both), 'w' a water or mop intensity
 // select, 's' the suction speeds of the vacuum itself. `values` go to Home Assistant, `labels` are
@@ -315,13 +359,24 @@ struct Choice {
   std::string entity, current, roles;
   std::vector<std::string> values, labels;
 };
+
 // What only some tiles carry: climate modes, a select's options, weather, sun and timer times, a media
 // title, the vacuum rows. A light or a sensor has none of it, so a tile holds this block only while its
 // state needs one: twenty tiles with these fields inline took 24 KB of the CYD's RAM, mostly empty.
 // A light's effects page (firmware 0.2.70+): a select entity of the light's device with what it is set to and how many
 // options it has, and a number entity with its range; the names and icons are Home Assistant's, through the add-on.
-struct OptionRow { std::string entity, name, current; uint16_t count = 0; uint32_t icon = 0; };
-struct NumberRow { std::string entity, name; float value = NAN, low = 0, high = 100, step = 1; uint32_t icon = 0; };
+struct OptionRow {
+  std::string entity, name, current;
+  uint16_t count = 0;
+  uint32_t icon = 0;
+};
+
+struct NumberRow {
+  std::string entity, name;
+  float value = NAN, low = 0, high = 100, step = 1;
+  uint32_t icon = 0;
+};
+
 // A lamp of a light group (firmware 0.3.9+, app 0.3.16+): what the group's lamp page shows of it and may change. The
 // add-on reads the group's members from Home Assistant and sends at most MAX_LAMPS of them, only to a screen that
 // said it takes them (`group_lamps` in its hello). `level` is 1-100 while it is on; `hue` and the kelvins are the
@@ -334,17 +389,19 @@ struct Lamp {
   uint8_t saturation = 0;
   uint16_t hue = 0, kelvin = 0, low = 0, high = 0;
 };
+
 constexpr size_t MAX_LAMPS = 24;
 // A cover of a cover group (firmware 0.57.0): what the group's page shows of it and may change, as a lamp of a light
 // group. The add-on sends at most MAX_LAMPS of them, only to a screen whose hello says group_covers. `supported` is the
-// cover's own supported_features (tile_controls::cover_card reads it as a tile's); position and tilt NAN where it reports
-// none.
+// cover's own supported_features (tile_controls::cover_card reads it as a tile's); position and tilt NAN where it
+// reports none.
 struct Blind {
   std::string entity, name, state, device_class;
   uint32_t supported = 0;
   float position = NAN, tilt = NAN;
   bool unavailable = false;
 };
+
 struct Extra {
   // The effect a light runs (its `effect` attribute), and the rows of its effects page.
   std::string effect;
@@ -359,7 +416,8 @@ struct Extra {
   // A humidifier (firmware 0.42.0+) keeps its modes (available_modes) in hvac_modes and what it does (action) in
   // hvac_action, as a thermostat; the mode it is in is an attribute of its own, not its state.
   std::string humidifier_mode;
-  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away mode
+  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away
+  // mode
   // ("on", "off") is an attribute of its own.
   std::string away_mode;
   // The range a thermostat keeps the room in (target_temp_low and target_temp_high, firmware 0.19.0), where it has
@@ -369,9 +427,9 @@ struct Extra {
   std::vector<std::string> options;
   // The activity a remote runs (current_activity, firmware 0.22.0+): Harmony's and Android TV Remote's.
   std::string activity;
-  // A remote's keypad (firmware 0.22.0+): the command of each key in the order of catalogue/remote.yaml's keypad (up, down,
-  // left, right, OK, back, home, play, volume up, volume down, mute), empty where the remote has no such key. The add-on
-  // sends it for an integration whose commands it read from Home Assistant; a remote without one has none.
+  // A remote's keypad (firmware 0.22.0+): the command of each key in the order of catalogue/remote.yaml's keypad (up,
+  // down, left, right, OK, back, home, play, volume up, volume down, mute), empty where the remote has no such key. The
+  // add-on sends it for an integration whose commands it read from Home Assistant; a remote without one has none.
   std::vector<std::string> keypad;
   // Weather: up to seven days and the next hours (weather_week::HOURS), and the attributes its card shows as Home
   // Assistant's more-info dialog does.
@@ -389,13 +447,15 @@ struct Extra {
   // Home Assistant last said so (seconds, and that moment as an epoch), and a short mark of the cover picture, empty
   // when the player shows none. The mark changes with the picture: the card fetches a new cover when it does.
   std::string media_artist, media_album, media_picture;
-  // A map card's movement mark (firmware 0.20.0+, app 0.4.33): a short hash the app works out of where the card's people
-  // are, their states, the zones and the card's own choices (map_card.fingerprint). The screen never sees a place; it
-  // folds this into the picture it asks for, so a map is drawn again when something moved and never on a clock.
+  // A map card's movement mark (firmware 0.20.0+, app 0.4.33): a short hash the app works out of where the card's
+  // people are, their states, the zones and the card's own choices (map_card.fingerprint). The screen never sees a
+  // place; it folds this into the picture it asks for, so a map is drawn again when something moved and never on a
+  // clock.
   std::string map_mark;
   // The energy card's moment (firmware 0.47.0+): its own block, so no other tile's extras grow by it.
   std::shared_ptr<const energy_card::Data> energy;
-  // A calendar card's events (firmware 0.56.0+, calendar_card.h): its own block too, shared with the card that paints it.
+  // A calendar card's events (firmware 0.56.0+, calendar_card.h): its own block too, shared with the card that paints
+  // it.
   std::shared_ptr<const calendar_card::Data> calendar;
 #ifdef SD_MOD_TEXT_CARD
   // A template tile's rows (module text_card, firmware 0.58.0+): its own block, kept in PSRAM.
@@ -452,7 +512,8 @@ struct Extra {
   // text, and the values Home Assistant renders itself (numbers, lists, true or false) as templates.
   std::string action;
   std::vector<std::pair<std::string, std::string>> action_data, action_templates;
-  // Home Assistant's word for the state where the screen has none of its own (app 0.2.67+): "Open", "Playing", "Rinsing".
+  // Home Assistant's word for the state where the screen has none of its own (app 0.2.67+): "Open", "Playing",
+  // "Rinsing".
   std::string state_word;
   // A value of this entity that the second line was set to (firmware 0.2.90+, "attr:<name>"): the app reads the
   // attribute from Home Assistant, writes it the way Home Assistant writes it and sends the finished line. A
@@ -470,29 +531,37 @@ struct Extra {
   // A lock (firmware 0.5.0+) shares code_format, changed_by and code_saved with the alarm panel, and says whether the
   // integration only assumes its state (assumed_state), which lets every key work as in Home Assistant's dialog.
   bool assumed = false;
-  // A plugin tile (docs/PLUGINS.md): its options as the editor set them, and what the add-on sent for it (its `x`), each
-  // as the JSON it came in. The plugin reads them when its card is made and when they change (plugin_host::render).
-  // PSRAM first (roomy.h): every plugin tile of the layout keeps them, up to 2.6 KB of data each, and inside the chip
-  // they took the room Wi-Fi needs (2026-10-13).
+  // A plugin tile (docs/PLUGINS.md): its options as the editor set them, and what the add-on sent for it (its `x`),
+  // each as the JSON it came in. The plugin reads them when its card is made and when they change
+  // (plugin_host::render). PSRAM first (roomy.h): every plugin tile of the layout keeps them, up to 2.6 KB of data
+  // each, and inside the chip they took the room Wi-Fi needs (2026-10-13).
   roomy::Text plugin_options, plugin_state;
   // The Home Assistant entity a plugin tile belongs to (its manifest's `entity`), "" for none.
   std::string plugin_entity;
-  Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
+  Choice *choice(char kind) {
+    for (auto &c : choices)
+      if (c.kind == kind) return &c;
+    return nullptr;
+  }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
-           std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
-           pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
-           remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&
-           media_picture.empty() && map_mark.empty() && !media_duration && !media_position && !media_position_at && fan_speeds.empty() && fan_speed.empty() &&
-           choices.empty() && room.empty() && !charging && std::isnan(tilt) && action.empty() && action_data.empty() &&
-           action_templates.empty() && state_word.empty() && subtitle.empty() && !subtitle_at && effect.empty() &&
-           option_rows.empty() && number_rows.empty() && lamps.empty() && blinds.empty() && code_format.empty() && changed_by.empty() && !arm_code_free &&
-           !code_saved && !alarm_end && !alarm_delay && !assumed && activity.empty() && keypad.empty() &&
-           media_source.empty() && media_repeat.empty() && media_sources.empty() && media_shuffle < 0 && !media_features &&
-           speaker_flags.empty() && speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
-           !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() && fav_mark.empty() &&
-           fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty() &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) &&
+           std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) &&
+           std::isnan(visibility) && pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() &&
+           sunrise.empty() && sunset.empty() && duration.empty() && remaining.empty() && !timer_end &&
+           media_title.empty() && media_artist.empty() && media_album.empty() && media_picture.empty() &&
+           map_mark.empty() && !media_duration && !media_position && !media_position_at && fan_speeds.empty() &&
+           fan_speed.empty() && choices.empty() && room.empty() && !charging && std::isnan(tilt) && action.empty() &&
+           action_data.empty() && action_templates.empty() && state_word.empty() && subtitle.empty() && !subtitle_at &&
+           effect.empty() && option_rows.empty() && number_rows.empty() && lamps.empty() && blinds.empty() &&
+           code_format.empty() && changed_by.empty() && !arm_code_free && !code_saved && !alarm_end && !alarm_delay &&
+           !assumed && activity.empty() && keypad.empty() && media_source.empty() && media_repeat.empty() &&
+           media_sources.empty() && media_shuffle < 0 && !media_features && speaker_flags.empty() &&
+           speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
+           !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() &&
+           fav_mark.empty() && fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() &&
+           plugin_state.empty() && plugin_entity.empty() &&
            !vacuum  // a robot that is not charging and has no rows of its own still has its map and its rooms
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
@@ -506,9 +575,10 @@ struct Extra {
 #ifdef SD_MOD_CAMERA_CONTROLS
            && !camera_controls
 #endif
-           ;
+        ;
   }
 };
+
 // The numbers of a clock text ("0:05:00", "07:45"), at most `max` of them, each after optional white space, up to the
 // first character that is not a digit or a colon after one: what sscanf's "%u:%u:%u" reads. Read by hand (firmware
 // 0.2.75+): sscanf brought newlib's whole scanf into the firmware, 9.5 KB on the CYD.
@@ -526,6 +596,7 @@ inline int clock_parts(const std::string &text, unsigned *out, int max) {
   }
   return n;
 }
+
 // A timer's duration or remaining time as Home Assistant writes it ("0:05:00", or "5:00") in seconds; 0 when unusable.
 inline uint32_t duration_seconds(const std::string &text) {
   unsigned v[3] = {0, 0, 0};
@@ -534,32 +605,39 @@ inline uint32_t duration_seconds(const std::string &text) {
   if (n == 2) return v[0] * 60 + v[1];
   return 0;
 }
+
 // Seconds a running timer has left, from Home Assistant's end time and the screen's clock. Both are whole seconds and
 // the clock runs up to a second behind Home Assistant's (it syncs in whole seconds), so the difference can be one more
-// than the timer holds: never more than its duration (firmware 0.2.75+; a 3 s timer started early in a second read 0:04).
+// than the timer holds: never more than its duration (firmware 0.2.75+; a 3 s timer started early in a second read
+// 0:04).
 inline uint32_t timer_left(uint32_t end, uint32_t now, const std::string &duration) {
   const uint32_t left = end > now && now ? end - now : 0;
   const uint32_t full = duration_seconds(duration);
   return full && left > full ? full : left;
 }
+
 // A sun time from the add-on ("06:45") in minutes after midnight; -1 when unusable.
 inline int minutes_of(const std::string &clock) {
   unsigned v[2] = {0, 0};
   return clock_parts(clock, v, 2) == 2 && v[0] < 24 && v[1] < 60 ? int(v[0] * 60 + v[1]) : -1;
 }
+
 // The Extra of a tile on the heap, copied along with the tile like an ordinary member. Its block comes from ESPHome's
-// RAMAllocator (firmware 0.34.0+), which takes PSRAM first on a board that has it, as the tile list itself does: a kilobyte
-// a tile that the memory inside the chip no longer pays (bench 2026-10-03: 1.4 KB inside per tile of weather, media or
-// climate, most of it this block). Its strings and lists still come from the ordinary allocator. A block that cannot be
-// had is no block: the tile then shows what a tile without extras shows, where `new` would have restarted the screen.
+// RAMAllocator (firmware 0.34.0+), which takes PSRAM first on a board that has it, as the tile list itself does: a
+// kilobyte a tile that the memory inside the chip no longer pays (bench 2026-10-03: 1.4 KB inside per tile of weather,
+// media or climate, most of it this block). Its strings and lists still come from the ordinary allocator. A block that
+// cannot be had is no block: the tile then shows what a tile without extras shows, where `new` would have restarted the
+// screen.
 inline Extra *extra_block() {
 #ifdef USE_ESP32
   return esphome::RAMAllocator<Extra>().allocate(1);
 #else
-  if (layout_memory::allocation_allowed && !layout_memory::allocation_allowed(sizeof(Extra))) return nullptr;  // host fault injection
+  if (layout_memory::allocation_allowed && !layout_memory::allocation_allowed(sizeof(Extra)))
+    return nullptr;  // host fault injection
   return static_cast<Extra *>(::operator new(sizeof(Extra), std::nothrow));
 #endif
 }
+
 struct ExtraRelease {
   void operator()(Extra *extra) const {
     if (!extra) return;
@@ -571,19 +649,26 @@ struct ExtraRelease {
 #endif
   }
 };
+
 using ExtraPtr = std::unique_ptr<Extra, ExtraRelease>;
-template<class From> inline ExtraPtr make_extra(From &&from) {
+template <class From>
+inline ExtraPtr make_extra(From &&from) {
   Extra *block = extra_block();
   return ExtraPtr(block ? new (block) Extra(std::forward<From>(from)) : nullptr);
 }
+
 struct ExtraBox {
   ExtraPtr ptr;
   ExtraBox() = default;
   ExtraBox(const ExtraBox &other) : ptr(other.ptr ? make_extra(*other.ptr) : nullptr) {}
-  ExtraBox &operator=(const ExtraBox &other) { if (this != &other) ptr = other.ptr ? make_extra(*other.ptr) : nullptr; return *this; }
+  ExtraBox &operator=(const ExtraBox &other) {
+    if (this != &other) ptr = other.ptr ? make_extra(*other.ptr) : nullptr;
+    return *this;
+  }
   ExtraBox(ExtraBox &&) noexcept = default;
   ExtraBox &operator=(ExtraBox &&) noexcept = default;
 };
+
 struct Tile {
   std::string entity, name, state, unit, modes;
   float brightness = NAN, percentage = NAN, position = NAN;
@@ -621,8 +706,8 @@ struct Tile {
   std::string calendar_view;
   bool calendar_room = false, calendar_monday = false, calendar_week_numbers = false;
   uint8_t calendar_hours_from = 0, calendar_hours_to = 0;
-  // A sensor's meter (firmware 0.56.0, meter_card.h): its look, its own range and its colours; none on any other tile, so
-  // a tile pays one pointer for it.
+  // A sensor's meter (firmware 0.56.0, meter_card.h): its look, its own range and its colours; none on any other tile,
+  // so a tile pays one pointer for it.
   struct Meter {
     uint8_t style = 0, segments = 1;            // meter_card::Style; one, two or three colours
     float low = NAN, high = NAN;                // the tile's own range; NAN: Home Assistant's
@@ -638,33 +723,39 @@ struct Tile {
   // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
   // first. Only a button pays for it: one pointer on every other tile.
   struct Press {
-    bool event = false;   // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
-    uint8_t page = 0;     // then go to this page, counted from one; 0 for none
-    uint8_t local = 0;    // or something of the screen's own: button_press::Local
+    bool event = false;  // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
+    uint8_t page = 0;    // then go to this page, counted from one; 0 for none
+    uint8_t local = 0;   // or something of the screen's own: button_press::Local
     bool any() const { return event || page || local; }
   };
   struct Button {
     Press tap, hold;
-    bool ask = false;     // a tap asks a second tap before it acts
-    uint32_t color = 0;   // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
-    bool colored = false; // it has one; without, the screen's neutral key
-    bool bold = false;    // the colour itself as its face, not a pastel of it
+    bool ask = false;      // a tap asks a second tap before it acts
+    uint32_t color = 0;    // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
+    bool colored = false;  // it has one; without, the screen's neutral key
+    bool bold = false;     // the colour itself as its face, not a pastel of it
     // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
     int32_t paint() const { return colored ? int32_t(color) : -1; }
-    uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    uint8_t align = 0;  // where its icon and words stand: 0 the middle, 1 left, 2 right
     // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
     // 3 the large value, 4 the large title (the large value on a board without one).
     uint8_t size = 0;
-    bool large_icon = false;  // its icon at the big icon font's size where that fits (`is`); the tile's icon size without
-    std::string key;      // the tile's own key in the app, sent back with the press
-    std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
+    bool large_icon =
+        false;          // its icon at the big icon font's size where that fits (`is`); the tile's icon size without
+    std::string key;    // the tile's own key in the app, sent back with the press
+    std::string image;  // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
   };
   std::shared_ptr<const Button> button;
   bool is_button() const { return entity == "screen.button"; }
-  bool live() const { const auto d = domain(); return display == "live" && (d == Domain::CAMERA || d == Domain::IMAGE); }
+  bool live() const {
+    const auto d = domain();
+    return display == "live" && (d == Domain::CAMERA || d == Domain::IMAGE);
+  }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.
-  bool cover_tile() const { return display == "cover" && domain() == Domain::MEDIA_PLAYER && !full && !extra().media_picture.empty(); }
+  bool cover_tile() const {
+    return display == "cover" && domain() == Domain::MEDIA_PLAYER && !full && !extra().media_picture.empty();
+  }
   // A map of where this person and the people with them are (firmware 0.20.0+, app 0.4.33): the app draws the whole
   // card, its name included, and sends it in the page's strip like a live camera, so no map arithmetic lives here.
   // The map tile of the screen's own cards (firmware 0.21.0+) is the same picture, following whom the app is told to.
@@ -679,13 +770,17 @@ struct Tile {
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == Domain::MEDIA_PLAYER && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
-  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
+  bool pictured() const {
+    return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() ||
+           photo_button();
+  }
   // A button with a photo of its own (docs/BUTTON.md, "A picture").
   bool photo_button() const { return is_button() && button && !button->image.empty(); }
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD
-    return domain() == Domain::VACUUM && (controls == "map" || controls == "map_rooms") && extra().vacuum && extra().vacuum->has_map();
+    return domain() == Domain::VACUUM && (controls == "map" || controls == "map_rooms") && extra().vacuum &&
+           extra().vacuum->has_map();
 #else
     return false;
 #endif
@@ -711,9 +806,12 @@ struct Tile {
   bool secret = false;
   // A -/+ edit shows at once and is sent as one call after a short pause; the
   // value stays until Home Assistant reports it (or a timeout clears it).
-  float edit_value = NAN; uint32_t edit_since = 0; bool edit_sent = false;
+  float edit_value = NAN;
+  uint32_t edit_since = 0;
+  bool edit_sent = false;
   // A thermostat set to a range (firmware 0.19.0): edit_value is the low end then, and this the high end; range_end is
-  // the end its -/+ move, on the tile and on its card alike (tile_controls::RANGE_LOW, the heat, or RANGE_HIGH, the cool).
+  // the end its -/+ move, on the tile and on its card alike (tile_controls::RANGE_LOW, the heat, or RANGE_HIGH, the
+  // cool).
   float edit_high = NAN;
   uint8_t range_end = 1;
   // A slider the finger let go stays where it was put while the light fades towards it (firmware 0.2.60+): the value
@@ -724,8 +822,8 @@ struct Tile {
   // A cover on its way (cover_travel.h): the target and the way show from the command until Home Assistant reports the
   // cover there or stopped, and its sliders take no finger meanwhile.
   cover_travel::Travel travel;
-  // Where the slats stand open (the tile's tilt_open option): at 100 as Home Assistant's rule has it, or at 50 for a blind
-  // that reports 0 and 100 as closed one way and the other.
+  // Where the slats stand open (the tile's tilt_open option): at 100 as Home Assistant's rule has it, or at 50 for a
+  // blind that reports 0 and 100 as closed one way and the other.
   bool tilt_middle = false;
   // How a cover's tile wants it drawn (cover_look.h): its kind, the side it closes from, its style and its cloth, each
   // by itself unless the tile chose.
@@ -748,7 +846,7 @@ struct Tile {
   float battery = NAN, volume = NAN;
   uint32_t supported = 0, background = 0;
   bool transparent = false;  // "Background: none": card fill and border hidden, contents unchanged.
-  std::string icon;  // UTF-8 glyph of a chosen icon the icon fonts contain; empty keeps the domain icon.
+  std::string icon;          // UTF-8 glyph of a chosen icon the icon fonts contain; empty keeps the domain icon.
   uint32_t revision = 0, pending_revision = 0;  // state_revision() fingerprints
   uint32_t pending_since = 0;
   // When Home Assistant answered "it worked" for a watched call (firmware 0.2.59+); 0 while no answer came.
@@ -756,7 +854,8 @@ struct Tile {
   bool pending = false, confirmed = false, local_feedback = false;
   // When Home Assistant refused the action a tap sent (firmware 0.2.58+); the tile says so for a moment.
   uint32_t refused_at = 0;
-  bool unanswered = false;  // refused_at by silence: Home Assistant neither answered nor changed the state (firmware 0.38.0)
+  bool unanswered =
+      false;  // refused_at by silence: Home Assistant neither answered nor changed the state (firmware 0.38.0)
   // A lock's "tap again" (firmware 0.16.0+ keeps it on its tile: an entity may stand on several, and a second tap
   // counts on the tile or the card of the first alone): the action it waits for (a lock_panel::Act, -1 for none), since
   // when, and whether the card asked. `noted_at`: a lock-only tile tapped while locked says so for a moment.
@@ -767,7 +866,10 @@ struct Tile {
   // disarmed with a short animation.
   uint32_t changed_at = 0;
   ExtraBox extra_box;
-  const Extra &extra() const { static const Extra none; return extra_box.ptr ? *extra_box.ptr : none; }
+  const Extra &extra() const {
+    static const Extra none;
+    return extra_box.ptr ? *extra_box.ptr : none;
+  }
   Extra *extra_ptr() { return extra_box.ptr.get(); }
   // The block to change, made when the tile has none; without memory for one, a scratch block nobody reads, so the
   // change is lost instead of the screen.
@@ -786,12 +888,19 @@ struct Tile {
     else if (room) extra_box.ptr = make_extra(std::move(next));
   }
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
-  const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
+  const Choice *choice(char kind) const {
+    for (auto &c : extra().choices)
+      if (c.kind == kind) return &c;
+    return nullptr;
+  }
   // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
-  bool coded() const { return domain()==Domain::ALARM_CONTROL_PANEL || domain()==Domain::LOCK; }
-  bool is_switch() const { return domain()==Domain::SWITCH || domain()==Domain::INPUT_BOOLEAN || domain()==Domain::AUTOMATION; }
-  // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
-  // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.
+  bool coded() const { return domain() == Domain::ALARM_CONTROL_PANEL || domain() == Domain::LOCK; }
+  bool is_switch() const {
+    return domain() == Domain::SWITCH || domain() == Domain::INPUT_BOOLEAN || domain() == Domain::AUTOMATION;
+  }
+  // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a
+  // script's button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding
+  // runs.
   bool runs() const { return tap == "run" && domain() == Domain::AUTOMATION; }
   // Waiting for Home Assistant. It answered in 342-599 ms for every command measured on a real installation, so the
   // tile draws nothing for the first 400 ms: a command that lands looks instant (firmware 0.2.59+). After that the busy
@@ -805,16 +914,26 @@ struct Tile {
   // What the busy sheet, the card's "Command sent..." and its greyed keys follow: the wait, once it takes long enough
   // to be worth showing.
   bool loading(uint32_t now) const { return waiting(now) && now - pending_since >= BUSY_GRACE; }
-  void begin(uint32_t now, bool local=false) { pending=true; pending_since=now; confirmed=false; local_feedback=local; pending_revision=revision; answered_at=0; }
+  void begin(uint32_t now, bool local = false) {
+    pending = true;
+    pending_since = now;
+    confirmed = false;
+    local_feedback = local;
+    pending_revision = revision;
+    answered_at = 0;
+  }
   // `keep_tap`: the message is stale (below), so it neither ends the tap's stand nor answers the command.
   void observe(uint32_t next) {
-    revision=next;
-    if (pending && revision!=pending_revision) confirmed=true;
+    revision = next;
+    if (pending && revision != pending_revision) confirmed = true;
   }
   // The attribute a small slider sets: nothing for a cover, whose position slider follows the blind as it moves.
   float *slider_field() {
     auto d = domain();
-    return d == Domain::LIGHT ? &brightness : d == Domain::FAN ? &percentage : d == Domain::MEDIA_PLAYER ? &volume : nullptr;
+    return d == Domain::LIGHT          ? &brightness
+           : d == Domain::FAN          ? &percentage
+           : d == Domain::MEDIA_PLAYER ? &volume
+                                       : nullptr;
   }
   // Holding a slider: from the send until Home Assistant reports a value within 3 % of it, reports the entity off or
   // unavailable, refuses, or reports once and then stays quiet for SLIDER_SETTLE (a fan that only knows 33/66/100
@@ -831,20 +950,32 @@ struct Tile {
   void hold_slider(uint32_t now, float value) {
     float *field = slider_field();
     if (!field) return;
-    slider_sent = value; slider_real = *field; slider_sent_at = now; slider_state_at = 0; *field = value;
+    slider_sent = value;
+    slider_real = *field;
+    slider_sent_at = now;
+    slider_state_at = 0;
+    *field = value;
   }
   // A state came in with `field` already parsed: keep the sent value in front while the hold goes on.
   void slider_reported(uint32_t now) {
     float *field = slider_field();
     if (!field || !std::isfinite(slider_sent)) return;
     float real = *field;
-    bool moved = !std::isfinite(slider_real) ? std::isfinite(real) : std::isfinite(real) && std::fabs(real - slider_real) > 0.5f * slider_span() / 100;
+    bool moved = !std::isfinite(slider_real)
+                     ? std::isfinite(real)
+                     : std::isfinite(real) && std::fabs(real - slider_real) > 0.5f * slider_span() / 100;
     slider_real = real;
     bool reached = std::isfinite(real) && std::fabs(real - slider_sent) <= 3 * slider_span() / 100;
     bool off = !slider_active();
-    if (reached || off || refused_at) { slider_sent = NAN; return; }
+    if (reached || off || refused_at) {
+      slider_sent = NAN;
+      return;
+    }
     if (moved) slider_state_at = std::max<uint32_t>(1, now);
-    if (!slider_holding(now)) { slider_sent = NAN; return; }
+    if (!slider_holding(now)) {
+      slider_sent = NAN;
+      return;
+    }
     *field = slider_sent;
   }
   // A cover's command went out: `to` the position or tilt asked for (NAN for open or close without positions), `dir`
@@ -855,18 +986,24 @@ struct Tile {
   }
   bool travelling() const { return travel.active(); }
   void show_travel() {
-    if (!travel.tilt) { position = cover_travel::shown_position(travel); state = cover_travel::shown_state(travel); }
-    else if (extra_ptr()) edit_extra().tilt = cover_travel::shown_position(travel);
+    if (!travel.tilt) {
+      position = cover_travel::shown_position(travel);
+      state = cover_travel::shown_state(travel);
+    } else if (extra_ptr()) edit_extra().tilt = cover_travel::shown_position(travel);
   }
   // A state came in with position, tilt and state already parsed: the travel stays in front, or ends on it.
   void travel_reported(uint32_t now) {
-    if (travel.active() && cover_travel::reported(travel, now, travel.tilt ? extra().tilt : position, state)) show_travel();
+    if (travel.active() && cover_travel::reported(travel, now, travel.tilt ? extra().tilt : position, state))
+      show_travel();
   }
   // The travel ended without a report (the clock, a refusal, the stop key): what Home Assistant last said shows again.
   void release_travel() {
     if (!travel.active()) return;
     cover_travel::end(travel);
-    if (travel.tilt) { if (extra_ptr()) edit_extra().tilt = travel.real; return; }
+    if (travel.tilt) {
+      if (extra_ptr()) edit_extra().tilt = travel.real;
+      return;
+    }
     position = travel.real;
     if (travel.real_state != cover_travel::State::OTHER) state = cover_travel::state_word(travel.real_state);
   }
@@ -886,7 +1023,7 @@ struct Tile {
   bool is_clock() const { return entity == "screen.clock"; }
   bool is_settings() const { return entity == "screen.settings"; }
   bool is_call() const { return entity == "screen.call"; }
-  std::string call_to;           // a screen's node: a tap calls it at once; "zoom": the next Zoom meeting; empty: the list
+  std::string call_to;  // a screen's node: a tap calls it at once; "zoom": the next Zoom meeting; empty: the list
   bool call_sound_only = false;
   // The bedside clock (firmware 0.8.0+): the time as large as the page allows, with its keys under it.
   bool is_bedside() const { return entity == "screen.nightstand"; }
@@ -914,8 +1051,8 @@ struct Tile {
     // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
     // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
     // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
-    return state != "unknown" || d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON || d == Domain::COVER || d == Domain::REMOTE ||
-           d == Domain::SELECT || d == Domain::INPUT_SELECT;
+    return state != "unknown" || d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON ||
+           d == Domain::COVER || d == Domain::REMOTE || d == Domain::SELECT || d == Domain::INPUT_SELECT;
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in
@@ -935,7 +1072,8 @@ struct Tile {
     if (d == Domain::COVER) return state != "closed";
     if (d == Domain::PERSON) return state != "not_home";
     if (d == Domain::MEDIA_PLAYER) return state != "standby";
-    if (d == Domain::VACUUM) return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
+    if (d == Domain::VACUUM)
+      return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
     if (d == Domain::TIMER) return state == "active";
     if (d == Domain::CAMERA) return state == "streaming" || state == "recording";
     if (d == Domain::ALARM_CONTROL_PANEL) return state != "disarmed";
@@ -953,8 +1091,12 @@ struct Tile {
     return domain() == Domain::COVER || active();
   }
 };
+
 // Slot position of a tile within the fixed two-column, three-row pages.
-struct Placement { uint8_t page = 0, slot = 0; };
+struct Placement {
+  uint8_t page = 0, slot = 0;
+};
+
 using TileList = layout_memory::Vector<Tile>;
 // The largest block the tile list could get: ESPHome's own answer on the ESP32 (PSRAM or the internal heap,
 // whichever has the larger one). Nothing on the host, which has room; the tests put in a figure of their own.
@@ -966,8 +1108,8 @@ inline size_t (*tile_room)() = largest_tile_block;
 // can catch: it aborts, which a user sees as the screen restarting. Anything that grows with what Home
 // Assistant sends asks this first. Boards differ by a lot: an 800x480 RGB panel keeps two bounce buffers of
 // ten lines in there, where a board with an SPI panel keeps none.
-// Only memory a byte-wise malloc can use (firmware 0.34.0+): on the classic ESP32 the internal heap also counts IRAM that
-// takes 32-bit words only, free to the debug sensors but never to a string.
+// Only memory a byte-wise malloc can use (firmware 0.34.0+): on the classic ESP32 the internal heap also counts IRAM
+// that takes 32-bit words only, free to the debug sensors but never to a string.
 inline size_t internal_free() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 inline size_t (*heap_room)() = internal_free;
 // The least of it there has been since the screen started: the low mark ESP-IDF keeps for each heap as it allocates,
@@ -1006,7 +1148,8 @@ struct Model {
   // Refusal leaves the running layout intact; same-size saves reuse capacity.
   bool begin(unsigned tile_count, unsigned page_count, const std::string &name, void (*before_replace)() = nullptr) {
     if (tile_count > grid.max_tiles() || !page_count || page_count > grid.pages() || name.size() > 96) {
-      refusal = "Error: invalid layout"; return false;
+      refusal = "Error: invalid layout";
+      return false;
     }
     const size_t required = (tile_count > tiles.capacity() ? tile_count * sizeof(Tile) : 0) +
                             (page_count > page_data.records.capacity() ? page_count * sizeof(page_protocol::Page) : 0);
@@ -1015,9 +1158,15 @@ struct Model {
       return false;
     }
     auto tile_storage = tiles.prepare(tile_count);
-    if (!tile_storage) { refusal = "Error: insufficient layout memory"; return false; }
+    if (!tile_storage) {
+      refusal = "Error: insufficient layout memory";
+      return false;
+    }
     auto page_storage = page_data.records.prepare(page_count);
-    if (!page_storage) { refusal = "Error: insufficient layout memory"; return false; }
+    if (!page_storage) {
+      refusal = "Error: insufficient layout memory";
+      return false;
+    }
     if (before_replace) before_replace();
     tiles.reset(tile_storage);
     page_data.records.reset(page_storage);
@@ -1030,44 +1179,55 @@ struct Model {
     refusal.clear();
     return true;
   }
-  bool valid_placement(unsigned index, unsigned slot, bool full, bool wide, unsigned height = 1, unsigned span = 0) const {
+  bool valid_placement(unsigned index, unsigned slot, bool full, bool wide, unsigned height = 1,
+                       unsigned span = 0) const {
     const unsigned columns = full ? grid.columns : span ? span : wide ? grid.wide_span() : 1;
     const unsigned rows = full ? grid.rows : height;
     const unsigned x = slot % grid.columns, y = slot % grid.slots() / grid.columns;
     if (!rows || index >= count || slot >= pages * grid.slots() || (full && slot % grid.slots()) ||
-        x + columns > grid.columns || y + rows > grid.rows) return false;
-    for (size_t i = 0; i < count; ++i) if (i != index && tiles[i].received && !tiles[i].is_key() && !tiles[i].bar_tile() &&
-                                           slots[i] / grid.slots() == slot / grid.slots()) {
-      const unsigned other_x = slots[i] % grid.columns, other_y = slots[i] % grid.slots() / grid.columns;
-      if (x < other_x + tiles[i].column_span() && other_x < x + columns &&
-          y < other_y + tiles[i].row_span() && other_y < y + rows) return false;
-    }
+        x + columns > grid.columns || y + rows > grid.rows)
+      return false;
+    for (size_t i = 0; i < count; ++i)
+      if (i != index && tiles[i].received && !tiles[i].is_key() && !tiles[i].bar_tile() &&
+          slots[i] / grid.slots() == slot / grid.slots()) {
+        const unsigned other_x = slots[i] % grid.columns, other_y = slots[i] % grid.slots() / grid.columns;
+        if (x < other_x + tiles[i].column_span() && other_x < x + columns && y < other_y + tiles[i].row_span() &&
+            other_y < y + rows)
+          return false;
+      }
     return true;
   }
   bool ready() const {
     if (!configured) return false;
-    for (size_t i = 0; i < count; ++i) if (!tiles[i].received) return false;
+    for (size_t i = 0; i < count; ++i)
+      if (!tiles[i].received) return false;
     return true;
   }
   bool accepts(size_t index, const std::string &entity) const {
     return configured && index < count && tiles[index].entity == entity;
   }
 };
+
 inline unsigned place(const Model &m, std::array<Placement, TILES_MAX> &out) {
   unsigned last = 0;
   for (size_t i = 0; i < m.count && i < grid.max_tiles(); ++i) {
     // A key has no cell: it is on its clock's page (below), where runtime_tiles::place_page gives it a card. A tile of
     // the top bar has none either, and is on no page.
-    if (m.tiles[i].is_key() || m.tiles[i].bar_tile()) { out[i] = {0xFF, 0xFF}; continue; }
+    if (m.tiles[i].is_key() || m.tiles[i].bar_tile()) {
+      out[i] = {0xFF, 0xFF};
+      continue;
+    }
     unsigned slot = m.slots[i];
     if (m.tiles[i].full) slot -= slot % grid.slots();
     else if (m.tiles[i].wide && !m.tiles[i].span && !grid.wide_fits(slot)) --slot;
     out[i] = {static_cast<uint8_t>(slot / grid.slots()), static_cast<uint8_t>(slot % grid.slots())};
-    last = std::max(last, slot + (m.tiles[i].row_span() - 1) * static_cast<unsigned>(grid.columns) + m.tiles[i].column_span());
+    last = std::max(
+        last, slot + (m.tiles[i].row_span() - 1) * static_cast<unsigned>(grid.columns) + m.tiles[i].column_span());
   }
   // A key is on the page of its clock, so a kept page knows when one of its keys changed (kept_pages.h).
   for (size_t i = 0; i < m.count && i < grid.max_tiles(); ++i)
-    if (m.tiles[i].is_key() && static_cast<size_t>(m.tiles[i].parent) < m.count) out[i].page = out[m.tiles[i].parent].page;
+    if (m.tiles[i].is_key() && static_cast<size_t>(m.tiles[i].parent) < m.count)
+      out[i].page = out[m.tiles[i].parent].page;
   unsigned pages = (last + grid.slots() - 1) / grid.slots();
   return std::max({pages, 1u, std::min<unsigned>(m.pages, grid.pages())});
 }

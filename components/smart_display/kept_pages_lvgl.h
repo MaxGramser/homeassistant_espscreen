@@ -15,6 +15,7 @@ inline void *kept_allocate(size_t bytes) {
   return std::malloc(bytes);
 #endif
 }
+
 inline void kept_free(void *memory) {
 #ifdef USE_ESP32
   heap_caps_free(memory);
@@ -42,13 +43,18 @@ inline size_t kept_capacity() {
   while (made < room && kept_sets[made]) ++made;
   return room > made && psram_free() < KEEP_RESERVE ? made : room;
 }
+
 // A card and everything it made goes: what it drew, what its face kept, its objects.
 inline void drop_card(Widgets &w) {
   end_extra(w);
-  if (captured_slider && (captured_slider == w.slider || captured_slider == w.control_slider)) { captured_slider = nullptr; slider_changed = false; }
+  if (captured_slider && (captured_slider == w.slider || captured_slider == w.control_slider)) {
+    captured_slider = nullptr;
+    slider_changed = false;
+  }
   if (w.tile) lv_obj_delete(w.tile);
   w = Widgets{};
 }
+
 // A kept set the board no longer needs (fewer pages, or a smaller limit) goes, cards and all.
 inline void release_kept(size_t from) {
   for (size_t i = from; i < kept_sets.size(); ++i) {
@@ -60,12 +66,13 @@ inline void release_kept(size_t from) {
     shelf.entries[i] = kept_pages::Shelf::Entry{};
   }
 }
+
 // Told when the grid changed (packages/core.yaml: the Screen layout sensor says so at once).
 SD_GLOBAL std::function<void()> grid_changed;
-// Another grid for the way the glass hangs now, sent by ESP Screens with a layout (firmware 0.53.0+, page_receiver.cpp):
-// every card goes, the kept ones too, as each was measured in a cell of the old grid, and the cards of the new one are
-// made, all under the loading screen the layout brings. The caller has closed what was open (cancel_layout_input). The
-// screen keeps the grid for its next start and reports it in its hello.
+// Another grid for the way the glass hangs now, sent by ESP Screens with a layout (firmware 0.53.0+,
+// page_receiver.cpp): every card goes, the kept ones too, as each was measured in a cell of the old grid, and the cards
+// of the new one are made, all under the loading screen the layout brings. The caller has closed what was open
+// (cancel_layout_input). The screen keeps the grid for its next start and reports it in its hello.
 inline void regrid(size_t columns, size_t rows) {
   if (columns == grid.columns && rows == grid.rows) return;
   shelf.forget();
@@ -79,19 +86,31 @@ inline void regrid(size_t columns, size_t rows) {
   save_grids();
   grid_cells();
   make_cells(cell_icon_font, cell_circle);
-  ESP_LOGI("grid", "grid %u x %u (%s)", (unsigned) columns, (unsigned) rows, canvas_upright ? "standing up" : "lying down");
+  ESP_LOGI("grid", "grid %u x %u (%s)", (unsigned) columns, (unsigned) rows,
+           canvas_upright ? "standing up" : "lying down");
   if (grid_changed) grid_changed();
 }
+
 inline CardSet *new_card_set() {
   void *memory = kept_allocate(sizeof(CardSet));
   if (!memory) return nullptr;
   auto *set = new (memory) CardSet();
   const Widgets *like = nullptr;
-  for (const auto &w : widgets) if (w.tile) { like = &w; break; }
-  if (!like) { set->~CardSet(); kept_free(memory); return nullptr; }
-  for (size_t i = 0; i < CELLS_MAX; ++i) if (widgets[i].tile) make_card((*set)[i], i, *like);
+  for (const auto &w : widgets)
+    if (w.tile) {
+      like = &w;
+      break;
+    }
+  if (!like) {
+    set->~CardSet();
+    kept_free(memory);
+    return nullptr;
+  }
+  for (size_t i = 0; i < CELLS_MAX; ++i)
+    if (widgets[i].tile) make_card((*set)[i], i, *like);
   return set;
 }
+
 // `page` goes on the glass: its kept set comes back (or a set is made, or the page shown longest ago gives its cards
 // up), and the cards on the glass go onto the shelf for the page leaving. What has to be drawn is in the answer.
 inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
@@ -102,7 +121,10 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
   auto *&set = kept_sets[visit.entry];
   if (visit.build) {
     set = new_card_set();
-    if (!set) { shelf.entries[visit.entry] = kept_pages::Shelf::Entry{}; return {}; }
+    if (!set) {
+      shelf.entries[visit.entry] = kept_pages::Shelf::Entry{};
+      return {};
+    }
     ESP_LOGI("kept", "cards made for another kept page (%u of %u), PSRAM free %u B", (unsigned) visit.entry + 1,
              (unsigned) shelf.capacity, (unsigned) psram_free());
   }
@@ -112,8 +134,10 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
   }
   return visit;
 }
+
 inline unsigned kept_count() { return (unsigned) shelf.pages(); }
-// The picture a card's own face draws beside its picture object (a robot's map on its larger tile), for the store's count.
+// The picture a card's own face draws beside its picture object (a robot's map on its larger tile), for the store's
+// count.
 inline lv_obj_t *face_picture(const Widgets &w) {
 #ifdef SD_MOD_VACUUM_CARD
   return vacuum_face::picture(w);
@@ -122,6 +146,7 @@ inline lv_obj_t *face_picture(const Widgets &w) {
   return nullptr;
 #endif
 }
+
 // Nothing kept shows what it did (another layout): the sets stay for the pages to come, their cards drawn anew.
 // What a card drew of its own goes now (its custom parts, their points, a calendar's events, a meter's texts): a card
 // that next shows a tile without custom parts only hides them (hide_extra, made for paging a slot back and forth), so
@@ -133,19 +158,27 @@ inline void forget_kept() {
   // A new layout's sections are drawn anew when their pages are placed.
   ::sections::forget();
 #endif
-  for (auto *set : kept_sets) if (set) for (auto &w : *set) {
-    end_extra(w);
-    w.index = grid.max_tiles(); w.paint_again(); w.art_key.clear();
+  for (auto *set : kept_sets)
+    if (set)
+      for (auto &w : *set) {
+        end_extra(w);
+        w.index = grid.max_tiles();
+        w.paint_again();
+        w.art_key.clear();
 #if LV_USE_IMAGE
-    // Their pictures go with what they showed: a picture object still pointing at a copy counts as drawing it, and the
-    // store frees nothing a card draws, so the old layout's pictures stayed beside the new ones until the set showed
-    // another page (GitHub #183). The cards are drawn anew with their own.
-    for (lv_obj_t *picture : {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
-      if (picture) { lv_image_set_src(picture, nullptr); lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN); }
-    plugin_host::picture_let_go(w, nullptr);
-    w.cover_shown.clear();
+        // Their pictures go with what they showed: a picture object still pointing at a copy counts as drawing it, and
+        // the store frees nothing a card draws, so the old layout's pictures stayed beside the new ones until the set
+        // showed another page (GitHub #183). The cards are drawn anew with their own.
+        for (lv_obj_t *picture :
+             {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
+          if (picture) {
+            lv_image_set_src(picture, nullptr);
+            lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN);
+          }
+        plugin_host::picture_let_go(w, nullptr);
+        w.cover_shown.clear();
 #endif
-  }
+      }
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

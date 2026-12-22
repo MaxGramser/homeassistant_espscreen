@@ -47,6 +47,7 @@ struct Beside {
           loop_pages = 1, home_button = 1;
   bool operator==(const Beside &other) const { return std::memcmp(this, &other, sizeof(Beside)) == 0; }
 };
+
 static_assert(std::has_unique_object_representations_v<Beside>, "int32_t values alone, so they compare byte for byte");
 inline Beside beside;
 inline int32_t &swipe_pages = beside.swipe_pages, &rotation = beside.rotation, &auto_home = beside.auto_home,
@@ -85,17 +86,20 @@ inline bool lit = true;
 // Whether the glass prints greys now, bound by the profile to the kind of glass (glass_kind::greys).
 inline bool (*greys)() = nullptr;
 inline std::string features() {
-  const struct { bool able; const char *word; } list[] = {
-    {dimmable, "dimmable"},     // the backlight takes levels, not only lit or dark
-    {can_standby, "standby"},   // the screen can go dark and come back
-    {!lit, "paper"},            // its glass is ink without a light: no brightness and no night
-    // its glass prints four greys now (the board's setting Greys, features/paper-greys.yaml): the app paints the
-    // pictures it sends in four inks, and in two for a paper screen that does not say so
-    {greys && greys(), "greys"},
-    // it has a battery the top bar can show (firmware 0.41.0, runtime_tiles::find_battery, docs/BATTERY.md)
-    {static_cast<bool>(battery_status::level), "battery"},
-    // it draws an icon that stands in a text (firmware 0.70.0, text_icons.h): the app sends a known emoji as its icon
-    {text_icons::bound, "text_icons"},
+  const struct {
+    bool able;
+    const char *word;
+  } list[] = {
+      {dimmable, "dimmable"},    // the backlight takes levels, not only lit or dark
+      {can_standby, "standby"},  // the screen can go dark and come back
+      {!lit, "paper"},           // its glass is ink without a light: no brightness and no night
+      // its glass prints four greys now (the board's setting Greys, features/paper-greys.yaml): the app paints the
+      // pictures it sends in four inks, and in two for a paper screen that does not say so
+      {greys && greys(), "greys"},
+      // it has a battery the top bar can show (firmware 0.41.0, runtime_tiles::find_battery, docs/BATTERY.md)
+      {static_cast<bool>(battery_status::level), "battery"},
+      // it draws an icon that stands in a text (firmware 0.70.0, text_icons.h): the app sends a known emoji as its icon
+      {text_icons::bound, "text_icons"},
   };
   std::string words;
   for (const auto &item : list) {
@@ -105,6 +109,7 @@ inline std::string features() {
   }
   return words.empty() ? "none" : words;
 }
+
 // Turning: a half turn keeps the canvas, the grid and the whole size table, so every screen offers it (firmware
 // 0.2.80+); a quarter turn only a square screen, whose canvas is the same either way. packages/core.yaml sets this
 // from DISPLAY_W == DISPLAY_H at boot.
@@ -115,9 +120,9 @@ inline bool quarter_turns = false;
 // above the card when the page has more than one (Standby and Night on Standby & night), and none for a card that only
 // stands apart (Debug mode and Restart under This screen's facts).
 enum class Kind : uint8_t { page, toggle, number, duration, moment, choice, info, action, group };
-// The colour of a part's disc in the menu: the app's own for the same part (PART_LOOK in web/src/model/settings-parts.ts),
-// so a part looks the same on the screen as in Screen settings. The colours are theme.h's (theme::PART_*, the drawing
-// below); a row without a tone has its glyph without a disc.
+// The colour of a part's disc in the menu: the app's own for the same part (PART_LOOK in
+// web/src/model/settings-parts.ts), so a part looks the same on the screen as in Screen settings. The colours are
+// theme.h's (theme::PART_*, the drawing below); a row without a tone has its glyph without a disc.
 enum class Tone : uint8_t { none, display, standby, navigation, screen, extras, plugins };
 using Read = int32_t (*)();
 using Write = void (*)(int32_t);
@@ -138,93 +143,181 @@ struct Own {
   void (*write)(void *, int32_t) = nullptr;
   void (*run)(void *) = nullptr;
   std::string (*text)(void *) = nullptr;
-  bool (*active)(void *) = nullptr;   // an action that runs now (a test): its row is lit until it stops
+  bool (*active)(void *) = nullptr;  // an action that runs now (a test): its row is lit until it stops
 };
+
 struct Row {
   Kind kind = Kind::info;
   uint16_t label = NO_TEXT;
-  const char *icon = "";              // page rows and actions; a Material Design Icons glyph
-  Read read = nullptr;                // toggle, number, duration, moment, choice
+  const char *icon = "";  // page rows and actions; a Material Design Icons glyph
+  Read read = nullptr;    // toggle, number, duration, moment, choice
   Write write = nullptr;
-  int32_t low = 0, high = 0, step = 0;  // number: fixed step; duration: seconds, step from the ladder
-  const char *unit = "";              // straight after a number ("%")
+  int32_t low = 0, high = 0, step = 0;   // number: fixed step; duration: seconds, step from the ladder
+  const char *unit = "";                 // straight after a number ("%")
   const char *const *options = nullptr;  // choice with the same words in every language ("90°")
-  uint16_t option_keys = NO_TEXT;     // choice in words: the key of its first option, the others follow it
+  uint16_t option_keys = NO_TEXT;        // choice in words: the key of its first option, the others follow it
   uint8_t option_count = 0;
-  Text text = nullptr;                // info
-  Run run = nullptr;                  // action
-  uint16_t confirm = NO_TEXT;         // action: what the row asks before it does it
-  Shown shown = nullptr;              // absent rows: the quarter turns on glass that is not square
-  Shown enabled = nullptr;            // greyed out while the switch it depends on is off
-  uint8_t opens = 0;                  // page rows: the page they open
-  Tone tone = Tone::none;             // page rows: the colour of their disc
-  const Own *own = nullptr;          // a plugin's row: its own words and functions
+  Text text = nullptr;         // info
+  Run run = nullptr;           // action
+  uint16_t confirm = NO_TEXT;  // action: what the row asks before it does it
+  Shown shown = nullptr;       // absent rows: the quarter turns on glass that is not square
+  Shown enabled = nullptr;     // greyed out while the switch it depends on is off
+  uint8_t opens = 0;           // page rows: the page they open
+  Tone tone = Tone::none;      // page rows: the colour of their disc
+  const Own *own = nullptr;    // a plugin's row: its own words and functions
 };
+
 // Every reader of a row asks through these, so Tessera's rows and a plugin's are drawn and tapped the same way.
 inline bool readable(const Row &row) { return row.read || (row.own && row.own->read); }
 inline bool writable(const Row &row) { return row.write || (row.own && row.own->write); }
 inline int32_t get(const Row &row) {
   return row.read ? row.read() : row.own && row.own->read ? row.own->read(row.own->ctx) : 0;
 }
+
 inline void put(const Row &row, int32_t value) {
   if (row.write) row.write(value);
   else if (row.own && row.own->write) row.own->write(row.own->ctx, value);
 }
+
 inline void act(const Row &row) {
   if (row.run) row.run();
   else if (row.own && row.own->run) row.own->run(row.own->ctx);
 }
 
 constexpr Row page_row(uint16_t label, const char *icon, uint8_t opens, Tone tone, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::page; r.label = label; r.icon = icon; r.opens = opens; r.tone = tone; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::page;
+  r.label = label;
+  r.icon = icon;
+  r.opens = opens;
+  r.tone = tone;
+  r.shown = shown;
+  return r;
 }
+
 // The start of the next card, titled by `label` (NO_TEXT for a card without words above it).
 constexpr Row group(uint16_t label = NO_TEXT, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::group; r.label = label; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::group;
+  r.label = label;
+  r.shown = shown;
+  return r;
 }
+
 constexpr Row toggle(uint16_t label, Read read, Write write, Shown shown = nullptr, Shown enabled = nullptr) {
-  Row r{}; r.kind = Kind::toggle; r.label = label; r.read = read; r.write = write; r.shown = shown; r.enabled = enabled; return r;
+  Row r{};
+  r.kind = Kind::toggle;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.shown = shown;
+  r.enabled = enabled;
+  return r;
 }
+
 constexpr Row number(uint16_t label, Read read, Write write, int32_t low, int32_t high, int32_t step,
                      const char *unit = "", Shown enabled = nullptr, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::number; r.label = label; r.read = read; r.write = write;
-  r.low = low; r.high = high; r.step = step; r.unit = unit; r.enabled = enabled; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::number;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.low = low;
+  r.high = high;
+  r.step = step;
+  r.unit = unit;
+  r.enabled = enabled;
+  r.shown = shown;
+  return r;
 }
-constexpr Row duration(uint16_t label, Read read, Write write, int32_t low, int32_t high,
-                       Shown enabled = nullptr, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::duration; r.label = label; r.read = read; r.write = write;
-  r.low = low; r.high = high; r.enabled = enabled; r.shown = shown; return r;
+
+constexpr Row duration(uint16_t label, Read read, Write write, int32_t low, int32_t high, Shown enabled = nullptr,
+                       Shown shown = nullptr) {
+  Row r{};
+  r.kind = Kind::duration;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.low = low;
+  r.high = high;
+  r.enabled = enabled;
+  r.shown = shown;
+  return r;
 }
+
 constexpr Row moment(uint16_t label, Read read, Write write, Shown enabled = nullptr, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::moment; r.label = label; r.read = read; r.write = write;
-  r.low = 0; r.high = 1439; r.step = 15; r.enabled = enabled; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::moment;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.low = 0;
+  r.high = 1439;
+  r.step = 15;
+  r.enabled = enabled;
+  r.shown = shown;
+  return r;
 }
+
 constexpr Row choice(uint16_t label, Read read, Write write, const char *const *options, uint8_t count,
                      Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::choice; r.label = label; r.read = read; r.write = write;
-  r.options = options; r.option_count = count; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::choice;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.options = options;
+  r.option_count = count;
+  r.shown = shown;
+  return r;
 }
-constexpr Row choice(uint16_t label, Read read, Write write, uint16_t option_keys, uint8_t count, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::choice; r.label = label; r.read = read; r.write = write;
-  r.option_keys = option_keys; r.option_count = count; r.shown = shown; return r;
+
+constexpr Row choice(uint16_t label, Read read, Write write, uint16_t option_keys, uint8_t count,
+                     Shown shown = nullptr) {
+  Row r{};
+  r.kind = Kind::choice;
+  r.label = label;
+  r.read = read;
+  r.write = write;
+  r.option_keys = option_keys;
+  r.option_count = count;
+  r.shown = shown;
+  return r;
 }
-inline const char *label_text(const Row &row) { return row.own && row.own->words ? row.own->words : screen_text::tr(row.label); }
+
+inline const char *label_text(const Row &row) {
+  return row.own && row.own->words ? row.own->words : screen_text::tr(row.label);
+}
+
 inline const char *confirm_text(const Row &row) {
   return row.own && row.own->confirm ? row.own->confirm : screen_text::tr(row.confirm);
 }
+
 constexpr Row info(uint16_t label, Text text) {
-  Row r{}; r.kind = Kind::info; r.label = label; r.text = text; return r;
+  Row r{};
+  r.kind = Kind::info;
+  r.label = label;
+  r.text = text;
+  return r;
 }
+
 constexpr Row action(uint16_t label, const char *icon, Run run, uint16_t confirm, Shown shown = nullptr) {
-  Row r{}; r.kind = Kind::action; r.label = label; r.icon = icon; r.run = run; r.confirm = confirm; r.shown = shown; return r;
+  Row r{};
+  r.kind = Kind::action;
+  r.label = label;
+  r.icon = icon;
+  r.run = run;
+  r.confirm = confirm;
+  r.shown = shown;
+  return r;
 }
 
 // ------------------------------------------------------------------ values
 // One place where a change is kept, put into effect and sent to the manager, so the add-on's page
 // shows what the screen shows. The same path the Home Assistant number entities already take.
-inline void (*store)() = nullptr;                          // save the preferences
-inline void (*apply)() = nullptr;                          // backlight, rotation, night
-inline void (*report)(const char *, int32_t) = nullptr;    // esphome.screen_setting event
+inline void (*store)() = nullptr;                        // save the preferences
+inline void (*apply)() = nullptr;                        // backlight, rotation, night
+inline void (*report)(const char *, int32_t) = nullptr;  // esphome.screen_setting event
 inline void changed(const char *key, int32_t value) {
   if (store) store();
   if (apply) apply();
@@ -260,8 +353,7 @@ inline SetResult set(const std::string &key, int32_t value) {
     const int32_t turn = std::clamp<int32_t>(value, 0, 270) / 90 * 90;
     if (turn % 180 && !quarter_turns) return SetResult::unknown;  // a quarter turn only on a square screen
     reported = rotation = turn;
-  }
-  else if (key == "auto_home") reported = auto_home = flag(value);
+  } else if (key == "auto_home") reported = auto_home = flag(value);
   else if (key == "auto_home_seconds") reported = auto_home_seconds = std::clamp<int32_t>(value, 30, 3600);
   else if (key == "dark_mode") reported = dark_mode = flag(value);
   else if (key == "page_buttons") reported = page_buttons = flag(value);
@@ -273,8 +365,8 @@ inline SetResult set(const std::string &key, int32_t value) {
   return SetResult::changed;
 }
 
-// Debug mode's own write, for its row and its entity: stored and applied as every setting is, and not reported, since it
-// is the screen's and Home Assistant's alone and no setting of ESP Screens (whose editor has no row for it).
+// Debug mode's own write, for its row and its entity: stored and applied as every setting is, and not reported, since
+// it is the screen's and Home Assistant's alone and no setting of ESP Screens (whose editor has no row for it).
 inline void set_debug_mode(int32_t value) {
   const int32_t on = value ? 1 : 0;
   if (on == debug_mode) return;
@@ -292,6 +384,7 @@ inline int32_t ladder_step(int32_t seconds) {
   if (seconds < 7200) return 900;
   return 1800;
 }
+
 // The value one press of - or + gives. Moments wrap around midnight; everything else stops at its end.
 // `held` is a finger that has been on the key for a while: a time then walks whole hours instead of
 // quarters, so setting night from 22:00 to 07:00 is one hold and not thirty-six taps.
@@ -307,10 +400,12 @@ inline int32_t stepped(const Row &row, int32_t value, int direction, bool held =
   int32_t step = row.kind == Kind::duration ? ladder_step(direction < 0 ? value - 1 : value) : row.step;
   return std::clamp<int32_t>(value + direction * step, row.low, row.high);
 }
+
 inline bool at_end(const Row &row, int32_t value, int direction) {
   if (row.kind == Kind::moment) return false;
   return stepped(row, value, direction) == value;
 }
+
 // Where the knob of a w by h switch sits: at the left when off, at the right when on, inset all round.
 inline int knob_x(int w, int h, bool on) {
   int inset = std::max(2, h / 10), size = h - 2 * inset;
@@ -327,12 +422,14 @@ inline std::string duration_text(int32_t seconds) {
   snprintf(two, sizeof(two), "%02d", minutes);
   return fill(fill(txt::settings_hours_minutes, "h", hours), "m", two);
 }
+
 // Minutes since midnight as the clock on this screen shows them.
 inline std::string moment_text(int32_t minutes, bool clock_24h) {
   char buffer[8];
   snprintf(buffer, sizeof(buffer), "%02d:%02d", (int) (minutes / 60 % 24), (int) (minutes % 60));
   return screen_text::clock_text(buffer, clock_24h);
 }
+
 // What the right-hand side of a row says. A toggle draws a switch instead, its text is for the tests.
 inline std::string value_text(const Row &row) {
   switch (row.kind) {
@@ -353,11 +450,13 @@ inline std::string value_text(const Row &row) {
     default: return "";
   }
 }
+
 inline bool visible_row(const Row &row) { return !row.shown || row.shown(); }
 // A plugin's action that is running (plugin API 0.3): lit in the accent, as a row that asks is, until it stops.
 inline bool busy_row(const Row &row) {
   return row.kind == Kind::action && row.own && row.own->active && row.own->active(row.own->ctx);
 }
+
 inline bool live_row(const Row &row) { return !row.enabled || row.enabled(); }
 
 // A fact a part says of itself in the menu, under its name: "Standby after 10 min". `brief` is the same fact in a word
@@ -365,20 +464,21 @@ inline bool live_row(const Row &row) { return !row.enabled || row.enabled(); }
 struct Fact {
   std::string text, brief;
 };
+
 using Facts = std::vector<Fact>;
 
-// A page of the settings: a part the menu opens (Display, Standby & night, ...), the menu itself, the list of plugins or
-// a plugin's page. Tessera's own pages are constant tables in flash (below); a board's Extras and the plugins' pages are
-// the same Page and Row, built once at the start from what each adds (board_rows, plugin_host.cpp), and drawn, paged and
-// summed up by the same code: there is one kind of settings page, whoever brings its rows.
+// A page of the settings: a part the menu opens (Display, Standby & night, ...), the menu itself, the list of plugins
+// or a plugin's page. Tessera's own pages are constant tables in flash (below); a board's Extras and the plugins' pages
+// are the same Page and Row, built once at the start from what each adds (board_rows, plugin_host.cpp), and drawn,
+// paged and summed up by the same code: there is one kind of settings page, whoever brings its rows.
 struct Page {
   uint16_t title;
   const Row *rows;
   uint8_t count;
-  uint8_t parent = 0;              // where Back goes: the menu, or for a plugin's page the list of plugins
-  const char *words = nullptr;     // a plugin's page: its title in its own words
-  Facts (*facts)() = nullptr;      // what the part says of itself in the menu; without, the rule of summary() below
-  const Own *own = nullptr;        // a plugin's page: its own summary (own->text), plugin API 0.32
+  uint8_t parent = 0;           // where Back goes: the menu, or for a plugin's page the list of plugins
+  const char *words = nullptr;  // a plugin's page: its title in its own words
+  Facts (*facts)() = nullptr;   // what the part says of itself in the menu; without, the rule of summary() below
+  const Own *own = nullptr;     // a plugin's page: its own summary (own->text), plugin API 0.32
 };
 
 // ------------------------------------------------------------------ cards and sheets
@@ -390,23 +490,26 @@ struct Piece {
   uint8_t first = 0, count = 0;
   int16_t head = -1;
 };
+
 using Sheet = std::vector<Piece>;
 struct Visible {
-  std::vector<uint8_t> rows;    // index in the page's table of each row that shows, in order
+  std::vector<uint8_t> rows;  // index in the page's table of each row that shows, in order
   std::vector<Piece> cards;
 };
+
 // Whether the group row at `at` has words to stand above its card.
 inline bool row_has_words(const Row *rows, int16_t at) {
   return at >= 0 && (rows[at].own ? rows[at].own->words && *rows[at].own->words : rows[at].label != NO_TEXT);
 }
+
 inline Visible visible(const Page &page) {
   Visible v;
   int16_t head = -1;
-  bool opened = false;          // a group row was met since the last card
+  bool opened = false;  // a group row was met since the last card
   for (uint8_t i = 0; i < page.count; ++i) {
     const Row &row = page.rows[i];
     if (row.kind == Kind::group) {
-      head = visible_row(row) ? (int16_t) i : (int16_t) -2;   // -2: a group that does not show, rows and all
+      head = visible_row(row) ? (int16_t) i : (int16_t) -2;  // -2: a group that does not show, rows and all
       opened = true;
       continue;
     }
@@ -427,19 +530,21 @@ inline Visible visible(const Page &page) {
 struct Room {
   int row = 0, title = 0, gap = 0, line = 1, whole = 0, paged = 0;
 };
+
 inline int card_height(const Piece &piece, const Room &room) {
   return (piece.head >= 0 ? room.title : 0) + piece.count * room.row + 2 * room.line;
 }
+
 // The rows of a card that fit in `space`, its words included: at least one.
 inline int rows_in(int space, bool titled, const Room &room) {
   return std::max(1, (space - (titled ? room.title : 0) - 2 * room.line) / std::max(1, room.row));
 }
 
-// The cards of a page on as many sheets as the glass needs, each sheet a page of the pager under it. Every row keeps its
-// height on every sheet, so a row stands where it stood and a sheet ends with room to spare rather than with a smaller
-// row. A card that fits on a sheet stays whole: it goes to the next sheet rather than being cut. A card taller than a
-// sheet is spread evenly over as few sheets as hold it (seven rows on three sheets are 3, 2, 2, never 3, 3, 1), its
-// words again above it on each. Without the pager everything fits in `whole`; with it, in `paged`.
+// The cards of a page on as many sheets as the glass needs, each sheet a page of the pager under it. Every row keeps
+// its height on every sheet, so a row stands where it stood and a sheet ends with room to spare rather than with a
+// smaller row. A card that fits on a sheet stays whole: it goes to the next sheet rather than being cut. A card taller
+// than a sheet is spread evenly over as few sheets as hold it (seven rows on three sheets are 3, 2, 2, never 3, 3, 1),
+// its words again above it on each. Without the pager everything fits in `whole`; with it, in `paged`.
 inline std::vector<Sheet> paginate(const std::vector<Piece> &cards, const Room &room) {
   int total = 0;
   for (size_t i = 0; i < cards.size(); ++i) total += (i ? room.gap : 0) + card_height(cards[i], room);
@@ -449,20 +554,32 @@ inline std::vector<Sheet> paginate(const std::vector<Piece> &cards, const Room &
   int used = 0;
   auto place = [&](const Piece &piece) {
     const int need = (sheet.empty() ? 0 : room.gap) + card_height(piece, room);
-    if (!sheet.empty() && used + need > room.paged) { sheets.push_back(sheet); sheet.clear(); used = 0; }
+    if (!sheet.empty() && used + need > room.paged) {
+      sheets.push_back(sheet);
+      sheet.clear();
+      used = 0;
+    }
     used += (sheet.empty() ? 0 : room.gap) + card_height(piece, room);
     sheet.push_back(piece);
   };
   for (const Piece &card : cards) {
-    if (card_height(card, room) <= room.paged) { place(card); continue; }
-    if (!sheet.empty()) { sheets.push_back(sheet); sheet.clear(); used = 0; }
+    if (card_height(card, room) <= room.paged) {
+      place(card);
+      continue;
+    }
+    if (!sheet.empty()) {
+      sheets.push_back(sheet);
+      sheet.clear();
+      used = 0;
+    }
     const int per = rows_in(room.paged, card.head >= 0, room);
     const int count = (card.count + per - 1) / per, base = card.count / count, extra = card.count % count;
     int at = card.first;
     for (int i = 0; i < count; ++i) {
       const Piece part{(uint8_t) at, (uint8_t) (base + (i < extra ? 1 : 0)), card.head};
       at += part.count;
-      if (i < count - 1) sheets.push_back(Sheet{part}); else place(part);
+      if (i < count - 1) sheets.push_back(Sheet{part});
+      else place(part);
     }
   }
   if (!sheet.empty()) sheets.push_back(sheet);
@@ -473,7 +590,8 @@ inline std::vector<Sheet> paginate(const std::vector<Piece> &cards, const Room &
 // A summary is a few facts joined by " · ", as the app's Screen settings writes them. The line takes the facts that
 // fit whole, from the first, and leaves out the rest: a fact is never cut in a word. `width` measures a text in the
 // font the line is drawn in.
-template <typename Measure> inline std::string summary_line(const Facts &facts, int room, Measure width) {
+template <typename Measure>
+inline std::string summary_line(const Facts &facts, int room, Measure width) {
   std::string line;
   for (const Fact &fact : facts) {
     if (fact.text.empty()) continue;
@@ -483,6 +601,7 @@ template <typename Measure> inline std::string summary_line(const Facts &facts, 
   }
   return line;
 }
+
 // The rule every page without words of its own follows, a board's Extras and a plugin's page alike: what is set, in
 // the order of its rows. A number, a time and a duration with their names ("Volume 60 %"), a choice by its word, a
 // switch by its name while it is on, a fact by what it says. A switch that is off and an action say nothing. A page
@@ -493,12 +612,15 @@ inline Facts said_by_rows(const Page &page) {
     const Row &row = page.rows[i];
     if (!visible_row(row)) continue;
     switch (row.kind) {
-      case Kind::number: case Kind::duration: case Kind::moment: {
+      case Kind::number:
+      case Kind::duration:
+      case Kind::moment: {
         const std::string value = value_text(row);
         facts.push_back({std::string(label_text(row)) + " " + value, value});
         break;
       }
-      case Kind::choice: case Kind::info: {
+      case Kind::choice:
+      case Kind::info: {
         const std::string value = value_text(row);
         if (!value.empty()) facts.push_back({value, value});
         break;
@@ -528,82 +650,96 @@ inline bool has_night() { return can_standby && lit; }
 // Display: how the glass looks. Brightness on a backlight that takes levels, the dark look, and turning the screen:
 // every board the half turn, a square one the quarter turns as well; one of the two rows shows.
 inline constexpr Row display_rows[] = {
-  // Brightness only where the glass has a light to set: a glass of ink has none (docs/PAPER.md).
-  number(screen_text::txt::settings_brightness, []() -> int32_t { return screen_settings::current.brightness; },
-         [](int32_t value) { set("brightness", value); }, 5, 100, 5, "%", nullptr,
-         [] { return dimmable && lit; }),
-  toggle(screen_text::txt::settings_dark_mode, []() -> int32_t { return dark_mode; },
-         [](int32_t value) { set("dark_mode", value); }),
-  choice(screen_text::txt::settings_rotation, []() -> int32_t { return rotation >= 180 ? 1 : 0; },
-         [](int32_t value) { set("rotation", value ? 180 : 0); },
-         half_turn_options, 2, [] { return !quarter_turns; }),
-  choice(screen_text::txt::settings_rotation, []() -> int32_t { return rotation / 90; },
-         [](int32_t value) { set("rotation", std::clamp<int32_t>(value, 0, 3) * 90); },
-         rotation_options, 4, [] { return quarter_turns; }),
+    // Brightness only where the glass has a light to set: a glass of ink has none (docs/PAPER.md).
+    number(
+        screen_text::txt::settings_brightness, []() -> int32_t { return screen_settings::current.brightness; },
+        [](int32_t value) { set("brightness", value); }, 5, 100, 5, "%", nullptr, [] { return dimmable && lit; }),
+    toggle(
+        screen_text::txt::settings_dark_mode, []() -> int32_t { return dark_mode; },
+        [](int32_t value) { set("dark_mode", value); }),
+    choice(
+        screen_text::txt::settings_rotation, []() -> int32_t { return rotation >= 180 ? 1 : 0; },
+        [](int32_t value) { set("rotation", value ? 180 : 0); }, half_turn_options, 2, [] { return !quarter_turns; }),
+    choice(
+        screen_text::txt::settings_rotation, []() -> int32_t { return rotation / 90; },
+        [](int32_t value) { set("rotation", std::clamp<int32_t>(value, 0, 3) * 90); }, rotation_options, 4,
+        [] { return quarter_turns; }),
 };
 
 // Standby & night: when the screen dims by itself, and darker between two times so a panel in a hallway does not light
 // up the bedroom. Only on a board whose screen can go dark (can_standby); the night only where the glass is lit.
 inline constexpr Row standby_rows[] = {
-  group(screen_text::txt::settings_standby),
-  toggle(screen_text::txt::settings_auto_standby, []() -> int32_t { return screen_settings::current.standby_enabled; },
-         [](int32_t value) { set("standby_enabled", value); },
-         [] { return can_standby; }),
-  // "After", as under Back to Home: the row stands right under Auto standby, and the longer "Standby after" was cut to
-  // "Stan..." beside its keys on every narrow glass.
-  duration(screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
-           [](int32_t value) { set("standby_seconds", value); }, 60, 86400,
-           [] { return screen_settings::current.standby_enabled != 0; },
-           [] { return can_standby; }),
-  number(screen_text::txt::settings_standby_brightness, []() -> int32_t { return screen_settings::current.standby_brightness; },
-         [](int32_t value) { set("standby_brightness", value); }, 0, 100, 5, "%",
-         [] { return screen_settings::current.standby_enabled != 0; },
-         [] { return dimmable && can_standby; }),
-  // The same setting on a backlight without levels: lit or dark. It writes the same key, so Home Assistant, the
-  // app and the screen keep one number between them and a board that can dim shows it as the percentage it is.
-  toggle(screen_text::txt::settings_standby_lit, []() -> int32_t { return screen_settings::current.standby_brightness > 0; },
-         [](int32_t value) { set("standby_brightness", value ? 100 : 0); },
-         [] { return !dimmable && can_standby && lit; },
-         [] { return screen_settings::current.standby_enabled != 0; }),
-  group(screen_text::txt::settings_night),
-  toggle(screen_text::txt::settings_night_mode, []() -> int32_t { return screen_settings::current.night_enabled; },
-         [](int32_t value) { set("night_enabled", value); }, has_night),
-  moment(screen_text::txt::settings_starts, []() -> int32_t { return screen_settings::current.night_start; },
-         [](int32_t value) { set("night_start", value); },
-         [] { return screen_settings::current.night_enabled != 0; }, has_night),
-  moment(screen_text::txt::settings_ends, []() -> int32_t { return screen_settings::current.night_end; },
-         [](int32_t value) { set("night_end", value); },
-         [] { return screen_settings::current.night_enabled != 0; }, has_night),
-  number(screen_text::txt::settings_night_brightness, []() -> int32_t { return screen_settings::current.night_brightness; },
-         [](int32_t value) { set("night_brightness", value); }, 0, 100, 5, "%",
-         [] { return screen_settings::current.night_enabled != 0; },
-         [] { return dimmable && has_night(); }),
-  toggle(screen_text::txt::settings_night_lit, []() -> int32_t { return screen_settings::current.night_brightness > 0; },
-         [](int32_t value) { set("night_brightness", value ? 100 : 0); },
-         [] { return !dimmable && has_night(); },
-         [] { return screen_settings::current.night_enabled != 0; }),
+    group(screen_text::txt::settings_standby),
+    toggle(
+        screen_text::txt::settings_auto_standby, []() -> int32_t { return screen_settings::current.standby_enabled; },
+        [](int32_t value) { set("standby_enabled", value); }, [] { return can_standby; }),
+    // "After", as under Back to Home: the row stands right under Auto standby, and the longer "Standby after" was cut
+    // to "Stan..." beside its keys on every narrow glass.
+    duration(
+        screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
+        [](int32_t value) { set("standby_seconds", value); }, 60, 86400,
+        [] { return screen_settings::current.standby_enabled != 0; }, [] { return can_standby; }),
+    number(
+        screen_text::txt::settings_standby_brightness,
+        []() -> int32_t { return screen_settings::current.standby_brightness; },
+        [](int32_t value) { set("standby_brightness", value); }, 0, 100, 5, "%",
+        [] { return screen_settings::current.standby_enabled != 0; }, [] { return dimmable && can_standby; }),
+    // The same setting on a backlight without levels: lit or dark. It writes the same key, so Home Assistant, the
+    // app and the screen keep one number between them and a board that can dim shows it as the percentage it is.
+    toggle(
+        screen_text::txt::settings_standby_lit,
+        []() -> int32_t { return screen_settings::current.standby_brightness > 0; },
+        [](int32_t value) { set("standby_brightness", value ? 100 : 0); },
+        [] { return !dimmable && can_standby && lit; }, [] { return screen_settings::current.standby_enabled != 0; }),
+    group(screen_text::txt::settings_night),
+    toggle(
+        screen_text::txt::settings_night_mode, []() -> int32_t { return screen_settings::current.night_enabled; },
+        [](int32_t value) { set("night_enabled", value); }, has_night),
+    moment(
+        screen_text::txt::settings_starts, []() -> int32_t { return screen_settings::current.night_start; },
+        [](int32_t value) { set("night_start", value); }, [] { return screen_settings::current.night_enabled != 0; },
+        has_night),
+    moment(
+        screen_text::txt::settings_ends, []() -> int32_t { return screen_settings::current.night_end; },
+        [](int32_t value) { set("night_end", value); }, [] { return screen_settings::current.night_enabled != 0; },
+        has_night),
+    number(
+        screen_text::txt::settings_night_brightness,
+        []() -> int32_t { return screen_settings::current.night_brightness; },
+        [](int32_t value) { set("night_brightness", value); }, 0, 100, 5, "%",
+        [] { return screen_settings::current.night_enabled != 0; }, [] { return dimmable && has_night(); }),
+    toggle(
+        screen_text::txt::settings_night_lit, []() -> int32_t { return screen_settings::current.night_brightness > 0; },
+        [](int32_t value) { set("night_brightness", value ? 100 : 0); }, [] { return !dimmable && has_night(); },
+        [] { return screen_settings::current.night_enabled != 0; }),
 };
 
 // Navigation: how the screen behaves under your finger. Going back to the first page, swiping, the page buttons. The
 // clock's 12 or 24 hours is no setting of a screen (app 0.2.90): ESP Screens sends it with the number format, from
 // Settings -> Language & region, the one place for every screen.
 inline constexpr Row navigation_rows[] = {
-  toggle(screen_text::txt::settings_back_to_page_1, []() -> int32_t { return auto_home; },
-         [](int32_t value) { set("auto_home", value); }),
-  duration(screen_text::txt::settings_after, []() -> int32_t { return auto_home_seconds; },
-           [](int32_t value) { set("auto_home_seconds", value); }, 30, 3600,
-           [] { return auto_home != 0; }),
-  toggle(screen_text::txt::settings_also_on_standby, []() -> int32_t { return screen_settings::current.home_on_standby; },
-         [](int32_t value) { set("home_on_standby", value); },
-         [] { return can_standby; }),
-  toggle(screen_text::txt::settings_swipe_between_pages, []() -> int32_t { return swipe_pages; },
-         [](int32_t value) { set("swipe_pages", value); }),
-  toggle(screen_text::txt::settings_page_buttons, []() -> int32_t { return page_buttons; },
-         [](int32_t value) { set("page_buttons", value); }),
-  toggle(screen_text::txt::settings_loop_pages, []() -> int32_t { return loop_pages; },
-         [](int32_t value) { set("loop_pages", value); }),
-  toggle(screen_text::txt::settings_home_button, []() -> int32_t { return home_button; },
-         [](int32_t value) { set("home_button", value); }),
+    toggle(
+        screen_text::txt::settings_back_to_page_1, []() -> int32_t { return auto_home; },
+        [](int32_t value) { set("auto_home", value); }),
+    duration(
+        screen_text::txt::settings_after, []() -> int32_t { return auto_home_seconds; },
+        [](int32_t value) { set("auto_home_seconds", value); }, 30, 3600, [] { return auto_home != 0; }),
+    toggle(
+        screen_text::txt::settings_also_on_standby,
+        []() -> int32_t { return screen_settings::current.home_on_standby; },
+        [](int32_t value) { set("home_on_standby", value); }, [] { return can_standby; }),
+    toggle(
+        screen_text::txt::settings_swipe_between_pages, []() -> int32_t { return swipe_pages; },
+        [](int32_t value) { set("swipe_pages", value); }),
+    toggle(
+        screen_text::txt::settings_page_buttons, []() -> int32_t { return page_buttons; },
+        [](int32_t value) { set("page_buttons", value); }),
+    toggle(
+        screen_text::txt::settings_loop_pages, []() -> int32_t { return loop_pages; },
+        [](int32_t value) { set("loop_pages", value); }),
+    toggle(
+        screen_text::txt::settings_home_button, []() -> int32_t { return home_button; },
+        [](int32_t value) { set("home_button", value); }),
 };
 
 // This screen: read-only facts, then the screen's own switches and actions, what you want when something is stuck.
@@ -624,19 +760,28 @@ inline void (*restart_device)() = nullptr;
 // to run. It closes this page first: the wizard loads a screen of its own and leaves the home page behind it.
 inline void (*calibrate_touch)() = nullptr;
 inline constexpr Row about_rows[] = {
-  info(screen_text::txt::settings_screen, [] { return name_text ? name_text() : std::string(); }),
-  info(screen_text::txt::settings_address, [] { return address_text ? address_text() : std::string(); }),
-  info(screen_text::txt::settings_wifi, [] { return wifi_text ? wifi_text() : std::string(); }),
-  info(screen_text::txt::settings_firmware, [] { return firmware_text ? firmware_text() : std::string(); }),
-  info(screen_text::txt::settings_home_assistant, [] { return link_text ? link_text() : std::string(); }),
-  info(screen_text::txt::settings_tessera, [] { return tessera_text ? tessera_text() : std::string(); }),
-  group(),
-  toggle(screen_text::txt::settings_debug_mode, []() -> int32_t { return debug_mode; },
-         [](int32_t value) { set_debug_mode(value); }),
-  action(screen_text::txt::settings_calibrate_touch, "\U000F01A3", [] { if (calibrate_touch) calibrate_touch(); },
-         screen_text::txt::settings_tap_again_to_calibrate, [] { return calibrate_touch != nullptr; }),
-  action(screen_text::txt::settings_restart, "\U000F0709", [] { if (restart_device) restart_device(); },
-         screen_text::txt::settings_tap_again_to_restart, [] { return restart_device != nullptr; }),
+    info(screen_text::txt::settings_screen, [] { return name_text ? name_text() : std::string(); }),
+    info(screen_text::txt::settings_address, [] { return address_text ? address_text() : std::string(); }),
+    info(screen_text::txt::settings_wifi, [] { return wifi_text ? wifi_text() : std::string(); }),
+    info(screen_text::txt::settings_firmware, [] { return firmware_text ? firmware_text() : std::string(); }),
+    info(screen_text::txt::settings_home_assistant, [] { return link_text ? link_text() : std::string(); }),
+    info(screen_text::txt::settings_tessera, [] { return tessera_text ? tessera_text() : std::string(); }),
+    group(),
+    toggle(
+        screen_text::txt::settings_debug_mode, []() -> int32_t { return debug_mode; },
+        [](int32_t value) { set_debug_mode(value); }),
+    action(
+        screen_text::txt::settings_calibrate_touch, "\U000F01A3",
+        [] {
+          if (calibrate_touch) calibrate_touch();
+        },
+        screen_text::txt::settings_tap_again_to_calibrate, [] { return calibrate_touch != nullptr; }),
+    action(
+        screen_text::txt::settings_restart, "\U000F0709",
+        [] {
+          if (restart_device) restart_device();
+        },
+        screen_text::txt::settings_tap_again_to_restart, [] { return restart_device != nullptr; }),
 };
 
 // The plugins' pages (docs/PLUGINS.md): built once at the start from what each plugin adds (plugin_host.cpp), after the
@@ -645,9 +790,9 @@ SD_GLOBAL std::vector<Page> plugin_pages;
 inline bool has_plugin_pages() { return !plugin_pages.empty(); }
 constexpr uint8_t PLUGINS_PAGE = 5;  // the first page after the table's own (PAGE_COUNT, checked below)
 
-// A board's extras (docs/SETTINGS.md, "A board's own settings"): rows a feature or a board file adds at boot through its
-// hook (BOOT_AUDIO, BOOT_BOARD_SETTINGS in packages/core.yaml), each bound to an ESPHome entity of the screen
-// so Home Assistant and the app show and change the same value. The page and its row in the menu are there only when a
+// A board's extras (docs/SETTINGS.md, "A board's own settings"): rows a feature or a board file adds at boot through
+// its hook (BOOT_AUDIO, BOOT_BOARD_SETTINGS in packages/core.yaml), each bound to an ESPHome entity of the screen so
+// Home Assistant and the app show and change the same value. The page and its row in the menu are there only when a
 // board has some: a screen without stays as it was.
 SD_GLOBAL std::vector<Row> board_rows;
 inline bool has_board_rows() { return !board_rows.empty(); }
@@ -657,13 +802,13 @@ constexpr uint8_t BOARD_PAGE = 250;  // beside the numbered pages: the plugins' 
 // above, the screen itself and what was added to it below. The glyphs are the app's (PART_LOOK); a part a screen has
 // nothing on leaves the menu.
 inline constexpr Row menu_rows[] = {
-  page_row(screen_text::txt::settings_display, "\U000F05A8", 1, Tone::display),
-  page_row(screen_text::txt::settings_standby_night, "\U000F0594", 2, Tone::standby, [] { return can_standby; }),
-  page_row(screen_text::txt::settings_navigation, "\U000F0D76", 3, Tone::navigation),
-  group(),
-  page_row(screen_text::txt::settings_this_screen, "\U000F061A", 4, Tone::screen),
-  page_row(screen_text::txt::settings_extras, "\U000F1542", BOARD_PAGE, Tone::extras, has_board_rows),
-  page_row(screen_text::txt::settings_plugins, "\U000F0A66", PLUGINS_PAGE, Tone::plugins, has_plugin_pages),
+    page_row(screen_text::txt::settings_display, "\U000F05A8", 1, Tone::display),
+    page_row(screen_text::txt::settings_standby_night, "\U000F0594", 2, Tone::standby, [] { return can_standby; }),
+    page_row(screen_text::txt::settings_navigation, "\U000F0D76", 3, Tone::navigation),
+    group(),
+    page_row(screen_text::txt::settings_this_screen, "\U000F061A", 4, Tone::screen),
+    page_row(screen_text::txt::settings_extras, "\U000F1542", BOARD_PAGE, Tone::extras, has_board_rows),
+    page_row(screen_text::txt::settings_plugins, "\U000F0A66", PLUGINS_PAGE, Tone::plugins, has_plugin_pages),
 };
 
 // What Tessera's own parts say of themselves in the menu, in the app's words (editor.screen_settings.parts): the facts
@@ -675,10 +820,13 @@ inline Facts display_facts() {
     facts.push_back({std::string(screen_text::tr(screen_text::txt::settings_brightness)) + " " + level, level});
   }
   if (dark_mode) facts.push_back({screen_text::tr(screen_text::txt::settings_dark_mode), ""});
-  if (rotation) facts.push_back({std::string(screen_text::tr(screen_text::txt::settings_rotation)) + " " +
-                                 std::to_string((int) rotation) + "°", ""});
+  if (rotation)
+    facts.push_back(
+        {std::string(screen_text::tr(screen_text::txt::settings_rotation)) + " " + std::to_string((int) rotation) + "°",
+         ""});
   return facts;
 }
+
 inline Facts standby_facts() {
   using namespace screen_text;
   const auto &s = screen_settings::current;
@@ -691,10 +839,12 @@ inline Facts standby_facts() {
   if (has_night() && s.night_enabled) {
     const bool h24 = s.clock_24h != 0;
     facts.push_back({fill(fill(txt::settings_night_from_to, "start", moment_text(s.night_start, h24)), "end",
-                          moment_text(s.night_end, h24)), ""});
+                          moment_text(s.night_end, h24)),
+                     ""});
   }
   return facts;
 }
+
 inline Facts navigation_facts() {
   using namespace screen_text;
   Facts facts;
@@ -705,31 +855,36 @@ inline Facts navigation_facts() {
   if (swipe_pages) facts.push_back({tr(txt::settings_swipe_between_pages), ""});
   return facts;
 }
+
 inline Facts screen_facts() {
   Facts facts;
   if (name_text) facts.push_back({name_text(), ""});
-  if (firmware_text) facts.push_back({std::string(screen_text::tr(screen_text::txt::settings_firmware)) + " " + firmware_text(), ""});
+  if (firmware_text)
+    facts.push_back({std::string(screen_text::tr(screen_text::txt::settings_firmware)) + " " + firmware_text(), ""});
   return facts;
 }
 
 inline constexpr Page pages[] = {
-  {screen_text::txt::settings_title, menu_rows, (uint8_t) std::size(menu_rows)},
-  {screen_text::txt::settings_display, display_rows, (uint8_t) std::size(display_rows), 0, nullptr, display_facts},
-  {screen_text::txt::settings_standby_night, standby_rows, (uint8_t) std::size(standby_rows), 0, nullptr, standby_facts},
-  {screen_text::txt::settings_navigation, navigation_rows, (uint8_t) std::size(navigation_rows), 0, nullptr, navigation_facts},
-  {screen_text::txt::settings_this_screen, about_rows, (uint8_t) std::size(about_rows), 0, nullptr, screen_facts},
+    {screen_text::txt::settings_title, menu_rows, (uint8_t) std::size(menu_rows)},
+    {screen_text::txt::settings_display, display_rows, (uint8_t) std::size(display_rows), 0, nullptr, display_facts},
+    {screen_text::txt::settings_standby_night, standby_rows, (uint8_t) std::size(standby_rows), 0, nullptr,
+     standby_facts},
+    {screen_text::txt::settings_navigation, navigation_rows, (uint8_t) std::size(navigation_rows), 0, nullptr,
+     navigation_facts},
+    {screen_text::txt::settings_this_screen, about_rows, (uint8_t) std::size(about_rows), 0, nullptr, screen_facts},
 };
+
 constexpr uint8_t PAGE_COUNT = (uint8_t) std::size(pages);
 static_assert(PLUGINS_PAGE == PAGE_COUNT, "the plugins' pages follow the table's own");
 constexpr uint8_t STANDBY_PAGE = 2;  // Standby & night, where a module adds the screensaver's card
 static_assert(STANDBY_PAGE < PAGE_COUNT, "Standby & night is one of the table's own parts");
 inline uint8_t page_total() { return (uint8_t) (PAGE_COUNT + plugin_pages.size()); }
 
-// Rows a module adds after the rows of one of Tessera's own parts (docs/MODULES.md): the screensaver's card under Standby
-// & night (module saver_menu). The part's table stays in flash; a part with rows added is that table and the rows after
-// it, one Page like any other, so it is drawn, paged and summed up as one. A module hands its rows whole whenever they
-// change, and then draws the page again (restyle) or paints its values (refresh): the rows are read through page_at on
-// every paint, never kept. A screen without such a module adds none and has the tables as they were.
+// Rows a module adds after the rows of one of Tessera's own parts (docs/MODULES.md): the screensaver's card under
+// Standby & night (module saver_menu). The part's table stays in flash; a part with rows added is that table and the
+// rows after it, one Page like any other, so it is drawn, paged and summed up as one. A module hands its rows whole
+// whenever they change, and then draws the page again (restyle) or paints its values (refresh): the rows are read
+// through page_at on every paint, never kept. A screen without such a module adds none and has the tables as they were.
 SD_GLOBAL std::array<std::vector<Row>, PAGE_COUNT> joined_rows;
 inline std::array<Page, PAGE_COUNT> joined_pages{};
 inline void add_rows(uint8_t part, const std::vector<Row> &rows) {
@@ -754,14 +909,16 @@ inline const Page &page_at(uint8_t index) {
     return board;
   }
   return index < PAGE_COUNT || index - PAGE_COUNT >= plugin_pages.size() ? pages[index < PAGE_COUNT ? index : 0]
-                                                                        : plugin_pages[index - PAGE_COUNT];
+                                                                         : plugin_pages[index - PAGE_COUNT];
 }
+
 inline const char *page_title(const Page &page) {
   // Standby & night on a glass without a night is its standby alone, and says so.
   if (page.title == screen_text::txt::settings_standby_night && !has_night())
     return screen_text::tr(screen_text::txt::settings_standby);
   return page.words ? page.words : screen_text::tr(page.title);
 }
+
 // A page this screen has something on: the menu, and a page with a row that shows. Standby & night on a board that
 // cannot go dark has none, and neither has a number past the last page: open() shows the menu for those.
 inline bool offered(uint8_t page) {
@@ -769,6 +926,7 @@ inline bool offered(uint8_t page) {
   if (page != BOARD_PAGE && page >= page_total()) return false;
   return !visible(page_at(page)).rows.empty();
 }
+
 // What a page says of itself in the menu: its own facts, a plugin's own summary, or what its rows have set.
 inline Facts summary(uint8_t index) {
   const Page &page = page_at(index);
@@ -795,8 +953,8 @@ namespace settings_screen {
 // Bound by the board profile on boot: the fonts of the board and what the page may do to it. A row's name is in
 // row_font, a part's summary and the words above a card in sub_font (both of the screen's fixed set).
 inline const lv_font_t *title_font = nullptr, *row_font = nullptr, *icon_font = nullptr, *sub_font = nullptr;
-SD_GLOBAL std::function<bool()> may_open;   // awake, no calibration, runtime tiles alive
-SD_GLOBAL std::function<int()> drift;       // how far the finger travelled during this touch
+SD_GLOBAL std::function<bool()> may_open;     // awake, no calibration, runtime tiles alive
+SD_GLOBAL std::function<int()> drift;         // how far the finger travelled during this touch
 SD_GLOBAL std::function<void()> before_open;  // close whatever card is open first
 // Holding the top bar opens the page; a finger that travels further than this is swiping, not holding.
 inline uint32_t hold_ms = 1500;
@@ -815,7 +973,7 @@ inline uint8_t sheet = 0, sheet_count = 1;
 // of the page to go back to.
 inline int choosing = -1;
 inline uint8_t back_sheet = 0;
-inline int confirm_row = -1;             // the action row that asked "tap again"
+inline int confirm_row = -1;  // the action row that asked "tap again"
 inline lv_timer_t *confirm_timer = nullptr;
 
 // What refresh() keeps up to date on a drawn row.
@@ -823,28 +981,32 @@ struct Drawn {
   lv_obj_t *box = nullptr, *value = nullptr, *knob = nullptr, *minus = nullptr, *plus = nullptr, *label = nullptr,
            *sub = nullptr;
   std::array<lv_obj_t *, 4> segs{};
-  uint8_t page = 0, row = 0;   // the page and the row of its table
-  int room = 0;                // the summary line's width
-  bool lit = false;            // drawn in the accent: a row that asks, or an action that runs
+  uint8_t page = 0, row = 0;  // the page and the row of its table
+  int room = 0;               // the summary line's width
+  bool lit = false;           // drawn in the accent: a row that asks, or an action that runs
 };
+
 inline std::array<Drawn, 24> drawn{};
 inline uint8_t drawn_count = 0;
 
 inline bool visible() { return root != nullptr; }
 
 // Every size of the page, from the look and the glass (docs/SETTINGS.md, "What the user sees"):
-//  * the cards start a look's gap under the capsule (detail_bar::bottom), as a plugin's card does, and keep the capsule's
+//  * the cards start a look's gap under the capsule (detail_bar::bottom), as a plugin's card does, and keep the
+//  capsule's
 //    sides; the gap between two cards is the same;
 //  * a row is the look's (52 px at 170 dpi, 40 on the compact look at 143), never less than a finger (ui::touch_min),
-//    and 11 mm on a glass of 8" and up, as the capsule's keys there; a part in the menu takes a second line for its summary, its two lines with room
-//    around them, except on the compact look, where it has one line and a word or two at its right;
+//    and 11 mm on a glass of 8" and up, as the capsule's keys there; a part in the menu takes a second line for its
+//    summary, its two lines with room around them, except on the compact look, where it has one line and a word or two
+//    at its right;
 //  * a glass of 12 cm and wider shows the parts' list and the part beside each other (split): the list three eighths
 //    of the glass, the part as wide as a card's controls may be (ui::control_max_width), the two centred.
 struct Metrics {
   bool large, one_line, split;
-  int width, height, side, top, gap, row_h, part_h, radius, pad, disc, title_h, switch_w, switch_h, step_h, step_v, seg_w,
-      list_x, list_w, pane_x, pane_w;
+  int width, height, side, top, gap, row_h, part_h, radius, pad, disc, title_h, switch_w, switch_h, step_h, step_v,
+      seg_w, list_x, list_w, pane_x, pane_w;
 };
+
 inline Metrics metrics() {
   Metrics m{};
   m.width = lv_display_get_horizontal_resolution(lv_display_get_default());
@@ -882,6 +1044,7 @@ inline Metrics metrics() {
   }
   return m;
 }
+
 // The room of a pane under the capsule, with and without the pager at the foot of the glass, in rows of `row`.
 inline Room room_of(const Metrics &m, int row) {
   Room r;
@@ -900,23 +1063,35 @@ inline int text_width(const std::string &value, const lv_font_t *font) {
   lv_text_get_size(&size, value.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_EXPAND);
   return size.x;
 }
+
 inline const lv_font_t *glyphs() { return icon_font ? icon_font : row_font; }
 inline const lv_font_t *small_font() { return sub_font ? sub_font : row_font; }
 // A glyph of the icon font, its label as wide as the glyph.
 inline lv_obj_t *glyph(lv_obj_t *parent, const char *codepoint, theme::Role color, int x, int h) {
-  auto *g = kit::icon(parent, codepoint, {.x = x, .y = (h - lv_font_get_line_height(glyphs())) / 2, .font = glyphs(), .ink = color});
+  auto *g = kit::icon(parent, codepoint,
+                      {.x = x, .y = (h - lv_font_get_line_height(glyphs())) / 2, .font = glyphs(), .ink = color});
   return g;
 }
+
 inline int glyph_w() { return lv_font_get_line_height(glyphs()); }
 void draw();  // settings_screen.cpp
 
 // ---- the controls on a row ----
 // The - or the + in the grey stepper of a row, as a number's card has them: held it goes on, it takes a finger over the
 // whole height of its row (`reach`), and one that does nothing now is faint where the glass shows that (theme::gone).
-inline lv_obj_t *step_key(lv_obj_t *capsule, const char *icon, const kit::Rect &at, int reach, lv_event_cb_t handler, void *data) {
-  return kit::key(capsule, {.at = at, .icon = icon, .font = glyphs(), .tone = kit::STEPPER, .reach = reach,
-                            .faded = theme::gone(LV_OPA_40), .on_tap = handler, .user = data, .repeats = true});
+inline lv_obj_t *step_key(lv_obj_t *capsule, const char *icon, const kit::Rect &at, int reach, lv_event_cb_t handler,
+                          void *data) {
+  return kit::key(capsule, {.at = at,
+                            .icon = icon,
+                            .font = glyphs(),
+                            .tone = kit::STEPPER,
+                            .reach = reach,
+                            .faded = theme::gone(LV_OPA_40),
+                            .on_tap = handler,
+                            .user = data,
+                            .repeats = true});
 }
+
 // Not an lv_switch: the row itself is the target, so the pill only has to show the state and can
 // never swallow half the taps that land next to it.
 inline lv_obj_t *pill(lv_obj_t *parent, int x, int y, int w, int h, bool on) {
@@ -930,17 +1105,21 @@ inline lv_obj_t *pill(lv_obj_t *parent, int x, int y, int w, int h, bool on) {
   theme::toggle(track, knob, on, theme::hex(theme::ACCENT));
   return knob;
 }
+
 inline void move_knob(Drawn &d, const Row &row) {
   if (!d.knob) return;
   auto *track = lv_obj_get_parent(d.knob);
   bool on = get(row) != 0;
   // Setting a style always repaints, so only a real change sets it; lv_obj_set_x checks by itself.
   const lv_color_t color = theme::color(on ? theme::ACCENT : theme::TOGGLE_OFF);
-  if (!lv_color_eq(lv_obj_get_style_bg_color(track, LV_PART_MAIN), color)) theme::toggle(track, d.knob, on, theme::hex(theme::ACCENT));
+  if (!lv_color_eq(lv_obj_get_style_bg_color(track, LV_PART_MAIN), color))
+    theme::toggle(track, d.knob, on, theme::hex(theme::ACCENT));
   // The size pill() gave the track, not its coordinates: draw() ends in refresh() before LVGL has laid the
   // new page out, when every width still reads 0 and a switch that is on would show its knob at the left.
-  lv_obj_set_x(d.knob, knob_x(lv_obj_get_style_width(track, LV_PART_MAIN), lv_obj_get_style_height(track, LV_PART_MAIN), on));
+  lv_obj_set_x(d.knob,
+               knob_x(lv_obj_get_style_width(track, LV_PART_MAIN), lv_obj_get_style_height(track, LV_PART_MAIN), on));
 }
+
 // A segment of a choice: the one chosen in the accent with its word on it, the others on the grey track.
 inline void paint_segment(lv_obj_t *seg, bool chosen) {
   const lv_opa_t opa = chosen ? LV_OPA_COVER : LV_OPA_TRANSP;
@@ -951,6 +1130,7 @@ inline void paint_segment(lv_obj_t *seg, bool chosen) {
     if (!lv_color_eq(lv_obj_get_style_text_color(word, LV_PART_MAIN), ink)) lv_obj_set_style_text_color(word, ink, 0);
   }
 }
+
 // The colour of a part's disc.
 inline theme::Role disc_role(Tone tone) {
   switch (tone) {
@@ -962,11 +1142,13 @@ inline theme::Role disc_role(Tone tone) {
     default: return theme::PART_PLUGINS;
   }
 }
+
 // The words of a choice's option.
 inline std::string option_text(const Row &row, int index) {
   if (index < 0 || index >= row.option_count) return "";
   return row.option_keys != NO_TEXT ? screen_text::tr(row.option_keys + index) : row.options[index];
 }
+
 // The width of each segment of a choice in its row, or 0 for all when its words do not fit beside the row's name: the
 // choice then shows its word and opens its options on a sheet of their own.
 inline int segment_width(const Metrics &m, const Row &row, int room) {
@@ -974,17 +1156,22 @@ inline int segment_width(const Metrics &m, const Row &row, int room) {
   int widest = 0;
   for (int i = 0; i < row.option_count; ++i) widest = std::max(widest, text_width(option_text(row, i), row_font));
   const int seg = std::max(m.seg_w, widest + 2 * ui::px(m.large ? 12 : 8));
-  const int need = seg * row.option_count + 2 * (ui::px(3) + theme::shape_rim()) + m.pad * 3 / 4 + text_width(label_text(row), row_font);
+  const int need = seg * row.option_count + 2 * (ui::px(3) + theme::shape_rim()) + m.pad * 3 / 4 +
+                   text_width(label_text(row), row_font);
   return need <= room ? seg : 0;
 }
+
 // The widest value a stepper shows, so its middle keeps one width whatever it says.
 inline int widest_value(const Row &row) {
   std::string samples[3];
   if (row.kind == Kind::moment) {
     const bool h24 = screen_settings::current.clock_24h != 0;
-    samples[0] = moment_text(1305, h24); samples[1] = moment_text(1425, h24); samples[2] = moment_text(705, h24);
+    samples[0] = moment_text(1305, h24);
+    samples[1] = moment_text(1425, h24);
+    samples[2] = moment_text(705, h24);
   } else if (row.kind == Kind::duration) {
-    samples[0] = duration_text(row.high); samples[1] = duration_text(std::min<int32_t>(row.high, 85500));
+    samples[0] = duration_text(row.high);
+    samples[1] = duration_text(std::min<int32_t>(row.high, 85500));
     samples[2] = duration_text(std::min<int32_t>(row.high, 3000));
   } else {
     samples[0] = value_text(row);
@@ -1040,13 +1227,17 @@ inline void refresh() {
     for (auto *k : {d.minus, d.plus}) {
       if (!k || !readable(row)) continue;
       const bool off = !live || at_end(row, get(row), k == d.minus ? -1 : 1);
-      if (off) lv_obj_add_state(k, LV_STATE_DISABLED); else lv_obj_remove_state(k, LV_STATE_DISABLED);
+      if (off) lv_obj_add_state(k, LV_STATE_DISABLED);
+      else lv_obj_remove_state(k, LV_STATE_DISABLED);
     }
   }
 }
 
 inline void forget_confirm() {
-  if (confirm_timer) { lv_timer_delete(confirm_timer); confirm_timer = nullptr; }
+  if (confirm_timer) {
+    lv_timer_delete(confirm_timer);
+    confirm_timer = nullptr;
+  }
   confirm_row = -1;
 }
 
@@ -1081,6 +1272,7 @@ inline void step_event(lv_event_t *event) {
   put(row, next);
   refresh();
 }
+
 // The part a wide glass shows beside its list: the page open, or for the menu its first part.
 inline uint8_t shown_part() {
   if (current_page != 0) return current_page;
@@ -1088,6 +1280,7 @@ inline uint8_t shown_part() {
     if (row.kind == Kind::page && visible_row(row)) return row.opens;
   return 1;
 }
+
 inline void go(uint8_t page) {
   current_page = page;
   sheet = 0;
@@ -1095,6 +1288,7 @@ inline void go(uint8_t page) {
   forget_confirm();
   draw();
 }
+
 inline void row_event(lv_event_t *event) {
   if (!steady(tap_limit)) return;
   int index = (int) (intptr_t) lv_event_get_user_data(event);
@@ -1102,8 +1296,15 @@ inline void row_event(lv_event_t *event) {
   if (index < 0 || index >= page.count) return;
   const Row &row = page.rows[index];
   if (!live_row(row)) return;
-  if (row.kind == Kind::page) { go(row.opens); return; }
-  if (row.kind == Kind::toggle && readable(row) && writable(row)) { put(row, get(row) ? 0 : 1); refresh(); return; }
+  if (row.kind == Kind::page) {
+    go(row.opens);
+    return;
+  }
+  if (row.kind == Kind::toggle && readable(row) && writable(row)) {
+    put(row, get(row) ? 0 : 1);
+    refresh();
+    return;
+  }
   if (row.kind == Kind::choice && readable(row) && writable(row) && row.option_count) {
     // A choice in a row of its own words: its options on a sheet, the one it has marked.
     back_sheet = sheet;
@@ -1116,15 +1317,29 @@ inline void row_event(lv_event_t *event) {
   if (row.kind == Kind::action) {
     // Nothing on this page is worth a dialog, except the rows that take the screen away for a while: they ask once,
     // in place, and forget the question after five seconds. A plugin's action without a question runs at once.
-    if (row.confirm == NO_TEXT && !(row.own && row.own->confirm)) { act(row); refresh(); return; }
-    if (confirm_row == index) { forget_confirm(); act(row); return; }
+    if (row.confirm == NO_TEXT && !(row.own && row.own->confirm)) {
+      act(row);
+      refresh();
+      return;
+    }
+    if (confirm_row == index) {
+      forget_confirm();
+      act(row);
+      return;
+    }
     forget_confirm();
     confirm_row = index;
-    confirm_timer = lv_timer_create([](lv_timer_t *) { forget_confirm(); draw(); }, 5000, nullptr);
+    confirm_timer = lv_timer_create(
+        [](lv_timer_t *) {
+          forget_confirm();
+          draw();
+        },
+        5000, nullptr);
     lv_timer_set_repeat_count(confirm_timer, 1);
     draw();
   }
 }
+
 // A segment of a choice: the row in the high bits, the option in the low three.
 inline void segment_event(lv_event_t *event) {
   if (!steady(tap_limit)) return;
@@ -1137,6 +1352,7 @@ inline void segment_event(lv_event_t *event) {
   put(row, option);
   refresh();
 }
+
 // An option on the sheet of a choice: chosen, and back to the page.
 inline void option_event(lv_event_t *event) {
   if (!steady(tap_limit)) return;
@@ -1147,6 +1363,7 @@ inline void option_event(lv_event_t *event) {
   sheet = back_sheet;
   draw();
 }
+
 // A part in the list beside the part on a wide glass.
 inline void list_event(lv_event_t *event) {
   if (!steady(tap_limit)) return;
@@ -1154,16 +1371,26 @@ inline void list_event(lv_event_t *event) {
   if (index < 0 || index >= (int) std::size(menu_rows)) return;
   go(menu_rows[index].opens);
 }
+
 inline void close();
 inline void back_event(lv_event_t *) {
   forget_confirm();
-  if (choosing >= 0) { choosing = -1; sheet = back_sheet; draw(); return; }
+  if (choosing >= 0) {
+    choosing = -1;
+    sheet = back_sheet;
+    draw();
+    return;
+  }
   const uint8_t parent = page_at(current_page).parent;
   // On a wide glass the list is beside every part: Back from a part closes the page, from a plugin's page it goes to
   // the list of plugins.
-  if (current_page == 0 || (metrics().split && parent == 0)) { close(); return; }
+  if (current_page == 0 || (metrics().split && parent == 0)) {
+    close();
+    return;
+  }
   go(parent);
 }
+
 inline void pager_step(int step) {
   const int next = std::clamp<int>((int) sheet + step, 0, std::max(0, (int) sheet_count - 1));
   if (next == sheet) return;
@@ -1179,8 +1406,8 @@ enum class Place : uint8_t { page, list, option };
 // Drawn in settings_screen.cpp, a compilation unit of its own: every header of this component lands in main.cpp, and on
 // Xtensa the literal pool of one object file must stay within reach of all of its code (docs/RELEASING.md, "The Xtensa
 // literal range"; draw_row left the 4-inch Guition 7.3 KB of it at release 0.4.114, under the floor of 8 KB).
-void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_index, uint8_t index, int y, int w, int h,
-              bool round, Place place, bool chosen, bool brief);
+void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_index, uint8_t index, int y, int w,
+              int h, bool round, Place place, bool chosen, bool brief);
 // The cards of one sheet of a page in a pane `x` to `x + w`: each card's words above it, its rows, the gap between.
 void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Visible &v, const Sheet &cards, int x,
                 int w, int row_h, Place place, int chosen, bool brief);
@@ -1207,7 +1434,10 @@ inline void close() {
   forget_confirm();
   choosing = -1;
   drawn_count = 0;
-  if (root) { lv_obj_delete(root); root = nullptr; }
+  if (root) {
+    lv_obj_delete(root);
+    root = nullptr;
+  }
 }
 
 // A change of look while the page is open (Dark mode is one of its rows): the page is drawn again in place.
@@ -1223,7 +1453,10 @@ inline void restyle() {
 inline void hold_step(void *object, int32_t value) {
   auto *bar = static_cast<lv_obj_t *>(object);
   int width = lv_display_get_horizontal_resolution(lv_display_get_default());
-  if (drift && drift() > hold_limit) { hide_hold_bar(); return; }
+  if (drift && drift() > hold_limit) {
+    hide_hold_bar();
+    return;
+  }
   // The first quarter second stays invisible: a tap must not flash a line across the screen.
   if (value < 250) return;
   lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
@@ -1237,7 +1470,8 @@ inline void hold_event(lv_event_t *event) {
     if (visible() || (may_open && !may_open())) return;
     // The line takes the look's blue when it starts; it is hidden the rest of the time.
     const lv_color_t blue = theme::color(theme::ACCENT);
-    if (!lv_color_eq(lv_obj_get_style_bg_color(hold_bar, LV_PART_MAIN), blue)) lv_obj_set_style_bg_color(hold_bar, blue, 0);
+    if (!lv_color_eq(lv_obj_get_style_bg_color(hold_bar, LV_PART_MAIN), blue))
+      lv_obj_set_style_bg_color(hold_bar, blue, 0);
     lv_obj_set_width(hold_bar, 1);
     lv_anim_t anim;
     lv_anim_init(&anim);

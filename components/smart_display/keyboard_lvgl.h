@@ -47,10 +47,19 @@ class Sheet {
 
   // Shows the keyboard on `parent` (a page of `W` x `H` with its corner at the glass's), never above `top`, typing into
   // `entry`, or plans it again where it is. Returns where the sheet begins: the caller's page keeps what lies above.
-  Place show(lv_obj_t *parent, const cc::Measure &m, const calendar_paint::Faces &faces, int W, int H, int top, Entry &entry,
-             const Spec &spec) {
-    measure_ = m; faces_ = faces; W_ = W; H_ = H; top_ = top; entry_ = &entry; spec_ = spec;
-    if (obj_ && lv_obj_get_parent(obj_) != parent) { lv_obj_delete(obj_); obj_ = nullptr; }
+  Place show(lv_obj_t *parent, const cc::Measure &m, const calendar_paint::Faces &faces, int W, int H, int top,
+             Entry &entry, const Spec &spec) {
+    measure_ = m;
+    faces_ = faces;
+    W_ = W;
+    H_ = H;
+    top_ = top;
+    entry_ = &entry;
+    spec_ = spec;
+    if (obj_ && lv_obj_get_parent(obj_) != parent) {
+      lv_obj_delete(obj_);
+      obj_ = nullptr;
+    }
     if (!obj_) make(parent);
     plan_now();
     place_obj();
@@ -120,7 +129,10 @@ class Sheet {
     const int top = place_.whole ? 0 : place_.top;
     plan_now();
     if (place_.whole != whole || (place_.whole ? 0 : place_.top) != top) {
-      if (on.moved) { on.moved(); return; }
+      if (on.moved) {
+        on.moved();
+        return;
+      }
       place_obj();
     }
     lv_obj_invalidate(obj_);
@@ -168,7 +180,8 @@ class Sheet {
     k->pressed_clear();
     if (!found || (hit.kind != KEY && hit.kind != SUGGESTION && hit.kind != SEND)) return;
     // A faded send key takes no shade: it does nothing.
-    if ((hit.kind == SEND || (hit.kind == KEY && hit.arg == K_ENTER)) && k->entry_ && !sendable(*k->entry_, k->spec_)) return;
+    if ((hit.kind == SEND || (hit.kind == KEY && hit.arg == K_ENTER)) && k->entry_ && !sendable(*k->entry_, k->spec_))
+      return;
     const int g = hit.kind == KEY ? std::max(3, ui::px(6)) / 2 : 0;
     k->pressed_ = {hit.x + g, hit.y + g, hit.x + hit.w - 1 - g, hit.y + hit.h - 1 - g};
     const lv_area_t a = k->origin();
@@ -187,8 +200,14 @@ class Sheet {
     if (!k->entry_ || !k->under_finger(hit)) return;
     if (k->on.allow && !k->on.allow(hit.kind)) return;
     // Beside an open accent strip (a key under it, backspace): the strip closes, and nothing is typed or erased.
-    if (hit.kind == PANEL) { if (close_accents(*k->entry_)) k->again(); return; }
-    if (hit.kind == HIDE) { if (k->on.hidden) k->on.hidden(); return; }
+    if (hit.kind == PANEL) {
+      if (close_accents(*k->entry_)) k->again();
+      return;
+    }
+    if (hit.kind == HIDE) {
+      if (k->on.hidden) k->on.hidden();
+      return;
+    }
     if (hit.kind == SUGGESTION) {
       if (hit.arg >= 0 && size_t(hit.arg) < k->spec_.suggestions.size() && k->on.suggestion) {
         const std::string text = k->spec_.suggestions[hit.arg];

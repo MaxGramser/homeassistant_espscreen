@@ -23,9 +23,11 @@ struct Switch {
   bool on = false;
   Kind kind = Kind::SWITCH;
 };
+
 struct Choice {
   std::string value, word;  // what Home Assistant is sent, what the screen shows
 };
+
 constexpr size_t MOST_SWITCHES = 8, MOST_CHOICES = 8;
 
 struct Data {
@@ -33,17 +35,17 @@ struct Data {
   std::string stop, home;           // with a stop a direction turns while held; the guard point in the pad's middle
   std::string zoom;                 // a number: min, max, step and where it stands
   float zoom_min = 0, zoom_max = 0, zoom_step = 1, zoom_value = 0;
-  std::string zoom_in, zoom_out;    // or two keys held to zoom
+  std::string zoom_in, zoom_out;      // or two keys held to zoom
   std::string presets, presets_name;  // a select of saved positions, and its name
   int preset = -1;
   std::vector<Choice> preset_list;
-  std::string mode, mode_name;       // the day and night mode (a select), and its name
+  std::string mode, mode_name;  // the day and night mode (a select), and its name
   int mode_chosen = -1;
   std::vector<Choice> modes;
   std::vector<Switch> switches;
-  bool privacy = false;             // the privacy mode is on: the camera shows nothing
-  bool panel = true;                // the panel beside the full view's picture
-  uint8_t tile_keys = 0;            // 1 the directions on the tile, 2 with privacy
+  bool privacy = false;   // the privacy mode is on: the camera shows nothing
+  bool panel = true;      // the panel beside the full view's picture
+  uint8_t tile_keys = 0;  // 1 the directions on the tile, 2 with privacy
 
   bool can_move() const { return !move[0].empty() || !move[1].empty() || !move[2].empty() || !move[3].empty(); }
   bool held() const { return !stop.empty(); }  // a direction turns until the stop; without one a press is a step
@@ -51,7 +53,9 @@ struct Data {
   bool has_privacy() const {
     return std::any_of(switches.begin(), switches.end(), [](const Switch &s) { return s.kind == Kind::PRIVACY; });
   }
-  bool any() const { return can_move() || can_zoom() || !modes.empty() || !preset_list.empty() || !switches.empty() || !home.empty(); }
+  bool any() const {
+    return can_move() || can_zoom() || !modes.empty() || !preset_list.empty() || !switches.empty() || !home.empty();
+  }
 };
 
 // The four directions in the order the block names them, and the glyph each key carries.
@@ -62,17 +66,21 @@ inline float zoom_next(const Data &d, int sign) {
   const float step = d.zoom_step > 0 ? d.zoom_step : 1;
   return std::clamp(d.zoom_value + sign * step, d.zoom_min, d.zoom_max);
 }
+
 // A value from a place along the bar (0 to 1000), on the number's steps.
 inline float zoom_at(const Data &d, int permille) {
   const float step = d.zoom_step > 0 ? d.zoom_step : 1, span = d.zoom_max - d.zoom_min;
   if (span <= 0) return d.zoom_min;
   const float raw = d.zoom_min + span * std::clamp(permille, 0, 1000) / 1000.0f;
-  return std::clamp(d.zoom_min + step * static_cast<float>(static_cast<long>((raw - d.zoom_min) / step + 0.5f)), d.zoom_min, d.zoom_max);
+  return std::clamp(d.zoom_min + step * static_cast<float>(static_cast<long>((raw - d.zoom_min) / step + 0.5f)),
+                    d.zoom_min, d.zoom_max);
 }
+
 // How a number is said: without decimals where its step has none.
 inline std::string number_text(float value, float step) {
   char out[16];
-  if (step >= 1 || step <= 0) std::snprintf(out, sizeof out, "%ld", static_cast<long>(value + (value < 0 ? -0.5f : 0.5f)));
+  if (step >= 1 || step <= 0)
+    std::snprintf(out, sizeof out, "%ld", static_cast<long>(value + (value < 0 ? -0.5f : 0.5f)));
   else std::snprintf(out, sizeof out, "%.1f", value);
   return out;
 }
@@ -88,17 +96,19 @@ struct Metrics {
   int mm40, mm56;     // the panel's narrowest and widest column, lying down
   int pad_least;      // the least pad
 };
+
 // The rows on the panel itself under or beside its pad: the zoom and the privacy mode (the rest is a page of its own).
 inline int main_rows(const Data &d) { return (d.can_zoom() ? 1 : 0) + (d.has_privacy() ? 1 : 0); }
 // Where every part of the view stands. The picture's room is never under one of them.
 struct Plan {
-  Rect picture, panel;       // the panel: a card on the view's dark page
-  Rect pad;                  // the directions (a square), inside the panel
-  Rect list;                 // the rows under or beside the pad, paged when they are more than fit
-  Rect zoom;                 // the zoom's keys standing beside the pad, where the panel is too low for its row
-  bool beside = false;       // the panel at the right of the picture (glass lying down), else under it
-  bool fits = false;         // the glass has room for a pad a finger can work and a row beside it
+  Rect picture, panel;  // the panel: a card on the view's dark page
+  Rect pad;             // the directions (a square), inside the panel
+  Rect list;            // the rows under or beside the pad, paged when they are more than fit
+  Rect zoom;            // the zoom's keys standing beside the pad, where the panel is too low for its row
+  bool beside = false;  // the panel at the right of the picture (glass lying down), else under it
+  bool fits = false;    // the glass has room for a pad a finger can work and a row beside it
 };
+
 // The panel's plan for a camera with `d`'s parts on glass of `m`. Lying down (wider than 13:10): the picture at the
 // left, as large as the glass leaves a column of 40 to 56 mm (half the glass at most), the pad at the column's top and
 // the rows under it. Square and upright: the picture across the top, as high as leaves the panel its pad, and the pad
@@ -122,7 +132,9 @@ inline Plan plan(const Metrics &m, const Data &d) {
     if (move) {
       // The pad as large as leaves the panel's own rows (the zoom, the privacy mode) whole under it.
       int rows = std::max(1, main_rows(d));
-      const auto side_for = [&](int n, int w) { return std::min({w, std::max(m.pad_least, (H - 2 * in) / 2), H - (2 + n) * in - n * m.row}); };
+      const auto side_for = [&](int n, int w) {
+        return std::min({w, std::max(m.pad_least, (H - 2 * in) / 2), H - (2 + n) * in - n * m.row});
+      };
       int side = side_for(rows, iw);
       // Too low for the pad and the zoom's row: the zoom stands beside the pad, + over -, if the column is wide enough.
       if (side < least_pad && d.can_zoom() && rows > 1) {
@@ -161,9 +173,11 @@ inline Plan plan(const Metrics &m, const Data &d) {
   }
   return p;
 }
+
 // How many rows the list has: the zoom, the mode, the positions and each switch.
 inline int rows_of(const Data &d) {
-  return (d.can_zoom() ? 1 : 0) + (d.modes.empty() ? 0 : 1) + (d.preset_list.empty() ? 0 : 1) + static_cast<int>(d.switches.size());
+  return (d.can_zoom() ? 1 : 0) + (d.modes.empty() ? 0 : 1) + (d.preset_list.empty() ? 0 : 1) +
+         static_cast<int>(d.switches.size());
 }
 
 }  // namespace camera_controls

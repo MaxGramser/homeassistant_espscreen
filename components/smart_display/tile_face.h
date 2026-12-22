@@ -1,12 +1,11 @@
 #pragma once
 // A tile's face: what a tile that draws itself is, and the names of everything a card can draw into its layer.
 //
-// Most tiles are a card with a name, a state and a control, and the renderer lays those out (render_tile_lvgl.h). A tile
-// with a face draws its whole card: a clock, the energy, a calendar, a robot's map, a plugin. A face is one row of the
-// register (tile_faces_lvgl.h): when it stands, how it is drawn, which of its parts a finger can press and what a tap on
-// one does. What a face keeps with a card (its plan, its data) is a FaceState: the card owns it and lets it go with what
-// it drew, so a face has nothing to free by hand.
-// What it knows nothing of: LVGL's objects and any one face.
+// Most tiles are a card with a name, a state and a control, and the renderer lays those out (render_tile_lvgl.h). A
+// tile with a face draws its whole card: a clock, the energy, a calendar, a robot's map, a plugin. A face is one row of
+// the register (tile_faces_lvgl.h): when it stands, how it is drawn, which of its parts a finger can press and what a
+// tap on one does. What a face keeps with a card (its plan, its data) is a FaceState: the card owns it and lets it go
+// with what it drew, so a face has nothing to free by hand. What it knows nothing of: LVGL's objects and any one face.
 // What proves it: tests/test_tile_faces.py (each face once in the register), tests/test_layout_audit.py (each drawn).
 #include <cstdint>
 #include <string>
@@ -19,15 +18,40 @@ struct Tile;
 // What a card has drawn into its layer (Widgets::extra): its parts belong to this and to nothing else.
 enum class Drawn : uint8_t {
   NONE,
-  // The clock's faces: a dial with its date beside or under it, digits, one calm hand, flip blocks, the night's, a drawing.
-  ANALOG, ANALOG_DATE, DIGITAL, CALM, FLIP, BEDSIDE, LIBRARY,
+  // The clock's faces: a dial with its date beside or under it, digits, one calm hand, flip blocks, the night's, a
+  // drawing.
+  ANALOG,
+  ANALOG_DATE,
+  DIGITAL,
+  CALM,
+  FLIP,
+  BEDSIDE,
+  LIBRARY,
   // The weather and the sun.
-  FORECAST, FORECAST_ROWS, WEEK, SUNPATH,
+  FORECAST,
+  FORECAST_ROWS,
+  WEEK,
+  SUNPATH,
   // The faces that keep a state.
-  ENERGY, ENERGY_TODAY, CALENDAR, TODO, TEXT, METER, VACUUM, SCENE, PLUGIN,
-  // What a card with a name and a state draws beside them: a graph, a tall card's own control, a player, a cover's slats.
-  GRAPH, TALL, MEDIA, MEDIA_LARGE, FAVORITE, COVER_TILT,
+  ENERGY,
+  ENERGY_TODAY,
+  CALENDAR,
+  TODO,
+  TEXT,
+  METER,
+  VACUUM,
+  SCENE,
+  PLUGIN,
+  // What a card with a name and a state draws beside them: a graph, a tall card's own control, a player, a cover's
+  // slats.
+  GRAPH,
+  TALL,
+  MEDIA,
+  MEDIA_LARGE,
+  FAVORITE,
+  COVER_TILT,
 };
+
 // Its name in the log and in the editor's report of a page.
 inline const char *name_of(Drawn drawn) {
   switch (drawn) {
@@ -79,8 +103,8 @@ struct FaceRoom {
 struct TileFace {
   bool (*shows)(const Widgets &w, const Tile &t);
   void (*render)(Widgets &w, const Tile &t, const FaceRoom &room);
-  // The part under `point` a tap would act on: where it lies on the glass and how round it is. Null where the whole card
-  // is one thing to a finger.
+  // The part under `point` a tap would act on: where it lies on the glass and how round it is. Null where the whole
+  // card is one thing to a finger.
   bool (*part_at)(const Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) = nullptr;
   // A short tap: true when a part of the face took it, false for the tile's own tap. Null where no part takes one.
   bool (*tap)(Widgets &w, const Tile &t) = nullptr;

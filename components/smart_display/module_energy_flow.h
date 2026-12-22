@@ -17,6 +17,7 @@ struct Dot {
   std::vector<uint8_t> pixels;
   lv_image_dsc_t picture{};
 };
+
 // The energy cards that exist, on the glass or kept with a page off it (kept_pages.h). A kept page comes back on the
 // glass without being drawn again, so nothing would wake a timer that rested: it rests only when no card exists.
 static int views = 0;
@@ -35,20 +36,23 @@ struct View : rt::FaceState {
   // few dozen strings some 8000 times; through LVGL's glyph tables that held the whole screen for about a second at
   // every new value. The words and most numbers stay from one value to the next, so the widths stay too.
   ec::ChoiceCache choice;  // the form, fonts and places the card chose, kept while its shape stays (energy_card.h)
-  std::shared_ptr<std::unordered_map<std::string, int>> widths = std::make_shared<std::unordered_map<std::string, int>>();
+  std::shared_ptr<std::unordered_map<std::string, int>> widths =
+      std::make_shared<std::unordered_map<std::string, int>>();
 };
 
 static lv_timer_t *timer = nullptr;
 constexpr uint32_t FRAME_MS = 40;  // 25 frames a second: a dot moves at most a few pixels a frame
 
-
 // The dot's picture at its centre (cx, cy), relative to the card: a disc of radius r, each pixel covered as far as the
 // disc reaches over it.
 static void paint_dot(Dot &dot, float cx, float cy, float r) {
-  dot.cx = cx; dot.cy = cy;
+  dot.cx = cx;
+  dot.cy = cy;
   dot.size = int(std::ceil(2 * r)) + 3;
-  dot.x0 = int(std::floor(cx - r)) - 1; dot.y0 = int(std::floor(cy - r)) - 1;
-  // Only how much of each pixel the disc covers (A8): LVGL paints it in the dot's colour, a quarter of a colour picture.
+  dot.x0 = int(std::floor(cx - r)) - 1;
+  dot.y0 = int(std::floor(cy - r)) - 1;
+  // Only how much of each pixel the disc covers (A8): LVGL paints it in the dot's colour, a quarter of a colour
+  // picture.
   dot.pixels.assign(size_t(dot.size * dot.size), 0);
   for (int j = 0; j < dot.size; ++j)
     for (int i = 0; i < dot.size; ++i) {
@@ -57,11 +61,14 @@ static void paint_dot(Dot &dot, float cx, float cy, float r) {
       dot.pixels[size_t(j * dot.size + i)] = uint8_t(cover * 255 + 0.5f);
     }
   auto &h = dot.picture.header;
-  h.magic = LV_IMAGE_HEADER_MAGIC; h.cf = LV_COLOR_FORMAT_A8; h.w = dot.size; h.h = dot.size; h.stride = dot.size;
-  dot.picture.data = dot.pixels.data(); dot.picture.data_size = dot.pixels.size();
+  h.magic = LV_IMAGE_HEADER_MAGIC;
+  h.cf = LV_COLOR_FORMAT_A8;
+  h.w = dot.size;
+  h.h = dot.size;
+  h.stride = dot.size;
+  dot.picture.data = dot.pixels.data();
+  dot.picture.data_size = dot.pixels.size();
 }
-
-
 
 // The scene, painted in the order of power-flow-card-plus's layers: lines, dots, circles, the house's ring, words.
 // Only what meets the area being redrawn is handed to LVGL: a moving dot redraws a few pixels, not the card.
@@ -80,7 +87,8 @@ static void draw(lv_event_t *e) {
   if (!view->told) {
     view->told = true;
     for (auto &c : sc.circles) {
-      // The house and Other have no sensor: they are named by what they are (tools/render/energy_history.py taps the house).
+      // The house and Other have no sensor: they are named by what they are (tools/render/energy_history.py taps the
+      // house).
       const char *name = !c.entity.empty() ? c.entity.c_str() : c.paint == ec::Paint::REST ? "other" : "house";
       ESP_LOGI("energy", "energy: circle %s at %d,%d", name, a.x1 + int(c.c.x), a.y1 + int(c.c.y));
     }
@@ -92,8 +100,12 @@ static void draw(lv_event_t *e) {
     if (!meets(clip, x1, y1, x2, y2)) continue;
     lv_draw_line_dsc_t dsc;
     lv_draw_line_dsc_init(&dsc);
-    dsc.color = paint(l.paint); dsc.width = l.width;
-    dsc.p1.x = a.x1 + int(l.a.x); dsc.p1.y = a.y1 + int(l.a.y); dsc.p2.x = a.x1 + int(l.b.x); dsc.p2.y = a.y1 + int(l.b.y);
+    dsc.color = paint(l.paint);
+    dsc.width = l.width;
+    dsc.p1.x = a.x1 + int(l.a.x);
+    dsc.p1.y = a.y1 + int(l.a.y);
+    dsc.p2.x = a.x1 + int(l.b.x);
+    dsc.p2.y = a.y1 + int(l.b.y);
     lv_draw_line(layer, &dsc);
   }
   auto arcs = [&](const std::vector<ec::Arc> &list) {
@@ -102,21 +114,29 @@ static void draw(lv_event_t *e) {
       if (!meets(clip, cx - arc.radius, cy - arc.radius, cx + arc.radius, cy + arc.radius)) continue;
       lv_draw_arc_dsc_t dsc;
       lv_draw_arc_dsc_init(&dsc);
-      dsc.color = paint(arc.paint); dsc.width = arc.width; dsc.rounded = 0;
-      dsc.center.x = cx; dsc.center.y = cy; dsc.radius = arc.radius;
-      dsc.start_angle = int(std::lround(arc.a0)); dsc.end_angle = int(std::lround(arc.a1 >= 360 ? 360 : arc.a1));
+      dsc.color = paint(arc.paint);
+      dsc.width = arc.width;
+      dsc.rounded = 0;
+      dsc.center.x = cx;
+      dsc.center.y = cy;
+      dsc.radius = arc.radius;
+      dsc.start_angle = int(std::lround(arc.a0));
+      dsc.end_angle = int(std::lround(arc.a1 >= 360 ? 360 : arc.a1));
       lv_draw_arc(layer, &dsc);
     }
   };
   arcs(sc.arcs);
   for (auto &arrow : sc.arrows) {
     const float xs[] = {arrow.tip.x, arrow.left.x, arrow.right.x}, ys[] = {arrow.tip.y, arrow.left.y, arrow.right.y};
-    const int x1 = a.x1 + int(std::floor(*std::min_element(xs, xs + 3))), x2 = a.x1 + int(std::ceil(*std::max_element(xs, xs + 3)));
-    const int y1 = a.y1 + int(std::floor(*std::min_element(ys, ys + 3))), y2 = a.y1 + int(std::ceil(*std::max_element(ys, ys + 3)));
+    const int x1 = a.x1 + int(std::floor(*std::min_element(xs, xs + 3))),
+              x2 = a.x1 + int(std::ceil(*std::max_element(xs, xs + 3)));
+    const int y1 = a.y1 + int(std::floor(*std::min_element(ys, ys + 3))),
+              y2 = a.y1 + int(std::ceil(*std::max_element(ys, ys + 3)));
     if (!meets(clip, x1, y1, x2, y2)) continue;
     lv_draw_triangle_dsc_t dsc;
     lv_draw_triangle_dsc_init(&dsc);
-    dsc.color = words(arrow.paint); dsc.opa = LV_OPA_COVER;
+    dsc.color = words(arrow.paint);
+    dsc.opa = LV_OPA_COVER;
     dsc.p[0] = {a.x1 + int(std::lround(arrow.tip.x)), a.y1 + int(std::lround(arrow.tip.y))};
     dsc.p[1] = {a.x1 + int(std::lround(arrow.left.x)), a.y1 + int(std::lround(arrow.left.y))};
     dsc.p[2] = {a.x1 + int(std::lround(arrow.right.x)), a.y1 + int(std::lround(arrow.right.y))};
@@ -139,8 +159,12 @@ static void draw(lv_event_t *e) {
     if (!meets(clip, x1, y1, x1 + c.d - 1, y1 + c.d - 1)) continue;
     lv_draw_rect_dsc_t dsc;
     lv_draw_rect_dsc_init(&dsc);
-    dsc.radius = LV_RADIUS_CIRCLE; dsc.bg_color = view->ground; dsc.bg_opa = LV_OPA_COVER;
-    dsc.border_width = c.border; dsc.border_color = paint(c.paint); dsc.border_opa = c.border ? LV_OPA_COVER : LV_OPA_TRANSP;
+    dsc.radius = LV_RADIUS_CIRCLE;
+    dsc.bg_color = view->ground;
+    dsc.bg_opa = LV_OPA_COVER;
+    dsc.border_width = c.border;
+    dsc.border_color = paint(c.paint);
+    dsc.border_opa = c.border ? LV_OPA_COVER : LV_OPA_TRANSP;
     lv_area_t box{x1, y1, x1 + c.d - 1, y1 + c.d - 1};
     lv_draw_rect(layer, &dsc, &box);
   }
@@ -153,7 +177,9 @@ static void draw(lv_event_t *e) {
     if (!meets(clip, x1, y1, x1 + t.w - 1, y1 + h - 1)) continue;
     lv_draw_label_dsc_t dsc;
     lv_draw_label_dsc_init(&dsc);
-    dsc.font = font; dsc.color = words(t.paint); dsc.text = t.s.c_str();
+    dsc.font = font;
+    dsc.color = words(t.paint);
+    dsc.text = t.s.c_str();
     dsc.align = t.centre ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
     lv_area_t box{x1, y1, x1 + t.w - 1, y1 + h - 1};
     draw_text::label(layer, dsc, box);
@@ -214,7 +240,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   lv_obj_set_pos(canvas, 0, 0);
   lv_obj_set_size(canvas, width, height);
   // The board's fixed fonts the card may use, largest first.
-  view.faces = {rt::watch_value_font, rt::watch_font, rt::control_font, rt::small_font, rt::tile_icon_font(), rt::mini_icon_font, rt::watch_icon_font};
+  view.faces = {rt::watch_value_font, rt::watch_font,     rt::control_font,   rt::small_font,
+                rt::tile_icon_font(), rt::mini_icon_font, rt::watch_icon_font};
   ec::Measure m;
   for (int f = 0; f < ec::FACES; ++f) m.line[f] = view.faces[f] ? lv_font_get_line_height(view.faces[f]) : 0;
   const auto faces = view.faces;
@@ -230,17 +257,24 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     return w;
   };
   ec::Words words;
-  words.solar = rt::tr(rt::txt::energy_solar); words.grid = rt::tr(rt::txt::energy_grid); words.battery = rt::tr(rt::txt::energy_battery);
-  words.home = rt::tr(rt::txt::energy_home); words.other = rt::tr(rt::txt::energy_other);
+  words.solar = rt::tr(rt::txt::energy_solar);
+  words.grid = rt::tr(rt::txt::energy_grid);
+  words.battery = rt::tr(rt::txt::energy_battery);
+  words.home = rt::tr(rt::txt::energy_home);
+  words.other = rt::tr(rt::txt::energy_other);
   words.untracked = rt::tr(rt::txt::energy_untracked);
-  words.decimal = screen_text::decimal_mark(); words.percent = screen_text::percent_sign();
+  words.decimal = screen_text::decimal_mark();
+  words.percent = screen_text::percent_sign();
   // The house is named as Home Assistant names it in its live power view: the home's own name.
   if (t.extra().energy && !t.extra().energy->home_name.empty()) words.home = t.extra().energy->home_name;
   // The circles take the card's own colour (a card may have a background of its own); a card without one, the page's.
-  view.ground = lv_obj_get_style_bg_opa(w.tile, LV_PART_MAIN) > LV_OPA_50 ? lv_obj_get_style_bg_color(w.tile, LV_PART_MAIN) : theme::color(theme::PAGE);
+  view.ground = lv_obj_get_style_bg_opa(w.tile, LV_PART_MAIN) > LV_OPA_50
+                    ? lv_obj_get_style_bg_color(w.tile, LV_PART_MAIN)
+                    : theme::color(theme::PAGE);
   const bool resized = view.width != width || view.height != height;
   view.data = t.extra().energy;
-  view.width = width; view.height = height;
+  view.width = width;
+  view.height = height;
   // A circle's sensor open over the card follows the card's moment.
   Sensor sensor;
   if (rt::detail_index == rt::SENSOR_DETAIL && view.data && reading(*view.data, rt::detail_sensor.entity, sensor))
@@ -248,11 +282,13 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   ec::Scene sc;
   if (view.data && view.data->any()) {
     // The widest number shown so far keeps its room (measured in the smallest face, which orders them alike).
-    for (float v : {view.data->solar_w, view.data->from_grid, view.data->to_grid, view.data->from_battery, view.data->to_battery, view.data->home}) {
+    for (float v : {view.data->solar_w, view.data->from_grid, view.data->to_grid, view.data->from_battery,
+                    view.data->to_battery, view.data->home}) {
       const std::string s = ec::power(v, words.decimal);
       if (view.widest.empty() || m.width(ec::SMALL, s) > m.width(ec::SMALL, view.widest)) view.widest = s;
     }
-    sc = ec::build(*view.data, m, width, height, words, view.widest, &view.choice, t.energy_lines ? ec::Style::LINES : ec::Style::DOTS);
+    sc = ec::build(*view.data, m, width, height, words, view.widest, &view.choice,
+                   t.energy_lines ? ec::Style::LINES : ec::Style::DOTS);
     if (!sc.ok) {
       // Too small for the diagram (a size the editor does not offer): the house's use alone, as a watch card says it.
       const std::string value = ec::power(view.data->home, words.decimal);
@@ -264,7 +300,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     }
   } else if (view.data) {
     // Home Assistant knows no power sensor in its Energy settings: say where to add them, as it hides its own view.
-    sc.texts.push_back({rt::tr(rt::txt::energy_no_power), ec::SMALL, 0, std::max(0, height / 2 - m.line[ec::SMALL]), width, true, ec::Paint::MUTED});
+    sc.texts.push_back({rt::tr(rt::txt::energy_no_power), ec::SMALL, 0, std::max(0, height / 2 - m.line[ec::SMALL]),
+                        width, true, ec::Paint::MUTED});
   }
   // The dots keep running where they were. Every value from Home Assistant is a new moment (a new `data`), so a dot
   // follows its line, not its index: a line that runs from the same place to the same place keeps its dot, and only a
@@ -279,11 +316,13 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     if (x.size() != y.size()) return false;
     for (size_t i = 0; i < x.size(); ++i)
       if (!same(x[i].c, y[i].c) || x[i].radius != y[i].radius || x[i].width != y[i].width || x[i].a0 != y[i].a0 ||
-          x[i].a1 != y[i].a1 || x[i].paint != y[i].paint) return false;
+          x[i].a1 != y[i].a1 || x[i].paint != y[i].paint)
+        return false;
     return true;
   };
-  bool in_place = !resized && was.ok && sc.ok && was.circles.size() == sc.circles.size() && was.lines.size() == sc.lines.size() &&
-                  was.flows.size() == sc.flows.size() && was.texts.size() == sc.texts.size() && view.dots.size() == sc.flows.size() &&
+  bool in_place = !resized && was.ok && sc.ok && was.circles.size() == sc.circles.size() &&
+                  was.lines.size() == sc.lines.size() && was.flows.size() == sc.flows.size() &&
+                  was.texts.size() == sc.texts.size() && view.dots.size() == sc.flows.size() &&
                   same_arcs(was.arcs, sc.arcs) && was.dot_r == sc.dot_r && was.arrows.size() == sc.arrows.size();
   for (size_t i = 0; in_place && i < sc.arrows.size(); ++i) {
     const auto &x = was.arrows[i], &y = sc.arrows[i];
@@ -299,8 +338,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
   for (size_t i = 0; in_place && i < sc.flows.size(); ++i) {
     const auto &x = was.flows[i], &y = sc.flows[i];
-    in_place = x.paint == y.paint && !x.path.empty() && !y.path.empty() && same(x.path.front().at(0), y.path.front().at(0)) &&
-               same(x.path.back().at(1), y.path.back().at(1));
+    in_place = x.paint == y.paint && !x.path.empty() && !y.path.empty() &&
+               same(x.path.front().at(0), y.path.front().at(0)) && same(x.path.back().at(1), y.path.back().at(1));
   }
   for (size_t i = 0; in_place && i < sc.texts.size(); ++i) {
     const auto &x = was.texts[i], &y = sc.texts[i];
@@ -321,11 +360,13 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     }
     if (!same_arcs(was.ring, sc.ring))
       for (const std::vector<ec::Arc> *ring : {&was.ring, static_cast<const std::vector<ec::Arc> *>(&sc.ring)})
-        for (auto &r : *ring) invalidate(int(r.c.x) - r.radius, int(r.c.y) - r.radius, int(r.c.x) + r.radius, int(r.c.y) + r.radius);
+        for (auto &r : *ring)
+          invalidate(int(r.c.x) - r.radius, int(r.c.y) - r.radius, int(r.c.x) + r.radius, int(r.c.y) + r.radius);
     view.scene = std::move(sc);
     view.told = false;
     // The dots keep their pictures and places: the next frame moves them at their lines' new pace.
-    for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;
+    for (size_t i = 0; i < view.dots.size(); ++i)
+      view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;
     return;
   }
   std::vector<Dot> dots(sc.flows.size());
@@ -334,7 +375,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     if (path.empty()) continue;
     for (size_t j = 0; j < view.scene.flows.size() && j < view.dots.size(); ++j) {
       const auto &old = view.scene.flows[j].path;
-      if (old.empty() || !same(old.front().at(0), path.front().at(0)) || !same(old.back().at(1), path.back().at(1))) continue;
+      if (old.empty() || !same(old.front().at(0), path.front().at(0)) || !same(old.back().at(1), path.back().at(1)))
+        continue;
       dots[i].phase = view.dots[j].phase;
       dots[i].moved = view.dots[j].moved;
       break;
@@ -371,6 +413,7 @@ bool part_at(const Widgets &w, const Tile &, const lv_point_t &point, lv_area_t 
   area = {x, y, x + hit->d - 1, y + hit->d - 1};
   return true;
 }
+
 bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
@@ -381,20 +424,33 @@ bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
 #ifdef SD_MOD_ENERGY_HISTORY
   // With the energy history (module energy_history) the card's card is the history, and a circle opens its own part of
   // it: the house and the grid what the house used and where it came from, the battery its Storage, the sun what it
-  // made, a device what it took, Other and Untracked the devices. A tap beside the circles opens the house's use (tile_tap_lvgl.h).
+  // made, a device what it took, Other and Untracked the devices. A tap beside the circles opens the house's use
+  // (tile_tap_lvgl.h).
   if (hit && view->data) {
     const ec::Data &data = *view->data;
     namespace eh = energy_history;
-    if (!data.battery_entity.empty() && hit->entity == data.battery_entity) { energy_history_view::start(eh::STORAGE); return true; }
+    if (!data.battery_entity.empty() && hit->entity == data.battery_entity) {
+      energy_history_view::start(eh::STORAGE);
+      return true;
+    }
     if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity) {
       energy_history_view::start(eh::USAGE);
       return true;
     }
-    if (hit->entity == data.solar_entity) { energy_history_view::start(eh::SOLAR); return true; }
+    if (hit->entity == data.solar_entity) {
+      energy_history_view::start(eh::SOLAR);
+      return true;
+    }
     // Other and Untracked are the devices the card has no circle for, and what none measures: the devices' list.
-    if (hit->paint == ec::Paint::REST) { energy_history_view::start(eh::DEVICES); return true; }
+    if (hit->paint == ec::Paint::REST) {
+      energy_history_view::start(eh::DEVICES);
+      return true;
+    }
     for (auto &d : data.devices)
-      if (d.entity == hit->entity) { energy_history_view::start(eh::DEVICE, d.entity, d.name); return true; }
+      if (d.entity == hit->entity) {
+        energy_history_view::start(eh::DEVICE, d.entity, d.name);
+        return true;
+      }
   }
 #endif
   Sensor sensor;

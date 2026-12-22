@@ -27,11 +27,14 @@ inline bool colour_shown() { return !colour_entity.empty(); }
 // The light the card shows: the tile whose hold opened it (active_index), else the first tile of the light, as the
 // pages over a card find theirs. None for the example the screen shows on its own (colour_demo).
 inline int colour_index() {
-  if (active_index >= 0 && static_cast<size_t>(active_index) < model.count && model.tiles[active_index].entity == colour_entity)
+  if (active_index >= 0 && static_cast<size_t>(active_index) < model.count &&
+      model.tiles[active_index].entity == colour_entity)
     return active_index;
-  for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == colour_entity) return static_cast<int>(i);
+  for (size_t i = 0; i < model.count; ++i)
+    if (model.tiles[i].entity == colour_entity) return static_cast<int>(i);
   return -1;
 }
+
 // What the rows show of a light: its colour modes, its hue and white shade, its brightness where the tile's own
 // slider stands (slider_value: the value held while the light fades towards it), and the colour that brightness takes,
 // the lamp's own as on its tile (tile_controls::lamp_accent; until dev the card's bar stayed amber whatever the lamp).
@@ -40,12 +43,20 @@ inline light_controls::Values colour_values(const Tile &t) {
   light_controls::Values v;
   v.color = has("hs") || has("rgb") || has("xy");
   v.temperature = has("color_temp");
-  v.hue = t.hue; v.kelvin = t.kelvin; v.minimum = t.min_kelvin; v.maximum = t.max_kelvin;
+  v.hue = t.hue;
+  v.kelvin = t.kelvin;
+  v.minimum = t.min_kelvin;
+  v.maximum = t.max_kelvin;
   v.accent = tile_controls::lamp_accent(t);
   v.brightness = t.state == "on" ? std::clamp(static_cast<int>(std::lround(slider_value(t) / 10.0f)), 1, 100) : 0;
   return v;
 }
-inline void colour_back(lv_event_t *) { if (dismiss) dismiss(); else hide_detail(); }
+
+inline void colour_back(lv_event_t *) {
+  if (dismiss) dismiss();
+  else hide_detail();
+}
+
 inline void colour_effects(lv_event_t *) { effects_page::open(colour_entity); }
 inline void colour_lamps(lv_event_t *) { group_page::open(colour_entity); }
 // A slider let go: the light's colour and white shade as wishes, its brightness as the tile's slider sends it.
@@ -54,12 +65,14 @@ inline void colour_commits() {
     const int i = colour_index();
     if (i < 0) return;
     hue = light_controls::clamp(hue, 0, 360);
-    wish(model.tiles[i], optimistic::Field::HUE, std::to_string(hue), "light.turn_on", "hs_color", "[" + std::to_string(hue) + ", 100]", "", "", true);
+    wish(model.tiles[i], optimistic::Field::HUE, std::to_string(hue), "light.turn_on", "hs_color",
+         "[" + std::to_string(hue) + ", 100]", "", "", true);
   };
   light_controls::commits[1] = [](int kelvin) {
     const int i = colour_index();
     if (i < 0) return;
-    wish(model.tiles[i], optimistic::Field::KELVIN, std::to_string(kelvin), "light.turn_on", "color_temp_kelvin", std::to_string(kelvin));
+    wish(model.tiles[i], optimistic::Field::KELVIN, std::to_string(kelvin), "light.turn_on", "color_temp_kelvin",
+         std::to_string(kelvin));
   };
   light_controls::commits[2] = [](int percent) {
     const int i = colour_index();
@@ -76,7 +89,10 @@ inline std::array<lv_obj_t *, light_presets::MAX> colour_dots{};
 // nothing leaks through to the tiles and the page keys (firmware 0.2.82); the card inside keeps a hand's width and
 // stands in the middle, like every other card.
 inline void colour_draw(const std::string &title, const light_controls::Values &v) {
-  if (colour_root) { lv_obj_delete(colour_root); light_controls::forget(); }
+  if (colour_root) {
+    lv_obj_delete(colour_root);
+    light_controls::forget();
+  }
   colour_root = kit::page(lv_screen_active(), kit::NONE);
   lv_obj_add_style(colour_root, theme::style(theme::Paint::page_soft), 0);  // it follows the look while it is open
   lv_obj_set_style_bg_opa(colour_root, LV_OPA_COVER, 0);
@@ -101,8 +117,12 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
 #endif
   // Every page's top bar (detail_bar): the back key, the name, and at the right the sparkles key and the lamps key,
   // where the light has effects or modes on its device (a WLED's palette, preset, speed) or is a group with lamps.
-  colour_bar = detail_bar::make(card, title, {detail_bar::BACK, colour_back}, {"\U000F0674", colour_effects}, {tile_controls::glyph::LAMPS, colour_lamps});
-  auto shown = [](lv_obj_t *k, bool on) { if (on) lv_obj_remove_flag(k, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN); };
+  colour_bar = detail_bar::make(card, title, {detail_bar::BACK, colour_back}, {"\U000F0674", colour_effects},
+                                {tile_controls::glyph::LAMPS, colour_lamps});
+  auto shown = [](lv_obj_t *k, bool on) {
+    if (on) lv_obj_remove_flag(k, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN);
+  };
   shown(colour_bar.right[0], effects_page::offered(colour_entity));
   shown(colour_bar.right[1], group_page::offered(colour_entity));
   if (light_controls::demo) lv_obj_add_flag(colour_bar.back, LV_OBJ_FLAG_HIDDEN);
@@ -117,7 +137,8 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
     int top = below;
     // Read from the styles place() set: the coordinates follow only at LVGL's next layout pass.
     for (auto &row : light_controls::rows)
-      if (row.box && !lv_obj_has_flag(row.box, LV_OBJ_FLAG_HIDDEN)) top = std::min(top, (int) lv_obj_get_style_y(row.box, LV_PART_MAIN));
+      if (row.box && !lv_obj_has_flag(row.box, LV_OBJ_FLAG_HIDDEN))
+        top = std::min(top, (int) lv_obj_get_style_y(row.box, LV_PART_MAIN));
     colour_presets_draw(card, beside, top, below - light_controls::row_gap, below);
     const int i = colour_index();
     if (i >= 0) colour_presets_paint(model.tiles[i]);
@@ -127,6 +148,7 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
 #endif
   lv_obj_move_foreground(colour_root);
 }
+
 inline void colour_open(Tile &t) {
   colour_entity = t.entity;
 #ifdef SD_MOD_LIGHT_PRESETS
@@ -134,21 +156,29 @@ inline void colour_open(Tile &t) {
 #endif
   colour_draw(t.name.empty() ? t.entity : t.name, colour_values(t));
 }
+
 inline void colour_close() {
-  if (colour_root) { lv_obj_delete(colour_root); colour_root = nullptr; light_controls::forget(); }
+  if (colour_root) {
+    lv_obj_delete(colour_root);
+    colour_root = nullptr;
+    light_controls::forget();
+  }
   colour_entity.clear();
 #ifdef SD_MOD_LIGHT_PRESETS
-  colour_presets.reset(); colour_dots.fill(nullptr);
+  colour_presets.reset();
+  colour_dots.fill(nullptr);
 #endif
 }
-// A new state of the light while its card is open: the sliders follow it, one under a finger is left alone. A light that
-// gained or lost a colour mode is laid out again, unless a finger is on the card.
+
+// A new state of the light while its card is open: the sliders follow it, one under a finger is left alone. A light
+// that gained or lost a colour mode is laid out again, unless a finger is on the card.
 inline void colour_updated(const Tile &t) {
   if (!colour_root || light_controls::demo || t.entity != colour_entity) return;
   const auto v = colour_values(t);
   // Laid out again only while nothing lies over it (a light's effects, a group's lamps) and no finger is on the glass.
   if (!v.same_rows(light_controls::shown)) {
-    if (!lv_indev_get_active_obj() && !effects_page::visible() && !group_page::visible()) colour_draw(t.name.empty() ? t.entity : t.name, v);
+    if (!lv_indev_get_active_obj() && !effects_page::visible() && !group_page::visible())
+      colour_draw(t.name.empty() ? t.entity : t.name, v);
     return;
   }
   light_controls::paint(v, false);
@@ -156,6 +186,7 @@ inline void colour_updated(const Tile &t) {
   colour_presets_paint(t);
 #endif
 }
+
 // A change of look while the card is open: drawn again in place.
 inline void colour_restyle() {
   if (!colour_root) return;
@@ -163,20 +194,30 @@ inline void colour_restyle() {
   if (i >= 0) colour_open(model.tiles[i]);
   else colour_draw(lv_label_get_text(colour_bar.title), light_controls::shown);
   // The pages over it stay over it.
-  for (auto *page : {effects_page::root, group_page::root}) if (page) lv_obj_move_foreground(page);
+  for (auto *page : {effects_page::root, group_page::root})
+    if (page) lv_obj_move_foreground(page);
 }
+
 // The card as an example for 40 seconds (the screen's light_controls_preview action, the UI self test): a lamp that is
 // no lamp, nothing sent, and no back key, as it closes by itself.
 inline void colour_demo(bool on) {
   light_controls::demo = on;
-  if (!on) { colour_close(); return; }
+  if (!on) {
+    colour_close();
+    return;
+  }
   light_controls::Values v;
   v.color = v.temperature = true;
-  v.hue = 200; v.kelvin = 3000; v.minimum = 2000; v.maximum = 6500; v.brightness = 75;
+  v.hue = 200;
+  v.kelvin = 3000;
+  v.minimum = 2000;
+  v.maximum = 6500;
+  v.brightness = 75;
   v.accent = theme::ha::AMBER;  // a lamp that is on and names no colour
   colour_entity = "diagnostic";
   colour_draw("Example lamp", v);
 }
+
 // The pages behind the colour card's keys (a light's effects, firmware 0.2.70+; a group's lamps, 0.3.9+): the tile they
 // show and their ways out, actions to Home Assistant and the question for a picker's names. The board binds their
 // fonts and its touch limit; the browser preview calls this as the screen does.
@@ -184,16 +225,18 @@ inline void bind_pages() {
   effects_page::tile_of = [](const std::string &entity) -> const Tile * {
     // The tile whose card is open (active_index, set by every tap or hold that opens one): an entity may stand on
     // several tiles (firmware 0.16.0+), and the pages behind its card belong to that one.
-    if (active_index >= 0 && static_cast<size_t>(active_index) < model.count && model.tiles[active_index].entity == entity)
+    if (active_index >= 0 && static_cast<size_t>(active_index) < model.count &&
+        model.tiles[active_index].entity == entity)
       return &model.tiles[active_index];
-    for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) return &model.tiles[i];
+    for (size_t i = 0; i < model.count; ++i)
+      if (model.tiles[i].entity == entity) return &model.tiles[i];
     return nullptr;
   };
-  effects_page::send = [](const std::string &service, const std::string &entity, const std::string &key, const std::string &value) {
-    action(service, entity, key, value);
-  };
+  effects_page::send = [](const std::string &service, const std::string &entity, const std::string &key,
+                          const std::string &value) { action(service, entity, key, value); };
   // A lamp's own actions; a list such as hs_color rendered by Home Assistant.
-  group_page::send = [](const std::string &service, const std::string &entity, const std::string &key, const std::string &value, bool rendered) {
+  group_page::send = [](const std::string &service, const std::string &entity, const std::string &key,
+                        const std::string &value, bool rendered) {
     if (rendered) action_template(service, entity, key, value);
     else action(service, entity, key, value);
   };
@@ -202,7 +245,9 @@ inline void bind_pages() {
 #ifdef SD_MOD_COVER_GROUPS
   if (cover_view::able()) {
     group_page::cover_bar = cover_view::bar;
-    group_page::cover_bar_finger = [](lv_obj_t *slider, int touch) { cover_view::bar_finger(slider, static_cast<cover_view::Touch>(touch)); };
+    group_page::cover_bar_finger = [](lv_obj_t *slider, int touch) {
+      cover_view::bar_finger(slider, static_cast<cover_view::Touch>(touch));
+    };
   }
 #endif
   effects_page::wish = wish_part;

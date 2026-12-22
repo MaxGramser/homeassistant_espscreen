@@ -153,7 +153,10 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 
 #ifdef SD_MOD_SECTIONS
 // Sections on a page (module sections, module_sections.h at the module site at the end of this file).
-namespace runtime_tiles { struct Widgets; }
+namespace runtime_tiles {
+struct Widgets;
+}
+
 namespace sections {
 inline void place(runtime_tiles::Widgets &w, int page, int32_t column, int32_t span_x, int32_t row, int32_t span_y);
 inline void show(int page);
@@ -251,8 +254,8 @@ inline void restyle();
 
 // ---- Pictures: a camera full screen, the covers and photos on tiles, live video ----
 // A camera or image tile, and an alert's image, open the camera full screen: the image as large as fits, the round back
-// key at the top left like on every card, the name beside it. ESP Screen Manager fetches the snapshot, sizes it for this
-// screen and serves it on its own port; the loader decides when to ask for a link and when to load it again
+// key at the top left like on every card, the name beside it. ESP Screen Manager fetches the snapshot, sizes it for
+// this screen and serves it on its own port; the loader decides when to ask for a link and when to load it again
 // (picture_loader.h, with the rhythm's constants of camera_view.h). The
 // board binds the two online_images (the full view and the alert's frame) through ImageHooks; a board without them (the
 // CYD) never opens the view. Nothing here exists while no camera is open, apart from the alert's small frame.

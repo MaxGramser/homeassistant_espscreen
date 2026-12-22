@@ -13,10 +13,11 @@
 // So the live picture goes past LVGL. ESP Screen Manager streams JPEGs (multipart/x-mixed-replace, one part per
 // picture with its Content-Length, never faster than the screen takes them); a task of its own reads them, decodes
 // each with the hardware decoder and has the PPA copy it into the panel's frame buffer, turned the way LVGL turns its
-// own drawing (ESPHome's LvglComponent::draw_buffer_), and scaled to fill the room it has. The picture lies below the top bar, so the back key and the
-// name stay LVGL's to draw: nothing of LVGL lies under the picture, and LVGL never draws there while it streams.
-// The panel's handle comes from ESP-IDF as ESPHome makes it (a linker wrap of esp_lcd_new_panel_dpi, glass_dsi.cpp),
-// so every display platform on a P4 serves, and nothing of ESPHome's own classes is read.
+// own drawing (ESPHome's LvglComponent::draw_buffer_), and scaled to fill the room it has. The picture lies below the
+// top bar, so the back key and the name stay LVGL's to draw: nothing of LVGL lies under the picture, and LVGL never
+// draws there while it streams. The panel's handle comes from ESP-IDF as ESPHome makes it (a linker wrap of
+// esp_lcd_new_panel_dpi, glass_dsi.cpp), so every display platform on a P4 serves, and nothing of ESPHome's own classes
+// is read.
 //
 // What a PC can check is here, free of sockets, LVGL and ESP-IDF (tests/test_live_view.cpp): the stream's framing,
 // where a rectangle of the screen lies on the panel, and where a picture goes; and the rules of its sound
@@ -60,21 +61,22 @@ constexpr size_t SOUND_BUFFER = 49152;  // 1.5 s at 16 kHz mono
 // The sound keeps up with the picture: with more than SOUND_HIGH held (a burst after a hiccup in the stream) the oldest
 // goes, down to SOUND_LOW, which is also what the speaker waits for before it starts; the app's own queue drops its
 // oldest the same way. Without it the sound would stay up to the buffer's second behind the picture.
-// 400 and 1200 ms (150 and 400 until 2026-10-29): the app's push stream puts a part of sound behind each picture, and on
-// the way through Home Assistant (go2rtc, aiortc, the pictures made) a part waited up to 635 ms by the viewer's own
+// 400 and 1200 ms (150 and 400 until 2026-10-29): the app's push stream puts a part of sound behind each picture, and
+// on the way through Home Assistant (go2rtc, aiortc, the pictures made) a part waited up to 635 ms by the viewer's own
 // count where the window was 400, so it was cut and the buffer ran dry in turns: small snippets out of joint, the same
 // from a screen's camera and from an EZVIZ (Max, both screens). A quarter of a second more latency, which Max takes for
 // sound that stays whole ("200 ms extra is fine, 3 s is not").
 constexpr size_t SOUND_LOW = SOUND_RATE * 2 * 400 / 1000;    // 400 ms
 constexpr size_t SOUND_HIGH = SOUND_RATE * 2 * 1200 / 1000;  // 1200 ms
-// In a conversation (the part's X-Sound: talk) sound is someone speaking to you: 200 ms of run-up. Above a second the oldest
-// goes. Measured on a call from a reTerminal D1001 to a Guition 10.1 (2026-11-10): with 600 ms, 5.2 s of 38 s of sound was thrown
-// away in pieces of up to 2 s, as the Wi-Fi brings sound in bursts of up to a second while pictures and sound share the link.
-// Clean sound goes first: a voice up to a second late is fine, and a voice with holes is not (docs/CALLS.md, "The voice").
+// In a conversation (the part's X-Sound: talk) sound is someone speaking to you: 200 ms of run-up. Above a second the
+// oldest goes. Measured on a call from a reTerminal D1001 to a Guition 10.1 (2026-11-10): with 600 ms, 5.2 s of 38 s of
+// sound was thrown away in pieces of up to 2 s, as the Wi-Fi brings sound in bursts of up to a second while pictures
+// and sound share the link. Clean sound goes first: a voice up to a second late is fine, and a voice with holes is not
+// (docs/CALLS.md, "The voice").
 constexpr size_t SOUND_TALK_LOW = SOUND_RATE * 2 * 200 / 1000;    // 200 ms
 constexpr size_t SOUND_TALK_HIGH = SOUND_RATE * 2 * 1000 / 1000;  // 1 s
-// How long a conversation's sound may be gone before it takes a new run-up: a moment's empty buffer is normal, the speaker
-// has its own to play from, and a run-up at every one is a hole of 200 ms each time.
+// How long a conversation's sound may be gone before it takes a new run-up: a moment's empty buffer is normal, the
+// speaker has its own to play from, and a run-up at every one is a hole of 200 ms each time.
 constexpr uint32_t SOUND_TALK_GONE_MS = 400;
 static_assert(SOUND_TALK_LOW % 2 == 0 && SOUND_TALK_HIGH % 2 == 0 && SOUND_TALK_LOW < SOUND_TALK_HIGH, "whole samples");
 static_assert(SOUND_PART % 2 == 0 && SOUND_BUFFER % 2 == 0 && SOUND_LOW % 2 == 0 && SOUND_HIGH % 2 == 0,
@@ -93,12 +95,14 @@ struct SoundPart {
   size_t send = 0;
   bool full = false;
 };
+
 inline SoundPart sound_part(size_t length, size_t space, bool held_back) {
   if (held_back) return {};
   const size_t whole = length & ~static_cast<size_t>(1);
   if (space < whole) return {0, true};
   return {whole, false};
 }
+
 // Whether the main loop hands the sound to the speaker now: not once the stream stops, and held back while muted or
 // while the speaker is someone else's, as in the task.
 inline bool sound_on(bool stopping, bool muted, bool yielded) { return !stopping && !muted && !yielded; }
@@ -121,7 +125,7 @@ struct SoundPump {
   // speaking, and writes the speaker took an odd number of bytes of (which should be none).
   uint32_t caught_up = 0, caught_up_bytes = 0, ran_dry = 0, odd_taken = 0;
 
-  template<typename Buffer, typename Speaker>
+  template <typename Buffer, typename Speaker>
   void tick(bool on, bool talk, uint32_t now_ms, uint8_t *piece, Buffer &buffer, Speaker &speaker) {
     const size_t low = talk ? SOUND_TALK_LOW : SOUND_LOW, high = talk ? SOUND_TALK_HIGH : SOUND_HIGH;
     if (!on) {
@@ -191,7 +195,10 @@ struct ViewWait {
   static constexpr bool may_open(bool ending, bool beside, uint32_t waited) {
     return !ending || (beside && waited >= WAIT_MS);
   }
-  struct Begin { bool open = false; std::string url; };
+  struct Begin {
+    bool open = false;
+    std::string url;
+  };
   // live_begin: the view asks to open `asked`, with `ending` read after the page's tiles were told to stop. Either the
   // link to open, or nothing while it waits, kept here. `asked` is copied first: live_tick asks with `link` itself,
   // which is cleared on the way, and opened with the cleared one the view asked ":80" and tried again 10 s later
@@ -199,7 +206,10 @@ struct ViewWait {
   Begin begin(const std::string &asked, uint32_t now, bool ending, bool beside) {
     Begin b{true, asked};
     if (ending && link.empty()) since = now;
-    if (ending && !may_open(ending, beside, now - since)) { link = b.url; return {}; }
+    if (ending && !may_open(ending, beside, now - since)) {
+      link = b.url;
+      return {};
+    }
     link.clear();
     return b;
   }
@@ -207,11 +217,14 @@ struct ViewWait {
 
 // The role a full view's sound claims (live_begin): the view a ring opened holds the speaker as the ring (DOORBELL),
 // which nothing takes from it, and so claims nothing of its own (SoundClaim); a call's view as the call; any other full
-// view as a camera's sound, which the voice assistant may borrow and a ring takes (audio_owner.h). A call over a ring is
-// the call. tests/test_live_sound.cpp.
+// view as a camera's sound, which the voice assistant may borrow and a ring takes (audio_owner.h). A call over a ring
+// is the call. tests/test_live_sound.cpp.
 constexpr audio_owner::Role view_role(bool ring_shown, bool call_shown) {
-  return call_shown ? audio_owner::Role::CALL : ring_shown ? audio_owner::Role::DOORBELL : audio_owner::Role::CAMERA_SOUND;
+  return call_shown   ? audio_owner::Role::CALL
+         : ring_shown ? audio_owner::Role::DOORBELL
+                      : audio_owner::Role::CAMERA_SOUND;
 }
+
 // The stream's sound and the audio owner (audio_owner.h, docs/PLATFORM_PLAN.md 3.4). A stream with sound claims the
 // speaker in the role its opener gave: as CAMERA_SOUND music pauses for it, and a voice session or a doorbell takes it
 // and gives it back, since the camera stays open. Taken, its sound is held back as when muted (`yielded`, and `drop`
@@ -261,6 +274,7 @@ inline bool is_stream(const std::string &url) {
   const std::string path = url.substr(0, end);
   return path.size() > 6 && path.compare(path.size() - 6, 6, ".mjpeg") == 0;
 }
+
 // The same link's pictures one an ask (the app's .jpg on a stream's token, live_stream.py pull): a live tile asks for
 // each, so nothing queues on the way and its bytes are what it shows. Empty for a path that is no stream's.
 inline std::string pull_path(const std::string &path) {
@@ -278,7 +292,8 @@ inline std::string pull_path(const std::string &path) {
 class Reader {
  public:
   explicit Reader(size_t most) : most_(most) {}
-  template<typename Room, typename Done> bool feed(const uint8_t *data, size_t size, Room room, Done done) {
+  template <typename Room, typename Done>
+  bool feed(const uint8_t *data, size_t size, Room room, Done done) {
     while (size > 0 && !this->broken_) {
       if (!this->in_body_) {
         const size_t take = std::min(size, MAX_HEAD - this->head_.size());
@@ -346,7 +361,8 @@ class Reader {
  private:
   std::string head_;
   size_t most_ = 0;
-  bool answered_ = false, in_body_ = false, broken_ = false, audio_ = false, still_ = false, has_made_ = false, talk_ = false;
+  bool answered_ = false, in_body_ = false, broken_ = false, audio_ = false, still_ = false, has_made_ = false,
+       talk_ = false;
   uint32_t made_ = 0;
   int turn_ = 0;
   int status_ = 0;
@@ -363,10 +379,10 @@ using glass::on_panel;
 inline std::string box_text(const Rect &area) { return std::to_string(area.w) + "x" + std::to_string(area.h); }
 
 // ---- A live tile (firmware dev): the picture fills its card, rounded, shaded under its name, the name over it ----
-// A tile's still comes from the app with all of that baked in (picture_paint.py); a live tile's pictures come plain, at the
-// card's size, and the screen lays the same over each of them before it reaches the glass, so the app on a Raspberry
-// Pi does nothing per picture a screen can do itself. The shade is picture_paint's: the bottom FADE_PERCENT of the card,
-// from clear to FADE_DEPTH / 255 black.
+// A tile's still comes from the app with all of that baked in (picture_paint.py); a live tile's pictures come plain, at
+// the card's size, and the screen lays the same over each of them before it reaches the glass, so the app on a
+// Raspberry Pi does nothing per picture a screen can do itself. The shade is picture_paint's: the bottom FADE_PERCENT
+// of the card, from clear to FADE_DEPTH / 255 black.
 constexpr int FADE_PERCENT = 42;
 constexpr int FADE_DEPTH = 150;
 struct Look {
@@ -374,12 +390,13 @@ struct Look {
   bool contain = false;  // the whole picture in the middle of the card on black; else it fills the card, cut to it
   int radius = 0;        // the card's corners, over `ground` (RGB565, the page behind the card)
   uint16_t ground = 0;
-  bool fade = false;     // the shade under the name
+  bool fade = false;  // the shade under the name
   // The name as LVGL draws it (ARGB8888, w x h with `stride` pixels a row), at x, y on the card; copied at open().
   const uint32_t *name = nullptr;
   int name_x = 0, name_y = 0, name_w = 0, name_h = 0, name_stride = 0;
-  // The mark of a squeezed tile, as LVGL draws it (ARGB8888 as the name, where the loader turns): laid over the pictures
-  // only while the governor squeezes the live tiles (pressure.h, docs/PLATFORM_PLAN.md 4.10); copied at open().
+  // The mark of a squeezed tile, as LVGL draws it (ARGB8888 as the name, where the loader turns): laid over the
+  // pictures only while the governor squeezes the live tiles (pressure.h, docs/PLATFORM_PLAN.md 4.10); copied at
+  // open().
   const uint32_t *badge = nullptr;
   int badge_x = 0, badge_y = 0, badge_w = 0, badge_h = 0, badge_stride = 0;
   // The loader in the card's top right corner until the camera is live ("Until it is live", below): `loader` pixels
@@ -387,10 +404,12 @@ struct Look {
   int loader = 0, loader_margin = 0, loader_arc = 0;
   uint16_t loader_ring = 0, loader_turn = 0;  // RGB565: the ring, and the arc that turns on it
 };
+
 // RGB565 in the chip's own byte order (as LVGL's and the decoder's), and LVGL's ARGB8888 (0xAARRGGBB).
 inline uint16_t rgb565(uint32_t rgb) {
   return static_cast<uint16_t>(((rgb >> 8) & 0xF800) | ((rgb >> 5) & 0x07E0) | ((rgb >> 3) & 0x001F));
 }
+
 inline uint16_t blend(uint16_t under, uint16_t over, unsigned alpha) {  // alpha 0..255
   if (alpha >= 255) return over;
   if (alpha == 0) return under;
@@ -400,20 +419,22 @@ inline uint16_t blend(uint16_t under, uint16_t over, unsigned alpha) {  // alpha
   const unsigned bl = ((over & 31) * a + (under & 31) * b) >> 8;
   return static_cast<uint16_t>(r << 11 | g << 5 | bl);
 }
+
 // ---- What a live tile lays over its pictures, made once ----
 // The shade, the corners and the name, in picture_paint.py's order, made once when a stream's first picture comes
 // (Overlay), in the way its pictures lie: upright, or turned as the glass when the app sends them so (X-Turn, caps
 // picture_turn). Each picture then costs the shade's darkening, as before, and one blend for each pixel of the corners
 // and the name; no corner is worked out and nothing is turned per picture.
 //
-// A card of w x h turned as a glass of `turn` degrees turns it (glass::on_panel, the card as the panel): its size, where
-// a rectangle of it lies, and which upright pixel lies at gx, gy of it.
+// A card of w x h turned as a glass of `turn` degrees turns it (glass::on_panel, the card as the panel): its size,
+// where a rectangle of it lies, and which upright pixel lies at gx, gy of it.
 inline bool sideways(int turn) { return turn == 90 || turn == 270; }
 inline int turned_w(int w, int h, int turn) { return sideways(turn) ? h : w; }
 inline int turned_h(int w, int h, int turn) { return sideways(turn) ? w : h; }
 inline Rect in_turned(const Rect &r, int turn, int w, int h) {
   return on_panel(r, turn, turned_w(w, h, turn), turned_h(w, h, turn));
 }
+
 inline void upright_of(int turn, int w, int h, int gx, int gy, int &x, int &y) {
   switch (turn) {
     case 90: x = gy, y = h - 1 - gx; break;
@@ -422,6 +443,7 @@ inline void upright_of(int turn, int w, int h, int gx, int gy, int &x, int &y) {
     default: x = gx, y = gy;
   }
 }
+
 // The turn from the way a picture lies to the glass: what the PPA still turns on its way there.
 inline int turn_between(int lies, int glass_turn) { return ((glass_turn - lies) % 360 + 360) % 360; }
 
@@ -432,8 +454,9 @@ inline unsigned fade_at(int y, int h) {
   const int i = y - (h - rows);
   return i < 0 ? 0 : static_cast<unsigned>(FADE_DEPTH * (i + 1) / rows);  // 0 above the shade
 }
-// The card's rounded corners: what lies outside a circle of `radius` in each corner becomes the ground, its edge smoothed
-// by how much of each pixel lies outside; how much at x, y of a w x h card.
+
+// The card's rounded corners: what lies outside a circle of `radius` in each corner becomes the ground, its edge
+// smoothed by how much of each pixel lies outside; how much at x, y of a w x h card.
 inline unsigned corner_at(int x, int y, int w, int h, int radius) {
   radius = std::min(radius, std::min(w, h) / 2);
   const int cx = x < radius ? x : w - 1 - x, cy = y < radius ? y : h - 1 - y;  // as in the top left corner
@@ -442,6 +465,7 @@ inline unsigned corner_at(int x, int y, int w, int h, int radius) {
   const float outside = std::sqrt(dx * dx + dy * dy) - radius + 0.5f;  // 0: inside, 1: wholly outside
   return outside <= 0 ? 0 : outside >= 1 ? 255 : static_cast<unsigned>(outside * 255);
 }
+
 // What lies over the shade at x, y of a live tile's card (w x h, upright): the corners and then the name, as one colour
 // and how much of the picture it covers, so that one blend(picture, color, alpha) after the shade is the two blends
 // to within a step of RGB565.
@@ -449,11 +473,13 @@ struct Cover {
   uint16_t color = 0;
   uint8_t alpha = 0;
 };
+
 // The ARGB8888 pixel at x, y of an image w x h laid at ix, iy (`stride` pixels a row, 0 for w), or 0 outside it.
 inline uint32_t argb_at(const uint32_t *px, int ix, int iy, int w, int h, int stride, int x, int y) {
   if (!px || x < ix || y < iy || x >= ix + w || y >= iy + h) return 0;
   return px[static_cast<size_t>(y - iy) * (stride ? stride : w) + (x - ix)];
 }
+
 // `badge`: with the mark of a squeezed tile over the rest (Look::badge).
 inline Cover marks_at(const Look &look, int w, int h, int x, int y, bool badge = false) {
   if (!look.tile) return {};
@@ -479,10 +505,13 @@ inline Cover marks_at(const Look &look, int w, int h, int x, int y, bool badge =
   lay(over, rgb565(name));
   lay(top, rgb565(mark));
   const float covers = 1 - keep;
-  auto level = [&](float v, int most) { return static_cast<unsigned>(std::min<float>(most, v / covers * most + 0.5f)); };
+  auto level = [&](float v, int most) {
+    return static_cast<unsigned>(std::min<float>(most, v / covers * most + 0.5f));
+  };
   return {static_cast<uint16_t>(level(r, 31) << 11 | level(g, 63) << 5 | level(b, 31)),
           static_cast<uint8_t>(std::min(255.0f, covers * 255 + 0.5f))};
 }
+
 // The overlay of a card as its pictures lie, `w` x `h` of them, in two parts. The shade: how deep it darkens each row
 // (or, on a card that lies on its side, each column) from `shade_from` on, `shade_count` of them. The marks (the
 // corners and the name): segments of a row whose pixels each have a colour and how much they cover, one after another
@@ -492,6 +521,7 @@ struct OverlaySegment {
   uint16_t y = 0, from = 0, to = 0;
   uint32_t at = 0;
 };
+
 struct Overlay {
   int w = 0, h = 0;
   bool shade_by_column = false;
@@ -502,6 +532,7 @@ struct Overlay {
   const uint8_t *alpha = nullptr;
   const uint16_t *color = nullptr;
 };
+
 // The shade of an upright card w x h whose pictures lie turned `turn`, into `depth` (room for the longer side): whether
 // it goes by column, from where, and how many rows or columns it darkens (0: none).
 inline int overlay_shade(const Look &look, int w, int h, int turn, uint8_t *depth, bool &by_column, int &from) {
@@ -524,6 +555,7 @@ inline int overlay_shade(const Look &look, int w, int h, int turn, uint8_t *dept
   for (int k = first; k <= last; ++k) depth[k - first] = depth[k];
   return last - first + 1;
 }
+
 // The marks' segments of that card: with `segments` null only counted (how many, and the pixels they hold, for the
 // memory), else written, and with `alpha` and `color` their pixels too.
 inline int overlay_marks(const Look &look, int w, int h, int turn, OverlaySegment *segments, size_t &pixels,
@@ -553,8 +585,8 @@ inline int overlay_marks(const Look &look, int w, int h, int turn, OverlaySegmen
         }
       }
       if (segments) {
-        segments[count] = OverlaySegment{static_cast<uint16_t>(gy), static_cast<uint16_t>(from), static_cast<uint16_t>(to),
-                                         static_cast<uint32_t>(pixels)};
+        segments[count] = OverlaySegment{static_cast<uint16_t>(gy), static_cast<uint16_t>(from),
+                                         static_cast<uint16_t>(to), static_cast<uint32_t>(pixels)};
         for (int at = from; alpha && at < to; ++at) {
           upright_of(turn, w, h, at, gy, x, y);
           const Cover c = marks_at(look, w, h, x, y, badge);
@@ -569,6 +601,7 @@ inline int overlay_marks(const Look &look, int w, int h, int turn, OverlaySegmen
   }
   return count;
 }
+
 // The overlay laid over a picture of its size (`stride` pixels a row): the shade, then one blend a mark.
 inline void lay_overlay(uint16_t *px, int stride, const Overlay &o) {
   if (o.shade_count > 0) {
@@ -597,10 +630,11 @@ inline void lay_overlay(uint16_t *px, int stride, const Overlay &o) {
 
 // ---- Until it is live ----
 // A camera's stream starts with its stills: the app sends the camera's still at once, again every few seconds, until
-// Home Assistant's WebRTC brings its first frame (camera_source.py), and marks each such part X-Picture: still. While those
-// show, a live tile turns the firmware's spinner (runtime_tiles::spinner_create, LVGL's 900 ms turn) small in its top
-// right corner, on a round shade so it reads over any picture; the full view turns it in its top bar (runtime_tiles,
-// camera_warm). The first picture without the mark ends it (Event::LIVE). An app that marks nothing is live at once.
+// Home Assistant's WebRTC brings its first frame (camera_source.py), and marks each such part X-Picture: still. While
+// those show, a live tile turns the firmware's spinner (runtime_tiles::spinner_create, LVGL's 900 ms turn) small in its
+// top right corner, on a round shade so it reads over any picture; the full view turns it in its top bar
+// (runtime_tiles, camera_warm). The first picture without the mark ends it (Event::LIVE). An app that marks nothing is
+// live at once.
 constexpr uint32_t LOADER_TURN_MS = 900;  // one turn, as lv_spinner_set_anim_params(900, 200)
 constexpr uint32_t LOADER_STEP_MS = 50;   // the stream's task draws it again this often
 constexpr unsigned LOADER_SHADE = 110;    // the round shade under it, of 255 black
@@ -612,6 +646,7 @@ inline bool loader_spot(const Look &look, int w, int h, int &x, int &y) {
   y = look.loader_margin;
   return true;
 }
+
 // The loader at `ms` into its turn, drawn over the pixels at x, y (a square of look.loader): the shade, the ring, and
 // the arc as LVGL's spinner moves it: its end turns evenly, its start eases in and out behind it, both ends rounded.
 inline void draw_loader(uint16_t *px, int stride, int x, int y, const Look &look, uint32_t ms) {
@@ -652,25 +687,29 @@ inline void draw_loader(uint16_t *px, int stride, int x, int y, const Look &look
 // ---- The streams, on a P4 (live_view.cpp); elsewhere nothing streams ----
 // The full view and the live tiles of the page on the glass, each in a task of its own.
 constexpr int MAX_STREAMS = 7;
-// A stream's task runs below the voice assistant's wake word (ESPHome's micro_wake_word inference, priority 3) and above
-// the main loop (1), and waits for and holds the glass at glass::WRITER_PRIORITY (glass::wait_as_writer), in turn with
-// the other streams and a still's download, then goes back: composing a picture and reading the app run below the
+// A stream's task runs below the voice assistant's wake word (ESPHome's micro_wake_word inference, priority 3) and
+// above the main loop (1), and waits for and holds the glass at glass::WRITER_PRIORITY (glass::wait_as_writer), in turn
+// with the other streams and a still's download, then goes back: composing a picture and reading the app run below the
 // voice. At WRITER_PRIORITY throughout, four tiles' composing (30 ms of wall clock a picture on a reTerminal D1001) and
 // the screen's own video (priority 4) left the wake word's inference behind 644 times in an hour at rest (2026-10-28).
 constexpr unsigned STREAM_PRIORITY = 2;
-static_assert(STREAM_PRIORITY > 1 && STREAM_PRIORITY < 3, "between the main loop (1) and the wake word's inference (3)");
-static_assert(STREAM_PRIORITY < glass::WRITER_PRIORITY, "a stream is raised to the writers' priority only for the glass");
+static_assert(STREAM_PRIORITY > 1 && STREAM_PRIORITY < 3,
+              "between the main loop (1) and the wake word's inference (3)");
+static_assert(STREAM_PRIORITY < glass::WRITER_PRIORITY,
+              "a stream is raised to the writers' priority only for the glass");
 
-// The streams the main loop holds, as open() and tick() count them, pure (tests/test_live_view.cpp). A stream counts from
-// open() until the tick that frees it, also once it was closed (`ending`): its task may still hold its connection and
-// its memory until then. Another may open while fewer than the engine's `most` (picture_engine::limits().streams) are
-// held, one still ending counted: a full view beside a live tile that had not ended took a tester's S3 down
+// The streams the main loop holds, as open() and tick() count them, pure (tests/test_live_view.cpp). A stream counts
+// from open() until the tick that frees it, also once it was closed (`ending`): its task may still hold its connection
+// and its memory until then. Another may open while fewer than the engine's `most` (picture_engine::limits().streams)
+// are held, one still ending counted: a full view beside a live tile that had not ended took a tester's S3 down
 // (2026-10-30). beside(): whether the engine holds a second stream at all; an S3 does not, so its full view waits for
 // the page's stream to end however long it takes.
 struct Census {
   int held = 0, ending = 0;
 };
-template<typename Streams> Census census(const Streams &streams) {
+
+template <typename Streams>
+Census census(const Streams &streams) {
   Census c;
   for (const auto *s : streams) {
     if (!s) continue;
@@ -679,6 +718,7 @@ template<typename Streams> Census census(const Streams &streams) {
   }
   return c;
 }
+
 inline bool room_for(const Census &c, int most) { return c.held < most; }
 inline bool beside(int most) { return most > 1; }
 
@@ -692,6 +732,7 @@ enum class Event : uint8_t {
   SOUND,   // its first sound came (a full view with sound): its owner shows the mute key
   LIVE,    // its first live picture is on the glass, after FIRST (or with it): no more stills ("Until it is live")
 };
+
 // A P4 (USE_LIVE_VIEW, smart_display/__init__.py) that shows pictures at all (SCREEN_PICTURES, features/camera.yaml).
 // Its stills come as JPEG too, through the engine (picture_engine.h, docs/PICTURES.md "Formats"); LVGL is bound to the
 // glass at boot (glass::bind, smart_display/__init__.py).
@@ -732,15 +773,15 @@ uint32_t misses();
 // The screen's own camera on a tile of its own (plugin API 0.22, docs/PLATFORM_PLAN.md 4.11). A plugin with the camera
 // offers its frames once (own_offer, its setup), and the hello then says "own_camera", so the app answers such a tile
 // "own:". While a tile of it is open, own_wanted says so, and the plugin hands each frame to own_frame on its camera's
-// task: the tile takes one when its pace says (hw::OWN_TILE_PPS, a busy screen's share of that), copies it into its card with
-// the PPA (scaled, from the camera's YUV420 or RGB565) when the glass is free at once, and lays it onto the glass on its
-// own task. Never waits: a frame it cannot take now goes by.
+// task: the tile takes one when its pace says (hw::OWN_TILE_PPS, a busy screen's share of that), copies it into its
+// card with the PPA (scaled, from the camera's YUV420 or RGB565) when the glass is free at once, and lays it onto the
+// glass on its own task. Never waits: a frame it cannot take now goes by.
 void own_offer();
 bool own_offered();
 bool own_wanted();
 void own_frame(const uint8_t *data, int width, int height, bool yuv420);
-// What the streams that run hold of the board's memory, about (docs/PICTURES.md: the streams take their share of the one
-// picture budget while they run): each stream's input and its decoded picture of its room, from what the main loop
+// What the streams that run hold of the board's memory, about (docs/PICTURES.md: the streams take their share of the
+// one picture budget while they run): each stream's input and its decoded picture of its room, from what the main loop
 // set when it opened, so never read under a task.
 size_t held_bytes();
 #else
@@ -751,6 +792,7 @@ inline Handle open(const std::string &, const Rect &, const Look & = Look{}, boo
                    audio_owner::Role = audio_owner::Role::CAMERA_SOUND) {
   return -1;
 }
+
 inline bool has_speaker() { return false; }
 inline void mute(Handle, bool) {}
 inline void close(Handle) {}
@@ -773,6 +815,7 @@ inline void own_frame(const uint8_t *, int, int, bool) {}
 namespace esphome::speaker {
 class Speaker;
 }
+
 namespace live_view {
 #if defined(USE_LIVE_VIEW) && defined(SCREEN_PICTURES)
 void bind_speaker(esphome::speaker::Speaker *speaker);

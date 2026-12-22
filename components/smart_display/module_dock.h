@@ -7,10 +7,11 @@
 // do not all fit, one drawer's width at a time with a dot for each. The pictures are as large as the glass allows:
 // all pages at once where they fit at a readable size (a ten-inch glass holds eight), fewer and leafing on a small
 // one. How many stand side by side, in how many rows and how high the drawer comes out is dock_layout.h's, which
-// tests/test_dock_layout.cpp runs on every glass that has a Dock; this file draws it and moves it. The drawer rides on the finger as an iOS sheet does, and only the drawer moves: no scale, no fade, so the
-// software renderer draws the drawer's own area for each frame of the way and not the whole glass. Let go, it goes on
-// at the finger's speed (screen_motion::settle). The dim behind it changes in one step, on the pixels that are on the glass
-// where a board has a frame buffer (dim_on_glass), and otherwise through LVGL once the drawer stands open (dim).
+// tests/test_dock_layout.cpp runs on every glass that has a Dock; this file draws it and moves it. The drawer rides on
+// the finger as an iOS sheet does, and only the drawer moves: no scale, no fade, so the software renderer draws the
+// drawer's own area for each frame of the way and not the whole glass. Let go, it goes on at the finger's speed
+// (screen_motion::settle). The dim behind it changes in one step, on the pixels that are on the glass where a board has
+// a frame buffer (dim_on_glass), and otherwise through LVGL once the drawer stands open (dim).
 //
 // The pictures are drawn from the model, not from the cards: a kept page is drawn only while it is on the glass
 // (docs/KEPT_PAGES.md), so a page's picture is its grid, each tile a rounded block in the colour its tile has now.
@@ -42,11 +43,12 @@ inline lv_opa_t dim_of(bool on) { return on ? theme::solid(DIM) : LV_OPA_TRANSP;
 
 inline bool open() { return root != nullptr; }
 
-// The dim on the pixels that are on the glass, past LVGL (screen_motion::dim): LVGL keeps no picture of what it drew, so to dim
-// the page it would draw every tile again, tens of milliseconds in which the drawer stands still and no finger is read.
-// LVGL then learns the new dim with its invalidation off, so it goes on drawing what changes under the dim as it should
-// and draws nothing now. The drawer's own rectangle is left alone; only its rounded corners, where the page shows, are
-// drawn again, and so is whatever lies over the dim. False when the glass cannot (no frame buffer, a stream writing it).
+// The dim on the pixels that are on the glass, past LVGL (screen_motion::dim): LVGL keeps no picture of what it drew,
+// so to dim the page it would draw every tile again, tens of milliseconds in which the drawer stands still and no
+// finger is read. LVGL then learns the new dim with its invalidation off, so it goes on drawing what changes under the
+// dim as it should and draws nothing now. The drawer's own rectangle is left alone; only its rounded corners, where the
+// page shows, are drawn again, and so is whatever lies over the dim. False when the glass cannot (no frame buffer, a
+// stream writing it).
 inline bool dim_on_glass(bool on) {
   if (!root || !drawer) return false;
   const lv_opa_t opa = dim_of(on);
@@ -54,15 +56,18 @@ inline bool dim_on_glass(bool on) {
   lv_obj_update_layout(lv_layer_top());
   lv_area_t a;
   lv_obj_get_coords(drawer, &a);  // where it stands now, its translation included
-  const glass::Rect keep{a.x1, a.y1, lv_area_get_width(&a), std::min<int>(overlay_card::screen_height(), a.y2 + 1) - a.y1};
+  const glass::Rect keep{a.x1, a.y1, lv_area_get_width(&a),
+                         std::min<int>(overlay_card::screen_height(), a.y2 + 1) - a.y1};
   if (!screen_motion::dim(root, DIM, keep, on)) return false;
   screen_motion::quietly(root, [&] { lv_obj_set_style_bg_opa(root, opa, 0); });
   const int r = corner;
-  for (lv_area_t c : {lv_area_t{a.x1, a.y1, a.x1 + r - 1, a.y1 + r - 1}, lv_area_t{a.x2 - r + 1, a.y1, a.x2, a.y1 + r - 1},
-                      lv_area_t{a.x1, a.y2 - r + 1, a.x1 + r - 1, a.y2}, lv_area_t{a.x2 - r + 1, a.y2 - r + 1, a.x2, a.y2}})
+  for (lv_area_t c :
+       {lv_area_t{a.x1, a.y1, a.x1 + r - 1, a.y1 + r - 1}, lv_area_t{a.x2 - r + 1, a.y1, a.x2, a.y1 + r - 1},
+        lv_area_t{a.x1, a.y2 - r + 1, a.x1 + r - 1, a.y2}, lv_area_t{a.x2 - r + 1, a.y2 - r + 1, a.x2, a.y2}})
     lv_obj_invalidate_area(root, &c);
   return true;
 }
+
 // While the drawer moves only the drawer is drawn: the dim behind it is a full-glass layer, and a dim that changed on
 // every frame had the software renderer draw the whole glass, every tile under it, for every frame of the way. So the
 // glass dims in one step, and clears in one step before the drawer leaves: on the glass itself where it can, else
@@ -73,6 +78,7 @@ inline void dim(bool on) {
   if (lv_obj_get_style_bg_opa(root, LV_PART_MAIN) == opa || dim_on_glass(on)) return;
   lv_obj_set_style_bg_opa(root, opa, 0);
 }
+
 inline void settled(lv_anim_t *) { dim(true); }
 inline void set_rise(void *o, int32_t v) { lv_obj_set_style_translate_y(static_cast<lv_obj_t *>(o), v, 0); }
 inline void animate(lv_obj_t *o, lv_anim_exec_xcb_t exec, int32_t from, int32_t to, uint32_t ms, uint32_t delay,
@@ -89,16 +95,19 @@ inline void animate(lv_obj_t *o, lv_anim_exec_xcb_t exec, int32_t from, int32_t 
   exec(o, from);
   screen_motion::start(&a);
 }
+
 // The rest of the way after a finger let go, starting at its speed: `speed` in px a second, down positive.
 inline void carry(int32_t from, int32_t to, int speed, uint32_t longest, lv_anim_completed_cb_t done = nullptr) {
   screen_motion::settle(drawer, set_rise, from, to, to < from ? -speed : speed, drawer_h, SHORTEST_MS, longest, done);
 }
+
 // The drawer is off the glass: its Dock goes.
 inline void gone(lv_anim_t *a) {
   auto *o = lv_obj_get_parent(static_cast<lv_obj_t *>(a->var));
   if (o == leaving) leaving = nullptr;
   lv_obj_delete_async(o);
 }
+
 inline void drop_leaving() {
   if (!leaving) return;
   lv_anim_delete(leaving, nullptr);
@@ -106,6 +115,7 @@ inline void drop_leaving() {
   lv_obj_delete(leaving);
   leaving = nullptr;
 }
+
 // The finger that opened the Dock from the bottom edge carries the drawer for the rest of its touch: the drawer's top
 // stays under it, as a phone's sheet does, instead of rising by itself once the swipe was recognised. Fed from the
 // touchscreen's own reports (touch_input::edge_move), not from LVGL, which waits for the release after an edge swipe.
@@ -114,6 +124,7 @@ struct Lift {
   int start_y = 0, last_y = 0, speed = 0;  // speed in px a second, down positive
   uint32_t last_ms = 0;
 };
+
 inline Lift lift;
 inline bool lifting() { return lift.on && drawer; }
 
@@ -137,6 +148,7 @@ inline void close_at(int speed) {
   }
   drawer = strip = dots = nullptr;
 }
+
 inline void close() { close_at(0); }
 
 // A finger that moves down over the drawer takes it along; let go past a quarter of its height, or with a flick, it
@@ -146,17 +158,20 @@ struct Drag {
   int start_x = 0, start_y = 0, last_y = 0, offset = 0, speed = 0;
   uint32_t last_ms = 0;
 };
+
 inline Drag drag;
 inline lv_point_t point() {
   lv_point_t p{0, 0};
   if (auto *indev = lv_indev_active()) lv_indev_get_point(indev, &p);
   return p;
 }
+
 inline void follow(int offset) {
   drag.offset = std::max(0, offset);
   // The dim stays as it is while the finger has the drawer: only the drawer is drawn again (dim).
   lv_obj_set_style_translate_y(drawer, drag.offset, 0);
 }
+
 inline void on_drag(lv_event_t *e) {
   if (!root || !drawer) return;
   const auto code = lv_event_get_code(e);
@@ -164,7 +179,8 @@ inline void on_drag(lv_event_t *e) {
   if (code == LV_EVENT_PRESSED) {
     drag = Drag{};
     drag.down = true;
-    drag.start_x = p.x; drag.start_y = drag.last_y = p.y;
+    drag.start_x = p.x;
+    drag.start_y = drag.last_y = p.y;
     drag.last_ms = lv_tick_get();
     return;
   }
@@ -184,7 +200,8 @@ inline void on_drag(lv_event_t *e) {
     if (drag.dragging) {
       const uint32_t now = lv_tick_get();
       if (now != drag.last_ms) drag.speed = (p.y - drag.last_y) * 1000 / static_cast<int>(now - drag.last_ms);
-      drag.last_y = p.y; drag.last_ms = now;
+      drag.last_y = p.y;
+      drag.last_ms = now;
       follow(dy);
     }
     return;
@@ -213,19 +230,26 @@ inline void lift_to(int y) {
   const int rise = rest >= 0 ? std::min(rest, drawer_h) : -std::min(below, -rest / 3);
   lv_obj_set_style_translate_y(drawer, rise, 0);
 }
+
 inline void lift_move(int y) {
   if (!lifting()) return;
   const uint32_t now = lv_tick_get();
   // Two reports in the same millisecond say nothing about speed; half of the last keeps one quick report from
   // deciding alone.
-  if (now != lift.last_ms) lift.speed = (lift.speed + (y - lift.last_y) * 1000 / static_cast<int>(now - lift.last_ms)) / 2;
-  lift.last_y = y; lift.last_ms = now;
+  if (now != lift.last_ms)
+    lift.speed = (lift.speed + (y - lift.last_y) * 1000 / static_cast<int>(now - lift.last_ms)) / 2;
+  lift.last_y = y;
+  lift.last_ms = now;
   lift_to(y);
 }
+
 // Let go: a flick up opens it, a flick down closes it, and otherwise more than a quarter in view opens it. The rest of
 // the way goes on at the finger's speed (carry), and the page dims the moment the finger lifts where the glass can.
 inline void lift_release() {
-  if (!lifting()) { lift.on = false; return; }
+  if (!lifting()) {
+    lift.on = false;
+    return;
+  }
   lift.on = false;
   const int rise = lv_obj_get_style_translate_y(drawer, LV_PART_MAIN), flick = ui::mm(50);
   if (lift.speed > flick || (lift.speed > -flick && rise > drawer_h * 3 / 4)) {
@@ -246,9 +270,11 @@ inline void pick(lv_event_t *e) {
   go_to_page(page, false);
   close();
 }
+
 inline void backdrop(lv_event_t *e) {
   if (lv_event_get_target(e) == lv_event_get_current_target(e)) close();
 }
+
 // A dot per view, the one in view a short bar, centred under the pages (by hand: this LVGL has no flex layout). The
 // bar is the Dock's own on every glass, so it does not ask theme::pager_span: a glass of ink tells it by its width.
 inline void paint_dots(int view) {
@@ -264,6 +290,7 @@ inline void paint_dots(int view) {
     x += (on ? bar : dot) + dot;
   }
 }
+
 inline void strip_scrolled(lv_event_t *e) {
   auto *s = static_cast<lv_obj_t *>(lv_event_get_target(e));
   const int w = lv_obj_get_width(s);
@@ -291,11 +318,13 @@ inline lv_obj_t *block(lv_obj_t *parent, int x, int y, int w, int h, int radius,
 // One page in small, quiet: the top bar as one thin stroke, then its tiles on the grid with room between them, a tile
 // that is off a plain card as on the glass and one that is on a pale wash of its colour. `here` rings the page on the
 // glass in the accent.
-inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<Placement, TILES_MAX> &placement, bool here) {
+inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<Placement, TILES_MAX> &placement,
+                    bool here) {
   auto *glass = block(parent, 0, 0, w, h, std::max(3, w / 14), theme::hex(theme::PAGE));
   theme::rim(glass, true);  // on a glass of ink the page's picture is paper on the drawer's paper
   const int margin = std::max(3, w * 6 / 100), gap = std::max(2, w * 4 / 100), bar = std::max(4, h * 10 / 100);
-  theme::ground(block(glass, margin, margin + bar / 3, w / 4, std::max(1, bar / 4), bar, theme::hex(theme::TRACK)), theme::TRACK);
+  theme::ground(block(glass, margin, margin + bar / 3, w / 4, std::max(1, bar / 4), bar, theme::hex(theme::TRACK)),
+                theme::TRACK);
   const int top = margin + bar, cols = static_cast<int>(grid.columns), rows = static_cast<int>(grid.rows);
   const int cell_w = (w - 2 * margin - (cols - 1) * gap) / cols, cell_h = (h - top - margin - (rows - 1) * gap) / rows;
   const int radius = std::max(2, std::min(cell_w, cell_h) / 4);
@@ -304,7 +333,8 @@ inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<P
     const auto &t = model.tiles[i];
     const int col = placement[i].slot % cols, row = placement[i].slot / cols;
     const int cs = static_cast<int>(t.column_span()), rs = static_cast<int>(t.row_span());
-    const uint32_t colour = t.active() ? theme::mix(tile_controls::accent(t), theme::hex(theme::CARD), 70) : theme::hex(theme::CARD);
+    const uint32_t colour =
+        t.active() ? theme::mix(tile_controls::accent(t), theme::hex(theme::CARD), 70) : theme::hex(theme::CARD);
     // On a glass of ink a tile that is off is paper on the picture's paper: its line makes it a shape.
     theme::rim(block(glass, margin + col * (cell_w + gap), top + row * (cell_h + gap), cs * cell_w + (cs - 1) * gap,
                      rs * cell_h + (rs - 1) * gap, radius, colour),
@@ -409,7 +439,8 @@ inline bool build(bool finger) {
     lv_obj_add_flag(view, LV_OBJ_FLAG_SNAPPABLE);
     for (int k = 0; k < per_view && v * per_view + k < pages; ++k) {
       const int page = shown[v * per_view + k], col = k % cols, row = k / cols;
-      auto *item = kit::box(view, {.at = {pad + col * (item_w + gap), row * (item_h + gap), item_w, item_h}, .radius = ui::mm(3)});
+      auto *item = kit::box(
+          view, {.at = {pad + col * (item_w + gap), row * (item_h + gap), item_w, item_h}, .radius = ui::mm(3)});
       lv_obj_add_flag(item, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
       // Under a finger the page dims a little; the page on the glass has its ring and its name in the accent.
@@ -419,8 +450,13 @@ inline bool build(bool finger) {
       const uint32_t icon = static_cast<size_t>(page) < records.size() ? records[page].icon : 0;
       if (icon) icon_picture(pic, icon, pic_w, pic_h, page == current);
       else picture(pic, page, pic_w, pic_h, placement, page == current);
-      kit::words(item, model.title_of(page), {.x = inset, .y = inset + pic_h + ui::mm(1), .w = item_w - 2 * inset, .font = small_font,
-                                              .ink = page == current ? theme::ACCENT : theme::INK, .align = LV_TEXT_ALIGN_CENTER});
+      kit::words(item, model.title_of(page),
+                 {.x = inset,
+                  .y = inset + pic_h + ui::mm(1),
+                  .w = item_w - 2 * inset,
+                  .font = small_font,
+                  .ink = page == current ? theme::ACCENT : theme::INK,
+                  .align = LV_TEXT_ALIGN_CENTER});
     }
   }
   const int first_view = std::min(at / per_view, std::max(0, views - 1));
@@ -428,7 +464,8 @@ inline bool build(bool finger) {
     dots = kit::room(drawer, {0, grab + band + (dots_h - ui::mm(1) - ui::mm(1) / 2) / 2, W, dots_h});
     lv_obj_add_flag(dots, LV_OBJ_FLAG_EVENT_BUBBLE);
     for (int v = 0; v < views; ++v) {
-      auto *d = block(dots, 0, 0, ui::mm(1) + ui::mm(1) / 2, ui::mm(1) + ui::mm(1) / 2, LV_RADIUS_CIRCLE, theme::hex(theme::TRACK));
+      auto *d = block(dots, 0, 0, ui::mm(1) + ui::mm(1) / 2, ui::mm(1) + ui::mm(1) / 2, LV_RADIUS_CIRCLE,
+                      theme::hex(theme::TRACK));
       lv_obj_add_flag(d, LV_OBJ_FLAG_EVENT_BUBBLE);
     }
     paint_dots(first_view);
@@ -457,16 +494,17 @@ inline bool show(bool finger, int start_y, int y, uint32_t pressed_ms);
 // How soon after a tap on a chevron a tap on the dots is still leafing: between two taps of someone who leafs quickly
 // lay 210 to 450 ms in that same log.
 constexpr uint32_t LEAFING_MS = 700;
-// The dots' key: as wide as the dots (or "3 / 12"), `shown` px, and never less than a finger needs. Fixed at the room the
-// look gives them (PAGE_NUMBER_W, a third of a 4-inch glass) it took the taps of someone who leafs quickly and lands
-// well inside the chevron: read from a 4-inch's own log, taps at x = 348, 324, 377 and 340 of 480 turned the page and
-// the next, at 317, opened the Dock, so the tap after it picked a page in there.
+// The dots' key: as wide as the dots (or "3 / 12"), `shown` px, and never less than a finger needs. Fixed at the room
+// the look gives them (PAGE_NUMBER_W, a third of a 4-inch glass) it took the taps of someone who leafs quickly and
+// lands well inside the chevron: read from a 4-inch's own log, taps at x = 348, 324, 377 and 340 of 480 turned the page
+// and the next, at 317, opened the Dock, so the tap after it picked a page in there.
 inline void dots_fit(lv_obj_t *number, int shown) {
   if (!number || shown <= 0) return;
   static const int room = lv_obj_get_style_width(number, LV_PART_MAIN);
   const int wide = std::min(room, std::max(ui::touch_min(), shown));
   if (lv_obj_get_style_width(number, LV_PART_MAIN) != wide) lv_obj_set_width(number, wide);
 }
+
 inline void dots_open(lv_obj_t *number) {
   if (!number) return;
   lv_obj_add_flag(number, LV_OBJ_FLAG_CLICKABLE);
@@ -474,17 +512,21 @@ inline void dots_open(lv_obj_t *number) {
   lv_obj_add_style(number, theme::style(theme::Paint::page_pressed), LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(number, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_radius(number, LV_RADIUS_CIRCLE, 0);
-  lv_obj_add_event_cb(number, [](lv_event_t *) {
-    // Someone leafing quickly lands on the dots too: so soon after a chevron (LEAFING_MS) the tap is that chevron's.
-    for (auto [key, tile] : {std::pair<lv_obj_t *, int>{nav_prev, 11}, {nav_next, 12}}) {
-      if (!key || !screen_input::touch_guard.just_used(esphome::millis(), tile, LEAFING_MS)) continue;
-      if (!lv_obj_has_state(key, LV_STATE_DISABLED)) lv_obj_send_event(key, LV_EVENT_CLICKED, nullptr);
-      return;
-    }
-    if (!screen_input::touch_guard.accept_repeat(esphome::millis(), 13) || !navigation_ready()) return;
-    ESP_LOGI("touch", "page dots: dock");
-    show(false, 0, 0, 0);
-  }, LV_EVENT_CLICKED, nullptr);
+  lv_obj_add_event_cb(
+      number,
+      [](lv_event_t *) {
+        // Someone leafing quickly lands on the dots too: so soon after a chevron (LEAFING_MS) the tap is that
+        // chevron's.
+        for (auto [key, tile] : {std::pair<lv_obj_t *, int>{nav_prev, 11}, {nav_next, 12}}) {
+          if (!key || !screen_input::touch_guard.just_used(esphome::millis(), tile, LEAFING_MS)) continue;
+          if (!lv_obj_has_state(key, LV_STATE_DISABLED)) lv_obj_send_event(key, LV_EVENT_CLICKED, nullptr);
+          return;
+        }
+        if (!screen_input::touch_guard.accept_repeat(esphome::millis(), 13) || !navigation_ready()) return;
+        ESP_LOGI("touch", "page dots: dock");
+        show(false, 0, 0, 0);
+      },
+      LV_EVENT_CLICKED, nullptr);
 }
 
 // Whether the Dock opened: with every page left out of it, the caller goes home instead. `finger` when a swipe up

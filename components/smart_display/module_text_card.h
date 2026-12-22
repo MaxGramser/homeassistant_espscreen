@@ -7,7 +7,8 @@
 // This file only plans, as calendar_card.h does for its card: which words stand where, in which face and ink, and
 // where the room ends. module_text_card.cpp paints the plan in one LVGL object per card, so a tile full of text costs
 // one object, not a label per row. Its texts are kept in PSRAM (roomy.h): on a P4 every plain allocation is internal
-// RAM, which the network and the glass need. Pure, free of LVGL and ESPHome: tests/test_text_card.cpp checks it on a PC.
+// RAM, which the network and the glass need. Pure, free of LVGL and ESPHome: tests/test_text_card.cpp checks it on a
+// PC.
 #include "calendar_card.h"
 #include "roomy.h"
 
@@ -24,15 +25,24 @@ using calendar_card::Measure;
 // ---- What the add-on sends (x.md, wire version 1).
 enum Kind : uint8_t { HEAD, TEXT, BULLET, ROW, HEAD_ROW };
 enum Tone : uint8_t { PLAIN, BOLD, GOOD, ALERT, ACCENT, TONES };
-struct Run { uint8_t tone = PLAIN; roomy::Text s; };
+struct Run {
+  uint8_t tone = PLAIN;
+  roomy::Text s;
+};
+
 using Runs = roomy::List<Run>;
 // One cell for a heading, a line or a bullet; one per column for a table row.
-struct Row { uint8_t kind = TEXT; roomy::List<Runs> cells; };
+struct Row {
+  uint8_t kind = TEXT;
+  roomy::List<Runs> cells;
+};
+
 struct Data {
   roomy::List<Row> rows;
   roomy::Text error;  // Home Assistant could not render the template: why, in its words
   bool failed = false;
 };
+
 // What one tile takes at most, whatever a message says (text_tile.py keeps to the same).
 constexpr unsigned MAX_ROWS = 24, MAX_CELLS = 4, MAX_RUNS = 4;
 // The bytes of text a screen keeps per tile, stated in its hello (`text_bytes`): more where the PSRAM is large
@@ -48,16 +58,33 @@ inline bool empty(const Data &d) { return !d.failed && d.rows.empty(); }
 // ---- The plan, in the card's content coordinates.
 enum Ink : uint8_t { INK, MUTED, GOOD_INK, ALERT_INK, ACCENT_INK, RULE, DOT };
 enum Align : uint8_t { LEFT, RIGHT };
-struct Piece { int x = 0, y = 0, w = 0; Face face = calendar_card::SMALL; uint8_t ink = MUTED; uint8_t align = LEFT; roomy::Text s; };
-struct Mark { int x = 0, y = 0, w = 0, h = 0, radius = 0; uint8_t ink = RULE; uint8_t opa = 255; };
+struct Piece {
+  int x = 0, y = 0, w = 0;
+  Face face = calendar_card::SMALL;
+  uint8_t ink = MUTED;
+  uint8_t align = LEFT;
+  roomy::Text s;
+};
+
+struct Mark {
+  int x = 0, y = 0, w = 0, h = 0, radius = 0;
+  uint8_t ink = RULE;
+  uint8_t opa = 255;
+};
+
 // A table's lines: the quiet ink, a third of it, so they show on a card and on the page alike, light and dark.
 constexpr uint8_t RULE_OPA = 90;
 struct Scene {
   roomy::List<Piece> pieces;
   roomy::List<Mark> marks;
-  int height = 0;  // the room the plan took
+  int height = 0;    // the room the plan took
   bool cut = false;  // more rows than fit: the last line ends in an ellipsis
-  void clear() { pieces.clear(); marks.clear(); height = 0; cut = false; }
+  void clear() {
+    pieces.clear();
+    marks.clear();
+    height = 0;
+    cut = false;
+  }
 };
 
 inline const char *ellipsis() { return "\xE2\x80\xA6"; }
@@ -81,17 +108,20 @@ inline uint8_t ink_of(uint8_t tone, uint8_t plain) {
     default: return plain;
   }
 }
+
 inline int width(const Measure &m, Face f, const roomy::Text &s) { return m.width(f, roomy::plain(s)); }
 // `s` cut until it and an ellipsis fit `w`, whole UTF-8 characters at a time.
 inline roomy::Text with_ellipsis(const Measure &m, Face f, roomy::Text s, int w) {
   while (!s.empty() && s.back() == ' ') s.pop_back();
   while (!s.empty() && width(m, f, s + ellipsis()) > w) {
-    do s.pop_back(); while (!s.empty() && (static_cast<uint8_t>(s.back()) & 0xC0) == 0x80);
+    do s.pop_back();
+    while (!s.empty() && (static_cast<uint8_t>(s.back()) & 0xC0) == 0x80);
     if (!s.empty() && (static_cast<uint8_t>(s.back()) & 0x80)) s.pop_back();
     while (!s.empty() && s.back() == ' ') s.pop_back();
   }
   return s + ellipsis();
 }
+
 // A cell on one line: too long ends in an ellipsis.
 inline roomy::Text one_line(const Measure &m, Face f, const roomy::Text &s, int w) {
   if (w <= 0) return {};
@@ -99,7 +129,12 @@ inline roomy::Text one_line(const Measure &m, Face f, const roomy::Text &s, int 
 }
 
 // The words of a row's runs, each with its tone, and whether a space stood before it.
-struct Word { roomy::Text s; uint8_t tone = PLAIN; bool space = false; };
+struct Word {
+  roomy::Text s;
+  uint8_t tone = PLAIN;
+  bool space = false;
+};
+
 inline roomy::List<Word> words_of(const Runs &runs) {
   roomy::List<Word> out;
   bool space = false;
@@ -107,14 +142,21 @@ inline roomy::List<Word> words_of(const Runs &runs) {
     roomy::Text cur;
     for (char c : run.s) {
       if (c == ' ' || c == '\t') {
-        if (!cur.empty()) { out.push_back({cur, run.tone, space}); cur.clear(); space = false; }
+        if (!cur.empty()) {
+          out.push_back({cur, run.tone, space});
+          cur.clear();
+          space = false;
+        }
         space = true;
       } else {
         cur += c;
       }
     }
     // A word that runs on into the next run ("**75** %" is "75", then " %"): no space between them.
-    if (!cur.empty()) { out.push_back({cur, run.tone, space}); space = false; }
+    if (!cur.empty()) {
+      out.push_back({cur, run.tone, space});
+      space = false;
+    }
   }
   return out;
 }
@@ -123,7 +165,10 @@ inline roomy::List<Word> words_of(const Runs &runs) {
 inline roomy::Text cell_text(const Runs &runs, uint8_t &tone) {
   roomy::Text s;
   tone = PLAIN;
-  for (const auto &run : runs) { if (s.empty() && !run.s.empty()) tone = run.tone; s += run.s; }
+  for (const auto &run : runs) {
+    if (s.empty() && !run.s.empty()) tone = run.tone;
+    s += run.s;
+  }
   while (!s.empty() && s.front() == ' ') s.erase(0, 1);
   return s;
 }
@@ -186,12 +231,20 @@ struct Planner {
       if (!first && x + gap + ww > w) {
         // A new line, if the room has one.
         y += line;
-        if (!fits(line)) { y -= line; cut(); return false; }
-        x = x0; open = nullptr;
+        if (!fits(line)) {
+          y -= line;
+          cut();
+          return false;
+        }
+        x = x0;
+        open = nullptr;
       } else {
         x += gap;
       }
-      if (ww > w - x0) { word.s = with_ellipsis(m, f, word.s, w - x0); ww = width(m, f, word.s); }
+      if (ww > w - x0) {
+        word.s = with_ellipsis(m, f, word.s, w - x0);
+        ww = width(m, f, word.s);
+      }
       const uint8_t ink = ink_of(word.tone, plain);
       if (open && open->ink == ink && open->y == y) {
         // The same ink goes on in the same piece: fewer pieces to paint.
@@ -216,7 +269,8 @@ struct Planner {
     bool tones = false;
     for (const auto &run : runs) {
       roomy::Text s = run.s;
-      if (parts.empty()) while (!s.empty() && s.front() == ' ') s.erase(0, 1);
+      if (parts.empty())
+        while (!s.empty() && s.front() == ' ') s.erase(0, 1);
       if (s.empty()) continue;
       const uint8_t ink = ink_of(run.tone, INK);
       if (!parts.empty() && parts.back().ink != ink) tones = true;
@@ -226,13 +280,19 @@ struct Planner {
     }
     if (!tones || total > cw) return false;
     const int x0 = align == RIGHT ? x + cw - total : x;
-    for (auto &part : parts) { part.x += x0; sc.pieces.push_back(part); }
+    for (auto &part : parts) {
+      part.x += x0;
+      sc.pieces.push_back(part);
+    }
     return true;
   }
   bool table_row(const Row &row) {
     const Face f = text_face();
     const int line = m.line[f];
-    if (!fits(line)) { cut(); return false; }
+    if (!fits(line)) {
+      cut();
+      return false;
+    }
     // The first column names the row; the others hold values, right-aligned as numbers are (measure_table).
     const int n = std::min<int>(row.cells.size(), column_count);
     int x = 0;
@@ -294,7 +354,10 @@ inline void plan(Scene &sc, const Measure &m, int w, int h, const Data &d) {
     } else {
       more = p.flow(row.cells[0], text_face(), MUTED, 0);
     }
-    if (!more) { if (!sc.cut) p.cut(); break; }
+    if (!more) {
+      if (!sc.cut) p.cut();
+      break;
+    }
     last = row.kind;
   }
   sc.height = std::min(p.y, h);

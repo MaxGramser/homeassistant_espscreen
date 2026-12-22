@@ -26,7 +26,7 @@ namespace todo {
 namespace cc = calendar_card;
 
 // ---- The list, as the app sends it.
-constexpr size_t MAX_ITEMS = 40;     // the hello says so (`todo_items`), and the app sends no more
+constexpr size_t MAX_ITEMS = 40;  // the hello says so (`todo_items`), and the app sends no more
 constexpr size_t MAX_OFFERS = 12;
 constexpr size_t SUMMARY_BYTES = 67;  // the app cuts a name to 64 bytes, with an ellipsis
 constexpr size_t TEXT_BYTES = 120;    // what the field holds
@@ -40,17 +40,20 @@ struct Item {
   int16_t days = 0;  // its due day, counted from today
   roomy::Text text;
 };
+
 struct Data {
-  bool waiting = false;         // the app has no list from Home Assistant yet
+  bool waiting = false;  // the app has no list from Home Assistant yet
   uint8_t may = 0;
   uint16_t open = 0, done = 0;  // of the whole list, also what was not sent
   roomy::List<Item> items;      // open first, then done
   roomy::List<roomy::Text> offers;
 };
+
 // What a finger ticked and Home Assistant has not confirmed yet: the item's number and what it should be.
 using Marks = std::vector<std::pair<uint32_t, bool>>;
 inline bool is_done(const Item &it, const Marks &marks) {
-  for (const auto &m : marks) if (m.first == it.id) return m.second;
+  for (const auto &m : marks)
+    if (m.first == it.id) return m.second;
   return it.flags & DONE;
 }
 
@@ -61,19 +64,31 @@ struct Words {
   std::string open, all_done, more, completed, add, added, rename, remove, cancel, clear, waiting, empty;
   std::function<std::string(int)> day;  // a due day by its distance from today: "Today", "Friday", "12 Nov"
 };
+
 inline Words screen_words() {
   using screen_text::tr;
   namespace t = screen_text::txt;
   Words w;
-  w.open = tr(t::todo_open); w.all_done = tr(t::todo_all_done); w.more = tr(t::todo_more); w.completed = tr(t::todo_completed);
-  w.add = tr(t::todo_add); w.added = tr(t::todo_added); w.rename = tr(t::todo_rename); w.remove = tr(t::todo_remove);
-  w.cancel = tr(t::todo_cancel); w.clear = tr(t::todo_clear); w.waiting = tr(t::todo_waiting); w.empty = tr(t::todo_empty);
+  w.open = tr(t::todo_open);
+  w.all_done = tr(t::todo_all_done);
+  w.more = tr(t::todo_more);
+  w.completed = tr(t::todo_completed);
+  w.add = tr(t::todo_add);
+  w.added = tr(t::todo_added);
+  w.rename = tr(t::todo_rename);
+  w.remove = tr(t::todo_remove);
+  w.cancel = tr(t::todo_cancel);
+  w.clear = tr(t::todo_clear);
+  w.waiting = tr(t::todo_waiting);
+  w.empty = tr(t::todo_empty);
   return w;
 }
+
 inline std::string fill(const std::string &pattern, const std::string &value) {
   const size_t at = pattern.find("{x}");
   return at == std::string::npos ? pattern : pattern.substr(0, at) + value + pattern.substr(at + 3);
 }
+
 inline std::string count_words(const Data &d, const Marks &marks, const Words &w) {
   if (d.waiting) return w.waiting;
   int open = d.open;
@@ -85,10 +100,11 @@ inline std::string count_words(const Data &d, const Marks &marks, const Words &w
 
 // ---- Places a finger may hit. They live in calendar_card's Hit, whose own kinds end far below these; 69 to 73 are
 // the keyboard's (keyboard.h), and a sheet's panel is the same kind as the keyboard's: it takes a tap and does nothing.
-constexpr cc::HitKind H_ROW = cc::HitKind(64), H_ADD = cc::HitKind(65), H_CLOSE = cc::HitKind(66), H_FIELD = cc::HitKind(67),
-    H_CLEAR = cc::HitKind(68), H_KEY = keyboard::KEY, H_OFFER = keyboard::SUGGESTION, H_SEND = keyboard::SEND,
-    H_HIDE = keyboard::HIDE, H_PANEL = keyboard::PANEL, H_SCRIM = cc::HitKind(74), H_RENAME = cc::HitKind(75),
-    H_REMOVE = cc::HitKind(76), H_YES = cc::HitKind(77), H_NO = cc::HitKind(78);
+constexpr cc::HitKind H_ROW = cc::HitKind(64), H_ADD = cc::HitKind(65), H_CLOSE = cc::HitKind(66),
+                      H_FIELD = cc::HitKind(67), H_CLEAR = cc::HitKind(68), H_KEY = keyboard::KEY,
+                      H_OFFER = keyboard::SUGGESTION, H_SEND = keyboard::SEND, H_HIDE = keyboard::HIDE,
+                      H_PANEL = keyboard::PANEL, H_SCRIM = cc::HitKind(74), H_RENAME = cc::HitKind(75),
+                      H_REMOVE = cc::HitKind(76), H_YES = cc::HitKind(77), H_NO = cc::HitKind(78);
 // The list's own colours, as places in the painter's colour list (module_todo.cpp): the list's colour, the pale
 // circle behind its icon, the icon in it, and late.
 enum : uint8_t { C_LIST, C_TINT, C_ICON, C_LATE, COLOURS };
@@ -96,39 +112,86 @@ inline cc::Paint own(uint8_t c) { return cc::cal(cc::CAL_KEY, c); }
 
 // Icons the screens' fonts already carry (screen_manager/app/tile_icons.py): the list, plus, check, close and the bin.
 constexpr const char *I_LIST = "\U000F10D4", *I_PLUS = "\U000F0415", *I_CHECK = "\U000F012C", *I_CLOSE = "\U000F0156",
-    *I_BIN = "\U000F0A79";
+                     *I_BIN = "\U000F0A79";
 
 using cc::L;
 inline void box(cc::Scene &s, int x, int y, int w, int h, int radius, cc::Paint p, uint8_t opa = 255) {
-  cc::Box b; b.x = x; b.y = y; b.w = w; b.h = h; b.radius = radius; b.paint = p; b.opa = opa; s.boxes.push_back(b);
+  cc::Box b;
+  b.x = x;
+  b.y = y;
+  b.w = w;
+  b.h = h;
+  b.radius = radius;
+  b.paint = p;
+  b.opa = opa;
+  s.boxes.push_back(b);
 }
+
 inline void ring(cc::Scene &s, int x, int y, int d, int width, cc::Paint p) {
-  cc::Box b; b.x = x; b.y = y; b.w = d; b.h = d; b.radius = d / 2; b.opa = 0; b.border = width; b.line = p; s.boxes.push_back(b);
+  cc::Box b;
+  b.x = x;
+  b.y = y;
+  b.w = d;
+  b.h = d;
+  b.radius = d / 2;
+  b.opa = 0;
+  b.border = width;
+  b.line = p;
+  s.boxes.push_back(b);
 }
-inline void words(cc::Scene &s, const cc::Measure &m, int x, int y, int w, cc::Face f, cc::Paint p, const std::string &text,
-                  cc::Align align = cc::LEFT) {
+
+inline void words(cc::Scene &s, const cc::Measure &m, int x, int y, int w, cc::Face f, cc::Paint p,
+                  const std::string &text, cc::Align align = cc::LEFT) {
   if (w <= 0) return;
-  cc::Text t; t.x = x; t.y = y; t.w = w; t.face = f; t.paint = p; t.align = align; t.s = cc::fit(m, f, text, w); s.texts.push_back(std::move(t));
+  cc::Text t;
+  t.x = x;
+  t.y = y;
+  t.w = w;
+  t.face = f;
+  t.paint = p;
+  t.align = align;
+  t.s = cc::fit(m, f, text, w);
+  s.texts.push_back(std::move(t));
 }
+
 // A glyph centred in a box.
-inline void glyph(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int h, cc::Face f, cc::Paint p, const char *g) {
-  cc::Text t; t.x = x; t.y = y + (h - L(m, f)) / 2; t.w = w; t.face = f; t.paint = p; t.align = cc::CENTRE; t.s = g; s.texts.push_back(std::move(t));
+inline void glyph(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int h, cc::Face f, cc::Paint p,
+                  const char *g) {
+  cc::Text t;
+  t.x = x;
+  t.y = y + (h - L(m, f)) / 2;
+  t.w = w;
+  t.face = f;
+  t.paint = p;
+  t.align = cc::CENTRE;
+  t.s = g;
+  s.texts.push_back(std::move(t));
 }
+
 inline void hit(cc::Scene &s, int x, int y, int w, int h, cc::HitKind kind, int arg = 0) {
-  cc::Hit a; a.x = x; a.y = y; a.w = w; a.h = h; a.kind = kind; a.arg = arg; s.hits.push_back(a);
+  cc::Hit a;
+  a.x = x;
+  a.y = y;
+  a.w = w;
+  a.h = h;
+  a.kind = kind;
+  a.arg = arg;
+  s.hits.push_back(a);
 }
-inline void round_key(cc::Scene &s, const cc::Measure &m, int x, int y, int d, const char *g, cc::HitKind kind, int arg = 0,
-                      cc::Paint ground = {cc::TRACK}, cc::Paint ink = {cc::INK}) {
+
+inline void round_key(cc::Scene &s, const cc::Measure &m, int x, int y, int d, const char *g, cc::HitKind kind,
+                      int arg = 0, cc::Paint ground = {cc::TRACK}, cc::Paint ink = {cc::INK}) {
   box(s, x, y, d, d, d / 2, ground);
   glyph(s, m, x, y, d, d, cc::ICON, ink, g);
   hit(s, x, y, d, d, kind, arg);
 }
+
 // The round box of a row: as wide as the small icon needs to stand in it.
 inline int tick_size(const cc::Measure &m) { return std::max(ui::px(26), L(m, cc::ICON) + ui::px(2)); }
 
 // One item: a round box to tick, its name, and its due day where the whole name still fits beside it.
-inline void row(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int rowh, cc::Face face, const Item &it, bool done,
-                bool due, const Words &wd) {
+inline void row(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int rowh, cc::Face face, const Item &it,
+                bool done, bool due, const Words &wd) {
   const int d = tick_size(m), cy = y + (rowh - d) / 2;
   if (done) {
     box(s, x, cy, d, d, d / 2, own(C_LIST));
@@ -142,7 +205,8 @@ inline void row(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int row
     const std::string day = wd.day(it.days);
     const int dw = m.width(cc::SMALL, day);
     if (!day.empty() && tw - dw - ui::px(12) >= m.width(face, name)) {
-      words(s, m, x + w - dw, y + (rowh - L(m, cc::SMALL)) / 2, dw, cc::SMALL, (it.flags & LATE) ? own(C_LATE) : cc::Paint{cc::MUTED}, day);
+      words(s, m, x + w - dw, y + (rowh - L(m, cc::SMALL)) / 2, dw, cc::SMALL,
+            (it.flags & LATE) ? own(C_LATE) : cc::Paint{cc::MUTED}, day);
       tw -= dw + ui::px(12);
     }
   }
@@ -184,7 +248,8 @@ inline void rows(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int h,
   }
 }
 
-inline void icon_circle(cc::Scene &s, const cc::Measure &m, int x, int y, int d, cc::Face face, const std::string &icon) {
+inline void icon_circle(cc::Scene &s, const cc::Measure &m, int x, int y, int d, cc::Face face,
+                        const std::string &icon) {
   box(s, x, y, d, d, d / 2, own(C_TINT));
   glyph(s, m, x, y, d, d, face, own(C_ICON), icon.empty() ? I_LIST : icon.c_str());
 }
@@ -202,8 +267,9 @@ inline View view_of(const cc::Measure &m, int w, int h) {
   if (w >= ui::mm(52) && (h + ui::px(16)) / 2 >= ui::touch_min()) return View::wide;
   return View::count;
 }
-inline void plan_tile(cc::Scene &s, const cc::Measure &m, int w, int h, const std::string &name, const Data &d, const Marks &marks,
-                      const Words &wd, const std::string &icon = "") {
+
+inline void plan_tile(cc::Scene &s, const cc::Measure &m, int w, int h, const std::string &name, const Data &d,
+                      const Marks &marks, const Words &wd, const std::string &icon = "") {
   s.clear();
   if (w <= 0 || h <= 0) return;
   const std::string count = count_words(d, marks, wd);
@@ -231,7 +297,8 @@ inline void plan_tile(cc::Scene &s, const cc::Measure &m, int w, int h, const st
     words(s, m, tx, (h - two) / 2, tw, cc::LABEL, {cc::INK}, name);
     words(s, m, tx, (h - two) / 2 + L(m, cc::LABEL), tw, cc::SMALL, {cc::MUTED}, count);
     const int rh = (h + ui::px(12)) / 2;
-    rows(s, m, left + ui::px(14), -ui::px(6), w - left - ui::px(14), 2 * rh, cc::SMALL, rh, false, d, marks, wd, tick, false, false);
+    rows(s, m, left + ui::px(14), -ui::px(6), w - left - ui::px(14), 2 * rh, cc::SMALL, rh, false, d, marks, wd, tick,
+         false, false);
     return;
   }
   std::string second = count;
@@ -239,7 +306,10 @@ inline void plan_tile(cc::Scene &s, const cc::Measure &m, int w, int h, const st
     // Room beside the count: the names of what comes first.
     int n = 0;
     for (const auto &it : d.items)
-      if (!is_done(it, marks) && n < 5) { second += n++ ? ", " : "  ·  "; second += roomy::plain(it.text); }
+      if (!is_done(it, marks) && n < 5) {
+        second += n++ ? ", " : "  ·  ";
+        second += roomy::plain(it.text);
+      }
   }
   words(s, m, tx, (h - two) / 2, w - tx, cc::LABEL, {cc::INK}, name);
   words(s, m, tx, (h - two) / 2 + L(m, cc::LABEL), w - tx, cc::SMALL, {cc::MUTED}, second);
@@ -267,17 +337,26 @@ inline const keyboard::Spec &keys() {
   }();
   return k;
 }
-inline const char *const *page_keys(uint8_t page, bool shift) { return keyboard::page_keys(keyboard::qwerty(), page, shift); }
-inline std::vector<const char *> accents_of(int key, bool shift) { return keyboard::accents_of(keyboard::qwerty(), key, shift); }
+
+inline const char *const *page_keys(uint8_t page, bool shift) {
+  return keyboard::page_keys(keyboard::qwerty(), page, shift);
+}
+
+inline std::vector<const char *> accents_of(int key, bool shift) {
+  return keyboard::accents_of(keyboard::qwerty(), key, shift);
+}
+
 inline void press(Entry &e, int key) { keyboard::press(e, key, keys()); }
 inline bool hold(Entry &e, int key) { return keyboard::hold(e, key, keys()); }
 
 inline char lower(char c) { return c >= 'A' && c <= 'Z' ? char(c - 'A' + 'a') : c; }
 inline bool starts(const roomy::Text &name, const std::string &with) {
   if (with.size() > name.size()) return false;
-  for (size_t i = 0; i < with.size(); ++i) if (lower(name[i]) != lower(with[i])) return false;
+  for (size_t i = 0; i < with.size(); ++i)
+    if (lower(name[i]) != lower(with[i])) return false;
   return true;
 }
+
 // The names to offer for what is typed: what was done before and begins so, the last done first.
 inline std::vector<std::string> offers(const Data &d, const std::string &text) {
   std::vector<std::string> out;
@@ -289,21 +368,26 @@ inline std::vector<std::string> offers(const Data &d, const std::string &text) {
 
 // ---- The full screen a tap opens: the list whole, a field that opens the keyboard, and what is done under it.
 struct Full {
-  bool keys = false;      // the keyboard is up
+  bool keys = false;  // the keyboard is up
   Entry entry;
   int sheet = -1;         // the item whose sheet is open (a long press), by its place in the list
   uint32_t renaming = 0;  // the keyboard changes this item's name instead of adding one
   bool confirm = false;   // "Remove N completed?" is asked
   std::string notice;     // what was added last, said in the empty field
 };
+
 struct FullPlan {
   cc::Scene fixed, content, overlay;
   int scroll_y = 0, scroll_h = 0;  // where the list scrolls
   bool covered = false;            // the overlay takes every touch (a sheet, a question, a keyboard on the whole glass)
 };
+
 // The list's face: on glass read from across a room (a hand and a half wide or more) the larger headline face.
 inline cc::Face full_face(int W, int H) { return W >= ui::mm(150) && H >= ui::mm(85) ? cc::HEADLINE : cc::CONTROL; }
-inline int full_row(const cc::Measure &m, cc::Face face = cc::CONTROL) { return std::max(ui::touch_min(), L(m, face) + ui::px(18)); }
+inline int full_row(const cc::Measure &m, cc::Face face = cc::CONTROL) {
+  return std::max(ui::touch_min(), L(m, face) + ui::px(18));
+}
+
 inline int full_head() { return std::max(ui::px(56), ui::touch_min() + ui::px(16)); }
 inline bool is_typing(const Data &d, const Full &st) { return st.keys && (d.may & (MAY_ADD | MAY_RENAME)); }
 // The keyboard of the full screen: what it is asked for (the hint says what was added last, the names offered while
@@ -315,25 +399,35 @@ inline keyboard::Spec typing_spec(const Data &d, const Words &wd, const Full &st
   k.keep_row = !st.renaming && (d.may & MAY_ADD) && !d.offers.empty();
   return k;
 }
-inline int typing_top(const cc::Measure &m, int W, int H) { return full_head() + full_row(m, full_face(W, H)) + ui::px(8); }
+
+inline int typing_top(const cc::Measure &m, int W, int H) {
+  return full_head() + full_row(m, full_face(W, H)) + ui::px(8);
+}
+
 // The keyboard into the plan's overlay, as the glass shows it (module_todo.cpp shows it with keyboard_lvgl.h, from the
 // same Spec). Returns where the sheet begins.
-inline keyboard::Place plan_typing(FullPlan &p, const cc::Measure &m, int W, int H, const Data &d, const Words &wd, const Full &st) {
+inline keyboard::Place plan_typing(FullPlan &p, const cc::Measure &m, int W, int H, const Data &d, const Words &wd,
+                                   const Full &st) {
   p.overlay.clear();
   const keyboard::Place k = keyboard::plan(p.overlay, m, W, H, typing_top(m, W, H), st.entry, typing_spec(d, wd, st));
   p.covered = k.whole;
   return k;
 }
-inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std::string &name, const Data &d, const Marks &marks,
-                      const Words &wd, const Full &st) {
-  p.fixed.clear(); p.content.clear(); p.overlay.clear(); p.covered = false;
+
+inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std::string &name, const Data &d,
+                      const Marks &marks, const Words &wd, const Full &st) {
+  p.fixed.clear();
+  p.content.clear();
+  p.overlay.clear();
+  p.covered = false;
   const cc::Face face = full_face(W, H);
   const int key = ui::touch_min(), margin = ui::px(16), head = full_head(), rowh = full_row(m, face);
   // The head: the key that closes, the list's name, and how much is open.
   round_key(p.fixed, m, margin, (head - key) / 2, key, I_CLOSE, H_CLOSE);
   const std::string count = count_words(d, marks, wd);
   const int cw = m.width(cc::SMALL, count), tx = margin + key + ui::px(14);
-  words(p.fixed, m, tx, (head - L(m, cc::HEADLINE)) / 2, W - tx - margin - cw - ui::px(16), cc::HEADLINE, {cc::INK}, name);
+  words(p.fixed, m, tx, (head - L(m, cc::HEADLINE)) / 2, W - tx - margin - cw - ui::px(16), cc::HEADLINE, {cc::INK},
+        name);
   words(p.fixed, m, W - margin - cw, (head - L(m, cc::SMALL)) / 2, cw, cc::SMALL, {cc::MUTED}, count);
   int bottom = H;
   const bool typing = is_typing(d, st);
@@ -345,7 +439,8 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
   int y = ui::px(4);
   if ((d.may & MAY_ADD) && !typing) {
     box(p.content, x, y, col, key, key / 2, {cc::TRACK});
-    words(p.content, m, x + ui::px(16), y + (key - L(m, cc::CONTROL)) / 2, col - key - ui::px(16), cc::CONTROL, {cc::SUBTLE}, wd.add);
+    words(p.content, m, x + ui::px(16), y + (key - L(m, cc::CONTROL)) / 2, col - key - ui::px(16), cc::CONTROL,
+          {cc::SUBTLE}, wd.add);
     glyph(p.content, m, x + col - key, y, key, key, cc::ICON, {cc::MUTED}, I_PLUS);
     hit(p.content, x, y, col, key, H_FIELD);
     y += key + ui::px(8);
@@ -365,13 +460,15 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
     y += rowh;
   }
   if (d.items.empty() && !d.open) {
-    words(p.content, m, x, y + ui::px(24), col, cc::CONTROL, {cc::MUTED}, d.waiting ? wd.waiting : wd.empty, cc::CENTRE);
+    words(p.content, m, x, y + ui::px(24), col, cc::CONTROL, {cc::MUTED}, d.waiting ? wd.waiting : wd.empty,
+          cc::CENTRE);
     y += rowh + ui::px(24);
   }
   if (i < d.items.size()) {
     y += ui::px(10);
     const bool clear = d.may & MAY_CLEAR;
-    words(p.content, m, x, y + (key - L(m, cc::SMALL)) / 2, col - (clear ? key : 0), cc::SMALL, {cc::MUTED}, wd.completed);
+    words(p.content, m, x, y + (key - L(m, cc::SMALL)) / 2, col - (clear ? key : 0), cc::SMALL, {cc::MUTED},
+          wd.completed);
     if (clear) round_key(p.content, m, x + col - key, y, key, I_BIN, H_CLEAR);
     y += key + ui::px(4);
     for (; i < d.items.size(); ++i) {
@@ -387,9 +484,18 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
   p.covered = true;
   box(p.overlay, 0, 0, W, H, 0, {cc::SCRIM}, 120);
   hit(p.overlay, 0, 0, W, H, H_SCRIM);
-  const int pad = ui::px(20), gap = ui::px(10), pw = std::min(W - 2 * margin, ui::px(420)), kh = std::max(key, ui::px(48));
+  const int pad = ui::px(20), gap = ui::px(10), pw = std::min(W - 2 * margin, ui::px(420)),
+            kh = std::max(key, ui::px(48));
   const int ph = 2 * pad + L(m, cc::CONTROL) + ui::px(18) + kh, px = (W - pw) / 2, py = (H - ph) / 2;
-  cc::Box b; b.x = px; b.y = py; b.w = pw; b.h = ph; b.radius = ui::px(20); b.paint = {cc::RAISED}; b.border = 1; b.line = {cc::RAISED_LINE};
+  cc::Box b;
+  b.x = px;
+  b.y = py;
+  b.w = pw;
+  b.h = ph;
+  b.radius = ui::px(20);
+  b.paint = {cc::RAISED};
+  b.border = 1;
+  b.line = {cc::RAISED_LINE};
   p.overlay.boxes.push_back(b);
   hit(p.overlay, px, py, pw, ph, H_PANEL);
   const std::string title = sheet ? roomy::plain(d.items[st.sheet].text) : fill(wd.clear, std::to_string(d.done));
@@ -398,7 +504,8 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
   auto button = [&](int n, int of, const std::string &label, cc::HitKind kind, cc::Paint ground, cc::Paint ink) {
     const int w = of == 1 ? pw - 2 * pad : bw, bx = px + pad + n * (bw + gap);
     box(p.overlay, bx, by, w, kh, kh / 2, ground);
-    words(p.overlay, m, bx + ui::px(8), by + (kh - L(m, cc::LABEL)) / 2, w - ui::px(16), cc::LABEL, ink, label, cc::CENTRE);
+    words(p.overlay, m, bx + ui::px(8), by + (kh - L(m, cc::LABEL)) / 2, w - ui::px(16), cc::LABEL, ink, label,
+          cc::CENTRE);
     hit(p.overlay, bx, by, w, kh, kind);
   };
   if (sheet) {
@@ -414,7 +521,6 @@ inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std
   }
 }
 
-
 // ---- A row swiped to the left (the full screen): what may be done with its item comes in from the row's end, over
 // its due day, as far as the finger drew it; the item's name stays where it is, so it is clear whose keys they are.
 // The keys are planned once when the drag begins, at the place they end up, so a finger's move repaints the row's
@@ -424,20 +530,27 @@ struct Swipe {
   int x = 0, y = 0, w = 0, h = 0;  // the row's strip, in the list's coordinates
   int reveal = 0;                  // how far the keys travel to stand whole
 };
+
 inline bool plan_swipe(Swipe &sw, const cc::Measure &m, const FullPlan &p, const Data &d, const Words &wd, int index) {
-  sw.keys.clear(); sw.reveal = 0;
+  sw.keys.clear();
+  sw.reveal = 0;
   const cc::Hit *at = nullptr;
-  for (const auto &h : p.content.hits) if (h.kind == H_ROW && h.arg == index) at = &h;
+  for (const auto &h : p.content.hits)
+    if (h.kind == H_ROW && h.arg == index) at = &h;
   const bool rename = d.may & MAY_RENAME, remove = d.may & MAY_REMOVE;
   if (!at || index < 0 || size_t(index) >= d.items.size() || (!rename && !remove)) return false;
-  sw.x = at->x; sw.y = at->y; sw.w = at->w; sw.h = at->h;
+  sw.x = at->x;
+  sw.y = at->y;
+  sw.w = at->w;
+  sw.h = at->h;
   const int pad = ui::px(8), gap = ui::px(8), kh = sw.h - ui::px(8), end = sw.x + sw.w - pad;
   int x = end;
   auto pill = [&](const std::string &label, cc::HitKind kind, cc::Paint ground, cc::Paint ink) {
     const int w = std::max(ui::touch_min() + ui::px(16), m.width(cc::LABEL, label) + ui::px(28));
     x -= w;
     box(sw.keys, x, sw.y + (sw.h - kh) / 2, w, kh, kh / 2, ground);
-    words(sw.keys, m, x + ui::px(6), sw.y + (sw.h - L(m, cc::LABEL)) / 2, w - ui::px(12), cc::LABEL, ink, label, cc::CENTRE);
+    words(sw.keys, m, x + ui::px(6), sw.y + (sw.h - L(m, cc::LABEL)) / 2, w - ui::px(12), cc::LABEL, ink, label,
+          cc::CENTRE);
     hit(sw.keys, x - gap / 2, sw.y, w + gap, sw.h, kind, index);
     x -= gap;
   };
@@ -445,7 +558,12 @@ inline bool plan_swipe(Swipe &sw, const cc::Measure &m, const FullPlan &p, const
   if (rename) pill(wd.rename, H_RENAME, {cc::TRACK}, {cc::INK});
   sw.reveal = end - x + pad;
   // The card's own ground under the keys, so they cover what the row shows there.
-  cc::Box ground; ground.x = sw.x + sw.w - sw.reveal; ground.y = sw.y; ground.w = sw.reveal; ground.h = sw.h; ground.paint = {cc::CARD};
+  cc::Box ground;
+  ground.x = sw.x + sw.w - sw.reveal;
+  ground.y = sw.y;
+  ground.w = sw.reveal;
+  ground.h = sw.h;
+  ground.paint = {cc::CARD};
   sw.keys.boxes.insert(sw.keys.boxes.begin(), ground);
   return true;
 }

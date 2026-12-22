@@ -68,12 +68,13 @@ enum class Field : uint8_t {
   // The light's own colour (its colour card): its hue 0-360 at full saturation, its white shade in kelvin.
   HUE,
   KELVIN,
-  // A light's preset (module light_presets): its brightness and white shade or colour at once, "80|k2700" (docs/LIGHT_PRESETS.md).
+  // A light's preset (module light_presets): its brightness and white shade or colour at once, "80|k2700"
+  // (docs/LIGHT_PRESETS.md).
   PRESET,
   // A step a plugin wishes for (plugin API 0.31, plugin_wish.h): sent once the finger rests.
-  NUMBER,           // the state of a number or input_number
-  TEMPERATURE,      // a thermostat's or water heater's target
-  VOLUME,           // a player's volume, 0-100
+  NUMBER,       // the state of a number or input_number
+  TEMPERATURE,  // a thermostat's or water heater's target
+  VOLUME,       // a player's volume, 0-100
   // A text's value (text, input_text: state = the text), sent from its field (module text_edit, docs/TEXT_ENTITY.md).
   TEXT,
 };
@@ -96,13 +97,14 @@ struct Wish {
   std::string entity;  // the tile's entity, whose reports square the wish
   std::string target;  // the entity the action goes to (a player's speaker), whose answers do
   Field field = Field::ON_OFF;
-  std::string item;    // which part of the entity, for a field of a part (a lamp, a row); empty for the tile's own
+  std::string item;       // which part of the entity, for a field of a part (a lamp, a row); empty for the tile's own
   bool rendered = false;  // the action's value is one Home Assistant renders (a list such as hs_color)
   // `before`: what Home Assistant had before the action on its way; `sent`: what that action asks; `want`: the shown.
   std::string before, sent, want;
   // The action that makes `want` come true, kept from the last tap.
   std::string service, key, value;
-  std::string key2, value2;  // a second field of the action (a preset's colour beside its brightness), rendered as `value`
+  std::string key2,
+      value2;  // a second field of the action (a preset's colour beside its brightness), rendered as `value`
   Phase phase = Phase::IDLE;
   uint32_t quiet = 0;  // 0 for a choice; a step's rest before it goes out
   uint32_t changed_at = 0, sent_at = 0, answered_at = 0;
@@ -135,7 +137,10 @@ inline void want(Wish &w, const std::string &entity, const std::string &target, 
 
 // The action on its way is taken (Home Assistant answered or reported it): a newer wish goes out next.
 inline Outcome settle(Wish &w, const std::string &taken) {
-  if (w.want == taken) { w.phase = Phase::IDLE; return Outcome::DONE; }
+  if (w.want == taken) {
+    w.phase = Phase::IDLE;
+    return Outcome::DONE;
+  }
   w.before = taken;
   w.phase = Phase::READY;
   return Outcome::KEEP;
@@ -145,7 +150,10 @@ inline Outcome settle(Wish &w, const std::string &taken) {
 inline Outcome report(Wish &w, const std::string &reported) {
   if (!w.live()) return Outcome::DONE;
   // Nothing on its way yet: a new value is someone else's change, and the wish goes out from there.
-  if (w.phase == Phase::READY) { w.before = reported; return Outcome::KEEP; }
+  if (w.phase == Phase::READY) {
+    w.before = reported;
+    return Outcome::KEEP;
+  }
   if (reported == w.sent) return settle(w, reported);
   if (reported == w.before) return Outcome::KEEP;
   w.phase = Phase::IDLE;
@@ -156,7 +164,10 @@ inline Outcome report(Wish &w, const std::string &reported) {
 inline Outcome tick(Wish &w, uint32_t now) {
   if (w.phase == Phase::READY) {
     if (w.quiet && now - w.changed_at < w.quiet) return Outcome::KEEP;
-    if (w.want == w.before) { w.phase = Phase::IDLE; return Outcome::DROP; }
+    if (w.want == w.before) {
+      w.phase = Phase::IDLE;
+      return Outcome::DROP;
+    }
     w.phase = Phase::SENT;
     w.sent = w.want;
     w.sent_at = now;
@@ -167,7 +178,10 @@ inline Outcome tick(Wish &w, uint32_t now) {
   }
   if (w.phase == Phase::SENT) {
     // A newer wish where Home Assistant gives no answers: it goes a moment after the one before.
-    if (w.queued() && !w.watched && now - w.sent_at >= NEXT_UNWATCHED) { settle(w, w.sent); return tick(w, now); }
+    if (w.queued() && !w.watched && now - w.sent_at >= NEXT_UNWATCHED) {
+      settle(w, w.sent);
+      return tick(w, now);
+    }
     if (w.answered_at ? now - w.answered_at >= TAP_HOLD : now - w.sent_at >= (w.watched ? WATCHED_CAP : HOLD_CAP)) {
       w.phase = w.answered_at ? Phase::IDLE : Phase::LAPSED;
       return Outcome::REVERT;
@@ -208,25 +222,31 @@ inline Outcome unanswered(Wish &w) {
 inline bool slow(const Wish &w, uint32_t now) { return w.phase == Phase::SENT && now - w.sent_at >= SLOW_SHOW; }
 
 // The few wishes a screen holds at once: a finger makes them one or two at a time.
-template <size_t N> struct Pool {
+template <size_t N>
+struct Pool {
   std::array<Wish, N> wishes{};
   Wish *find(const std::string &entity, Field field, const std::string &item = "") {
-    for (auto &w : wishes) if (w.live() && w.entity == entity && w.field == field && w.item == item) return &w;
+    for (auto &w : wishes)
+      if (w.live() && w.entity == entity && w.field == field && w.item == item) return &w;
     return nullptr;
   }
   // A slot for a new wish: the one for this field (and part), a free one, or the oldest (ended as if Home Assistant
   // agreed).
   Wish &slot(const std::string &entity, Field field, const std::string &item = "") {
     if (Wish *w = find(entity, field, item)) return *w;
-    for (auto &w : wishes) if (w.phase == Phase::IDLE) return w;
-    for (auto &w : wishes) if (w.phase == Phase::LAPSED) return w;
+    for (auto &w : wishes)
+      if (w.phase == Phase::IDLE) return w;
+    for (auto &w : wishes)
+      if (w.phase == Phase::LAPSED) return w;
     Wish *oldest = &wishes[0];
-    for (auto &w : wishes) if (w.changed_at < oldest->changed_at) oldest = &w;
+    for (auto &w : wishes)
+      if (w.changed_at < oldest->changed_at) oldest = &w;
     oldest->phase = Phase::IDLE;
     return *oldest;
   }
   bool any() const {
-    for (auto &w : wishes) if (w.phase != Phase::IDLE) return true;
+    for (auto &w : wishes)
+      if (w.phase != Phase::IDLE) return true;
     return false;
   }
 };

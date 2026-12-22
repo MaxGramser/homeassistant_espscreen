@@ -18,15 +18,17 @@ namespace mc = meter_card;
 
 struct View : rt::FaceState, meter_paint::Look {};
 
-
-// The board's fixed fonts, in meter_card::Face's order. The tile's icon size is this card's own (its icon label's font),
-// not the first card on the glass that has one (rt::tile_icon_font): drawn while another page's cards were bound, a
-// meter measured that card's icon font, fell to a face without its glyph and showed an empty disc until the sensor's
-// next value (a Guition 10.1, 2026-11-15).
+// The board's fixed fonts, in meter_card::Face's order. The tile's icon size is this card's own (its icon label's
+// font), not the first card on the glass that has one (rt::tile_icon_font): drawn while another page's cards were
+// bound, a meter measured that card's icon font, fell to a face without its glyph and showed an empty disc until the
+// sensor's next value (a Guition 10.1, 2026-11-15).
 static std::array<const lv_font_t *, mc::FACES> faces(const Widgets &w) {
-  return {rt::label_font, rt::small_font, rt::control_font, rt::watch_font, rt::watch_value_font, rt::setpoint_font,
-          rt::watch_icon_font, rt::mini_icon_font, w.icon_font ? w.icon_font : rt::tile_icon_font(), rt::big_icon_font};
+  return {rt::label_font,      rt::small_font,       rt::control_font,
+          rt::watch_font,      rt::watch_value_font, rt::setpoint_font,
+          rt::watch_icon_font, rt::mini_icon_font,   w.icon_font ? w.icon_font : rt::tile_icon_font(),
+          rt::big_icon_font};
 }
+
 // The first codepoint of a UTF-8 text from `at`, moving `at` past it.
 static uint32_t next_codepoint(const std::string &s, size_t &at) {
   const auto c = static_cast<unsigned char>(s[at]);
@@ -36,6 +38,7 @@ static uint32_t next_codepoint(const std::string &s, size_t &at) {
   at += n;
   return cp;
 }
+
 static mc::Measure measure(const std::array<const lv_font_t *, mc::FACES> &f) {
   mc::Measure m;
   for (int i = 0; i < mc::FACES; ++i) {
@@ -55,7 +58,9 @@ static mc::Measure measure(const std::array<const lv_font_t *, mc::FACES> &f) {
   };
   return m;
 }
-// A range's end as the screen writes numbers: whole numbers whole, the rest with up to two places ("0", "1600", "21,5").
+
+// A range's end as the screen writes numbers: whole numbers whole, the rest with up to two places ("0", "1600",
+// "21,5").
 static std::string end_words(float v) {
   char b[24];
   if (std::fabs(v - std::round(v)) < 1e-3f) snprintf(b, sizeof b, "%.0f", static_cast<double>(std::round(v)));
@@ -68,6 +73,7 @@ static std::string end_words(float v) {
   }
   return screen_text::localize(std::string(b) == "-0" ? "0" : b);
 }
+
 // The state as a number, NAN for anything else ("unknown", "unavailable", a word).
 static float number_of(const std::string &state) {
   if (state.empty()) return NAN;
@@ -75,6 +81,7 @@ static float number_of(const std::string &state) {
   const float v = std::strtof(state.c_str(), &end);
   return end && *end == '\0' && std::isfinite(v) ? v : NAN;
 }
+
 static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::METER); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -113,7 +120,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.colours = mc::Colours();
   v.colours.segments = o.segments;
   v.colours.thresholds = o.thresholds;
-  static constexpr uint32_t TWO[] = {theme::ha::GREEN, theme::ha::RED}, THREE[] = {theme::ha::GREEN, theme::ha::ORANGE, theme::ha::RED};
+  static constexpr uint32_t TWO[] = {theme::ha::GREEN, theme::ha::RED},
+                            THREE[] = {theme::ha::GREEN, theme::ha::ORANGE, theme::ha::RED};
   for (int i = 0; i < o.segments && i < 3; ++i)
     v.colours.colors[i] = o.colors[i] ? o.colors[i] : o.segments == 2 ? TWO[i] : o.segments == 3 ? THREE[i] : 0;
   v.colours.chosen = o.segments == 1 && o.colors[0] != 0;
@@ -130,7 +138,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     d.words = screen_text::with_unit(d.number, d.unit);
   } else {
     using namespace rt;
-    d.words = d.number = live && !t.state.empty() && t.state != "unknown" ? t.state : std::string(tr(txt::ha_unavailable));
+    d.words = d.number =
+        live && !t.state.empty() && t.state != "unknown" ? t.state : std::string(tr(txt::ha_unavailable));
   }
   d.percent = t.unit == "%";
   d.low = end_words(v.low);

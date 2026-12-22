@@ -47,7 +47,8 @@ inline void swipe_glow(Edge edge) {
     lv_obj_set_style_bg_main_opa(swipe_glow_obj, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_grad_opa(swipe_glow_obj, LV_OPA_COVER, 0);
   } else {
-    kit::place(swipe_glow_obj, {edge == Edge::left ? -along / 2 : width - along / 2, (height - across) / 2, along, across});
+    kit::place(swipe_glow_obj,
+               {edge == Edge::left ? -along / 2 : width - along / 2, (height - across) / 2, along, across});
     lv_obj_set_style_bg_grad_dir(swipe_glow_obj, LV_GRAD_DIR_HOR, 0);
     lv_obj_set_style_bg_main_opa(swipe_glow_obj, edge == Edge::left ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_grad_opa(swipe_glow_obj, edge == Edge::left ? LV_OPA_TRANSP : LV_OPA_COVER, 0);

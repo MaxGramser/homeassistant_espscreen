@@ -21,11 +21,12 @@
 // offers and what it is set to (the light's effect, and the select entities of its device: colour palette, preset,
 // playlist), and under it a slider card per number entity of the device (speed, intensity). A row opens a picker:
 // LVGL's roller with every name Home Assistant lists at that moment (asked for when the picker opens, one page of
-// names per message), and the check key at the top right sends the name the drum stands on. Nothing here knows a brand: the rows,
-// their names and their icons come from Home Assistant through the add-on.
+// names per message), and the check key at the top right sends the name the drum stands on. Nothing here knows a brand:
+// the rows, their names and their icons come from Home Assistant through the add-on.
 //
 // Like the settings page, the page is built when it opens and thrown away when it closes, so it costs nothing while
-// closed. The model part (percentages, texts, what the page can show) stays free of LVGL for tests/test_effects_page.cpp.
+// closed. The model part (percentages, texts, what the page can show) stays free of LVGL for
+// tests/test_effects_page.cpp.
 namespace effects_page {
 using runtime_tiles::NumberRow;
 using runtime_tiles::OptionRow;
@@ -40,8 +41,8 @@ constexpr size_t MAX_NAMES = 400;
 // moment the picker opens (Waveshare 800x480, 2026-09-20). The list is cut to what fits instead: the last
 // effects of a very long list go, the screen stays. `left` is the free memory, 0 when nothing can say (the
 // host and the tests), and then the ceiling holds.
-constexpr size_t NAME_COST = sizeof(std::string) + 24;   // its place in the list and a name of average length
-constexpr size_t NAME_RESERVE = 12 * 1024;               // what the rest of the firmware keeps for itself
+constexpr size_t NAME_COST = sizeof(std::string) + 24;  // its place in the list and a name of average length
+constexpr size_t NAME_RESERVE = 12 * 1024;              // what the rest of the firmware keeps for itself
 inline size_t names_room(size_t left) {
   if (left == 0) return MAX_NAMES;
   return left > NAME_RESERVE ? std::min(MAX_NAMES, (left - NAME_RESERVE) / NAME_COST) : 0;
@@ -50,19 +51,23 @@ inline size_t names_room(size_t left) {
 inline int clamp(int value, int low, int high) { return std::max(low, std::min(high, value)); }
 // Whether a light has an effects page: it offers effects (LightEntityFeature.EFFECT), or its device has rows to show.
 inline bool available(const Tile &t) {
-  return t.domain() == Domain::LIGHT && ((t.supported & tile_catalogue::light::EFFECT) != 0 || !t.extra().option_rows.empty() || !t.extra().number_rows.empty());
+  return t.domain() == Domain::LIGHT && ((t.supported & tile_catalogue::light::EFFECT) != 0 ||
+                                         !t.extra().option_rows.empty() || !t.extra().number_rows.empty());
 }
+
 // A number's place on its slider, 0-100 % of its range.
 inline int percent_of(float value, float low, float high) {
   if (!std::isfinite(value) || !(high > low)) return 0;
   return clamp(static_cast<int>(std::lround((value - low) * 100 / (high - low))), 0, 100);
 }
+
 // The number a slider stands for, on the entity's own step and inside its range.
 inline float value_at(int percent, float low, float high, float step) {
   float value = low + (high - low) * clamp(percent, 0, 100) / 100.0f;
   if (step > 0) value = low + std::round((value - low) / step) * step;
   return std::min(high, std::max(low, value));
 }
+
 // A number as Home Assistant's action takes it: "128", "12.5", never "128.000000".
 inline std::string number_text(float value) {
   char b[24];
@@ -72,17 +77,24 @@ inline std::string number_text(float value) {
   if (text.back() == '.') text.pop_back();
   return text;
 }
+
 inline std::string percent_text(int percent) { return screen_text::percent(percent); }
 // The roller takes its names as one string, a line per name.
 inline std::string joined(const std::vector<std::string> &names) {
   std::string out;
-  for (size_t i = 0; i < names.size(); ++i) { if (i) out += '\n'; out += names[i]; }
+  for (size_t i = 0; i < names.size(); ++i) {
+    if (i) out += '\n';
+    out += names[i];
+  }
   return out;
 }
+
 inline int index_of(const std::vector<std::string> &names, const std::string &name) {
-  for (size_t i = 0; i < names.size(); ++i) if (names[i] == name) return static_cast<int>(i);
+  for (size_t i = 0; i < names.size(); ++i)
+    if (names[i] == name) return static_cast<int>(i);
   return -1;
 }
+
 // The value a row shows: the name Home Assistant reports, a dash while it reports none.
 inline std::string row_text(const std::string &current) {
   return current.empty() || current == "unknown" || current == "unavailable" || current == "None" ? "—" : current;
@@ -90,20 +102,38 @@ inline std::string row_text(const std::string &current) {
 
 // The page's sizes in the look's pixels (ui::px); the compact look takes the small set.
 struct Metrics {
-  int width = 480, height = 480, pad = ui::px(20), bar_y = ui::px(16), bar = ui::px(60), title_y = ui::px(35), rows_y = ui::px(100), row_h = ui::px(56), inset = ui::px(18),
-      icon = ui::px(26), gap = ui::px(12), number_h = ui::px(92), track_h = ui::px(28), number_inset = ui::px(16), roller_rows = 5, roller_row_h = ui::px(56), roller_pad = ui::px(10),
-      radius = ui::px(18), knob = ui::px(4);
+  int width = 480, height = 480, pad = ui::px(20), bar_y = ui::px(16), bar = ui::px(60), title_y = ui::px(35),
+      rows_y = ui::px(100), row_h = ui::px(56), inset = ui::px(18), icon = ui::px(26), gap = ui::px(12),
+      number_h = ui::px(92), track_h = ui::px(28), number_inset = ui::px(16), roller_rows = 5,
+      roller_row_h = ui::px(56), roller_pad = ui::px(10), radius = ui::px(18), knob = ui::px(4);
 };
+
 inline Metrics metrics(int width, int height) {
   Metrics m;
-  m.width = width; m.height = height;
+  m.width = width;
+  m.height = height;
   if (!ui::large()) {
-    m.pad = ui::px(12); m.bar_y = ui::px(8); m.bar = ui::px(40); m.title_y = ui::px(21); m.rows_y = ui::px(52); m.row_h = ui::px(34); m.inset = ui::px(10); m.icon = ui::px(18); m.gap = ui::px(6);
-    m.number_h = ui::px(44); m.track_h = ui::px(14); m.number_inset = ui::px(9); m.roller_row_h = ui::px(30); m.roller_pad = ui::px(5); m.radius = ui::px(10); m.knob = ui::px(3);
+    m.pad = ui::px(12);
+    m.bar_y = ui::px(8);
+    m.bar = ui::px(40);
+    m.title_y = ui::px(21);
+    m.rows_y = ui::px(52);
+    m.row_h = ui::px(34);
+    m.inset = ui::px(10);
+    m.icon = ui::px(18);
+    m.gap = ui::px(6);
+    m.number_h = ui::px(44);
+    m.track_h = ui::px(14);
+    m.number_inset = ui::px(9);
+    m.roller_row_h = ui::px(30);
+    m.roller_pad = ui::px(5);
+    m.radius = ui::px(10);
+    m.knob = ui::px(3);
   }
   // The top bar is every page's (detail_bar): what stands under it starts from its size.
   const auto bar = detail_bar::metrics();
-  m.bar = bar.key; m.bar_y = bar.y;
+  m.bar = bar.key;
+  m.bar_y = bar.y;
   return m;
 }
 
@@ -124,16 +154,22 @@ struct Placed {
   bool beside = false;   // the sliders stand next to the rows
   bool scrolls = false;  // more rows than the glass holds; the card scrolls
 };
+
 // The least a slider card can be: its line of text at the top, its track at the bottom, the insets of both.
 inline int least_number_h(const Metrics &m, int text_h) {
   return m.number_inset * 3 / 4 + text_h + m.number_inset + m.track_h + 2;
 }
+
 inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
   Placed p;
   numbers = std::max(0, std::min(2, numbers));
   rows = std::max(0, rows);
   const int full = m.width - 2 * m.pad, room = m.height - m.rows_y - m.pad;
-  p.rows_x = m.pad; p.rows_y = m.rows_y; p.rows_w = full; p.row_h = m.row_h; p.number_h = m.number_h;
+  p.rows_x = m.pad;
+  p.rows_y = m.rows_y;
+  p.rows_w = full;
+  p.row_h = m.row_h;
+  p.number_h = m.number_h;
   p.number_w = numbers == 1 ? full : (full - m.gap) / 2;
   const int stacked = rows * p.row_h + (rows && numbers ? m.gap : 0) + (numbers ? p.number_h : 0);
   // Wide enough to stand in two: three units of width to two of height, the shape that made the cover card
@@ -147,21 +183,29 @@ inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
   auto column_heights = [&](int &left, int &right) {
     left = rows * p.row_h;
     right = numbers * p.number_h + (numbers > 1 ? m.gap : 0);
-    if (!p.beside) { left = left + (rows && numbers ? m.gap : 0) + (numbers ? p.number_h : 0); right = 0; }
+    if (!p.beside) {
+      left = left + (rows && numbers ? m.gap : 0) + (numbers ? p.number_h : 0);
+      right = 0;
+    }
   };
   int left = 0, right = 0;
   column_heights(left, right);
   int over = std::max(left, right) - room;
   if (over > 0) {
-    const int least_row = std::min(p.row_h, ui::touch_min()), least_number = std::min(p.number_h, least_number_h(m, text_h));
-    ui::shrink({{&p.row_h, least_row, std::max(1, rows)},
-                {&p.number_h, least_number, p.beside ? std::max(1, numbers) : 1}}, over);
+    const int least_row = std::min(p.row_h, ui::touch_min()),
+              least_number = std::min(p.number_h, least_number_h(m, text_h));
+    ui::shrink(
+        {{&p.row_h, least_row, std::max(1, rows)}, {&p.number_h, least_number, p.beside ? std::max(1, numbers) : 1}},
+        over);
     column_heights(left, right);
   }
   // Still too many rows for the glass: the card takes the room there is and scrolls.
   p.rows_h = rows * p.row_h;
   const int rows_room = p.beside || !numbers ? room : room - m.gap - p.number_h;
-  if (p.rows_h > rows_room) { p.rows_h = std::max(p.row_h, rows_room); p.scrolls = true; }
+  if (p.rows_h > rows_room) {
+    p.rows_h = std::max(p.row_h, rows_room);
+    p.scrolls = true;
+  }
   for (int i = 0; i < numbers; ++i) {
     if (p.beside) {
       p.number_x[i] = m.pad + p.rows_w + m.gap;
@@ -195,40 +239,64 @@ inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
 namespace effects_page {
 // ---- what the board profile wires up at boot ----
 inline const lv_font_t *title_font = nullptr, *row_font = nullptr, *roller_font = nullptr, *icon_font = nullptr;
-SD_GLOBAL std::function<const Tile *(const std::string &)> tile_of;                                            // the open card's tile, else the first of that entity
-SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &)> send;  // service, entity, key, value
+SD_GLOBAL std::function<const Tile *(const std::string &)>
+    tile_of;  // the open card's tile, else the first of that entity
+SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &)>
+    send;  // service, entity, key, value
 // A row's change as a wish (docs/OPTIMISTIC.md): the light, the field, the row's entity (none for the light's effect),
-// the value it shows and the action (runtime_tiles::wish_part). The rows show what the light's tile holds, wish and all.
-SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
-                          const std::string &, const std::string &, bool)> wish;
-SD_GLOBAL std::function<void(const std::string &, unsigned)> ask;                                               // options_request
-SD_GLOBAL std::function<int()> drift;                                                                           // finger travel this touch
+// the value it shows and the action (runtime_tiles::wish_part). The rows show what the light's tile holds, wish and
+// all.
+SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &,
+                             const std::string &, const std::string &, const std::string &, bool)>
+    wish;
+SD_GLOBAL std::function<void(const std::string &, unsigned)> ask;  // options_request
+SD_GLOBAL std::function<int()> drift;                              // finger travel this touch
 inline int tap_limit = 0;
 inline uint32_t (*now)() = nullptr;
 
 // ---- state while open ----
 inline lv_obj_t *root = nullptr, *picker = nullptr;
-SD_GLOBAL std::string entity;   // the light
-struct RowDrawn { lv_obj_t *card = nullptr, *value = nullptr; std::string entity; bool light = false; std::string name; };
-struct NumberDrawn { lv_obj_t *slider = nullptr, *value = nullptr; std::string entity; float low = 0, high = 100, step = 1; bool dirty = false; };
+SD_GLOBAL std::string entity;  // the light
+struct RowDrawn {
+  lv_obj_t *card = nullptr, *value = nullptr;
+  std::string entity;
+  bool light = false;
+  std::string name;
+};
+
+struct NumberDrawn {
+  lv_obj_t *slider = nullptr, *value = nullptr;
+  std::string entity;
+  float low = 0, high = 100, step = 1;
+  bool dirty = false;
+};
+
 SD_GLOBAL std::vector<RowDrawn> rows;
 SD_GLOBAL std::vector<NumberDrawn> numbers;
 // The picker's names: one entity at a time, page by page from the add-on.
-struct Options { std::string entity; std::vector<std::string> names; unsigned next = 0, pages = 0; bool complete = false; uint32_t asked_at = 0; };
+struct Options {
+  std::string entity;
+  std::vector<std::string> names;
+  unsigned next = 0, pages = 0;
+  bool complete = false;
+  uint32_t asked_at = 0;
+};
+
 SD_GLOBAL Options options;
 inline lv_obj_t *roller = nullptr, *roller_note = nullptr;
 inline int picker_row = -1;
 
 inline uint32_t clock() { return now ? now() : lv_tick_get(); }
 // The page's sizes from the screen (a page just made has no width of its own until LVGL lays it out).
-inline Metrics screen_metrics() {
-  return metrics(overlay_card::content_width(), overlay_card::screen_height());
-}
+inline Metrics screen_metrics() { return metrics(overlay_card::content_width(), overlay_card::screen_height()); }
 inline bool visible() { return root != nullptr; }
 inline bool steady() { return !drift || tap_limit <= 0 || drift() <= tap_limit; }
 inline const Tile *tile() { return tile_of ? tile_of(entity) : nullptr; }
 // Whether the colour card of this light shows the sparkles key.
-inline bool offered(const std::string &light) { const Tile *t = tile_of ? tile_of(light) : nullptr; return t && available(*t); }
+inline bool offered(const std::string &light) {
+  const Tile *t = tile_of ? tile_of(light) : nullptr;
+  return t && available(*t);
+}
 
 // The glyph a row shows: Home Assistant's icon when these fonts carry it, else one of the page's own.
 inline std::string glyph(uint32_t icon, const char *fallback) { return kit::glyph_in(icon_font, icon, fallback); }
@@ -246,10 +314,14 @@ inline lv_obj_t *page_root() {
 
 // ---- the picker ----
 inline void close_picker() {
-  if (picker) { lv_obj_delete(picker); picker = nullptr; }
+  if (picker) {
+    lv_obj_delete(picker);
+    picker = nullptr;
+  }
   roller = roller_note = nullptr;
   picker_row = -1;
 }
+
 inline void choose(const std::string &name) {
   if (picker_row < 0 || picker_row >= static_cast<int>(rows.size()) || name.empty()) return;
   auto &row = rows[picker_row];
@@ -257,7 +329,9 @@ inline void choose(const std::string &name) {
   std::string current;
   if (const Tile *t = tile()) {
     if (row.light) current = t->extra().effect;
-    else for (auto &r : t->extra().option_rows) if (r.entity == row.entity) current = r.current;
+    else
+      for (auto &r : t->extra().option_rows)
+        if (r.entity == row.entity) current = r.current;
   }
   if (name == current) return;
   if (row.value) lv_label_set_text(row.value, name.c_str());
@@ -272,6 +346,7 @@ inline void choose(const std::string &name) {
   if (row.light) send("light.turn_on", row.entity, "effect", name);
   else send("select.select_option", row.entity, "option", name);
 }
+
 // The check key: the name the drum stands on goes out, and the picker closes. Nothing is sent before it.
 inline void confirm() {
   if (!roller) return;
@@ -280,7 +355,11 @@ inline void confirm() {
   choose(name);
   close_picker();
 }
-inline void confirm_event(lv_event_t *) { if (steady()) confirm(); }
+
+inline void confirm_event(lv_event_t *) {
+  if (steady()) confirm();
+}
+
 inline void show_roller() {
   if (!picker || !roller_note || options.names.empty()) return;
   auto *holder = lv_obj_get_parent(roller_note);
@@ -293,7 +372,8 @@ inline void show_roller() {
   lv_obj_set_style_text_font(roller, font, LV_PART_MAIN);
   lv_obj_set_style_text_color(roller, theme::color(theme::MUTED), LV_PART_MAIN);
   lv_obj_set_style_text_align(roller, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-  lv_obj_set_style_text_line_space(roller, std::max(0, m.roller_row_h - (int) lv_font_get_line_height(font)), LV_PART_MAIN);
+  lv_obj_set_style_text_line_space(roller, std::max(0, m.roller_row_h - (int) lv_font_get_line_height(font)),
+                                   LV_PART_MAIN);
   lv_obj_set_style_anim_duration(roller, 200, LV_PART_MAIN);
   lv_obj_set_style_bg_opa(roller, LV_OPA_COVER, LV_PART_SELECTED);
   lv_obj_set_style_bg_color(roller, theme::color(theme::ACCENT_TINT), LV_PART_SELECTED);
@@ -307,12 +387,15 @@ inline void show_roller() {
   lv_obj_center(roller);
   const auto &row = rows[picker_row];
   std::string current = row.light ? (tile() ? tile()->extra().effect : std::string()) : [&]() {
-    if (auto *t = tile()) for (auto &r : t->extra().option_rows) if (r.entity == row.entity) return r.current;
+    if (auto *t = tile())
+      for (auto &r : t->extra().option_rows)
+        if (r.entity == row.entity) return r.current;
     return std::string();
   }();
   int index = index_of(options.names, current);
   if (index >= 0) lv_roller_set_selected(roller, static_cast<uint32_t>(index), LV_ANIM_OFF);
 }
+
 // One page of names from the add-on (runtime_tiles::options_received); the roller appears with the last one.
 inline void received(const std::string &for_entity, unsigned page, unsigned pages, std::vector<std::string> &&names) {
   if (!picker || for_entity != options.entity || options.complete) return;
@@ -320,15 +403,29 @@ inline void received(const std::string &for_entity, unsigned page, unsigned page
   const size_t room = names_room(runtime_tiles::heap_room ? runtime_tiles::heap_room() : 0);
   if (options.names.capacity() < std::min(room, options.names.size() + names.size()))
     options.names.reserve(std::min(room, options.names.size() + names.size()));
-  for (auto &name : names) { if (options.names.size() >= room) break; options.names.push_back(std::move(name)); }
+  for (auto &name : names) {
+    if (options.names.size() >= room) break;
+    options.names.push_back(std::move(name));
+  }
   options.next = page + 1;
   options.pages = std::max(1u, pages);
-  if (options.next < options.pages && options.names.size() < room) { options.asked_at = clock(); if (ask) ask(options.entity, options.next); return; }
+  if (options.next < options.pages && options.names.size() < room) {
+    options.asked_at = clock();
+    if (ask) ask(options.entity, options.next);
+    return;
+  }
   options.complete = true;
-  if (options.names.empty()) { if (roller_note) lv_label_set_text(roller_note, screen_text::tr(screen_text::txt::effects_nothing)); return; }
+  if (options.names.empty()) {
+    if (roller_note) lv_label_set_text(roller_note, screen_text::tr(screen_text::txt::effects_nothing));
+    return;
+  }
   show_roller();
 }
-inline void picker_back(lv_event_t *) { if (steady()) close_picker(); }
+
+inline void picker_back(lv_event_t *) {
+  if (steady()) close_picker();
+}
+
 inline void open_picker(int index) {
   if (!root || index < 0 || index >= static_cast<int>(rows.size())) return;
   close_picker();
@@ -344,10 +441,15 @@ inline void open_picker(int index) {
   // and only when more than a finger is left (place(), overlay_card::centre).
   const int spare = m.height - m.pad - m.rows_y - h;
   auto *holder = kit::card(picker, {m.pad, spare > ui::touch_min() ? m.rows_y + spare / 2 : m.rows_y, w, h}, m.radius);
-  roller_note = kit::words(holder, screen_text::tr(screen_text::txt::effects_loading), {.w = w - 2 * m.inset, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
+  roller_note =
+      kit::words(holder, screen_text::tr(screen_text::txt::effects_loading),
+                 {.w = w - 2 * m.inset, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_center(roller_note);
   // The names of the same entity from a moment ago serve again; anything else is asked for afresh.
-  if (options.entity == row.entity && options.complete && !options.names.empty()) { show_roller(); return; }
+  if (options.entity == row.entity && options.complete && !options.names.empty()) {
+    show_roller();
+    return;
+  }
   options = Options{};
   options.entity = row.entity;
   options.asked_at = clock();
@@ -360,36 +462,63 @@ inline void row_event(lv_event_t *e) {
   if (lv_event_get_code(e) != LV_EVENT_SHORT_CLICKED || !steady()) return;
   open_picker(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
 }
+
 inline void preview(NumberDrawn &n) {
   if (n.value) lv_label_set_text(n.value, percent_text(lv_slider_get_value(n.slider)).c_str());
 }
+
 inline void slider_event(lv_event_t *e) {
   auto &n = numbers[reinterpret_cast<intptr_t>(lv_event_get_user_data(e))];
   const auto code = lv_event_get_code(e);
-  if (code == LV_EVENT_VALUE_CHANGED) { n.dirty = true; preview(n); }
+  if (code == LV_EVENT_VALUE_CHANGED) {
+    n.dirty = true;
+    preview(n);
+  }
   if (code == LV_EVENT_PRESS_LOST) n.dirty = false;
   if (code == LV_EVENT_RELEASED && n.dirty) {
     n.dirty = false;
     const float value = value_at(lv_slider_get_value(n.slider), n.low, n.high, n.step);
     ESP_LOGI("effects", "%s: %s", n.entity.c_str(), number_text(value).c_str());
-    if (wish) wish(entity, optimistic::Field::ROW_NUMBER, n.entity, number_text(value), "number.set_value", "value", number_text(value), false);
+    if (wish)
+      wish(entity, optimistic::Field::ROW_NUMBER, n.entity, number_text(value), "number.set_value", "value",
+           number_text(value), false);
     else if (send) send("number.set_value", n.entity, "value", number_text(value));
   }
 }
-inline void back_event(lv_event_t *) { if (steady()) { close_picker(); if (root) { lv_obj_delete(root); root = nullptr; } rows.clear(); numbers.clear(); } }
+
+inline void back_event(lv_event_t *) {
+  if (steady()) {
+    close_picker();
+    if (root) {
+      lv_obj_delete(root);
+      root = nullptr;
+    }
+    rows.clear();
+    numbers.clear();
+  }
+}
+
 inline void draw() {
   if (!root) return;
   lv_obj_clean(root);
-  rows.clear(); numbers.clear();
+  rows.clear();
+  numbers.clear();
   const Tile *t = tile();
   const Metrics m = screen_metrics();
   detail_bar::make(root, t ? (t->name.empty() ? t->entity : t->name) : entity, {detail_bar::BACK, back_event});
   const int w = m.width - 2 * m.pad;
   // The rows: the light's effect first, then the selects of its device.
-  struct Spec { std::string entity, name, current, fallback; uint32_t icon; bool light; };
+  struct Spec {
+    std::string entity, name, current, fallback;
+    uint32_t icon;
+    bool light;
+  };
   std::vector<Spec> specs;
-  if (t && (t->supported & tile_catalogue::light::EFFECT)) specs.push_back({t->entity, screen_text::tr(screen_text::txt::effects_effect), t->extra().effect, "\U000F0674", 0, true});
-  if (t) for (auto &r : t->extra().option_rows) specs.push_back({r.entity, r.name, r.current, "\U000F0411", r.icon, false});
+  if (t && (t->supported & tile_catalogue::light::EFFECT))
+    specs.push_back(
+        {t->entity, screen_text::tr(screen_text::txt::effects_effect), t->extra().effect, "\U000F0674", 0, true});
+  if (t)
+    for (auto &r : t->extra().option_rows) specs.push_back({r.entity, r.name, r.current, "\U000F0411", r.icon, false});
   const int row_text_h = lv_font_get_line_height(row_font);
   const size_t number_count = t ? std::min<size_t>(2, t->extra().number_rows.size()) : 0;
   const Placed at = place(m, static_cast<int>(specs.size()), static_cast<int>(number_count), row_text_h);
@@ -413,20 +542,31 @@ inline void draw() {
       const int icon_h = icon_font ? lv_font_get_line_height(icon_font) : 0, text_h = row_text_h;
       int x = m.inset;
       if (icon_font) {
-        auto *icon = kit::icon(row, glyph(spec.icon, spec.fallback.c_str()), {.x = m.inset - 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::MUTED});
+        auto *icon = kit::icon(row, glyph(spec.icon, spec.fallback.c_str()),
+                               {.x = m.inset - 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::MUTED});
         x += m.icon + 6;
       }
       auto *name = kit::words(row, spec.name, {.x = x, .y = (row_h - text_h) / 2, .font = row_font});
       const int chevron_w = icon_font ? m.icon : 0;
       lv_obj_set_width(name, std::max(20, w_rows / 2 - x));
       if (icon_font) {
-        auto *chevron = kit::icon(row, "\U000F0142", {.x = w_rows - m.inset - chevron_w + 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::CHEVRON});
+        auto *chevron = kit::icon(row, "\U000F0142",
+                                  {.x = w_rows - m.inset - chevron_w + 2,
+                                   .y = (row_h - icon_h) / 2,
+                                   .font = icon_font,
+                                   .ink = theme::CHEVRON});
       }
-      auto *value = kit::words(row, row_text(spec.current), {.font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
+      auto *value = kit::words(row, row_text(spec.current),
+                               {.font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       const int value_x = w_rows / 2 + 4;
       lv_obj_set_pos(value, value_x, (row_h - text_h) / 2);
       lv_obj_set_width(value, std::max(20, w_rows - m.inset - chevron_w - 4 - value_x));
-      RowDrawn drawn; drawn.card = row; drawn.value = value; drawn.entity = spec.entity; drawn.light = spec.light; drawn.name = spec.name;
+      RowDrawn drawn;
+      drawn.card = row;
+      drawn.value = value;
+      drawn.entity = spec.entity;
+      drawn.light = spec.light;
+      drawn.name = spec.name;
       rows.push_back(std::move(drawn));
     }
   }
@@ -445,18 +585,41 @@ inline void draw() {
         lv_obj_set_pos(icon, m.number_inset - 2, text_y + (text_h - icon_h) / 2);
         tx += m.icon - 2 + 5;
       }
-      auto *name = kit::words(holder, n.name, {.x = tx, .y = text_y, .w = std::max(20, card_w - tx - m.number_inset - 52), .font = row_font});
-      auto *value = kit::words(holder, percent_text(percent_of(n.value, n.low, n.high)), {.x = card_w - m.number_inset - 50, .y = text_y, .w = 50, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
-      const kit::Rect track{m.number_inset, at.number_h - m.number_inset - m.track_h + 2, card_w - 2 * m.number_inset, m.track_h};
-      auto *slider = kit::slider(holder, {.at = track, .track = theme::ACCENT_TINT, .fill = theme::ACCENT_BRIGHT,
-                                          .high = 100, .value = percent_of(n.value, n.low, n.high), .stub = false,
-                                          .handle = m.knob, .corner = m.track_h * 12 / 42, .reach = ui::px(ui::large() ? 12 : 8),
-                                          .on_move = slider_event, .user = reinterpret_cast<void *>(static_cast<intptr_t>(i))});
-      NumberDrawn drawn; drawn.slider = slider; drawn.value = value; drawn.entity = n.entity; drawn.low = n.low; drawn.high = n.high; drawn.step = n.step;
+      auto *name =
+          kit::words(holder, n.name,
+                     {.x = tx, .y = text_y, .w = std::max(20, card_w - tx - m.number_inset - 52), .font = row_font});
+      auto *value = kit::words(holder, percent_text(percent_of(n.value, n.low, n.high)),
+                               {.x = card_w - m.number_inset - 50,
+                                .y = text_y,
+                                .w = 50,
+                                .font = row_font,
+                                .ink = theme::MUTED,
+                                .align = LV_TEXT_ALIGN_RIGHT});
+      const kit::Rect track{m.number_inset, at.number_h - m.number_inset - m.track_h + 2, card_w - 2 * m.number_inset,
+                            m.track_h};
+      auto *slider = kit::slider(holder, {.at = track,
+                                          .track = theme::ACCENT_TINT,
+                                          .fill = theme::ACCENT_BRIGHT,
+                                          .high = 100,
+                                          .value = percent_of(n.value, n.low, n.high),
+                                          .stub = false,
+                                          .handle = m.knob,
+                                          .corner = m.track_h * 12 / 42,
+                                          .reach = ui::px(ui::large() ? 12 : 8),
+                                          .on_move = slider_event,
+                                          .user = reinterpret_cast<void *>(static_cast<intptr_t>(i))});
+      NumberDrawn drawn;
+      drawn.slider = slider;
+      drawn.value = value;
+      drawn.entity = n.entity;
+      drawn.low = n.low;
+      drawn.high = n.high;
+      drawn.step = n.step;
       numbers.push_back(std::move(drawn));
     }
   }
 }
+
 // A state of the light while its page is open: rows follow Home Assistant, a row just chosen keeps its choice a
 // moment, a slider under a finger is left alone.
 inline void updated(const Tile &t) {
@@ -465,17 +628,25 @@ inline void updated(const Tile &t) {
   for (auto &row : rows) {
     std::string current;
     if (row.light) current = t.extra().effect;
-    else for (auto &r : t.extra().option_rows) if (r.entity == row.entity) current = r.current;
-    if (row.value && row_text(current) != lv_label_get_text(row.value)) lv_label_set_text(row.value, row_text(current).c_str());
+    else
+      for (auto &r : t.extra().option_rows)
+        if (r.entity == row.entity) current = r.current;
+    if (row.value && row_text(current) != lv_label_get_text(row.value))
+      lv_label_set_text(row.value, row_text(current).c_str());
   }
   for (auto &n : numbers) {
     if (!n.slider || lv_obj_has_state(n.slider, LV_STATE_PRESSED) || n.dirty) continue;
-    for (auto &r : t.extra().number_rows) if (r.entity == n.entity) {
-      const int percent = percent_of(r.value, r.low, r.high);
-      if (lv_slider_get_value(n.slider) != percent) { lv_slider_set_value(n.slider, percent, LV_ANIM_OFF); preview(n); }
-    }
+    for (auto &r : t.extra().number_rows)
+      if (r.entity == n.entity) {
+        const int percent = percent_of(r.value, r.low, r.high);
+        if (lv_slider_get_value(n.slider) != percent) {
+          lv_slider_set_value(n.slider, percent, LV_ANIM_OFF);
+          preview(n);
+        }
+      }
   }
 }
+
 inline void open(const std::string &light) {
   const Tile *t = tile_of ? tile_of(light) : nullptr;
   if (!t || !available(*t)) return;
@@ -484,15 +655,22 @@ inline void open(const std::string &light) {
   if (!root) root = page_root();
   lv_obj_move_foreground(root);
   draw();
-  ESP_LOGI("effects", "Effects page of %s: %u rows, %u sliders", light.c_str(), (unsigned) rows.size(), (unsigned) numbers.size());
+  ESP_LOGI("effects", "Effects page of %s: %u rows, %u sliders", light.c_str(), (unsigned) rows.size(),
+           (unsigned) numbers.size());
 }
+
 inline void close() {
   close_picker();
-  rows.clear(); numbers.clear();
+  rows.clear();
+  numbers.clear();
   options = Options{};
-  if (root) { lv_obj_delete(root); root = nullptr; }
+  if (root) {
+    lv_obj_delete(root);
+    root = nullptr;
+  }
   entity.clear();
 }
+
 // A change of look while the page is open: drawn again in place, the picker closed.
 inline void restyle() {
   if (!root) return;

@@ -1,9 +1,9 @@
 #pragma once
 #include "sd_global.h"
 // A light group's lamp page (firmware 0.3.9+, app 0.3.16+): the lamps of the group, one card per lamp, reached from the
-// lamps key beside the sparkles key on the group's colour card. A cover group's page (firmware 0.57.0) is the same page:
-// one card per cover, reached from the key at the same place on the group's cover card, each with its position bar (or
-// its open, stop and close) and, for a blind with slats, the ellipsis key that opens its tilt.
+// lamps key beside the sparkles key on the group's colour card. A cover group's page (firmware 0.57.0) is the same
+// page: one card per cover, reached from the key at the same place on the group's cover card, each with its position
+// bar (or its open, stop and close) and, for a blind with slats, the ellipsis key that opens its tilt.
 //
 // Every part is one the screens already draw: the top bar and the cards of the effects page, the colour card's
 // brightness slider (amber fill, the white handle inside the fill, an off lamp only its track) and its colour and
@@ -12,7 +12,8 @@
 // small panel with just those sliders, and a finger that comes down beside the panel closes it at once.
 //
 // Like the effects page, the page is built when it opens and thrown away when it closes, so it costs nothing while
-// closed. The model part (which lamps, where the cards stand, the values) stays free of LVGL for tests/test_group_page.cpp.
+// closed. The model part (which lamps, where the cards stand, the values) stays free of LVGL for
+// tests/test_group_page.cpp.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -41,8 +42,12 @@ inline bool available(const Tile &t) {
 #endif
   return t.domain() == Domain::LIGHT && !t.extra().lamps.empty();
 }
+
 // How many members the page shows.
-inline size_t members(const Tile &t) { return t.domain() == Domain::COVER ? t.extra().blinds.size() : t.extra().lamps.size(); }
+inline size_t members(const Tile &t) {
+  return t.domain() == Domain::COVER ? t.extra().blinds.size() : t.extra().lamps.size();
+}
+
 // Whether a lamp gets the ellipsis key: it takes a colour or a white shade, and answers at all.
 inline bool has_panel(const Lamp &l) { return !l.unavailable && (l.color || l.temperature); }
 // The white-shade range of a lamp, its own when it names one.
@@ -57,12 +62,17 @@ inline uint32_t color_of(const Lamp &l) { return tile_controls::lamp_color(l.hue
 // Where the cards stand, in the page's own room (the card's width, overlay_card::content_width, and the glass's
 // height). As many columns as keep a card wide enough for a name and a slider a thumb can drag, as many rows as fit
 // between the top bar and the pager; the pager only takes its band when the lamps need more than one page.
-struct Room { int width = 480, height = 480, pad = 20, top = 86, pager = 40, pager_bottom = 16; bool large = true; };
+struct Room {
+  int width = 480, height = 480, pad = 20, top = 86, pager = 40, pager_bottom = 16;
+  bool large = true;
+};
+
 struct Layout {
   int cols = 1, rows = 1, per_page = 1, pages = 1, card_w = 0, card_h = 0, gap = 0, top = 0, pager_y = 0;
   int card_x(int i) const { return (i % cols) * (card_w + gap); }
   int card_y(int i) const { return top + (i / cols) * (card_h + gap); }
 };
+
 inline Layout layout(int count, const Room &r) {
   Layout l;
   l.gap = ui::px(r.large ? 8 : 4);
@@ -100,15 +110,17 @@ inline Layout layout(int count, const Room &r) {
 namespace group_page {
 // ---- what the board profile wires up at boot (fonts and the tile come from the effects page's) ----
 // An action to Home Assistant: service, lamp, key, value; `rendered` for a value Home Assistant renders (a list).
-SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)> send;
+SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)>
+    send;
 // A lamp's change as a wish (docs/OPTIMISTIC.md): the group, the field, the lamp, the value it shows, and the action
 // that makes it so (runtime_tiles::wish_part). The card shows the lamp as the group's tile holds it, wish and all.
-SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
-                          const std::string &, const std::string &, bool)> wish;
+SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &,
+                             const std::string &, const std::string &, const std::string &, bool)>
+    wish;
 
 // ---- state while open ----
 inline lv_obj_t *root = nullptr;
-SD_GLOBAL std::string entity;   // the group
+SD_GLOBAL std::string entity;  // the group
 inline int page = 0;
 struct Card {
   lv_obj_t *box = nullptr, *icon = nullptr, *slider = nullptr, *knob = nullptr, *key = nullptr;
@@ -117,9 +129,14 @@ struct Card {
   std::string entity;
   bool dirty = false, cover = false;
 };
+
 SD_GLOBAL std::vector<Card> cards;
 // The panel of one lamp: the sheet under it that closes it, the panel, and its sliders.
-struct PanelSlider { lv_obj_t *slider = nullptr, *value = nullptr; bool hue = true, dirty = false; };
+struct PanelSlider {
+  lv_obj_t *slider = nullptr, *value = nullptr;
+  bool hue = true, dirty = false;
+};
+
 inline lv_obj_t *panel = nullptr, *catcher = nullptr;
 inline int panel_card = -1;
 SD_GLOBAL std::vector<PanelSlider> panel_sliders;
@@ -127,59 +144,85 @@ SD_GLOBAL std::vector<PanelSlider> panel_sliders;
 inline uint32_t clock() { return effects_page::clock(); }
 inline const Tile *tile() { return effects_page::tile_of ? effects_page::tile_of(entity) : nullptr; }
 inline const Lamp *lamp_of(const std::string &lamp) {
-  if (const Tile *t = tile()) for (auto &l : t->extra().lamps) if (l.entity == lamp) return &l;
+  if (const Tile *t = tile())
+    for (auto &l : t->extra().lamps)
+      if (l.entity == lamp) return &l;
   return nullptr;
 }
+
 inline const Blind *blind_of(const std::string &cover) {
-  if (const Tile *t = tile()) for (auto &b : t->extra().blinds) if (b.entity == cover) return &b;
+  if (const Tile *t = tile())
+    for (auto &b : t->extra().blinds)
+      if (b.entity == cover) return &b;
   return nullptr;
 }
+
 inline bool offered(const std::string &group) {
   const Tile *t = effects_page::tile_of ? effects_page::tile_of(group) : nullptr;
   return t && available(*t);
 }
+
 inline bool visible() { return root != nullptr; }
 inline Room room() {
   const auto em = effects_page::screen_metrics();
   Room r;
-  r.width = em.width; r.height = em.height; r.pad = em.pad; r.large = ui::large();
+  r.width = em.width;
+  r.height = em.height;
+  r.pad = em.pad;
+  r.large = ui::large();
   r.top = em.bar_y + em.bar + ui::px(r.large ? 14 : 6);
   // The pager every page shares (page_bar.h): the band on the glass's foot.
-  r.pager = page_bar::height(); r.pager_bottom = 0;
+  r.pager = page_bar::height();
+  r.pager_bottom = 0;
   return r;
 }
-inline void emit(const char *service, const std::string &lamp, const char *key, const std::string &value, bool rendered = false) {
+
+inline void emit(const char *service, const std::string &lamp, const char *key, const std::string &value,
+                 bool rendered = false) {
   ESP_LOGI("group", "%s %s %s=%s", service, lamp.c_str(), key, value.c_str());
   if (send) send(service, lamp, key, value, rendered);
 }
+
 // A lamp's change: a wish where the runtime takes one, the bare action otherwise.
-inline void want(optimistic::Field field, const std::string &lamp, const std::string &shown, const char *service, const char *key,
-                 const std::string &value, bool rendered = false) {
+inline void want(optimistic::Field field, const std::string &lamp, const std::string &shown, const char *service,
+                 const char *key, const std::string &value, bool rendered = false) {
   if (wish) wish(entity, field, lamp, shown, service, key, value, rendered);
   else emit(service, lamp, key, value, rendered);
 }
 
 // ---- the panel ----
 inline void close_panel() {
-  if (catcher) { lv_obj_delete(catcher); catcher = nullptr; }
-  if (panel) { lv_obj_delete(panel); panel = nullptr; }
+  if (catcher) {
+    lv_obj_delete(catcher);
+    catcher = nullptr;
+  }
+  if (panel) {
+    lv_obj_delete(panel);
+    panel = nullptr;
+  }
   if (panel_card >= 0 && panel_card < static_cast<int>(cards.size()) && cards[panel_card].key)
     lv_obj_set_style_bg_color(cards[panel_card].key, theme::color(theme::KEY), 0);
   panel_card = -1;
   panel_sliders.clear();
 }
+
 inline void panel_value_text(PanelSlider &p) {
   if (!p.value) return;
   char text[16];
   const int v = lv_slider_get_value(p.slider);
-  if (p.hue) snprintf(text, sizeof(text), "%d°", v); else snprintf(text, sizeof(text), "%d K", v);
+  if (p.hue) snprintf(text, sizeof(text), "%d°", v);
+  else snprintf(text, sizeof(text), "%d K", v);
   lv_label_set_text(p.value, text);
 }
+
 inline void knob_color(PanelSlider &p, const Lamp &l) {
   const int v = lv_slider_get_value(p.slider);
-  lv_obj_set_style_bg_color(p.slider, p.hue ? lv_color_hsv_to_rgb(v % 360, 100, 100)
-                                            : light_controls::kelvin_color(v, kelvin_low(l), kelvin_high(l)), LV_PART_KNOB);
+  lv_obj_set_style_bg_color(
+      p.slider,
+      p.hue ? lv_color_hsv_to_rgb(v % 360, 100, 100) : light_controls::kelvin_color(v, kelvin_low(l), kelvin_high(l)),
+      LV_PART_KNOB);
 }
+
 inline void paint(Card &c, const Lamp &l, bool fresh_card);
 inline void panel_event(lv_event_t *e) {
   const size_t index = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
@@ -188,17 +231,26 @@ inline void panel_event(lv_event_t *e) {
   const Lamp *l = lamp_of(cards[panel_card].entity);
   if (!l) return;
   const auto code = lv_event_get_code(e);
-  if (code == LV_EVENT_VALUE_CHANGED) { p.dirty = true; panel_value_text(p); knob_color(p, *l); }
+  if (code == LV_EVENT_VALUE_CHANGED) {
+    p.dirty = true;
+    panel_value_text(p);
+    knob_color(p, *l);
+  }
   if (code == LV_EVENT_PRESS_LOST) p.dirty = false;
   if (code == LV_EVENT_RELEASED && p.dirty) {
     p.dirty = false;
     const int v = lv_slider_get_value(p.slider);
     // The card of the lamp takes the new colour at once: the wish writes it into the lamp, and the page paints it.
     const std::string lamp = l->entity;
-    if (p.hue) want(optimistic::Field::LAMP_HUE, lamp, std::to_string(v), "light.turn_on", "hs_color", "[" + std::to_string(v) + ", 100]", true);
-    else want(optimistic::Field::LAMP_KELVIN, lamp, std::to_string(kelvin_of(*l, v)), "light.turn_on", "color_temp_kelvin", std::to_string(kelvin_of(*l, v)));
+    if (p.hue)
+      want(optimistic::Field::LAMP_HUE, lamp, std::to_string(v), "light.turn_on", "hs_color",
+           "[" + std::to_string(v) + ", 100]", true);
+    else
+      want(optimistic::Field::LAMP_KELVIN, lamp, std::to_string(kelvin_of(*l, v)), "light.turn_on", "color_temp_kelvin",
+           std::to_string(kelvin_of(*l, v)));
   }
 }
+
 inline void open_panel(int index);
 #ifdef SD_MOD_COVER_GROUPS
 inline void open_cover_panel(int index);  // module cover_groups
@@ -207,14 +259,17 @@ inline void key_event(lv_event_t *e) {
   if (!effects_page::steady()) return;
   open_panel(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
 }
-// The panel of a member's ellipsis key, `w` x `h`: under the key, over it where the glass ends, never over the top bar or
-// past the bottom, with the sheet that closes it.
+
+// The panel of a member's ellipsis key, `w` x `h`: under the key, over it where the glass ends, never over the top bar
+// or past the bottom, with the sheet that closes it.
 inline void make_panel(int index, int w, int h) {
   const bool large = ui::large();
   const auto em = effects_page::screen_metrics();
   lv_obj_update_layout(root);
-  lv_area_t k; lv_obj_get_coords(cards[index].key, &k);
-  lv_area_t r; lv_obj_get_coords(root, &r);
+  lv_area_t k;
+  lv_obj_get_coords(cards[index].key, &k);
+  lv_area_t r;
+  lv_obj_get_coords(root, &r);
   int x = std::max(em.pad, static_cast<int>(k.x2 - r.x1) - w), y = k.y2 - r.y1 + ui::px(large ? 6 : 3);
   if (y + h > em.height - ui::px(4)) y = k.y1 - r.y1 - h - ui::px(large ? 6 : 3);
   y = std::max(em.bar_y, std::min(y, em.height - h - ui::px(4)));
@@ -223,7 +278,8 @@ inline void make_panel(int index, int w, int h) {
   const int side = (overlay_card::screen_width() - em.width) / 2;
   catcher = kit::room(root, {-side, 0, overlay_card::screen_width(), em.height});
   lv_obj_add_flag(catcher, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(catcher, [](lv_event_t *) { lv_async_call([](void *) { close_panel(); }, nullptr); }, LV_EVENT_PRESSED, nullptr);
+  lv_obj_add_event_cb(
+      catcher, [](lv_event_t *) { lv_async_call([](void *) { close_panel(); }, nullptr); }, LV_EVENT_PRESSED, nullptr);
   // The key of the member the panel belongs to stays dark while it is open.
   lv_obj_set_style_bg_color(cards[index].key, theme::color(theme::KEY_PRESSED), 0);
   panel = kit::card(root, {x, y, w, h}, ui::px(large ? 18 : 10));
@@ -232,12 +288,16 @@ inline void make_panel(int index, int w, int h) {
   lv_obj_set_style_shadow_offset_y(panel, ui::px(large ? 4 : 2), 0);
   lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);  // a tap between the sliders stays on the panel
 }
+
 inline void open_panel(int index) {
   if (!root || index < 0 || index >= static_cast<int>(cards.size()) || !cards[index].key) return;
   const bool same = index == panel_card;
   close_panel();
 #ifdef SD_MOD_COVER_GROUPS
-  if (cards[index].cover) { if (!same) open_cover_panel(index); return; }
+  if (cards[index].cover) {
+    if (!same) open_cover_panel(index);
+    return;
+  }
 #endif
   const Lamp *l = lamp_of(cards[index].entity);
   if (same || !l || !has_panel(*l)) return;
@@ -259,19 +319,31 @@ inline void open_panel(int index) {
     const int top = pad + row++ * row_h;
     int tx = inset;
     if (effects_page::icon_font) {
-      auto *ic = kit::icon(panel, hue ? "\U000F03D8" : "\U000F050F", {.font = effects_page::icon_font, .ink = theme::MUTED});
+      auto *ic =
+          kit::icon(panel, hue ? "\U000F03D8" : "\U000F050F", {.font = effects_page::icon_font, .ink = theme::MUTED});
       const int ih = lv_font_get_line_height(effects_page::icon_font);
       lv_obj_set_pos(ic, inset - ui::px(large ? 2 : 1), top + text_y + (text_h - ih) / 2);
       tx += ih + ui::px(large ? 6 : 4);
     }
     const int value_w = ui::px(large ? 80 : 50);
-    PanelSlider p; p.hue = hue;
-    p.value = kit::words(panel, "", {.x = w - inset - value_w, .y = top + text_y, .w = value_w, .font = font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
-    auto *label = kit::words(panel, screen_text::tr(hue ? screen_text::txt::light_color : screen_text::txt::light_color_temperature), {.x = tx, .y = top + text_y, .w = w - inset - value_w - ui::px(4) - tx, .font = font});
-    p.slider = light_controls::gradient_slider(panel, {inset, top + row_h - foot - track_h, w - 2 * inset, track_h}, hue,
-                                               hue ? 0 : kelvin_low(*l), hue ? 360 : kelvin_high(*l), panel_event,
+    PanelSlider p;
+    p.hue = hue;
+    p.value = kit::words(panel, "",
+                         {.x = w - inset - value_w,
+                          .y = top + text_y,
+                          .w = value_w,
+                          .font = font,
+                          .ink = theme::MUTED,
+                          .align = LV_TEXT_ALIGN_RIGHT});
+    auto *label = kit::words(
+        panel, screen_text::tr(hue ? screen_text::txt::light_color : screen_text::txt::light_color_temperature),
+        {.x = tx, .y = top + text_y, .w = w - inset - value_w - ui::px(4) - tx, .font = font});
+    p.slider = light_controls::gradient_slider(panel, {inset, top + row_h - foot - track_h, w - 2 * inset, track_h},
+                                               hue, hue ? 0 : kelvin_low(*l), hue ? 360 : kelvin_high(*l), panel_event,
                                                reinterpret_cast<void *>(static_cast<intptr_t>(panel_sliders.size())));
-    lv_slider_set_value(p.slider, hue ? l->hue : kelvin_of(*l, l->kelvin ? l->kelvin : (kelvin_low(*l) + kelvin_high(*l)) / 2), LV_ANIM_OFF);
+    lv_slider_set_value(p.slider,
+                        hue ? l->hue : kelvin_of(*l, l->kelvin ? l->kelvin : (kelvin_low(*l) + kelvin_high(*l)) / 2),
+                        LV_ANIM_OFF);
     panel_value_text(p);
     knob_color(p, *l);
     panel_sliders.push_back(p);
@@ -280,12 +352,23 @@ inline void open_panel(int index) {
 }
 
 // ---- the cards ----
-// The brightness slider of the colour card, at the size of a card in this list. A lamp's track follows its light (paint).
-inline lv_obj_t *lamp_slider(lv_obj_t *parent, const kit::Rect &at, kit::Colour track, kit::Colour fill, lv_event_cb_t moved, void *user) {
+// The brightness slider of the colour card, at the size of a card in this list. A lamp's track follows its light
+// (paint).
+inline lv_obj_t *lamp_slider(lv_obj_t *parent, const kit::Rect &at, kit::Colour track, kit::Colour fill,
+                             lv_event_cb_t moved, void *user) {
   const bool large = ui::large();
-  return kit::slider(parent, {.at = at, .track = track, .fill = fill, .low = 1, .high = 100, .handle = ui::px(large ? 4 : 3),
-                              .corner = at.h * 12 / 42, .reach = ui::px(large ? 12 : 8), .on_move = moved, .user = user});
+  return kit::slider(parent, {.at = at,
+                              .track = track,
+                              .fill = fill,
+                              .low = 1,
+                              .high = 100,
+                              .handle = ui::px(large ? 4 : 3),
+                              .corner = at.h * 12 / 42,
+                              .reach = ui::px(large ? 12 : 8),
+                              .on_move = moved,
+                              .user = user});
 }
+
 // A card as the lamp is now: its icon, the fill of its slider (an off lamp shows only the track, as on the colour card,
 // until a finger moves it), or the word of a lamp that cannot be dimmed. A slider under a finger is left alone.
 inline void paint(Card &c, const Lamp &l, bool fresh_card) {
@@ -297,7 +380,8 @@ inline void paint(Card &c, const Lamp &l, bool fresh_card) {
     lv_label_set_text(c.icon, on ? "\U000F0335" : "\U000F0E4F");
     lv_obj_set_style_text_color(c.icon, on ? lv_color_hex(theme::mark(color)) : theme::color(theme::MUTED), 0);
   }
-  // A lamp that only switches: the settings page's switch, in the lamp's colour while it is on like the other lamps' fill.
+  // A lamp that only switches: the settings page's switch, in the lamp's colour while it is on like the other lamps'
+  // fill.
   if (c.knob) {
     auto *track = lv_obj_get_parent(c.knob);
     const int w = lv_obj_get_style_width(track, LV_PART_MAIN), h = lv_obj_get_style_height(track, LV_PART_MAIN);
@@ -315,6 +399,7 @@ inline void paint(Card &c, const Lamp &l, bool fresh_card) {
   }
   lv_obj_set_style_opa(c.box, l.unavailable ? LV_OPA_50 : LV_OPA_COVER, 0);
 }
+
 inline int card_index(lv_event_t *e) { return static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))); }
 // A tap on a card switches its lamp, the way a tap on a lamp's tile does.
 inline void card_event(lv_event_t *e) {
@@ -326,6 +411,7 @@ inline void card_event(lv_event_t *e) {
   const bool on = !l->on;
   want(optimistic::Field::LAMP_ON, l->entity, on ? "1" : "0", on ? "light.turn_on" : "light.turn_off", "", "");
 }
+
 inline void slider_event(lv_event_t *e) {
   const int i = card_index(e);
   if (i < 0 || i >= static_cast<int>(cards.size())) return;
@@ -346,13 +432,16 @@ inline void slider_event(lv_event_t *e) {
   if (code == LV_EVENT_RELEASED && c.dirty) {
     c.dirty = false;
     const int v = std::max(1, static_cast<int>(lv_slider_get_value(c.slider)));
-    want(optimistic::Field::LAMP_LEVEL, c.entity, std::to_string(v), "light.turn_on", "brightness_pct", std::to_string(v));
+    want(optimistic::Field::LAMP_LEVEL, c.entity, std::to_string(v), "light.turn_on", "brightness_pct",
+         std::to_string(v));
   }
 }
+
 inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp &l, int index) {
   const bool large = ui::large();
   const auto user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
-  Card c; c.entity = l.entity;
+  Card c;
+  c.entity = l.entity;
   c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
@@ -362,7 +451,10 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   int right = w;
   if (has_panel(l)) {
     const int key = std::min(ui::touch_min(), h - 2 * ui::px(large ? 8 : 4));
-    c.key = kit::key(c.box, {.at = {w - inset - key, (h - key) / 2 - 1, key, key}, .icon = "\U000F01D8", .on_tap = key_event, .user = user});
+    c.key = kit::key(c.box, {.at = {w - inset - key, (h - key) / 2 - 1, key, key},
+                             .icon = "\U000F01D8",
+                             .on_tap = key_event,
+                             .user = user});
     right = w - key - ui::px(large ? 10 : 5);
   }
   // A lamp that cannot be dimmed has a switch at the right instead of a slider, its name in the middle of the card;
@@ -379,13 +471,16 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   int name_right = right - inset;
   if (pill) {
     const auto sm = settings_screen::metrics();
-    c.knob = settings_screen::pill(c.box, right - inset - sm.switch_w, (h - sm.switch_h) / 2 - 1, sm.switch_w, sm.switch_h, l.on);
+    c.knob = settings_screen::pill(c.box, right - inset - sm.switch_w, (h - sm.switch_h) / 2 - 1, sm.switch_w,
+                                   sm.switch_h, l.on);
     name_right -= sm.switch_w + ui::px(large ? 10 : 5);
   }
-  auto *name = kit::words(c.box, l.name.empty() ? l.entity : l.name, {.x = text_x, .y = line_y, .w = std::max(ui::px(20), name_right - text_x), .font = font});
+  auto *name = kit::words(c.box, l.name.empty() ? l.entity : l.name,
+                          {.x = text_x, .y = line_y, .w = std::max(ui::px(20), name_right - text_x), .font = font});
   if (slider) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
-    c.slider = lamp_slider(c.box, {inset, h - foot - track_h - 2, right - 2 * inset, track_h}, kit::NONE, theme::ha::AMBER, slider_event, user);
+    c.slider = lamp_slider(c.box, {inset, h - foot - track_h - 2, right - 2 * inset, track_h}, kit::NONE,
+                           theme::ha::AMBER, slider_event, user);
   }
   cards.push_back(std::move(c));
   paint(cards.back(), l, true);
@@ -404,15 +499,23 @@ inline void pager_step(int step) {
   page += step;
   draw();
 }
+
 // The pager every page shares (page_bar.h): the tile pages' own, on the foot of the glass.
 inline void pager(const Layout &l) { page_bar::show(page_bar::make(root, pager_step), page, l.pages); }
 inline void close() {
   close_panel();
   cards.clear();
-  if (root) { lv_obj_delete(root); root = nullptr; }
+  if (root) {
+    lv_obj_delete(root);
+    root = nullptr;
+  }
   entity.clear();
 }
-inline void back_event(lv_event_t *) { if (effects_page::steady()) close(); }
+
+inline void back_event(lv_event_t *) {
+  if (effects_page::steady()) close();
+}
+
 inline void draw() {
   if (!root) return;
   close_panel();
@@ -434,23 +537,34 @@ inline void draw() {
   cards.reserve(std::max(0, shown));
   for (int i = 0; i < shown; ++i) {
 #ifdef SD_MOD_COVER_GROUPS
-    if (covers) { blind_card(root, em.pad + l.card_x(i), l.card_y(i), l.card_w, l.card_h, blinds[first + i], i); continue; }
+    if (covers) {
+      blind_card(root, em.pad + l.card_x(i), l.card_y(i), l.card_w, l.card_h, blinds[first + i], i);
+      continue;
+    }
 #endif
     member_card(root, em.pad + l.card_x(i), l.card_y(i), l.card_w, l.card_h, lamps[first + i], i);
   }
   if (l.pages > 1) pager(l);
-  ESP_LOGI("group", "%s page of %s: %d, page %d of %d, %d a page", covers ? "Cover" : "Lamp", entity.c_str(), count, page + 1, l.pages, l.per_page);
+  ESP_LOGI("group", "%s page of %s: %d, page %d of %d, %d a page", covers ? "Cover" : "Lamp", entity.c_str(), count,
+           page + 1, l.pages, l.per_page);
 }
+
 // A state of the group while its page is open: the cards follow Home Assistant, a card just sent keeps its value a
 // moment, a slider under a finger is left alone. A group that gained or lost lamps is drawn again, unless a finger
 // is on the page.
 inline void updated(const Tile &t) {
   if (!root || t.entity != entity) return;
 #ifdef SD_MOD_COVER_GROUPS
-  if (t.domain() == Domain::COVER) { cover_updated(t); return; }
+  if (t.domain() == Domain::COVER) {
+    cover_updated(t);
+    return;
+  }
 #endif
   const auto &lamps = t.extra().lamps;
-  if (lamps.empty()) { close(); return; }
+  if (lamps.empty()) {
+    close();
+    return;
+  }
   const Layout l = layout(static_cast<int>(lamps.size()), room());
   const int first = std::min(page, l.pages - 1) * l.per_page;
   bool same = static_cast<int>(cards.size()) == std::min(l.per_page, static_cast<int>(lamps.size()) - first);
@@ -469,13 +583,15 @@ inline void updated(const Tile &t) {
     const Lamp &lamp = lamps[first + panel_card];
     for (auto &p : panel_sliders) {
       if (p.dirty || lv_obj_has_state(p.slider, LV_STATE_PRESSED)) continue;
-      const int reported = p.hue ? lamp.hue : kelvin_of(lamp, lamp.kelvin ? lamp.kelvin : lv_slider_get_value(p.slider));
+      const int reported =
+          p.hue ? lamp.hue : kelvin_of(lamp, lamp.kelvin ? lamp.kelvin : lv_slider_get_value(p.slider));
       if (lv_slider_get_value(p.slider) != reported) lv_slider_set_value(p.slider, reported, LV_ANIM_OFF);
       panel_value_text(p);
       knob_color(p, lamp);
     }
   }
 }
+
 inline void open(const std::string &group) {
   const Tile *t = effects_page::tile_of ? effects_page::tile_of(group) : nullptr;
   if (!t || !available(*t)) return;
@@ -485,6 +601,7 @@ inline void open(const std::string &group) {
   lv_obj_move_foreground(root);
   draw();
 }
+
 // A change of look while the page is open: drawn again in place, the panel closed.
 inline void restyle() {
   if (!root) return;

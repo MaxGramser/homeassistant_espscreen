@@ -7,7 +7,7 @@
 namespace runtime_tiles {
 struct Widgets;
 struct Tile;
-}
+}  // namespace runtime_tiles
 
 namespace text_card_view {
 struct View;  // a card's plan and its rows

@@ -1,5 +1,5 @@
-// The screensaver's photos from the SD card on the glass: the album's walk (card_album.h) bound to the store of pictures
-// and the full view, which a photo of the app takes too.
+// The screensaver's photos from the SD card on the glass: the album's walk (card_album.h) bound to the store of
+// pictures and the full view, which a photo of the app takes too.
 //
 // The part of the tile renderer that draws this with LVGL. It belongs to runtime_tiles.h's translation unit: it is
 // included there in its place and uses what stands before it there (the model, the widgets, the cards' shared
@@ -39,19 +39,27 @@ class CardPhotoGlass : public card_album::Glass {
   void retire(const std::string &key) override { picture_retire(key); }
   uint32_t random() override { return esphome::random_uint32(); }
 };
+
 SD_GLOBAL CardPhotoGlass card_photo_glass;
 SD_GLOBAL card_album::Album card_photos;
 // The photo on the glass, as the store names it.
 inline const std::string &card_photos_key() { return card_photos.standing(); }
-inline void card_photos_end() { if (!card_photos.empty()) card_photos.end(card_photo_glass); }
+inline void card_photos_end() {
+  if (!card_photos.empty()) card_photos.end(card_photo_glass);
+}
+
 // The view's turn in a round of the pictures (camera_want): true when the photos come from the card, so the app is
 // asked for none.
 inline bool card_photos_want() {
-  if (!saver_camera || !saver_now.card.on()) { card_photos_end(); return false; }
+  if (!saver_camera || !saver_now.card.on()) {
+    card_photos_end();
+    return false;
+  }
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   const int scale = picture_store::fit_scale(width, height, picture_cap());
-  card_photos.round(saver_now.card, std::max(1, picture_store::scaled(width, scale)), std::max(1, picture_store::scaled(height, scale)),
-                    theme::hex(theme::CAMERA_PAGE), esphome::millis(), card_photo_glass);
+  card_photos.round(saver_now.card, std::max(1, picture_store::scaled(width, scale)),
+                    std::max(1, picture_store::scaled(height, scale)), theme::hex(theme::CAMERA_PAGE),
+                    esphome::millis(), card_photo_glass);
   return true;
 }
 #else

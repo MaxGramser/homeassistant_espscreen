@@ -21,9 +21,14 @@
 namespace swipe_profile {
 // Steps of a content pass; `Lap` adds the time since its previous lap.
 enum Part { TEXT, BUSY, LAYOUT, CUSTOM, GEOMETRY, PALETTE, PLACE, HEADER, PARTS };
-inline const char *const PART_NAMES[PARTS] = {"text", "busy", "layout", "custom", "geometry", "palette", "place", "header"};
+inline const char *const PART_NAMES[PARTS] = {"text",     "busy",    "layout", "custom",
+                                              "geometry", "palette", "place",  "header"};
 #ifdef SWIPE_PROFILE
-struct Frame { int64_t start = 0, render_start = 0, flush_start = 0; uint32_t layout = 0, render = 0, flush = 0, flushes = 0, pixels = 0; };
+struct Frame {
+  int64_t start = 0, render_start = 0, flush_start = 0;
+  uint32_t layout = 0, render = 0, flush = 0, flushes = 0, pixels = 0;
+};
+
 struct Swipe {
   bool active = false, complete = false, done = false;
   int from = -1, to = -1;
@@ -34,6 +39,7 @@ struct Swipe {
   std::array<Frame, 24> frames{};
   unsigned count = 0, dropped = 0;
 };
+
 inline Swipe swipe;
 inline Frame frame;
 inline bool hooked = false;
@@ -46,16 +52,22 @@ inline void emit(const char *outcome) {
   char b[96];
   for (unsigned i = 0; i < s.count; ++i) {
     auto &f = s.frames[i];
-    snprintf(b, sizeof(b), "%s+%.0f:%.1f/%.1f/%.1f:%u:%u", i ? "|" : "", ms(f.start - s.t0), ms(f.layout), ms(f.render), ms(f.flush),
-             (unsigned) f.flushes, (unsigned) f.pixels);
+    snprintf(b, sizeof(b), "%s+%.0f:%.1f/%.1f/%.1f:%u:%u", i ? "|" : "", ms(f.start - s.t0), ms(f.layout), ms(f.render),
+             ms(f.flush), (unsigned) f.flushes, (unsigned) f.pixels);
     frames += b;
   }
   std::string slots;
-  for (unsigned i = 0; i < s.slots.size(); ++i) { snprintf(b, sizeof(b), "%s%.1f", i ? "," : "", ms(s.slots[i])); slots += b; }
+  for (unsigned i = 0; i < s.slots.size(); ++i) {
+    snprintf(b, sizeof(b), "%s%.1f", i ? "," : "", ms(s.slots[i]));
+    slots += b;
+  }
   std::string parts;
-  for (unsigned i = 0; i < PARTS; ++i) { snprintf(b, sizeof(b), "%s%s:%.1f", i ? "," : "", PART_NAMES[i], ms(s.parts[i])); parts += b; }
-  ESP_LOGI("swipe_prof", "%s %d->%d fill=%.1f first=%.0f done=%.0f gap=%.0f frames=%s%s slots=%s parts=%s", outcome, s.from, s.to,
-           ms(s.fill), s.first ? ms(s.first - s.t0) : -1.0, s.finished ? ms(s.finished - s.t0) : -1.0,
+  for (unsigned i = 0; i < PARTS; ++i) {
+    snprintf(b, sizeof(b), "%s%s:%.1f", i ? "," : "", PART_NAMES[i], ms(s.parts[i]));
+    parts += b;
+  }
+  ESP_LOGI("swipe_prof", "%s %d->%d fill=%.1f first=%.0f done=%.0f gap=%.0f frames=%s%s slots=%s parts=%s", outcome,
+           s.from, s.to, ms(s.fill), s.first ? ms(s.first - s.t0) : -1.0, s.finished ? ms(s.finished - s.t0) : -1.0,
            ms(s.max_gap), frames.c_str(), s.dropped ? "+more" : "", slots.c_str(), parts.c_str());
   s.active = false;
 }
@@ -63,21 +75,40 @@ inline void emit(const char *outcome) {
 inline void display_event(lv_event_t *e) {
   auto code = lv_event_get_code(e);
   int64_t t = now_us();
-  if (code == LV_EVENT_REFR_START) { frame = Frame{}; frame.start = t; return; }
-  if (code == LV_EVENT_RENDER_START) { frame.render_start = t; frame.layout = t - frame.start; return; }
+  if (code == LV_EVENT_REFR_START) {
+    frame = Frame{};
+    frame.start = t;
+    return;
+  }
+  if (code == LV_EVENT_RENDER_START) {
+    frame.render_start = t;
+    frame.layout = t - frame.start;
+    return;
+  }
   if (code == LV_EVENT_FLUSH_START) {
     frame.flush_start = t;
     if (auto *area = static_cast<lv_area_t *>(lv_event_get_param(e))) frame.pixels += lv_area_get_size(area);
     return;
   }
-  if (code == LV_EVENT_FLUSH_FINISH) { frame.flush += t - frame.flush_start; frame.flushes++; return; }
-  if (code == LV_EVENT_RENDER_READY) { frame.render = t - frame.render_start; return; }
+  if (code == LV_EVENT_FLUSH_FINISH) {
+    frame.flush += t - frame.flush_start;
+    frame.flushes++;
+    return;
+  }
+  if (code == LV_EVENT_RENDER_READY) {
+    frame.render = t - frame.render_start;
+    return;
+  }
   if (code != LV_EVENT_REFR_READY || !swipe.active || swipe.done || !frame.flushes) return;
   auto &s = swipe;
-  if (s.count < s.frames.size()) s.frames[s.count++] = frame; else s.dropped++;
+  if (s.count < s.frames.size()) s.frames[s.count++] = frame;
+  else s.dropped++;
   if (!s.first) s.first = t;
   // The frame that follows the last content pass puts the finished page on the glass.
-  if (s.complete) { s.finished = t; s.done = true; }
+  if (s.complete) {
+    s.finished = t;
+    s.done = true;
+  }
 }
 
 // Runs at the start of every lv_timer_handler call, so the gap between two runs is one whole
@@ -99,12 +130,20 @@ inline void hook() {
   auto *display = lv_display_get_default();
   if (!display) return;
   hooked = true;
-  for (auto code : {LV_EVENT_REFR_START, LV_EVENT_RENDER_START, LV_EVENT_FLUSH_START, LV_EVENT_FLUSH_FINISH, LV_EVENT_RENDER_READY, LV_EVENT_REFR_READY})
+  for (auto code : {LV_EVENT_REFR_START, LV_EVENT_RENDER_START, LV_EVENT_FLUSH_START, LV_EVENT_FLUSH_FINISH,
+                    LV_EVENT_RENDER_READY, LV_EVENT_REFR_READY})
     lv_display_add_event_cb(display, display_event, code, nullptr);
   lv_timer_create(probe, 1, nullptr);
   // Every layout pass walks all of these, and every invalidation climbs their parents.
-  struct Count { static uint32_t of(lv_obj_t *obj) { uint32_t n = 1; for (uint32_t i = 0; i < lv_obj_get_child_count(obj); ++i) n += of(lv_obj_get_child(obj, i)); return n; } };
-  ESP_LOGI("swipe_prof", "objects: screen %u, top layer %u", (unsigned) Count::of(lv_display_get_screen_active(display)),
+  struct Count {
+    static uint32_t of(lv_obj_t *obj) {
+      uint32_t n = 1;
+      for (uint32_t i = 0; i < lv_obj_get_child_count(obj); ++i) n += of(lv_obj_get_child(obj, i));
+      return n;
+    }
+  };
+  ESP_LOGI("swipe_prof", "objects: screen %u, top layer %u",
+           (unsigned) Count::of(lv_display_get_screen_active(display)),
            (unsigned) Count::of(lv_display_get_layer_top(display)));
 }
 
@@ -113,20 +152,35 @@ inline void begin(int from, int to) {
   hook();
   if (swipe.active) emit("superseded");
   swipe = Swipe{};
-  swipe.active = true; swipe.from = from; swipe.to = to; swipe.t0 = now_us(); swipe.last_probe = swipe.t0;
+  swipe.active = true;
+  swipe.from = from;
+  swipe.to = to;
+  swipe.t0 = now_us();
+  swipe.last_probe = swipe.t0;
 }
+
 struct Timer {
-  uint32_t *into; int64_t start;
+  uint32_t *into;
+  int64_t start;
   explicit Timer(uint32_t *target) : into(swipe.active && !swipe.done ? target : nullptr), start(now_us()) {}
-  ~Timer() { if (into) *into += now_us() - start; }
+  ~Timer() {
+    if (into) *into += now_us() - start;
+  }
 };
+
 // One card's steps in ms, for render()'s slow-pass line (runtime_tiles.h), as the build without the profile keeps them:
 // a profiling build failed to compile without this since that line came (2026-11-16).
 inline uint32_t slot_steps[PARTS] = {};
-struct FillTimer : Timer { FillTimer() : Timer(&swipe.fill) {} };
-struct SlotTimer : Timer {
-  explicit SlotTimer(size_t slot) : Timer(slot < swipe.slots.size() ? &swipe.slots[slot] : nullptr) { for (auto &step : slot_steps) step = 0; }
+struct FillTimer : Timer {
+  FillTimer() : Timer(&swipe.fill) {}
 };
+
+struct SlotTimer : Timer {
+  explicit SlotTimer(size_t slot) : Timer(slot < swipe.slots.size() ? &swipe.slots[slot] : nullptr) {
+    for (auto &step : slot_steps) step = 0;
+  }
+};
+
 struct Lap {
   int64_t last = now_us();
   void operator()(Part part) {
@@ -136,20 +190,36 @@ struct Lap {
     last = t;
   }
 };
+
 // The page's content is complete once the pass that just ran reaches the screen.
-inline void content_complete() { if (swipe.active) swipe.complete = true; }
+inline void content_complete() {
+  if (swipe.active) swipe.complete = true;
+}
 #else
 inline void begin(int, int) {}
-struct FillTimer { FillTimer() {} };
+struct FillTimer {
+  FillTimer() {}
+};
+
 // Without the profile, one card's paint is still split into its steps, in ms by LVGL's tick, for render()'s slow-pass
 // line (runtime_tiles.h): kept in statics, so the loop task's stack carries nothing more (the structs stay empty).
 inline uint32_t slot_steps[PARTS] = {};
 inline uint32_t lap_at = 0;
-struct SlotTimer { explicit SlotTimer(size_t) { for (auto &step : slot_steps) step = 0; } };
+struct SlotTimer {
+  explicit SlotTimer(size_t) {
+    for (auto &step : slot_steps) step = 0;
+  }
+};
+
 struct Lap {
   Lap() { lap_at = lv_tick_get(); }
-  void operator()(Part part) { const uint32_t t = lv_tick_get(); slot_steps[part] += t - lap_at; lap_at = t; }
+  void operator()(Part part) {
+    const uint32_t t = lv_tick_get();
+    slot_steps[part] += t - lap_at;
+    lap_at = t;
+  }
 };
+
 inline void content_complete() {}
 #endif
 }  // namespace swipe_profile

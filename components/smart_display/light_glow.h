@@ -6,9 +6,9 @@
 // know: LVGL, an entity, the theme. Pure, so tests/test_light_glow.cpp runs it on a PC.
 //
 // A frame costs a few table reads a pixel. Right of the edge a colour depends on its column alone, so each of the four
-// rows of the dither is worked out once and copied down. Left of it a pixel is the lamp's colour with more or less white
-// in it: how much is looked up from how far the pixel is from the light's heart and from the finger, and the colour from
-// a ramp of 64 steps that holds the dither.
+// rows of the dither is worked out once and copied down. Left of it a pixel is the lamp's colour with more or less
+// white in it: how much is looked up from how far the pixel is from the light's heart and from the finger, and the
+// colour from a ramp of 64 steps that holds the dither.
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,17 +26,23 @@ struct Spring {
   void move(float to, float dt, float response, float bounce = 0) {
     const float k = 2 * PI / response, stiff = k * k, damp = 2 * k * (1 - bounce);
     const int n = std::max(1, int(std::ceil(dt / std::min(0.008f, response / 12))));
-    for (int i = 0; i < n; ++i) { v += ((to - at) * stiff - v * damp) * dt / n; at += v * dt / n; }
+    for (int i = 0; i < n; ++i) {
+      v += ((to - at) * stiff - v * damp) * dt / n;
+      at += v * dt / n;
+    }
   }
   bool rests(float to, float near) const { return std::fabs(to - at) < near && std::fabs(v) < near * 12; }
-  void stand(float to) { at = to; v = 0; }
+  void stand(float to) {
+    at = to;
+    v = 0;
+  }
 };
 
 // ---- how it moves
 struct Motion {
-  Spring level, press;   // how bright it is drawn, 0 to 1, and how far the finger's light has spread
-  float goal = 0;        // where it goes when no finger holds it
-  float finger = NAN;    // where a finger holds it
+  Spring level, press;  // how bright it is drawn, 0 to 1, and how far the finger's light has spread
+  float goal = 0;       // where it goes when no finger holds it
+  float finger = NAN;   // where a finger holds it
   bool down = false;
   uint32_t from = 0, to = 0;  // the colour that leaves and the one that comes
   float sweep = 1;            // how far the new colour has crossed the card
@@ -44,7 +50,9 @@ struct Motion {
   float target() const { return held() ? finger : goal; }
   void color(uint32_t next, bool moves) {
     if (next == to) return;
-    from = sweep < 0.5f ? from : to; to = next; sweep = moves ? 0 : 1;
+    from = sweep < 0.5f ? from : to;
+    to = next;
+    sweep = moves ? 0 : 1;
     if (!moves) from = next;
   }
   void step(float dt) {
@@ -54,37 +62,48 @@ struct Motion {
     if (rests()) stand();
   }
   bool rests() const { return level.rests(target(), 0.0015f) && press.rests(down, 0.01f) && sweep >= 1; }
-  void stand() { level.stand(target()); press.stand(down); sweep = 1; from = to; }
+  void stand() {
+    level.stand(target());
+    press.stand(down);
+    sweep = 1;
+    from = to;
+  }
 };
 
 struct Spec {
   int w = 0, h = 0;
   uint32_t ground = 0, white = 0;  // the card's colour; what a light is mixed with at its heart
-  bool dark = false;                      // a dark card takes the light on it, a pale one is coloured by it
-  bool operator==(const Spec &o) const { return w == o.w && h == o.h && ground == o.ground && white == o.white && dark == o.dark; }
+  bool dark = false;               // a dark card takes the light on it, a pale one is coloured by it
+  bool operator==(const Spec &o) const {
+    return w == o.w && h == o.h && ground == o.ground && white == o.white && dark == o.dark;
+  }
 };
+
 struct Moment {
   float level = 0, press = 0, sweep = 1;
   uint32_t from = 0, to = 0;
   int x = 0, y = 0;  // the finger
 };
 
-constexpr int STEPS = 64;   // of white in the lamp's colour
-constexpr uint8_t GRAIN[4][4] = {{0, 2, 1, 3}, {3, 1, 2, 0}, {1, 3, 0, 2}, {2, 0, 3, 1}};  // which pixel takes the step above
-constexpr int TONES = 13;   // on the way from one colour to the next
+constexpr int STEPS = 64;  // of white in the lamp's colour
+constexpr uint8_t GRAIN[4][4] = {
+    {0, 2, 1, 3}, {3, 1, 2, 0}, {1, 3, 0, 2}, {2, 0, 3, 1}};  // which pixel takes the step above
+constexpr int TONES = 13;                                     // on the way from one colour to the next
 
 struct Scene {
   Spec spec;
   Moment now;
-  int edge = 0;        // the column the light's edge is in
-  float part = 0;      // how much of that column is lit
+  int edge = 0;    // the column the light's edge is in
+  float part = 0;  // how much of that column is lit
   // The right side: four rows of the dither. The left: which tone a column has, and the ramps.
   roomy::List<uint16_t> falls;
   roomy::List<uint8_t> tone, across, down;
-  struct Ramp { uint16_t px[STEPS][4][4]; };
+  struct Ramp {
+    uint16_t px[STEPS][4][4];
+  };
   roomy::List<Ramp> ramps;
   std::array<uint8_t, 257> heart{}, under{};  // in quarters of a step, by the square of a distance
-  int reach = 0;       // pixels: how far the finger's light reaches
+  int reach = 0;                              // pixels: how far the finger's light reaches
   float amount = 0;
 
   bool build(const Spec &s) {
@@ -101,7 +120,10 @@ struct Scene {
       heart[i] = uint8_t(STEPS * 4 * (0.14f + 0.40f * smooth(1, 0, d)));
       under[i] = uint8_t(STEPS * 4 * 0.40f * (1 - d) * (1 - d));
     }
-    for (int y = 0; y < s.h; ++y) { const float v = (y / float(s.h) - 0.3f) * 0.6f / 0.75f; down[y] = uint8_t(std::min(128.0f, v * v * 256)); }
+    for (int y = 0; y < s.h; ++y) {
+      const float v = (y / float(s.h) - 0.3f) * 0.6f / 0.75f;
+      down[y] = uint8_t(std::min(128.0f, v * v * 256));
+    }
     return true;
   }
   static float over_card(float level) { return clamp01(level * 6); }
@@ -116,11 +138,13 @@ struct Scene {
   }
   // Works this moment out; paint() then lays any part of it down.
   void set(const Moment &m) {
-    const bool recolor = m.from != now.from || m.to != now.to || over_card(m.level) != amount || ramps_for != spec.ground + spec.dark;
+    const bool recolor =
+        m.from != now.from || m.to != now.to || over_card(m.level) != amount || ramps_for != spec.ground + spec.dark;
     now = m;
     amount = over_card(m.level);
     const float w = float(spec.w), e = clamp01(m.level) * w;
-    edge = std::min(spec.w, int(e)); part = e - edge;
+    edge = std::min(spec.w, int(e));
+    part = e - edge;
     reach = m.press > 0.01f ? int(std::min(spec.w, spec.h) * (0.30f + 0.40f * m.press)) : 0;
     // The new colour comes from the corner the lamp's sign is in.
     const float r = smooth(0, 1, m.sweep) * w * 1.5f, soft = std::max(1.0f, w * 0.4f);
@@ -133,7 +157,8 @@ struct Scene {
     }
     if (recolor) made = 0;
     ramps_for = spec.ground + spec.dark;
-    for (int i = 0; i < TONES; ++i) if ((used & ~made) >> i & 1) ramp(i);
+    for (int i = 0; i < TONES; ++i)
+      if ((used & ~made) >> i & 1) ramp(i);
     made |= used;
     for (int x = edge; x < spec.w; ++x) {
       const Rgb c = fallen(tone_at(tone[x]), std::max(0.0f, x - e) / w);
@@ -155,7 +180,8 @@ struct Scene {
         const int ly = y - now.y;
         if (reach && std::abs(ly) < reach) {
           const int half = int(std::sqrt(float(reach * reach - ly * ly)));
-          from = std::clamp(now.x - half, x, end); to = std::clamp(now.x + half, from, end);
+          from = std::clamp(now.x - half, x, end);
+          to = std::clamp(now.x + half, from, end);
         }
         for (; x < from; ++x) row[x] = ramp[(heart[across[x] + dy] + grain[x & 3]) >> 2][y & 3][x & 3];
         const uint32_t scale = reach ? (256u << 12) / uint32_t(reach * reach) : 0;
@@ -176,12 +202,14 @@ struct Scene {
           for (int x = std::max(right, now.x - half); x < std::min(out.x1, now.x + half); ++x) {
             const int lx = x - now.x;
             const uint32_t d = std::min<uint32_t>(256, uint32_t(lx * lx + ly * ly) * scale >> 12);
-            if (const uint32_t k = (under[d] * (spec.dark && now.level < 0.02f ? 1 : 2) + BAYER[y & 3][x & 3]) >> 4) row[x] = over(white, row[x], k);
+            if (const uint32_t k = (under[d] * (spec.dark && now.level < 0.02f ? 1 : 2) + BAYER[y & 3][x & 3]) >> 4)
+              row[x] = over(white, row[x], k);
           }
         }
         // The edge runs through this column.
         if (right == edge && edge < spec.w && part > 0.02f)
-          row[edge] = over(ramps[tone[edge]].px[heart[across[edge] + dy] >> 2][y & 3][edge & 3], row[edge], uint32_t(part * 32));
+          row[edge] = over(ramps[tone[edge]].px[heart[across[edge] + dy] >> 2][y & 3][edge & 3], row[edge],
+                           uint32_t(part * 32));
       }
     }
   }
@@ -190,13 +218,15 @@ struct Scene {
     const Rgb c = mix(rgb(now.to), rgb(spec.white), 0.3f);
     return c.r * 0.299f + c.g * 0.587f + c.b * 0.114f > 118;
   }
+
  private:
   uint32_t made = 0, ramps_for = ~0u;
   void ramp(int i) {
     const Rgb c = tone_at(i), dim = fallen(c, 0);
     for (int s = 0; s < STEPS; ++s) {
       const Rgb on = mix(dim, mix(c, rgb(spec.white), s / float(STEPS)), amount);
-      for (int y = 0; y < 4; ++y) for (int x = 0; x < 4; ++x) ramps[i].px[s][y][x] = pack(on, x, y);
+      for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x) ramps[i].px[s][y][x] = pack(on, x, y);
     }
   }
 };

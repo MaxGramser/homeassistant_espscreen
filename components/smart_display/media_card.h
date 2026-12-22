@@ -4,14 +4,15 @@
 //
 // The card is a "now playing" view like a phone's: the album art (or a placeholder with the player's icon), the title,
 // the artist and the album, a progress bar with the elapsed and total time, three round keys (previous, play or pause,
-// next) and a volume row (volume down, a slider, volume up and the player's own keys). Two forms share one recipe: a tall area (the Guition's
-// card, 480 wide under its top bar) stacks everything under the art; a wide area (the CYD's card, a tile over the whole
-// page) puts the art at the left with the texts, the bar and the keys beside it. The volume row always runs along the
-// bottom. What does not fit goes: first the artist line, then the times beside the bar, and the art shrinks last.
+// next) and a volume row (volume down, a slider, volume up and the player's own keys). Two forms share one recipe: a
+// tall area (the Guition's card, 480 wide under its top bar) stacks everything under the art; a wide area (the CYD's
+// card, a tile over the whole page) puts the art at the left with the texts, the bar and the keys beside it. The volume
+// row always runs along the bottom. What does not fit goes: first the artist line, then the times beside the bar, and
+// the art shrinks last.
 //
-// A board that draws no pictures (one without PSRAM, such as the CYD: camera_supported) never gets a cover, so it gets no
-// square for one either (firmware 0.46.0): the words, the bar and the keys stand together in the middle of the room, a
-// hand's width at most, as a phone's player does for a track without art. Before, it showed an empty square with the
+// A board that draws no pictures (one without PSRAM, such as the CYD: camera_supported) never gets a cover, so it gets
+// no square for one either (firmware 0.46.0): the words, the bar and the keys stand together in the middle of the room,
+// a hand's width at most, as a phone's player does for a track without art. Before, it showed an empty square with the
 // player's icon in it, which people took for a cover that failed to load.
 //
 // On glass wider than a hand (a ten-inch panel) two rules of overlay_card apply: the cover is a picture and grows
@@ -37,17 +38,17 @@ namespace media_card {
 using ui::Rect;
 // What the board brings: its size class and the line heights of the fonts the card writes with.
 struct Metrics {
-  bool large = true;   // the Guition: big keys and a big cover; the CYD gets the small numbers
-  bool art = true;     // the board draws pictures, so the card has a place for the cover (above)
-  int clock_w = 0;     // the widest time beside the bar as the small font writes it ("1:02:45"), 0 for time_w()
-  int title_h = 32;    // the title's font (the card heading font)
-  int artist_h = 25;   // the artist line (the control font)
-  int small_h = 19;    // the times and the percentage (the small font)
-  int key_h() const { return kit::row_key(); }      // previous and next
-  int play_h() const { return kit::main_key(); }     // play or pause, the biggest key: a thumb finds it without looking
-  int key_gap() const { return ui::px(large ? 28 : 14); }    // between the keys, less when the row has no room
+  bool large = true;  // the Guition: big keys and a big cover; the CYD gets the small numbers
+  bool art = true;    // the board draws pictures, so the card has a place for the cover (above)
+  int clock_w = 0;    // the widest time beside the bar as the small font writes it ("1:02:45"), 0 for time_w()
+  int title_h = 32;   // the title's font (the card heading font)
+  int artist_h = 25;  // the artist line (the control font)
+  int small_h = 19;   // the times and the percentage (the small font)
+  int key_h() const { return kit::row_key(); }    // previous and next
+  int play_h() const { return kit::main_key(); }  // play or pause, the biggest key: a thumb finds it without looking
+  int key_gap() const { return ui::px(large ? 28 : 14); }  // between the keys, less when the row has no room
   int min_gap() const { return ui::px(large ? 12 : 8); }
-  int mute_h() const { return ui::px(large ? 32 : 22); }    // shuffle and repeat, bare at the ends of the keys
+  int mute_h() const { return ui::px(large ? 32 : 22); }  // shuffle and repeat, bare at the ends of the keys
   int slider_h() const { return ui::px(large ? 20 : 12); }
   // The volume slider's round knob, the slider and its padding (runtime_tiles::media_slider), and the seek knob on the
   // bar: both stand centred on the end of their fill, so at either end half of it reaches past the line.
@@ -70,16 +71,17 @@ struct Metrics {
   }
   // The widest a row a finger works may get (overlay_card::reach, without pulling LVGL in here).
   int reach() const { return ui::control_max_width(); }
-  int time_w() const { return ui::px(large ? 48 : 34); }     // "12:34" beside the bar
+  int time_w() const { return ui::px(large ? 48 : 34); }  // "12:34" beside the bar
   // The times' place beside the bar: as wide as the longest time the track has, never narrower than "12:34" takes
   // (firmware 0.46.0). A fixed place cut a track of an hour or more to "1:02:..." (a podcast, an audiobook, a mix).
   int times_w() const { return std::max(time_w(), clock_w); }
 };
+
 struct Layout {
-  bool wide = false;    // the art at the left, everything else beside it
-  bool times = false;   // the elapsed and total time at the ends of the bar
-  bool artist = true;   // the artist line (a tile over a CYD page has no room for it)
-  bool sides = false;   // shuffle and repeat at the ends of the keys' row (firmware 0.24.0+), where it has room
+  bool wide = false;   // the art at the left, everything else beside it
+  bool times = false;  // the elapsed and total time at the ends of the bar
+  bool artist = true;  // the artist line (a tile over a CYD page has no room for it)
+  bool sides = false;  // shuffle and repeat at the ends of the keys' row (firmware 0.24.0+), where it has room
   Rect art, title, artist_line, bar, elapsed, total, prev, play, next;
   // The volume row: volume down, the slider, volume up, and `ends` of the player's own keys at the right end, ends[0]
   // the outermost.
@@ -88,7 +90,7 @@ struct Layout {
   Rect shuffle, repeat;
   // Where a finger takes the bar to seek (firmware 0.24.0+): the bar's length, and a finger's height round its line.
   Rect seek;
-  int art_radius = 0;   // the corner the art is rounded with (baked into the picture by the app)
+  int art_radius = 0;  // the corner the art is rounded with (baked into the picture by the app)
 };
 
 inline int radius_for(int art) { return std::max(4, art / 12); }
@@ -112,7 +114,8 @@ inline Layout layout_with(const Metrics &m, int width, int height, int ends, int
   l.plus = {right - volume_h, row_y, volume_h, volume_h};
   // The knob at 0 or 100 % keeps a gap's air to volume down and up instead of touching them (firmware 0.52.0).
   const int knob_reach = g + m.knob_h() / 2, slider_x = l.minus.right() + knob_reach;
-  l.volume = {slider_x, row_y + (volume_h - m.slider_h()) / 2, std::max(1, l.plus.x - knob_reach - slider_x), m.slider_h()};
+  l.volume = {slider_x, row_y + (volume_h - m.slider_h()) / 2, std::max(1, l.plus.x - knob_reach - slider_x),
+              m.slider_h()};
   const int above = height - volume_h - g;  // room for the rest
   // The wide form is for an area too short to stack: a tile over a CYD page. Glass wider than a hand with room
   // for a full cover and the stack takes the tall form instead, the "now playing" a phone draws, and the cover
@@ -164,15 +167,20 @@ inline Layout layout_with(const Metrics &m, int width, int height, int ends, int
     const bool with_times = stack <= above;
     if (!with_times) stack -= m.small_h - m.bar_h();
     int y = std::max(0, (above - stack) / 2);
-    l.title = {text_x, y, text_w, m.title_h}; y += m.title_h;
-    if (l.artist) { l.artist_line = {text_x, y, text_w, m.artist_h}; y += m.artist_h; }
+    l.title = {text_x, y, text_w, m.title_h};
+    y += m.title_h;
+    if (l.artist) {
+      l.artist_line = {text_x, y, text_w, m.artist_h};
+      y += m.artist_h;
+    }
     y += g;
     y += bar_row(text_x, text_w, y, with_times);
     keys(0, width, y + g);
   } else if (!l.wide) {
     // Tall: the art on top, the texts, the bar and the keys under it, all centred.
     const int keys_y = above - m.play_h();
-    const int stack = m.title_h + m.artist_h + g + m.small_h + g;  // between the art and the keys: the bar row is one small line
+    const int stack =
+        m.title_h + m.artist_h + g + m.small_h + g;  // between the art and the keys: the bar row is one small line
     int art = std::min(m.art_cap(width, above), keys_y - g - stack - g);
     art = std::max(32, art);
     // The words and the bar are read, not dragged, but a line that runs the width of a ten-inch panel is no
@@ -200,8 +208,12 @@ inline Layout layout_with(const Metrics &m, int width, int height, int ends, int
     l.art = {std::max(margin, (width - art - 2 * g - w) / 2), std::max(0, (above - art) / 2), art, art};
     const int x = l.art.right() + 2 * g;
     int y = std::clamp(l.art.y + (art - column) / 2, 0, std::max(0, above - column));
-    l.title = {x, y, w, m.title_h}; y += m.title_h;
-    if (l.artist) { l.artist_line = {x, y, w, m.artist_h}; y += m.artist_h; }
+    l.title = {x, y, w, m.title_h};
+    y += m.title_h;
+    if (l.artist) {
+      l.artist_line = {x, y, w, m.artist_h};
+      y += m.artist_h;
+    }
     y += h;
     y += bar_row(x, w, y, with_times);
     keys(x, w, y + h);
@@ -212,6 +224,7 @@ inline Layout layout_with(const Metrics &m, int width, int height, int ends, int
   l.seek = {l.bar.x, l.bar.cy() - reach / 2, l.bar.w, reach};
   return l;
 }
+
 // The card's parts inside an area of `width` × `height` whose top left is (0, 0): the room under the top bar of a
 // card, or under the head of a tile over the whole page. `ends` keys (0 to 2) close the volume row at the right.
 // The volume row's keys are as big as previous and next where the area has the room; where they would push the
@@ -230,20 +243,29 @@ inline uint32_t seek_seconds(int x, int width, uint32_t duration) {
   if (width <= 0 || !duration) return 0;
   return static_cast<uint32_t>(static_cast<uint64_t>(std::clamp(x, 0, width)) * duration / width);
 }
+
 // A seek sent stands on the bar until Home Assistant reports the player near it, the track changes, or this long has
 // passed: Spotify answers a seek with a state of before it, and the knob jumped back and forth.
 constexpr uint32_t SEEK_HOLD_MS = 6000;
 constexpr uint32_t SEEK_NEAR_S = 3;
 struct Seek {
   bool held = false;
-  uint32_t seconds = 0, since = 0;   // where it was sent to, and when (millis)
-  uint32_t epoch = 0;                // that moment on Home Assistant's clock, for the bar to run on from
-  std::string track;                 // the title it was sent for
-  void send(uint32_t to, uint32_t now_ms, uint32_t now_epoch, const std::string &title) { held = true; seconds = to; since = now_ms; epoch = now_epoch; track = title; }
+  uint32_t seconds = 0, since = 0;  // where it was sent to, and when (millis)
+  uint32_t epoch = 0;               // that moment on Home Assistant's clock, for the bar to run on from
+  std::string track;                // the title it was sent for
+  void send(uint32_t to, uint32_t now_ms, uint32_t now_epoch, const std::string &title) {
+    held = true;
+    seconds = to;
+    since = now_ms;
+    epoch = now_epoch;
+    track = title;
+  }
   // Home Assistant's word on the player: whether the seek still holds.
-  bool holds(uint32_t reported, uint32_t reported_at, uint32_t now_ms, uint32_t now_epoch, bool playing, const std::string &title) {
+  bool holds(uint32_t reported, uint32_t reported_at, uint32_t now_ms, uint32_t now_epoch, bool playing,
+             const std::string &title) {
     if (!held) return false;
-    const uint32_t here = playing && now_epoch > reported_at && reported_at ? reported + (now_epoch - reported_at) : reported;
+    const uint32_t here =
+        playing && now_epoch > reported_at && reported_at ? reported + (now_epoch - reported_at) : reported;
     const uint32_t wanted = playing && now_epoch > epoch ? seconds + (now_epoch - epoch) : seconds;
     const uint32_t off = here > wanted ? here - wanted : wanted - here;
     if (title != track || now_ms - since >= SEEK_HOLD_MS || off <= SEEK_NEAR_S) held = false;
@@ -252,10 +274,10 @@ struct Seek {
 };
 
 // ---- The card's ground (firmware 0.24.0+) ----
-// The colour the app read from the cover; false without it, and the card keeps its neutral ground (theme::MEDIA_GROUND).
-// One colour (firmware 0.52.0): the app has sent the same colour twice, "RRGGBB,RRGGBB", since a gradient between two
-// dark colours showed as bands on 16-bit glass (GitHub #135), and it keeps that form for the firmware of before, which
-// reads nothing else. This one reads the first colour, and a lone "RRGGBB" as well.
+// The colour the app read from the cover; false without it, and the card keeps its neutral ground
+// (theme::MEDIA_GROUND). One colour (firmware 0.52.0): the app has sent the same colour twice, "RRGGBB,RRGGBB", since a
+// gradient between two dark colours showed as bands on 16-bit glass (GitHub #135), and it keeps that form for the
+// firmware of before, which reads nothing else. This one reads the first colour, and a lone "RRGGBB" as well.
 inline bool ground(const std::string &text, uint32_t &colour) {
   if (text.size() != 6 && (text.size() != 13 || text[6] != ',')) return false;
   for (size_t i = 0; i < text.size(); ++i) {
@@ -266,6 +288,7 @@ inline bool ground(const std::string &text, uint32_t &colour) {
   colour = static_cast<uint32_t>(std::stoul(text.substr(0, 6), nullptr, 16));
   return true;
 }
+
 // The repeat key's next step, as Spotify's and Home Assistant's own player cycle it: off, all, one.
 inline const char *next_repeat(const std::string &repeat) {
   if (repeat == "off") return "all";
@@ -275,29 +298,36 @@ inline const char *next_repeat(const std::string &repeat) {
 
 // Home Assistant reports where the track was (media_position) and when it said so (media_position_updated_at);
 // while playing the position runs on from that moment.
-inline uint32_t elapsed_seconds(uint32_t position, uint32_t position_at, uint32_t now, bool playing, uint32_t duration) {
+inline uint32_t elapsed_seconds(uint32_t position, uint32_t position_at, uint32_t now, bool playing,
+                                uint32_t duration) {
   uint32_t elapsed = position;
   if (playing && position_at && now > position_at) elapsed += now - position_at;
   if (duration && elapsed > duration) elapsed = duration;
   return elapsed;
 }
+
 // Per mille of the track, or -1 without a duration.
 inline int progress(uint32_t position, uint32_t position_at, uint32_t now, bool playing, uint32_t duration) {
   if (!duration) return -1;
   return static_cast<int>(elapsed_seconds(position, position_at, now, playing, duration) * 1000ULL / duration);
 }
+
 // "3:07", "1:02:45": the way every player writes a time.
 inline std::string clock_text(uint32_t seconds) {
   char b[24];
-  if (seconds >= 3600) snprintf(b, sizeof(b), "%u:%02u:%02u", (unsigned) (seconds / 3600), (unsigned) (seconds / 60 % 60), (unsigned) (seconds % 60));
+  if (seconds >= 3600)
+    snprintf(b, sizeof(b), "%u:%02u:%02u", (unsigned) (seconds / 3600), (unsigned) (seconds / 60 % 60),
+             (unsigned) (seconds % 60));
   else snprintf(b, sizeof(b), "%u:%02u", (unsigned) (seconds / 60), (unsigned) (seconds % 60));
   return b;
 }
+
 // The second line: "Artist · Album", or whichever of the two there is.
 inline std::string subtitle(const std::string &artist, const std::string &album) {
   if (!artist.empty() && !album.empty()) return artist + " · " + album;
   return artist.empty() ? album : artist;
 }
+
 // What the card says instead of a title when nothing plays.
 inline const char *idle_text(const std::string &state) {
   if (state == "off") return screen_text::tr(screen_text::txt::ha_off);
@@ -306,6 +336,9 @@ inline const char *idle_text(const std::string &state) {
   if (state == "unavailable") return screen_text::tr(screen_text::txt::ha_unavailable);
   return screen_text::tr(screen_text::txt::media_not_playing);
 }
+
 inline bool playing(const std::string &state) { return state == "playing" || state == "buffering"; }
-inline bool has_track(const std::string &state) { return state == "playing" || state == "paused" || state == "buffering"; }
+inline bool has_track(const std::string &state) {
+  return state == "playing" || state == "paused" || state == "buffering";
+}
 }  // namespace media_card

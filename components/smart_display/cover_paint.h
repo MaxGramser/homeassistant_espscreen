@@ -18,18 +18,20 @@ inline constexpr uint32_t ACCENT = theme::ha::PURPLE;
 inline uint32_t track() { return theme::field(ACCENT, 37); }
 inline uint32_t slats() { return theme::tint(ACCENT, 80); }
 
-// The slats behind a tilt slider's handle, at the angle the slider stands at: drawn by the slider itself just before its
-// handle (LV_EVENT_DRAW_MAIN_BEGIN), so they turn with every value it takes, a finger's or Home Assistant's, and cost no
-// objects of their own. Pale, so the handle stays what the eye takes first. The event's user data says the blind is
-// open at 50 (the tile's tilt_open option).
+// The slats behind a tilt slider's handle, at the angle the slider stands at: drawn by the slider itself just before
+// its handle (LV_EVENT_DRAW_MAIN_BEGIN), so they turn with every value it takes, a finger's or Home Assistant's, and
+// cost no objects of their own. Pale, so the handle stays what the eye takes first. The event's user data says the
+// blind is open at 50 (the tile's tilt_open option).
 inline void slats_draw(lv_event_t *e) {
   auto *slider = lv_event_get_target_obj(e);
-  theme::LookScope look(theme::other_look(slider));  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
+  theme::LookScope look(
+      theme::other_look(slider));  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
   lv_area_t a;
   lv_obj_get_coords(slider, &a);
   const float tilt = std::clamp(lv_slider_get_value(slider) / 10.0f, 0.0f, 100.0f);
   const bool middle = (uintptr_t) lv_event_get_user_data(e) == 1;
-  const auto s = cover_tile::slats(lv_area_get_width(&a), lv_area_get_height(&a), tilt, ui::mm(3), std::max(3, ui::mm(1) + 1), middle);
+  const auto s = cover_tile::slats(lv_area_get_width(&a), lv_area_get_height(&a), tilt, ui::mm(3),
+                                   std::max(3, ui::mm(1) + 1), middle);
   lv_draw_line_dsc_t d;
   lv_draw_line_dsc_init(&d);
   d.color = lv_color_hex(slats());
@@ -45,28 +47,43 @@ inline void slats_draw(lv_event_t *e) {
 
 // A cover's two sliders, on a tile, on its card and on a cover group's page. Their value is the percentage times ten.
 //
-// The position hangs from the top as the cover does, or fills from the left when it lies, by how far the cover is closed:
-// a closed cover is a full slider, as Home Assistant's cover-position (`inverted`).
+// The position hangs from the top as the cover does, or fills from the left when it lies, by how far the cover is
+// closed: a closed cover is a full slider, as Home Assistant's cover-position (`inverted`).
 inline kit::Slider position_look(const kit::Rect &at, bool standing, float percent) {
-  return {.at = at, .grip = standing ? kit::Grip::LEVER : kit::Grip::BAR, .standing = standing, .reversed = standing,
-          .track = track(), .fill = ACCENT,
-          .value = std::isfinite(percent) ? static_cast<int>(std::lround((100.0f - std::clamp(percent, 0.0f, 100.0f)) * 10)) : 0,
+  return {.at = at,
+          .grip = standing ? kit::Grip::LEVER : kit::Grip::BAR,
+          .standing = standing,
+          .reversed = standing,
+          .track = track(),
+          .fill = ACCENT,
+          .value = std::isfinite(percent)
+                       ? static_cast<int>(std::lround((100.0f - std::clamp(percent, 0.0f, 100.0f)) * 10))
+                       : 0,
           .faded = LV_OPA_50};
 }
+
 // The tilt has no fill: its slats at the angle they stand at, and an accent handle. Lying it is open at the left and
 // closed at the right, as Home Assistant's cover-tilt-position (`inverted`) and the position beside it.
 inline kit::Slider tilt_look(const kit::Rect &at, bool standing, float percent) {
-  return {.at = at, .grip = kit::Grip::MARK, .standing = standing, .reversed = !standing, .track = track(), .knob = ACCENT,
+  return {.at = at,
+          .grip = kit::Grip::MARK,
+          .standing = standing,
+          .reversed = !standing,
+          .track = track(),
+          .knob = ACCENT,
           .value = std::isfinite(percent) ? static_cast<int>(std::lround(std::clamp(percent, 0.0f, 100.0f) * 10)) : 500,
           .faded = LV_OPA_50};
 }
+
 inline kit::Slider look(const kit::Rect &at, bool standing, bool tilt, float percent) {
   return tilt ? tilt_look(at, standing, percent) : position_look(at, standing, percent);
 }
+
 // The slider of such a look; `middle` says the blind is open at a tilt of 50 (the tile's tilt_open option).
 inline lv_obj_t *slider(lv_obj_t *parent, const kit::Slider &look, bool middle) {
   auto *made = kit::slider(parent, look);
-  if (look.grip == kit::Grip::MARK) lv_obj_add_event_cb(made, slats_draw, LV_EVENT_DRAW_MAIN_BEGIN, (void *) (uintptr_t) (middle ? 1 : 0));
+  if (look.grip == kit::Grip::MARK)
+    lv_obj_add_event_cb(made, slats_draw, LV_EVENT_DRAW_MAIN_BEGIN, (void *) (uintptr_t) (middle ? 1 : 0));
   return made;
 }
 }  // namespace cover_paint

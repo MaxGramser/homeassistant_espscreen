@@ -15,7 +15,10 @@ inline void options_request(const std::string &entity, unsigned page) {
   request.service = api_text::of("esphome.screen_options");
   request.is_event = true;
   const std::string number = std::to_string(page);
-  const std::string keys[] = {"inbox", "entity", "page", "session", "rev", "view"}, values[] = {inbox, entity, number, protocol_key(transfer.lease), layout_rev, std::to_string(++options_view_id)};
+  const std::string keys[] = {"inbox", "entity", "page", "session", "rev", "view"},
+                    values[] = {inbox,      entity,
+                                number,     protocol_key(transfer.lease),
+                                layout_rev, std::to_string(++options_view_id)};
   request.data.init(6);
   for (int i = 0; i < 6; ++i) {
     esphome::api::HomeassistantServiceMap entry;
@@ -26,6 +29,7 @@ inline void options_request(const std::string &entity, unsigned page) {
   esphome::api::global_api_server->send_homeassistant_action(request);
   ESP_LOGI("effects", "Asked for the names of %s, page %u", entity.c_str(), page);
 }
+
 // A player's library (firmware 0.24.0+, app 0.4.42+ answers): events like options_request, each with the screen's
 // session and layout, so an answer for an older one is dropped. `esphome.screen_browse` asks for a page of a folder
 // (op "browse"), `esphome.screen_play` plays an item on a speaker or where the player plays now.
@@ -35,7 +39,8 @@ inline void library_event(const char *service, std::initializer_list<std::pair<c
   request.service = api_text::of(service);
   request.is_event = true;
   // The values live until the request is sent: the request holds references to them.
-  std::vector<std::pair<std::string, std::string>> data = {{"inbox", inbox}, {"session", protocol_key(transfer.lease)}, {"rev", layout_rev}};
+  std::vector<std::pair<std::string, std::string>> data = {
+      {"inbox", inbox}, {"session", protocol_key(transfer.lease)}, {"rev", layout_rev}};
   for (const auto &pair : pairs) data.emplace_back(pair.first, pair.second);
   request.data.init(data.size());
   for (const auto &pair : data) {
@@ -46,21 +51,26 @@ inline void library_event(const char *service, std::initializer_list<std::pair<c
   }
   esphome::api::global_api_server->send_homeassistant_action(request);
 }
+
 // ---- The one question for a picture (picture_question.h, docs/PICTURES.md) ----
 // Every owner asks the same way: the question, how an older app would have answered it (`kind`, `entity`) and the
-// owner's own number of it. To an app whose hello says `pictures` it goes as the question (`q`) with one number for every
-// owner (`n`); to an older app as the fields that app reads, with the owner's number (`view`). The answer finds its owner
-// either way (page_receiver, op "camera").
+// owner's own number of it. To an app whose hello says `pictures` it goes as the question (`q`) with one number for
+// every owner (`n`); to an older app as the fields that app reads, with the owner's number (`view`). The answer finds
+// its owner either way (page_receiver, op "camera").
 inline bool app_reads_questions = false;
-// The app paints the shade of a large cover tile's words (its hello's `words_shade`, tile_picture::WORDS); for an older one
-// the whole cover is dimmed, as on a smaller card.
+// The app paints the shade of a large cover tile's words (its hello's `words_shade`, tile_picture::WORDS); for an older
+// one the whole cover is dimmed, as on a smaller card.
 inline bool app_paints_words = false;
 SD_GLOBAL picture_question::Numbers picture_numbers;
-inline void picture_ask(const picture_question::Question &q, const char *kind, const std::string &entity, uint32_t own) {
+inline void picture_ask(const picture_question::Question &q, const char *kind, const std::string &entity,
+                        uint32_t own) {
 #if defined(USE_ESP32) && !defined(SCREEN_PICTURES)
   // A board without pictures (the CYD, picture_store.h) never shows one, so it asks for none, and the question's text
   // (json, legacy) stays out of its flash. The host builds (the render, the WASM preview) ask as a board with pictures.
-  (void) q; (void) kind; (void) entity; (void) own;
+  (void) q;
+  (void) kind;
+  (void) entity;
+  (void) own;
 #else
   if (inbox.empty() || !esphome::api::global_api_server) return;
   // The values live until the request is sent: the request holds references to them.
@@ -95,20 +105,30 @@ inline void picture_ask(const picture_question::Question &q, const char *kind, c
            q.sources.empty() ? "" : q.sources.front().c_str(), app_reads_questions ? "a question" : kind);
 #endif
 }
+
 inline void library_request(const std::string &entity, uint32_t folder, unsigned page) {
-  library_event("esphome.screen_browse", {{"entity", entity}, {"folder", std::to_string(folder)}, {"page", std::to_string(page)}, {"view", std::to_string(++library_view_id)}});
+  library_event("esphome.screen_browse", {{"entity", entity},
+                                          {"folder", std::to_string(folder)},
+                                          {"page", std::to_string(page)},
+                                          {"view", std::to_string(++library_view_id)}});
   ESP_LOGI("library", "Asked for folder %u of %s, page %u", (unsigned) folder, entity.c_str(), page);
 }
+
 // A tap in the speaker menu (firmware 0.26.0+): the app picks the speaker, joins it to the group or takes it out, or
 // sets its volume, each through Home Assistant's own action (speakers.py).
 inline void speaker_request(const std::string &entity, const std::string &speaker, const char *op, int volume = -1) {
-  if (volume >= 0) library_event("esphome.screen_speaker", {{"entity", entity}, {"speaker", speaker}, {"op", op}, {"volume", std::to_string(volume)}});
+  if (volume >= 0)
+    library_event("esphome.screen_speaker",
+                  {{"entity", entity}, {"speaker", speaker}, {"op", op}, {"volume", std::to_string(volume)}});
   else library_event("esphome.screen_speaker", {{"entity", entity}, {"speaker", speaker}, {"op", op}});
 }
+
 inline void play_request(const std::string &entity, uint32_t item, const std::string &source) {
   library_event("esphome.screen_play", {{"entity", entity}, {"item", std::to_string(item)}, {"source", source}});
-  ESP_LOGI("library", "Play %u on %s%s%s", (unsigned) item, entity.c_str(), source.empty() ? "" : " on ", source.c_str());
+  ESP_LOGI("library", "Play %u on %s%s%s", (unsigned) item, entity.c_str(), source.empty() ? "" : " on ",
+           source.c_str());
 }
+
 // A detail card asks the manager for its history (app 0.2.59+ answers with op "history"). An event, like
 // setting_event: it needs no permission to call Home Assistant actions.
 inline void history_request(const std::string &entity, uint32_t hours) {
@@ -117,7 +137,10 @@ inline void history_request(const std::string &entity, uint32_t hours) {
   request.service = api_text::of("esphome.screen_history");
   request.is_event = true;
   const std::string span = std::to_string(hours);
-  const std::string keys[] = {"inbox", "entity", "hours", "session", "rev", "view"}, values[] = {inbox, entity, span, protocol_key(transfer.lease), layout_rev, std::to_string(++history_view_id)};
+  const std::string keys[] = {"inbox", "entity", "hours", "session", "rev", "view"},
+                    values[] = {inbox,      entity,
+                                span,       protocol_key(transfer.lease),
+                                layout_rev, std::to_string(++history_view_id)};
   request.data.init(6);
   for (int i = 0; i < 6; ++i) {
     esphome::api::HomeassistantServiceMap entry;
@@ -132,12 +155,21 @@ inline void history_request(const std::string &entity, uint32_t hours) {
   history_asked_hours = hours;
   ESP_LOGI("history", "asked for %u h of %s", static_cast<unsigned>(hours), entity.c_str());
 }
+
 inline void setting_event(const std::string &key, int value) {
-  if(inbox.empty())return;
-  esphome::api::HomeassistantActionRequest request;request.service=api_text::of("esphome.screen_setting");request.is_event=true;
-  std::string number=std::to_string(value);request.data.init(3);
-  const std::string keys[]={"inbox","key","value"},values[]={inbox,key,number};
-  for(int i=0;i<3;++i){esphome::api::HomeassistantServiceMap entry;entry.key=api_text::of(keys[i]);entry.value=api_text::of(values[i]);request.data.push_back(entry);}
+  if (inbox.empty()) return;
+  esphome::api::HomeassistantActionRequest request;
+  request.service = api_text::of("esphome.screen_setting");
+  request.is_event = true;
+  std::string number = std::to_string(value);
+  request.data.init(3);
+  const std::string keys[] = {"inbox", "key", "value"}, values[] = {inbox, key, number};
+  for (int i = 0; i < 3; ++i) {
+    esphome::api::HomeassistantServiceMap entry;
+    entry.key = api_text::of(keys[i]);
+    entry.value = api_text::of(values[i]);
+    request.data.push_back(entry);
+  }
   esphome::api::global_api_server->send_homeassistant_action(request);
 }
 }  // namespace runtime_tiles

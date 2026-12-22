@@ -1,10 +1,11 @@
-// The panel of a Zoom meeting (module_zoom_room.h says what it is). A compilation unit of its own, as module_call.cpp is.
+// The panel of a Zoom meeting (module_zoom_room.h says what it is). A compilation unit of its own, as module_call.cpp
+// is.
 //
-// The panel is a card on the call's dark page. From the top: how many are in the meeting, the two views as one switch, the
-// people (who waits outside first, each with a key that lets them in), and for a host the key that mutes everyone. A row
-// that changes is painted again in place; the list is made again only when somebody came or went, so it never jumps under a
-// finger.
-// On a small glass the head holds a key to a submenu instead of the switch, and nothing stands under the people.
+// The panel is a card on the call's dark page. From the top: how many are in the meeting, the two views as one switch,
+// the people (who waits outside first, each with a key that lets them in), and for a host the key that mutes everyone.
+// A row that changes is painted again in place; the list is made again only when somebody came or went, so it never
+// jumps under a finger. On a small glass the head holds a key to a submenu instead of the switch, and nothing stands
+// under the people.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CALL
@@ -23,11 +24,17 @@ std::vector<Choice> choices;
 namespace {
 using zoom_people::Note;
 using zoom_people::Person;
-const char *const MIC = "\U000F036C", *const MIC_OFF = "\U000F036D", *const CHECK = "\U000F012C", *const HAND = "\U000F0E46", *const PIN = "\U000F0403", *const BACK = "\U000F004D", *const OPTIONS = "\U000F0493";
+const char *const MIC = "\U000F036C", *const MIC_OFF = "\U000F036D", *const CHECK = "\U000F012C",
+                  *const HAND = "\U000F0E46", *const PIN = "\U000F0403", *const BACK = "\U000F004D",
+                  *const OPTIONS = "\U000F0493";
 
 zoom_people::Meeting meeting;
 bool asked_open = false, in_options = false;
-struct Row { uint32_t id; lv_obj_t *line, *disc, *letter, *name, *note, *mark, *key, *glyph; };
+struct Row {
+  uint32_t id;
+  lv_obj_t *line, *disc, *letter, *name, *note, *mark, *key, *glyph;
+};
+
 struct {
   lv_obj_t *panel = nullptr, *title = nullptr, *all = nullptr, *speaker = nullptr, *list = nullptr, *none = nullptr;
   std::vector<Row> rows;
@@ -54,6 +61,7 @@ lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
   lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
   return o;
 }
+
 lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font, theme::Role ink) {
   auto *l = lv_label_create(parent);
   if (font) lv_obj_set_style_text_font(l, font, 0);
@@ -62,11 +70,13 @@ lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font, theme
   lv_label_set_text(l, text);
   return l;
 }
+
 void ground(lv_obj_t *o, theme::Role role, int radius) {
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(o, theme::color(role), 0);
   lv_obj_set_style_radius(o, radius, 0);
 }
+
 lv_obj_t *key(lv_obj_t *parent, int x, int y, int w, int h, lv_event_cb_t cb, uintptr_t with) {
   auto *k = plain(parent, x, y, w, h);
   ground(k, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
@@ -75,7 +85,11 @@ lv_obj_t *key(lv_obj_t *parent, int x, int y, int w, int h, lv_event_cb_t cb, ui
   lv_obj_add_event_cb(k, cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(with));
   return k;
 }
-void send(const std::string &what) { if (ask && !what.empty()) ask(what); }
+
+void send(const std::string &what) {
+  if (ask && !what.empty()) ask(what);
+}
+
 uint32_t who_of(lv_event_t *e) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(e))); }
 void paint();
 void show(bool speaker);
@@ -85,6 +99,7 @@ void view_cb(lv_event_t *e) {
   show(who_of(e) == 1);
   paint();
 }
+
 void row_cb(lv_event_t *e) {
   const uint32_t id = who_of(e);
   auto *p = meeting.find(id);
@@ -95,6 +110,7 @@ void row_cb(lv_event_t *e) {
   send("pin " + std::to_string(id));
   paint();
 }
+
 void key_cb(lv_event_t *e) {
   const uint32_t id = who_of(e);
   auto *p = meeting.find(id);
@@ -102,8 +118,10 @@ void key_cb(lv_event_t *e) {
   send(p->is(zoom_people::WAITS) ? "admit " + std::to_string(id) : meeting.microphone(id));
   paint();
 }
+
 void mute_all_cb(lv_event_t *) {
-  for (auto &p : meeting.rows) if (!p.is(zoom_people::WAITS)) p.flags &= ~(zoom_people::MIC | zoom_people::TALKS);
+  for (auto &p : meeting.rows)
+    if (!p.is(zoom_people::WAITS)) p.flags &= ~(zoom_people::MIC | zoom_people::TALKS);
   send("mute_all");
   paint();
 }
@@ -120,32 +138,45 @@ const char *note_text(Note note) {
     default: return "";
   }
 }
-void say(lv_obj_t *l, const std::string &text) { if (text != lv_label_get_text(l)) lv_label_set_text(l, text.c_str()); }
+
+void say(lv_obj_t *l, const std::string &text) {
+  if (text != lv_label_get_text(l)) lv_label_set_text(l, text.c_str());
+}
 
 void paint_switch(lv_obj_t *part, bool on) {
   lv_obj_set_style_bg_opa(part, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
   lv_obj_set_style_text_color(lv_obj_get_child(part, 0), theme::color(on ? theme::ON_ACCENT : theme::CAMERA_NOTE), 0);
 }
+
 void paint_row(const Row &r, const Person &p) {
   const Note note = zoom_people::note_of(p, meeting.was_asked(p.id));
-  const bool waits = p.is(zoom_people::WAITS), pinned = p.is(zoom_people::PINNED), hand = p.is(zoom_people::HAND), mic = p.is(zoom_people::MIC);
+  const bool waits = p.is(zoom_people::WAITS), pinned = p.is(zoom_people::PINNED), hand = p.is(zoom_people::HAND),
+             mic = p.is(zoom_people::MIC);
   const int h = row_h(), nh = line_of(name_font()), sh = line_of(note_font());
   say(r.name, p.name.empty() ? "Zoom" : p.name);
   say(r.letter, zoom_people::letter(p.name));
   say(r.note, note_text(note));
   const bool two = note != Note::NONE;
   lv_obj_set_y(r.name, two ? (h - nh - sh) / 2 : (h - nh) / 2);
-  lv_obj_set_style_text_color(r.note, theme::color(note == Note::HOST || note == Note::ASKED ? theme::CAMERA_NOTE : theme::ACCENT), 0);
+  lv_obj_set_style_text_color(
+      r.note, theme::color(note == Note::HOST || note == Note::ASKED ? theme::CAMERA_NOTE : theme::ACCENT), 0);
   // The disc of who speaks stands in the accent, as the rim around their picture does.
-  lv_obj_set_style_bg_color(r.disc, theme::color(p.is(zoom_people::TALKS) || waits ? theme::ACCENT : theme::CAMERA_PAGE), 0);
-  lv_obj_set_style_text_color(r.letter, theme::color(p.is(zoom_people::TALKS) || waits ? theme::ON_ACCENT : theme::CAMERA_INK), 0);
+  lv_obj_set_style_bg_color(r.disc,
+                            theme::color(p.is(zoom_people::TALKS) || waits ? theme::ACCENT : theme::CAMERA_PAGE), 0);
+  lv_obj_set_style_text_color(
+      r.letter, theme::color(p.is(zoom_people::TALKS) || waits ? theme::ON_ACCENT : theme::CAMERA_INK), 0);
   lv_obj_set_style_bg_opa(r.line, pinned ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_opa(r.line, pinned ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-  if (hand || pinned) lv_obj_remove_flag(r.mark, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
+  if (hand || pinned) lv_obj_remove_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
   say(r.mark, hand ? HAND : PIN);
   if (waits) lv_obj_set_style_bg_color(r.key, theme::color(theme::ACCENT), 0);
   say(r.glyph, waits ? CHECK : mic ? MIC : MIC_OFF);
-  lv_obj_set_style_text_color(r.glyph, theme::color(waits ? theme::ON_ACCENT : mic ? theme::CAMERA_INK : theme::CAMERA_NOTE), 0);
+  lv_obj_set_style_text_color(r.glyph,
+                              theme::color(waits ? theme::ON_ACCENT
+                                           : mic ? theme::CAMERA_INK
+                                                 : theme::CAMERA_NOTE),
+                              0);
 }
 
 void mute_all_key(lv_obj_t *parent, int x, int y) {
@@ -163,7 +194,8 @@ void make_rows() {
   lv_obj_clean(view.list);
   view.rows.clear();
   view.none = nullptr;
-  const int w = view.width, h = row_h(), k = key_side(), in = ui::px(6), disc = std::min(h - 2 * in, ui::px(ui::large() ? 44 : 32));
+  const int w = view.width, h = row_h(), k = key_side(), in = ui::px(6),
+            disc = std::min(h - 2 * in, ui::px(ui::large() ? 44 : 32));
   const int icon = mini_icon_font ? line_of(mini_icon_font) : 24;
   if (meeting.rows.empty()) {
     view.none = label(view.list, screen_text::tr(screen_text::txt::zoom_nobody), note_font(), theme::CAMERA_NOTE);
@@ -172,9 +204,11 @@ void make_rows() {
     lv_obj_set_pos(view.none, in, in);
     return;
   }
-  // The name goes first: without room for it beside the disc and the mark, those are left out. The note and the rim say the same.
+  // The name goes first: without room for it beside the disc and the mark, those are left out. The note and the rim say
+  // the same.
   const int least = ui::mm(18);
-  const bool marked = w - k - 3 * in - disc - icon - ui::px(16) >= least, faced = marked || w - k - 3 * in - disc - ui::px(12) >= least;
+  const bool marked = w - k - 3 * in - disc - icon - ui::px(16) >= least,
+             faced = marked || w - k - 3 * in - disc - ui::px(12) >= least;
   int y = 0;
   for (const auto &p : meeting.rows) {
     Row r{};
@@ -187,7 +221,8 @@ void make_rows() {
     lv_obj_set_style_border_width(r.line, ui::px(2), 0);
     if (!waits) {
       lv_obj_add_flag(r.line, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_event_cb(r.line, row_cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
+      lv_obj_add_event_cb(r.line, row_cb, LV_EVENT_SHORT_CLICKED,
+                          reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
     }
     r.disc = plain(r.line, in, (h - disc) / 2, disc, disc);
     ground(r.disc, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
@@ -200,7 +235,8 @@ void make_rows() {
     if (meeting.host) {
       lv_obj_add_flag(r.key, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_set_style_bg_color(r.key, theme::color(theme::ACCENT), LV_STATE_PRESSED);
-      lv_obj_add_event_cb(r.key, key_cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
+      lv_obj_add_event_cb(r.key, key_cb, LV_EVENT_SHORT_CLICKED,
+                          reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
     } else lv_obj_set_style_bg_opa(r.key, LV_OPA_TRANSP, 0);
     r.glyph = label(r.key, MIC, mini_icon_font, theme::CAMERA_INK);
     lv_label_set_long_mode(r.glyph, LV_LABEL_LONG_CLIP);
@@ -210,7 +246,8 @@ void make_rows() {
     lv_obj_set_pos(r.mark, w - k - in - icon - ui::px(2), (h - icon) / 2);
     if (!marked) lv_obj_set_style_opa(r.mark, LV_OPA_TRANSP, 0);
     if (!faced) lv_obj_add_flag(r.disc, LV_OBJ_FLAG_HIDDEN);
-    const int x = faced ? in + disc + ui::px(10) : 2 * in + ui::px(6), words = std::max(20, w - x - k - in - (marked ? icon + ui::px(6) : ui::px(2)));
+    const int x = faced ? in + disc + ui::px(10) : 2 * in + ui::px(6),
+              words = std::max(20, w - x - k - in - (marked ? icon + ui::px(6) : ui::px(2)));
     const int nh = line_of(name_font()), sh = line_of(note_font());
     r.name = label(r.line, "", name_font(), theme::CAMERA_INK);
     lv_obj_set_size(r.name, words, nh);
@@ -221,7 +258,8 @@ void make_rows() {
     view.rows.push_back(r);
   }
   lv_obj_update_layout(view.list);
-  lv_obj_scroll_to_y(view.list, std::min<int32_t>(was, std::max<int32_t>(0, y - lv_obj_get_height(view.list))), LV_ANIM_OFF);
+  lv_obj_scroll_to_y(view.list, std::min<int32_t>(was, std::max<int32_t>(0, y - lv_obj_get_height(view.list))),
+                     LV_ANIM_OFF);
 }
 
 bool pinned() {
@@ -229,25 +267,31 @@ bool pinned() {
   for (const auto &p : meeting.rows) any |= p.is(zoom_people::PINNED);
   return any;
 }
+
 void show(bool speaker) {
   meeting.speaker = speaker;
   meeting.share = false;
   for (auto &p : meeting.rows) p.flags &= ~zoom_people::PINNED;
   send(speaker ? "speaker" : "all");
 }
+
 // The submenu of a small glass: the two views, what mutes everyone, and the keys of the call that found no room.
 size_t options_there() { return 2 + (meeting.host ? 1 : 0) + choices.size(); }
 Choice option(size_t i) {
-  if (i < 2) return {i ? screen_text::txt::zoom_speaker : screen_text::txt::zoom_everyone, [i]() { return !pinned() && meeting.speaker == (i == 1); }, [i]() { show(i == 1); }};
+  if (i < 2)
+    return {i ? screen_text::txt::zoom_speaker : screen_text::txt::zoom_everyone,
+            [i]() { return !pinned() && meeting.speaker == (i == 1); }, [i]() { show(i == 1); }};
   if (meeting.host && i == 2) return {screen_text::txt::zoom_mute_all, nullptr, []() { mute_all_cb(nullptr); }};
   const size_t at = i - (meeting.host ? 3 : 2);
   return at < choices.size() ? choices[at] : Choice{};
 }
+
 void option_cb(lv_event_t *e) {
   const auto chosen = option(who_of(e));
   if (chosen.press) chosen.press();
   paint();
 }
+
 // Made again where it stands: a host's keys came or went, or the submenu opened or shut.
 void remake() {
   if (!view.panel) return;
@@ -257,6 +301,7 @@ void remake() {
   lv_obj_delete(view.panel);
   build(root, at, small);
 }
+
 void options_cb(lv_event_t *) {
   in_options = !in_options;
   lv_async_call([](void *) { remake(); }, nullptr);  // not from inside its own key's event
@@ -265,7 +310,8 @@ void options_cb(lv_event_t *) {
 void paint() {
   if (!view.panel) return;
   say(view.title, view.small && in_options ? std::string(screen_text::tr(screen_text::txt::zoom_options))
-                                           : std::string(screen_text::tr(screen_text::txt::zoom_people)) + "  " + std::to_string(meeting.people()));
+                                           : std::string(screen_text::tr(screen_text::txt::zoom_people)) + "  " +
+                                                 std::to_string(meeting.people()));
   if (view.all) {
     paint_switch(view.all, !meeting.speaker && !pinned());
     paint_switch(view.speaker, meeting.speaker && !pinned());
@@ -274,7 +320,8 @@ void paint() {
   if (!view.list) return;
   bool same = view.rows.size() == meeting.rows.size() && (view.none != nullptr) == meeting.rows.empty();
   for (size_t i = 0; same && i < view.rows.size(); ++i)
-    same = view.rows[i].id == meeting.rows[i].id && lv_obj_has_flag(view.rows[i].line, LV_OBJ_FLAG_CLICKABLE) != meeting.rows[i].is(zoom_people::WAITS);
+    same = view.rows[i].id == meeting.rows[i].id &&
+           lv_obj_has_flag(view.rows[i].line, LV_OBJ_FLAG_CLICKABLE) != meeting.rows[i].is(zoom_people::WAITS);
   if (!same) make_rows();
   for (size_t i = 0; i < view.rows.size(); ++i) paint_row(view.rows[i], meeting.rows[i]);
 }
@@ -292,18 +339,29 @@ void on_next(const std::string &line, bool any) {
   for (size_t i = 0; i < model.count; ++i)
     if (model.tiles[i].is_call() && model.tiles[i].call_to == NEXT) refresh_tile(i, redraw_log::TileWhy::state);
 }
+
 const std::string &next_line() { return next_said; }
 bool next_any() { return next_there; }
 
 void begin(const std::string &call, bool zoom) { meeting.begin(call, zoom); }
-void end() { meeting = {}; asked_open = in_options = false; choices.clear(); }
+void end() {
+  meeting = {};
+  asked_open = in_options = false;
+  choices.clear();
+}
+
 bool here() { return meeting.zoom; }
 bool open() { return asked_open && meeting.zoom; }
-void toggle() { asked_open = !asked_open; in_options = false; }
+void toggle() {
+  asked_open = !asked_open;
+  in_options = false;
+}
+
 int people() { return meeting.people(); }
 int waiting() { return meeting.waiting(); }
 
-void on_room(const std::string &call, bool host, const std::string &shown, int total, const std::string &text, bool append, bool more) {
+void on_room(const std::string &call, bool host, const std::string &shown, int total, const std::string &text,
+             bool append, bool more) {
   if (call != meeting.call) meeting.begin(call, meeting.zoom);  // it may come before the call's `live`
   JsonDocument doc;
   if (deserializeJson(doc, text)) return;
@@ -321,8 +379,10 @@ void on_room(const std::string &call, bool host, const std::string &shown, int t
   meeting.speaker = shown == "speaker";
   meeting.share = shown == "share";
   meeting.total = std::max<int>(total, meeting.rows.size());
-  ESP_LOGI("call", "the meeting: %d people, %d waiting%s", meeting.people(), meeting.waiting(), host ? ", this screen is a host" : "");
-  if (host_changed) remake(); else paint();
+  ESP_LOGI("call", "the meeting: %d people, %d waiting%s", meeting.people(), meeting.waiting(),
+           host ? ", this screen is a host" : "");
+  if (host_changed) remake();
+  else paint();
   if (changed) changed();
 }
 
@@ -415,6 +475,7 @@ void build(lv_obj_t *root, const live_view::Rect &at, bool small) {
   paint();
   say_row();
 }
+
 void closing() { view = {}; }
 }  // namespace zoom_room
 }  // namespace runtime_tiles

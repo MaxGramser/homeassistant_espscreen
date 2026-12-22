@@ -28,6 +28,7 @@ inline void tick_turn(uint32_t now) {
   esphome::App.safe_reboot();
 #endif
 }
+
 // The network lost or found again changes the whole glass: the Wi-Fi message over everything, or the pages back.
 inline bool wifi_shown = false;
 inline void tick_wifi() {
@@ -40,6 +41,7 @@ inline void tick_wifi() {
   mark_all(redraw_log::Why::wifi);
   render(room_label);
 }
+
 // A failed update says so for five seconds, then the pages come back (ota_status.h).
 inline void tick_failed_update(uint32_t now) {
   static uint32_t failed_at = 0;
@@ -53,17 +55,21 @@ inline void tick_failed_update(uint32_t now) {
     refresh_all(redraw_log::Why::update_status_gone);
   }
 }
-// The starting screen follows every step as it happens (firmware 0.38.0): drawn again whenever what it says changes, the
-// seconds of a step that takes long included.
+
+// The starting screen follows every step as it happens (firmware 0.38.0): drawn again whenever what it says changes,
+// the seconds of a step that takes long included.
 inline void tick_start(uint32_t now) {
-  if (!room_label || model.configured || !model.refusal.empty() || protocol_problem != ProtocolProblem::none || wifi_shown) return;
+  if (!room_label || model.configured || !model.refusal.empty() || protocol_problem != ProtocolProblem::none ||
+      wifi_shown)
+    return;
   static std::string said;
   const auto view = boot_view(now);
   std::string words = view.title + '\x1f' + view.facts + '\x1f' + view.hint;
   for (const auto &step : view.steps) words += '\x1f' + step;
   if (words == said && boot_panel) return;
   said = std::move(words);
-  boot_status(lv_obj_get_parent(room_label), view.title.c_str(), view.steps.empty(), false, view.facts, view.hint, std::string(), view.steps);
+  boot_status(lv_obj_get_parent(room_label), view.title.c_str(), view.steps.empty(), false, view.facts, view.hint,
+              std::string(), view.steps);
 }
 
 // ---- What is open, and the top bar ----
@@ -85,6 +91,7 @@ inline void tick_open_card(uint32_t now) {
   }
   if (const auto &kind = card_kind(t); kind.tick) kind.tick(t);
 }
+
 // "This screen" on the settings page tells its network and links again every two seconds while it is open.
 inline void tick_about_page(uint32_t now) {
   static uint32_t told = 0;
@@ -93,6 +100,7 @@ inline void tick_about_page(uint32_t now) {
   told = now;
   settings_screen::refresh();
 }
+
 // The Wi-Fi item follows the signal (firmware 0.38.0) and the battery item its level and charging (firmware 0.41.0):
 // looked at every five seconds, drawn when what one of them says changes.
 inline void tick_top_bar(uint32_t now) {
@@ -105,7 +113,8 @@ inline void tick_top_bar(uint32_t now) {
   std::string words;
   for (size_t i = 0; i < bar->count; ++i) {
     const auto kind = bar->items[i].kind;
-    if (kind != header_bar::Kind::wifi && kind != header_bar::Kind::battery && kind != header_bar::Kind::plugin) continue;
+    if (kind != header_bar::Kind::wifi && kind != header_bar::Kind::battery && kind != header_bar::Kind::plugin)
+      continue;
     const auto item = header_bar::device_item(bar->items[i], device);
     words += std::to_string(item.shown) + ':' + std::to_string(item.icon) + ':' + item.text + ':' +
              std::to_string(item.has_color ? item.color : 0) + '\x1f';
@@ -122,12 +131,14 @@ inline void tick_feed() {
   if (now_fresh == was_fresh) return;
   was_fresh = now_fresh;
   ESP_LOGI("render", "the feed is %s (Home Assistant %s, the app's feed %s, protocol %s, transfer %s/%s, model %s)",
-           now_fresh ? "fresh again" : "no longer fresh", ha_connected() ? "connected" : "away", feed_alive() ? "alive" : "silent",
-           protocol_problem == ProtocolProblem::none ? "ok" : "problem", transfer.active ? "active" : "inactive",
-           transfer.begun ? "begun" : "not begun", model.ready() ? "ready" : "not ready");
+           now_fresh ? "fresh again" : "no longer fresh", ha_connected() ? "connected" : "away",
+           feed_alive() ? "alive" : "silent", protocol_problem == ProtocolProblem::none ? "ok" : "problem",
+           transfer.active ? "active" : "inactive", transfer.begun ? "begun" : "not begun",
+           model.ready() ? "ready" : "not ready");
   mark_all(now_fresh ? redraw_log::Why::feed_fresh_again : redraw_log::Why::feed_no_longer_fresh);
   tick_redraws = true;
 }
+
 inline void tick_waits(uint32_t now) {
   for (size_t i = 0; i < model.tiles.size(); ++i) {
     auto &t = model.tiles[i];
@@ -152,6 +163,7 @@ inline void tick_waits(uint32_t now) {
     }
   }
 }
+
 // A -/+ edit goes out as one call once the finger rests; a value Home Assistant never reports is dropped after a while.
 inline void tick_edits(uint32_t now) {
   for (size_t i = 0; i < model.count; ++i) {
@@ -177,16 +189,16 @@ inline void tick_edits(uint32_t now) {
 }
 
 // ---- Once a second ----
-// Running timers advance once per second without any traffic of Home Assistant; clocks show hours and minutes, so they are
-// drawn again only when the minute (or the time's validity) changes.
+// Running timers advance once per second without any traffic of Home Assistant; clocks show hours and minutes, so they
+// are drawn again only when the minute (or the time's validity) changes.
 struct Beat {
-  bool still;       // a still glass (docs/PAPER.md)
-  bool second;      // what runs each second here runs each minute there
+  bool still;   // a still glass (docs/PAPER.md)
+  bool second;  // what runs each second here runs each minute there
   bool new_minute;
   bool whole_minute;
   esphome::ESPTime time;
-  // Whether a time that counts down is drawn again: each second here, and there when its step changes (still_glass.h), so
-  // a print keeps up with it.
+  // Whether a time that counts down is drawn again: each second here, and there when its step changes (still_glass.h),
+  // so a print keeps up with it.
   bool counts(Widgets &w, uint32_t left) const {
     if (!still) return true;
     const uint32_t step = still_glass::counted(left);
@@ -195,17 +207,20 @@ struct Beat {
     return true;
   }
 };
-// The media card's bar runs on while the track plays (firmware 0.2.64+). A wait of its face that ran out paints the card
-// again (media_face_follow): a cover that waited for its colour long enough is asked for without it, and an old cover
-// whose next one did not come goes.
+
+// The media card's bar runs on while the track plays (firmware 0.2.64+). A wait of its face that ran out paints the
+// card again (media_face_follow): a cover that waited for its colour long enough is asked for without it, and an old
+// cover whose next one did not come goes.
 inline void tick_media_card(const Beat &beat) {
-  if (!detail_shown() || detail_index >= model.count || model.tiles[detail_index].domain() != Domain::MEDIA_PLAYER) return;
+  if (!detail_shown() || detail_index >= model.count || model.tiles[detail_index].domain() != Domain::MEDIA_PLAYER)
+    return;
   if (media_face.recheck && static_cast<int32_t>(esphome::millis() - media_face.recheck) >= 0) {
     media_face.recheck = 0;
     refresh_detail(detail_index);
   }
   if (media_widgets.fill && !media_seeking && beat.second) media_bar_now(model.tiles[detail_index]);
 }
+
 // Whether the tile says something else now than a second ago, by what it is.
 inline bool tile_moved_on(Widgets &w, const Tile &t, const Beat &beat) {
   switch (t.domain()) {
@@ -223,21 +238,24 @@ inline bool tile_moved_on(Widgets &w, const Tile &t, const Beat &beat) {
   // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
   return t.favorite() && w.index < TILES_MAX && favorite_started_at[w.index] && !favorite_starting(w.index, t);
 }
+
 inline bool shown_part(const lv_obj_t *part) { return part && !lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN); }
 // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
 inline void tick_media_tile(Widgets &w, const Tile &t, const Beat &beat) {
   if (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_LARGE) return;
   if (beat.second && shown_part(w.extra) && shown_part(w.parts[media_part::FILL]) && media_card::has_track(t.state))
     media_progress(t, w.parts[media_part::FILL], w.parts[media_part::ELAPSED], w.media_bar_w);
-  // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A stream
-  // that just became one (media_live) draws it again with "Live".
+  // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A
+  // stream that just became one (media_live) draws it again with "Live".
   const bool waited = w.cover_hold && static_cast<int32_t>(esphome::millis() - w.cover_hold) >= 0;
-  if (w.drawn == Drawn::MEDIA && (waited || media_live(t) != w.media_live)) refresh_tile(w.index, redraw_log::TileWhy::picture);
+  if (w.drawn == Drawn::MEDIA && (waited || media_live(t) != w.media_live))
+    refresh_tile(w.index, redraw_log::TileWhy::picture);
 }
-// The second hand moves on its own: only its line is redrawn, and it hides during standby. Only while the slot's parts are
-// a dial: right after a page switch the slot already names the clock while its parts still belong to the card drawn before
-// (a forecast's hour labels take that part too), until the fill draws the dial. So the part must be the hand's own line. A
-// single dial is drawn as CALM, a wide or full one as ANALOG: both have a hand (0.2.65).
+
+// The second hand moves on its own: only its line is redrawn, and it hides during standby. Only while the slot's parts
+// are a dial: right after a page switch the slot already names the clock while its parts still belong to the card drawn
+// before (a forecast's hour labels take that part too), until the fill draws the dial. So the part must be the hand's
+// own line. A single dial is drawn as CALM, a wide or full one as ANALOG: both have a hand (0.2.65).
 inline void tick_second_hand(Widgets &w, const Tile &t, const Beat &beat) {
   if (beat.still || !t.is_clock() || !w.points) return;
   const auto *hand = w.parts[clock_part::SECOND_HAND];
@@ -245,14 +263,18 @@ inline void tick_second_hand(Widgets &w, const Tile &t, const Beat &beat) {
   const bool wide = (w.drawn == Drawn::ANALOG || w.drawn == Drawn::ANALOG_DATE) && t.display == "analog";
   if (wide || (w.drawn == Drawn::CALM && t.display == "dial")) second_hand(w, beat.time);
 }
+
 inline void tick_second(uint32_t second) {
   if (second == last_live_second) return;
   last_live_second = second;
   const bool still = screen_motion::still();
   const auto time = now_time ? now_time() : esphome::ESPTime{};
   const int minute = time.is_valid() ? time.day_of_year * 1440 + time.hour * 60 + time.minute : -1;
-  const Beat beat{.still = still, .second = !still || second % 60 == 0, .new_minute = minute != last_clock_minute,
-                  .whole_minute = second % 60 == 0, .time = time};
+  const Beat beat{.still = still,
+                  .second = !still || second % 60 == 0,
+                  .new_minute = minute != last_clock_minute,
+                  .whole_minute = second % 60 == 0,
+                  .time = time};
   last_clock_minute = minute;
   // Every plugin card on the glass counts on its own clock (docs/PLUGINS.md).
   if (beat.second) plugin_host::tick_cards(now_epoch());
@@ -304,29 +326,40 @@ inline void tick() {
   tick_second(esphome::millis() / 1000);
   if (tick_redraws && refresh) refresh();
 }
+
 // A change of look (Dark mode). The paints follow by themselves (theme::set_dark); what the tiles, the top bar and an
 // open card painted in code is drawn again here, in the same pass, so no frame shows half of each look.
 inline void restyle() {
   // On a glass of ink the whole look changed: one whole print, which leaves no trace of the other look.
   glass_moment::whole(esphome::millis());
-  each_card([](Widgets &w) { w.paint_again(); w.panel_dirty = true; });
+  each_card([](Widgets &w) {
+    w.paint_again();
+    w.panel_dirty = true;
+  });
   if (nav_number && applied_bar && applied_page >= 0)
     page_bar::dots(nav_number, model.page_data.ordinal(applied_page), model.page_data.count());
   header_renderer.restyle();
 #ifdef SD_MOD_SECTIONS
   ::sections::restyle();
 #endif
-  if (room_label) { mark_all(redraw_log::Why::look_changed); render(room_label); }
+  if (room_label) {
+    mark_all(redraw_log::Why::look_changed);
+    render(room_label);
+  }
   if (detail_shown() && detail_tile()) show_detail(detail_index);
   media_library::restyle();
 }
+
 // The page at rest, or awake again (screen_standby.h, Glass::calm; docs/PAPER.md, "Standby is rest"). Every card and
 // the page bar are drawn again in the other look, as one change of the whole page.
 inline void calm(bool on) {
   if (calm_look == on) return;
   calm_look = on;
   ESP_LOGI("tiles", "The page %s", on ? "at rest: calm, no page bar" : "awake again");
-  each_card([](Widgets &w) { w.paint_again(); w.panel_dirty = true; });
+  each_card([](Widgets &w) {
+    w.paint_again();
+    w.panel_dirty = true;
+  });
   if (room_label) {
     if (applied_page >= 0 && navigation_ready()) place_page(applied_page, true);
     mark_all(redraw_log::Why::look_changed);

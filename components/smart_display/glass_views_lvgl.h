@@ -18,19 +18,22 @@ inline void glass_fingers_let_go() {
   for (auto *indev = lv_indev_get_next(nullptr); indev; indev = lv_indev_get_next(indev))
     if (lv_indev_get_state(indev) == LV_INDEV_STATE_PRESSED) lv_indev_wait_release(indev);
 }
+
 inline void glass_rest(uint32_t ms) {
   screen_input::touch_guard.consume();
   screen_input::edge_swipe.end();
   glass_fingers_let_go();
   if (!glass_rest_sheet) glass_rest_sheet = kit::page(lv_layer_sys(), kit::NONE);
   if (glass_rest_timer) lv_timer_delete(glass_rest_timer);
-  glass_rest_timer = lv_timer_create([](lv_timer_t *timer) {
-    glass_fingers_let_go();
-    if (glass_rest_sheet) lv_obj_delete(glass_rest_sheet);
-    glass_rest_sheet = nullptr;
-    glass_rest_timer = nullptr;
-    lv_timer_delete(timer);
-  }, ms, nullptr);
+  glass_rest_timer = lv_timer_create(
+      [](lv_timer_t *timer) {
+        glass_fingers_let_go();
+        if (glass_rest_sheet) lv_obj_delete(glass_rest_sheet);
+        glass_rest_sheet = nullptr;
+        glass_rest_timer = nullptr;
+        lv_timer_delete(timer);
+      },
+      ms, nullptr);
 }
 
 // Once at boot (packages/core.yaml), before any view can come.

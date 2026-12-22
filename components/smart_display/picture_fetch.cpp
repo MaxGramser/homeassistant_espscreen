@@ -2,9 +2,9 @@
 //
 // One task per download, made when a load starts and gone when it ends; the main loop never waits for it. The task
 // talks to the add-on over a plain socket (lwIP on the ESP32, the system's on a host render): a GET, the answer's head,
-// then the BMP's bytes straight into the pixels LVGL draws. Everything the main loop reads of a slot it reads in tick(),
-// after the task has written `state` DONE (release/acquire), and everything the task reads was written before the
-// task was made. The picture's buffer is written in place when the size is the one on the glass (a camera's next
+// then the BMP's bytes straight into the pixels LVGL draws. Everything the main loop reads of a slot it reads in
+// tick(), after the task has written `state` DONE (release/acquire), and everything the task reads was written before
+// the task was made. The picture's buffer is written in place when the size is the one on the glass (a camera's next
 // frame, as online_image did it), and into a new one otherwise, which tick() swaps in: a widget that drew the old one
 // is told about the new size by the slot's `done`, as it always was.
 // Its test: tests/test_picture_fetch.cpp.
@@ -37,11 +37,11 @@
 
 namespace picture_fetch {
 static const char *const TAG = "picture";
-constexpr uint32_t RECV_MS = 4000;      // a chunk that does not come in this long ends the download
-constexpr uint32_t WHOLE_MS = 30000;    // and a picture that takes longer than this altogether
-constexpr size_t CHUNK = 8192;          // what one recv takes at most
-constexpr size_t HEAD_MAX = 4096;       // an answer's head larger than this is no picture
-constexpr uint32_t SLOW_MS = 2000;      // a picture that took longer says where the time went
+constexpr uint32_t RECV_MS = 4000;    // a chunk that does not come in this long ends the download
+constexpr uint32_t WHOLE_MS = 30000;  // and a picture that takes longer than this altogether
+constexpr size_t CHUNK = 8192;        // what one recv takes at most
+constexpr size_t HEAD_MAX = 4096;     // an answer's head larger than this is no picture
+constexpr uint32_t SLOW_MS = 2000;    // a picture that took longer says where the time went
 // The task's stack: a socket, the head, a row of a BMP, and on a P4 the decode of a whole JPEG (the hardware decoder's
 // driver and the PPA's, picture_engine_p4.cpp). 6 KB from the days of BMP alone left 61 bytes unused on a reTerminal
 // D1001 (2026-10-24, a cover of 1.5 KB), and the stack's canary turns an overflow into a restart; 10 KB, in PSRAM
@@ -57,7 +57,7 @@ struct Slot {
   psram_task::Task task;  // the download's task, its stack in PSRAM: tick deletes it once done (psram_task.h)
 #endif
   Done done;
-  std::string url, etag;   // the link on the glass (or on its way) and the ETag the add-on gave for it
+  std::string url, etag;  // the link on the glass (or on its way) and the ETag the add-on gave for it
   // The picture LVGL draws.
   lv_image_dsc_t dsc{};
   uint16_t *pixels = nullptr;
@@ -65,10 +65,10 @@ struct Slot {
   // The download: the main loop's side.
   std::atomic<int> state{IDLE};
   std::atomic<bool> cancel{false};
-  bool free_after = false;        // released while loading: the picture goes once the task has ended
-  bool has_pending = false;       // a load asked for while one ran: it follows
+  bool free_after = false;   // released while loading: the picture goes once the task has ended
+  bool has_pending = false;  // a load asked for while one ran: it follows
   std::string pending;
-  std::string pending_etag;        // the ETag it was asked with (load with an ETag)
+  std::string pending_etag;  // the ETag it was asked with (load with an ETag)
   bool pending_has_etag = false;
   // What the task was given, and what it gives back (written before `state` becomes DONE).
   std::string task_url, task_etag;
@@ -79,11 +79,12 @@ struct Slot {
   bool ok = false, cached = false;
   int status = 0;
   size_t received = 0;
-  uint16_t *fresh = nullptr;      // a buffer of a new size, or null when the task wrote in place
+  uint16_t *fresh = nullptr;  // a buffer of a new size, or null when the task wrote in place
   size_t fresh_bytes = 0;
   int fresh_w = 0, fresh_h = 0, fresh_stride = 0;  // stride: pixels a row (a JPEG's are whole MCUs)
   std::string fresh_etag;
 };
+
 static Slot slots[3] = {Slot("camera"), Slot("alert"), Slot("live")};
 Slot &full() { return slots[0]; }
 Slot &thumb() { return slots[1]; }
@@ -95,20 +96,35 @@ Slot &live() { return slots[2]; }
 // The whole download; `slot.ok`/`slot.cached` tell how it went.
 static void download(Slot &slot) {
   const Address a = split(slot.task_url);
-  if (!a.ok) { ESP_LOGW(TAG, "%s: not a link: %s", slot.name, slot.task_url.c_str()); return; }
+  if (!a.ok) {
+    ESP_LOGW(TAG, "%s: not a link: %s", slot.name, slot.task_url.c_str());
+    return;
+  }
   const int fd = connect_to(a, RECV_MS);
-  if (fd < 0) { ESP_LOGW(TAG, "%s: no connection to %s:%u", slot.name, a.host.c_str(), a.port); return; }
+  if (fd < 0) {
+    ESP_LOGW(TAG, "%s: no connection to %s:%u", slot.name, a.host.c_str(), a.port);
+    return;
+  }
   slot.connected_ms = esphome::millis() - slot.started;
   // A P4 takes JPEG as well (picture_engine::JPEG); the app answers with the format the question named first.
-  std::string request = "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
-                        (picture_engine::JPEG ? "\r\nAccept: image/jpeg,image/bmp,*/*;q=0.8" : "\r\nAccept: image/bmp,*/*;q=0.8") +
-                        "\r\nConnection: close\r\n";
+  std::string request =
+      "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
+      (picture_engine::JPEG ? "\r\nAccept: image/jpeg,image/bmp,*/*;q=0.8" : "\r\nAccept: image/bmp,*/*;q=0.8") +
+      "\r\nConnection: close\r\n";
   if (!slot.task_etag.empty()) request += "If-None-Match: " + slot.task_etag + "\r\n";
   request += "\r\n";
-  if (!send_all(fd, request)) { ESP_LOGW(TAG, "%s: the request did not go out", slot.name); close(fd); return; }
+  if (!send_all(fd, request)) {
+    ESP_LOGW(TAG, "%s: the request did not go out", slot.name);
+    close(fd);
+    return;
+  }
 
   auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) { ESP_LOGW(TAG, "%s: no memory for the download", slot.name); close(fd); return; }
+  if (!chunk) {
+    ESP_LOGW(TAG, "%s: no memory for the download", slot.name);
+    close(fd);
+    return;
+  }
   roomy::Text head;
   head.reserve(1024);
   Head answer;
@@ -116,9 +132,13 @@ static void download(Slot &slot) {
   Decoder decoder([&](int width, int height) -> uint16_t * {
     const size_t needed = picture_store::bytes_of(width, height);  // what the store books for it
     // In place, the size on the glass (rows without the padding a JPEG's whole MCUs leave).
-    if (slot.pixels && slot.bytes == needed && slot.dsc.header.stride == static_cast<uint32_t>(width) * 2) return slot.pixels;
+    if (slot.pixels && slot.bytes == needed && slot.dsc.header.stride == static_cast<uint32_t>(width) * 2)
+      return slot.pixels;
     slot.fresh = static_cast<uint16_t *>(roomy::allocate(needed));
-    if (!slot.fresh) { ESP_LOGW(TAG, "%s: no memory for %dx%d", slot.name, width, height); return nullptr; }
+    if (!slot.fresh) {
+      ESP_LOGW(TAG, "%s: no memory for %dx%d", slot.name, width, height);
+      return nullptr;
+    }
     slot.fresh_bytes = needed;
     slot.fresh_w = width;
     slot.fresh_h = height;
@@ -131,7 +151,11 @@ static void download(Slot &slot) {
   int kind = 0;
   bool closed = false, failed = false;
   while (!closed && !failed && !slot.cancel.load(std::memory_order_relaxed)) {
-    if (esphome::millis() - slot.started > WHOLE_MS) { ESP_LOGW(TAG, "%s: took too long", slot.name); failed = true; break; }
+    if (esphome::millis() - slot.started > WHOLE_MS) {
+      ESP_LOGW(TAG, "%s: took too long", slot.name);
+      failed = true;
+      break;
+    }
     const auto n = recv(fd, chunk, CHUNK, 0);
     if (n < 0) {
       if (errno == EINTR) continue;
@@ -139,7 +163,10 @@ static void download(Slot &slot) {
       failed = true;
       break;
     }
-    if (n == 0) { closed = true; break; }
+    if (n == 0) {
+      closed = true;
+      break;
+    }
     if (slot.received == 0) slot.first_ms = esphome::millis() - slot.started;
     slot.received += static_cast<size_t>(n);
     const uint8_t *data = chunk;
@@ -148,12 +175,23 @@ static void download(Slot &slot) {
       head.append(reinterpret_cast<const char *>(data), size);
       answer = parse_head(head.data(), head.size());
       if (!answer.complete) {
-        if (head.size() > HEAD_MAX) { ESP_LOGW(TAG, "%s: no picture in the answer", slot.name); failed = true; }
+        if (head.size() > HEAD_MAX) {
+          ESP_LOGW(TAG, "%s: no picture in the answer", slot.name);
+          failed = true;
+        }
         continue;
       }
       slot.status = answer.status;
-      if (answer.status == 304) { slot.cached = true; slot.ok = true; break; }
-      if (answer.status != 200) { ESP_LOGW(TAG, "%s: HTTP %d", slot.name, answer.status); failed = true; break; }
+      if (answer.status == 304) {
+        slot.cached = true;
+        slot.ok = true;
+        break;
+      }
+      if (answer.status != 200) {
+        ESP_LOGW(TAG, "%s: HTTP %d", slot.name, answer.status);
+        failed = true;
+        break;
+      }
       slot.fresh_etag = answer.etag;
       data = reinterpret_cast<const uint8_t *>(head.data()) + answer.length;
       size = head.size() - answer.length;
@@ -172,7 +210,11 @@ static void download(Slot &slot) {
       if (jpeg.done()) break;
       continue;
     }
-    if (size && !decoder.feed(data, size)) { ESP_LOGW(TAG, "%s: not a picture this screen shows", slot.name); failed = true; break; }
+    if (size && !decoder.feed(data, size)) {
+      ESP_LOGW(TAG, "%s: not a picture this screen shows", slot.name);
+      failed = true;
+      break;
+    }
     if (decoder.done() || (answer.has_length && body >= answer.content_length)) break;
   }
   close(fd);
@@ -226,11 +268,11 @@ static void task_main(void *arg) {
   unsigned was = least.load(std::memory_order_relaxed);
   while (stack_left < was && !least.compare_exchange_weak(was, stack_left, std::memory_order_relaxed)) {}
   if (stack_left < was && stack_left < 2048)
-    ESP_LOGW(TAG, "%s: a download left %u of the task's %u bytes of stack unused, the least so far", slot.name, stack_left,
-             (unsigned) STACK_BYTES);
+    ESP_LOGW(TAG, "%s: a download left %u of the task's %u bytes of stack unused, the least so far", slot.name,
+             stack_left, (unsigned) STACK_BYTES);
   else if (stack_left < was)
-    ESP_LOGI(TAG, "%s: a download left %u of the task's %u bytes of stack unused, the least so far", slot.name, stack_left,
-             (unsigned) STACK_BYTES);
+    ESP_LOGI(TAG, "%s: a download left %u of the task's %u bytes of stack unused, the least so far", slot.name,
+             stack_left, (unsigned) STACK_BYTES);
 #endif
 #ifdef USE_ESP32
   const bool in_psram = psram_task::in_psram(slot.task);  // read before DONE: the slot's next download follows it
@@ -280,8 +322,10 @@ static void load_with(Slot &slot, const std::string &url, const std::string *eta
     return;
   }
   // A new link: the ETag was the old one's, unless the owner names the one of a picture it has.
-  if (url != slot.url) { slot.url = url; slot.etag = etag ? *etag : std::string(); }
-  else if (etag && !etag->empty()) slot.etag = *etag;
+  if (url != slot.url) {
+    slot.url = url;
+    slot.etag = etag ? *etag : std::string();
+  } else if (etag && !etag->empty()) slot.etag = *etag;
   if (picture_engine::JPEG) picture_engine::ready();  // the decoder for a JPEG, made on the main loop
   ESP_LOGD(TAG, "%s: loading %s", slot.name, url.c_str());
   start(slot);
@@ -351,13 +395,14 @@ static void take_over(Slot &slot) {
              (unsigned) slot.received, (unsigned) took, (unsigned) (slot.decoded_ms - slot.body_ms), slot.fresh_w,
              slot.fresh_h, cancelled ? " (no longer wanted)" : "");
   else if (slot.ok)
-    ESP_LOGI(TAG, "%s: %s, %u bytes in %u ms%s", slot.name, slot.cached ? "unchanged" : "loaded", (unsigned) slot.received,
-             (unsigned) took, cancelled ? " (no longer wanted)" : "");
+    ESP_LOGI(TAG, "%s: %s, %u bytes in %u ms%s", slot.name, slot.cached ? "unchanged" : "loaded",
+             (unsigned) slot.received, (unsigned) took, cancelled ? " (no longer wanted)" : "");
   if (took > SLOW_MS)
-    ESP_LOGW(TAG, "%s: %u ms: connected after %u, its first bytes after %u, all of it after %u, decoded after %u (%u ms "
-             "waiting for the glass, %u ms holding it)", slot.name, (unsigned) took, (unsigned) slot.connected_ms,
-             (unsigned) slot.first_ms, (unsigned) slot.body_ms, (unsigned) slot.decoded_ms, (unsigned) slot.waited_ms,
-             (unsigned) slot.held_ms);
+    ESP_LOGW(TAG,
+             "%s: %u ms: connected after %u, its first bytes after %u, all of it after %u, decoded after %u (%u ms "
+             "waiting for the glass, %u ms holding it)",
+             slot.name, (unsigned) took, (unsigned) slot.connected_ms, (unsigned) slot.first_ms,
+             (unsigned) slot.body_ms, (unsigned) slot.decoded_ms, (unsigned) slot.waited_ms, (unsigned) slot.held_ms);
   slot.state.store(IDLE, std::memory_order_release);
   if (cancelled) {
     slot.cancel.store(false);

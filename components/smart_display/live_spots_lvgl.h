@@ -24,20 +24,25 @@ namespace runtime_tiles {
 // spots may stream this round, their question, their look, and the stream itself.
 SD_GLOBAL live_spots::Spots spots;
 // Whether a tile asked for its stream or streams: the loader leaves its still alone meanwhile (its still's question
-// would make the link's answer an earlier question's; streaming, its still is under the live picture and stays as it was).
+// would make the link's answer an earlier question's; streaming, its still is under the live picture and stays as it
+// was).
 inline bool live_tile_active(size_t index) { return spots.active(static_cast<uint32_t>(index)); }
 // The answer to a live place's question is the one its number names.
 inline bool live_place_question(uint32_t number) { return spots.question(number); }
 inline bool page_clear() {
   return live_view::available() && tiles_seen() && !camera_visible() && !card_open() && !settings_screen::visible() &&
-         !(alert_parts.card && lv_obj_is_visible(alert_parts.card)) && camera_view::settled(esphome::millis(), last_turn_ms);
+         !(alert_parts.card && lv_obj_is_visible(alert_parts.card)) &&
+         camera_view::settled(esphome::millis(), last_turn_ms);
 }
+
 inline live_view::Rect card_room(const Widgets &w);
 inline bool live_tile_wanted(const Widgets &w, const Tile &t) {
-  if (!w.tile || !t.live() || t.refresh != 0 || t.domain() != Domain::CAMERA || !card_art(t) || !on_glass(w)) return false;
+  if (!w.tile || !t.live() || t.refresh != 0 || t.domain() != Domain::CAMERA || !card_art(t) || !on_glass(w))
+    return false;
   const auto room = card_room(w);
   return !drawn_over(w.tile, room.x, room.y, room.w, room.h);
 }
+
 inline live_view::Rect card_room(const Widgets &w) {
   lv_obj_update_layout(w.tile);
   lv_area_t a;
@@ -45,19 +50,23 @@ inline live_view::Rect card_room(const Widgets &w) {
   return {static_cast<int>(a.x1), static_cast<int>(a.y1), static_cast<int>(lv_area_get_width(&a)),
           static_cast<int>(lv_area_get_height(&a))};
 }
+
 inline live_view::Rect object_room(const lv_obj_t *o) {
   lv_area_t a;
   lv_obj_get_coords(o, &a);
   return {static_cast<int>(a.x1), static_cast<int>(a.y1), static_cast<int>(lv_area_get_width(&a)),
           static_cast<int>(lv_area_get_height(&a))};
 }
+
 // Every live place of the plugin tiles on the glass: `each(card, place, camera, contain)`.
 inline void live_places_each(const std::function<void(Widgets &, lv_obj_t *, const std::string &, bool)> &each) {
   each_card([&](Widgets &w) {
-    if (w.drawn!=Drawn::PLUGIN || !w.tile || w.index >= model.count || !on_glass(w)) return;
-    plugin_host::live_places(w, [&](lv_obj_t *place, const std::string &camera, bool contain) { each(w, place, camera, contain); });
+    if (w.drawn != Drawn::PLUGIN || !w.tile || w.index >= model.count || !on_glass(w)) return;
+    plugin_host::live_places(
+        w, [&](lv_obj_t *place, const std::string &camera, bool contain) { each(w, place, camera, contain); });
   });
 }
+
 inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a);
 // The loader a live tile or place turns in its top right corner while its camera's stills show, until it is live
 // (live_view.h, "Until it is live"): the firmware's spinner, its ring the camera's track and its arc Home Assistant's
@@ -70,6 +79,7 @@ inline void live_loader(live_view::Look &look) {
   look.loader_ring = live_view::rgb565(theme::hex(theme::CAMERA_TRACK));
   look.loader_turn = live_view::rgb565(theme::ha::RAIN);
 }
+
 // The mark of a squeezed live tile (docs/PLATFORM_PLAN.md 4.10): speedometer-slow in white on a round dark chip where
 // the loader turns (live_view::loader_spot), drawn once by LVGL off the glass and copied by the stream (Look::badge),
 // which lays it over its pictures while the governor squeezes the live tiles. Nullptr without the glyph or snapshots;
@@ -104,6 +114,7 @@ inline lv_draw_buf_t *live_badge(live_view::Look &look, int card_w, int card_h) 
   return nullptr;
 #endif
 }
+
 // A live tile's name as the card lays it over its picture (render_camera_card): the tile's font, left, at the bottom of
 // the card's content, in the picture's ink. Drawn once by LVGL off the glass and copied by the stream (Look::name), not
 // taken from the card's own label: a card that had no still yet stands in its plain layout, its name in the page's ink
@@ -139,6 +150,7 @@ inline lv_draw_buf_t *live_name(live_view::Look &look, const Widgets &card, cons
   return nullptr;
 #endif
 }
+
 // A tile's spot: its card's room on the glass. A place's: the place's room, its camera and its fit.
 inline live_spots::Spot tile_spot(const Widgets &w, const Tile &t) {
   live_spots::Spot spot;
@@ -148,6 +160,7 @@ inline live_spots::Spot tile_spot(const Widgets &w, const Tile &t) {
   spot.room = card_room(w);
   return spot;
 }
+
 inline live_spots::Spot place_spot(const Widgets &w, const lv_obj_t *place, const std::string &camera, bool contain,
                                    const live_view::Rect &room) {
   live_spots::Spot spot;
@@ -159,6 +172,7 @@ inline live_spots::Spot place_spot(const Widgets &w, const lv_obj_t *place, cons
   spot.room = room;
   return spot;
 }
+
 inline uint32_t live_place_numbers = 0;
 // Asks the app for a spot's stream: a live tile's with its picture's question (tile_picture::fields) and `live`, the
 // card's size; a live place's with the question of its camera into the place's room. The question's number, or 0 when
@@ -166,7 +180,9 @@ inline uint32_t live_place_numbers = 0;
 inline uint32_t live_spot_ask(const live_spots::Spot &spot) {
   if (spot.kind == live_spots::Kind::TILE) {
     Widgets *card = nullptr;
-    each_card([&](Widgets &w) { if (w.index == spot.index && w.tile && on_glass(w)) card = &w; });
+    each_card([&](Widgets &w) {
+      if (w.index == spot.index && w.tile && on_glass(w)) card = &w;
+    });
     if (!card || spot.index >= model.count) return 0;
     const Tile &t = model.tiles[spot.index];
     tile_picture::Ask a;
@@ -178,7 +194,8 @@ inline uint32_t live_spot_ask(const live_spots::Spot &spot) {
     q.sound = live_view::has_speaker();
     const uint32_t number = tile_questions.ask(spot.index);
     picture_ask(q, "live", t.entity, number);
-    ESP_LOGI("camera", "asked for tile %u live, %s at %dx%d", (unsigned) spot.index, t.entity.c_str(), spot.room.w, spot.room.h);
+    ESP_LOGI("camera", "asked for tile %u live, %s at %dx%d", (unsigned) spot.index, t.entity.c_str(), spot.room.w,
+             spot.room.h);
     return number;
   }
   if (spot.index >= model.count) return 0;
@@ -202,9 +219,11 @@ inline uint32_t live_spot_ask(const live_spots::Spot &spot) {
   q.live_h = spot.room.h;
   const uint32_t number = ++live_place_numbers;
   picture_ask(q, "plive", spot.entity, number);
-  ESP_LOGI("camera", "asked for a live place of tile %u, %s at %dx%d", (unsigned) spot.index, spot.entity.c_str(), spot.room.w, spot.room.h);
+  ESP_LOGI("camera", "asked for a live place of tile %u, %s at %dx%d", (unsigned) spot.index, spot.entity.c_str(),
+           spot.room.w, spot.room.h);
   return number;
 }
+
 // Opens a spot's stream as the app answered it: a tile's laid out as its card (the card's corners, the shade and the
 // name over each picture), a place's laid in the place. NOT_NOW when the card is gone or not wanted now.
 inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std::string &url) {
@@ -213,7 +232,9 @@ inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std:
   if (live_view::ending() && !live_view::room_for_another()) return live_spots::Spots::NOT_NOW;
   if (spot.kind == live_spots::Kind::TILE) {
     Widgets *card = nullptr;
-    each_card([&](Widgets &w) { if (w.index == spot.index && spot.index < model.count && live_tile_wanted(w, model.tiles[spot.index])) card = &w; });
+    each_card([&](Widgets &w) {
+      if (w.index == spot.index && spot.index < model.count && live_tile_wanted(w, model.tiles[spot.index])) card = &w;
+    });
     if (!card) return live_spots::Spots::NOT_NOW;
     const Tile &t = model.tiles[spot.index];
     CardScope scope(*card);  // the stream's colours (loader, name, badge, ground) in the card's look
@@ -226,8 +247,8 @@ inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std:
     live_loader(look);
     lv_draw_buf_t *name = t.overlay ? live_name(look, *card, spot.room) : nullptr;
     if (name)
-      ESP_LOGI("camera", "live tile %u: its name %dx%d at %d,%d of the card's %dx%d", (unsigned) spot.index, (int) look.name_w,
-               (int) look.name_h, (int) look.name_x, (int) look.name_y, spot.room.w, spot.room.h);
+      ESP_LOGI("camera", "live tile %u: its name %dx%d at %d,%d of the card's %dx%d", (unsigned) spot.index,
+               (int) look.name_w, (int) look.name_h, (int) look.name_x, (int) look.name_y, spot.room.w, spot.room.h);
     lv_draw_buf_t *badge = live_badge(look, spot.room.w, spot.room.h);
     const live_view::Handle handle = live_view::open(url, spot.room, look);
 #if LV_USE_SNAPSHOT
@@ -237,7 +258,9 @@ inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std:
     return handle;
   }
   Widgets *card = nullptr;
-  each_card([&](Widgets &w) { if (w.index == spot.index && w.drawn==Drawn::PLUGIN && on_glass(w)) card = &w; });
+  each_card([&](Widgets &w) {
+    if (w.index == spot.index && w.drawn == Drawn::PLUGIN && on_glass(w)) card = &w;
+  });
   if (!card || spot.index >= model.count) return live_spots::Spots::NOT_NOW;
   const Tile &t = model.tiles[spot.index];
   auto *place = const_cast<lv_obj_t *>(static_cast<const lv_obj_t *>(spot.place));
@@ -251,6 +274,7 @@ inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std:
   live_loader(look);
   return live_view::open(url, spot.room, look);
 }
+
 inline void live_spots_bind() {
   if (spots.open) return;
   spots.ask = live_spot_ask;
@@ -261,6 +285,7 @@ inline void live_spots_bind() {
              (unsigned) spot.index, spot.entity.c_str(), what);
   };
 }
+
 // Every live tile and place stops at once: a page turns, a card opens over them. They start again on a round with the
 // page clear.
 inline void live_tiles_halt() { spots.halt(); }
@@ -281,40 +306,46 @@ inline void live_tiles_round() {
         spots.want(place_spot(w, place, camera, contain, room));
       });
     // At most hw::caps().live_tiles camera tiles stream at once (the picture engine's, docs/PLATFORM_PLAN.md 4.1), the
-    // first by tile order; the rest keep their stills, which a live tile loads every 15 s anyway (its asker's `every`). The app gives those tiles
-    // the same count from the hello, and the editor says so on the fifth tile. Logged when the count of tiles left out
-    // changes, so the log says which page did it.
+    // first by tile order; the rest keep their stills, which a live tile loads every 15 s anyway (its asker's `every`).
+    // The app gives those tiles the same count from the hello, and the editor says so on the fifth tile. Logged when
+    // the count of tiles left out changes, so the log says which page did it.
     size_t streaming = 0, left_out = 0;
     each_card([&](Widgets &w) {
       if (w.index >= model.count) return;
       const Tile &t = model.tiles[w.index];
       if (!live_tile_wanted(w, t)) return;
-      if (streaming >= hw::caps().live_tiles) { ++left_out; return; }
+      if (streaming >= hw::caps().live_tiles) {
+        ++left_out;
+        return;
+      }
       ++streaming;
       spots.want(tile_spot(w, t));
     });
     static size_t left_out_before = 0;
     if (left_out != left_out_before) {
       left_out_before = left_out;
-      if (left_out) ESP_LOGI("camera", "%u live tiles stream; %u more on the page keep their stills (at most %u at once)",
-                             (unsigned) streaming, (unsigned) left_out, (unsigned) hw::caps().live_tiles);
+      if (left_out)
+        ESP_LOGI("camera", "%u live tiles stream; %u more on the page keep their stills (at most %u at once)",
+                 (unsigned) streaming, (unsigned) left_out, (unsigned) hw::caps().live_tiles);
     }
   }
   spots.end(now);
 }
+
 // The app's answer to a live tile's question: its stream, laid out as its card.
 inline void live_tile_answer(size_t index, const std::string &url) {
   spots.answer(live_spots::Kind::TILE, static_cast<uint32_t>(index), url, page_clear());
 }
+
 // The app's answer to a live place's question: its stream, laid in the place. No stream (the camera is not the tile's
 // own, a screen that cannot stream it): the place keeps its stills.
 inline void live_place_answer(uint32_t number, const std::string &url) { spots.answer(number, url, page_clear()); }
-// The board's 50 ms interval (features/camera.yaml), beside the downloads' hand-off: what each stream did, and live tiles
-// stopped the moment something lies over their page (a card, the camera full screen, an alert, the settings).
+// The board's 50 ms interval (features/camera.yaml), beside the downloads' hand-off: what each stream did, and live
+// tiles stopped the moment something lies over their page (a card, the camera full screen, an alert, the settings).
 // Something came over a live picture (the update's progress, a toast, a sheet): it stops at once, and starts again once
-// nothing lies over it. On the board's interval, and as LVGL starts every drawing (LV_EVENT_REFR_START), before it draws:
-// also one the main loop does not run for, as ESPHome's update holds it and has its progress drawn at once (ota_draw,
-// lv_refr_now), where the live pictures went on over it (2026-10-10, the D1001).
+// nothing lies over it. On the board's interval, and as LVGL starts every drawing (LV_EVENT_REFR_START), before it
+// draws: also one the main loop does not run for, as ESPHome's update holds it and has its progress drawn at once
+// (ota_draw, lv_refr_now), where the live pictures went on over it (2026-10-10, the D1001).
 inline void live_stop_covered() {
   if (spots.empty() && !(camera_root && camera.stream.live && camera.stream.handle >= 0)) return;
   lv_obj_update_layout(lv_layer_top());  // what was made just now has its place before it is asked for it
@@ -326,18 +357,25 @@ inline void live_stop_covered() {
     const live_spots::Spot spot = spots.all()[i].spot;  // its own copy: covered() changes the entry
     if (spot.kind == live_spots::Kind::PLACE) {
       bool there = false;
-      live_places_each([&](Widgets &, lv_obj_t *place, const std::string &, bool) { if (place == spot.place) there = true; });
+      live_places_each([&](Widgets &, lv_obj_t *place, const std::string &, bool) {
+        if (place == spot.place) there = true;
+      });
       auto *place = const_cast<lv_obj_t *>(static_cast<const lv_obj_t *>(spot.place));
       const bool moved = there && !(object_room(place) == spot.room);
       if (!there || moved || drawn_over(place, spot.room.x, spot.room.y, spot.room.w, spot.room.h)) {
-        const char *why = !there ? "it is gone" : moved ? "it moved" : drawn_over_by ? drawn_over_by : "nothing over it";
+        const char *why = !there          ? "it is gone"
+                          : moved         ? "it moved"
+                          : drawn_over_by ? drawn_over_by
+                                          : "nothing over it";
         ESP_LOGI("camera", "a live place of tile %u stops streaming: %s", (unsigned) spot.index, why);
         spots.covered(spot, now, why);
       }
       continue;
     }
     Widgets *card = nullptr;
-    each_card([&](Widgets &w) { if (w.index == spot.index && w.tile) card = &w; });
+    each_card([&](Widgets &w) {
+      if (w.index == spot.index && w.tile) card = &w;
+    });
     // Its picture lies at the room it asked for, on the glass: a card that moved (a page animated, a layout made anew)
     // leaves the picture where it was, so it stops before LVGL draws, and asks again from where the card is now.
     const bool moved = card && !(card_room(*card) == spot.room);
@@ -351,7 +389,10 @@ inline void live_stop_covered() {
     const auto area = live_area();
     const bool resting = camera_resting();
     if (resting || drawn_over(camera_root, area.x, area.y, area.w, area.h)) {
-      ESP_LOGI("camera", "the camera stops streaming: %s", resting ? "its privacy mode is on" : drawn_over_by ? drawn_over_by : "something over it");
+      ESP_LOGI("camera", "the camera stops streaming: %s",
+               resting         ? "its privacy mode is on"
+               : drawn_over_by ? drawn_over_by
+                               : "something over it");
       live_view::close(camera.stream.handle);
       camera.stream.stopped();
       camera_warm(false);
@@ -359,11 +400,13 @@ inline void live_stop_covered() {
     }
   }
 }
+
 inline void live_tick() {
   static bool hooked = false;
   if (!hooked && live_view::available()) {
     hooked = true;
-    lv_display_add_event_cb(lv_display_get_default(), [](lv_event_t *) { live_stop_covered(); }, LV_EVENT_REFR_START, nullptr);
+    lv_display_add_event_cb(
+        lv_display_get_default(), [](lv_event_t *) { live_stop_covered(); }, LV_EVENT_REFR_START, nullptr);
   }
   live_stop_covered();
   if (view_wait.waiting()) {
@@ -402,7 +445,8 @@ inline void live_tick() {
         camera_warm(false);
         camera_sound_waiting = false;  // a new stream tells its sound again
         // Asked again: a new stream for the glass as it is now, or after TRIES failures the stills (ViewStream::ended).
-        ESP_LOGI("camera", "live %s for %s", event == live_view::Event::FAILED ? "failed" : "turned", camera.entity.c_str());
+        ESP_LOGI("camera", "live %s for %s", event == live_view::Event::FAILED ? "failed" : "turned",
+                 camera.entity.c_str());
         camera.stream.ended(event);
         pictures_round();
       }

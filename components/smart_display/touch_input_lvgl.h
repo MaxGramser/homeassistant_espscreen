@@ -7,7 +7,8 @@
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 namespace touch_input {
-// A finger arrived or left: the standby clock, the "back to page 1" clock and the finger itself (screen_standby::contact).
+// A finger arrived or left: the standby clock, the "back to page 1" clock and the finger itself
+// (screen_standby::contact).
 SD_GLOBAL std::function<void(bool down)> contact;
 // A touchscreen's report in the screen's own coordinates: ESPHome's LvglComponent::rotate_coordinates,
 // which already carries the board's quarter turn and the turn the user chose.
@@ -32,7 +33,9 @@ inline bool step_page(int step) {
 }
 
 // The same point as the screen draws with, so a band along the glass means the glass and not the panel.
-inline void screen_point(int &x, int &y) { if (to_screen) to_screen(x, y); }
+inline void screen_point(int &x, int &y) {
+  if (to_screen) to_screen(x, y);
+}
 
 // Whether the finger came down on a slider or a dial: a drag that starts there is that control's, also in the band
 // along an edge (on small glass a lamp's brightness bar reaches down into the bottom one). The camera and other
@@ -45,6 +48,7 @@ inline bool starts_on_control(int x, int y) {
     if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
   return false;
 }
+
 // Whether the press under way is a drag of a slider or a dial, so LVGL's gesture (a quick flick) leaves it alone: the
 // core's captured slider, or any lv_slider or lv_arc that has the press, a plugin's too. Without it a quick drag on a
 // plugin's dial was taken for a flick over the tiles and cut off, and only a slow one moved it. What lies in a dial

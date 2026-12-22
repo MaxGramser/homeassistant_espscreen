@@ -5,8 +5,10 @@
 // (packages/features/buzzer.yaml ticks on pressed() while its Tap sound is on, with no plugin, since a glass of e-paper
 // shows a tap a part of a second later). The shared code only says when.
 //
-// Three ways in, one each for the three kinds of control, so a control of the core or of a plugin needs at most one line:
-// - LVGL's own widgets need nothing: touch_feedback_lvgl.h hears every press of the input device, and the steps of every
+// Three ways in, one each for the three kinds of control, so a control of the core or of a plugin needs at most one
+// line:
+// - LVGL's own widgets need nothing: touch_feedback_lvgl.h hears every press of the input device, and the steps of
+// every
 //   lv_slider and lv_arc a finger drags, wherever it is (a tile, a card, an overlay, the settings, a plugin's card).
 // - A control that is dragged but is no LVGL slider (a player's seek bar) calls moved() from its own handler with its
 //   value and range, on the press and on every move.
@@ -45,6 +47,7 @@ inline int step_of(int value, int low, int high) {
   if (span <= STEPS) return value - low;
   return static_cast<int>(static_cast<long>(value - low) * STEPS / span);
 }
+
 inline int steps_in(int low, int high) { return step_of(std::max(low, high), low, high); }
 
 // Who listens: plugin_host.cpp adds the plugins' moments when the first plugin starts. Without a listener nothing below
@@ -53,10 +56,12 @@ inline std::vector<std::function<void()>> &pressed() {
   static std::vector<std::function<void()>> list;
   return list;
 }
+
 inline std::vector<std::function<void(const Step &)>> &stepped() {
   static std::vector<std::function<void(const Step &)>> list;
   return list;
 }
+
 // When nothing is said: the push that wakes a dimmed screen, a calibration (packages/core.yaml sets it at boot).
 inline bool (*quiet)() = nullptr;
 inline bool silent() { return quiet != nullptr && quiet(); }
@@ -66,10 +71,12 @@ struct Drag {
   const void *control = nullptr;
   int step = 0;
 };
+
 inline Drag &drag() {
   static Drag d;
   return d;
 }
+
 inline void say(const Step &step) {
   for (auto &f : stepped()) f(step);
 }

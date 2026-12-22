@@ -40,6 +40,7 @@ inline void grid_bind(lv_obj_t *container, int margin, int page_bar_height) {
   lv_obj_set_height(container, grid_base_height);
   grid_cells();
 }
+
 // The tile area's columns and rows as free units, for the grid in use (grid_bind, regrid).
 inline void grid_cells() {
   if (!tile_grid) return;
@@ -53,10 +54,10 @@ inline void grid_cells() {
 
 // The pixels of a card's height that the page bar takes: its rows' share of the band, less the margin that is there
 // without one (place_page). 0 on a layout of one page.
-inline bool applied_bar=true;  // whether the layout on the glass has a page bar (place_page)
-inline int page_bar_takes(const Tile &t){
-  const int rows=t.full?(int)grid.rows:(int)t.row_span();
-  return applied_bar&&grid.rows?std::max(0,page_bar::band-grid_margin)*rows/(int)grid.rows:0;
+inline bool applied_bar = true;  // whether the layout on the glass has a page bar (place_page)
+inline int page_bar_takes(const Tile &t) {
+  const int rows = t.full ? (int) grid.rows : (int) t.row_span();
+  return applied_bar && grid.rows ? std::max(0, page_bar::band - grid_margin) * rows / (int) grid.rows : 0;
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

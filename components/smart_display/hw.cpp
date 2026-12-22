@@ -73,8 +73,8 @@ void hello(JsonObject root) {
   // A plugin hands this screen's own camera to a live tile of its own (plugin API 0.22): the app answers such a tile
   // "own:" (live_view.h is_own) instead of a link.
   caps["own_camera"] = live_view::own_offered();
-  // On a turned glass the app may send its live pictures turned as it is (X-Turn): the screen copies them onto the glass
-  // straight, and its PPA turns nothing per picture (live_view.cpp, show). LVGL's turn as the hello leaves.
+  // On a turned glass the app may send its live pictures turned as it is (X-Turn): the screen copies them onto the
+  // glass straight, and its PPA turns nothing per picture (live_view.cpp, show). LVGL's turn as the hello leaves.
   if (c.live_video && glass::turn() != 0) caps["picture_turn"] = glass::turn();
   caps["live_tiles"] = c.live_tiles;
   // A paper glass: the app sends its pictures in these inks and its values at a calm pace (docs/PAPER.md). The inks

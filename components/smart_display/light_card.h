@@ -40,9 +40,9 @@ struct Metrics {
   int bar = 60;      // the top bar: the back key's size
   int bar_x = 16, bar_y = 16;
 
-  int gap() const { return ui::px(large ? 12 : 6); }      // between the blocks
-  int margin() const { return ui::px(large ? 18 : 6); }   // under the last block
-  int edge() const { return ui::px(large ? 16 : 8); }     // inside the white card, around the slider
+  int gap() const { return ui::px(large ? 12 : 6); }     // between the blocks
+  int margin() const { return ui::px(large ? 18 : 6); }  // under the last block
+  int edge() const { return ui::px(large ? 16 : 8); }    // inside the white card, around the slider
   // The slider: wide enough for a thumb to hold on a drag (the CYD drew 96 px, the Guition 144), and tall
   // enough that a percent is a pixel or two rather than a jump.
   int slider_w() const { return std::max(ui::touch_min(), ui::px(large ? 144 : 96)); }
@@ -50,25 +50,23 @@ struct Metrics {
   int min_card_h() const { return slider_min_h() + 2 * edge(); }
   // The round field a light that cannot be dimmed shows its icon on, the size the blind's card uses.
   int halo() const { return ui::px(large ? 120 : 72); }
-  int top() const { return bar_y + bar + gap(); }         // the card starts under the top bar
+  int top() const { return bar_y + bar + gap(); }  // the card starts under the top bar
 };
 
 struct Layout {
   int columns = 1;
-  Rect power;     // in the top bar, across from the back key
-  Rect card;      // the white card
-  Rect slider;    // the standing slider inside it; empty on a light that cannot be dimmed
-  Rect halo;      // the round field its icon sits on instead, then
-  Rect icon;      // the entity's icon: near the slider's foot, or in the middle of the halo
-  Rect value;     // the percentage or the state: under the card, or beside it in two columns
-  Rect caption;   // what the slider is ("Brightness"); empty without a slider or without the room
-  Rect presets;   // a light's presets (module light_presets): a row under it all, or under the value in two columns
+  Rect power;    // in the top bar, across from the back key
+  Rect card;     // the white card
+  Rect slider;   // the standing slider inside it; empty on a light that cannot be dimmed
+  Rect halo;     // the round field its icon sits on instead, then
+  Rect icon;     // the entity's icon: near the slider's foot, or in the middle of the halo
+  Rect value;    // the percentage or the state: under the card, or beside it in two columns
+  Rect caption;  // what the slider is ("Brightness"); empty without a slider or without the room
+  Rect presets;  // a light's presets (module light_presets): a row under it all, or under the value in two columns
 };
 
 // The height the card asks for in one column, which overlay_card::columns compares with the glass.
-inline int stacked_height(const Metrics &m) {
-  return m.top() + m.min_card_h() + m.value_h + m.text_h + m.margin();
-}
+inline int stacked_height(const Metrics &m) { return m.top() + m.min_card_h() + m.value_h + m.text_h + m.margin(); }
 
 // Where every part goes on glass of `width` x `height`, in `columns` columns (1 or 2). `dims` is false for a
 // light Home Assistant lists as "onoff" only: the card then has no slider to draw and shows the light's icon
@@ -93,7 +91,8 @@ inline Layout layout(const Metrics &m, int width, int height, int columns = 1, b
     l.card = {m.pad, top, card_w, std::max(ui::px(8), bottom - top)};
     const int block = m.value_h + m.text_h;
     const int below = presets > 0 ? m.gap() + presets : 0;
-    l.value = {l.card.right() + ui::column_gap(), l.card.cy() - (block + below) / 2, inner - card_w - ui::column_gap(), m.value_h};
+    l.value = {l.card.right() + ui::column_gap(), l.card.cy() - (block + below) / 2, inner - card_w - ui::column_gap(),
+               m.value_h};
     l.caption = {l.value.x, l.value.bottom(), l.value.w, m.text_h};
     if (presets > 0) l.presets = {l.value.x, l.caption.bottom() + m.gap(), l.value.w, presets};
   } else {
@@ -118,7 +117,7 @@ inline Layout layout(const Metrics &m, int width, int height, int columns = 1, b
     l.halo = {l.card.cx() - halo / 2, l.card.y + (l.card.h - halo) / 2, halo, halo};
     const int icon = std::min(m.icon_h, std::max(1, halo - ui::px(8)));
     l.icon = {l.halo.cx() - icon / 2, l.halo.y + (halo - icon) / 2, icon, icon};
-    l.caption = {};   // "Brightness" would name a control this light does not have
+    l.caption = {};  // "Brightness" would name a control this light does not have
   }
   return l;
 }

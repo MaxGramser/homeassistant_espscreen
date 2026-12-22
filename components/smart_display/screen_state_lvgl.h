@@ -27,6 +27,7 @@ inline std::string protocol_key(uint64_t value) {
   snprintf(text, sizeof(text), "%08x%08x", static_cast<unsigned>(value >> 32), static_cast<unsigned>(value));
   return text;
 }
+
 inline uint32_t last_received = 0;
 // Seconds between the manager's full repeats; every layout message declares it (app
 // 0.2.26+). Older managers get the 120 s that app 0.2.20 introduced.
@@ -53,7 +54,12 @@ inline void go_back();
 inline page_protocol::NavigationHistory navigation_history;
 // Pages prepared ahead (firmware 0.3.2+): after a layout the pages are built off the glass one by one, the first layout
 // since the start under a "Preparing pages" screen, a later one in the background while the screen is idle.
-struct Preparing { bool active = false, foreground = false; unsigned done = 0, total = 0; lv_timer_t *timer = nullptr; };
+struct Preparing {
+  bool active = false, foreground = false;
+  unsigned done = 0, total = 0;
+  lv_timer_t *timer = nullptr;
+};
+
 inline Preparing preparing;
 inline bool prepare_busy() { return preparing.active; }
 // Pages turn once the layout is whole (transfer.whole, the same rule as fresh()), and not while the "Preparing pages"
@@ -61,6 +67,7 @@ inline bool prepare_busy() { return preparing.active; }
 inline bool navigation_ready() {
   return protocol_problem == ProtocolProblem::none && transfer.whole(model.ready()) && !preparing.foreground;
 }
+
 // A page Home Assistant asked for (show_page) before the layout was ready, by its id or its number
 // (page_protocol::Ask), not asked for none: a layout that came while the screen stood dark is prepared once it is
 // lit, and the page opens then (core.yaml's open_page, from the 1 s interval).
@@ -71,13 +78,16 @@ inline int home_page() { return model.page_data.home; }
 inline int sequential_page(int page, int step) {
   return navigation_ready() ? model.page_data.step(page, step, settings_screen::loop_pages != 0) : page;
 }
+
 inline int previous_button_page(int page) {
   if (!navigation_ready()) return page;
   return model.page_data.detail(page) ? navigation_history.pop(model.page_data, page) : sequential_page(page, -1);
 }
+
 inline bool header_back() {
   return !settings_screen::page_buttons && shown_page && model.page_data.detail(*shown_page);
 }
+
 // The tile whose card a tap or a hold opened, -1 for none.
 inline int active_index = -1;
 
@@ -104,14 +114,27 @@ SD_GLOBAL std::function<esphome::ESPTime()> now_time;
 inline uint32_t time_synced_ms = 0;
 // "07:12": a time of day as Home Assistant and ESP Screens send it, for screen_text::clock_text.
 inline std::string hhmm(const esphome::ESPTime &time) {
-  char b[8]; snprintf(b, sizeof(b), "%02d:%02d", time.hour, time.minute);
+  char b[8];
+  snprintf(b, sizeof(b), "%02d:%02d", time.hour, time.minute);
   return b;
 }
+
 // The seconds left of something, as this glass shows them: each one, or in the steps of a still glass (still_glass.h).
-inline uint32_t shown_left(uint32_t seconds) { return screen_motion::still() ? still_glass::counted(seconds) : seconds; }
+inline uint32_t shown_left(uint32_t seconds) {
+  return screen_motion::still() ? still_glass::counted(seconds) : seconds;
+}
+
 // How often a picture that is fetched again and again is fetched on this glass.
-inline uint32_t picture_pace(uint32_t every) { return every && screen_motion::still() ? still_glass::picture_every(every) : every; }
-inline uint32_t now_epoch() { if (!now_time) return 0; auto t = now_time(); return t.is_valid() ? static_cast<uint32_t>(t.timestamp) : 0; }
+inline uint32_t picture_pace(uint32_t every) {
+  return every && screen_motion::still() ? still_glass::picture_every(every) : every;
+}
+
+inline uint32_t now_epoch() {
+  if (!now_time) return 0;
+  auto t = now_time();
+  return t.is_valid() ? static_cast<uint32_t>(t.timestamp) : 0;
+}
+
 // The minute of the day on the screen's clock, -1 until Home Assistant has given the time.
 inline int minute_of_day() {
   const auto now = now_time ? now_time() : esphome::ESPTime{};
@@ -123,12 +146,12 @@ inline int minute_of_day() {
 // The analog clock's second hand runs only then; a standby screen stays on its minute redraws.
 SD_GLOBAL std::function<bool()> screen_awake;
 inline bool awake() { return !screen_awake || screen_awake(); }
-// The screensaver (firmware 0.29.0+) shows a cover or a camera in standby: those two load their picture while the screen
-// is not awake, everything else keeps waiting for a touch.
+// The screensaver (firmware 0.29.0+) shows a cover or a camera in standby: those two load their picture while the
+// screen is not awake, everything else keeps waiting for a touch.
 inline bool saver_pictures = false;
 inline bool pictures_awake() { return awake() || saver_pictures; }
-// The level of the glass in standby right now, 0 to 100: the night level at night, else the standby level. The backlight
-// (apply_screen_settings) and what is seen in standby (tiles_seen) both go by it (firmware 0.40.0+).
+// The level of the glass in standby right now, 0 to 100: the night level at night, else the standby level. The
+// backlight (apply_screen_settings) and what is seen in standby (tiles_seen) both go by it (firmware 0.40.0+).
 inline int standby_level() { return screen_settings::current.dim_level(minute_of_day()); }
 // The tiles are there to be seen, so their pictures load (camera_view::tiles_seen, firmware 0.40.0+).
 inline bool tiles_seen() { return camera_view::tiles_seen(awake(), saver_root || saver_camera, standby_level()); }

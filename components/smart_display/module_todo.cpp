@@ -8,7 +8,8 @@
 //
 // Compiled on its own, as calendar_view.cpp is: every header of this component lands in main.cpp, and on Xtensa the
 // literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
-// The module's define comes from ESPHome's defines; the editor's preview (web/wasm/build.py) passes it on its command line.
+// The module's define comes from ESPHome's defines; the editor's preview (web/wasm/build.py) passes it on its command
+// line.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
@@ -44,41 +45,65 @@ struct View : rt::FaceState {
 };
 
 // ---- What a finger did and Home Assistant has not confirmed, and the list a finger is busy on.
-struct Pending { std::string entity; uint32_t id; bool done; uint32_t at; };
-struct Held { std::string entity; std::shared_ptr<const td::Data> shown; uint32_t ticked = 0; bool moved = false; };
+struct Pending {
+  std::string entity;
+  uint32_t id;
+  bool done;
+  uint32_t at;
+};
+
+struct Held {
+  std::string entity;
+  std::shared_ptr<const td::Data> shown;
+  uint32_t ticked = 0;
+  bool moved = false;
+};
+
 static std::vector<Pending> pending;
 static std::vector<Held> held;
 static uint32_t marks_stamp = 1;  // changes with every change of `pending`
 static lv_timer_t *settle_timer = nullptr;
 
 static const std::shared_ptr<const td::Data> &empty_list() {
-  static const std::shared_ptr<const td::Data> none = [] { auto d = std::make_shared<td::Data>(); d->waiting = true; return d; }();
+  static const std::shared_ptr<const td::Data> none = [] {
+    auto d = std::make_shared<td::Data>();
+    d->waiting = true;
+    return d;
+  }();
   return none;
 }
+
 static td::Marks marks_of(const std::string &entity) {
   td::Marks out;
-  for (const auto &p : pending) if (p.entity == entity) out.emplace_back(p.id, p.done);
+  for (const auto &p : pending)
+    if (p.entity == entity) out.emplace_back(p.id, p.done);
   return out;
 }
+
 // A list says what a finger did: the item stands in it as it was ticked, or it is gone from it.
 static bool answered(const Pending &p, const td::Data &d) {
-  for (const auto &it : d.items) if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
+  for (const auto &it : d.items)
+    if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
   return true;
 }
+
 // A new list squares the ticks it holds: what Home Assistant now says as the finger did is no longer pending.
 static void square(const std::string &entity, const td::Data &d) {
   const size_t before = pending.size();
-  pending.erase(std::remove_if(pending.begin(), pending.end(), [&](const Pending &p) {
-    return p.entity == entity && answered(p, d);
-  }), pending.end());
+  pending.erase(std::remove_if(pending.begin(), pending.end(),
+                               [&](const Pending &p) { return p.entity == entity && answered(p, d); }),
+                pending.end());
   if (pending.size() != before) ++marks_stamp;
 }
+
 // The list the app sent last for an entity, whatever a card shows of it now.
 static const td::Data *latest_of(const std::string &entity) {
   for (size_t i = 0; i < rt::model.count; ++i)
-    if (rt::model.tiles[i].entity == entity && rt::model.tiles[i].extra().todo) return rt::model.tiles[i].extra().todo.get();
+    if (rt::model.tiles[i].entity == entity && rt::model.tiles[i].extra().todo)
+      return rt::model.tiles[i].extra().todo.get();
   return nullptr;
 }
+
 // The list a card shows: the one the app sent last, except while a finger ticked within the last moments, when the
 // list it ticked on stays as it stood.
 static std::shared_ptr<const td::Data> shown(const Tile &t) {
@@ -87,13 +112,17 @@ static std::shared_ptr<const td::Data> shown(const Tile &t) {
   for (auto &h : held)
     if (h.entity == t.entity) {
       if (h.shown && h.shown != latest && now - h.ticked < hold_ms()) return h.shown;
-      if (h.shown != latest) { h.shown = latest; square(t.entity, *latest); }
+      if (h.shown != latest) {
+        h.shown = latest;
+        square(t.entity, *latest);
+      }
       return latest;
     }
   held.push_back({t.entity, latest, now - hold_ms()});
   square(t.entity, *latest);
   return latest;
 }
+
 static void repaint(const std::string &entity);
 // After the moment a ticked item keeps its place, and when a tick stays unanswered: the cards follow.
 static void settle(lv_timer_t *) {
@@ -102,15 +131,22 @@ static void settle(lv_timer_t *) {
   for (auto it = pending.begin(); it != pending.end();) {
     // A tick the list Home Assistant sent last already says was answered: it keeps its mark while the list it was
     // ticked on still stands, until that list goes (shown, square). Taken back, the item showed as it was before
-    // the tick until the list went (a reTerminal Sticky, 2026-12-04, where ticks went on for longer than eight seconds).
+    // the tick until the list went (a reTerminal Sticky, 2026-12-04, where ticks went on for longer than eight
+    // seconds).
     const td::Data *latest = latest_of(it->entity);
-    if (now - it->at > ANSWER_MS && !(latest && answered(*it, *latest))) { changed.push_back(it->entity); it = pending.erase(it); ++marks_stamp; }
-    else ++it;
+    if (now - it->at > ANSWER_MS && !(latest && answered(*it, *latest))) {
+      changed.push_back(it->entity);
+      it = pending.erase(it);
+      ++marks_stamp;
+    } else ++it;
   }
   bool waiting = !pending.empty();
   for (auto &h : held) {
     if (now - h.ticked < hold_ms()) waiting = true;
-    else if (h.moved) { h.moved = false; changed.push_back(h.entity); }
+    else if (h.moved) {
+      h.moved = false;
+      changed.push_back(h.entity);
+    }
   }
   if (!waiting && settle_timer) lv_timer_pause(settle_timer);
   std::sort(changed.begin(), changed.end());
@@ -120,6 +156,7 @@ static void settle(lv_timer_t *) {
   // prints that at once, as the finger's answer, and not at a stream's turn seconds later.
   if (!changed.empty()) glass_moment::news(now);
 }
+
 static void watch() {
   if (!settle_timer) settle_timer = lv_timer_create(settle, 250, nullptr);
   lv_timer_resume(settle_timer);
@@ -127,9 +164,10 @@ static void watch() {
 
 // The board's fixed fonts, in calendar_card::Face's order (calendar_view.cpp has the same list).
 static calendar_paint::Faces faces() {
-  return {rt::label_font, rt::small_font, rt::control_font, rt::watch_font, rt::watch_value_font, rt::clock_font,
-          rt::mini_icon_font, rt::tile_icon_font()};
+  return {rt::label_font,       rt::small_font, rt::control_font,   rt::watch_font,
+          rt::watch_value_font, rt::clock_font, rt::mini_icon_font, rt::tile_icon_font()};
 }
+
 static cc::Measure measure() {
   cc::Measure m;
   const auto f = faces();
@@ -138,18 +176,22 @@ static cc::Measure measure() {
   m.circle = rt::cell_circle > 0 ? rt::cell_circle : ui::px(54);
   return m;
 }
+
 // The list's own colours, in the order of module_todo.h's C_*: Home Assistant gives a to-do list no state colour, so
 // it takes the blue of everything without one.
 static std::vector<uint32_t> colours() {
   const uint32_t own = theme::ha::BLUE;
   return {theme::state(own), theme::field(own, 40), theme::icon(own), theme::ha::RED};
 }
+
 // Days since 1970-01-01 of a date, and back (Howard Hinnant's civil algorithms).
 static int days_of(int y, int m, int d) {
   y -= m <= 2;
-  const int era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const int era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400,
+            doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
   return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
 }
+
 static void date_of(int z, int &m, int &d) {
   z += 719468;
   const int era = (z >= 0 ? z : z - 146096) / 146097, doe = z - era * 146097;
@@ -158,6 +200,7 @@ static void date_of(int z, int &m, int &d) {
   d = doy - (153 * mp + 2) / 5 + 1;
   m = mp < 10 ? mp + 3 : mp - 9;
 }
+
 // The card's words in the screen's language: its own (screen.todo) and the shared date words.
 static const td::Words &words() {
   using namespace rt;
@@ -180,19 +223,28 @@ static const td::Words &words() {
 }
 
 // ---- Asking the app: the event esphome.screen_todo, for the card at its place and the item by its number.
-static void ask(const std::string &entity, unsigned index, const char *action, uint32_t id = 0, const std::string &text = "") {
-  rt::library_event("esphome.screen_todo", {{"entity", entity}, {"i", std::to_string(index)}, {"a", action},
-                                            {"n", std::to_string(id)}, {"t", text}});
+static void ask(const std::string &entity, unsigned index, const char *action, uint32_t id = 0,
+                const std::string &text = "") {
+  rt::library_event(
+      "esphome.screen_todo",
+      {{"entity", entity}, {"i", std::to_string(index)}, {"a", action}, {"n", std::to_string(id)}, {"t", text}});
   ESP_LOGI("todo", "Asked to %s on %s", action, entity.c_str());
 }
+
 static void tick(const Tile &t, unsigned index, const td::Item &it, const td::Marks &marks) {
   const bool done = !td::is_done(it, marks);
-  pending.erase(std::remove_if(pending.begin(), pending.end(), [&](const Pending &p) { return p.entity == t.entity && p.id == it.id; }), pending.end());
+  pending.erase(std::remove_if(pending.begin(), pending.end(),
+                               [&](const Pending &p) { return p.entity == t.entity && p.id == it.id; }),
+                pending.end());
   const uint32_t now = esphome::millis();
   // Ticked back to what Home Assistant says: nothing is pending any more, and the app still hears it.
   if (bool(it.flags & td::DONE) != done) pending.push_back({t.entity, it.id, done, now});
   ++marks_stamp;
-  for (auto &h : held) if (h.entity == t.entity) { h.ticked = now; h.moved = true; }
+  for (auto &h : held)
+    if (h.entity == t.entity) {
+      h.ticked = now;
+      h.moved = true;
+    }
   watch();
   ask(t.entity, index, done ? "tick" : "untick", it.id);
 }
@@ -220,6 +272,7 @@ static void draw(lv_event_t *e) {
   lv_obj_get_coords(canvas, &a);
   calendar_paint::paint(lv_event_get_layer(e), view->scene, a.x1, a.y1, faces(), colours());
 }
+
 void render(Widgets &w, const Tile &t, int width, int height) {
   rt::begin_extra(w, rt::Drawn::TODO, width, height);
   auto *&canvas = w.parts[0];
@@ -233,11 +286,17 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   const auto data = shown(t);
   const std::string name = t.name.empty() ? t.entity : t.name;
   // A plan only for what changed: the same list with the same ticks in the same room keeps the plan it has.
-  if (data != v.data || width != v.width || height != v.height || v.stamp != marks_stamp || name != v.name || t.icon != v.icon) {
+  if (data != v.data || width != v.width || height != v.height || v.stamp != marks_stamp || name != v.name ||
+      t.icon != v.icon) {
     // In the same room only what changed is painted again: a tick is its row and the count.
     const bool same_room = width == v.width && height == v.height;
     cc::Scene before = std::move(v.scene);
-    v.data = data; v.width = width; v.height = height; v.stamp = marks_stamp; v.name = name; v.icon = t.icon;
+    v.data = data;
+    v.width = width;
+    v.height = height;
+    v.stamp = marks_stamp;
+    v.name = name;
+    v.icon = t.icon;
     const cc::Measure m = measure();
     td::plan_tile(v.scene, m, width, height, name, *data, marks_of(t.entity), words(), t.icon);
     if (same_room) invalidate_changed(canvas, before, v.scene, m);
@@ -255,8 +314,8 @@ static struct {
   lv_obj_t *root = nullptr, *fixed = nullptr, *scroller = nullptr, *content = nullptr, *overlay = nullptr;
   keyboard::lvgl::Sheet keys;  // types into state.entry; shown while is_typing()
   int width = 0, height = 0;
-  bool typing = false;     // the key that adds an item on a card opens the full screen with its keyboard
-  bool follow = false;     // the next list ends in what was just added: the list shows its end
+  bool typing = false;  // the key that adds an item on a card opens the full screen with its keyboard
+  bool follow = false;  // the next list ends in what was just added: the list shows its end
   // A row dragged aside: which one (or none), how far, and where the finger came down.
   td::Swipe swipe;
   int swipe_row = -1, swipe_dx = 0, swipe_from = 0, down_row = -1;
@@ -265,27 +324,36 @@ static struct {
 } full;
 
 static bool is_open() {
-  return rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index == full.index && full.fixed;
+  return rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index == full.index &&
+         full.fixed;
 }
+
 static const Tile *tile_open() {
-  return full.index < rt::model.count && rt::model.tiles[full.index].entity == full.entity ? &rt::model.tiles[full.index] : nullptr;
+  return full.index < rt::model.count && rt::model.tiles[full.index].entity == full.entity
+             ? &rt::model.tiles[full.index]
+             : nullptr;
 }
+
 static void apply(bool keep_scroll);
 static void repaint(const std::string &entity) {
-  for (size_t i = 0; i < rt::model.count; ++i) if (rt::model.tiles[i].entity == entity) rt::refresh_tile(i, redraw_log::TileWhy::state);
+  for (size_t i = 0; i < rt::model.count; ++i)
+    if (rt::model.tiles[i].entity == entity) rt::refresh_tile(i, redraw_log::TileWhy::state);
   if (is_open() && full.entity == entity) apply(true);
 }
+
 // Where a layer's plan begins on the glass: each covers the glass from its corner, the list from where it scrolls to.
 static lv_area_t origin(lv_obj_t *o) {
   lv_area_t a;
   lv_obj_get_coords(o, &a);
   return a;
 }
+
 static void paint_scene(lv_event_t *e, const cc::Scene &scene) {
   auto *o = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   const lv_area_t a = origin(o);
   calendar_paint::paint(lv_event_get_layer(e), scene, a.x1, a.y1, faces(), colours());
 }
+
 static const cc::Hit *under_finger(lv_obj_t *o, const cc::Scene &scene) {
   auto *input = lv_indev_active();
   if (!input) return nullptr;
@@ -294,6 +362,7 @@ static const cc::Hit *under_finger(lv_obj_t *o, const cc::Scene &scene) {
   const lv_area_t a = origin(o);
   return calendar_paint::hit(scene, p.x - a.x1, p.y - a.y1);
 }
+
 // ---- A row swiped to the left: its keys come in from its end. Only its strip is repainted while they move.
 static void swipe_strip() {
   if (full.swipe_row < 0 || !full.content) return;
@@ -303,11 +372,13 @@ static void swipe_strip() {
   const lv_area_t strip{a.x1 + sw.x, a.y1 + sw.y, a.x1 + sw.x + sw.w - 1, a.y1 + sw.y + sw.h - 1};
   lv_obj_invalidate_area(full.content, &strip);
 }
+
 static void swipe_step(void *, int32_t dx) {
   full.swipe_dx = dx;
   swipe_strip();
   if (dx == 0 && !full.swipe_open && !full.swiping) full.swipe_row = -1;
 }
+
 static void swipe_to(int target) {
   lv_anim_t a;
   lv_anim_init(&a);
@@ -318,16 +389,21 @@ static void swipe_to(int target) {
   lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
   screen_motion::start(&a);
 }
+
 // The row goes back: at once where the list itself changes, else on its way.
 static void swipe_close(bool now) {
   if (full.swipe_row < 0) return;
   full.swipe_open = full.swiping = false;
-  if (!now) { swipe_to(0); return; }
+  if (!now) {
+    swipe_to(0);
+    return;
+  }
   lv_anim_delete(&full, swipe_step);
   swipe_strip();
   full.swipe_row = -1;
   full.swipe_dx = 0;
 }
+
 static void paint_content(lv_event_t *e) {
   paint_scene(e, full.plan.content);
   if (full.swipe_row < 0) return;
@@ -338,12 +414,14 @@ static void paint_content(lv_event_t *e) {
   const auto &sw = full.swipe;
   const lv_area_t keep = layer->_clip_area;
   const lv_area_t strip{std::max<int32_t>(keep.x1, a.x1 + sw.x), std::max<int32_t>(keep.y1, a.y1 + sw.y),
-                        std::min<int32_t>(keep.x2, a.x1 + sw.x + sw.w - 1), std::min<int32_t>(keep.y2, a.y1 + sw.y + sw.h - 1)};
+                        std::min<int32_t>(keep.x2, a.x1 + sw.x + sw.w - 1),
+                        std::min<int32_t>(keep.y2, a.y1 + sw.y + sw.h - 1)};
   if (strip.x1 > strip.x2 || strip.y1 > strip.y2) return;
   layer->_clip_area = strip;
   calendar_paint::paint(layer, sw.keys, a.x1 + sw.reveal + full.swipe_dx, a.y1, faces(), colours());
   layer->_clip_area = keep;
 }
+
 static cc::Measure measure();
 static void list_down(lv_event_t *) {
   auto *input = lv_indev_active();
@@ -356,6 +434,7 @@ static void list_down(lv_event_t *) {
   const cc::Hit *hit = calendar_paint::hit(full.plan.content, full.down.x - a.x1, full.down.y - a.y1);
   if (hit && hit->kind == td::H_ROW) full.down_row = hit->arg;
 }
+
 // A finger that moves sideways on a row draws it aside; the list does not scroll meanwhile.
 static void list_move(lv_event_t *) {
   auto *input = lv_indev_active();
@@ -364,7 +443,9 @@ static void list_move(lv_event_t *) {
   lv_indev_get_point(input, &p);
   const int dx = p.x - full.down.x, dy = p.y - full.down.y;
   if (!full.swiping) {
-    if (full.down_row < 0 || full.state.keys || lv_indev_get_scroll_obj(input) || std::abs(dx) < ui::px(12) || std::abs(dx) < 2 * std::abs(dy)) return;
+    if (full.down_row < 0 || full.state.keys || lv_indev_get_scroll_obj(input) || std::abs(dx) < ui::px(12) ||
+        std::abs(dx) < 2 * std::abs(dy))
+      return;
     if (full.swipe_row != full.down_row) {
       swipe_close(true);
       if (!td::plan_swipe(full.swipe, measure(), full.plan, *full.data, words(), full.down_row)) {
@@ -384,6 +465,7 @@ static void list_move(lv_event_t *) {
   full.swipe_dx = to;
   swipe_strip();
 }
+
 // Let go: more than a third of the way shows the keys, less lets the row fall back.
 static void list_up(lv_event_t *) {
   if (!full.swiping) return;
@@ -392,15 +474,21 @@ static void list_up(lv_event_t *) {
   full.swipe_open = full.swipe_dx < -full.swipe.reveal / 3;
   swipe_to(full.swipe_open ? -full.swipe.reveal : 0);
 }
+
 static const cc::Scene *scene_of(lv_obj_t *o) {
-  return o == full.fixed ? &full.plan.fixed : o == full.content ? &full.plan.content : o == full.overlay ? &full.plan.overlay : nullptr;
+  return o == full.fixed     ? &full.plan.fixed
+         : o == full.content ? &full.plan.content
+         : o == full.overlay ? &full.plan.overlay
+                             : nullptr;
 }
+
 static void keys_down() {
   full.state.keys = false;
   full.state.renaming = 0;
   full.state.notice.clear();
   td::reset(full.state.entry);
 }
+
 // What the field holds goes to the list: a new item, or an item's new name. The keyboard stays for the next item.
 static void send(const std::string &text) {
   auto &st = full.state;
@@ -415,6 +503,7 @@ static void send(const std::string &text) {
   td::reset(st.entry);
   full.follow = true;
 }
+
 // A tap on one of the three layers: the plan says what lies under the finger.
 static void tapped(lv_event_t *e) {
   auto *o = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -422,51 +511,77 @@ static void tapped(lv_event_t *e) {
   const Tile *t = tile_open();
   if (!sc || !t || !full.data) return;
   // The finger that drew a row aside taps nothing when it lets go.
-  if (full.swallow) { full.swallow = false; return; }
+  if (full.swallow) {
+    full.swallow = false;
+    return;
+  }
   const cc::Hit *hit = under_finger(o, *sc);
   auto &st = full.state;
   const auto &d = *full.data;
   if (full.swipe_row >= 0) {
     // A row lies aside: a tap on one of its keys acts on its item, any other tap lets it fall back.
     const cc::Hit *act = o == full.content && full.swipe_open ? under_finger(o, full.swipe.keys) : nullptr;
-    if (!act || (act->kind != td::H_RENAME && act->kind != td::H_REMOVE)) { swipe_close(false); return; }
+    if (!act || (act->kind != td::H_RENAME && act->kind != td::H_REMOVE)) {
+      swipe_close(false);
+      return;
+    }
     st.sheet = full.swipe_row;
     hit = act;
     swipe_close(true);
   }
   if (!hit) {
     // Beside everything: the keyboard goes, as it does on a phone.
-    if (st.keys && o != full.overlay) { keys_down(); apply(true); }
+    if (st.keys && o != full.overlay) {
+      keys_down();
+      apply(true);
+    }
     return;
   }
   // Each item is a button of its own to the guard, so the next one ticked at once is no bounce of the last.
   const int guard = hit->kind == td::H_ROW ? rt::part_touch(hit->x, hit->y) : 3300 + int(hit->kind);
   if (!rt::allowed(esphome::millis(), guard, full.entity)) return;
   if (hit->kind == td::H_CLOSE) {
-    if (st.keys || st.sheet >= 0 || st.confirm) { keys_down(); st.sheet = -1; st.confirm = false; }
-    else { rt::card_back(); return; }
+    if (st.keys || st.sheet >= 0 || st.confirm) {
+      keys_down();
+      st.sheet = -1;
+      st.confirm = false;
+    } else {
+      rt::card_back();
+      return;
+    }
   } else if (hit->kind == td::H_PANEL) return;
-  else if (hit->kind == td::H_SCRIM || hit->kind == td::H_NO) { st.sheet = -1; st.confirm = false; }
-  else if (hit->kind == td::H_FIELD) { st.keys = true; st.renaming = 0; st.notice.clear(); td::reset(st.entry); full.follow = true; }
-  else if (hit->kind == td::H_ROW) {
+  else if (hit->kind == td::H_SCRIM || hit->kind == td::H_NO) {
+    st.sheet = -1;
+    st.confirm = false;
+  } else if (hit->kind == td::H_FIELD) {
+    st.keys = true;
+    st.renaming = 0;
+    st.notice.clear();
+    td::reset(st.entry);
+    full.follow = true;
+  } else if (hit->kind == td::H_ROW) {
     if (!(d.may & td::MAY_TICK) || hit->arg < 0 || size_t(hit->arg) >= d.items.size() || !rt::fresh()) return;
     tick(*t, full.index, d.items[hit->arg], marks_of(full.entity));
     repaint(full.entity);
     return;
   } else if (hit->kind == td::H_CLEAR) st.confirm = true;
-  else if (hit->kind == td::H_YES) { if (rt::fresh()) ask(full.entity, full.index, "clear"); st.confirm = false; }
-  else if (hit->kind == td::H_RENAME) {
+  else if (hit->kind == td::H_YES) {
+    if (rt::fresh()) ask(full.entity, full.index, "clear");
+    st.confirm = false;
+  } else if (hit->kind == td::H_RENAME) {
     if (st.sheet < 0 || size_t(st.sheet) >= d.items.size()) return;
     st.renaming = d.items[st.sheet].id;
     td::reset(st.entry, roomy::plain(d.items[st.sheet].text));
     st.keys = true;
     st.sheet = -1;
   } else if (hit->kind == td::H_REMOVE) {
-    if (st.sheet >= 0 && size_t(st.sheet) < d.items.size() && rt::fresh()) ask(full.entity, full.index, "remove", d.items[st.sheet].id);
+    if (st.sheet >= 0 && size_t(st.sheet) < d.items.size() && rt::fresh())
+      ask(full.entity, full.index, "remove", d.items[st.sheet].id);
     st.sheet = -1;
   } else return;
   apply(true);
 }
+
 // Held: an item opens its sheet (the keyboard hears its own keys held).
 static void held_down(lv_event_t *e) {
   auto *o = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -476,10 +591,12 @@ static void held_down(lv_event_t *e) {
   if (!hit) return;
   auto &st = full.state;
   if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED_REPEAT) return;
-  if (hit->kind == td::H_ROW && o == full.content && !st.keys && (full.data->may & (td::MAY_RENAME | td::MAY_REMOVE))) st.sheet = hit->arg;
+  if (hit->kind == td::H_ROW && o == full.content && !st.keys && (full.data->may & (td::MAY_RENAME | td::MAY_REMOVE)))
+    st.sheet = hit->arg;
   else return;
   apply(true);
 }
+
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   auto *o = kit::canvas(parent, draw_cb);
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -488,6 +605,7 @@ static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   lv_obj_add_event_cb(o, held_down, LV_EVENT_LONG_PRESSED_REPEAT, nullptr);
   return o;
 }
+
 static void apply(bool keep_scroll) {
   const Tile *t = tile_open();
   if (!t || !full.fixed) return;
@@ -500,7 +618,8 @@ static void apply(bool keep_scroll) {
   // The plan before, so that what stays as it stood is not painted again (invalidate_changed).
   const td::FullPlan prior = std::move(full.plan);
   full.plan = td::FullPlan{};
-  td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(), full.state);
+  td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(),
+                full.state);
   const auto &pl = full.plan;
   if (pl.scroll_y != was_y || pl.scroll_h != was_h || !keep_scroll) {
     kit::place(full.scroller, {0, pl.scroll_y, w, std::max(1, pl.scroll_h)});
@@ -512,12 +631,16 @@ static void apply(bool keep_scroll) {
   int to = keep_scroll ? std::min(was, end) : 0;
   if (full.follow && (full.data != before || !keep_scroll)) {
     int last = 0;
-    for (const auto &hit : pl.content.hits) if (hit.kind == td::H_ROW && size_t(hit.arg) < full.data->items.size() && !(full.data->items[hit.arg].flags & td::DONE)) last = hit.y + hit.h;
+    for (const auto &hit : pl.content.hits)
+      if (hit.kind == td::H_ROW && size_t(hit.arg) < full.data->items.size() &&
+          !(full.data->items[hit.arg].flags & td::DONE))
+        last = hit.y + hit.h;
     to = std::min(end, std::max(0, last - pl.scroll_h + ui::px(8)));
     if (full.data != before) full.follow = false;
   }
   // The list where it stood, as long as it stood: a tick paints its row and the count in the head, not the glass.
-  const bool stood = keep_scroll && pl.scroll_y == was_y && pl.scroll_h == was_h && pl.content.height == prior.content.height && to == was;
+  const bool stood = keep_scroll && pl.scroll_y == was_y && pl.scroll_h == was_h &&
+                     pl.content.height == prior.content.height && to == was;
   lv_obj_scroll_to_y(full.scroller, to, LV_ANIM_OFF);
   if (stood) invalidate_changed(full.content, prior.content, pl.content, m);
   else lv_obj_invalidate(full.content);
@@ -526,12 +649,19 @@ static void apply(bool keep_scroll) {
   const bool typing = td::is_typing(*full.data, full.state);
   const bool overlay = !typing && !pl.overlay.boxes.empty();
   if (!overlay) lv_obj_add_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
-  else { lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN); lv_obj_move_foreground(full.overlay); lv_obj_invalidate(full.overlay); }
-  if (typing) full.keys.show(full.root, m, faces(), w, h, td::typing_top(m, w, h), full.state.entry, td::typing_spec(*full.data, words(), full.state));
+  else {
+    lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(full.overlay);
+    lv_obj_invalidate(full.overlay);
+  }
+  if (typing)
+    full.keys.show(full.root, m, faces(), w, h, td::typing_top(m, w, h), full.state.entry,
+                   td::typing_spec(*full.data, words(), full.state));
   else full.keys.hide();
   if (stood) invalidate_changed(full.fixed, prior.fixed, pl.fixed, m);
   else lv_obj_invalidate(full.fixed);
 }
+
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   // The whole glass, as the calendar's full screen takes it.
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
@@ -550,7 +680,11 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   full.swipe_dx = 0;
   full.swiping = full.swipe_open = full.swallow = false;
   const auto data = shown(t);
-  if (full.typing && (data->may & td::MAY_ADD)) { full.state.keys = true; td::reset(full.state.entry); full.follow = true; }
+  if (full.typing && (data->may & td::MAY_ADD)) {
+    full.state.keys = true;
+    td::reset(full.state.entry);
+    full.follow = true;
+  }
   full.typing = false;
   lv_obj_set_style_bg_color(root, theme::color(theme::CARD), 0);
   full.fixed = layer(root, [](lv_event_t *e) { paint_scene(e, full.plan.fixed); });
@@ -570,19 +704,32 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   auto &k = full.keys.on;
   k.allow = [](cc::HitKind kind) {
     // Keys follow each other faster than any other touch: only the rest takes the guard against a double tap.
-    return tile_open() && full.data && (kind == td::H_KEY || rt::allowed(esphome::millis(), 3300 + int(kind), full.entity));
+    return tile_open() && full.data &&
+           (kind == td::H_KEY || rt::allowed(esphome::millis(), 3300 + int(kind), full.entity));
   };
-  k.changed = [](const std::string &) { if (full.data) full.keys.spec() = td::typing_spec(*full.data, words(), full.state); };
+  k.changed = [](const std::string &) {
+    if (full.data) full.keys.spec() = td::typing_spec(*full.data, words(), full.state);
+  };
   k.moved = [] { apply(true); };
   // What the field holds goes to the list, and the keyboard stays for the next item (send says when it goes).
-  k.send = [](const std::string &text) { if (rt::fresh()) send(text); apply(true); };
-  k.suggestion = [](size_t, const std::string &name) { if (rt::fresh()) send(name); apply(true); };
-  k.hidden = [] { keys_down(); apply(true); };
+  k.send = [](const std::string &text) {
+    if (rt::fresh()) send(text);
+    apply(true);
+  };
+  k.suggestion = [](size_t, const std::string &name) {
+    if (rt::fresh()) send(name);
+    apply(true);
+  };
+  k.hidden = [] {
+    keys_down();
+    apply(true);
+  };
   apply(false);
   // A new list while it is open repaints it in place, where it is scrolled (docs/CARD_PARTS.md).
   rt::card_shaped(t, rt::entity_shape);
   rt::card_bind(full.fixed, t, [](lv_obj_t *, const Tile &, const rt::CardPart &) { apply(true); });
 }
+
 void closed() {
   lv_anim_delete(&full, swipe_step);
   full.swipe_row = full.down_row = -1;
@@ -605,6 +752,7 @@ bool part_at(const Widgets &w, const Tile &, const lv_point_t &point, lv_area_t 
   area = {a.x1 + s.x, a.y1 + s.y, a.x1 + s.x + s.w - 1, a.y1 + s.y + s.h - 1};
   return true;
 }
+
 bool card_tap(Widgets &w, const Tile &t) {
   View *v = rt::state_of<View>(w, rt::Drawn::TODO);
   auto *canvas = w.parts[0];

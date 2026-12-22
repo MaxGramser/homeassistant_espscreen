@@ -29,6 +29,7 @@ const std::vector<std::string> &whole_formats() {
   static const std::vector<std::string> formats{"jpeg"};
   return formats;
 }
+
 bool start() {
   if (!decoder) {
     jpeg_decode_engine_cfg_t engine{.intr_priority = 0, .timeout_ms = 200};
@@ -36,12 +37,14 @@ bool start() {
   }
   return decoder != nullptr;
 }
+
 bool ready() {
   if (stills_on.load(std::memory_order_acquire)) return true;
   if (!glass::watch() || !start()) return false;
   stills_on.store(true, std::memory_order_release);
   return true;
 }
+
 uint8_t *input(size_t bytes, size_t *got) {
   jpeg_decode_memory_alloc_cfg_t in{.buffer_direction = JPEG_DEC_ALLOC_INPUT_BUFFER};
   size_t size = 0;
@@ -49,6 +52,7 @@ uint8_t *input(size_t bytes, size_t *got) {
   if (got) *got = buffer ? size : 0;
   return buffer;
 }
+
 uint8_t *output(size_t bytes, size_t *got) {
   jpeg_decode_memory_alloc_cfg_t out{.buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER};
   size_t size = 0;
@@ -56,12 +60,14 @@ uint8_t *output(size_t bytes, size_t *got) {
   if (got) *got = buffer ? size : 0;
   return buffer;
 }
+
 // The decoder's sampling, as picture_jpeg.h counts whole MCUs by it.
 static picture_jpeg::Sampling sampling_of(jpeg_down_sampling_type_t method) {
   return method == JPEG_DOWN_SAMPLING_YUV420   ? picture_jpeg::Sampling::YUV420
          : method == JPEG_DOWN_SAMPLING_YUV422 ? picture_jpeg::Sampling::YUV422
                                                : picture_jpeg::Sampling::OTHER;
 }
+
 bool info(const uint8_t *data, size_t length, Still &out) {
   jpeg_decode_picture_info_t picture{};
   if (jpeg_decoder_get_info(data, length, &picture) != ESP_OK) return false;
@@ -72,6 +78,7 @@ bool info(const uint8_t *data, size_t length, Still &out) {
   out.bytes = static_cast<size_t>(out.stride) * picture_jpeg::decoded_height(picture.height, sampling) * 2;
   return true;
 }
+
 // RGB565 in LVGL's order, as every decode of this screen.
 static jpeg_decode_cfg_t decode_cfg() {
   jpeg_decode_cfg_t cfg{};
@@ -80,12 +87,14 @@ static jpeg_decode_cfg_t decode_cfg() {
   cfg.conv_std = JPEG_YUV_RGB_CONV_STD_BT601;
   return cfg;
 }
+
 bool decode_into(const uint8_t *data, size_t length, uint8_t *into, size_t into_size) {
   if (!decoder) return false;
   const jpeg_decode_cfg_t cfg = decode_cfg();
   uint32_t written = 0;
   return jpeg_decoder_process(decoder, &cfg, data, length, into, into_size, &written) == ESP_OK;
 }
+
 uint8_t *decode(const uint8_t *data, size_t length, Still &out) {
   if (!stills_on.load(std::memory_order_acquire)) return nullptr;
   Still still;
@@ -93,8 +102,8 @@ uint8_t *decode(const uint8_t *data, size_t length, Still &out) {
   size_t size = 0;
   uint8_t *pixels = output(still.bytes, &size);
   if (!pixels) return nullptr;
-  // The glass goes to its highest waiter, and the streams' tasks wait at WRITER_PRIORITY: a download waits at theirs, in
-  // turn with them, and is back at its own once it let go (glass::wait_as_writer).
+  // The glass goes to its highest waiter, and the streams' tasks wait at WRITER_PRIORITY: a download waits at theirs,
+  // in turn with them, and is back at its own once it let go (glass::wait_as_writer).
   const unsigned own = uxTaskPriorityGet(nullptr);
   auto set_priority = [](unsigned priority) { vTaskPrioritySet(nullptr, priority); };
   int64_t asked = 0;
@@ -125,6 +134,7 @@ uint8_t *encode_input(size_t bytes, size_t *got) {
   if (got) *got = buffer ? size : 0;
   return buffer;
 }
+
 uint8_t *encode_output(size_t bytes, size_t *got) {
   jpeg_encode_memory_alloc_cfg_t out{.buffer_direction = JPEG_ENC_ALLOC_OUTPUT_BUFFER};
   size_t size = 0;
@@ -132,6 +142,7 @@ uint8_t *encode_output(size_t bytes, size_t *got) {
   if (got) *got = buffer ? size : 0;
   return buffer;
 }
+
 size_t encode(const uint8_t *pixels, size_t pixels_size, int w, int h, int quality, uint8_t *out, size_t out_size) {
   if (!encoder) {
     jpeg_encode_engine_cfg_t engine{.intr_priority = 0, .timeout_ms = 200};
@@ -162,9 +173,11 @@ Client client() {
   if (ppa_register_client(&config, &handle) != ESP_OK) return nullptr;
   return handle;
 }
+
 void drop(Client client) {
   if (client) ppa_unregister_client(static_cast<ppa_client_handle_t>(client));
 }
+
 int blit(Client client, const Block &b) {
   if (!client) return ESP_ERR_INVALID_STATE;
   if (b.swap) return ESP_ERR_NOT_SUPPORTED;  // no P4 panel ESPHome makes is drawn big-endian
@@ -203,6 +216,7 @@ Client mixer() {
   ppa_client_handle_t handle = nullptr;
   return ppa_register_client(&config, &handle) == ESP_OK ? handle : nullptr;
 }
+
 int mix(Client client, const Mix &m) {
   if (!client) return ESP_ERR_INVALID_STATE;
   ppa_blend_oper_config_t blend{};

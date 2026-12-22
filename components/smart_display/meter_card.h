@@ -41,6 +41,7 @@ struct Measure {
   int w(Face f, const std::string &s) const { return width ? width(f, s) : 0; }
   bool has(Face f, const std::string &s) const { return !covers || covers(f, s); }
 };
+
 // What a card shows: the words the tile writes, and where the value stands.
 struct Data {
   std::string number;  // the value as the screen writes it ("21,5"), or a word where there is none ("Unavailable")
@@ -51,10 +52,18 @@ struct Data {
   bool percent = false;   // the unit is %: the tape names no ends
   bool graph = false;     // 24 samples of the last day to draw beside a long ring
 };
+
 using ui::Rect;
 enum Role : uint8_t { INK, MUTED };
 enum Align : uint8_t { LEFT, CENTRE, RIGHT };
-struct Text { int x = 0, y = 0, w = 0; Face face = LABEL; Role role = INK; Align align = LEFT; std::string s; };
+struct Text {
+  int x = 0, y = 0, w = 0;
+  Face face = LABEL;
+  Role role = INK;
+  Align align = LEFT;
+  std::string s;
+};
+
 struct Plan {
   Style style = RING;
   int width = 0, height = 0;
@@ -94,32 +103,42 @@ inline std::string fit(const Measure &m, Face f, const std::string &s, int w, in
   }
   return "";
 }
+
 inline void add(Plan &p, const Measure &m, int x, int y, int w, Face f, Role role, Align a, const std::string &s) {
   if (s.empty() || w <= 0) return;
   Text t;
-  t.x = x; t.y = y; t.w = w; t.face = f; t.role = role; t.align = a;
+  t.x = x;
+  t.y = y;
+  t.w = w;
+  t.face = f;
+  t.role = role;
+  t.align = a;
   t.s = fit(m, f, s, w, p.cut);
   if (!t.s.empty()) p.texts.push_back(std::move(t));
 }
+
 inline std::string upper(const std::string &s) {
   std::string out = s;
-  for (auto &c : out) if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+  for (auto &c : out)
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
   return out;
 }
+
 // A step for a ruler's long marks: the first of the usual steps that makes at most `most` of them over `span`.
 // A step for a ruler's long marks that divides the range into whole parts (400 to 1600 in six of 200), at most `most`
 // of them; a range no round step divides gets the round step that makes at most `most` of them.
 inline float ruler_step(float span, int most) {
-  for (float s : {0.01f, 0.02f, 0.05f, 0.1f, 0.2f, 0.25f, 0.5f, 1.0f, 2.0f, 2.5f, 5.0f, 10.0f, 20.0f, 25.0f, 50.0f, 100.0f,
-                  200.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 2500.0f, 5000.0f, 10000.0f}) {
+  for (float s : {0.01f, 0.02f, 0.05f, 0.1f,   0.2f,   0.25f,  0.5f,   1.0f,    2.0f,    2.5f,    5.0f,    10.0f,
+                  20.0f, 25.0f, 50.0f, 100.0f, 200.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 2500.0f, 5000.0f, 10000.0f}) {
     const float parts = span / s;
     if (parts >= 0.999f && parts <= most && std::fabs(parts - std::round(parts)) < 1e-3f) return s;
   }
   return 0;
 }
+
 inline float nice_step(float span, int most) {
-  for (float s : {0.01f, 0.02f, 0.05f, 0.1f, 0.2f, 0.25f, 0.5f, 1.0f, 2.0f, 2.5f, 5.0f, 10.0f, 20.0f, 25.0f, 50.0f, 100.0f,
-                  200.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 2500.0f, 5000.0f, 10000.0f})
+  for (float s : {0.01f, 0.02f, 0.05f, 0.1f,   0.2f,   0.25f,  0.5f,   1.0f,    2.0f,    2.5f,    5.0f,    10.0f,
+                  20.0f, 25.0f, 50.0f, 100.0f, 200.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 2500.0f, 5000.0f, 10000.0f})
     if (span / s <= most) return s;
   return std::pow(10.0f, std::ceil(std::log10(std::max(span, 1.0f) / most)));
 }
@@ -127,23 +146,31 @@ inline float nice_step(float span, int most) {
 // ---- The words, as every look writes them.
 // The name in the label face, a step down when it would not fit.
 inline Face name_face(const Measure &m, const std::string &name, int w) {
-  for (Face f : {LABEL, CONTROL, SMALL}) if (m.w(f, name) <= w) return f;
+  for (Face f : {LABEL, CONTROL, SMALL})
+    if (m.w(f, name) <= w) return f;
   return SMALL;
 }
+
 // The number and its unit a step smaller, on one baseline (the tape): the pair of faces that fits `w` x `h`.
-struct Pair { Face n, u; };
+struct Pair {
+  Face n, u;
+};
+
 inline int pair_width(const Measure &m, const Data &d, Pair f) {
   const int gap = d.unit == "%" ? ui::px(1) : ui::px(4);
   return m.w(f.n, d.number) + (d.unit.empty() ? 0 : gap + m.w(f.u, d.unit));
 }
+
 inline Pair pair_face(const Measure &m, const Data &d, int w, int h, bool digits) {
-  static constexpr Pair STEPS[] = {{DIGITS, HEADLINE}, {VALUE, CONTROL}, {HEADLINE, SMALL}, {CONTROL, SMALL}, {LABEL, SMALL}, {SMALL, SMALL}};
+  static constexpr Pair STEPS[] = {{DIGITS, HEADLINE}, {VALUE, CONTROL}, {HEADLINE, SMALL},
+                                   {CONTROL, SMALL},   {LABEL, SMALL},   {SMALL, SMALL}};
   for (const auto &st : STEPS) {
     if (st.n == DIGITS && (!digits || !m.has(DIGITS, d.number))) continue;
     if (m.h(st.n) <= h && pair_width(m, d, st) <= w) return st;
   }
   return STEPS[5];
 }
+
 // The pair at (x, y): left, centred or right in `w`.
 inline void pair(Plan &p, const Measure &m, const Data &d, int x, int y, int w, Pair f, Align a) {
   const int gap = d.unit == "%" ? ui::px(1) : ui::px(4), total = std::min(w, pair_width(m, d, f));
@@ -156,16 +183,22 @@ inline void pair(Plan &p, const Measure &m, const Data &d, int x, int y, int w, 
 // The value as the ring and the bar write it: the number and its unit in one face, or on a card with the room the
 // setpoint's big digits with the unit a step down beside them (DIGITS stands for that pair), as the tape writes it.
 constexpr Pair BIG{DIGITS, HEADLINE};
-inline int words_width(const Measure &m, const Data &d, Face f) { return f == DIGITS ? pair_width(m, d, BIG) : m.w(f, d.words); }
+inline int words_width(const Measure &m, const Data &d, Face f) {
+  return f == DIGITS ? pair_width(m, d, BIG) : m.w(f, d.words);
+}
+
 inline bool words_fit(const Measure &m, const Data &d, Face f, int w, int h) {
   if (f == DIGITS && !m.has(DIGITS, d.number)) return false;
   return m.h(f) <= h && words_width(m, d, f) <= w;
 }
+
 // The largest face that holds the value in `w` x `h`.
 inline Face words_face(const Measure &m, const Data &d, int w, int h) {
-  for (Face f : {DIGITS, VALUE, HEADLINE, CONTROL, LABEL}) if (words_fit(m, d, f, w, h)) return f;
+  for (Face f : {DIGITS, VALUE, HEADLINE, CONTROL, LABEL})
+    if (words_fit(m, d, f, w, h)) return f;
   return LABEL;
 }
+
 // The value in `face` and the name quiet under it, from (x, y) in `w`.
 inline void words(Plan &p, const Measure &m, const Data &d, int x, int y, int w, Face face, Align a, int lift = 0) {
   if (face == DIGITS) pair(p, m, d, x, y, w, BIG, a);
@@ -173,19 +206,33 @@ inline void words(Plan &p, const Measure &m, const Data &d, int x, int y, int w,
   const Face nf = name_face(m, d.name, w);
   add(p, m, x, y + m.h(face) - lift + (m.h(LABEL) - m.h(nf)), w, nf, MUTED, a, d.name);
 }
+
 // ---- The ring.
 inline void ring_at(Plan &p, const Measure &m, const Data &d, int cx, int cy, int dia, int thick) {
-  p.ring = true; p.cx = cx; p.cy = cy; p.d = dia; p.thick = thick; p.disc = dia * 36 / 100;
+  p.ring = true;
+  p.cx = cx;
+  p.cy = cy;
+  p.d = dia;
+  p.thick = thick;
+  p.disc = dia * 36 / 100;
   // The largest icon face that fits the disc and has the glyph; else the smallest that has it, never a face without it
   // (an empty disc until the next value, on a 10.1 inch, 2026-11-15).
   p.icon = ICON_WATCH;
   bool found = false;
   for (Face f : {ICON_BIG, ICON, ICON_MINI})
-    if (m.h(f) <= dia * 22 / 100 && m.has(f, d.icon)) { p.icon = f; found = true; break; }
+    if (m.h(f) <= dia * 22 / 100 && m.has(f, d.icon)) {
+      p.icon = f;
+      found = true;
+      break;
+    }
   if (!found)
     for (Face f : {ICON_MINI, ICON, ICON_WATCH, ICON_BIG})
-      if (m.has(f, d.icon)) { p.icon = f; break; }
+      if (m.has(f, d.icon)) {
+        p.icon = f;
+        break;
+      }
 }
+
 inline void plan_ring(Plan &p, const Measure &m, const Data &d, Rect r) {
   // A long card: the ring at the left, the words beside it.
   if (r.w > r.h * 13 / 10) {
@@ -202,7 +249,8 @@ inline void plan_ring(Plan &p, const Measure &m, const Data &d, Rect r) {
   for (Face x : {DIGITS, VALUE, HEADLINE, CONTROL, LABEL}) {
     dia = std::min(r.w * 90 / 100, static_cast<int>((r.h - m.h(x) - m.h(LABEL) - ui::px(6)) / 0.79f));
     f = x;
-    const int thick = std::max(ui::px(5), dia / 14), gap = static_cast<int>(1.732f * (dia / 2.0f - thick / 2.0f)) - thick - ui::px(12);
+    const int thick = std::max(ui::px(5), dia / 14),
+              gap = static_cast<int>(1.732f * (dia / 2.0f - thick / 2.0f)) - thick - ui::px(12);
     if (words_fit(m, d, x, gap, dia * 22 / 100)) break;
   }
   dia = std::max(ui::px(16), dia);
@@ -225,8 +273,10 @@ inline void plan_ruler(Plan &p, const Measure &m, const Data &d, Rect t, float s
   // A number stands centred under its mark: the ruler draws in by half of each end's number, so they stay on the card,
   // and always by half the pointer and its rim, so the pointer at an end stays on it too.
   const int rim = p.pointer / 2 + 1;
-  const int in_l = std::max(rim, ends ? (m.w(SMALL, d.low) + 1) / 2 : 0), in_r = std::max(rim, ends ? (m.w(SMALL, d.high) + 1) / 2 : 0);
-  r.x += in_l; r.w = std::max(1, r.w - in_l - in_r);
+  const int in_l = std::max(rim, ends ? (m.w(SMALL, d.low) + 1) / 2 : 0),
+            in_r = std::max(rim, ends ? (m.w(SMALL, d.high) + 1) / 2 : 0);
+  r.x += in_l;
+  r.w = std::max(1, r.w - in_l - in_r);
   p.ruler = r;
   // The long marks divide the range into whole parts, each cut in fives or halves while a mark keeps a finger's
   // breadth of air (14 px of the look); the marks count from the range's start, so both ends are marks.
@@ -235,7 +285,10 @@ inline void plan_ruler(Plan &p, const Measure &m, const Data &d, Rect t, float s
   const float major_px = r.w * p.major / span;
   p.minor = major_px / 5 >= ui::px(14) ? p.major / 5 : major_px / 2 >= ui::px(14) ? p.major / 2 : p.major;
   // Too many long marks for a narrow ruler: only the ends are long, the parts short between them.
-  if (major_px < ui::px(14)) { p.minor = p.major; p.major = span; }
+  if (major_px < ui::px(14)) {
+    p.minor = p.major;
+    p.major = span;
+  }
   if (ends) {
     const int y = r.bottom() + ui::px(2);
     for (int k = 0; k < 2; ++k) {
@@ -245,6 +298,7 @@ inline void plan_ruler(Plan &p, const Measure &m, const Data &d, Rect t, float s
     }
   }
 }
+
 inline void plan_tape(Plan &p, const Measure &m, const Data &d, Rect r, float span) {
   const std::string caps = upper(d.name);
   // A short card: the name and the value on one row, the tape under them.
@@ -268,14 +322,18 @@ inline void plan_tape(Plan &p, const Measure &m, const Data &d, Rect r, float sp
 
 // ---- The bar of cells.
 inline void cells_in(Plan &p, Rect b, bool up) {
-  b.w = std::max(1, b.w); b.h = std::max(1, b.h);
+  b.w = std::max(1, b.w);
+  b.h = std::max(1, b.h);
   const int len = up ? b.h : b.w, depth = up ? b.w : b.h;
-  p.bar = true; p.up = up; p.cells = b;
+  p.bar = true;
+  p.up = up;
+  p.cells = b;
   p.cell = std::clamp(depth / 12, std::max(2, ui::px(3)), std::max(2, ui::px(5)));
   p.gap = std::max(1, p.cell * 3 / 5);
   // At most 60 cells, as a real LED bar graph has: on a big card the cells grow wider instead of turning into a hatch.
   p.count = std::clamp((len + p.gap) / (p.cell + p.gap), 10, 60);
 }
+
 inline void plan_bar(Plan &p, const Measure &m, const Data &d, Rect r) {
   // A standing card: the bar stands up at the right, near a third of the card wide, the words at the top beside it.
   if (r.h > r.w * 11 / 10) {
@@ -308,12 +366,20 @@ inline void plan_bar(Plan &p, const Measure &m, const Data &d, Rect r) {
 // ---- A card: the look chosen, in `width` x `height` (the card's content). `span` is the range's width.
 inline void plan(Plan &p, const Measure &m, const Data &d, Style style, int width, int height, float span) {
   p = Plan();
-  p.style = style; p.width = width; p.height = height;
+  p.style = style;
+  p.width = width;
+  p.height = height;
   if (width < 4 || height < 4) return;
   span = span > 0 ? span : 1;
   const Rect r{0, 0, width, height};
-  if (style == TAPE) { plan_tape(p, m, d, r, span); return; }
-  if (style == BAR) { plan_bar(p, m, d, r); return; }
+  if (style == TAPE) {
+    plan_tape(p, m, d, r, span);
+    return;
+  }
+  if (style == BAR) {
+    plan_bar(p, m, d, r);
+    return;
+  }
   // A roomy long ring card in halves (the owner's pick, round 9): the ring as on any card of the left half's shape,
   // the last 24 hours in the right half, the line and its soft fill as tall as the card.
   if (d.graph && width > height * 13 / 10 && width >= ui::px(360)) {
@@ -334,17 +400,20 @@ struct Colours {
   std::array<float, 2> thresholds{NAN, NAN};
   bool chosen = false;  // a colour of its own, not the tile's: the tape's pointer wears it instead of the orange
 };
+
 // Where the thresholds stand when the tile has none: 80 % and 90 % of the range (screen_manager/app/meter.py SHARES).
 inline float threshold(const Colours &c, int i, float lo, float hi) {
   if (std::isfinite(c.thresholds[i])) return c.thresholds[i];
   const float share = c.segments == 2 ? 0.8f : i == 0 ? 0.8f : 0.9f;
   return lo + share * (hi - lo);
 }
+
 // The colour of a value: the segment it falls in, or the one colour (`own` where the tile chose none).
 inline uint32_t colour_at(const Colours &c, float v, float lo, float hi, uint32_t own) {
   if (c.segments <= 1) return c.colors[0] ? c.colors[0] : own;
   int at = 0;
-  for (int i = 0; i < c.segments - 1; ++i) if (v >= threshold(c, i, lo, hi)) at = i + 1;
+  for (int i = 0; i < c.segments - 1; ++i)
+    if (v >= threshold(c, i, lo, hi)) at = i + 1;
   return c.colors[at] ? c.colors[at] : own;
 }
 }  // namespace meter_card

@@ -33,9 +33,9 @@ namespace talk_uplink {
 constexpr uint32_t RATE = 16000;
 constexpr size_t PART = RATE * 2 * 20 / 1000;  // 20 ms of samples, what goes in one chunk
 constexpr size_t BUFFER = 12800;               // 400 ms between the microphone and the socket
-constexpr uint32_t ANSWER_MS = 18000;          // the add-on connects the camera first (talk_bridge.ANSWER_SECONDS) and says so
-constexpr int GAIN = 4;                        // as Screen camera's microphone: these boards' microphones are quiet;
-                                               // a board whose microphone comes in lower says its own (bind_microphone)
+constexpr uint32_t ANSWER_MS = 18000;  // the add-on connects the camera first (talk_bridge.ANSWER_SECONDS) and says so
+constexpr int GAIN = 4;                // as Screen camera's microphone: these boards' microphones are quiet;
+                                       // a board whose microphone comes in lower says its own (bind_microphone)
 // The voice's level for the key's bars: an RMS below FLOOR is silence, CEILING is a full bar.
 constexpr float FLOOR_DB = -55.0f, CEILING_DB = -18.0f;
 // The level from which a part counts as someone speaking (what turns Talk off after a minute of nothing).
@@ -74,18 +74,20 @@ inline float bar_of(float db) {
 void bind_microphone(esphome::microphone::Microphone *microphone, int gain = GAIN);
 bool available();
 // The main loop's: start talking to `url` (http://host:port/camera/<token>/talk); false when one is already going or
-// nothing to talk with. The microphone starts at once, its first parts are thrown away until the add-on says it is live.
+// nothing to talk with. The microphone starts at once, its first parts are thrown away until the add-on says it is
+// live.
 bool start(const std::string &url);
 void stop();
 State state();
 // The microphone's parts for someone else as well (a direct call's own server, call_serve.h): every whole part the
-// microphone gives is also put into `buffer`, or left out whole when it has no room, and the microphone runs while it is
-// tapped. From the main loop; one tap at a time, and not beside a talk that goes up (a direct call has none).
+// microphone gives is also put into `buffer`, or left out whole when it has no room, and the microphone runs while it
+// is tapped. From the main loop; one tap at a time, and not beside a talk that goes up (a direct call has none).
 void tap(void *stream_buffer);
 void untap();
 
-// The board's echo canceller, where it works on demand (packages/hardware/parts/echo-cancel.yaml): told that it is needed
-// for as long as this screen's voice goes out to a far end, which is when what its speaker plays must not go with it.
+// The board's echo canceller, where it works on demand (packages/hardware/parts/echo-cancel.yaml): told that it is
+// needed for as long as this screen's voice goes out to a far end, which is when what its speaker plays must not go
+// with it.
 void bind_echo(std::function<void(bool)> needed);
 
 // While muted the microphone's parts go up as silence, so the stream on the far side stays alive (docs/CALLS.md).
@@ -94,17 +96,19 @@ void set_muted(bool muted);
 float bar();
 uint32_t voice_at();
 #elif defined(USE_HOST)
-// The host program of tools/render/host.py has no microphone: a stand-in the render sets (its action render_talk), so the
-// keys that show a talk (the doorbell's Talk, its bars) are drawn by this firmware's own code, as the SDL display stands in
-// for the glass. Nothing of it reaches a board.
+// The host program of tools/render/host.py has no microphone: a stand-in the render sets (its action render_talk), so
+// the keys that show a talk (the doorbell's Talk, its bars) are drawn by this firmware's own code, as the SDL display
+// stands in for the glass. Nothing of it reaches a board.
 struct HostMicrophone {
   bool present = false;  // the board hears: Talk is there
   State state = State::OFF;
-  float bar = 0.0f;      // the voice's bar while it talks
-  uint32_t voice = 0;    // when the voice was last above VOICE_DB (the main loop's clock)
+  float bar = 0.0f;    // the voice's bar while it talks
+  uint32_t voice = 0;  // when the voice was last above VOICE_DB (the main loop's clock)
 };
+
 inline HostMicrophone host_microphone;
-template<class Microphone> inline void bind_microphone(Microphone *, int = GAIN) {}
+template <class Microphone>
+inline void bind_microphone(Microphone *, int = GAIN) {}
 inline void bind_echo(std::function<void(bool)>) {}
 inline bool available() { return host_microphone.present; }
 inline bool start(const std::string &) {
@@ -112,13 +116,15 @@ inline bool start(const std::string &) {
   host_microphone.state = State::CONNECTING;
   return true;
 }
+
 inline void stop() { host_microphone.state = State::OFF; }
 inline State state() { return host_microphone.state; }
 inline void set_muted(bool) {}
 inline float bar() { return host_microphone.state == State::LIVE ? host_microphone.bar : 0.0f; }
 inline uint32_t voice_at() { return host_microphone.voice; }
 #else
-template<class Microphone> inline void bind_microphone(Microphone *, int = GAIN) {}
+template <class Microphone>
+inline void bind_microphone(Microphone *, int = GAIN) {}
 inline bool available() { return false; }
 inline bool start(const std::string &) { return false; }
 inline void stop() {}

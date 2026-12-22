@@ -14,9 +14,13 @@ inline void ota_forget() {
   if (ota_panel) lv_obj_delete(ota_panel);
   ota_panel = ota_label = nullptr;
 }
+
 inline void ota_draw() {
   const auto &p = ota_status::now;
-  if (p.phase == ota_status::Phase::none) { ota_forget(); return; }
+  if (p.phase == ota_status::Phase::none) {
+    ota_forget();
+    return;
+  }
   if (!ota_panel) {
     if (ota_status::wake) ota_status::wake();
     ota_panel = kit::page(lv_layer_top(), theme::PAGE);
@@ -30,8 +34,9 @@ inline void ota_draw() {
   }
   lv_obj_move_foreground(ota_panel);
   const std::string text = p.phase == ota_status::Phase::done ? std::string(tr(txt::status_update_restart))
-                         : p.phase == ota_status::Phase::failed ? std::string(tr(txt::status_update_failed))
-                         : fill(txt::status_updating, "percent", screen_text::percent(p.percent));
+                           : p.phase == ota_status::Phase::failed
+                               ? std::string(tr(txt::status_update_failed))
+                               : fill(txt::status_updating, "percent", screen_text::percent(p.percent));
   lv_label_set_text(ota_label, text.c_str());
   lv_refr_now(nullptr);
 }

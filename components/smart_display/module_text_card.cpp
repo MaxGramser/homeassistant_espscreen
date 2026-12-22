@@ -3,7 +3,8 @@
 //
 // Compiled on its own, as calendar_view.cpp is: every header of this component lands in main.cpp, and on Xtensa the
 // literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
-// The module's define comes from ESPHome's defines; the editor's preview (web/wasm/build.py) passes it on its command line.
+// The module's define comes from ESPHome's defines; the editor's preview (web/wasm/build.py) passes it on its command
+// line.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
@@ -29,9 +30,10 @@ struct View : rt::FaceState {
 
 // The board's fixed fonts, in calendar_card::Face's order (calendar_view.cpp has the same list).
 static std::array<const lv_font_t *, cc::FACES> faces() {
-  return {rt::label_font, rt::small_font, rt::control_font, rt::watch_font, rt::watch_value_font, rt::clock_font,
-          rt::mini_icon_font, rt::tile_icon_font()};
+  return {rt::label_font,       rt::small_font, rt::control_font,   rt::watch_font,
+          rt::watch_value_font, rt::clock_font, rt::mini_icon_font, rt::tile_icon_font()};
 }
+
 static cc::Measure measure() {
   cc::Measure m;
   const auto f = faces();
@@ -39,6 +41,7 @@ static cc::Measure measure() {
   m.width = [f](cc::Face face, const std::string &s) { return f[face] ? rt::text_width(s, f[face]) : 1 << 20; };
   return m;
 }
+
 static lv_color_t colour(uint8_t ink) {
   switch (ink) {
     case tc::INK: return theme::color(theme::INK);
@@ -49,6 +52,7 @@ static lv_color_t colour(uint8_t ink) {
     default: return theme::color(theme::MUTED);
   }
 }
+
 static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::TEXT); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -87,6 +91,7 @@ static void draw(lv_event_t *e) {
     draw_text::label(layer, d, r);
   }
 }
+
 void render(Widgets &w, const Tile &t, int width, int height) {
   rt::begin_extra(w, rt::Drawn::TEXT, width, height);
   auto *&canvas = w.parts[0];
@@ -98,12 +103,15 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   const auto &data = t.extra().text;
   // A plan only for what changed: the same rows on the same room keep the plan they have.
   if (data != v.data || width != v.width || height != v.height) {
-    v.data = data; v.width = width; v.height = height;
+    v.data = data;
+    v.width = width;
+    v.height = height;
     if (data) tc::plan(v.scene, measure(), width, height, *data);
     else v.scene.clear();
     lv_obj_invalidate(canvas);
   }
 }
+
 bool empty(const Tile &t) { return t.extra().text && tc::empty(*t.extra().text); }
 
 }  // namespace text_card_view

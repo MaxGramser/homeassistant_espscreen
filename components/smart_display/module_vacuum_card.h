@@ -1,6 +1,6 @@
 #pragma once
-// The vacuum card of the module vacuum_card (tier full; docs/MODULES.md, docs/VACUUM.md): what runtime_tiles.h reaches of
-// it. The card itself is module_vacuum_card.cpp, a compilation unit of its own; a lite screen has neither.
+// The vacuum card of the module vacuum_card (tier full; docs/MODULES.md, docs/VACUUM.md): what runtime_tiles.h reaches
+// of it. The card itself is module_vacuum_card.cpp, a compilation unit of its own; a lite screen has neither.
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_VACUUM_CARD
 #include <string>

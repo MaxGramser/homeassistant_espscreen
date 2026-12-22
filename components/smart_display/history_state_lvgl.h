@@ -9,7 +9,12 @@
 namespace runtime_tiles {
 // History on a detail card (firmware 0.2.51+): the last history the manager sent (app 0.2.59+ answers
 // history_request with op "history"), for the card that asked.
-struct HistoryState { std::string label; uint32_t color = 0; uint32_t seconds = 0; };
+struct HistoryState {
+  std::string label;
+  uint32_t color = 0;
+  uint32_t seconds = 0;
+};
+
 struct History {
   std::string entity, unit;
   uint32_t hours = 0, start = 0, end = 0, began = 0;
@@ -28,6 +33,7 @@ struct History {
   // Home Assistant's words for the states (raw state, words), so the heading follows a state that changes.
   std::vector<std::pair<std::string, std::string>> words;
 };
+
 SD_GLOBAL History history;
 // The range the open card shows (1, 24 or 168 hours); what it asked for last and when; whether that answer came.
 inline uint32_t history_hours = 24, history_asked_at = 0, history_asked_hours = 0, history_received_at = 0;

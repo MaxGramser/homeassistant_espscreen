@@ -14,6 +14,7 @@ namespace kit {
 inline int main_key() {
   return std::max({ui::px(ui::large() ? 60 : 40), ui::large_glass() ? ui::mm(11) : 0, ui::touch_min()});
 }
+
 // One of a list, a row as wide as the card: an option, a routine; and what stands beside the main key: next, previous.
 inline int row_key() { return std::max(ui::px(ui::large() ? 52 : 36), ui::touch_min()); }
 // One of a few beside each other: a mode, a period, a room; and the key on a tile.

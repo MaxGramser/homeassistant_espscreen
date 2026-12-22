@@ -6,7 +6,7 @@
 namespace runtime_tiles {
 struct Widgets;
 struct Tile;
-}
+}  // namespace runtime_tiles
 
 namespace meter_view {
 struct View;  // a card's plan and what it shows

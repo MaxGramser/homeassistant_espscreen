@@ -13,9 +13,9 @@
 namespace redraw_log {
 
 enum class Why : uint8_t {
-  unnamed,             // a caller that gave no reason
-  nothing_named,       // a refresh that marked nothing draws everything
-  display_setting,     // a display setting: only the look and the time (dirty_time)
+  unnamed,          // a caller that gave no reason
+  nothing_named,    // a refresh that marked nothing draws everything
+  display_setting,  // a display setting: only the look and the time (dirty_time)
   page_placed,
   layout_dropped_for_memory,
   wifi,                // Wi-Fi gone or back
@@ -48,6 +48,7 @@ constexpr const char *WORDS[] = {
     "a new layout",
     "a layout complete",
 };
+
 static_assert(sizeof(WORDS) / sizeof(WORDS[0]) == static_cast<size_t>(Why::count), "every reason has its words");
 
 // Why one card was marked to be drawn again (runtime_tiles::mark_tile): render()'s slow-pass line names it for its
@@ -66,24 +67,19 @@ enum class TileWhy : uint8_t {
   plugin,      // its plugin drew new content
   count,
 };
+
 constexpr const char *TILE_WORDS[] = {
-    "unnamed",
-    "a state",
-    "its name or ground",
-    "a wish",
-    "Home Assistant's answer",
-    "its wait",
-    "a picture",
-    "the minute",
-    "a finger",
-    "the tick",
-    "its plugin",
+    "unnamed",    "a state",  "its name or ground", "a wish",     "Home Assistant's answer", "its wait", "a picture",
+    "the minute", "a finger", "the tick",           "its plugin",
 };
-static_assert(sizeof(TILE_WORDS) / sizeof(TILE_WORDS[0]) == static_cast<size_t>(TileWhy::count), "every reason has its words");
+
+static_assert(sizeof(TILE_WORDS) / sizeof(TILE_WORDS[0]) == static_cast<size_t>(TileWhy::count),
+              "every reason has its words");
 // What the slow-pass line says of a card whose paint took under a millisecond in every step.
 constexpr const char *NO_STEP = "no step";
 constexpr const char *words(TileWhy why) {
-  return static_cast<size_t>(why) < static_cast<size_t>(TileWhy::count) ? TILE_WORDS[static_cast<size_t>(why)] : TILE_WORDS[0];
+  return static_cast<size_t>(why) < static_cast<size_t>(TileWhy::count) ? TILE_WORDS[static_cast<size_t>(why)]
+                                                                        : TILE_WORDS[0];
 }
 
 constexpr const char *words(Why why) {
