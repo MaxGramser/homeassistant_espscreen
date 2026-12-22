@@ -5,7 +5,7 @@
 Since the app builds with ESPHome 2026.11.1 (dev bf5d25cb, 2026-11-28), a build server on a Mac refused every build
 the app sent: the app's log said
 `<screen>.yaml builds here: the build server provision (failed to install esphome==2026.11.1 for a remote build (exit 1): ...7.2 (from esphome==2026.11.1)`,
-and the build ran on the app's own machine instead (`Fallback('provision')`, screen_manager/app/build_server.py). The
+and the build ran on the app's own machine instead (`Fallback('provision')`, screen_manager/app/build_server/). The
 builds succeed there, but on a Home Assistant host they take 15 to 40 minutes where the server took a few, and a
 board with an ESP32-P4 close to an hour.
 
@@ -69,5 +69,5 @@ restart. So `cryptography` 48.0.1 in place of the 50.0.2 ESPHome pins holds for 
 
 ## Pointers
 
-`screen_manager/app/build_server.py` (`Fallback`, the `provision` reason, `_said`, `last.detail`),
+`screen_manager/app/build_server/` (`Fallback`, the `provision` reason, `said`, `last.detail`),
 `web/src/components/BuildServerCard.vue`, `web/src/model/build-server.ts`, docs/BUILDS.md "On a build server".

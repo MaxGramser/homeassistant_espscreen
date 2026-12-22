@@ -124,6 +124,7 @@ In `screen_manager/app/`:
 | `picture_service.py` | a question in, an answer out: authorise, get each source, paint, link or stream |
 | `plugin_pictures.py` | what a plugin's manifest allows its places, and the pictures at its addresses, kept by address |
 | `camera_source.py` | a camera live: one source per camera for every screen that watches it (Home Assistant's WebRTC, else snapshots), its stills first and its sound |
+| `camera_rtc.py`, `frame_watch.py` | one WebRTC session of a camera (offer, answer, frames, how far behind it is), and every decoded frame looked at before a screen gets it |
 | `live_pictures.py` | a live camera's frame as the screen takes it: sized for the rectangle it asked for, its own JPEG untouched where the decoder takes it, made once per frame and room |
 | `live_stream.py` | how a live camera travels: its links, the stream on the camera port, the tiles' cameras a full view keeps running, a Live tile's pace |
 | `home_assistant/pictures.py` (`HomeAssistant.picture_bytes`, `picture_address`) | one way to read a picture from Home Assistant or the internet: a byte limit per kind, Home Assistant's token only to Home Assistant, which never follows a redirect, a public picture asked for with the app's User-Agent and following a redirect only to another public address, three at most (GitHub #552), nothing from an address in the house unless Home Assistant serves it |

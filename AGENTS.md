@@ -59,7 +59,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change when an alert shows, what ends it, its blinks or what Home Assistant hears of it | docs/ARCHITECTURE.md, "An alert's life" | `alert_life.h`, `tests/test_alert_life.cpp` |
 | change the line a screen leaves in Home Assistant's logbook for an action (which screen, page and tile) | docs/ARCHITECTURE.md, "An action's line in the logbook" | `action_log.h`, `tests/test_action_log.cpp` |
 | make a control click or buzz as a finger presses or drags it | docs/PLUGINS.md, "Touch feedback" | `touch_feedback.h`, `touch_feedback_lvgl.h` |
-| change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports.py`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
+| change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports/`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
 | change the alarm panel's card, the keypad for a code, or what the screens do when it goes off | docs/ALARM_PANEL.md | `alarm_panel.h`, `alarm_panel_lvgl.h`, `screen_manager/app/alarm_screens.py` |
 | let a plugin or a part of the app tell automations something, or do something for them | docs/SIGNALS.md | `declared()` in `screen_manager/app/plugin_manifest.py`, `screen_manager/app/signals.py`, `web/src/model/signals.ts` |
 | change a Zoom meeting on a screen, its bridge, or the page that connects an account | docs/ZOOM.md | `bridges/zoom/`, `screen_manager/app/zoom_calls.py` |
@@ -82,7 +82,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | build for a chip's silicon revision, or add a rule when a chip changes its silicon (the ESP32-P4 before and from v3) | docs/CHIP_REVISIONS.md | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml`, `screen_manager/app/chip_revision.py` |
 | touch the flash of a board with 4 MB | docs/FLASH_LAYOUT.md | `components/flash_layout/`, `packages/hardware/flash-4mb.yaml` |
 | change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `web/src/stores/builds.ts` |
-| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server.py`, `web/src/components/BuildServerCard.vue` |
+| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/`, `web/src/components/BuildServerCard.vue` |
 | add or change a text | docs/TRANSLATING.md | `screen_manager/translations/en.json` |
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |

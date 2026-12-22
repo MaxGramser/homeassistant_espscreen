@@ -149,7 +149,7 @@ export const useInventoryStore = defineStore("inventory", () => {
     arrived();
   }
 
-  // The build server's state goes by its own number (build_server.py `rev`): an answer that left the add-on before a live
+  // The build server's state goes by its own number (build_server/ `rev`): an answer that left the add-on before a live
   // message never puts an older state back over a newer one, and the stream would not send that state again.
   function newerServer(next: BuildServerView | undefined) {
     const now = inventory.value.build_server;

@@ -574,7 +574,7 @@ the tiles and LVGL (up to 0.74 s measured).
     build, silent in D and G.
   - **The add-on's side, measured (2026-10-28).** Since Debug mode (dev 3574f2db) a screen writes warnings and errors
     alone, and Max then saw a white flash now and then, on every tile of the living room's EZVIZ C6T at once. The app's
-    frame watch (camera_source.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
+    frame watch (frame_watch.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
     every decoded frame on Max's Home Assistant for 25 minutes with the tablet's layout on the bench Guition: camera.max
     9,186 frames and camera.woonkamer_live 4,872 frames per ten minutes with 0 corrupt, 0 missing, 0 flashes (a single
     bright frame, and later any brighter moment of up to a second), 0 packets lost, 0 NACKs, 0 PLIs, 0 JPEGs the screen

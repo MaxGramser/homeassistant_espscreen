@@ -1324,7 +1324,7 @@ packages:
             return code, killed or (stage == 'compile' and build_memory.killed_exit(code))
 
     async def compile_on_server(self, profile, env):
-        """The compile of a job on the build server when it is on (build_server.py): True when its images are staged
+        """The compile of a job on the build server when it is on (build_server/): True when its images are staged
         here, so the job goes on to its upload with them; False when the build runs here after all, with the reason in
         the log and on the job (`fallback`), so the page says why. A build that failed on the server fails the job."""
         self.served.pop(profile.name, None)

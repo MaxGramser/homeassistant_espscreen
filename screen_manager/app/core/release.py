@@ -67,6 +67,10 @@ def set_version(version):
     _APP_VERSION = version if isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version) else None
 
 
+def app_version():
+    return _APP_VERSION
+
+
 def release_ref():
     """screens-v<this app's version>, or None when the app does not know its version."""
     return f'screens-v{_APP_VERSION}' if _APP_VERSION else None

@@ -19,7 +19,7 @@ class Builds:
         self.build_queue = self.firmware.builds = BuildQueue(self)
         # Every build's log kept on disk, also past a restart of the app (build_logs.py, docs/BUILDS.md "Kept logs").
         self.build_logs = build_logs.BuildLogs(self.path.parent)
-        # The build server builds go to first when it is on (build_server.py, docs/BUILDS.md "On a build server").
+        # The build server builds go to first when it is on (build_server/, docs/BUILDS.md "On a build server").
         self.build_server = self.firmware.server = build_server.BuildServer(self.path.parent, self.notify)
         # What the builds leave in /data, and the clean-up the owner starts or turns on (build_files.py, docs/BUILDS.md).
         self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify)
@@ -71,7 +71,7 @@ class Builds:
                 record['plugins'] = list(build.plugins['add'])
             if view['state'] == 'queued':
                 record['place'] = view['place']
-            # On the build server (build_server.py): its name and step, or why it builds here after all.
+            # On the build server (build_server/): its name and step, or why it builds here after all.
             record.update({key: view[key] for key in ('where', 'server', 'remote', 'fallback') if view.get(key)})
             out[inbox] = record
         return out

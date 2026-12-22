@@ -343,7 +343,7 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   back from its privacy mode, or a go2rtc that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
   works again (`Live camera.door: WebRTC works again at try 3, after 121 s of snapshots`).
 
-**Every frame looked at** (`camera_source.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
+**Every frame looked at** (`frame_watch.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
 
 - a frame the decoder marks corrupt (`is_corrupt`, after packets that never came) is left out, and the screen keeps the
   one before;
@@ -706,7 +706,7 @@ its own (the reTerminal D1001 and the M5Stack Tab5, the feature `camera_sensor`)
 with sound, playing in the browser and the app with about a third of a second of delay.
 
 Measured and open: watched as a live tile on the screen itself, the video comes to the app at about 0.1 s behind the
-camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_source's
+camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_rtc's
 "behind the camera" line), where another camera through Home Assistant stays within 0.3 s. Likely the wait for a key
 frame or the encoder on the screen while it streams two tiles; not looked into yet.
 
@@ -897,7 +897,8 @@ back whole.
   rooms); `glass_dsi.cpp` a P4's MIPI-DSI panel (its underrun count and the PPA bursts of every client, with
   `glass_dsi_refresh.cpp` for the panel's DMA); `glass_rgb.cpp` an S3's RGB panel.
 - `screen_manager/app/camera_source.py`: a camera live on a P4, the source per camera (WebRTC or snapshots, its stills
-  first, its sound) (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
+  first, its sound), `camera_rtc.py` one WebRTC session and `frame_watch.py` its frames looked at
+  (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
   (`tests/test_live_pictures.py`); `live_stream.py`: the links, the stream and a tile's pace (`live_pace`)
   (`tests/test_live_stream.py`); `components/smart_display/live_view.h` and
   `live_view.cpp`: the screen's streams, up to seven at once (`tests/test_live_view.cpp` checks the stream's framing,

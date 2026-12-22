@@ -42,7 +42,7 @@ class Inventory(Controller):
                 # on its way (Manager.builds), from one look at the line, so the editor has one source for every build.
                 'line': self.manager.build_queue.payload(),
                 'builds': self.manager.builds(screens, profiles),
-                # The build server: paired or not, there or not, on or off, what it builds (build_server.py).
+                # The build server: paired or not, there or not, on or off, what it builds (build_server/).
                 'build_server': self.manager.build_server.view(),
                 # The ESPHome every screen builds with here, the image's (screen_manager/Dockerfile): Settings, Builds says
                 # it, for whoever builds a screen elsewhere (docs/RELEASING.md, "ESPHome versions").

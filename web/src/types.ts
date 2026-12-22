@@ -505,7 +505,7 @@ export type Build = {
   id?: number; by: "update" | "plugins" | "icons" | "install"; state: "queued" | "running"; place?: number; file?: string | null;
   stage?: string | null; phase?: string | null; plugins?: string[];
 } & ServerSide;
-// Where a build's compile runs (the add-on's build_server.py): `server` with the build server's name and its step
+// Where a build's compile runs (the add-on's build_server/): `server` with the build server's name and its step
 // (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>).
 export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null };
 export type BuildServerStep = "bundle" | "send" | "queued" | "build" | "fetch";
@@ -570,7 +570,7 @@ export type Inventory = {
   // The add-on's build line (build_queue.py, docs/BUILDS.md): what runs, what waits and the last that ended (newest
   // first), from the same look at the line as `builds`, in every live answer.
   line?: LineBuild[];
-  // The build server (build_server.py, docs/BUILDS.md "On a build server"), in every live answer.
+  // The build server (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
   build_server?: BuildServerView;
   // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
   esphome?: string | null;

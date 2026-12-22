@@ -332,7 +332,7 @@ wait. Its log is the server's.
 
 ### For developers
 
-- `screen_manager/app/build_server.py` is the pairing, the link and the build; `Firmware.compile_on_server` and
+- `screen_manager/app/build_server/` is the pairing, the link and the build; `Firmware.compile_on_server` and
   `Firmware.served_file` put it into a job; the build line carries `where`, `server`, `remote` and `fallback` to the
   page (`BuildQueue.view`, `Manager.builds`). The editor's card is `web/src/components/BuildServerCard.vue`, the steps'
   words `serverStep` in `web/src/model/screen-status.ts`.

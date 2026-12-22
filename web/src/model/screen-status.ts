@@ -53,7 +53,7 @@ export function buildProgress(screen: Screen, building: Building): { percent: nu
   return { percent: 12, text: buildText(screen, build) };
 }
 
-// A compile on the build server (the add-on's build_server.py): its step and the server's name, or why it runs here after
+// A compile on the build server (the add-on's build_server/): its step and the server's name, or why it runs here after
 // all. Null for a build that never asked the server.
 const SERVER_PERCENT: Record<BuildServerStep, number> = { bundle: 16, send: 22, queued: 28, build: 42, fetch: 60 };
 export function serverStep(build: ServerSide | null | undefined): { percent: number; text: string } | null {

@@ -51,7 +51,7 @@ ESP-IDF, `<node>/.pioenvs/<node>/` with PlatformIO, the places an update finds i
 `/data/crashes.json` (ten per screen, one capture per five minutes). The page shows the last crash and how many the
 week had; the report carries them all.
 
-A build from a build server has no ELF here (build_server.py leaves the debug symbols there): its crash stays a list of
+A build from a build server has no ELF here (build_server/ leaves the debug symbols there): its crash stays a list of
 addresses, and the report says `no_elf`. The panic's `ELF file SHA256:` is the first nine characters of the ELF's SHA-256,
 so a wrong ELF decodes nothing (`elf_mismatch`) rather than the wrong names. Asserts print only an address because the
 packages build with `assertion_level: SILENT` (49 KB of flash on the CYD); a board with room may set `ENABLE` in its own
@@ -59,10 +59,10 @@ file for `assert failed: function file:line (condition)`.
 
 ## Where a change of this kind goes
 
-- `screen_manager/app/reports.py` (collecting, the crash watch, sending), `redaction.py` (what leaves), the routes in
+- `screen_manager/app/reports/` (`collection.py` makes one, `crash_watch.py`, `sending.py`), `redaction.py` (what leaves), the routes in
   `routes/reports.py` under "My screen doesn't work right", `tests/test_reports.py`.
 - The page: `web/src/components/ReportPanel.vue`, route `report` in `web/src/router.ts`, texts `editor.report.*`.
 - The website: `AddonReportController`, `ValidateAddonReportClient`, `App\Support\AddonReports`, the admin pages
   `Admin/AddonReports.vue` and `Admin/AddonReport.vue`, `tests/Feature/AddonReportTest.php`.
-- A new file in the zip: name it in `reports.py` (the order of `ordered`), in this table, and in the website's
+- A new file in the zip: a `keep()` in `reports/collection.py` (its order is the order of the zip), in this table, and in the website's
   `AddonReports::isTextEntry` when it is text to read inline.

@@ -76,7 +76,7 @@ const statusText = computed(() => {
   if (!data.value) return t("editor.common.loading");
   if (!data.value.available) return t("editor.firmware.no_cli");
   const own = followed.build.value;
-  // Where its compile runs: on the build server, at its step, or here after all, with the reason (build_server.py).
+  // Where its compile runs: on the build server, at its step, or here after all, with the reason (build_server/).
   const where = (build: ServerSide | null | undefined) => { const step = serverStep(build); return step ? ` · ${step.text}` : ""; };
   if (own) return `${own.file} · ${own.action} · ${own.state === "queued" ? t("editor.firmware.waiting", own.place || 1) : own.state}${own.state === "running" ? where(own) : ""}${own.reason ? ` · ${own.reason}` : ""}`;
   const job = data.value.job;

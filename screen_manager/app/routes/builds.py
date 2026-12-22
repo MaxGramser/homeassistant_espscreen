@@ -27,7 +27,7 @@ class Builds(Controller):
         # The sizes once when the app starts, off the loop; the first answers have none yet.
         app['build_files_measure'] = asyncio.get_running_loop().create_task(self.manager.build_files.measure())
 
-    # ---- The build server (build_server.py, docs/BUILDS.md "On a build server") ----
+    # ---- The build server (build_server/, docs/BUILDS.md "On a build server") ----
     def refused(self, error):
         return ValueError(t(f'addon.errors.build_server.{error.args[0]}'))
 
