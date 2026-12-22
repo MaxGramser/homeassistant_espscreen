@@ -546,7 +546,7 @@ inline bool camera_dressed(const std::string &entity, const std::string &name) {
 inline void camera_dress(const std::string &entity, const std::string &name) {
   camera_bar(name);
   if (camera_on_page()) {
-    lv_obj_add_event_cb(camera_root, map_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+    kit::taps(camera_root, map_tap);
     map_keys_create();
   }
 #ifdef SD_MOD_CAMERA_CONTROLS

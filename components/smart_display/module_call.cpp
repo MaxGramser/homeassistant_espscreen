@@ -989,7 +989,7 @@ void build_picture_call(lv_obj_t *root, const CallShape &s) {
   }
   auto *touch = kit::room(root, room);
   lv_obj_add_flag(touch, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(touch, picture_cb, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(touch, picture_cb);
   timer_label = kit::words(root, "0:00", {.font = detail_font, .ink = theme::CAMERA_NOTE});
   const int step = s.d + s.gap;
   const KeySpots at = s.lying ? KeySpots{s.w - m.x - s.d, s.h - m.y - s.along(), 0, step}

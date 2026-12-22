@@ -588,21 +588,22 @@ static void held_down(lv_event_t *e) {
   const cc::Scene *sc = scene_of(o);
   if (!sc || !full.data || full.swiping || full.swipe_row >= 0) return;
   const cc::Hit *hit = under_finger(o, *sc);
-  if (!hit) return;
   auto &st = full.state;
-  if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED_REPEAT) return;
-  if (hit->kind == td::H_ROW && o == full.content && !st.keys && (full.data->may & (td::MAY_RENAME | td::MAY_REMOVE)))
-    st.sheet = hit->arg;
-  else return;
+  const bool row = hit && hit->kind == td::H_ROW && o == full.content && !st.keys;
+  if (!row || !(full.data->may & (td::MAY_RENAME | td::MAY_REMOVE))) return screen_input::slow_press.nothing_held();
+  st.sheet = hit->arg;
   apply(true);
+}
+
+static void pressed(lv_event_t *e) {
+  if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED) held_down(e);
+  else tapped(e);
 }
 
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   auto *o = kit::canvas(parent, draw_cb);
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(o, tapped, LV_EVENT_SHORT_CLICKED, nullptr);
-  lv_obj_add_event_cb(o, held_down, LV_EVENT_LONG_PRESSED, nullptr);
-  lv_obj_add_event_cb(o, held_down, LV_EVENT_LONG_PRESSED_REPEAT, nullptr);
+  kit::taps_and_holds(o, pressed);
   return o;
 }
 

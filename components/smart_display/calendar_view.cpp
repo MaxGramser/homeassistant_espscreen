@@ -385,7 +385,7 @@ static void tapped(lv_event_t *e) {
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   auto *o = kit::canvas(parent, draw_cb);
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(o, tapped, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(o, tapped);
   return o;
 }
 

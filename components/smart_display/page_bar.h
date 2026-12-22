@@ -225,8 +225,7 @@ inline void key_event(lv_event_t *e) {
   if (auto step = reinterpret_cast<Step>(lv_event_get_user_data(e))) step(direction);
 }
 
-// One half: the whole half takes touches. CLICKED, not SHORT_CLICKED: LVGL sends no short click after a press of
-// 400 ms, so a firm or slow press did nothing (firmware 0.2.65+); the bar has no hold of its own.
+// One half: the whole half takes touches.
 inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, int inset, Step step) {
   auto *key = kit::room(parent, {x, y, w, h});
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
@@ -240,7 +239,7 @@ inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, i
   patch(key);
   align(key, left, inset);
   overlay_card::touchable(key, h);  // a bar a card makes low still takes a finger
-  lv_obj_add_event_cb(key, key_event, LV_EVENT_CLICKED, reinterpret_cast<void *>(step));
+  kit::taps(key, key_event, reinterpret_cast<void *>(step));
   return key;
 }
 

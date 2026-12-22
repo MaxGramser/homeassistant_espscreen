@@ -166,16 +166,13 @@ static void make_stepper(Panel &p) {
   lv_obj_set_size(w.pill, p.fill, p.m.key_h + 2);
   lv_obj_set_style_radius(w.pill, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(w.pill, LV_OPA_COVER, 0);
-  panel_key(w, 0, w.pill, p.m, p.m.pill_key, p.m.key_h + 2, true);
+  // Holding -/+ keeps stepping (LVGL repeats while pressed); one call goes out after the finger rests.
+  panel_key(w, 0, w.pill, p.m, p.m.pill_key, p.m.key_h + 2, true, true);
   panel_icon(w, 0, p.icon_font);
   lv_label_set_text(w.key_icons[0], tile_controls::glyph::MINUS);
-  panel_key(w, 1, w.pill, p.m, p.m.pill_key, p.m.key_h + 2, true);
+  panel_key(w, 1, w.pill, p.m, p.m.pill_key, p.m.key_h + 2, true, true);
   panel_icon(w, 1, p.icon_font);
   lv_label_set_text(w.key_icons[1], tile_controls::glyph::PLUS);
-  // Holding -/+ keeps stepping (LVGL repeats while pressed); one call goes out after the finger rests.
-  for (unsigned n = 0; n < 2; ++n)
-    lv_obj_add_event_cb(w.keys[n], control_event, LV_EVENT_LONG_PRESSED_REPEAT,
-                        (void *) (uintptr_t) ((&w - widgets.data()) * 16 + n));
   lv_obj_set_pos(w.keys[0], 0, 0);
   lv_obj_set_pos(w.keys[1], p.fill - p.m.pill_key, 0);
   w.pill_value = lv_label_create(w.pill);

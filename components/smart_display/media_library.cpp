@@ -282,7 +282,7 @@ static void play(const Item &item) {
 
 static void item_event(lv_event_t *e) {
   const auto code = lv_event_get_code(e);
-  if ((code != LV_EVENT_SHORT_CLICKED && code != LV_EVENT_LONG_PRESSED) || !steady()) return;
+  if (!steady()) return;
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   if (index >= folder.items.size()) return;
   const Item item = folder.items[index];
@@ -339,10 +339,7 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
   lv_obj_add_flag(holder, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   cell_objs.push_back(holder);
   lv_obj_add_flag(holder, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(holder, item_event, LV_EVENT_SHORT_CLICKED,
-                      reinterpret_cast<void *>(static_cast<intptr_t>(index)));
-  lv_obj_add_event_cb(holder, item_event, LV_EVENT_LONG_PRESSED,
-                      reinterpret_cast<void *>(static_cast<intptr_t>(index)));
+  kit::taps_and_holds(holder, item_event, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
   if (grid.covers) {
     // The cover's place: its placeholder with the item's icon, the picture over it once the page's covers came.
     const Rect local{cover_at.x - at.x, cover_at.y - at.y, cover_at.w, cover_at.h};
@@ -769,7 +766,7 @@ static void menu_row(lv_obj_t *panel, const MenuShape &s, const Tile *t, size_t 
     lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   }
   void *user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
-  lv_obj_add_event_cb(row, menu_row_event, LV_EVENT_SHORT_CLICKED, user);
+  kit::taps(row, menu_row_event, user);
   row_objs.push_back(row);
   const auto &m = s.m;
   const int icon_y = (s.row_h - lv_font_get_line_height(icons())) / 2;
@@ -804,7 +801,7 @@ static void draw_menu() {
   menu_due = false;
   // A scrim over everything that closes the menu when tapped beside it.
   menu_root = kit::page(lv_screen_active(), theme::CAMERA_PAGE, 120);
-  lv_obj_add_event_cb(menu_root, menu_scrim_event, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(menu_root, menu_scrim_event);
   lv_obj_move_foreground(menu_root);
   // Pages by height: a speaker in the group is a row taller for its volume. Paged, the rows end above the pager every
   // page shares, across the foot of the glass (page_bar.h).

@@ -167,11 +167,8 @@ inline void climate_step(Tile &t, int direction) {
 }
 
 // Holding a key steps three times a second.
-inline void climate_hold(lv_event_t *e) {
-  const int direction = (int) (intptr_t) lv_event_get_user_data(e);
-  if (detail_index >= model.count) return;
-  auto &t = model.tiles[detail_index];
-  if (!fresh() || !t.available() || esphome::millis() - t.edit_since < 300) return;
+inline void climate_hold(Tile &t, int direction) {
+  if (esphome::millis() - t.edit_since < 300) return;
   climate_step(t, direction);
   touch_feedback::step(direction);  // each step of a held key clicks, as a detent (touch_feedback.h)
 }
@@ -675,10 +672,9 @@ inline void climate_setpoint(const Tile &t, const climate_card::Metrics &m, cons
   const kit::Tone tone{theme::CARD, theme::KEY_PRESSED, theme::INK, kit::Tone::NEVER, LV_OPA_COVER, theme::LINE};
   const auto step = [&](const climate_card::Rect &at, const char *icon, int way) {
     auto *key = card_key({.at = at, .icon = icon, .font = face.icons(l.minus.h - ui::px(8)), .tone = tone},
-                         {climate_step, way, When::SERIES});
+                         {climate_step, way, When::SERIES, true, climate_hold});
     // A range stops at the other end in climate_step; a single setpoint fades the key at the end of the span.
     card_bind(key, t, climate_limit_paint, "", way);
-    lv_obj_add_event_cb(key, climate_hold, LV_EVENT_LONG_PRESSED_REPEAT, (void *) (intptr_t) way);
     return key;
   };
   auto *down = step(l.minus, tile_controls::glyph::MINUS, -1);

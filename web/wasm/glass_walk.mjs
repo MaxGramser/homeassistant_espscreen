@@ -5,6 +5,10 @@
 //
 //   node web/wasm/glass_walk.mjs <folder of a built preview> <list.json> [<folder for pictures> <key> ...]
 //
+// With WALK_STAY=<ms> every press takes that much more time: the finger stays on the key when WALK_HELD=1, and comes
+// down that much later otherwise. Both let go at the same moment, so a slow finger can be held against a quick one
+// (compare_glass.py --held).
+//
 // Writes one JSON line per moment: its key, a number for the pixels, and the actions. With a folder and keys, it writes
 // the pixels of those moments there instead (raw, XRGB), for the tool to make pictures of.
 import { createHash } from 'node:crypto';
@@ -36,6 +40,7 @@ function picture(w, h) {
 
 const EPOCH = 1789401840;
 const TICK = 64;            // ms a step of the firmware stands for here
+const STAY = Math.round(Number(process.env.WALK_STAY ?? 0) / TICK), HELD = process.env.WALK_HELD === '1';
 const BUILT = 8, AFTER = 14; // steps until a page is drawn, and until a tap has run its course
 
 async function start(screen) {
@@ -132,8 +137,10 @@ for (const screen of JSON.parse(readFileSync(list, 'utf8'))) {
   const press = ([x, y], key) => {
     tick(12);  // the firmware takes a second tap this soon for a bounce
     actions();
+    if (!HELD) tick(STAY);
     m._preview_touch(x, y, 1); tick(2);
     if (key) moment(`${key} pressed`);
+    if (HELD) tick(STAY);
     m._preview_touch(x, y, 0); tick(AFTER);
     const done = actions();
     if (key) moment(`${key} let go`, done);

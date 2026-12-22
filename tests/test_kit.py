@@ -46,6 +46,12 @@ class Kit(unittest.TestCase):
         self.assertIn('if (!props.row) gives(k);', kit)
         self.assertIn('if (screen_motion::still()) return;', kit)
 
+    def test_a_slow_finger_taps_too(self):
+        # LVGL sends no short click after a press of 400 ms, so what listens for it alone is dead under a slow finger. The
+        # kit says what a tap is (kit::taps, kit::repeats, kit::taps_and_holds); web/wasm/test_keys_held.mjs proves it.
+        for name, text in sources().items():
+            self.assertNotRegex(text, r'add_event_cb\([^;]*LV_EVENT_SHORT_CLICKED\b[^;]*\);', f'{name}: a tap is kit::taps')
+
     def test_parts_made_by_hand_only_go_down(self):
         texts = sources()
         for call, most in LEFT.items():

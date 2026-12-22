@@ -9,6 +9,7 @@ any commit is a "before" without building anything:
     python tools/compare_glass.py --quick         a few glasses instead of every board (a minute)
     python tools/compare_glass.py --out <folder>  pictures of what differs: before, after and where
     python tools/compare_glass.py --build <folder>  another build than the working copy's web/src/wasm
+    python tools/compare_glass.py --held          one build, a quick finger against one that stays on every key
 
 What is compared (web/wasm/glass_walk.mjs draws and presses it, in both builds):
 
@@ -28,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -167,14 +169,20 @@ def baseline(commit, folder):
     return folder
 
 
-def node(*args):
-    done = subprocess.run(['node', str(WALK), *map(str, args)], capture_output=True, text=True, cwd=ROOT)
+def node(*args, finger=None):
+    done = subprocess.run(['node', str(WALK), *map(str, args)], capture_output=True, text=True, cwd=ROOT, env={**os.environ, **(finger or {})})
     if done.returncode:
         raise SystemExit(done.stderr[-3000:])
     return done.stdout
 
 
-def pictures(work, builds, screen_list, keys, out):
+def uncounted(line):
+    """A moment without the numbers that only count what went before it: one slow press that opens a card where a quick
+    one sent an action shifts them for every moment after."""
+    return re.sub(r'(\\"(?:call_id|view)\\":(?:\\")?)\d+', r'\g<1>0', line)
+
+
+def pictures(work, builds, screen_list, keys, out, fingers):
     """Before, after and where they differ, of up to 60 moments, as PNGs."""
     from PIL import Image, ImageChops
     out.mkdir(parents=True, exist_ok=True)
@@ -182,7 +190,7 @@ def pictures(work, builds, screen_list, keys, out):
     for label, build in builds.items():
         folder = work / f'pictures-{label}'
         folder.mkdir()
-        node(build, screen_list, folder, *keys)
+        node(build, screen_list, folder, *keys, finger=fingers.get(label))
         for info in folder.glob('*.json'):
             facts = json.loads(info.read_text())
             pixels = info.with_suffix('.raw').read_bytes()
@@ -208,10 +216,15 @@ def main():
     options.add_argument('--out', type=Path)
     options.add_argument('--build', type=Path, default=ROOT / WASM, help='the folder of the build to hold against the base')
     options.add_argument('--jobs', type=int, default=max(2, (os.cpu_count() or 4) - 2))
+    options.add_argument('--held', type=int, nargs='?', const=700, metavar='MS',
+                         help='hold a quick finger against one that stays this long on every key, in the one build')
+    options.add_argument('--list', type=int, default=60, help='how many of the moments that differ are named')
     chosen = options.parse_args()
+    fingers = {'before': {'WALK_STAY': str(chosen.held)}, 'after': {'WALK_STAY': str(chosen.held), 'WALK_HELD': '1'}} if chosen.held else {}
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
-        builds = {'before': Path(chosen.base).resolve() if Path(chosen.base).is_dir() else baseline(chosen.base, work / 'before'), 'after': chosen.build.resolve()}
+        builds = {'before': chosen.build.resolve(), 'after': chosen.build.resolve()} if chosen.held else \
+            {'before': Path(chosen.base).resolve() if Path(chosen.base).is_dir() else baseline(chosen.base, work / 'before'), 'after': chosen.build.resolve()}
         wanted = screens(chosen.quick)
         if chosen.only:
             for screen in wanted:
@@ -223,9 +236,9 @@ def main():
             path.write_text(json.dumps([screen]))
             lists.append(path)
         with ThreadPoolExecutor(chosen.jobs) as pool:
-            jobs = {(label, path): pool.submit(node, build, path) for path in lists for label, build in builds.items()}
+            jobs = {(label, path): pool.submit(node, build, path, finger=fingers.get(label)) for path in lists for label, build in builds.items()}
             try:
-                answers = {key: [json.loads(line) for line in job.result().splitlines()] for key, job in jobs.items()}
+                answers = {key: [json.loads(uncounted(line) if chosen.held else line) for line in job.result().splitlines()] for key, job in jobs.items()}
             except SystemExit:
                 pool.shutdown(cancel_futures=True)  # the first that fails says why; the rest would say the same
                 raise
@@ -236,6 +249,8 @@ def main():
             moments += len(before)
             refused += sum('error' in record for record in before.values())
             for key in list(before) + [key for key in after if key not in before]:
+                if chosen.held and key.endswith(' pressed'):
+                    continue  # a press looks the same however long it will last
                 if before.get(key) != after.get(key):
                     different.append((path, key, before.get(key), after.get(key)))
         held = sum(key.endswith(' pressed') for _, key, _, _ in different)
@@ -248,7 +263,7 @@ def main():
         for (what, picture), count in Counter((kind(before, after), key.split(' | ')[-1].split(':')[0])
                                               for _, key, before, after in different).most_common():
             print(f'  {count:5} {picture}: {what}')
-        for path, key, before, after in different[:60]:
+        for path, key, before, after in different[:chosen.list]:
             what = 'only one build has it' if not before or not after else 'pixels' if before.get('glass') != after.get('glass') else \
                 f"actions {before.get('actions')} -> {after.get('actions')}" if 'error' not in before and 'error' not in after else f'{before} -> {after}'
             print(f'  {key}: {what}')
@@ -263,7 +278,7 @@ def main():
             for index, (path, keys) in enumerate(shown.items()):
                 folder = work / f'made-{index}'
                 folder.mkdir()
-                pictures(folder, builds, path, keys, chosen.out / f'{index:02d}')
+                pictures(folder, builds, path, keys, chosen.out / f'{index:02d}', fingers)
         return 1 if different else 0
 
 

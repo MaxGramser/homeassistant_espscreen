@@ -79,7 +79,7 @@ inline void end_panel(Widgets &w) {
 inline void control_event(lv_event_t *e);
 // A pill key: rounded, pressed darker, checked in the accent, disabled faded.
 inline lv_obj_t *panel_key(Widgets &w, unsigned n, lv_obj_t *parent, const PanelMetrics &m, int width, int height,
-                           bool transparent) {
+                           bool transparent, bool repeats = false) {
   auto *key = panel_obj(parent, true);
   lv_obj_set_size(key, width, height);
   lv_obj_set_style_radius(key, transparent ? LV_RADIUS_CIRCLE : m.radius, 0);
@@ -90,7 +90,9 @@ inline lv_obj_t *panel_key(Widgets &w, unsigned n, lv_obj_t *parent, const Panel
   kit::gives(key);
   lv_obj_set_ext_click_area(key, m.ext);
   size_t slot = &w - widgets.data();
-  lv_obj_add_event_cb(key, control_event, LV_EVENT_SHORT_CLICKED, (void *) (uintptr_t) (slot * 16 + n));
+  auto *user = (void *) (uintptr_t) (slot * 16 + n);
+  if (repeats) kit::repeats(key, control_event, user);
+  else kit::taps(key, control_event, user);
   w.keys[n] = key;
   w.key_checked[n] = -1;
   return key;
@@ -676,7 +678,7 @@ inline void mode_segment(lv_obj_t *&p, lv_obj_t *parent, unsigned code, climate_
       auto *label = lv_label_create(p);
       lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
     }
-    lv_obj_add_event_cb(p, climate_mode_key_event, LV_EVENT_SHORT_CLICKED, (void *) (uintptr_t) code);
+    kit::taps(p, climate_mode_key_event, (void *) (uintptr_t) code);
   }
   kit::place(p, r);
   lv_obj_remove_flag(p, LV_OBJ_FLAG_HIDDEN);

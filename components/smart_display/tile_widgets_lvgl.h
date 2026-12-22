@@ -257,7 +257,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   press_feedback(tile);
   if (!like) lv_obj_update_layout(tile);
   into = {tile, title, value, circle, icon, index};
-  lv_obj_add_event_cb(circle, climate_circle_event, LV_EVENT_SHORT_CLICKED, (void *) (uintptr_t) index);
+  kit::taps(circle, climate_circle_event, (void *) (uintptr_t) index);
   lv_obj_set_style_opa(circle, LV_OPA_60, LV_STATE_PRESSED);
   kit::gives(circle);
   auto &w = into;
@@ -285,8 +285,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
                                 .user = (void *) (uintptr_t) index});
   lv_obj_set_align(w.slider, LV_ALIGN_BOTTOM_MID);
   lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_event_cb(tile, event, LV_EVENT_SHORT_CLICKED, &widgets[index]);
-  lv_obj_add_event_cb(tile, event, LV_EVENT_LONG_PRESSED, &widgets[index]);
+  kit::taps_and_holds(tile, event, &widgets[index]);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
   lv_obj_add_event_cb(tile, ring_draw, LV_EVENT_DRAW_POST, nullptr);

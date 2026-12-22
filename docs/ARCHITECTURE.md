@@ -301,12 +301,21 @@ one: a `render_<name>_detail(const CardPage &page)` in a part of its own and its
 kit (`kit.h`) that takes its properties by name, as a component is given its props. A card names what differs from most
 and nothing else; how a key looks and how it looks under a finger is the kit's. A key has one of three heights
 (`key_sizes.h`, docs/RESPONSIVE.md "Three sizes of key"): what a card is about (`kit::main_key`), one of a list
-(`kit::row_key`), one of a few beside each other (`kit::chip`). `kit::place` puts a part at a rectangle. A key whose tap means something for the tile (it waits,
-it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. Every key answers a
+(`kit::row_key`), one of a few beside each other (`kit::chip`). `kit::place` puts a part at a rectangle. A key
+whose tap means something for the tile (it waits, it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. Every key answers a
 finger the same way: it is darker and 2 px smaller while it is held (`kit::gives`, one style for all of them), and on a
 glass of ink, where nothing moves, darker alone. A row of a list keeps its size (`card_row`), as the rows around it do.
 A key made of other parts, on a tile or by a plugin (`ui::takes_taps`), calls `kit::gives` once. `tests/test_kit.py`
 counts what is still made by hand and lets that number only go down.
+
+**What a tap is.** A finger that came down on a part and let go on it, however long it stayed. LVGL sends its short click
+only within 400 ms, so what listened for that was dead under a slow finger; a part says what it takes with the kit
+instead: `kit::taps`, `kit::repeats` (- and +: a tap, the start of a hold and every repeat) or `kit::taps_and_holds` (a
+tile: the hold opens its card). A part of the last kind on which this hold means nothing says so
+(`screen_input::slow_press.nothing_held()`), and the lift is its tap. A slow finger can change its mind: past 400 ms it is
+no tap once it slid off the part or moved more than 5 mm, so a slow swipe over a list opens nothing. That rule stands
+once, on the pointer (`touch_input::listen`, `SlowPress` in `screen_input.h`), and goes for the page bar and the YAML's
+`on_click` as well. `web/wasm/test_keys_held.mjs`, and `tools/compare_glass.py --held` for every key of every card.
 
 **How a tall tile divides its room.** `tall_tile.h` works out where the head, the keys, a dial and the picture of a tile
 of two rows or more stand, from sizes alone, and `tall_tile_lvgl.h` puts them there. The direct controls of a tile

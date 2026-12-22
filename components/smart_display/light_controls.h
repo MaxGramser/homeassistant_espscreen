@@ -317,7 +317,7 @@ inline void row_keys(Row &row, const RowPlan &r) {
     auto *word = lv_label_create(key);
     lv_label_set_text(word, choice_name(i, n));
     lv_obj_center(word);
-    lv_obj_add_event_cb(key, choice_tapped, LV_EVENT_SHORT_CLICKED, &row);
+    kit::taps(key, choice_tapped, &row);
   }
 }
 

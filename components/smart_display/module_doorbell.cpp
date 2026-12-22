@@ -430,7 +430,7 @@ void build_door(lv_obj_t *root, const live_view::Rect &at) {
   door_word_top = two_rows(at.h).top;
   door_word_alone = two_rows(at.h).alone;
   lv_label_set_text(door_text, screen_text::tr(screen_text::txt::doorbell_door));
-  lv_obj_add_event_cb(door_key, door_tapped, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(door_key, door_tapped);
   paint_door(esphome::millis());
 }
 
@@ -465,13 +465,10 @@ void build_talk(lv_obj_t *root, const live_view::Rect &at) {
   const int words_w = at.w - word_at(at.h) - build_talk_bars(at.h) - at.h / 8;
   talk_bars_fit = width_of(screen_text::tr(screen_text::txt::doorbell_talking), title_font()) <= words_w &&
                   width_of(screen_text::tr(screen_text::txt::doorbell_tap_stop), detail_font) <= words_w;
-  lv_obj_add_event_cb(
-      talk_key,
-      [](lv_event_t *) {
-        touch();
-        talk_tap();
-      },
-      LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(talk_key, [](lv_event_t *) {
+    touch();
+    talk_tap();
+  });
   paint_talk(talk_uplink::State::OFF);
 }
 
@@ -479,15 +476,12 @@ void build_talk(lv_obj_t *root, const live_view::Rect &at) {
 // camera's view does.
 void build_sound(lv_obj_t *root, const live_view::Rect &at) {
   sound_key = pill(root, at, sound_icon, sound_text);
-  lv_obj_add_event_cb(
-      sound_key,
-      [](lv_event_t *) {
-        touch();
-        camera_muted = !camera_muted;
-        live_view::mute(camera.stream.handle, camera_muted);
-        paint_sound();
-      },
-      LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(sound_key, [](lv_event_t *) {
+    touch();
+    camera_muted = !camera_muted;
+    live_view::mute(camera.stream.handle, camera_muted);
+    paint_sound();
+  });
   paint_sound();
 }
 

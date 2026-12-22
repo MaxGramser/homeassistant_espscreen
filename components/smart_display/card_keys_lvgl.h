@@ -31,7 +31,8 @@ struct Does {
   CardTap tap;
   int arg = 0;
   When when = When::COMMAND;
-  bool waits = true;  // faded while the card waits for Home Assistant
+  bool waits = true;         // faded while the card waits for Home Assistant
+  CardTap repeat = nullptr;  // held, the key goes on with this
 };
 
 struct CardKey {
@@ -63,11 +64,21 @@ inline void card_key_event(lv_event_t *e) {
   if (Tile *t = detail_tile(); t && card_key_may(does, *t)) does.tap(*t, does.arg);
 }
 
+// The same key held: it goes on without the guard, which counts a finger once; `repeat` keeps its own pace.
+inline void card_key_repeat(lv_event_t *e) {
+  const size_t i = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
+  if (i >= card_keys.size()) return;
+  const Does does = card_keys[i].does;
+  if (Tile *t = detail_tile(); t && fresh() && t->available()) does.repeat(*t, does.arg);
+}
+
 // Makes any part of the card a key. One that is disabled from the start stays so until its card says otherwise.
 inline lv_obj_t *answers(lv_obj_t *obj, Does does) {
   does.waits = does.waits && !lv_obj_has_state(obj, LV_STATE_DISABLED);
   lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(obj, card_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(card_keys.size()));
+  auto *user = reinterpret_cast<void *>(card_keys.size());
+  if (does.repeat) kit::repeats(obj, card_key_event, user, card_key_repeat);
+  else kit::taps(obj, card_key_event, user);
   card_keys.push_back({obj, does});
   return obj;
 }
@@ -136,7 +147,7 @@ inline void reach_down(lv_obj_t *key, int bottom) {
           case LV_EVENT_PRESSED: lv_obj_add_state(k, LV_STATE_PRESSED); break;
           case LV_EVENT_RELEASED:
           case LV_EVENT_PRESS_LOST: lv_obj_remove_state(k, LV_STATE_PRESSED); break;
-          case LV_EVENT_SHORT_CLICKED: card_key_event(e); break;
+          case LV_EVENT_CLICKED: card_key_event(e); break;
           default: break;
         }
       },

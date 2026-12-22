@@ -1259,6 +1259,7 @@ inline void step_event(lv_event_t *event) {
     held = repeats > REPEATS_BEFORE_FAST;
   } else {
     repeats = 0;
+    last_repeat = lv_tick_get();  // the first repeat waits its turn after the step a hold begins with
   }
   int data = (int) (intptr_t) lv_event_get_user_data(event);
   const Page &page = page_at(current_page);

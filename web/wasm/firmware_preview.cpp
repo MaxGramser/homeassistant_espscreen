@@ -263,6 +263,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
+  runtime_tiles::touch_input::listen();
   show_page();
   return 1;
 }

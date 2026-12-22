@@ -157,11 +157,22 @@ struct Key {
   bool enabled = true;
   lv_event_cb_t on_tap = nullptr;
   void *user = nullptr;
-  lv_event_code_t when = LV_EVENT_SHORT_CLICKED;
   bool repeats = false;  // held, it goes on
 };
 
 lv_obj_t *key(lv_obj_t *parent, const Key &props);
+// What a finger does on a part, said here so that every part means the same by it. A tap is a finger that came down on
+// the part and let go on it, however long it stayed (screen_input::SlowPress).
+void taps(lv_obj_t *part, lv_event_cb_t on_tap, void *user = nullptr);
+// A key that goes on while it is held, as - and + do: a tap, the start of a hold and every repeat (LVGL's
+// LONG_PRESSED_REPEAT) all call `on_tap`, or the repeats `on_repeat`.
+void repeats(lv_obj_t *key, lv_event_cb_t on_tap, void *user = nullptr, lv_event_cb_t on_repeat = nullptr);
+// A part with something of its own for a finger that rests on it: `on_press` hears LV_EVENT_SHORT_CLICKED for a tap and
+// LV_EVENT_LONG_PRESSED for a hold. Where a hold means nothing it says so (screen_input::slow_press.nothing_held()),
+// and the lift is a tap.
+void taps_and_holds(lv_obj_t *part, lv_event_cb_t on_press, void *user = nullptr);
+// A tap from code: the part hears what it hears after a quick finger.
+void tap(lv_obj_t *part);
 // How every key answers a finger besides its colour: it is 2 px smaller while it is held, on a glass where things move.
 // kit::key does this itself; whoever makes a key of other parts calls it once.
 void gives(lv_obj_t *key);

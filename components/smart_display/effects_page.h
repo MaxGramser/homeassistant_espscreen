@@ -459,7 +459,7 @@ inline void open_picker(int index) {
 
 // ---- the page ----
 inline void row_event(lv_event_t *e) {
-  if (lv_event_get_code(e) != LV_EVENT_SHORT_CLICKED || !steady()) return;
+  if (!steady()) return;
   open_picker(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
 }
 
@@ -522,7 +522,7 @@ inline void draw_row(lv_obj_t *holder, const Metrics &m, const RowSpec &spec, si
   lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_obj_set_style_radius(row, m.radius, 0);
-  lv_obj_add_event_cb(row, row_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+  kit::taps(row, row_event, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
   const int text_y = (h - lv_font_get_line_height(row_font)) / 2, chevron_w = icon_font ? m.icon : 0;
   int x = m.inset;
   if (icon_font) {

@@ -75,6 +75,7 @@ struct View {
   lv_obj_t *zoom_slider = nullptr, *zoom_value = nullptr, *zoom_keys = nullptr;  // zoom_keys: the column beside the pad
   std::vector<lv_obj_t *> switch_rows;                                           // in the order of data->switches
   int held = -1;                                                                 // the direction a finger holds, or -1
+  int landed = -2;                                                               // the part it came down on (part_at)
   bool held_zoom_in = false;  // zoom keys held (a camera with zoom buttons)
   lv_timer_t *repeat = nullptr, *watch = nullptr;
   int next_y = 0;                // where the list's next row goes
@@ -173,12 +174,13 @@ void pad_event(lv_event_t *e) {
   const auto code = lv_event_get_code(e);
   auto *pad = static_cast<lv_obj_t *>(lv_event_get_target(e));
   if (code == LV_EVENT_PRESSED) {
-    const int part = part_at(pad);
-    if (part >= 0) start_moving(part);
+    view.landed = part_at(pad);
+    if (view.landed >= 0) start_moving(view.landed);
   } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
     stop_moving();
-  } else if (code == LV_EVENT_SHORT_CLICKED) {
-    if (part_at(pad) == -1 && view.data && !privacy_on()) press(view.data->home);
+  } else if (code == LV_EVENT_CLICKED) {
+    // The middle: a finger that turned the camera and lets go here was turning it.
+    if (view.landed == -1 && part_at(pad) == -1 && view.data && !privacy_on()) press(view.data->home);
   }
 }
 
@@ -297,18 +299,12 @@ void zoom_step(int sign) {
 // stop turn.
 void zoom_keys(lv_obj_t *minus, lv_obj_t *plus) {
   if (!view.data->zoom.empty()) {
-    lv_obj_add_event_cb(
-        minus,
-        [](lv_event_t *) {
-          if (view.data && !privacy_on()) zoom_step(-1);
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
-    lv_obj_add_event_cb(
-        plus,
-        [](lv_event_t *) {
-          if (view.data && !privacy_on()) zoom_step(1);
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
+    kit::taps(minus, [](lv_event_t *) {
+      if (view.data && !privacy_on()) zoom_step(-1);
+    });
+    kit::taps(plus, [](lv_event_t *) {
+      if (view.data && !privacy_on()) zoom_step(1);
+    });
     return;
   }
   auto held = [](lv_event_t *e) {
@@ -395,7 +391,7 @@ void switch_event(lv_event_t *e) {
     }
     return;
   }
-  if (code != LV_EVENT_SHORT_CLICKED) return;
+  if (code != LV_EVENT_CLICKED) return;
   const bool was = view.own[i] >= 0 ? view.own[i] == 1 : s.on;
   view.own[i] = was ? 0 : 1;
   const std::string domain = s.entity.substr(0, s.entity.find('.'));
@@ -619,7 +615,7 @@ void page_switch(lv_event_t *e) {
       lv_obj_set_style_bg_color(pg.discs[i], theme::color(code == LV_EVENT_PRESSED ? theme::ACCENT : theme::KEY), 0);
     return;
   }
-  if (code != LV_EVENT_SHORT_CLICKED) return;
+  if (code != LV_EVENT_CLICKED) return;
   const bool was = page_on(i);
   pg.own[i] = was ? 0 : 1;
   action(s.entity.substr(0, s.entity.find('.')) + (was ? ".turn_off" : ".turn_on"), s.entity, "", "", false, "", "",
@@ -722,7 +718,7 @@ PageRow choice_row(size_t i) {
       lv_obj_set_style_bg_color(disc, theme::color(theme::ACCENT), 0);
       lv_obj_set_style_text_color(lv_obj_get_child(disc, 0), theme::color(theme::ON_ACCENT), 0);
     }
-    lv_obj_add_event_cb(c, choice_tap, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(i));
+    kit::taps(c, choice_tap, reinterpret_cast<void *>(i));
   };
 }
 
@@ -732,9 +728,9 @@ PageRow select_row(Menu menu) {
     const auto select = select_of(menu);
     const char *now = select.chosen >= 0 ? select.list[select.chosen].word.c_str() : "";
     auto *c = page_row(x, y, w, h, select.glyph, select.name, now, true, nullptr, nullptr);
-    lv_obj_add_event_cb(
+    kit::taps(
         c, [](lv_event_t *e) { page_menu(static_cast<Menu>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(e)))); },
-        LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<uintptr_t>(menu)));
+        reinterpret_cast<void *>(static_cast<uintptr_t>(menu)));
   };
 }
 

@@ -1379,7 +1379,7 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(area, card_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(area, card_tap);
   open->room = area;
   shown = open;
   tessera::CardContext context{area, std::max(1, width - 2 * pad), std::max(1, height - top - pad),
@@ -1576,7 +1576,7 @@ static lv_obj_t *popup_scrim() {
   auto *scrim = kit::page(lv_layer_top(), kit::NONE);
   lv_obj_add_flag(scrim, LV_OBJ_FLAG_HIDDEN);
   rt::set_number(scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
-  lv_obj_add_event_cb(scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(scrim, popup_beside);
   return scrim;
 }
 
@@ -1595,7 +1595,7 @@ static lv_obj_t *popup_card(lv_obj_t *scrim, const PopupShape &shape) {
                  rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
   for (auto side : {LV_STYLE_PAD_TOP, LV_STYLE_PAD_BOTTOM, LV_STYLE_PAD_LEFT, LV_STYLE_PAD_RIGHT})
     rt::set_number(card, side, shape.pad);
-  lv_obj_add_event_cb(card, popup_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(card, popup_tap);
   return card;
 }
 
@@ -2769,7 +2769,7 @@ static void key_touch(lv_event_t *event) {
   if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
   for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
     if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
-      lv_obj_send_event(on, LV_EVENT_SHORT_CLICKED, nullptr);
+      kit::tap(on);
       return;
     }
 }
@@ -2787,7 +2787,7 @@ void takes_taps(lv_obj_t *part) {
     lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
     kit::gives(part);
     lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
-    lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
+    kit::taps(part, key_touch);
     return;
   }
   bool taps = false;
@@ -2804,7 +2804,7 @@ void takes_taps(lv_obj_t *part) {
   lv_obj_set_ext_click_area(part, ::ui::px(6));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSED, reinterpret_cast<void *>(spot));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSING, reinterpret_cast<void *>(spot));
-  lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(spot));
+  kit::taps(part, plugin_host::saver_touch, reinterpret_cast<void *>(spot));
 }
 
 lv_obj_t *picture(lv_obj_t *parent, Placeholder placeholder) {

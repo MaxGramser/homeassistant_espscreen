@@ -116,6 +116,27 @@ void gives(lv_obj_t *key) {
   lv_obj_add_style(key, &held, LV_STATE_PRESSED);
 }
 
+void taps(lv_obj_t *part, lv_event_cb_t on_tap, void *user) {
+  lv_obj_add_event_cb(part, on_tap, LV_EVENT_CLICKED, user);
+}
+
+void repeats(lv_obj_t *key, lv_event_cb_t on_tap, void *user, lv_event_cb_t on_repeat) {
+  // The first step comes as the hold begins, so a finger that lets go before the first repeat has made its step too.
+  taps_and_holds(key, on_tap, user);
+  lv_obj_add_event_cb(key, on_repeat ? on_repeat : on_tap, LV_EVENT_LONG_PRESSED_REPEAT, user);
+}
+
+void taps_and_holds(lv_obj_t *part, lv_event_cb_t on_press, void *user) {
+  lv_obj_add_event_cb(part, on_press, LV_EVENT_SHORT_CLICKED, user);
+  lv_obj_add_event_cb(part, on_press, LV_EVENT_LONG_PRESSED, user);
+}
+
+void tap(lv_obj_t *part) {
+  // Both, as LVGL does: a part listens for one of them. The first may take the part away.
+  if (lv_obj_send_event(part, LV_EVENT_SHORT_CLICKED, nullptr) == LV_RESULT_OK)
+    lv_obj_send_event(part, LV_EVENT_CLICKED, nullptr);
+}
+
 lv_obj_t *key(lv_obj_t *parent, const Key &props) {
   auto *k = room(parent, props.at);
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
@@ -137,8 +158,8 @@ lv_obj_t *key(lv_obj_t *parent, const Key &props) {
   wear(k, props.tone);
   if (!props.enabled) lv_obj_add_state(k, LV_STATE_DISABLED);
   if (props.on_tap) {
-    lv_obj_add_event_cb(k, props.on_tap, props.when, props.user);
-    if (props.repeats) lv_obj_add_event_cb(k, props.on_tap, LV_EVENT_LONG_PRESSED_REPEAT, props.user);
+    if (props.repeats) repeats(k, props.on_tap, props.user);
+    else taps(k, props.on_tap, props.user);
   }
   return k;
 }

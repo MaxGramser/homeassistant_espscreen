@@ -55,6 +55,8 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   actions went to Home Assistant. `--quick` is three minutes of it; `--out <folder>` makes pictures of what differs.
   A refactoring ends with "0 differ", or with each difference named in its commit. It does not look at the starting
   screen, the settings or the energy history: hold those against each other by hand, or with tools/render.
+  With `--held` it holds one build against itself: a quick finger on every key against one that stays 0.7 s. What is
+  left is what a hold means of its own (a tile's card, - and +, a letter's accents, a to-do item).
 - **How the firmware's code is written** (`tests/test_firmware_rules.py`, `tests/test_kit.py`, `tools/format_cpp.py
   --check`): one layout for every C++ file, no key, slider or row of choices made outside the kit (what is still made by
   hand is counted, and the count only goes down), and the rules the compiler does not know.

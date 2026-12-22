@@ -245,6 +245,18 @@ inline bool slid_off(const Widgets &w, const Tile &t, bool held) {
   return true;
 }
 
+// Whether a finger that rests on this tile gets something of its own. Every entity's tile opens its card; of the
+// screen's own tiles and the plugins' some have nothing there, and a slow finger on those taps them
+// (screen_input::SlowPress).
+inline bool holds(const Tile &t) {
+  if (t.is_plugin() || t.is_page() || t.is_call() || (t.builtin() && t.is_map())) return false;
+  if (t.is_button()) return t.button && t.button->hold.any();
+#ifndef SD_MOD_ENERGY_HISTORY
+  if (t.is_energy()) return false;
+#endif
+  return true;
+}
+
 // A tap or a hold on a tile's card, from LVGL.
 inline void event(lv_event_t *event) {
   auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
@@ -254,6 +266,7 @@ inline void event(lv_event_t *event) {
   if (code != LV_EVENT_SHORT_CLICKED && code != LV_EVENT_LONG_PRESSED) return;
   const bool held = code == LV_EVENT_LONG_PRESSED;
   auto &tile = model.tiles[w.index];
+  if (held && !holds(tile)) return screen_input::slow_press.nothing_held();
   if (slid_off(w, tile, held)) return;
   if (tile.builtin()) tap_builtin(w, tile, held);
   else if (tile.is_plugin()) tap_plugin(w, tile, held);
@@ -278,7 +291,7 @@ inline bool wake_tap() {
     return false;
   lv_point_t point;
   if (!finger_at(point) || lv_indev_search_obj(w.tile, &point) != w.tile) return false;
-  lv_obj_send_event(w.tile, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::tap(w.tile);
   return true;
 }
 }  // namespace runtime_tiles

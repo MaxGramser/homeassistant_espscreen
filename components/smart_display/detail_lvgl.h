@@ -344,7 +344,7 @@ inline bool slider_was_tap(lv_obj_t *slider, unsigned index) {
   lv_slider_set_value(slider, slider_press.value, LV_ANIM_OFF);
   ESP_LOGI("slider", "%s beside the strip of %s: the tile's", slider_press.held ? "Hold" : "Tap",
            model.tiles[index].entity.c_str());
-  if (!slider_press.held) lv_obj_send_event(card, LV_EVENT_SHORT_CLICKED, nullptr);
+  if (!slider_press.held) kit::tap(card);
   return true;
 }
 

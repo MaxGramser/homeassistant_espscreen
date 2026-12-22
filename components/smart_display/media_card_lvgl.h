@@ -369,8 +369,7 @@ inline void media_volume_keys(lv_obj_t *parent, lv_obj_t *&minus, lv_obj_t *&plu
                      .tone = kit::RIMLESS,
                      .enabled = step,
                      .on_tap = media_volume_event,
-                     .user = (void *) tag,
-                     .when = LV_EVENT_CLICKED});
+                     .user = (void *) tag});
   if (fresh_minus) {
     lv_obj_add_event_cb(minus, media_volume_event, LV_EVENT_PRESSED, (void *) tag);
     lv_obj_add_event_cb(minus, media_volume_event, LV_EVENT_PRESSING, (void *) tag);
@@ -382,8 +381,7 @@ inline void media_volume_keys(lv_obj_t *parent, lv_obj_t *&minus, lv_obj_t *&plu
                     .tone = kit::RIMLESS,
                     .enabled = step,
                     .on_tap = media_volume_event,
-                    .user = (void *) (tag | 1),
-                    .when = LV_EVENT_CLICKED});
+                    .user = (void *) (tag | 1)});
 }
 
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them

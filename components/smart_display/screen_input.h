@@ -344,6 +344,39 @@ class PanelRelease {
 
 inline PanelRelease panel_release;
 
+// What a press that LVGL calls long (LVGL_LONG_PRESS_MS) is once the finger lifts. LVGL sends its short click only
+// after a quick press, so whatever listened for that did nothing under a slow finger. Now a tap is a finger that came
+// down on a part and let go on it, however long it stayed, with one difference: a slow finger can still change its
+// mind. It is no tap once it slid off the part, or farther than a finger that only rests ever does. A part whose hold
+// does something of its own (a tile opens its card, a letter shows its accents) has had its answer by then, unless it
+// said that there was nothing to hold here (nothing_held): then the lift is its tap after all.
+class SlowPress {
+ public:
+  enum class Lift { TAP, SHORT_TAP, NOTHING };
+  void down(int x, int y) {
+    x_ = x;
+    y_ = y;
+    slow_ = nothing_held_ = false;
+  }
+  // LVGL's long press, just before the part hears it.
+  void rests() { slow_ = true; }
+  // From the part, as it hears that long press: a hold means nothing here.
+  void nothing_held() { nothing_held_ = slow_; }
+  // The finger lifts at (`x`, `y`), `on_part` or beside it: what LVGL's click is. SHORT_TAP: the part hears a tap as
+  // after a quick press, as it leaves a hold's own lift alone.
+  Lift lifts(int x, int y, bool on_part, int slack) const {
+    if (!slow_) return Lift::TAP;
+    if (!on_part || std::abs(x - x_) > slack || std::abs(y - y_) > slack) return Lift::NOTHING;
+    return nothing_held_ ? Lift::SHORT_TAP : Lift::TAP;
+  }
+
+ private:
+  int x_ = 0, y_ = 0;
+  bool slow_ = false, nothing_held_ = false;
+};
+
+inline SlowPress slow_press;
+
 // A dragged slider that LVGL moved to one of its ends on release, far from where the finger held
 // it: the touch panel reported a stray point. Worth a log line, the finger was never there.
 inline bool release_jump(int held, int released, int minimum, int maximum) {

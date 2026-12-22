@@ -100,8 +100,7 @@ class Sheet {
     lv_obj_remove_flag(obj_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(obj_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(obj_, draw, LV_EVENT_DRAW_MAIN, this);
-    lv_obj_add_event_cb(obj_, tapped, LV_EVENT_SHORT_CLICKED, this);
-    lv_obj_add_event_cb(obj_, held, LV_EVENT_LONG_PRESSED, this);
+    kit::taps_and_holds(obj_, touched, this);
     lv_obj_add_event_cb(obj_, held, LV_EVENT_LONG_PRESSED_REPEAT, this);
     lv_obj_add_event_cb(obj_, down, LV_EVENT_PRESSED, this);
     lv_obj_add_event_cb(obj_, up, LV_EVENT_RELEASED, this);
@@ -194,6 +193,10 @@ class Sheet {
     k->obj_ = nullptr;
     k->pressed_ = {0, 0, -1, -1};
   }
+  static void touched(lv_event_t *e) {
+    if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED) held(e);
+    else tapped(e);
+  }
   static void tapped(lv_event_t *e) {
     Sheet *k = of(e);
     cc::Hit hit;
@@ -228,12 +231,19 @@ class Sheet {
   static void held(lv_event_t *e) {
     Sheet *k = of(e);
     cc::Hit hit;
-    if (!k->entry_ || !k->under_finger(hit) || hit.kind != KEY) return;
+    if (!k->entry_) return;
     const bool repeat = lv_event_get_code(e) == LV_EVENT_LONG_PRESSED_REPEAT;
+    // Any other key is typed as the finger lifts, however long it stayed. Only the hold itself says so: once it opened
+    // the accents, what lies under the finger is theirs.
+    if (!k->under_finger(hit) || hit.kind != KEY) {
+      if (!repeat) screen_input::slow_press.nothing_held();
+      return;
+    }
     if (hit.arg == K_BACK) {
       press(*k->entry_, K_BACK, k->spec_);
       if (k->on.changed) k->on.changed(k->entry_->text);
     } else if (repeat || hit.arg < 0 || hit.arg >= keys(layout_of(k->spec_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
+      if (!repeat) screen_input::slow_press.nothing_held();
       return;
     }
     k->pressed_clear();

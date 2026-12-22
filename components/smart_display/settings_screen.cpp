@@ -83,7 +83,7 @@ static void row_ground(const RowView &v) {
   lv_obj_set_style_bg_opa(v.box, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(v.box, theme::color(v.lit ? theme::ACCENT_PRESSED : theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_event_cb_t handler = s.place == Place::list ? list_event : s.place == Place::option ? option_event : row_event;
-  lv_obj_add_event_cb(v.box, handler, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) s.index);
+  kit::taps(v.box, handler, (void *) (intptr_t) s.index);
 }
 
 // The start: a part's disc in its colour, or a page row's glyph.
@@ -144,7 +144,7 @@ static void row_segments(RowView &v, int width) {
     lv_obj_set_ext_click_area(segment, std::max(0, (v.s.h - v.s.m.step_h) / 2));
     kit::words(segment, option_text(*v.row, i),
                {.y = (h - v.line) / 2, .w = width, .font = row_font, .align = LV_TEXT_ALIGN_CENTER});
-    lv_obj_add_event_cb(segment, segment_event, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) (v.s.index * 8 + i));
+    kit::taps(segment, segment_event, (void *) (intptr_t) (v.s.index * 8 + i));
     v.kept->segs[i] = segment;
   }
 }

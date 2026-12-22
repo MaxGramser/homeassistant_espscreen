@@ -230,7 +230,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-  lv_obj_add_event_cb(c.box, blind_card_event, LV_EVENT_SHORT_CLICKED, user);
+  kit::taps(c.box, blind_card_event, user);
   const lv_font_t *font = effects_page::row_font;
   const int inset = ui::px(large ? 16 : 8), text_y = ui::px(large ? 11 : 4), text_h = lv_font_get_line_height(font);
   const int key = std::min(ui::touch_min(), h - 2 * ui::px(large ? 8 : 4));

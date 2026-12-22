@@ -616,7 +616,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     lv_obj_set_style_bg_opa(hit, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_bg_color(hit, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
     lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(hit, row_key, LV_EVENT_SHORT_CLICKED, const_cast<eh::Row *>(&r));
+    kit::taps(hit, row_key, const_cast<eh::Row *>(&r));
     tell("row-" + r.entity, hit);
     int tx = x;
     const lv_color_t color = row_color(r);
@@ -977,7 +977,7 @@ static void tab(const Sheet &s, const TabRow &row, size_t i, const kit::Rect &at
   // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
   theme::rim(key, on);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  if (!on) lv_obj_add_event_cb(key, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(what)));
+  if (!on) kit::taps(key, tab_key, reinterpret_cast<void *>(uintptr_t(what)));
   tell(std::string("tab-") + eh::WHAT_WORDS[what], key);
   overlay_card::touchable(key, at.h);
   const theme::Role ink = on ? theme::INK : theme::SUBTLE;
@@ -1042,7 +1042,7 @@ static void span_keys(const Sheet &s, const kit::Rect &at) {
     lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
     if (!on) {
       lv_obj_set_style_bg_color(key, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
-      lv_obj_add_event_cb(key, span_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
+      kit::taps(key, span_key, reinterpret_cast<void *>(uintptr_t(i)));
     }
     tell(std::string("span-") + eh::SPAN_WORDS[i], key);
     // The key's width as it was asked for: LVGL lays the key out only after this, so it would read 0 here.

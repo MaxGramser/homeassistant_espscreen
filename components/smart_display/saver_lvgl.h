@@ -323,9 +323,8 @@ inline void saver_keys_draw() {
     theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);
     lv_obj_center(
         kit::icon(o, glyph, {.font = font, .ink = primary ? kit::Colour(theme::CAMERA_PAGE) : kit::Colour(ink)}));
-    // The play key takes a short tap, as every play key; a volume key its release, so a slow press still steps, and
-    // volume down also the hold that mutes.
-    lv_obj_add_event_cb(o, saver_key_event, n == 2 ? LV_EVENT_SHORT_CLICKED : LV_EVENT_CLICKED, (void *) (intptr_t) n);
+    kit::taps(o, saver_key_event, (void *) (intptr_t) n);
+    // Volume down also has the hold that mutes.
     if (n == 1) {
       lv_obj_add_event_cb(o, saver_key_event, LV_EVENT_PRESSED, (void *) (intptr_t) n);
       lv_obj_add_event_cb(o, saver_key_event, LV_EVENT_PRESSING, (void *) (intptr_t) n);

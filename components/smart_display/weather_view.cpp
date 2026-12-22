@@ -91,8 +91,7 @@ static void weather_key(lv_obj_t *parent, int x, int y, bool hours) {
                      .tone = {look.ground, theme::KEY_PRESSED, look.ink, kit::Tone::NEVER},
                      .margin = 0,
                      .on_tap = weather_key_event,
-                     .user = (void *) (intptr_t) side,
-                     .when = LV_EVENT_CLICKED});
+                     .user = (void *) (intptr_t) side});
   }
 }
 

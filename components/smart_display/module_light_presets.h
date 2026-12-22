@@ -351,7 +351,7 @@ inline lv_obj_t *key(lv_obj_t *parent, const Preset &p, int size, const lv_font_
     lv_label_set_text(l, text.c_str());
     lv_obj_center(l);
   }
-  if (tapped) lv_obj_add_event_cb(k, tapped, LV_EVENT_SHORT_CLICKED, user);
+  if (tapped) kit::taps(k, tapped, user);
   paint(k, p);
   return k;
 }

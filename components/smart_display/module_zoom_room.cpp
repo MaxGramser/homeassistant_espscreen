@@ -400,8 +400,7 @@ static void build_large() {
                                           .font = note_font(),
                                           .track = theme::CAMERA_PAGE,
                                           .even = true});
-  for (size_t i = 0; i < view.views.size(); ++i)
-    lv_obj_add_event_cb(view.views[i], view_cb, LV_EVENT_SHORT_CLICKED, with(i));
+  for (size_t i = 0; i < view.views.size(); ++i) kit::taps(view.views[i], view_cb, with(i));
   y += k + ui::px(8);
   if (meeting.host) {
     kit::key(view.panel, {.at = {p, bottom - k, view.width, k},

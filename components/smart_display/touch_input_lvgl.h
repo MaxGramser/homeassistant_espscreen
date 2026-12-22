@@ -37,6 +37,9 @@ inline void screen_point(int &x, int &y) {
   if (to_screen) to_screen(x, y);
 }
 
+// How far a finger that only rests may wander before its lift is no tap.
+constexpr int SLOW_PRESS_SLACK_MM = 5;
+
 // Whether the finger came down on a slider or a dial: a drag that starts there is that control's, also in the band
 // along an edge (on small glass a lamp's brightness bar reaches down into the bottom one). The camera and other
 // views over everything live on the top layer, the rest on the page.
@@ -60,6 +63,35 @@ inline bool dragging_control() {
     if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
   }
   return false;
+}
+
+// A slow press is a tap too (screen_input::SlowPress). LVGL tells the pointer of each of these before the part under
+// the finger, so the rule stands here once and no key has to know of it.
+inline void slow_press_event(lv_event_t *e) {
+  auto *input = lv_indev_active();
+  auto *part = static_cast<lv_obj_t *>(lv_event_get_param(e));
+  if (!input || !part) return;
+  auto &press = screen_input::slow_press;
+  lv_point_t at;
+  lv_indev_get_point(input, &at);
+  const auto code = lv_event_get_code(e);
+  if (code == LV_EVENT_PRESSED) return press.down(at.x, at.y);
+  if (code == LV_EVENT_LONG_PRESSED) return press.rests();
+  using Lift = screen_input::SlowPress::Lift;
+  const auto lift = press.lifts(at.x, at.y, lv_obj_hit_test(part, &at), ui::mm(SLOW_PRESS_SLACK_MM));
+  if (lift == Lift::TAP) return;
+  lv_indev_stop_processing(input);
+  if (lift == Lift::SHORT_TAP) lv_obj_send_event(part, LV_EVENT_SHORT_CLICKED, input);
+}
+
+// Every pointer the screen has, each once: a board has one, a test adds its own.
+inline void listen() {
+  for (auto *input = lv_indev_get_next(nullptr); input; input = lv_indev_get_next(input)) {
+    if (lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) continue;
+    lv_indev_remove_event_cb_with_user_data(input, slow_press_event, nullptr);
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED, LV_EVENT_CLICKED})
+      lv_indev_add_event_cb(input, slow_press_event, code, nullptr);
+  }
 }
 
 }  // namespace touch_input

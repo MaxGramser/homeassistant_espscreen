@@ -523,6 +523,8 @@ esphome:
           effects_page::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           effects_page::tap_limit = ${TOUCH_MOVE_LIMIT_PX};
           runtime_tiles::bind_pages();
+          // A slow press is a tap too, on every key (screen_input::SlowPress).
+          runtime_tiles::touch_input::listen();
           ${BOOT_CARDS_TAIL}
           ${BOOT_AUDIO}
           ${BOOT_WAKE_WHEN_MOVED}
@@ -2541,8 +2543,7 @@ lvgl:
             # this half of the bar, which runs under the page dots; the half itself stays clear when pressed.
             pressed:
               bg_opa: TRANSP
-            # on_click: LVGL sends no short click after a press of 400 ms, so a firm or slow press did nothing
-            # (firmware 0.2.65+). The bar has no hold of its own; accept_repeat still drops bounce and a swipe.
+            # accept_repeat drops bounce and a swipe.
             on_click:
               - if:
                   condition:
