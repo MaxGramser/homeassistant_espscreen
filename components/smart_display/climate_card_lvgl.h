@@ -104,8 +104,7 @@ inline void climate_paint_ends(const Tile &t){
     const uint8_t end=i?tile_controls::RANGE_HIGH:tile_controls::RANGE_LOW;
     const bool chosen=end==t.range_end;
     const int d=chosen?climate_knob_d:climate_knob_d*3/4;
-    lv_obj_set_size(climate_widgets.ends[i],d,d);
-    lv_obj_set_pos(climate_widgets.ends[i],range_x(t,i?high:low)-d/2,climate_track_y-d/2);
+    kit::place(climate_widgets.ends[i],{range_x(t,i?high:low)-d/2,climate_track_y-d/2,d,d});
     lv_obj_set_style_border_width(climate_widgets.ends[i],chosen?ui::px(3):ui::px(2),0);
     lv_obj_set_style_bg_color(climate_widgets.ends[i],chosen?lv_color_hex(range_tint(end)):theme::color(theme::CARD),0);
   }
@@ -161,7 +160,7 @@ inline void humidity_ring(const Tile &t,const Rect &card,const Rect &minus,const
   const uint32_t colour=off?theme::hex(theme::OFF):theme::state(tile_controls::accent(t));
   auto arc=[&](int a0,int a1,uint32_t c,lv_opa_t opa){
     if(a1<=a0)return;
-    auto *o=lv_arc_create(detail_root);lv_obj_remove_style_all(o);lv_obj_set_size(o,d,d);lv_obj_set_pos(o,cx-d/2,cy-d/2);
+    auto *o=lv_arc_create(detail_root);lv_obj_remove_style_all(o);kit::place(o,{cx-d/2,cy-d/2,d,d});
     lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_arc_width(o,w,LV_PART_MAIN);lv_obj_set_style_arc_rounded(o,true,LV_PART_MAIN);
     lv_obj_set_style_arc_color(o,lv_color_hex(c),LV_PART_MAIN);lv_obj_set_style_arc_opa(o,opa,LV_PART_MAIN);
@@ -435,7 +434,7 @@ inline void render_climate_detail(const CardPage &page){
     climate_track_x=sw.x+climate_knob_d/2;climate_track_w=sw.w-climate_knob_d;climate_track_y=sw.y+climate_knob_d/2+ui::px(2);
     // The band's centre line is climate_track_y: the scale draws its main line just inside its top edge. Its side
     // padding holds the band's round ends, which reach half a width past the first and last value.
-    lv_obj_set_pos(scale,climate_track_x-track_h/2,climate_track_y-track_h/2);lv_obj_set_size(scale,climate_track_w+track_h,sw.h-climate_knob_d/2-ui::px(2)+track_h/2);
+    kit::place(scale,{climate_track_x-track_h/2,climate_track_y-track_h/2,climate_track_w+track_h,sw.h-climate_knob_d/2-ui::px(2)+track_h/2});
     lv_obj_set_style_pad_left(scale,track_h/2,LV_PART_MAIN);lv_obj_set_style_pad_right(scale,track_h/2,LV_PART_MAIN);
     lv_scale_set_mode(scale,LV_SCALE_MODE_HORIZONTAL_BOTTOM);
     lv_obj_remove_flag(scale,LV_OBJ_FLAG_CLICKABLE);

@@ -63,6 +63,11 @@ struct Box {
 lv_obj_t *box(lv_obj_t *parent, const Box &props);
 // Without a place, whoever makes the room places it later.
 inline lv_obj_t *room(lv_obj_t *parent, const Rect &at = {}) { return box(parent, {at}); }
+// A part that stands already, put at `at` with that size.
+inline void place(lv_obj_t *part, const Rect &at) {
+  lv_obj_set_pos(part, at.x, at.y);
+  lv_obj_set_size(part, at.w, at.h);
+}
 // A room its maker draws itself: `draw` hears LV_EVENT_DRAW_MAIN, with `user` as its data.
 lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, const Rect &at = {}, void *user = nullptr);
 // A room a finger scrolls up and down, with a thin bar at its side while it moves.

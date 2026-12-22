@@ -62,8 +62,7 @@ inline void press_shown(lv_event_t *event) {
   lv_obj_add_event_cb(part_shade, [](lv_event_t *) { part_shade = nullptr; }, LV_EVENT_DELETE, nullptr);
   lv_area_t room;
   lv_obj_get_content_coords(w.tile, &room);
-  lv_obj_set_pos(part_shade, area.x1 - room.x1, area.y1 - room.y1);
-  lv_obj_set_size(part_shade, lv_area_get_width(&area), lv_area_get_height(&area));
+  kit::place(part_shade, {area.x1 - room.x1, area.y1 - room.y1, lv_area_get_width(&area), lv_area_get_height(&area)});
   lv_obj_set_style_radius(part_shade, radius, 0);
   lv_obj_set_style_bg_color(part_shade, theme::color(theme::INK), 0);
   lv_obj_set_style_bg_opa(part_shade, opa, 0);

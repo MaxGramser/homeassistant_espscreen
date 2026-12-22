@@ -73,7 +73,7 @@ inline void place_keys(){
     if(k>=l.keys){lv_obj_add_flag(w.tile,LV_OBJ_FLAG_HIDDEN);continue;}
     w.key_size=l.key;
     lv_obj_add_flag(w.tile,LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_set_pos(w.tile,x0+l.key_x[k],y0+l.key_y[k]);lv_obj_set_size(w.tile,l.key,l.key);
+    kit::place(w.tile,{x0+l.key_x[k],y0+l.key_y[k],l.key,l.key});
   }
 }
 // Whether each chevron leads somewhere from this page: past the ends too when the pages loop (docs/SETTINGS.md).

@@ -12,7 +12,7 @@
 
 namespace runtime_tiles {
 static lv_obj_t *weather_chart_object(lv_obj_t *parent,int x,int y,int w,int h,weather_chart::Chart &&chart){
-  auto *o=weather_chart::create(parent);lv_obj_set_pos(o,x,y);lv_obj_set_size(o,std::max(1,w),std::max(1,h));
+  auto *o=weather_chart::create(parent);kit::place(o,{x,y,std::max(1,w),std::max(1,h)});
   weather_chart::set(o,std::move(chart));return o;
 }
 // "SW": the wind's bearing in Home Assistant's sixteen directions.
@@ -143,7 +143,7 @@ void render_weather_detail(const CardPage &page){
   int xx=card_pad;
   if(with_icon){
     const int ih=line_of(big_icon);
-    auto *art=weather_chart::create(card);lv_obj_set_pos(art,xx,card_pad+hero_y+(hero-ih)/2);lv_obj_set_size(art,ih*5/4,ih);
+    auto *art=weather_chart::create(card);kit::place(art,{xx,card_pad+hero_y+(hero-ih)/2,ih*5/4,ih});
     // The condition's two-tone picture, the one the chart draws for a day, in the largest face.
     weather_chart::Chart c;c.icon_only=true;c.fonts=weather_fonts();c.days.push_back({"",t.available()?t.state:"exceptional"});
     weather_chart::set(art,std::move(c));

@@ -98,8 +98,7 @@ static void art_show(lv_image_dsc_t *src) {
     lv_image_set_src(c.image, src);
     lv_image_set_offset_x(c.image, -fx);
     lv_image_set_offset_y(c.image, -fy);
-    lv_obj_set_pos(c.image, (c.at.w - fw) / 2, (c.at.h - fh) / 2);
-    lv_obj_set_size(c.image, fw, fh);
+    kit::place(c.image, {(c.at.w - fw) / 2, (c.at.h - fh) / 2, fw, fh});
     lv_obj_remove_flag(c.image, LV_OBJ_FLAG_HIDDEN);
     // The placeholder goes under its picture: a picture over the cap comes smaller (picture_store) and would stand in
     // a rim of it.

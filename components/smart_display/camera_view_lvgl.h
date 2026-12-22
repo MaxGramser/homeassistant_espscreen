@@ -165,10 +165,8 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
   lv_obj_set_size(p.card, l.card_w, l.card_h);
   alert_pile_place();
   lv_obj_set_pos(p.icon, l.icon_x, l.icon_y);
-  lv_obj_set_pos(p.title, l.text_x, l.title_y);
-  lv_obj_set_size(p.title, l.text_w, l.title_h);
-  lv_obj_set_pos(p.subtitle, l.text_x, l.subtitle_y);
-  lv_obj_set_size(p.subtitle, l.text_w, l.subtitle_h);
+  kit::place(p.title, {l.text_x, l.title_y, l.text_w, l.title_h});
+  kit::place(p.subtitle, {l.text_x, l.subtitle_y, l.text_w, l.subtitle_h});
   // From the card's bottom right, as the card's content area (inside its border) is measured from there too. A second
   // button stands on the left of the first (screen_alert::buttons); the words on each end in dots when they are too long.
   const bool two = alert_two_buttons && p.button2;
@@ -191,8 +189,7 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
   }
   if (!alert_frame) return l;
   if (l.image_w > 0 && l.image_h > 0) {
-    lv_obj_set_pos(alert_frame, l.image_x, l.image_y);
-    lv_obj_set_size(alert_frame, l.image_w, l.image_h);
+    kit::place(alert_frame, {l.image_x, l.image_y, l.image_w, l.image_h});
   } else {
     // No picture, or no room for one on this glass: the frame stays hidden and the image is never fetched for it.
     lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);

@@ -81,7 +81,7 @@ inline void layout_key(Widgets &w,const Tile &t,CardRoom room){
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);hide_extra(w);
   for(auto *o:{w.title,w.unit})set_hidden(o,true);
   const int d=std::max(1,std::min(room.width,room.height));
-  lv_obj_set_size(w.circle,d,d);lv_obj_set_pos(w.circle,(room.width-d)/2,(room.height-d)/2);set_hidden(w.circle,false);
+  kit::place(w.circle,{(room.width-d)/2,(room.height-d)/2,d,d});set_hidden(w.circle,false);
   const std::string shown=key_shows_value(t)?key_value(t):std::string();
   set_hidden(w.icon,!shown.empty());set_hidden(w.value,shown.empty());
   if(shown.empty()){
@@ -90,7 +90,7 @@ inline void layout_key(Widgets &w,const Tile &t,CardRoom room){
   }
   const lv_font_t *face=control_font && text_width(shown,control_font)<=d-ui::px(8)?control_font:w.value_font;
   set_font(w.value,face);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);label(w.value,shown);
-  const int h=lv_font_get_line_height(face);lv_obj_set_size(w.value,d,h);lv_obj_set_pos(w.value,(room.width-d)/2,(room.height-h)/2);
+  const int h=lv_font_get_line_height(face);kit::place(w.value,{(room.width-d)/2,(room.height-h)/2,d,h});
 }
 
 // A single cell at least twice the look's height shows its icon above its name and state, like a full card does.
@@ -106,7 +106,7 @@ inline void layout_stacked(Widgets &w,const Tile &t,const TileLine &line,CardRoo
   const int circle=std::min(room.width,room.height*(large?45:40)/100),gap=ui::px(large?10:6);
   const int block=circle+gap+title_h+head_gap()+value_h;  // the state head_gap() under the name, as in head_row
   const int x=(room.width-circle)/2,top=std::max(0,(room.height-block)/2);
-  lv_obj_set_size(w.circle,circle,circle);lv_obj_set_pos(w.circle,x,top);
+  kit::place(w.circle,{x,top,circle,circle});
   set_font(w.icon,w.icon_font);center_icon(w.icon);tile_picture_place(w,t,circle,x,top);
   set_text_align(w.title,LV_TEXT_ALIGN_CENTER);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);
   lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,room.width);
@@ -163,7 +163,7 @@ inline void layout_value(Widgets &w,const Tile &t,const TileLine &line,CardRoom 
     lv_obj_set_pos(w.title,name_x,top+(header-title_h)/2);lv_obj_set_width(w.title,room.width-name_x);
   }else{
     set_font(w.title,w.value_font);
-    lv_obj_set_pos(w.title,0,0);lv_obj_set_size(w.title,room.width,unit_h);
+    kit::place(w.title,{0,0,room.width,unit_h});
     // The number under the name, never in its box (firmware 0.35.0): the largest of the board's faces that fits the rest
     // of the card, so a lower cell (a 4-inch with four rows, eleven millimetres) gets a smaller number with air above it
     // instead of the big one pressed against the name. The line may end in the padding, never past the border.
@@ -180,7 +180,7 @@ inline void layout_value(Widgets &w,const Tile &t,const TileLine &line,CardRoom 
     number_x=std::max(0,(room.width-number_w-unit_gap)/2);unit_x=number_x+number_w+(unit_gap-unit_w);
   }
   lv_obj_set_pos(w.value,number_x,value_y);lv_obj_set_width(w.value,number_w);
-  lv_obj_set_pos(w.unit,unit_x,value_y+value_h-unit_h);lv_obj_set_size(w.unit,unit_w,unit_h);
+  kit::place(w.unit,{unit_x,value_y+value_h-unit_h,unit_w,unit_h});
   set_hidden(w.unit,!unit_w);
 }
 
@@ -267,7 +267,7 @@ inline void layout_row(Widgets &w,const Tile &t,const CardForm &form,const TileL
   }
   if(chevron_w){
     set_font(w.unit,chevron_font);set_text_align(w.unit,LV_TEXT_ALIGN_RIGHT);label(w.unit,"\U000F0142");
-    lv_obj_set_pos(w.unit,room.width-chevron_w,std::max(0,(head_h-chevron_w)/2));lv_obj_set_size(w.unit,chevron_w,chevron_w);
+    kit::place(w.unit,{room.width-chevron_w,std::max(0,(head_h-chevron_w)/2),chevron_w,chevron_w});
   }
   set_hidden(w.unit,!chevron_w);
   set_hidden(w.slider,!form.slider);

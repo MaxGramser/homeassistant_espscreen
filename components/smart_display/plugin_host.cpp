@@ -285,7 +285,7 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
     ESP_LOGW(TAG, "Not sent: %s needs a service as domain.action and its fields as an object", service ? service : "");
     return false;
   }
-  if (!entity.empty() && (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0)) return false;
+  if (!entity.empty() && (!rt::entity_id(entity) || rt::domain_of(entity) == rt::Domain::SCREEN)) return false;
   std::vector<plugin_action::Field> list;
   for (JsonPairConst pair : fields.as<JsonObjectConst>()) {
     plugin_action::Field field{pair.key().c_str(), pair.value().is<const char *>(), ""};
@@ -331,7 +331,7 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
 // action goes out alone.
 bool wish(const std::string &entity, Wish field, const std::string &value) {
   using F = optimistic::Field;
-  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0 || !rt::fresh()) return false;
+  if (!rt::entity_id(entity) || rt::domain_of(entity) == rt::Domain::SCREEN || !rt::fresh()) return false;
   F f = F::ON_OFF;
   switch (field) {
     case Wish::PLAYING: f = F::PLAYING; break;
@@ -903,8 +903,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     lv_image_set_src(p.image, src);
     lv_image_set_offset_x(p.image, -f.x);
     lv_image_set_offset_y(p.image, -f.y);
-    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - f.w) / 2, (lv_obj_get_height(p.place) - f.h) / 2);
-    lv_obj_set_size(p.image, f.w, f.h);
+    kit::place(p.image, {(lv_obj_get_width(p.place) - f.w) / 2, (lv_obj_get_height(p.place) - f.h) / 2, f.w, f.h});
     lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
     // The block goes under its picture: the piece carries the card's colour behind its corners already.
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
@@ -1991,8 +1990,7 @@ static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
     lv_image_set_src(p.image, src);
     lv_image_set_offset_x(p.image, 0);
     lv_image_set_offset_y(p.image, 0);
-    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
-    lv_obj_set_size(p.image, w, h);
+    kit::place(p.image, {(lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2, w, h});
     lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     lv_obj_invalidate(p.image);

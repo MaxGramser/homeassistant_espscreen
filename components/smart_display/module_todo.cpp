@@ -226,8 +226,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);  // the card hears the finger; card_tap says what lay under it
   }
-  lv_obj_set_pos(canvas, 0, 0);
-  lv_obj_set_size(canvas, width, height);
+  kit::place(canvas, {0, 0, width, height});
   // A row's round box may reach a little into the card's own padding.
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   View &v = rt::state_on<View>(w);
@@ -504,8 +503,7 @@ static void apply(bool keep_scroll) {
   td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(), full.state);
   const auto &pl = full.plan;
   if (pl.scroll_y != was_y || pl.scroll_h != was_h || !keep_scroll) {
-    lv_obj_set_pos(full.scroller, 0, pl.scroll_y);
-    lv_obj_set_size(full.scroller, w, std::max(1, pl.scroll_h));
+    kit::place(full.scroller, {0, pl.scroll_y, w, std::max(1, pl.scroll_h)});
   }
   lv_obj_set_size(full.content, w, std::max(1, pl.content.height));
   lv_obj_update_layout(full.scroller);
@@ -537,8 +535,7 @@ static void apply(bool keep_scroll) {
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   // The whole glass, as the calendar's full screen takes it.
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  lv_obj_set_pos(root, 0, 0);
-  lv_obj_set_size(root, w, h);
+  kit::place(root, {0, 0, w, h});
   lv_obj_set_style_pad_all(root, 0, 0);
   full.state = td::Full{};
   full.entity = t.entity;
@@ -557,8 +554,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   full.typing = false;
   lv_obj_set_style_bg_color(root, theme::color(theme::CARD), 0);
   full.fixed = layer(root, [](lv_event_t *e) { paint_scene(e, full.plan.fixed); });
-  lv_obj_set_pos(full.fixed, 0, 0);
-  lv_obj_set_size(full.fixed, w, h);
+  kit::place(full.fixed, {0, 0, w, h});
   // The list scrolls in a box of its own; the finger that drags it ticks nothing (LVGL sends no click after a scroll).
   full.scroller = kit::scroller(root);
   full.content = layer(full.scroller, paint_content);
@@ -569,8 +565,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   lv_obj_add_event_cb(full.content, list_up, LV_EVENT_PRESS_LOST, nullptr);
   lv_obj_add_event_cb(full.scroller, [](lv_event_t *) { swipe_close(true); }, LV_EVENT_SCROLL_BEGIN, nullptr);
   full.overlay = layer(root, [](lv_event_t *e) { paint_scene(e, full.plan.overlay); });
-  lv_obj_set_pos(full.overlay, 0, 0);
-  lv_obj_set_size(full.overlay, w, h);
+  kit::place(full.overlay, {0, 0, w, h});
   // The keyboard's keys: what it types stays its own; what is sent, a name taken and its close key are the list's.
   auto &k = full.keys.on;
   k.allow = [](cc::HitKind kind) {

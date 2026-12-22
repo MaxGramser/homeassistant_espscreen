@@ -85,7 +85,7 @@ void hello(JsonObject root) {
 #ifdef SD_MOD_TEXT_CARD
   // The template tiles this screen takes (module text_card): how many at once, and the bytes of rows each keeps.
   caps["text_tiles"] = text_card::MAX_TILES;
-  caps["text_bytes"] = text_card::MAX_BYTES;
+  caps["text_bytes"] = text_card::bytes_for(c.psram_bytes);
 #endif
 #ifdef SD_MOD_TODO
   // The items of a to-do list this screen keeps (module todo): the app sends no more.

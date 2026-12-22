@@ -578,7 +578,7 @@ void ring(const std::string &camera_entity, const std::string &name, const std::
           unsigned door_kind, const std::string &door_state_now, bool quiet, bool chimes, const std::string &link,
           const std::string &talk, const std::string &chime_file) {
   chime_link = chime_file;
-  if (!camera_supported() || camera_entity.rfind("camera.", 0) != 0 || !valid_entity(camera_entity)) return;
+  if (!camera_supported() || domain_of(camera_entity) != Domain::CAMERA || !valid_entity(camera_entity)) return;
   const uint32_t now = esphome::millis();
   ring_ms = now;
   glass_moment::news(now);  // someone is at the door (a glass of ink prints it at once, paper_print.h)

@@ -124,7 +124,7 @@ inline void alarm_load_lock(){
 inline void alarm_refused_event(const std::string &entity,uint32_t locked){
   esphome::api::HomeassistantActionRequest request;
   // A lock's keypad has an event of its own (firmware 0.5.0+).
-  request.service=api_text::of(entity.compare(0,5,"lock.")==0?"esphome.screen_lock_code_refused":"esphome.screen_alarm_code_refused");
+  request.service=api_text::of(domain_of(entity)==Domain::LOCK?"esphome.screen_lock_code_refused":"esphome.screen_alarm_code_refused");
   request.is_event=true;
   const std::string failures=std::to_string(alarm_lock.failures),seconds=std::to_string(locked);
   const std::string keys[]={"entity_id","failures","locked"},values[]={entity,failures,seconds};
@@ -142,14 +142,14 @@ inline void alarm_settled(alarm_panel::Outcome outcome,bool silent){
   if(outcome==Outcome::ACCEPTED){
     if(alarm_attempt.with_code&&alarm_lock.failures){alarm_lock.success();alarm_save_lock();}
     if(alarm_pad.open)alarm_close_pad();
-    ESP_LOGI(alarm_attempt_entity.compare(0,5,"lock.")==0?"lock":"alarm","%s accepted",alarm_attempt_entity.c_str());
+    ESP_LOGI(domain_of(alarm_attempt_entity)==Domain::LOCK?"lock":"alarm","%s accepted",alarm_attempt_entity.c_str());
   }else{
     if(!alarm_attempt.with_code)return;
     const uint32_t locked=alarm_lock.fail(now);
     alarm_save_lock();
     alarm_refused_event(alarm_attempt_entity,locked);
     alarm_pad.note=silent?txt::alarm_nothing_changed:txt::alarm_wrong_code;alarm_pad.note_at=now;alarm_pad.shake_at=now;
-    ESP_LOGW(alarm_attempt_entity.compare(0,5,"lock.")==0?"lock":"alarm","%s: code not accepted (%s), %u in a row, keypad locked for %u s",alarm_attempt_entity.c_str(),
+    ESP_LOGW(domain_of(alarm_attempt_entity)==Domain::LOCK?"lock":"alarm","%s: code not accepted (%s), %u in a row, keypad locked for %u s",alarm_attempt_entity.c_str(),
              silent?"ignored":"refused",(unsigned)alarm_lock.failures,(unsigned)locked);
   }
   redraw_detail();
@@ -303,7 +303,7 @@ inline void alarm_card_ring(const Tile &t,int cx,int cy,int size,int width){
   if(t.state!="arming"&&!closing)return;
   const uint32_t colour=theme::state(alarm_panel::color(t.state));
   auto *arc=lv_arc_create(detail_root);
-  lv_obj_remove_style_all(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
+  lv_obj_remove_style_all(arc);kit::place(arc,{cx-size/2,cy-size/2,size,size});
   lv_obj_remove_flag(arc,LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_arc_width(arc,width,LV_PART_MAIN);lv_obj_set_style_arc_width(arc,width,LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(arc,true,LV_PART_INDICATOR);
@@ -586,7 +586,7 @@ inline void alarm_tick(){
     std::string state;
     for(size_t i=0;i<model.count;++i)if(model.tiles[i].entity==alarm_attempt_entity){state=model.tiles[i].state;break;}
     // A lock's attempt heads for a lock's state (lock_panel::reached).
-    const bool lock=alarm_attempt_entity.compare(0,5,"lock.")==0;
+    const bool lock=domain_of(alarm_attempt_entity)==Domain::LOCK;
     alarm_settled(lock?alarm_attempt.settle_if(lock_panel::reached(state,(lock_panel::Act)alarm_attempt.mode),now):alarm_attempt.settle(state,now),true);
   }
   if(alarm_keys[0])alarm_keys_state();

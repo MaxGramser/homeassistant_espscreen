@@ -102,7 +102,7 @@ inline int range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int fac
   }
   if(!face)face=lv_obj_get_style_text_font(value,LV_PART_MAIN);
   set_font(value,face);label(value,text);
-  lv_obj_set_pos(chip,x,y);lv_obj_set_size(chip,std::max(1,cw),std::max(1,ch));
+  kit::place(chip,{x,y,std::max(1,cw),std::max(1,ch)});
   // The number may stand taller than the chip, as the single number stands in its pill: it is not cut at the chip's edge.
   lv_obj_add_flag(chip,LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   // No room for the icon beside the widest number: the number alone, in the colour of its end, on every tap alike.
@@ -137,11 +137,11 @@ inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_f
   if(range&&key!=d)chip(key);
   for(int n=0;n<2;++n){
     if(!w.keys[n])continue;
-    lv_obj_set_size(w.keys[n],key,d);lv_obj_set_pos(w.keys[n],n?width-in-key:in,in);
+    kit::place(w.keys[n],{n?width-in-key:in,in,key,d});
     lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);key_icon(w.key_icons[n],key,d);
   }
   const int lh=lv_font_get_line_height(face);
-  lv_obj_set_pos(w.pill_value,in+key,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+key)),lh);
+  kit::place(w.pill_value,{in+key,(height-lh)/2,std::max(1,width-2*(in+key)),lh});
 }
 // Build (once per control set) and lay out the panel; returns the width it takes
 // from the text, including the gap, or 0 when the card shows no panel.
@@ -271,8 +271,7 @@ inline void set_busy(Widgets &w,bool busy){
   }
   // Cover the whole card, padding included, at the width the card asks for: a slot that just turned
   // wide is still single width in LVGL's own coordinates. Unchanged sizes cost LVGL nothing.
-  lv_obj_set_pos(w.busy,-lv_obj_get_style_pad_left(w.tile,LV_PART_MAIN),-lv_obj_get_style_pad_top(w.tile,LV_PART_MAIN));
-  lv_obj_set_size(w.busy,tile_width(w),tile_height(w));
+  kit::place(w.busy,{-lv_obj_get_style_pad_left(w.tile,LV_PART_MAIN),-lv_obj_get_style_pad_top(w.tile,LV_PART_MAIN),tile_width(w),tile_height(w)});
   lv_obj_remove_flag(w.busy,LV_OBJ_FLAG_HIDDEN);
   // Controls and custom parts created after the sheet would otherwise paint over its right side.
   if(lv_obj_get_index(w.busy)!=(int32_t)lv_obj_get_child_count(w.tile)-1)lv_obj_move_foreground(w.busy);
@@ -442,7 +441,7 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
     for(int c=0;c<2;++c){auto *label=lv_label_create(p);lv_obj_remove_flag(label,LV_OBJ_FLAG_CLICKABLE);}
     lv_obj_add_event_cb(p,climate_mode_key_event,LV_EVENT_SHORT_CLICKED,(void*)(uintptr_t)code);
   }
-  lv_obj_set_pos(p,r.x,r.y);lv_obj_set_size(p,r.w,r.h);lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
+  kit::place(p,r);lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
   const bool mode=k.command==tile_controls::HVAC_MODE;
 #ifdef SD_MOD_LIVING_ICONS
   const bool own=!living_icons::slides();  // else the bar's pill is under it
@@ -459,11 +458,11 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
   const std::string name=with_word?tile_controls::thermostat_mode_text(t,k.arg):"";
   const int gh=lv_font_get_line_height(glyphs),space=ui::px(ui::large()?6:3),tw=with_word?text_width(name,text)+2:0;
   const int x0=(r.w-gh-(with_word?space+tw:0))/2;
-  lv_obj_set_pos(icon,x0,(r.h-gh)/2);lv_obj_set_size(icon,gh,gh);lv_obj_set_style_text_align(icon,LV_TEXT_ALIGN_CENTER,0);
+  kit::place(icon,{x0,(r.h-gh)/2,gh,gh});lv_obj_set_style_text_align(icon,LV_TEXT_ALIGN_CENTER,0);
   set_hidden(word,!with_word);
   if(with_word){
     set_font(word,text);label(word,name);set_color(word,LV_STYLE_TEXT_COLOR,ink);
-    const int th=lv_font_get_line_height(text);lv_obj_set_pos(word,x0+gh+space,(r.h-th)/2);lv_obj_set_size(word,tw,th);
+    const int th=lv_font_get_line_height(text);kit::place(word,{x0+gh+space,(r.h-th)/2,tw,th});
   }
 #ifdef SD_MOD_LIVING_ICONS
   living_icons::dress(icon,k.checked&&mode&&tile_controls::at_work(t));
@@ -476,7 +475,7 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
                           int room,const climate_tile::Metrics &cm,bool large){
   if(!track){track=kit::box(parent,{.radius=kit::ROUND});
   lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);}
-  lv_obj_set_pos(track,bar.x,bar.y);lv_obj_set_size(track,bar.w,bar.h);lv_obj_remove_flag(track,LV_OBJ_FLAG_HIDDEN);
+  kit::place(track,bar);lv_obj_remove_flag(track,LV_OBJ_FLAG_HIDDEN);
   // The rail the modes stand on: on a glass of ink it is paper in a rim, so a mode that is not chosen has a ground to
   // be tapped on (without it the modes were loose glyphs beside the chosen one's pill).
   set_color(track,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(track,true);

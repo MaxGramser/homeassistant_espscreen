@@ -447,7 +447,7 @@ inline void begin_extra(Widgets &w,Drawn mode,int width,int height) {
   w.fill_points=nullptr;w.fill_count=0;w.fill_w=0;
   // Parts that were hidden kept the colours of the card they last showed.
   if(lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN)){w.paint_again();lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_HIDDEN);}
-  lv_obj_set_pos(w.extra,0,0);lv_obj_set_size(w.extra,width,height);
+  kit::place(w.extra,{0,0,width,height});
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
   // on a one-row card, and a big font's letters below the line (a date's y and p) are not cut off.
   const bool face=w.drawn==Drawn::CALM||w.drawn==Drawn::FLIP||w.drawn==Drawn::DIGITAL||w.drawn==Drawn::BEDSIDE||w.drawn==Drawn::LIBRARY||w.drawn==Drawn::SCENE;
@@ -469,12 +469,12 @@ inline lv_obj_t *part_label(Widgets &w,unsigned i,const lv_font_t *font,int x,in
   auto *&p=w.parts[i];
   if(!p){p=lv_label_create(w.extra);lv_label_set_long_mode(p,LV_LABEL_LONG_CLIP);lv_obj_remove_flag(p,LV_OBJ_FLAG_CLICKABLE);}
   set_font(p,font);set_text_align(p,align);
-  lv_obj_set_pos(p,x,y);lv_obj_set_size(p,std::max(1,width),lv_font_get_line_height(font));label(p,text);return p;
+  kit::place(p,{x,y,std::max(1,width),lv_font_get_line_height(font)});label(p,text);return p;
 }
 inline lv_obj_t *part_dot(Widgets &w,unsigned i,int x,int y,int size) {
   auto *&p=w.parts[i];
   if(!p){p=kit::box(w.extra,{.radius=kit::ROUND});lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);}
-  lv_obj_set_pos(p,x,y);lv_obj_set_size(p,size,size);return p;
+  kit::place(p,{x,y,size,size});return p;
 }
 // Points are relative to (x,y): the line object then covers only its own rectangle.
 inline lv_obj_t *part_line(Widgets &w,unsigned i,lv_point_precise_t *points,unsigned count,int width,int x=0,int y=0) {

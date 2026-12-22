@@ -451,8 +451,7 @@ static void stand_scene(Widgets &w, const Tile &t) {
   bool shown = false;
   if (!b.empty()) {
     lv_obj_remove_flag(scene, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_pos(scene, b.x, b.y);
-    lv_obj_set_size(scene, b.w, b.h);
+    kit::place(scene, {b.x, b.y, b.w, b.h});
     if (floor) { vacuum_floor::floor(v.scene, scene, robot, v.input.face == "floor_wood", v.input.radius); shown = true; }
     else shown = vacuum_floor::map(v.scene, scene, robot);
   }
@@ -488,7 +487,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   replan(w, t, width, height);
   // The ground runs to the card's edges: the canvases take the card's padding too, and the layer shows them there.
   const int pad = v.input.pad, top = v.input.pad_top;
-  for (auto *o : {under, over}) { lv_obj_set_pos(o, -pad, -top); lv_obj_set_size(o, width + 2 * pad, height + 2 * top); }
+  for (auto *o : {under, over}) { kit::place(o, {-pad, -top, width + 2 * pad, height + 2 * top}); }
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
   stand_scene(w, t);
@@ -525,8 +524,7 @@ void picture_place(Widgets &w, const Tile &t) {
   }
   if (lv_image_get_src(image) != src) lv_image_set_src(image, src);
   const int pw = src->header.w, ph = src->header.h;
-  lv_obj_set_pos(image, m.x + (m.w - pw) / 2, m.y + (m.h - ph) / 2);
-  lv_obj_set_size(image, pw, ph);
+  kit::place(image, {m.x + (m.w - pw) / 2, m.y + (m.h - ph) / 2, pw, ph});
   lv_obj_remove_flag(image, LV_OBJ_FLAG_HIDDEN);
   lv_obj_invalidate(image);
 #else

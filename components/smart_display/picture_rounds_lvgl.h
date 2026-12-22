@@ -120,8 +120,7 @@ inline void alert_done(picture_loader::Outcome outcome) {
   const auto card = alert_place(true, picture_w, picture_h);
   if (card.image_w <= 0 || card.image_h <= 0) return;  // no room for a picture on this glass after all
   if (picture_w <= card.image_w && picture_h <= card.image_h) {
-    lv_obj_set_pos(alert_frame, card.image_x + (card.image_w - picture_w) / 2, card.image_y + (card.image_h - picture_h) / 2);
-    lv_obj_set_size(alert_frame, picture_w, picture_h);
+    kit::place(alert_frame, {card.image_x + (card.image_w - picture_w) / 2, card.image_y + (card.image_h - picture_h) / 2, picture_w, picture_h});
   }
   // The picture takes the frame's radius, the alert card's own (features/camera.yaml sets it on the frame).
   camera_show(alert_frame, alert_picture, source, outcome == picture_loader::Outcome::LOADED, lv_obj_get_style_radius(alert_frame, LV_PART_MAIN));

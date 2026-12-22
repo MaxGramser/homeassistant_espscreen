@@ -55,7 +55,7 @@ inline std::string am_pm(const esphome::ESPTime &now){
 inline lv_obj_t *part_rect(Widgets &w,unsigned i,int x,int y,int width,int height,int radius){
   auto *&p=w.parts[i];
   if(!p){p=kit::room(w.extra);lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);}
-  lv_obj_set_style_radius(p,radius,0);lv_obj_set_pos(p,x,y);lv_obj_set_size(p,std::max(1,width),std::max(1,height));return p;
+  lv_obj_set_style_radius(p,radius,0);kit::place(p,{x,y,std::max(1,width),std::max(1,height)});return p;
 }
 // A label whose digits start at `digits_top`: its box is moved up by the room the font keeps above them.
 inline lv_obj_t *digit_label(Widgets &w,unsigned i,const lv_font_t *font,int x,int digits_top,int width,lv_text_align_t align,const std::string &text){
@@ -169,7 +169,7 @@ inline void render_calm_dial(Widgets &w,const Tile &t,int width,int height){
   if(!plan.text.font){dial=airy(side);cx=width/2;cy=height/2;hide_face_text(w);}
   else place_face_text(w,plan.text,now,plan.tx,plan.ty,plan.room,plan.centred);
   const float R=dial/2.0f-1;
-  lv_obj_set_pos(w.parts[clock_part::DISC],cx-int(R),cy-int(R));lv_obj_set_size(w.parts[clock_part::DISC],int(R)*2,int(R)*2);
+  kit::place(w.parts[clock_part::DISC],{cx-int(R),cy-int(R),int(R)*2,int(R)*2});
   // Four strokes at 12, 3, 6 and 9 and a dot at every other hour, all inside the disc.
   const float inset=std::max(2.0f,R*0.09f),stroke=std::max(3.0f,R*0.22f);
   const int stroke_w=std::max(2,int(R*0.08f+0.5f)),dot=std::max(2,int(R*0.075f+0.5f));
@@ -498,7 +498,7 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   lv_obj_clean(stage);
   const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
   // `pad` and `top` are LVGL's space, the border with the padding: the room begins inside the border, as W and H say.
-  lv_obj_set_pos(stage,border-pad,border-top);lv_obj_set_size(stage,W,H);
+  kit::place(stage,{border-pad,border-top,W,H});
   // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
   // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the
   // boards with this module, which all have PSRAM (tests/test_layer_free.py names it).

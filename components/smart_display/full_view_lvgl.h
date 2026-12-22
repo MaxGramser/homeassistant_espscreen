@@ -496,7 +496,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   }
 #ifdef SD_MOD_CAMERA_CONTROLS
   // A camera the app found controls for (module camera_controls): its panel, beside or under its picture's room.
-  if (map_index < 0 && entity.rfind("camera.", 0) == 0) {
+  if (map_index < 0 && domain_of(entity) == Domain::CAMERA) {
     if (camera_panel::wanted(entity)) camera_panel::build(camera_root, entity);
     else camera_panel::bare(camera_root, entity);
   }

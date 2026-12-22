@@ -175,7 +175,7 @@ inline const std::string &media_entity(const Tile &t){return t.extra().media_tar
 // A robot asked to start: its tiles say so from the tap until it says anything itself (vacuum_live.h).
 inline void vacuum_asked(const std::string &entity,const std::string &service){
 #ifdef SD_MOD_VACUUM_CARD
-  if(service.rfind("vacuum.",0)!=0)return;
+  if(domain_of(service)!=Domain::VACUUM)return;
   static lv_timer_t *clock=nullptr;
   for(size_t i=0;i<model.count;++i)if(model.tiles[i].entity==entity){vacuum_live::asked(entity,service,model.tiles[i].state,esphome::millis());break;}
   wish_refresh(entity,true);

@@ -21,7 +21,7 @@ inline bool render_camera_card(Widgets &w,const Tile &t,int width,int height){
   lv_obj_add_flag(w.circle,LV_OBJ_FLAG_HIDDEN);set_hidden(w.value,true);set_hidden(w.title,!t.overlay||(photo&&t.is_map()));
   const auto name=camera_view::name_box(width,height,lv_font_get_line_height(w.title_font));
   set_font(w.title,w.title_font);set_text_align(w.title,LV_TEXT_ALIGN_LEFT);
-  lv_obj_set_pos(w.title,name.x,name.y);lv_obj_set_size(w.title,name.w,name.h);
+  kit::place(w.title,{name.x,name.y,name.w,name.h});
   return true;
 }
 }  // namespace runtime_tiles

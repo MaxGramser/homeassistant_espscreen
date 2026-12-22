@@ -85,8 +85,7 @@ static void show() {
   page.plan.y = page.top;
   page.plan.w = kw;
   page.plan.h = place.top - gap - page.top;
-  lv_obj_set_pos(page.area, page.plan.x, page.plan.y);
-  lv_obj_set_size(page.area, page.plan.w, page.plan.h);
+  kit::place(page.area, {page.plan.x, page.plan.y, page.plan.w, page.plan.h});
   lv_obj_remove_flag(page.area, LV_OBJ_FLAG_HIDDEN);
   if (page.save) lv_obj_remove_flag(page.save, LV_OBJ_FLAG_HIDDEN);
   area_again();
@@ -135,8 +134,7 @@ static uint32_t shape(const Tile &t) {
 
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  lv_obj_set_pos(root, 0, 0);
-  lv_obj_set_size(root, w, h);
+  kit::place(root, {0, 0, w, h});
   lv_obj_set_style_pad_all(root, 0, 0);
   page.keys.forget();
   page.entity = t.entity;

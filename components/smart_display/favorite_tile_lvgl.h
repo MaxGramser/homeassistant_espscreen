@@ -81,14 +81,14 @@ inline bool render_favorite_card(Widgets &w,const Tile &t,int width,int height){
   // While a tap starts it, a ring turns round the key.
   if(starting){
     if(!w.parts[1])w.parts[1]=spinner_create(w.extra,key,ui::px(large?4:3));
-    if(w.parts[1]){lv_obj_set_pos(w.parts[1],r.x,r.y);lv_obj_set_size(w.parts[1],key,key);lv_obj_remove_flag(w.parts[1],LV_OBJ_FLAG_HIDDEN);}
+    if(w.parts[1]){kit::place(w.parts[1],{r.x,r.y,key,key});lv_obj_remove_flag(w.parts[1],LV_OBJ_FLAG_HIDDEN);}
   }
   // The name and its line at the bottom left, on the shade the app put in the picture.
   const int name_h=lv_font_get_line_height(w.title_font),line_h=lv_font_get_line_height(w.value_font),text_w=std::max(1,width-key-ui::px(large?8:4));
   set_hidden(w.title,false);set_hidden(w.value,false);
   set_font(w.title,w.title_font);set_text_align(w.title,LV_TEXT_ALIGN_LEFT);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);
-  lv_obj_set_pos(w.title,0,height-name_h-line_h);lv_obj_set_size(w.title,text_w,name_h);
-  lv_obj_set_pos(w.value,0,height-line_h);lv_obj_set_size(w.value,text_w,line_h);
+  kit::place(w.title,{0,height-name_h-line_h,text_w,name_h});
+  kit::place(w.value,{0,height-line_h,text_w,line_h});
   return true;
 }
 // A favourite that plays now has a ring of the accent (firmware 0.24.0+), drawn over its picture along the card's own

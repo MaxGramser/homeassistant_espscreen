@@ -1042,7 +1042,7 @@ std::string receive(const std::string &payload) {
       if (!root["i"].is<unsigned>() || !root["state"].is<const char *>()) return false;
       const unsigned index = root["i"].as<unsigned>();
       const std::string entity = string(root["entity"], 120);
-      if (!model.accepts(index, entity) || !model.tiles[index].received || entity.rfind("sensor.", 0) != 0) {
+      if (!model.accepts(index, entity) || !model.tiles[index].received || domain_of(entity) != Domain::SENSOR) {
         result = "Error: outdated tile or configuration in state"; return false;
       }
       Tile &tile = model.tiles[index];
@@ -1095,13 +1095,13 @@ std::string receive(const std::string &payload) {
       if (key) {
         const unsigned parent = root["in"].as<unsigned>(), place = root["k"].as<unsigned>();
         if (parent >= model.count || parent == index || place >= BEDSIDE_KEYS || !size.empty() || page_entity(entity) ||
-            entity.rfind("screen.", 0) == 0) return false;
+            domain_of(entity) == Domain::SCREEN) return false;
         for (size_t i = 0; i < model.count; ++i)
           if (i != index && model.tiles[i].received && model.tiles[i].parent == static_cast<int16_t>(parent) && model.tiles[i].key == place) return false;
         model.tiles[index].parent = static_cast<int16_t>(parent);
         model.tiles[index].key = static_cast<uint8_t>(place);
       } else if (bar) {
-        if (!size.empty() || page_entity(entity) || entity.rfind("screen.", 0) == 0 || entity.rfind("plugin:", 0) == 0) return false;
+        if (!size.empty() || page_entity(entity) || domain_of(entity) == Domain::SCREEN || entity.rfind("plugin:", 0) == 0) return false;
         model.tiles[index].parent = Tile::BAR_TILE;
       } else {
         if (!page_protocol::accepts_size(size, grid.columns, grid.rows)) return false;
@@ -1205,7 +1205,7 @@ std::string receive(const std::string &payload) {
           if (preset.settings.size() == 4) break;
           light_presets::Setting s;
           s.entity = string(pair[0], 120);
-          if (!valid_entity(s.entity) || (s.entity.rfind("select.", 0) != 0 && s.entity.rfind("number.", 0) != 0)) continue;
+          if (!valid_entity(s.entity) || (domain_of(s.entity) != Domain::SELECT && domain_of(s.entity) != Domain::NUMBER)) continue;
           if (s.entity[0] == 'n') {
             if (!pair[1].is<float>()) continue;
             s.number = pair[1].as<float>();
@@ -1343,7 +1343,7 @@ std::string receive(const std::string &payload) {
       if (initial) {
         // Of any domain the plugin's manifest names, also one Tessera draws no tile for (plant.*): the app checked it.
         const std::string bound = string(root["o"]["pe"], 120);
-        if (entity_id(bound) && bound.rfind("screen.", 0) != 0) next.plugin_entity = bound;
+        if (entity_id(bound) && domain_of(bound) != Domain::SCREEN) next.plugin_entity = bound;
       }
       if (extra.is<JsonObject>()) serializeJson(extra, next.plugin_state);
     }
@@ -1593,7 +1593,7 @@ std::string receive(const std::string &payload) {
     if (tile.domain() == Domain::LIGHT && extra["lamps"].is<JsonArray>()) for (JsonVariant l : extra["lamps"].as<JsonArray>()) {
       if (next.lamps.size() == MAX_LAMPS) break;
       Lamp lamp; lamp.entity = string(l["e"], 120);
-      if (!valid_entity(lamp.entity) || lamp.entity.rfind("light.", 0) != 0) continue;
+      if (!valid_entity(lamp.entity) || domain_of(lamp.entity) != Domain::LIGHT) continue;
       lamp.name = string(l["n"], 32);
       lamp.on = (l["s"] | 0) == 1;
       lamp.unavailable = (l["u"] | 0) == 1;
@@ -1613,7 +1613,7 @@ std::string receive(const std::string &payload) {
     if (tile.domain() == Domain::COVER && extra["covers"].is<JsonArray>()) for (JsonVariant c : extra["covers"].as<JsonArray>()) {
       if (next.blinds.size() == MAX_LAMPS) break;
       Blind blind; blind.entity = string(c["e"], 120);
-      if (!valid_entity(blind.entity) || blind.entity.rfind("cover.", 0) != 0) continue;
+      if (!valid_entity(blind.entity) || domain_of(blind.entity) != Domain::COVER) continue;
       blind.name = string(c["n"], 32);
       blind.state = string(c["s"], 16);
       blind.device_class = string(c["dc"], 16);
@@ -1735,7 +1735,7 @@ std::string receive(const std::string &payload) {
       }
       if (c["b"].is<JsonArray>()) {
         d->book_on = string(c["b"][0], 128);
-        if (d->book_on.rfind("calendar.", 0) != 0) d->book_on.clear();
+        if (domain_of(d->book_on) != Domain::CALENDAR) d->book_on.clear();
         d->book_place = string(c["b"][1], 48); d->book_title = string(c["b"][2], 48);
       }
       next.calendar = std::move(d);
@@ -1747,13 +1747,14 @@ std::string receive(const std::string &payload) {
     if (tile.is_text() && extra["md"].is<JsonObject>() && (extra["md"]["v"] | 0) == 1) {
       JsonVariant md = extra["md"];
       auto d = std::make_shared<text_card::Data>();
+      const unsigned most = text_card::bytes_for(hw::caps().psram_bytes);
       unsigned bytes = 0;
       auto runs_of = [&](JsonVariant list, text_card::Runs &out) {
         if (!list.is<JsonArray>()) return;
         for (JsonVariant r : list.as<JsonArray>()) {
-          if (out.size() == text_card::MAX_RUNS || bytes >= text_card::MAX_BYTES) break;
+          if (out.size() == text_card::MAX_RUNS || bytes >= most) break;
           const char *s = r[1].is<const char *>() ? r[1].as<const char *>() : "";
-          const size_t n = std::min<size_t>(strlen(s), text_card::MAX_BYTES - bytes);
+          const size_t n = std::min<size_t>(strlen(s), most - bytes);
           bytes += n;
           out.push_back({static_cast<uint8_t>(std::min<unsigned>(r[0] | 0u, text_card::TONES - 1)), roomy::Text(s, n)});
         }
@@ -1763,7 +1764,7 @@ std::string receive(const std::string &payload) {
         d->error = roomy::text(string(md["e"], 160));
       } else if (md["r"].is<JsonArray>()) {
         for (JsonVariant r : md["r"].as<JsonArray>()) {
-          if (d->rows.size() == text_card::MAX_ROWS || bytes >= text_card::MAX_BYTES) break;
+          if (d->rows.size() == text_card::MAX_ROWS || bytes >= most) break;
           const std::string kind = string(r[0], 4);
           text_card::Row row;
           row.kind = kind == "h" ? text_card::HEAD : kind == "li" ? text_card::BULLET : kind == "t" ? text_card::ROW
@@ -1818,22 +1819,22 @@ std::string receive(const std::string &payload) {
     if (tile.domain() == Domain::CAMERA && extra["cc"].is<JsonObject>()) {
       JsonVariant c = extra["cc"];
       auto d = std::make_shared<camera_controls::Data>();
-      auto entity_in = [&](JsonVariant v, const char *domain) {
+      auto entity_in = [&](JsonVariant v, Domain domain) {
         std::string e = string(v, 120);
-        return e.rfind(domain, 0) == 0 && valid_entity(e) ? e : std::string();
+        return domain_of(e) == domain && valid_entity(e) ? e : std::string();
       };
-      if (c["mv"].is<JsonArray>()) for (size_t i = 0; i < 4 && i < c["mv"].size(); ++i) d->move[i] = entity_in(c["mv"][i], "button.");
-      d->stop = entity_in(c["st"], "button.");
-      d->home = entity_in(c["hm"], "button.");
+      if (c["mv"].is<JsonArray>()) for (size_t i = 0; i < 4 && i < c["mv"].size(); ++i) d->move[i] = entity_in(c["mv"][i], Domain::BUTTON);
+      d->stop = entity_in(c["st"], Domain::BUTTON);
+      d->home = entity_in(c["hm"], Domain::BUTTON);
       if (c["z"].is<JsonArray>() && c["z"].size() >= 5) {
-        d->zoom = entity_in(c["z"][0], "number.");
+        d->zoom = entity_in(c["z"][0], Domain::NUMBER);
         d->zoom_min = c["z"][1] | 0.0f; d->zoom_max = c["z"][2] | 0.0f;
         d->zoom_step = c["z"][3] | 1.0f; d->zoom_value = c["z"][4] | 0.0f;
       }
-      if (c["zk"].is<JsonArray>() && c["zk"].size() >= 2) { d->zoom_in = entity_in(c["zk"][0], "button."); d->zoom_out = entity_in(c["zk"][1], "button."); }
+      if (c["zk"].is<JsonArray>() && c["zk"].size() >= 2) { d->zoom_in = entity_in(c["zk"][0], Domain::BUTTON); d->zoom_out = entity_in(c["zk"][1], Domain::BUTTON); }
       auto select = [&](JsonVariant v, std::string &entity, int &chosen, std::vector<camera_controls::Choice> &list, std::string &name, bool pairs) {
         if (!v.is<JsonArray>() || v.size() < 3 || !v[2].is<JsonArray>()) return;
-        entity = entity_in(v[0], "select.");
+        entity = entity_in(v[0], Domain::SELECT);
         if (entity.empty()) return;
         for (JsonVariant o : v[2].as<JsonArray>()) {
           if (list.size() == camera_controls::MOST_CHOICES) break;
@@ -1894,7 +1895,7 @@ std::string receive(const std::string &payload) {
       if (c["rt"].is<JsonArray>()) for (JsonVariant r : c["rt"].as<JsonArray>()) {
         if (d->routines.size() == vacuum_model::MAX_ROUTINES) break;
         vacuum_model::Routine routine{string(r[0], 120), string(r[1], 32)};
-        if (routine.entity.rfind("button.", 0) == 0 && valid_entity(routine.entity)) d->routines.push_back(std::move(routine));
+        if (domain_of(routine.entity) == Domain::BUTTON && valid_entity(routine.entity)) d->routines.push_back(std::move(routine));
       }
       d->error = string(c["err"], 48);
       d->progress = c["pg"].is<int>() ? std::clamp(c["pg"].as<int>(), 0, 100) : -1;

@@ -135,8 +135,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.edge.radius = lv_obj_get_style_radius(w.tile, LV_PART_MAIN);
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
-  lv_obj_set_pos(canvas, -v.edge.left, -v.edge.top);
-  lv_obj_set_size(canvas, width + v.edge.left + v.edge.right, height + v.edge.top + v.edge.bottom);
+  kit::place(canvas, {-v.edge.left, -v.edge.top, width + v.edge.left + v.edge.right, height + v.edge.top + v.edge.bottom});
   v.data = data_of(t);
   v.width = width; v.height = height;
   cc::plan_tile(v.scene, measure(), width, height, *v.data, moment(*v.data), options(t), words(), t.name, v.edge);
@@ -307,8 +306,7 @@ static void apply(bool keep_scroll) {
   const auto &pl = full.plan;
   if (pl.sh > 0) {
     lv_obj_remove_flag(full.scroller, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_pos(full.scroller, pl.sx, pl.sy);
-    lv_obj_set_size(full.scroller, pl.sw, pl.sh);
+    kit::place(full.scroller, {pl.sx, pl.sy, pl.sw, pl.sh});
     lv_obj_set_size(full.content, pl.sw, pl.scroll.height);
     lv_obj_update_layout(full.scroller);
     lv_obj_scroll_to_y(full.scroller, keep_scroll && was >= 0 ? was : pl.scroll_to, LV_ANIM_OFF);
@@ -322,8 +320,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   // The whole glass: another card left the layer a hand wide in the middle (overlay_card::frame pads it, centre moves
   // its content), and the full screen draws from the glass's own corner.
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  lv_obj_set_pos(root, 0, 0);
-  lv_obj_set_size(root, w, h);
+  kit::place(root, {0, 0, w, h});
   lv_obj_set_style_pad_all(root, 0, 0);
   if (full.entity != t.entity || full.index != index) {
     // Another card: it opens on its own first view, today, at an hour before now.
@@ -343,15 +340,13 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   full.height = h;
   lv_obj_set_style_bg_color(root, theme::color(theme::CARD), 0);
   full.fixed = layer(root, [](lv_event_t *e) { paint_scene(e, full.plan.fixed); });
-  lv_obj_set_pos(full.fixed, 0, 0);
-  lv_obj_set_size(full.fixed, w, h);
+  kit::place(full.fixed, {0, 0, w, h});
   // The hours scroll in a box of their own; the finger that drags them taps nothing (LVGL sends no click after a scroll).
   full.scroller = kit::scroller(root);
   full.content = layer(full.scroller, [](lv_event_t *e) { paint_scene(e, full.plan.scroll); });
   lv_obj_set_pos(full.content, 0, 0);
   full.overlay = layer(root, [](lv_event_t *e) { paint_scene(e, full.plan.overlay); });
-  lv_obj_set_pos(full.overlay, 0, 0);
-  lv_obj_set_size(full.overlay, w, h);
+  kit::place(full.overlay, {0, 0, w, h});
   apply(false);
   // New events while it is open repaint it in place, where it is scrolled (docs/CARD_PARTS.md).
   rt::card_shaped(t, rt::entity_shape);

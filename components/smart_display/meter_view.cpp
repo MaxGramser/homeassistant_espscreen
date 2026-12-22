@@ -93,8 +93,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);  // the whole card opens the sensor's card
   }
-  lv_obj_set_pos(canvas, 0, 0);
-  lv_obj_set_size(canvas, width, height);
+  kit::place(canvas, {0, 0, width, height});
   View &v = rt::state_on<View>(w);
   v.faces = faces(w);
   static const Tile::Meter none;

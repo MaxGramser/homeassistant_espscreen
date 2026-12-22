@@ -100,12 +100,12 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   }
   m.title_h=lv_font_get_line_height(face);
   const auto l=media_large::layout(m,lines,!artist.empty());
-  lv_obj_set_size(w.circle,l.icon.w,l.icon.h);lv_obj_set_pos(w.circle,l.icon.x,l.icon.y);
+  kit::place(w.circle,l.icon);
   set_font(w.icon,icon_font);center_icon(w.icon);
   set_font(w.title,name_font);set_text_align(w.title,LV_TEXT_ALIGN_LEFT);
-  lv_obj_set_pos(w.title,l.name.x,l.name.y);lv_obj_set_size(w.title,l.name.w,l.name.h);
+  kit::place(w.title,l.name);
   set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);set_hidden(w.value,line.empty());
-  lv_obj_set_pos(w.value,l.line.x,l.line.y);lv_obj_set_size(w.value,l.line.w,std::max(1,l.line.h));
+  kit::place(w.value,{l.line.x,l.line.y,l.line.w,std::max(1,l.line.h)});
   auto *words=part_label(w,media_part::TITLE,face,l.title.x,l.title.y,l.title.w,LV_TEXT_ALIGN_LEFT,title);
   // The dots are worked out for the label's size at the moment the mode is set, so the height comes first.
   lv_obj_remove_flag(words,LV_OBJ_FLAG_HIDDEN);

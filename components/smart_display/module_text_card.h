@@ -35,12 +35,10 @@ struct Data {
 };
 // What one tile takes at most, whatever a message says (text_tile.py keeps to the same).
 constexpr unsigned MAX_ROWS = 24, MAX_CELLS = 4, MAX_RUNS = 4;
-// The bytes of text a screen keeps per tile, stated in its hello (hw::Caps text_bytes): a P4 has the room for more.
-#if defined(USE_ESP32_VARIANT_ESP32P4)
-constexpr unsigned MAX_BYTES = 3584;
-#else
-constexpr unsigned MAX_BYTES = 2048;
-#endif
+// The bytes of text a screen keeps per tile, stated in its hello (`text_bytes`): more where the PSRAM is large
+// (hw::Caps psram_bytes; 32 MB on the boards that have it, 8 MB on the others).
+constexpr unsigned BYTES = 2048, LARGE_BYTES = 3584;
+constexpr unsigned bytes_for(uint32_t psram) { return psram >= (16u << 20) ? LARGE_BYTES : BYTES; }
 // Template tiles a screen subscribes to at once (hw::Caps text_tiles): each is a subscription in Home Assistant.
 constexpr unsigned MAX_TILES = 8;
 

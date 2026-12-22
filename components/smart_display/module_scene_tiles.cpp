@@ -551,8 +551,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   }
   const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN), above = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
   const int width = content_w + left + lv_obj_get_style_space_right(w.tile, LV_PART_MAIN), height = content_h + above + lv_obj_get_style_space_bottom(w.tile, LV_PART_MAIN);
-  lv_obj_set_pos(obj, -left, -above);
-  lv_obj_set_size(obj, width, height);
+  kit::place(obj, {-left, -above, width, height});
   const bool sky = t.domain() == Domain::WEATHER, available = fresh() && t.available();
   const bool other = !v->fed || v->entity != t.entity || v->sky != sky || v->w != width || v->h != height;
   if (v->sky != sky) { v->glow.reset(); v->air.reset(); }

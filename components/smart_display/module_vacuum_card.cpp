@@ -501,7 +501,7 @@ inline void routines(const Data &d, int x, int y, int w, const Metrics &m, size_
     kit::words(k, d.routines[i].name, {.x = e + disc + ui::px(12), .y = (m.row_h - line_of(m.text)) / 2, .w = cw - 2 * e - disc - ui::px(12), .font = m.text});
   }
 }
-// The media library's pager: a round key either side, a dot per page between them.
+// A round key either side, and the page bar's dots between them.
 inline void page_tap(Tile &, int by) {
   page = std::max(0, page + by);
   show_card_again();
@@ -512,17 +512,9 @@ inline void pager_key(int x, int y, int k, bool forward, bool off, const Metrics
                   .tone = {theme::TRACK, theme::KEY_PRESSED, theme::INK}, .enabled = !off}, shows_part(page_tap, forward ? 1 : -1)));
 }
 inline void pager(int x, int y, int w, int k, int page_now, int pages, const Metrics &m) {
-  // The dot of the page in view is as wide as the glass has it (theme::pager_span), the row centred with it.
-  const int dot = ui::px(8), dg = ui::px(10), wide = dot * theme::pager_span();
-  const int dw = pages * dot + (page_now >= 0 && page_now < pages ? wide - dot : 0) + (pages - 1) * dg;
   pager_key(x, y, k, false, page_now == 0, m);
   pager_key(x + w - k, y, k, true, page_now >= pages - 1, m);
-  for (int i = 0, left = x + w / 2 - dw / 2; i < pages; ++i) {
-    const theme::Dress look = theme::pager_dot(i == page_now, theme::TICK);
-    const int span = i == page_now ? wide : dot;
-    theme::rim(kit::box(detail_root, {{left, y + (k - dot) / 2, span, dot}, look.ground, dot / 2}), look.rim > 0);
-    left += span + dg;
-  }
+  page_bar::dots(kit::room(detail_root, {x + k, y, w - 2 * k, k}), page_now, pages);
 }
 inline int heading_h(const Metrics &m) { return line_of(m.small) + ui::px(8); }
 inline void heading(int x, int y, int w, const std::string &words, const Metrics &m) {

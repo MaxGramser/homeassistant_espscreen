@@ -114,8 +114,7 @@ int layout_panel(Widgets &w,const Tile &t,int content_w,int content_h,int standi
         set_color(w.keys[2],LV_STYLE_BG_COLOR,theme::color(theme::STEPPER_KEY),LV_STATE_PRESSED);
         lv_obj_add_flag(w.keys[2],LV_OBJ_FLAG_HIDDEN);
       }
-      lv_obj_set_size(w.pill_value,std::max(1,fill-2*m.pill_key),lv_font_get_line_height(text_font));
-      lv_obj_set_pos(w.pill_value,m.pill_key,(m.key_h+2-lv_font_get_line_height(text_font))/2);
+      kit::place(w.pill_value,{m.pill_key,(m.key_h+2-lv_font_get_line_height(text_font))/2,std::max(1,fill-2*m.pill_key),lv_font_get_line_height(text_font)});
       w.key_commands[0]=tile_controls::STEP_DOWN;w.key_commands[1]=tile_controls::STEP_UP;
     }else if(tile_controls::is_slider(mode)){
       make_slider(track,m.slider_h);

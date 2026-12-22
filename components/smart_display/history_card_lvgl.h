@@ -385,7 +385,7 @@ inline void render_history_detail(const CardPage &page){
   if(t.is_switch()){
     const int sw=ui::px(large?84:52),sh=ui::px(large?46:28);
     history_switch=lv_switch_create(detail_root);
-    lv_obj_set_size(history_switch,sw,sh);lv_obj_set_pos(history_switch,right-sw,row+(row_h-sh)/2);
+    kit::place(history_switch,{right-sw,row+(row_h-sh)/2,sw,sh});
     lv_obj_set_style_bg_color(history_switch,theme::color(theme::SWITCH_OFF),LV_PART_MAIN);
     lv_obj_set_style_bg_color(history_switch,lv_color_hex(theme::ha::SWITCH_ON),static_cast<lv_style_selector_t>(LV_PART_INDICATOR)|LV_STATE_CHECKED);
     // As the settings' pill: on a glass of ink an off switch is a rim with a knob of ink in it (theme::toggle_knob).

@@ -106,8 +106,7 @@ class Sheet {
   // The object covers the sheet alone, so the caller's page above it keeps its own touches.
   void place_obj() {
     y_ = place_.whole ? 0 : place_.top;
-    lv_obj_set_pos(obj_, 0, y_);
-    lv_obj_set_size(obj_, W_, std::max(1, H_ - y_));
+    kit::place(obj_, {0, y_, W_, std::max(1, H_ - y_)});
   }
   lv_area_t origin() const {
     lv_area_t a;

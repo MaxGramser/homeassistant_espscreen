@@ -101,6 +101,8 @@ def cards():
         'media off': tile('media_player.kitchen', 'off', {'supported_features': 252349 | 128 | 256}),
         'vacuum plain': tile('vacuum.robot', 'cleaning', {'battery_level': 80, 'fan_speed': 'balanced', 'fan_speed_list': ['quiet', 'balanced', 'turbo'], 'supported_features': 14204}),
         'vacuum rooms': tile('vacuum.robot', 'docked', {'supported_features': whole, 'fan_speed': 'balanced', 'fan_speed_list': ['quiet', 'balanced', 'turbo']}, x=robot),
+        'vacuum many rooms': tile('vacuum.robot', 'docked', {'supported_features': whole}, x={**robot, 'vc': {**robot['vc'], 'rooms': [
+            [f'room_{i}', f'Room {i}', 'F04B9', 0] for i in range(1, 25)]}}),
         'vacuum tile rooms': tile('vacuum.robot', 'docked', {'supported_features': whole}, {'size': 'square', 'controls': 'rooms'}, robot),
         'alarm away': tile('alarm_control_panel.house', 'armed_away', alarm),
         'alarm free': tile('alarm_control_panel.house', 'disarmed', {**alarm, 'code_arm_required': True}),

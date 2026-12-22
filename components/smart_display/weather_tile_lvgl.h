@@ -30,7 +30,7 @@ inline lv_obj_t *part_bar(Widgets &w,unsigned i,int x,int y,int width,int height
     }
     lv_obj_set_style_bg_grad_dir(lv_obj_get_child(p,0),LV_GRAD_DIR_HOR,0);
   }
-  lv_obj_set_pos(p,x,y);lv_obj_set_size(p,std::max(1,width),std::max(1,height));return p;
+  kit::place(p,{x,y,std::max(1,width),std::max(1,height)});return p;
 }
 // ---- The weather tile's week (design study 10-09): a card of two rows or more, or a whole page ----
 // The card's head row as every card has it (its circle and icon, its name, the condition, the temperature large at the
@@ -135,7 +135,7 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
   // The week or the hours: one object that owns what it draws (weather_chart.h).
   auto *&p=w.parts[5];
   if(!p)p=weather_chart::create(w.extra);
-  show(p);lv_obj_set_pos(p,cx,cy);lv_obj_set_size(p,cw,ch);
+  show(p);kit::place(p,{cx,cy,cw,ch});
   weather_chart::set(p,std::move(chart));
   return true;
 }
@@ -235,7 +235,7 @@ inline void render_forecast(Widgets &w,const Tile &t,int width,int height) {
       if(std::isfinite(f.low)&&std::isfinite(f.high)&&std::isfinite(lowest)){
         const int from=(int)std::lround((f.low-lowest)/span*r.bar.w),to=(int)std::lround((f.high-lowest)/span*r.bar.w);
         lv_obj_remove_flag(fill_bar,LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(fill_bar,std::min(from,r.bar.w-r.bar.h),0);lv_obj_set_size(fill_bar,std::max(r.bar.h,to-from),r.bar.h);
+        kit::place(fill_bar,{std::min(from,r.bar.w-r.bar.h),0,std::max(r.bar.h,to-from),r.bar.h});
         set_color(fill_bar,LV_STYLE_BG_COLOR,lv_color_hex(theme::temperature(celsius(f.low))));
         set_color(fill_bar,LV_STYLE_BG_GRAD_COLOR,lv_color_hex(theme::temperature(celsius(f.high))));
       }else lv_obj_add_flag(fill_bar,LV_OBJ_FLAG_HIDDEN);

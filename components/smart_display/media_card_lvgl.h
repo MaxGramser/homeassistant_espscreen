@@ -69,7 +69,7 @@ inline bool media_off(const Tile &t){return t.state=="off" || t.state=="standby"
 inline lv_obj_t *media_box(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,uint32_t color,int radius){
   auto *o=existing;
   if(!o){o=kit::room(parent);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);}
-  lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,std::max(1,r.w),std::max(1,r.h));
+  kit::place(o,{r.x,r.y,std::max(1,r.w),std::max(1,r.h)});
   set_color(o,LV_STYLE_BG_COLOR,theme::rgb(color));set_number(o,LV_STYLE_RADIUS,radius);
   return o;
 }
@@ -107,7 +107,7 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent,lv_obj_t *existing,const me
   if(!src || !src->data)return existing;
   auto *p=existing;
   if(!p){p=lv_image_create(parent);lv_obj_remove_flag(p,LV_OBJ_FLAG_CLICKABLE);}
-  lv_image_set_src(p,src);lv_obj_set_pos(p,r.x,r.y);lv_obj_set_size(p,r.w,r.h);lv_obj_invalidate(p);
+  lv_image_set_src(p,src);kit::place(p,r);lv_obj_invalidate(p);
   return p;
 #else
   (void)parent;(void)r;(void)src;return existing;
@@ -511,7 +511,7 @@ inline void media_picture_paint(lv_obj_t *picture,const Tile &,const CardPart &)
   lv_image_dsc_t *src=media_face.src&&media_face.src->data?media_face.src:nullptr;
   if(lv_image_get_src(picture)!=src){
     lv_image_set_src(picture,src);
-    lv_obj_set_pos(picture,media_art_rect.x,media_art_rect.y);lv_obj_set_size(picture,media_art_rect.w,media_art_rect.h);
+    kit::place(picture,media_art_rect);
   }
   set_hidden(picture,!src);
 #else

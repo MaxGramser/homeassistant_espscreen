@@ -100,7 +100,7 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   const int value_height=lv_font_get_line_height(lv_obj_get_style_text_font(w.value,LV_PART_MAIN));
   // The icon's box: a square round its glyph, wide enough that center_icon keeps the size of every glyph (icon_box).
   auto place_glyph=[&](Widgets &w,int cx,int cy,int ih){
-    const int side=icon_box(ih);lv_obj_set_size(w.circle,side,side);lv_obj_set_pos(w.circle,cx-side/2,cy-side/2);center_icon(w.icon);
+    const int side=icon_box(ih);kit::place(w.circle,{cx-side/2,cy-side/2,side,side});center_icon(w.icon);
   };
   // A button (docs/BUTTON.md): its icon, name and second line, each where it has one, on the face of its key
   // (draw), which is the card less its foot. In the middle by default, or to the left or the right: a key at
@@ -164,8 +164,8 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     if(icon)place_glyph(w,x0+iw/2,top+face_h/2,ih);
     const int tx=b.align==1?iw+(icon?gap:0):0;
     int y=top+(face_h-text_h)/2;
-    if(has_name){set_text_align(w.title,align);lv_obj_set_pos(w.title,tx,y);lv_obj_set_size(w.title,text_w,title_height);y+=title_height;}
-    if(line){set_text_align(w.value,align);lv_obj_set_pos(w.value,tx,y);lv_obj_set_size(w.value,text_w,value_height);}
+    if(has_name){set_text_align(w.title,align);kit::place(w.title,{tx,y,text_w,title_height});y+=title_height;}
+    if(line){set_text_align(w.value,align);kit::place(w.value,{tx,y,text_w,value_height});}
   }else{
     int y=top+(face_h-total())/2;
     if(icon){
@@ -173,8 +173,8 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
       place_glyph(w,b.align==1?ih/2:b.align==2?content_w-ih/2:content_w/2,y+icon_h/2,ih);
       y+=icon_h+((has_name||line)?gap:0);
     }
-    if(has_name){set_text_align(w.title,align);lv_obj_set_pos(w.title,0,y);lv_obj_set_size(w.title,content_w,title_height);y+=title_height;}
-    if(line){set_text_align(w.value,align);lv_obj_set_pos(w.value,0,y);lv_obj_set_size(w.value,content_w,value_height);}
+    if(has_name){set_text_align(w.title,align);kit::place(w.title,{0,y,content_w,title_height});y+=title_height;}
+    if(line){set_text_align(w.value,align);kit::place(w.value,{0,y,content_w,value_height});}
   }
   // What stands on the face goes down with it (press); a card drawn again stands where its key stands now.
   for(auto *o:{w.circle,w.title,w.value})lv_obj_set_style_translate_y(o,w.cap_sink,0);

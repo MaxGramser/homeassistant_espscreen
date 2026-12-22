@@ -1198,20 +1198,17 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   lv_obj_set_style_text_font(name, name_font, 0);
   lv_obj_set_style_text_color(name, theme::color(theme::INK), 0);
   lv_label_set_text(name, t.name.c_str());
-  lv_obj_set_pos(name, 0, 0);
-  lv_obj_set_size(name, std::max(1, text_w), name_h);
+  kit::place(name, {0, 0, std::max(1, text_w), name_h});
   lv_obj_set_style_text_font(number, big, 0);
   lv_obj_set_style_text_color(number, theme::color(theme::INK), 0);
   lv_label_set_text(number, value.c_str());
   const int number_w = std::min(width_of(value, big) + 2, std::max(1, text_w - unit_w - ui::px(6)));
   const int number_y = wide ? height - big_h : name_h;
-  lv_obj_set_pos(number, 0, number_y);
-  lv_obj_set_size(number, number_w, big_h);
+  kit::place(number, {0, number_y, number_w, big_h});
   lv_obj_set_style_text_font(unit, unit_font, 0);
   lv_obj_set_style_text_color(unit, theme::color(theme::MUTED), 0);
   lv_label_set_text(unit, "kWh");
-  lv_obj_set_pos(unit, number_w + ui::px(6), number_y + big_h - line_h(unit_font) - big_h / 8);
-  lv_obj_set_size(unit, unit_w, line_h(unit_font));
+  kit::place(unit, {number_w + ui::px(6), number_y + big_h - line_h(unit_font) - big_h / 8, unit_w, line_h(unit_font)});
   // The hours: beside the words on a wide card, under them on any other, wherever a few pixels are left.
   int bx = 0, by = 0, bw = width, bh = 0;
   if (wide) { bx = text_w + gap; by = height / 4; bw = width - bx; bh = height - by; }
@@ -1219,8 +1216,7 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const bool shows = bw > ui::px(40) && bh > ui::px(10);
   if (shows) {
     lv_obj_remove_flag(bars, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_pos(bars, bx, by);
-    lv_obj_set_size(bars, bw, bh);
+    kit::place(bars, {bx, by, bw, bh});
     today_of[bars] = data;
     lv_obj_invalidate(bars);
   } else {

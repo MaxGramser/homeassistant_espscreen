@@ -109,8 +109,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);
   }
-  lv_obj_set_pos(canvas, 0, 0);
-  lv_obj_set_size(canvas, width, height);
+  kit::place(canvas, {0, 0, width, height});
   view.faces = {rt::watch_value_font, rt::watch_font, rt::control_font, rt::small_font, rt::tile_icon_font(), rt::mini_icon_font, rt::watch_icon_font};
   ec::Measure m;
   for (int f = 0; f < ec::FACES; ++f) m.line[f] = view.faces[f] ? lv_font_get_line_height(view.faces[f]) : 0;

@@ -86,7 +86,7 @@ inline bool camera_resting() {
 #endif
 }
 inline bool live_wanted() {
-  if (!live_view::full_view() || !camera.open() || camera.entity.rfind("camera.", 0) != 0 || camera_map_index >= 0 ||
+  if (!live_view::full_view() || !camera.open() || domain_of(camera.entity) != Domain::CAMERA || camera_map_index >= 0 ||
       saver_camera || !camera.stream.may() || boot_trial::on(esphome::millis()))
     return false;
   const auto area = live_area();

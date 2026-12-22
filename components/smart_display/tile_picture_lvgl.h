@@ -157,8 +157,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
     const int foot = t.photo_button() ? button_view::foot_of() : 0;
     const int width = background ? lv_obj_get_width(w.tile) : size, height = background ? lv_obj_get_height(w.tile) - foot : size;
     const int pw = src->header.w, ph = src->header.h;
-    lv_obj_set_pos(w.picture, (background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2);
-    lv_obj_set_size(w.picture, pw, ph);
+    kit::place(w.picture, {(background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2, pw, ph});
     lv_obj_set_style_translate_y(w.picture, t.photo_button() ? w.cap_sink : 0, 0);
     if (background && t.photo_button()) lv_obj_move_to_index(w.picture, 0);
     else if (background) {

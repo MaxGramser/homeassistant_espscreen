@@ -137,7 +137,7 @@ inline void lock_card_ring(const Tile &t,int cx,int cy,int size,int width){
   if(!lock_panel::moving(t.state)&&!closing)return;
   const uint32_t colour=theme::state(lock_panel::color(t.state));
   auto *arc=lv_arc_create(detail_root);
-  lv_obj_remove_style_all(arc);lv_obj_set_size(arc,size,size);lv_obj_set_pos(arc,cx-size/2,cy-size/2);
+  lv_obj_remove_style_all(arc);kit::place(arc,{cx-size/2,cy-size/2,size,size});
   lv_obj_remove_flag(arc,LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_arc_width(arc,width,LV_PART_MAIN);lv_obj_set_style_arc_width(arc,width,LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(arc,true,LV_PART_INDICATOR);

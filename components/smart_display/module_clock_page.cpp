@@ -396,8 +396,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   if (shown != index) { page = 0; shown = index; }
   seconds = scale = nullptr;
   const int W0 = overlay_card::screen_width(), H0 = overlay_card::screen_height();
-  lv_obj_set_pos(root, 0, 0);
-  lv_obj_set_size(root, W0, H0);
+  kit::place(root, {0, 0, W0, H0});
   lv_obj_set_style_pad_all(root, 0, 0);
   lv_obj_add_event_cb(root, gesture, LV_EVENT_GESTURE, nullptr);
   // No value of the tile stands on it: `second` moves it on and builds it again each minute (docs/CARD_PARTS.md).

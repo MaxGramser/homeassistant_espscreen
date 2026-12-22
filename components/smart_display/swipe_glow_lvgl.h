@@ -42,14 +42,12 @@ inline void swipe_glow(Edge edge) {
   const int along = edge == Edge::bottom ? width * 7 / 10 : width * 7 / 20;
   const int across = edge == Edge::bottom ? height * 7 / 20 : height * 7 / 10;
   if (edge == Edge::bottom) {
-    lv_obj_set_size(swipe_glow_obj, along, across);
-    lv_obj_set_pos(swipe_glow_obj, (width - along) / 2, height - across / 2);
+    kit::place(swipe_glow_obj, {(width - along) / 2, height - across / 2, along, across});
     lv_obj_set_style_bg_grad_dir(swipe_glow_obj, LV_GRAD_DIR_VER, 0);
     lv_obj_set_style_bg_main_opa(swipe_glow_obj, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_grad_opa(swipe_glow_obj, LV_OPA_COVER, 0);
   } else {
-    lv_obj_set_size(swipe_glow_obj, along, across);
-    lv_obj_set_pos(swipe_glow_obj, edge == Edge::left ? -along / 2 : width - along / 2, (height - across) / 2);
+    kit::place(swipe_glow_obj, {edge == Edge::left ? -along / 2 : width - along / 2, (height - across) / 2, along, across});
     lv_obj_set_style_bg_grad_dir(swipe_glow_obj, LV_GRAD_DIR_HOR, 0);
     lv_obj_set_style_bg_main_opa(swipe_glow_obj, edge == Edge::left ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_grad_opa(swipe_glow_obj, edge == Edge::left ? LV_OPA_TRANSP : LV_OPA_COVER, 0);

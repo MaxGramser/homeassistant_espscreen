@@ -18,7 +18,7 @@ inline void render_full(Widgets &w,const Tile &t,bool graph,bool slider,bool wit
     const lv_font_t *name_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;
     int name_h=lv_font_get_line_height(name_font),circle=ui::px(big?128:64);
     int block=circle+gap+name_h+head_gap()+value_h,top=std::max(0,(content_h-block)/2);
-    lv_obj_set_size(w.circle,circle,circle);lv_obj_set_pos(w.circle,std::max(0,(content_w-circle)/2),top);
+    kit::place(w.circle,{std::max(0,(content_w-circle)/2),top,circle,circle});
     tile_picture_place(w,t,circle,std::max(0,(content_w-circle)/2),top);
     // The big icon font carries the domain icons; another chosen icon keeps its usual size in the big circle.
     const lv_font_t *icon_font=big_icon_font && font_has(big_icon_font,icon_for(t))?big_icon_font:w.icon_font;
@@ -86,7 +86,7 @@ inline void render_full(Widgets &w,const Tile &t,bool graph,bool slider,bool wit
   int mid_font_h=lv_font_get_line_height(mid_font);
   if(middle.empty() || mid_h<mid_font_h)return;
   set_font(w.unit,mid_font);set_text_align(w.unit,LV_TEXT_ALIGN_CENTER);label(w.unit,middle);
-  lv_obj_set_pos(w.unit,0,mid_top+std::max(0,(mid_h-mid_font_h)/2));lv_obj_set_size(w.unit,content_w,mid_font_h);
+  kit::place(w.unit,{0,mid_top+std::max(0,(mid_h-mid_font_h)/2),content_w,mid_font_h});
   lv_obj_remove_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
 }
 }  // namespace runtime_tiles

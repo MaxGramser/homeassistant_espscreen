@@ -62,8 +62,8 @@ class Wiring(unittest.TestCase):
         # A template tile's rows (module text_card), at the most bytes any board keeps, with the room the message's own
         # fields take, fit in one state message of page_delivery.MAX_MESSAGE.
         card = (COMPONENT / 'module_text_card.h').read_text()
-        limits = [int(n) for n in re.findall(r'constexpr unsigned MAX_BYTES = (\d+);', card)]
-        self.assertTrue(limits, 'module_text_card.h states MAX_BYTES for each board kind')
+        limits = [int(n) for n in re.findall(r'\b(?:LARGE_)?BYTES = (\d+)', card)]
+        self.assertEqual(len(limits), 2, 'module_text_card.h states BYTES and LARGE_BYTES')
         for limit in limits:
             self.assertLessEqual(limit + 512, page_delivery.MAX_MESSAGE,
                                  f'a template tile of {limit} bytes and its message\'s own 512 must fit page_delivery.MAX_MESSAGE')
