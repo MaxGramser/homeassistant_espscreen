@@ -298,7 +298,7 @@ class Links:
     def __init__(self, websocket, clock=time.monotonic, sink=None):
         self.websocket, self.clock, self.sink = websocket, clock, sink
         self.links = {}   # token -> {'entity', 'screen', 'made'}
-        self.talking = {}  # entity -> token
+        self.talking = {}  # entity -> (token, screen)
 
     def link(self, entity, screen=None, into=None, turned=None):
         """A token for one screen's voice: to `entity`'s speaker, or with `into` (bytes) to wherever a call says; `turned`
@@ -316,19 +316,23 @@ class Links:
         if item is None:
             return 'unknown'
         holder = self.talking.get(item['entity'])
-        return 'busy' if holder is not None and holder != token else None
+        # The same screen with a newer link: it restarted or lost its Wi-Fi in the middle of the last talk, and that one's
+        # connection may stand here for hours without an end. The newer one takes over.
+        if holder is None or holder[0] == token or (item['screen'] and holder[1] == item['screen']):
+            return None
+        return 'busy'
 
     def begin(self, token):
         item = self.links[token]
-        self.talking[item['entity']] = token
+        self.talking[item['entity']] = (token, item['screen'])
         if item.get('into'):
             return Voice(item['into'], item['entity'])
         return Sink(self.sink, item['entity']) if self.sink else Talk(self.websocket, item['entity'])
 
     def end(self, token):
-        item = self.links.get(token)
-        if item is not None and self.talking.get(item['entity']) == token:
-            del self.talking[item['entity']]
+        # By the token, not by its link: a talk may outlive that (LINK_SECONDS).
+        for entity in [entity for entity, holder in self.talking.items() if holder[0] == token]:
+            del self.talking[entity]
 
     async def serve(self, request, token):
         """POST /camera/<token>/talk: the screen's PCM as it comes (chunked). The answer's head goes out once the session
@@ -340,7 +344,7 @@ class Links:
             return web.Response(status=404, text='Unknown link')
         if why == 'busy':
             return web.Response(status=409, text='Someone else is talking to this camera')
-        talk = self.begin(token)
+        talk, item = self.begin(token), self.links[token]
         total = 0
         try:
             if not await talk.open():
@@ -348,7 +352,7 @@ class Links:
             response = web.StreamResponse(headers={'Content-Type': 'text/plain', 'Connection': 'close'})
             await response.prepare(request)
             await response.write(b'live\n')
-            turned = self.links[token].get('turned')  # a doorbell's own voice turns this one down (voice switching)
+            turned = item.get('turned')  # a doorbell's own voice turns this one down (voice switching)
             async for data in request.content.iter_any():
                 talk.feed(turned(data) if turned else data)
                 total += len(data)
@@ -357,7 +361,7 @@ class Links:
         except (ConnectionResetError, asyncio.CancelledError, ConnectionError):
             return web.Response(status=499, text='Gone')
         finally:
-            LOG.info('Talk to %s ended: %.1f s of voice, %d samples dropped', self.links[token]['entity'],
+            LOG.info('Talk to %s ended: %.1f s of voice, %d samples dropped', item['entity'],
                      total / (2 * SCREEN_RATE), talk.source.dropped)
             await talk.close()
             self.end(token)
