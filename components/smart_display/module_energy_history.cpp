@@ -789,529 +789,576 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
   }
 }
 
+// The card while it is made: the glass, its fonts, the answer it shows, and the room its parts share.
+struct Sheet {
+  lv_obj_t *root;
+  std::shared_ptr<const eh::Data> data;  // none while the answer is on its way
+  std::vector<eh::Legend> items;         // what the period is made of
+  // The value font on every glass: the digit fonts (clock, setpoint, display) carry digits and a colon, no decimal
+  // mark.
+  const lv_font_t *title = rt::label_font ? rt::label_font : rt::detail_font;
+  const lv_font_t *words = rt::control_font ? rt::control_font : rt::detail_font;
+  const lv_font_t *small = rt::small_font ? rt::small_font : rt::detail_font;
+  const lv_font_t *big = rt::watch_value_font ? rt::watch_value_font : rt::detail_font;
+  const bool h24 = screen_settings::current.clock_24h != 0;
+  const int pad = overlay_card::pad(), gap = ui::px(12);
+  const int key = detail_bar::metrics().key;  // the keys of the bar and at the bottom
+  kit::Rect glass{0, 0, overlay_card::content_width(overlay_card::graph), overlay_card::screen_height()};
+  eh::Arrangement arrangement = eh::arrange(glass.w, glass.h, ui::mm(160));
+  kit::Rect main{}, panel{};  // between the bar and the keys: the number and the graph, and a big glass's panel
+
+  int keys_y() const { return glass.h - pad - key; }
+  std::string period() const { return data ? period_words(*data) : std::string(); }
+  std::string number() const { return data ? number_of(*data, -1) : std::string("--"); }
+  std::string unit() const { return data ? unit_of(*data, -1) : std::string("kWh"); }
+};
+
+static Sheet plan_sheet(lv_obj_t *root) {
+  Sheet s{root, shown.data};
+  if (s.data) s.items = eh::legend(*s.data, -1, s.h24);
+  const int y = detail_bar::bottom() + s.gap, w = s.glass.w - 2 * s.pad, h = s.keys_y() - s.gap - y;
+  s.main = {s.pad, y, w, h};
+  if (!wants_panel()) return s;
+  if (s.arrangement == eh::PANEL) {
+    const int side = std::min(ui::px(420), s.glass.w / 3);
+    s.main.w = w - side - s.gap;
+    s.panel = {s.pad + s.main.w + s.gap, y, side, h};
+  } else {
+    const int under = h * 2 / 5;
+    s.main.h = h - under - s.gap;
+    s.panel = {s.pad, y + s.main.h + s.gap, w, under};
+  }
+  return s;
+}
+
+// ---- The tabs
+
+static const char *tab_word(eh::What w) {
+  using namespace screen_text;
+  return tr(w == eh::SOLAR     ? txt::energy_solar
+            : w == eh::STORAGE ? txt::energy_history_storage
+            : w == eh::DEVICES ? txt::energy_history_devices
+                               : txt::energy_history_usage);
+}
+
+static uint32_t tab_icon(eh::What w) {
+  return w == eh::SOLAR     ? 0xF0A72
+         : w == eh::STORAGE ? 0xF0080
+         : w == eh::DEVICES ? 0xF0241
+                            : 0xF02DC;  // home, sun, battery, flash
+}
+
+// The tabs as they fit beside the back key: each a word, or its icon with the chosen one's word beside it.
+struct TabRow {
+  std::vector<eh::What> whats;
+  int room = 0, total = 0;
+  std::vector<int> widths;
+  const lv_font_t *words = nullptr, *glyphs = nullptr;  // no glyphs: words
+  bool chosen_word = true;
+
+  // The row with this font and this much room around each; true where it fits.
+  bool fits(const lv_font_t *font, int around) {
+    words = font;
+    total = 0;
+    for (size_t i = 0; i < whats.size(); ++i) {
+      const bool chosen = whats[i] == ask.what;
+      int w = glyphs ? line_h(glyphs) : width_of(tab_word(whats[i]), font);
+      if (glyphs && chosen && chosen_word) w += ui::px(6) + width_of(tab_word(whats[i]), font);
+      widths[i] = w + 2 * around;
+      total += widths[i];
+    }
+    return total <= room;
+  }
+  // What is left of the room around each word, half of it on either side.
+  int around(const lv_font_t *font) {
+    fits(font, 0);
+    return (room - total) / (2 * int(whats.size()));
+  }
+};
+
+// The words with room around each; where they do not fit, less room around them, then the small font (on a glass 320
+// wide "Devices" stood past the capsule's end and the glass's); where four do not fit even so, each tab its icon and
+// the chosen one its word beside it: less room, then the small font, then the chosen one's icon alone, until they fit.
+static TabRow plan_tabs(const Sheet &s, int room) {
+  TabRow row;
+  // The tabs the house has (Home Assistant's Energy settings, `tb`): no Solar without solar, no Storage without a
+  // battery (docs/ENERGY_HISTORY.md, "Tabs").
+  row.whats = eh::tabs_of(house_tabs);
+  row.widths.resize(row.whats.size());
+  row.room = room;
+  if (row.fits(s.title, ui::px(16)) || row.fits(s.title, std::max(ui::px(6), row.around(s.title)))) return row;
+  if (row.fits(s.small, std::clamp(row.around(s.small), ui::px(4), ui::px(16)))) return row;
+  row.glyphs = rt::mini_icon_font ? rt::mini_icon_font : detail_bar::icon_font;
+  if (!row.glyphs) return row;
+  int around = ui::px(12);
+  while (!row.fits(s.title, around) && around > ui::px(4)) --around;
+  if (row.total <= room || row.fits(s.small, around)) return row;
+  row.chosen_word = false;
+  row.fits(s.small, ui::px(10));
+  return row;
+}
+
+static void tab(const Sheet &s, const TabRow &row, size_t i, const kit::Rect &at) {
+  const eh::What what = row.whats[i];
+  const bool on = ask.what == what;
+  // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
+  auto *key = kit::box(s.root, {at, theme::KEY, at.h / 2});
+  lv_obj_set_style_bg_opa(key, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+  lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
+  // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
+  theme::rim(key, on);
+  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  if (!on) lv_obj_add_event_cb(key, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(what)));
+  tell(std::string("tab-") + eh::WHAT_WORDS[what], key);
+  overlay_card::touchable(key, at.h);
+  const theme::Role ink = on ? theme::INK : theme::SUBTLE;
+  const char *word = tab_word(what);
+  if (!row.glyphs) {
+    lv_obj_center(kit::words(key, word, {.w = at.w, .font = row.words, .ink = ink, .align = LV_TEXT_ALIGN_CENTER}));
+    return;
+  }
+  const int icon_w = line_h(row.glyphs), lead = ui::px(6);
+  const int word_w = on && row.chosen_word ? width_of(word, row.words) : 0;
+  const int x = (at.w - icon_w - (word_w ? lead + word_w : 0)) / 2;
+  kit::words(
+      key, tile_icon::utf8(tab_icon(what)),
+      {.x = x, .y = (at.h - icon_w) / 2, .w = icon_w, .font = row.glyphs, .ink = ink, .align = LV_TEXT_ALIGN_CENTER});
+  if (word_w)
+    kit::words(
+        key, word,
+        {.x = x + icon_w + lead, .y = (at.h - line_h(row.words)) / 2, .w = word_w, .font = row.words, .ink = ink});
+}
+
+static void tab_row(const Sheet &s) {
+  const auto bar = detail_bar::metrics();
+  const int h = std::min(bar.key, line_h(s.title) + ui::px(20)), y = bar.y + (bar.key - h) / 2;
+  // The room beside the back key, to as far from the capsule's right end as the back key stands from its left.
+  const int left = bar.x + bar.key + bar.gap, room = s.glass.w - bar.x - left;
+  const TabRow row = plan_tabs(s, room);
+  // In the middle of the glass where the tabs fit there, else in the room beside the back key.
+  int x = s.glass.w / 2 - row.total / 2;
+  if (x < left) x = left + std::max(0, (room - row.total) / 2);
+  for (size_t i = 0; i < row.whats.size(); ++i) {
+    tab(s, row, i, {x, y, row.widths[i], h});
+    x += row.widths[i];
+  }
+}
+
+// ---- The keys at the bottom, within a hand's reach
+
+// The four spans: the word in the key's font where four fit, else in the small font, else its first letter.
+static void span_keys(const Sheet &s, const kit::Rect &at) {
+  theme::rim(kit::box(s.root, {at, theme::CARD, at.h / 2}), true);
+  std::string words[] = {
+      screen_text::tr(screen_text::txt::energy_history_day), screen_text::tr(screen_text::txt::energy_history_week),
+      screen_text::tr(screen_text::txt::energy_history_month), screen_text::tr(screen_text::txt::energy_history_year)};
+  const int inset = std::max(3, at.h / 12), w = (at.w - 2 * inset) / 4, h = at.h - 2 * inset;
+  const auto widest = [&](const lv_font_t *font) {
+    int most = 0;
+    for (const auto &word : words) most = std::max(most, width_of(word, font));
+    return most;
+  };
+  const lv_font_t *font = widest(s.words) + ui::px(10) <= w ? s.words : s.small;
+  if (font == s.small && widest(s.small) + ui::px(2) > w) {
+    font = s.words;
+    for (auto &word : words) word = word.substr(0, (static_cast<unsigned char>(word[0]) & 0x80) ? 2 : 1);
+  }
+  for (int i = 0; i < 4; ++i) {
+    const bool on = int(ask.span) == i;
+    const int own_w = i == 3 ? at.w - 2 * inset - 3 * w : w;
+    auto *key = kit::box(s.root, {{at.x + inset + i * w, at.y + inset, own_w, h}, theme::ACCENT, h / 2});
+    lv_obj_set_style_bg_opa(key, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+    if (!on) {
+      lv_obj_set_style_bg_color(key, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
+      lv_obj_add_event_cb(key, span_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
+    }
+    tell(std::string("span-") + eh::SPAN_WORDS[i], key);
+    // The key's width as it was asked for: LVGL lays the key out only after this, so it would read 0 here.
+    lv_obj_center(kit::words(
+        key, words[i],
+        {.w = own_w, .font = font, .ink = on ? theme::ON_ACCENT : theme::INK, .align = LV_TEXT_ALIGN_CENTER}));
+    overlay_card::touchable(key, h);
+  }
+}
+
+// The period before, the four spans, the period after.
+static void period_keys(const Sheet &s) {
+  const auto reach = overlay_card::reach(s.glass.w, s.glass.w - 2 * s.pad);
+  const int y = s.keys_y(), key = s.key;
+  tell("earlier",
+       step_to(s.root, {reach.x, y, key, key}, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
+  tell("later", step_to(s.root, {reach.x + reach.w - key, y, key, key}, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
+  span_keys(s, {reach.x + key + s.gap, y, reach.w - 2 * (key + s.gap), key});
+}
+
+// ---- The number and what it is made of
+
+// The words over the number, `room` wide: the first that fits of the period with when the batteries are full (or
+// empty), with what they do, and the period alone.
+static std::string label_words(const Sheet &s, int room) {
+  if (!s.data) return s.period();
+  std::vector<std::string> choices;
+  const std::string until = eh::storage_until(*s.data, s.h24);
+  if (!until.empty()) choices.push_back(eh::period_label(*s.data) + " \u00B7 " + until);
+  choices.push_back(s.period());
+  for (const auto &words : choices)
+    if (width_of(words, s.words) + 2 <= room) return words;
+  return eh::period_label(*s.data);
+}
+
+// The number under its words. Its unit moves along when a finger changes the number (place_unit).
+static void number_row(const Sheet &s, int room) {
+  const int x = s.main.x, y = s.main.y, word_h = line_h(s.words), big_h = line_h(s.big);
+  const std::string number = s.number();
+  shown.label_words = label_words(s, room);
+  shown.label = kit::words(s.root, shown.label_words,
+                           {.x = x, .y = y, .w = std::max(1, room), .font = s.words, .ink = theme::MUTED});
+  shown.number = kit::words(s.root, number, {.x = x, .y = y + word_h, .w = width_of(number, s.big) + 2, .font = s.big});
+  lv_label_set_long_mode(shown.number, LV_LABEL_LONG_CLIP);
+  lv_obj_set_width(shown.number, LV_SIZE_CONTENT);
+  // Roboto's digits stand on the baseline a fifth of the line above the foot of the line: the unit stands there too. As
+  // wide as its widest form: a finger on Storage changes "%" to "kWh" and back.
+  shown.unit = kit::words(s.root, s.unit(),
+                          {.x = x,
+                           .y = y + word_h + big_h - word_h - (big_h - word_h) / 5,
+                           .w = std::max(width_of(s.unit(), s.words), width_of("kWh", s.words)) + 2,
+                           .font = s.words,
+                           .ink = theme::MUTED});
+  place_unit();
+}
+
+// The legend: a line for each thing the period is made of.
+struct LegendAt {
+  int x = 0, y = 0, w = 0;
+  const lv_font_t *font = nullptr;
+  int columns = 1;       // filled row by row
+  bool right = false;    // its lines end at the right
+  bool stacked = false;  // the name over its value, else both on one line
+};
+
+static int legend_dot() { return std::max(6, ui::px(10)); }
+static int legend_column_gap() { return ui::px(16); }
+
+static int legend_width(const eh::Legend &item, const lv_font_t *font, bool unit = true) {
+  const int dot = item.layer != -1 ? 2 * legend_dot() : 0;
+  return dot + width_of(item.name + " " + (unit ? item.value : bare(item.value)), font) + 2;
+}
+
+static int widest_legend(const Sheet &s, int at_least) {
+  for (const auto &item : s.items) at_least = std::max(at_least, legend_width(item, s.words));
+  return at_least;
+}
+
+static lv_color_t legend_color(const Sheet &s, const eh::Legend &item) {
+  if (item.layer >= 0 && s.data && item.layer < int(s.data->layers.size())) return paint(s.data->layers[item.layer]);
+  return theme::color(item.layer == -3 ? theme::ENERGY_REST : theme::SLATE);
+}
+
+// One line: a dot in the layer's colour, its name and its value.
+static void legend_line(const Sheet &s, const eh::Legend &item, const LegendAt &at, const kit::Rect &room) {
+  const int dot = legend_dot(), lead = item.layer != -1 ? dot * 2 : 0;
+  const std::string value = shown.bare_legend ? bare(item.value) : item.value;
+  const std::string words = at.stacked ? item.name : item.name + " " + value;
+  const int w = width_of(words, at.font) + 2;
+  const int x = at.right ? room.x + room.w - std::min(lead + w, room.w) : room.x;
+  if (lead) {
+    auto *mark = kit::box(s.root, {{x, room.y + (room.h - dot) / 2, dot, dot}, theme::CARD, LV_RADIUS_CIRCLE});
+    lv_obj_set_style_bg_color(mark, legend_color(s, item), 0);
+    // A light tone on paper (the sun's) would vanish on the page: a ring keeps the dot a shape.
+    theme::rim(mark, true);
+  }
+  // The words take the column less the dot, so a long line ends in dots before the graph, never under it. At the left a
+  // finger's value, longer than the period's, may take the rest of the column.
+  const int most = std::max(1, room.w - lead);
+  auto *line = kit::words(s.root, words,
+                          {.x = x + lead,
+                           .y = room.y,
+                           .w = at.right || at.stacked ? std::min(w, most) : most,
+                           .font = at.font,
+                           .ink = theme::MUTED});
+  shown.legend_values.push_back(
+      at.stacked ? kit::words(s.root, value, {.x = x + lead, .y = room.y + room.h, .w = room.w - lead, .font = s.words})
+                 : line);
+}
+
+// Returns the height it takes. Where a line does not fit its column with its unit, every value gives it up.
+static int legend(const Sheet &s, const LegendAt &at) {
+  const int column_gap = legend_column_gap(), column_w = (at.w - (at.columns - 1) * column_gap) / at.columns;
+  const int line = line_h(at.font), step = at.stacked ? line + line_h(s.words) + ui::px(6) : line + ui::px(2);
+  shown.bare_legend = false;
+  for (const auto &item : s.items)
+    if (!at.stacked && legend_width(item, at.font) > column_w) shown.bare_legend = true;
+  const int count = int(s.items.size());
+  for (int i = 0; i < count; ++i)
+    legend_line(s, s.items[i], at,
+                {at.x + i % at.columns * (column_w + column_gap), at.y + i / at.columns * step, column_w, line});
+  return (count + at.columns - 1) / at.columns * step;
+}
+
+// The number and its legend: beside the graph on wide, low glass; above it otherwise, the legend at the right while its
+// lines fit beside the number (into half the gap above it) or, on narrow glass and for four layers (the sun, the
+// battery, the grid and a home meter's own), under it. Returns the room that is left for the graph.
+static kit::Rect headline(const Sheet &s) {
+  const kit::Rect &main = s.main;
+  const int word_h = line_h(s.words), number_h = word_h + line_h(s.big), count = int(s.items.size());
+  const auto under = [&](int used) {
+    return kit::Rect{main.x, main.y + number_h + used, main.w, main.h - number_h - used};
+  };
+  // A big glass's panel says what the period is made of, with each source's share: there it is the legend, and the
+  // number stands alone (the same sources beside it and in the panel were said twice).
+  shown.panel_legend = s.panel.w > 0 && s.data && !s.data->totals.empty();
+  shown.stacked_legend = false;
+  if (shown.panel_legend) {
+    number_row(s, main.w);
+    return under(ui::px(8));
+  }
+  if (s.arrangement == eh::SIDE) {
+    int widest = width_of(s.number(), s.big) + width_of(s.unit(), s.words) + ui::px(30);
+    for (const auto &item : s.items)
+      widest = std::max(widest, width_of(item.name + " " + item.value, s.small) + ui::px(26));
+    const int lead = std::min(main.w * 2 / 5, std::max(ui::px(180), widest));
+    number_row(s, lead);
+    // Each name over its value where the column is tall enough, else one line each in the small font (a 480 x 320 glass
+    // holds two layers so, not three).
+    const int top = main.y + number_h + ui::px(18), stacked_h = count * (line_h(s.small) + word_h + ui::px(6));
+    shown.stacked_legend = top + stacked_h <= main.y + main.h;
+    legend(s, {.x = main.x,
+               .y = shown.stacked_legend ? top : top - ui::px(8),
+               .w = lead,
+               .font = s.small,
+               .stacked = shown.stacked_legend});
+    return {main.x + lead + s.gap, main.y, main.w - lead - s.gap, main.h};
+  }
+  const int lines_h = count * (word_h + ui::px(2));
+  if (s.arrangement == eh::TALL || lines_h > number_h + s.gap / 2) {
+    // As many columns as its widest line allows, the rows as even as they go: four layers stand two by two, so the
+    // graph keeps its height.
+    const int column_gap = legend_column_gap(), most = std::max(1, count);
+    int columns = std::clamp((main.w + column_gap) / (widest_legend(s, 1) + column_gap), 1, most);
+    const int rows = (most + columns - 1) / columns;
+    columns = (most + rows - 1) / rows;
+    number_row(s, main.w);
+    const int used =
+        legend(s, {.x = main.x, .y = main.y + number_h + ui::px(10), .w = main.w, .font = s.words, .columns = columns});
+    return under(ui::px(10) + used + ui::px(8));
+  }
+  // At the right: the words over the number keep clear of its widest line.
+  number_row(s, main.w - widest_legend(s, 0) - ui::px(12));
+  legend(s, {.x = main.x, .y = main.y + number_h - lines_h, .w = main.w, .font = s.words, .right = true});
+  return under(ui::px(8));
+}
+
+// ---- The graph's card
+
+static void say(const Sheet &s, const kit::Rect &card, uint16_t id) {
+  kit::words(s.root, screen_text::tr(id),
+             {.x = card.x,
+              .y = card.y + (card.h - line_h(s.words)) / 2,
+              .w = card.w,
+              .font = s.words,
+              .ink = theme::SUBTLE,
+              .align = LV_TEXT_ALIGN_CENTER});
+}
+
+// The keys to the pages of devices, at the ends of a rail, and the page between them. On a card too short for two keys
+// of a finger's size and the page (480 x 320), the keys are drawn smaller and still take a finger's size of taps
+// (touchable).
+static void page_rail(const Sheet &s, const kit::Rect &rail) {
+  const int line = line_h(s.small);
+  const int drawn = std::max(ui::px(24), std::min(rail.w, (rail.h - line - ui::px(4)) / 2));
+  const int x = rail.x + (rail.w - drawn) / 2;
+  tell("page-up", step_to(s.root, {x, rail.y, drawn, drawn}, CHEVRON_UP, s.data->page > 0, page_key, 0));
+  tell("page-down", step_to(s.root, {x, rail.y + rail.h - drawn, drawn, drawn}, CHEVRON_DOWN,
+                            s.data->page + 1 < s.data->pages, page_key, 1));
+  kit::words(s.root, std::to_string(s.data->page + 1) + "/" + std::to_string(s.data->pages),
+             {.x = rail.x - ui::px(8),
+              .y = rail.y + rail.h / 2 - line / 2,
+              .w = rail.w + ui::px(16),
+              .font = s.small,
+              .ink = theme::MUTED,
+              .align = LV_TEXT_ALIGN_CENTER});
+}
+
+// As many rows as the card holds at a finger's height each; the question changes when that is not what it asked.
+static void device_list(const Sheet &s, const kit::Rect &card, const kit::Rect &inside) {
+  const int row_h = std::max(ui::touch_min(), line_h(s.title) + ui::px(20));
+  const int per = std::clamp(inside.h / row_h, 2, int(eh::MAX_ROWS));
+  const bool paged = s.data->pages > 1;
+  if (per != ask.per && ask.page == 0 && (paged || s.data->rows.size() >= ask.per)) {
+    ask.per = uint8_t(per);
+    request();
+  }
+  if (s.data->rows.empty()) say(s, card, screen_text::txt::energy_history_empty);
+  rows(s.root, *s.data, inside.x, inside.y, inside.w - (paged ? s.key + s.gap : 0), inside.h, per);
+  if (paged) page_rail(s, {inside.x + inside.w - s.key, inside.y, s.key, inside.h});
+}
+
+static void axis_word(const Sheet &s, const std::string &words, const kit::Rect &at, lv_text_align_t align) {
+  kit::words(s.root, words, {.x = at.x, .y = at.y, .w = at.w, .font = s.small, .ink = theme::SUBTLE, .align = align});
+}
+
+// The hours, days or months under the bars, as many as fit.
+static void axis_under(const Sheet &s, int left, int y) {
+  const float slot = float(shown.plot_w) / s.data->n;
+  int widest = 0;
+  for (const auto &l : eh::axis(*s.data, s.h24, [](int) { return true; }))
+    widest = std::max(widest, width_of(l.second, s.small));
+  const auto fits = [&](int n) { return n * (widest + ui::px(10)) <= shown.plot_w; };
+  for (const auto &l : eh::axis(*s.data, s.h24, fits)) {
+    const int middle = left + int(slot * (l.first + 0.5f)), w = width_of(l.second, s.small) + 2;
+    axis_word(s, l.second, {middle - w / 2, y, w, 0}, LV_TEXT_ALIGN_CENTER);
+  }
+}
+
+// A line across at a round value with its number in the margin, the bars, the words under them.
+static void graph(const Sheet &s, const kit::Rect &inside) {
+  shown.scale = eh::scale(*s.data);
+  const std::string line_text = eh::kwh(shown.scale.line, true);
+  const int line = line_h(s.small), margin = ui::px(6);
+  const int gutter = width_of(line_text, s.small) + ui::px(10), plot_h = inside.h - line - margin;
+  shown.chart = kit::box(s.root, {{inside.x, inside.y, inside.w, plot_h}, theme::CARD});
+  lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
+  lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(shown.chart, draw, LV_EVENT_DRAW_MAIN, nullptr);
+  for (const auto event : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
+    lv_obj_add_event_cb(shown.chart, touch, event, nullptr);
+  tell("chart", shown.chart);
+  // Storage: the base stands where the room above and below it share the plot as out and in share their kWh, and the
+  // charge's scale takes a narrow margin at the right ("100%" at the top).
+  const std::string full = std::string("100") + screen_text::percent_sign();
+  const int charge_margin = s.data->charge.empty() ? 0 : width_of(full, s.small) + margin;
+  const float span = shown.scale.top + shown.scale.bottom;
+  shown.plot_x = gutter;
+  shown.plot_w = inside.w - gutter - charge_margin;
+  shown.plot_h = plot_h - 1;
+  shown.zero = span > 0 ? int(std::lround(shown.plot_h * shown.scale.top / span)) : shown.plot_h;
+  const float per_kwh = float(shown.zero) / shown.scale.top;
+  const int base = inside.y + shown.zero, left = inside.x + gutter;
+  if (shown.scale.line > 0)
+    axis_word(s, line_text,
+              {inside.x, base - int(std::lround(shown.scale.line * per_kwh)) - line / 2, gutter - margin, 0},
+              LV_TEXT_ALIGN_RIGHT);
+  if (shown.scale.line_below > 0) {
+    const int y = base + int(std::lround(shown.scale.line_below * per_kwh));
+    if (y + line / 2 < inside.y + shown.plot_h)
+      axis_word(s, eh::kwh(shown.scale.line_below, true), {inside.x, y - line / 2, gutter - margin, 0},
+                LV_TEXT_ALIGN_RIGHT);
+  }
+  if (charge_margin)
+    axis_word(s, full, {left + shown.plot_w + margin, inside.y - line / 2 + 1, charge_margin - margin, 0},
+              LV_TEXT_ALIGN_LEFT);
+  axis_under(s, left, inside.y + inside.h - line);
+}
+
+static bool has_values(const eh::Data &d) {
+  const auto known = [](float v) { return std::isfinite(v); };
+  const auto any = [&](const std::vector<float> &values) { return std::any_of(values.begin(), values.end(), known); };
+  return d.n > 0 && std::any_of(d.series.begin(), d.series.end(), any);
+}
+
+static void graph_card(const Sheet &s, const kit::Rect &card) {
+  auto *ground = kit::box(s.root, {{card.x, card.y, card.w, card.h}, theme::CARD, ui::px(22)});
+  theme::rim(ground, true);
+  lv_obj_set_style_border_width(ground, 1, 0);
+  lv_obj_set_style_border_color(ground, theme::color(theme::LINE), 0);
+  const int pad = ui::px(12);
+  const kit::Rect inside{card.x + pad, card.y + pad, card.w - 2 * pad, card.h - 2 * pad};
+  if (!s.data) say(s, card, screen_text::txt::history_loading);
+  else if (s.data->error) say(s, card, screen_text::txt::energy_history_empty);
+  else if (ask.what == eh::DEVICES) device_list(s, card, inside);
+  else if (!has_values(*s.data)) say(s, card, screen_text::txt::energy_history_empty);
+  else graph(s, inside);
+}
+
+// ---- A big glass's panel: where the period's energy came from (or where the sun's went), and the devices that used it
+
+// A bar of the sources, and each with its share. Returns where the next part starts.
+static int sources(const Sheet &s, const kit::Rect &in) {
+  int y = in.y;
+  kit::words(
+      s.root,
+      screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage),
+      {.x = in.x, .y = y, .w = in.w, .font = s.title});
+  y += line_h(s.title) + ui::px(10);
+  const auto &totals = s.data->totals;
+  float sum = 0;
+  for (float t : totals) sum += std::max(0.0f, t);
+  const int bar_h = ui::px(12);
+  int x = in.x;
+  for (size_t l = 0; l < totals.size(); ++l) {
+    const int w = sum > 0 ? int(in.w * std::max(0.0f, totals[l]) / sum) : 0;
+    if (w > 2) {
+      auto *part = kit::box(s.root, {{x, y, w - 2, bar_h}, theme::CARD, bar_h / 2});
+      lv_obj_set_style_bg_color(part, paint(s.data->layers[l]), 0);
+    }
+    x += w;
+  }
+  y += bar_h + ui::px(10);
+  const int half = in.w / 2;
+  for (const auto &item : s.items) {
+    kit::words(s.root, item.name, {.x = in.x, .y = y, .w = half, .font = s.words, .ink = theme::MUTED});
+    auto *share =
+        kit::words(s.root, share_line(*s.data, item, -1),
+                   {.x = in.x + half, .y = y, .w = half, .font = s.words, .align = LV_TEXT_ALIGN_RIGHT});
+    if (shown.panel_legend) shown.legend_values.push_back(share);
+    y += line_h(s.words) + ui::px(4);
+  }
+  return y + ui::px(14);
+}
+
+static void panel_devices(const Sheet &s, const kit::Rect &in) {
+  kit::words(s.root, screen_text::tr(screen_text::txt::energy_history_devices),
+             {.x = in.x, .y = in.y, .w = in.w, .font = s.title});
+  const int y = in.y + line_h(s.title) + ui::px(8), row_h = std::max(ui::touch_min(), line_h(s.title) + ui::px(24));
+  const int count = std::clamp((in.y + in.h - y) / row_h, 0, int(eh::MAX_ROWS));
+  if (count <= 0) return;
+  shown.panel = answer_to(panel_ask);
+  if (shown.panel) rows(s.root, *shown.panel, in.x, y, in.w, count * row_h, count);
+  if (panel_ask.per != count) {
+    panel_ask.per = uint8_t(count);
+    send(panel_ask);
+  }
+}
+
+static void side_panel(const Sheet &s) {
+  const kit::Rect &at = s.panel;
+  theme::rim(kit::box(s.root, {.at = at, .ground = theme::CARD, .radius = ui::px(22), .line = theme::LINE}), true);
+  if (ask.what == eh::STORAGE) {
+    if (s.data) storage_panel(s.root, *s.data, at.x, at.y, at.w, at.h, s.title, s.words, s.big);
+    return;
+  }
+  const int pad = ui::px(18), bottom = at.y + at.h - pad;
+  kit::Rect in{at.x + pad, at.y + pad, at.w - 2 * pad, at.h - 2 * pad};
+  if (s.data && !s.data->totals.empty()) in.y = sources(s, in);
+  in.h = bottom - in.y;
+  panel_devices(s, in);
+}
+
 void open(lv_obj_t *root) {
   shown = Open{};
   shown.root = root;
   // Its tile is the card's own entity and never changes: what changes is the app's answer, which builds it again.
   rt::card_shaped(rt::detail_sensor, rt::entity_shape);
   overlay_card::frame(root, overlay_card::graph);
-  const int W = overlay_card::content_width(overlay_card::graph), H = overlay_card::screen_height(),
-            pad = overlay_card::pad();
-  const auto arrangement = eh::arrange(W, H, ui::mm(160));
-  const bool h24 = screen_settings::current.clock_24h != 0;
-  const lv_font_t *tab_font = rt::label_font ? rt::label_font : rt::detail_font;
-  const lv_font_t *word_font = rt::control_font ? rt::control_font : rt::detail_font;
-  const lv_font_t *small = rt::small_font ? rt::small_font : rt::detail_font;
-  // The value font on every glass: the digit fonts (clock, setpoint, display) carry digits and a colon, no decimal
-  // mark.
-  const lv_font_t *big = rt::watch_value_font ? rt::watch_value_font : rt::detail_font;
-  const int gap = ui::px(12);
-
-  // The top bar: the back key, and the tabs or the name of the device or the group.
-  const bool tabs = ask.what != eh::DEVICE && !(ask.what == eh::DEVICES && !ask.id.empty());
   panel_ask.what = eh::DEVICES;
   panel_ask.span = ask.span;
   panel_ask.back = ask.back;
   panel_ask.id.clear();
   panel_ask.page = 0;
-  auto data = answer_to(ask);
-  shown.data = data;
-  std::string name = data && !data->name.empty() ? data->name : title_name;
-  const auto bar = detail_bar::make(root, tabs ? "" : name, {detail_bar::BACK, back_key});
-  tell("back", bar.back);
-  const auto bm = detail_bar::metrics();
-  if (tabs) {
-    // The tabs the house has (Home Assistant's Energy settings, `tb`): no Solar without solar, no Storage without a
-    // battery (docs/ENERGY_HISTORY.md, "Tabs").
-    const auto whats = eh::tabs_of(house_tabs);
-    const int count = int(whats.size());
-    auto word_of = [](eh::What w) {
-      using namespace screen_text;
-      return tr(w == eh::SOLAR     ? txt::energy_solar
-                : w == eh::STORAGE ? txt::energy_history_storage
-                : w == eh::DEVICES ? txt::energy_history_devices
-                                   : txt::energy_history_usage);
-    };
-    auto icon_of = [](eh::What w) -> uint32_t {
-      return w == eh::SOLAR     ? 0xF0A72
-             : w == eh::STORAGE ? 0xF0080
-             : w == eh::DEVICES ? 0xF0241
-                                : 0xF02DC;  // home, sun, battery, flash
-    };
-    const int tab_h = std::min(bm.key, line_h(tab_font) + ui::px(20));
-    // The room beside the back key, to as far from the capsule's right end as the back key stands from its left.
-    const int left = bm.x + bm.key + bm.gap, room = W - bm.x - left;
-    // The words with room around each; where they do not fit, less room around them, then the small font (on a glass
-    // 320 wide "Devices" stood past the capsule's end and the glass's); where four do not fit even so, each tab its
-    // icon and the chosen one its word beside it.
-    std::vector<int> widths(count);
-    auto measure = [&](const lv_font_t *font, int around) {
-      int sum = 0;
-      for (int i = 0; i < count; ++i) {
-        widths[i] = width_of(word_of(whats[i]), font) + 2 * around;
-        sum += widths[i];
-      }
-      return sum;
-    };
-    const lv_font_t *words_font = tab_font;
-    int total = measure(words_font, ui::px(16));
-    if (total > room) total = measure(words_font, std::max(ui::px(6), (room - measure(words_font, 0)) / (2 * count)));
-    if (total > room) {
-      words_font = small;
-      total = measure(words_font, std::clamp((room - measure(words_font, 0)) / (2 * count), ui::px(4), ui::px(16)));
-    }
-    const lv_font_t *glyphs = rt::mini_icon_font ? rt::mini_icon_font : detail_bar::icon_font;
-    const bool icons = total > room && glyphs;
-    bool chosen_word = true;
-    if (icons) {
-      // Each icon with room around it, the chosen one its word beside it: less room, then the small font, then the
-      // chosen one's icon alone, until they fit.
-      auto icon_total = [&](const lv_font_t *font, int around, bool word) {
-        int sum = 0;
-        for (int i = 0; i < count; ++i) {
-          widths[i] = line_h(glyphs) + 2 * around;
-          if (word && whats[i] == ask.what) widths[i] += ui::px(6) + width_of(word_of(whats[i]), font);
-          sum += widths[i];
-        }
-        return sum;
-      };
-      words_font = tab_font;
-      int around = ui::px(12);
-      total = icon_total(words_font, around, true);
-      while (total > room && around > ui::px(4)) total = icon_total(words_font, --around, true);
-      if (total > room) {
-        words_font = small;
-        total = icon_total(words_font, around, true);
-      }
-      if (total > room) {
-        chosen_word = false;
-        total = icon_total(words_font, ui::px(10), false);
-      }
-    }
-    // In the middle of the glass where the tabs fit there, else in the room beside the back key.
-    int tx = W / 2 - total / 2;
-    if (tx < left) tx = left + std::max(0, (room - total) / 2);
-    for (int i = 0; i < count; ++i) {
-      const eh::What w = whats[i];
-      const bool on = ask.what == w;
-      // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
-      auto *tab = kit::box(root, {{tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h}, theme::KEY, tab_h / 2});
-      lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-      lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
-      lv_obj_set_style_bg_color(tab, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-      // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
-      theme::rim(tab, on);
-      lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
-      if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(w)));
-      tell(std::string("tab-") + eh::WHAT_WORDS[w], tab);
-      const theme::Role role = on ? theme::INK : theme::SUBTLE;
-      if (icons) {
-        const int gw = line_h(glyphs), word_w = on && chosen_word ? ui::px(6) + width_of(word_of(w), words_font) : 0;
-        const int gx = (widths[i] - gw - word_w) / 2;
-        kit::words(tab, tile_icon::utf8(icon_of(w)),
-                   {.x = gx,
-                    .y = (tab_h - line_h(glyphs)) / 2,
-                    .w = gw,
-                    .font = glyphs,
-                    .ink = role,
-                    .align = LV_TEXT_ALIGN_CENTER});
-        if (word_w)
-          kit::words(tab, word_of(w),
-                     {.x = gx + gw + ui::px(6),
-                      .y = (tab_h - line_h(words_font)) / 2,
-                      .w = word_w - ui::px(6),
-                      .font = words_font,
-                      .ink = role});
-      } else {
-        auto *l = kit::words(tab, word_of(w),
-                             {.w = widths[i], .font = words_font, .ink = role, .align = LV_TEXT_ALIGN_CENTER});
-        lv_obj_center(l);
-      }
-      overlay_card::touchable(tab, tab_h);
-      tx += widths[i];
-    }
-  }
-  (void) bar;
-
-  // The keys at the bottom, within a hand's reach: the period before, the four spans, the period after.
-  const int key = bm.key, bottom = H - pad, keys_y = bottom - key;
-  {
-    const auto reach = overlay_card::reach(W, W - 2 * pad);
-    const int seg_x = reach.x + key + gap, seg_w = reach.w - 2 * (key + gap);
-    tell("earlier",
-         step_to(root, {reach.x, keys_y, key, key}, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
-    tell("later", step_to(root, {reach.x + reach.w - key, keys_y, key, key}, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
-    auto *track = kit::box(root, {{seg_x, keys_y, seg_w, key}, theme::CARD, key / 2});
-    theme::rim(track, true);
-    const uint16_t ids[] = {screen_text::txt::energy_history_day, screen_text::txt::energy_history_week,
-                            screen_text::txt::energy_history_month, screen_text::txt::energy_history_year};
-    const int inset = std::max(3, key / 12), sw = (seg_w - 2 * inset) / 4;
-    // The word in the key's font where four fit, else in the small font, else its first letter.
-    int widest = 0;
-    for (auto id : ids) widest = std::max(widest, width_of(screen_text::tr(id), word_font));
-    const lv_font_t *seg_font = widest + ui::px(10) <= sw ? word_font : small;
-    int widest_small = 0;
-    for (auto id : ids) widest_small = std::max(widest_small, width_of(screen_text::tr(id), small));
-    const bool letters = seg_font == small && widest_small + ui::px(2) > sw;
-    if (letters) seg_font = word_font;
-    for (int i = 0; i < 4; ++i) {
-      const bool on = int(ask.span) == i;
-      const int this_w = i == 3 ? seg_w - 2 * inset - 3 * sw : sw;
-      auto *seg = kit::box(
-          root,
-          {{seg_x + inset + i * sw, keys_y + inset, this_w, key - 2 * inset}, theme::ACCENT, (key - 2 * inset) / 2});
-      lv_obj_set_style_bg_opa(seg, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-      lv_obj_set_style_bg_opa(seg, LV_OPA_COVER, LV_STATE_PRESSED);
-      if (!on) lv_obj_set_style_bg_color(seg, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
-      lv_obj_add_flag(seg, LV_OBJ_FLAG_CLICKABLE);
-      if (!on) lv_obj_add_event_cb(seg, span_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
-      tell(std::string("span-") + eh::SPAN_WORDS[i], seg);
-      std::string word = screen_text::tr(ids[i]);
-      if (letters) word = word.substr(0, (static_cast<unsigned char>(word[0]) & 0x80) ? 2 : 1);
-      // The key's width as it was asked for: LVGL lays the key out only after this, so it would read 0 here.
-      auto *l = kit::words(
-          seg, word,
-          {.w = this_w, .font = seg_font, .ink = on ? theme::ON_ACCENT : theme::INK, .align = LV_TEXT_ALIGN_CENTER});
-      lv_obj_center(l);
-      overlay_card::touchable(seg, key - 2 * inset);
-    }
-  }
-
-  // The body between the bar and the keys.
-  const int body_y = detail_bar::bottom() + gap, body_h = keys_y - gap - body_y;
-  int panel_w = 0, panel_h = 0;
-  if (wants_panel()) {
-    if (arrangement == eh::PANEL) panel_w = std::min(ui::px(420), W / 3);
-    else panel_h = body_h * 2 / 5;
-  }
-  const int main_w = W - 2 * pad - (panel_w ? panel_w + gap : 0), main_h = body_h - (panel_h ? panel_h + gap : 0);
-  const int word_h = line_h(word_font), big_h = line_h(big);
-
-  // The number and what it is made of: beside the graph on wide, low glass; above it otherwise, its legend at the
-  // right while its lines fit beside the number (into half the gap above it) or, on narrow glass and for four layers
-  // (the sun, the battery, the grid and a home meter's own), under it.
-  const auto items = data ? eh::legend(*data, -1, h24) : std::vector<eh::Legend>{};
-  const bool side = arrangement == eh::SIDE;
-  // A big glass's panel says what the period is made of, with each source's share: there it is the legend, and the
-  // number stands alone (the same sources beside it and in the panel were said twice).
-  shown.panel_legend = wants_panel() && data && !data->totals.empty();
-  const bool tall =
-      arrangement == eh::TALL || (!side && int(items.size()) * (word_h + ui::px(2)) > word_h + big_h + gap / 2);
-  shown.stacked_legend = side;
-  int card_x = pad, card_y = body_y, card_w = main_w, card_h = main_h;
-  const std::string period = data ? period_words(*data) : std::string();
-  const std::string number = data ? number_of(*data, -1) : std::string("--");
-  const std::string unit = data ? unit_of(*data, -1) : std::string("kWh");
-  // `room` is the width the words over the number have: Storage's state after the period only where it fits there.
-  auto number_row = [&](int x, int y, int room) {
-    // The first that fits: the period with when the batteries are full (or empty), with what they do, the period alone.
-    shown.label_words = period;
-    if (data) {
-      const std::string until = eh::storage_until(*data, h24);
-      std::vector<std::string> choices;
-      if (!until.empty()) choices.push_back(eh::period_label(*data) + " \u00B7 " + until);
-      choices.push_back(period);
-      choices.push_back(eh::period_label(*data));
-      shown.label_words = choices.back();
-      for (const auto &c : choices)
-        if (width_of(c, word_font) + 2 <= room) {
-          shown.label_words = c;
-          break;
-        }
-    }
-    shown.label = kit::words(root, shown.label_words,
-                             {.x = x, .y = y, .w = std::max(1, room), .font = word_font, .ink = theme::MUTED});
-    // The number, and its unit after it, moved along when a finger changes the number (place_unit).
-    shown.number = kit::words(root, number, {.x = x, .y = y + word_h, .w = width_of(number, big) + 2, .font = big});
-    lv_label_set_long_mode(shown.number, LV_LABEL_LONG_CLIP);
-    lv_obj_set_width(shown.number, LV_SIZE_CONTENT);
-    // Roboto's digits stand on the baseline a fifth of the line above the foot of the line: the unit stands there too.
-    // As wide as its widest form: a finger on Storage changes "%" to "kWh" and back.
-    shown.unit = kit::words(root, unit,
-                            {.x = x,
-                             .y = y + word_h + big_h - word_h - (big_h - word_h) / 5,
-                             .w = std::max(width_of(unit, word_font), width_of("kWh", word_font)) + 2,
-                             .font = word_font,
-                             .ink = theme::MUTED});
-    place_unit();
-  };
-  const int dot = std::max(6, ui::px(10)), column_gap = ui::px(16);
-  auto line_width = [&](const eh::Legend &item, const lv_font_t *font, bool unit) {
-    return (item.layer != -1 ? dot * 2 : 0) + width_of(item.name + " " + (unit ? item.value : bare(item.value)), font) +
-           2;
-  };
-  // The legend's lines: one under the other, or in `columns` filled row by row, each a dot and its name and value (or
-  // in `stacked` the name over its value). Where a line does not fit its column with its unit, every value gives it up.
-  auto legend_lines = [&](int x, int y, int w, bool right, bool stacked, const lv_font_t *font, int columns = 1) {
-    const int line = line_h(font), column_w = (w - (columns - 1) * column_gap) / columns;
-    shown.bare_legend = false;
-    for (const auto &item : items)
-      if (!stacked && line_width(item, font, true) > column_w) shown.bare_legend = true;
-    int ly = y, used = 0;
-    for (size_t i = 0; i < items.size(); ++i) {
-      const auto &item = items[i];
-      const bool has_dot = item.layer != -1;
-      lv_color_t c = theme::color(theme::SLATE);
-      if (item.layer >= 0 && data && item.layer < int(data->layers.size())) c = paint(data->layers[item.layer]);
-      if (item.layer == -3) c = theme::color(theme::ENERGY_REST);
-      const std::string value = shown.bare_legend ? bare(item.value) : item.value;
-      const std::string full = stacked ? item.name : item.name + " " + value;
-      const int lead = has_dot ? dot * 2 : 0, tw = width_of(full, font) + 2, total = lead + tw;
-      const int column = int(i) % columns, cx = x + column * (column_w + column_gap);
-      if (column == 0 && i > 0) ly += stacked ? line + word_h + ui::px(6) : line + ui::px(2);
-      const int lx = right ? cx + column_w - std::min(total, column_w) : cx;
-      if (has_dot) {
-        auto *d = kit::box(root, {{lx, ly + (line - dot) / 2, dot, dot}, theme::CARD, LV_RADIUS_CIRCLE});
-        lv_obj_set_style_bg_color(d, c, 0);
-        // A light tone on paper (the sun's) would vanish on the page: a ring keeps the dot a shape.
-        theme::rim(d, true);
-      }
-      // The words take the column less the dot, so a long line ends in dots before the graph, never under it.
-      auto *l = kit::words(root, full,
-                           {.x = lx + lead,
-                            .y = ly,
-                            .w = std::max(1, std::min(tw, column_w - lead)),
-                            .font = font,
-                            .ink = theme::MUTED});
-      if (stacked) {
-        auto *v = kit::words(root, value, {.x = lx + lead, .y = ly + line, .w = column_w - lead, .font = word_font});
-        shown.legend_values.push_back(v);
-      } else {
-        // At the left a finger's value, longer than the period's, may take the rest of the column.
-        if (!right) lv_obj_set_width(l, std::max(1, column_w - lead));
-        shown.legend_values.push_back(l);
-      }
-      used = ly - y + (stacked ? line + word_h + ui::px(6) : line + ui::px(2));
-    }
-    return used;
-  };
-  if (shown.panel_legend) {
-    number_row(pad, body_y, main_w);
-    card_y = body_y + word_h + big_h + ui::px(8);
-    card_h = main_h - (card_y - body_y);
-  } else if (side) {
-    int widest = width_of(number, big) + width_of(unit, word_font) + ui::px(30);
-    for (const auto &item : items)
-      widest = std::max(widest, width_of(item.name + " " + item.value, small) + ui::px(26));
-    const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), widest));
-    number_row(pad, body_y, lead);
-    // The legend beside the graph: each name over its value where the column is tall enough, else one line each in the
-    // small font (a 480 x 320 glass holds two layers so, not three).
-    const int small_h = line_h(small), top = body_y + word_h + big_h + ui::px(18);
-    const int stacked_h = int(items.size()) * (small_h + word_h + ui::px(6));
-    shown.stacked_legend = top + stacked_h <= body_y + main_h;
-    legend_lines(pad, shown.stacked_legend ? top : top - ui::px(8), lead, false, shown.stacked_legend, small);
-    card_x = pad + lead + gap;
-    card_w = main_w - lead - gap;
-  } else if (tall) {
-    // Under the number the legend fills as many columns as its widest line allows, the rows as even as they go:
-    // four layers stand two by two, so the graph keeps its height.
-    int widest = 1;
-    for (const auto &item : items) widest = std::max(widest, line_width(item, word_font, true));
-    const int count = std::max(1, int(items.size()));
-    int columns = std::clamp((main_w + column_gap) / (widest + column_gap), 1, count);
-    columns = (count + (count + columns - 1) / columns - 1) / ((count + columns - 1) / columns);
-    number_row(pad, body_y, main_w);
-    const int used = legend_lines(pad, body_y + word_h + big_h + ui::px(10), main_w, false, false, word_font, columns);
-    card_y = body_y + word_h + big_h + ui::px(10) + used + ui::px(8);
-    card_h = main_h - (card_y - body_y);
-  } else {
-    // Beside the legend at the right: the words keep clear of its widest line.
-    int widest = 0;
-    for (const auto &item : items) widest = std::max(widest, line_width(item, word_font, true));
-    number_row(pad, body_y, main_w - widest - ui::px(12));
-    const int lines = int(items.size()) * (word_h + ui::px(2));
-    legend_lines(pad, body_y + word_h + big_h - lines, main_w, true, false, word_font);
-    card_y = body_y + word_h + big_h + ui::px(8);
-    card_h = main_h - (card_y - body_y);
-  }
-  const int card_pad = ui::px(12);
-  auto *card = kit::box(root, {{card_x, card_y, card_w, card_h}, theme::CARD, ui::px(22)});
-  theme::rim(card, true);
-  lv_obj_set_style_border_width(card, 1, 0);
-  lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
-
-  auto status = [&](uint16_t id) {
-    kit::words(root, screen_text::tr(id),
-               {.x = card_x,
-                .y = card_y + (card_h - word_h) / 2,
-                .w = card_w,
-                .font = word_font,
-                .ink = theme::SUBTLE,
-                .align = LV_TEXT_ALIGN_CENTER});
-  };
-  if (!data) {
-    status(screen_text::txt::history_loading);
-  } else if (data->error) {
-    status(screen_text::txt::energy_history_empty);
-  } else if (ask.what == eh::DEVICES) {
-    // As many rows as the card holds at a finger's height each; the question changes when that is not what it asked.
-    const int row_h = std::max(ui::touch_min(), line_h(tab_font) + ui::px(20));
-    const int inner_h = card_h - 2 * card_pad, per = std::clamp(inner_h / row_h, 2, int(eh::MAX_ROWS));
-    if (per != ask.per && ask.page == 0 && (data->pages > 1 || data->rows.size() >= ask.per)) {
-      ask.per = uint8_t(per);
-      request();
-    }
-    const bool paged = data->pages > 1;
-    const int rail = paged ? key : 0, rail_gap = paged ? gap : 0;
-    if (data->rows.empty()) status(screen_text::txt::energy_history_empty);
-    rows(root, *data, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad - rail - rail_gap, inner_h, per);
-    if (paged) {
-      // The two keys at the ends of the rail and the page between them; on a card too short for two keys of a finger's
-      // size and the page (480 x 320), the keys are drawn smaller and still take a finger's size of taps (touchable).
-      const int rx = card_x + card_w - card_pad - rail;
-      const int drawn = std::max(ui::px(24), std::min(rail, (inner_h - line_h(small) - ui::px(4)) / 2));
-      const int kx = rx + (rail - drawn) / 2;
-      tell("page-up", step_to(root, {kx, card_y + card_pad, drawn, drawn}, CHEVRON_UP, data->page > 0, page_key, 0));
-      tell("page-down", step_to(root, {kx, card_y + card_h - card_pad - drawn, drawn, drawn}, CHEVRON_DOWN,
-                                data->page + 1 < data->pages, page_key, 1));
-      const std::string where = std::to_string(data->page + 1) + "/" + std::to_string(data->pages);
-      kit::words(root, where,
-                 {.x = rx - ui::px(8),
-                  .y = card_y + card_h / 2 - line_h(small) / 2,
-                  .w = rail + ui::px(16),
-                  .font = small,
-                  .ink = theme::MUTED,
-                  .align = LV_TEXT_ALIGN_CENTER});
-    }
-  } else if (data->n == 0 || !std::any_of(data->series.begin(), data->series.end(), [](const std::vector<float> &s) {
-               return std::any_of(s.begin(), s.end(), [](float v) { return std::isfinite(v); });
-             })) {
-    status(screen_text::txt::energy_history_empty);
-  } else {
-    // The graph: a line across at a round value with its number in the margin, the bars, the words under them.
-    shown.scale = eh::scale(*data);
-    const std::string line_text = eh::kwh(shown.scale.line, true);
-    const int gutter = width_of(line_text, small) + ui::px(10), axis_h = line_h(small) + ui::px(6);
-    shown.chart = kit::box(
-        root,
-        {{card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad, card_h - 2 * card_pad - axis_h}, theme::CARD});
-    lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
-    lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
-    shown.plot_x = gutter;
-    shown.plot_w = card_w - 2 * card_pad - gutter;
-    shown.plot_h = card_h - 2 * card_pad - axis_h - 1;
-    // Storage: the base stands where the room above and below it share the plot as out and in share their kWh, and
-    // the charge's scale takes a narrow margin at the right ("100%" at the top).
-    const float span = shown.scale.top + shown.scale.bottom;
-    shown.zero = span > 0 ? int(std::lround(shown.plot_h * shown.scale.top / span)) : shown.plot_h;
-    const std::string full_word = std::string("100") + screen_text::percent_sign();
-    const int charge_margin = data->charge.empty() ? 0 : width_of(full_word, small) + ui::px(6);
-    shown.plot_w -= charge_margin;
-    lv_obj_add_event_cb(shown.chart, draw, LV_EVENT_DRAW_MAIN, nullptr);
-    tell("chart", shown.chart);
-    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSED, nullptr);
-    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSING, nullptr);
-    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_RELEASED, nullptr);
-    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESS_LOST, nullptr);
-    const float per_kwh = float(shown.zero) / shown.scale.top;
-    const int plot_top = card_y + card_pad, base_y = plot_top + shown.zero;
-    const int line_y = base_y - int(std::lround(shown.scale.line * per_kwh));
-    if (shown.scale.line > 0)
-      kit::words(root, line_text,
-                 {.x = card_x + card_pad,
-                  .y = line_y - line_h(small) / 2,
-                  .w = gutter - ui::px(6),
-                  .font = small,
-                  .ink = theme::SUBTLE,
-                  .align = LV_TEXT_ALIGN_RIGHT});
-    if (shown.scale.line_below > 0) {
-      const int below_y = base_y + int(std::lround(shown.scale.line_below * per_kwh));
-      if (below_y + line_h(small) / 2 < plot_top + shown.plot_h)
-        kit::words(root, eh::kwh(shown.scale.line_below, true),
-                   {.x = card_x + card_pad,
-                    .y = below_y - line_h(small) / 2,
-                    .w = gutter - ui::px(6),
-                    .font = small,
-                    .ink = theme::SUBTLE,
-                    .align = LV_TEXT_ALIGN_RIGHT});
-    }
-    if (charge_margin) {
-      const int cx = card_x + card_pad + gutter + shown.plot_w + ui::px(6);
-      kit::words(root, full_word,
-                 {.x = cx,
-                  .y = plot_top - line_h(small) / 2 + 1,
-                  .w = charge_margin - ui::px(6),
-                  .font = small,
-                  .ink = theme::SUBTLE});
-    }
-    const int plot_left = card_x + card_pad + gutter;
-    const float slot = float(shown.plot_w) / data->n;
-    int widest = 0;
-    for (const auto &l : eh::axis(*data, h24, [](int) { return true; }))
-      widest = std::max(widest, width_of(l.second, small));
-    auto fits = [&](int n) { return n * (widest + ui::px(10)) <= shown.plot_w; };
-    for (const auto &l : eh::axis(*data, h24, fits)) {
-      const int cx = plot_left + int(slot * (l.first + 0.5f)), lw = width_of(l.second, small) + 2;
-      kit::words(root, l.second,
-                 {.x = cx - lw / 2,
-                  .y = card_y + card_h - card_pad - line_h(small),
-                  .w = lw,
-                  .font = small,
-                  .ink = theme::SUBTLE,
-                  .align = LV_TEXT_ALIGN_CENTER});
-    }
-  }
-
-  // A big glass's panel: where the period's energy came from (or where the sun's went), and the devices that used it.
-  if (panel_w || panel_h) {
-    const int px = panel_w ? pad + main_w + gap : pad, py = panel_w ? body_y : body_y + main_h + gap;
-    const int pw = panel_w ? panel_w : W - 2 * pad, ph = panel_w ? body_h : panel_h;
-    auto *panel =
-        kit::box(root, {.at = {px, py, pw, ph}, .ground = theme::CARD, .radius = ui::px(22), .line = theme::LINE});
-    theme::rim(panel, true);
-    const int ip = ui::px(18), title_h = line_h(tab_font);
-    int y = py + ip;
-    if (data && ask.what == eh::STORAGE) {
-      storage_panel(root, *data, px, py, pw, ph, tab_font, word_font, big);
-    } else if (data && !data->totals.empty()) {
-      kit::words(root,
-                 screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar
-                                                       : screen_text::txt::energy_history_usage),
-                 {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
-      y += title_h + ui::px(10);
-      float sum = 0;
-      for (float t : data->totals) sum += std::max(0.0f, t);
-      int bx = px + ip;
-      const int bar_w = pw - 2 * ip, bar_h = ui::px(12);
-      for (size_t l = 0; l < data->totals.size(); ++l) {
-        const int w = sum > 0 ? int(bar_w * std::max(0.0f, data->totals[l]) / sum) : 0;
-        if (w > 2) {
-          auto *seg = kit::box(root, {{bx, y, w - 2, bar_h}, theme::CARD, bar_h / 2});
-          lv_obj_set_style_bg_color(seg, paint(data->layers[l]), 0);
-        }
-        bx += w;
-      }
-      y += bar_h + ui::px(10);
-      for (const auto &item : items) {
-        const int line = line_h(word_font);
-        kit::words(root, item.name, {.x = px + ip, .y = y, .w = pw / 2, .font = word_font, .ink = theme::MUTED});
-        auto *v =
-            kit::words(root, share_line(*data, item, -1),
-                       {.x = px + pw / 2, .y = y, .w = pw / 2 - ip, .font = word_font, .align = LV_TEXT_ALIGN_RIGHT});
-        if (shown.panel_legend) shown.legend_values.push_back(v);
-        y += line + ui::px(4);
-      }
-      y += ui::px(14);
-    }
-    if (ask.what != eh::STORAGE) {
-      kit::words(root, screen_text::tr(screen_text::txt::energy_history_devices),
-                 {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
-      y += title_h + ui::px(8);
-      const int row_h = std::max(ui::touch_min(), title_h + ui::px(24));
-      const int room = py + ph - ip - y, count = std::clamp(room / row_h, 0, int(eh::MAX_ROWS));
-      if (count > 0) {
-        shown.panel = answer_to(panel_ask);
-        if (shown.panel) rows(root, *shown.panel, px + ip, y, pw - 2 * ip, count * row_h, count);
-        if (panel_ask.per != count) {
-          panel_ask.per = uint8_t(count);
-          send(panel_ask);
-        }
-      }
-    }
-  }
-
-  if ((!data || (wants_devices() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+  shown.data = answer_to(ask);
+  // The top bar: the back key, and the tabs or the name of the device or the group.
+  const bool tabs = ask.what != eh::DEVICE && !(ask.what == eh::DEVICES && !ask.id.empty());
+  const std::string name = shown.data && !shown.data->name.empty() ? shown.data->name : title_name;
+  tell("back", detail_bar::make(root, tabs ? "" : name, {detail_bar::BACK, back_key}).back);
+  const Sheet s = plan_sheet(root);
+  if (tabs) tab_row(s);
+  period_keys(s);
+  graph_card(s, headline(s));
+  if (s.panel.w > 0) side_panel(s);
+  if ((!s.data || (wants_devices() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
   tell_layout(root);
 }
 
