@@ -410,6 +410,155 @@ inline void map_keys_place() {
   place(map_pad, b.x);
 }
 
+// ---- The view opened: its page first, then what stands on it ----
+// A map stands on the page behind the tiles: light grey in the light look, black in the dark, so the edge a moved map
+// leaves until its next picture comes is the page and not a black band. A camera stays on black.
+inline bool camera_on_page() { return camera_map_index >= 0; }
+
+// On the top layer: above the tiles, every card and an alert, which is there again after Back.
+inline void camera_page_make() {
+  camera_root = kit::page(lv_layer_top(), camera_on_page() ? theme::PAGE : theme::CAMERA_PAGE);
+  // The glass is its owner's to give (glass_owner.h): under something higher the view stands hidden until that goes.
+  if (!saver_camera) {
+    full_view = full_view_asked();
+    auto &glass = glass_owner::the();
+    if (!glass.claim(full_view,
+                     full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
+      lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+  }
+  camera_note = kit::words(
+      camera_root, "", {.lines = 0, .font = detail_font, .ink = camera_on_page() ? theme::MUTED : theme::CAMERA_NOTE});
+  lv_obj_center(camera_note);
+  camera_note_text("");
+}
+
+// The ring that turns until the first picture, in the middle of the view, on a track of `role`.
+inline void camera_ring(int size, int thick, theme::Role role) {
+  camera_spinner = spinner_create(camera_root, ui::px(size), ui::px(thick));
+  if (!camera_spinner) return;
+  lv_obj_set_style_arc_color(camera_spinner, theme::color(role), LV_PART_MAIN);
+  lv_obj_center(camera_spinner);
+}
+
+// Black glass alone looks like a screen that went off: a small ring says the first picture is on its way. It comes up
+// softly and late, so a picture that is there at once never has one before it. Not under a plugin's own face, and a
+// glass of ink keeps its last print.
+inline void camera_saver_ring() {
+  if (saver_bare || screen_motion::still()) return;
+  camera_ring(ui::large() ? 36 : 26, ui::large() ? 4 : 3, theme::CAMERA_TRACK);
+  if (camera_spinner) lv_obj_fade_in(camera_spinner, 250, 350);
+}
+
+inline void camera_back_tap(lv_event_t *) {
+  // A map focused on someone goes back to everyone first (firmware 0.21.0+); then the key closes the view.
+  if (!map_focus.empty() && !map_pinned) {
+    map_focus_on("");
+    return;
+  }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A page of a camera's controls returns to its panel first, as a view of the vacuum card does.
+  if (camera_panel::back()) return;
+#endif
+  // Closed after this event: the key that sends it goes with the view.
+  lv_async_call([](void *) { camera_close(); }, nullptr);
+}
+
+// The marker nearest to a finger at `x`, `y` of the map's picture, or null where none is within reach.
+inline const MapSheet::Hit *map_marker_at(int x, int y) {
+  const MapSheet::Hit *best = nullptr;
+  long nearest = 0;
+  for (const auto &hit : map_sheet.hits) {
+    const long dx = x - hit.x, dy = y - hit.y, reach = hit.r + ui::px(10), away = dx * dx + dy * dy;
+    if (away > reach * reach || (best && away >= nearest)) continue;
+    best = &hit;
+    nearest = away;
+  }
+  return best;
+}
+
+// A finger on a map's marker focuses that person or tracker, on the map beside it everyone again (firmware 0.21.0+).
+inline void map_tap(lv_event_t *) {
+  lv_point_t point;
+  lv_indev_t *input = lv_indev_active();
+  // The markers are where the picture on the glass has them only once it shows what the keys asked for.
+  if (!input || !camera_picture || !(map_move == map_move_shown)) return;
+  lv_indev_get_point(input, &point);
+  lv_area_t area;
+  lv_obj_get_coords(camera_picture, &area);
+  const auto *marker = map_marker_at(point.x - area.x1, point.y - area.y1);
+  if (marker && marker->entity != map_focus) map_focus_on(marker->entity);
+  else if (!marker && !map_focus.empty() && !map_pinned) map_focus_on("");
+}
+
+// A map (firmware 0.21.0+) is light in the light look, where the camera's white name would vanish: its name is the
+// pill its tile carries, ink on the card's colour, as high as the back key and centred over the map.
+inline void map_name_pill(const kit::Rect &back, const lv_font_t *font) {
+  const int line = font ? lv_font_get_line_height(font) : 20;
+  lv_obj_set_style_text_color(camera_title, theme::color(theme::INK), 0);
+  lv_obj_set_style_bg_color(camera_title, theme::color(theme::CARD), 0);
+  lv_obj_set_style_bg_opa(camera_title, LV_OPA_COVER, 0);
+  lv_obj_set_style_radius(camera_title, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_pad_hor(camera_title, ui::px(ui::large() ? 22 : 16), 0);
+  lv_obj_set_style_pad_ver(camera_title, std::max(0, (back.h - line) / 2), 0);
+  lv_obj_set_style_max_width(camera_title, detail_bar::middle(camera_root).w, 0);
+  lv_obj_set_size(camera_title, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+  lv_obj_align(camera_title, LV_ALIGN_TOP_MID, 0, back.y);
+}
+
+// The top bar of every page a tap opens (detail_bar), its back key dark over a map: its capsule first, under the keys
+// (a map's is a card's, a camera's a haze of its ink over its dark page), then the back key and the name.
+inline void camera_bar(const std::string &name) {
+  const bool map = camera_on_page();
+  auto *capsule = detail_bar::capsule(camera_root);
+  if (!map) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
+  const auto home = detail_bar::back_slot(camera_root);
+  camera_back = kit::key(
+      camera_root,
+      {.at = home, .icon = detail_bar::BACK, .tone = map ? OVER_MAP : kit::RIMLESS, .on_tap = camera_back_tap});
+  const lv_font_t *font = watch_font ? watch_font : detail_font;
+  camera_title = kit::words(camera_root, name, {.font = font, .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
+  detail_bar::place_title(camera_title, camera_root);
+  if (map) map_name_pill(home, font);
+}
+
+// A view a module dresses itself, with its own header and keys: a call, or a doorbell's ring. True when it is one, with
+// the stream the app made for it as its event came open already: the round after it then asks for nothing.
+inline bool camera_dressed(const std::string &entity, const std::string &name) {
+#ifdef SD_MOD_CALL
+  if (call::shown()) {
+    call::build(camera_root, name);
+    if (!call::link().empty()) camera_link_now(call::link());
+    return true;
+  }
+#endif
+#ifdef SD_MOD_DOORBELL
+  if (doorbell::shown()) {
+    doorbell::build(camera_root, name);
+    ESP_LOGI("camera", "open %s for a ring", entity.c_str());
+    if (!doorbell::link().empty()) camera_link_now(doorbell::link());
+    return true;
+  }
+#endif
+  return false;
+}
+
+// The bar, and what a map or a camera with controls has besides.
+inline void camera_dress(const std::string &entity, const std::string &name) {
+  camera_bar(name);
+  if (camera_on_page()) {
+    lv_obj_add_event_cb(camera_root, map_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+    map_keys_create();
+  }
+#ifdef SD_MOD_CAMERA_CONTROLS
+  // A camera the app found controls for (module camera_controls): its panel, beside or under its picture's room.
+  else if (domain_of(entity) == Domain::CAMERA) {
+    if (camera_panel::wanted(entity)) camera_panel::build(camera_root, entity);
+    else camera_panel::bare(camera_root, entity);
+  }
+#endif
+  ESP_LOGI("camera", "open %s", entity.c_str());
+}
+
 inline void camera_open(const std::string &entity, const std::string &name, int map_index, const std::string &focus) {
   // The screensaver's photos (app 0.4.89) open the full view as a camera does, under the step's own name.
   if (!camera_supported() || (!valid_entity(entity) && entity != SAVER_PHOTOS)) return;
@@ -426,153 +575,17 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   // The lowest internal RAM from here to its first picture (said with it): the page's streams end and the view's
   // starts.
   camera_ram_watched = live_view::available() && camera_ram_watch();
-  const int width = lv_display_get_horizontal_resolution(lv_display_get_default());
-  const bool large = ui::large();
-  // On the top layer: above the tiles, every card and an alert, which is there again after Back.
-  // A map stands on the page behind the tiles (dev): light grey in the light look, black in the dark, so the edge a
-  // moved map leaves until its next picture comes is the page and not a black band. A camera stays on black.
-  const bool on_page = map_index >= 0;
-  camera_root = kit::page(lv_layer_top(), on_page ? theme::PAGE : theme::CAMERA_PAGE);
-  // The glass is its owner's to give (glass_owner.h): under something higher the view stands hidden until that goes.
-  if (!saver_camera) {
-    full_view = full_view_asked();
-    auto &glass = glass_owner::the();
-    if (!glass.claim(full_view,
-                     full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
-      lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
-  }
-  camera_note = kit::words(camera_root, "",
-                           {.lines = 0, .font = detail_font, .ink = on_page ? theme::MUTED : theme::CAMERA_NOTE});
-  lv_obj_center(camera_note);
-  camera_note_text("");
-  // A screensaver's picture has the glass to itself: no bar, no key, no name. They were made and taken away
-  // again by the screensaver, which did not know of the bar once it got one: an empty bar stood on the black glass
-  // until the first photo came.
-  if (saver_camera) {
-    camera_name = name;
-    // Black glass alone looks like a screen that went off: a small ring says the first picture is on its way. It comes
-    // up softly and late, so a picture that is there at once never has one before it. Not under a plugin's own face,
-    // and a glass of ink keeps its last print.
-    if (!saver_bare && !screen_motion::still()) {
-      camera_spinner = spinner_create(camera_root, ui::px(large ? 36 : 26), ui::px(large ? 4 : 3));
-      if (camera_spinner) {
-        lv_obj_set_style_arc_color(camera_spinner, theme::color(theme::CAMERA_TRACK), LV_PART_MAIN);
-        lv_obj_center(camera_spinner);
-        lv_obj_fade_in(camera_spinner, 250, 350);
-      }
-    }
-    ESP_LOGI("camera", "open %s", entity.c_str());
-    pictures_round();
-    return;
-  }
-  // The starting screen's spinner, its ring dark on the black page in both looks, a map's the page's own track.
-  camera_spinner = spinner_create(camera_root, ui::px(large ? 48 : 32), ui::px(large ? 5 : 4));
-  if (camera_spinner) {
-    lv_obj_set_style_arc_color(camera_spinner, theme::color(on_page ? theme::TRACK : theme::CAMERA_TRACK),
-                               LV_PART_MAIN);
-    lv_obj_center(camera_spinner);
-  }
-#ifdef SD_MOD_CALL
-  // A call (module call): its keys and its other screen, on the same view.
-  if (call::shown()) {
-    call::build(camera_root, name);
-    camera_name = name;
-    if (!call::link().empty()) camera_link_now(call::link());
-    pictures_round();
-    return;
-  }
-#endif
-#ifdef SD_MOD_DOORBELL
-  // A ring (module doorbell): the doorbell's own header and keys instead of the back key and the name.
-  if (doorbell::shown()) {
-    doorbell::build(camera_root, name);
-    camera_name = name;
-    ESP_LOGI("camera", "open %s for a ring", entity.c_str());
-    // The stream the app made for this ring as the event came: open before the round, which then asks for nothing.
-    if (!doorbell::link().empty()) camera_link_now(doorbell::link());
-    pictures_round();
-    return;
-  }
-#endif
-  // The top bar of every page a tap opens (detail_bar), its back key dark over a map.
-  // The capsule first, under the keys: a map's is a card's, a camera's a haze of its ink over its dark page.
-  auto *capsule = detail_bar::capsule(camera_root);
-  if (map_index < 0) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
-  const auto home = detail_bar::back_slot(camera_root);
-  const int bar = home.h, bar_y = home.y;
-  camera_back = kit::key(camera_root, {.at = home,
-                                       .icon = detail_bar::BACK,
-                                       .tone = map_index >= 0 ? OVER_MAP : kit::RIMLESS,
-                                       .on_tap = [](lv_event_t *) {
-                                         // A map focused on someone goes back to everyone first (firmware 0.21.0+);
-                                         // then the key closes the view.
-                                         if (!map_focus.empty() && !map_pinned) {
-                                           map_focus_on("");
-                                           return;
-                                         }
-#ifdef SD_MOD_CAMERA_CONTROLS
-                                         // A page of a camera's controls returns to its panel first, as a view of the
-                                         // vacuum card does.
-                                         if (camera_panel::back()) return;
-#endif
-                                         // Closed after this event: the key that sends it goes with the view.
-                                         lv_async_call([](void *) { camera_close(); }, nullptr);
-                                       }});
-  // A finger on a map's marker focuses that person or tracker, on the map beside it everyone again (firmware 0.21.0+).
-  if (map_index >= 0)
-    lv_obj_add_event_cb(
-        camera_root,
-        [](lv_event_t *) {
-          lv_point_t point;
-          lv_indev_t *input = lv_indev_active();
-          // The markers are where the picture on the glass has them only once it shows what the keys asked for.
-          if (!input || !camera_picture || !(map_move == map_move_shown)) return;
-          lv_indev_get_point(input, &point);
-          lv_area_t area;
-          lv_obj_get_coords(camera_picture, &area);
-          const int x = point.x - area.x1, y = point.y - area.y1;
-          const MapSheet::Hit *best = nullptr;
-          long nearest = 0;
-          for (const auto &hit : map_sheet.hits) {
-            const long dx = x - hit.x, dy = y - hit.y, reach = hit.r + ui::px(10);
-            if (dx * dx + dy * dy > reach * reach) continue;
-            if (!best || dx * dx + dy * dy < nearest) {
-              best = &hit;
-              nearest = dx * dx + dy * dy;
-            }
-          }
-          if (best && best->entity != map_focus) map_focus_on(best->entity);
-          else if (!best && !map_focus.empty() && !map_pinned) map_focus_on("");
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
-  const lv_font_t *title_font = watch_font ? watch_font : detail_font;
-  camera_title =
-      kit::words(camera_root, name, {.font = title_font, .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
-  detail_bar::place_title(camera_title, camera_root);
   camera_name = name;
-  // A map (firmware 0.21.0+) is light in the light look, where the camera's white name would vanish: its name is the
-  // pill its tile carries, ink on the card's colour, as high as the back key and centred over the map.
-  if (map_index >= 0) {
-    const int line = title_font ? lv_font_get_line_height(title_font) : 20;
-    lv_obj_set_style_text_color(camera_title, theme::color(theme::INK), 0);
-    lv_obj_set_style_bg_color(camera_title, theme::color(theme::CARD), 0);
-    lv_obj_set_style_bg_opa(camera_title, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(camera_title, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_pad_hor(camera_title, ui::px(large ? 22 : 16), 0);
-    lv_obj_set_style_pad_ver(camera_title, std::max(0, (bar - line) / 2), 0);
-    lv_obj_set_style_max_width(camera_title, detail_bar::middle(camera_root).w, 0);
-    lv_obj_set_size(camera_title, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_align(camera_title, LV_ALIGN_TOP_MID, 0, bar_y);
-    map_keys_create();
+  camera_page_make();
+  if (saver_camera) {
+    // A screensaver's picture has the glass to itself: no bar, no key, no name.
+    camera_saver_ring();
+    ESP_LOGI("camera", "open %s", entity.c_str());
+  } else {
+    // The starting screen's spinner, its ring dark on the black page in both looks, a map's the page's own track.
+    camera_ring(ui::large() ? 48 : 32, ui::large() ? 5 : 4, camera_on_page() ? theme::TRACK : theme::CAMERA_TRACK);
+    if (!camera_dressed(entity, name)) camera_dress(entity, name);
   }
-#ifdef SD_MOD_CAMERA_CONTROLS
-  // A camera the app found controls for (module camera_controls): its panel, beside or under its picture's room.
-  if (map_index < 0 && domain_of(entity) == Domain::CAMERA) {
-    if (camera_panel::wanted(entity)) camera_panel::build(camera_root, entity);
-    else camera_panel::bare(camera_root, entity);
-  }
-#endif
-  ESP_LOGI("camera", "open %s", entity.c_str());
   // Asked for now rather than on the next tick (firmware 0.2.73+): the answer is most of the wait.
   pictures_round();
 }

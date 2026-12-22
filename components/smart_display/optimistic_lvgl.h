@@ -147,144 +147,141 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
   return {};
 }
 
-// The same field written, as Home Assistant would report it.
-inline void wish_write(Tile &t, optimistic::Field field, const std::string &value, const std::string &item = "") {
+// ---- A field written, as Home Assistant would report it ----
+// A lamp of a light group.
+inline void wish_write_lamp(Lamp &lamp, optimistic::Field field, const std::string &value) {
   using F = optimistic::Field;
-  Lamp *lamp = nullptr;
-  if (auto *x = t.extra_ptr())
-    for (auto &l : x->lamps)
-      if (l.entity == item) lamp = &l;
   const int number = std::atoi(value.c_str());
   switch (field) {
-    case F::LAMP_ON:
-      if (lamp) lamp->on = value == "1";
-      break;
+    case F::LAMP_ON: lamp.on = value == "1"; break;
     case F::LAMP_LEVEL:
-      if (lamp) {
-        lamp->on = number > 0;
-        if (number > 0) lamp->level = (uint8_t) std::min(100, number);
-      }
+      lamp.on = number > 0;
+      if (number > 0) lamp.level = (uint8_t) std::min(100, number);
       break;
     case F::LAMP_HUE:
-      if (lamp) {
-        lamp->hue = (uint16_t) number;
-        lamp->saturation = 100;
-      }
+      lamp.hue = (uint16_t) number;
+      lamp.saturation = 100;
       break;
+    default: lamp.kelvin = (uint16_t) number; lamp.saturation = 0;
+  }
+}
+
+inline void wish_white(Tile &t, int kelvin) {
+  t.kelvin = kelvin;
+  t.saturation = 0;
+  t.white = true;
+}
+
+inline void wish_hue(Tile &t, int hue, int saturation) {
+  t.hue = hue;
+  t.saturation = saturation;
+  t.has_hs_color = true;
+  t.white = false;
+}
+
+// The bar stops where it is, or runs on from there, as the player's own next report will say.
+inline void wish_playing(Tile &t, bool play) {
+  if (media_card::playing(t.state) == play) return;
+  const uint32_t at = media_elapsed(t), now = now_epoch();
+  auto &x = t.edit_extra();
+  if (now && (x.media_duration || x.media_position)) {
+    x.media_position = at;
+    x.media_position_at = now;
+  }
+  t.state = play ? "playing" : "paused";
+}
+
+#ifdef SD_MOD_LIGHT_PRESETS
+// As Home Assistant reports it after light.turn_on: on at the brightness, in the white shade or the colour. A group's
+// lamps as Home Assistant carries the call out, lamp by lamp: each on, at the brightness if it dims, in the white shade
+// or the colour where it can show it (light/helper.py); what a lamp makes of the rest Home Assistant says.
+inline void wish_preset(Tile &t, const light_presets::Preset &p) {
+  if (p.level == 0) {
+    t.state = "off";
+    return;
+  }
+  const bool white = p.kind == light_presets::Preset::WHITE, colour = p.kind == light_presets::Preset::COLOUR;
+  t.state = "on";
+  t.brightness = p.level * 255.0f / 100.0f;
+  if (white) wish_white(t, p.kelvin);
+  if (colour) wish_hue(t, p.hue, p.saturation);
+  auto *x = t.extra_ptr();
+  if (!x) return;
+  for (auto &l : x->lamps) {
+    if (l.unavailable) continue;
+    l.on = true;
+    if (l.dimmable) l.level = p.level;
+    if (white && l.temperature) {
+      l.kelvin = p.kelvin;
+      l.saturation = 0;
+    }
+    if (colour && l.color) {
+      l.hue = p.hue;
+      l.saturation = p.saturation;
+      l.kelvin = 0;
+    }
+  }
+}
+#endif
+
+// The parts of a list of an entity's own (a group's blinds, a lamp's rows) that are `item`.
+template <typename List, typename Do>
+inline void wish_each(List &list, const std::string &item, Do &&write) {
+  for (auto &one : list)
+    if (one.entity == item) write(one);
+}
+
+inline void wish_write(Tile &t, optimistic::Field field, const std::string &value, const std::string &item = "") {
+  using F = optimistic::Field;
+  const int number = std::atoi(value.c_str());
+  auto *extra = t.extra_ptr();
+  switch (field) {
+    case F::LAMP_ON:
+    case F::LAMP_LEVEL:
+    case F::LAMP_HUE:
     case F::LAMP_KELVIN:
-      if (lamp) {
-        lamp->kelvin = (uint16_t) number;
-        lamp->saturation = 0;
-      }
+      if (extra) wish_each(extra->lamps, item, [&](Lamp &l) { wish_write_lamp(l, field, value); });
       break;
     case F::MEMBER_POSITION:
+      if (extra) wish_each(extra->blinds, item, [&](auto &b) { b.position = (float) std::clamp(number, 0, 100); });
+      break;
     case F::MEMBER_TILT:
-      if (auto *x = t.extra_ptr())
-        for (auto &b : x->blinds)
-          if (b.entity == item) {
-            (field == F::MEMBER_POSITION ? b.position : b.tilt) = (float) std::clamp(number, 0, 100);
-          }
+      if (extra) wish_each(extra->blinds, item, [&](auto &b) { b.tilt = (float) std::clamp(number, 0, 100); });
       break;
-    case F::EFFECT: t.edit_extra().effect = value; break;
-    case F::ROW_OPTION:
-      for (auto &r : t.edit_extra().option_rows)
-        if (r.entity == item) r.current = value;
-      break;
+    case F::ROW_OPTION: wish_each(t.edit_extra().option_rows, item, [&](auto &r) { r.current = value; }); break;
     case F::ROW_NUMBER:
-      for (auto &r : t.edit_extra().number_rows)
-        if (r.entity == item) r.value = std::strtof(value.c_str(), nullptr);
+      wish_each(t.edit_extra().number_rows, item, [&](auto &r) { r.value = std::strtof(value.c_str(), nullptr); });
       break;
     case F::VACUUM_ROW:
-      if (!item.empty())
-        if (Choice *c = t.choice(item[0])) c->current = value;
+      if (Choice *c = item.empty() ? nullptr : t.choice(item[0])) c->current = value;
       break;
     case F::ON_OFF:
     case F::OPTION:
     case F::HVAC_MODE:
-    case F::TEXT: t.state = value; break;
+    case F::TEXT:
+    case F::NUMBER: t.state = value; break;
+    case F::EFFECT: t.edit_extra().effect = value; break;
     case F::HUMIDIFIER_MODE: t.edit_extra().humidifier_mode = value; break;
     case F::AWAY_MODE: t.edit_extra().away_mode = value; break;
     case F::FAN_MODE: t.edit_extra().fan_mode = value; break;
     case F::SWING_MODE: t.edit_extra().swing_mode = value; break;
     case F::ACTIVITY:
-      if (value.empty()) t.state = "off";
-      else {
-        t.edit_extra().activity = value;
-        t.state = "on";
-      }
+      if (!value.empty()) t.edit_extra().activity = value;
+      t.state = value.empty() ? "off" : "on";
       break;
-    case F::PLAYING: {
-      const bool play = value == "1";
-      if (media_card::playing(t.state) == play) break;
-      // The bar stops where it is, or runs on from there, as the player's own next report will say.
-      const uint32_t at = media_elapsed(t), now = now_epoch();
-      auto &x = t.edit_extra();
-      if (now && (x.media_duration || x.media_position)) {
-        x.media_position = at;
-        x.media_position_at = now;
-      }
-      t.state = play ? "playing" : "paused";
-      break;
-    }
+    case F::PLAYING: wish_playing(t, value == "1"); break;
     case F::SHUFFLE: t.edit_extra().media_shuffle = value.empty() ? -1 : value == "1" ? 1 : 0; break;
     case F::REPEAT: t.edit_extra().media_repeat = value; break;
     case F::MUTED: t.muted = value == "1"; break;
-    case F::HUE:
-      t.hue = number;
-      t.saturation = 100;
-      t.has_hs_color = true;
-      t.white = false;
-      break;
-    case F::KELVIN:
-      t.kelvin = number;
-      t.saturation = 0;
-      t.white = true;
-      break;
-    case F::NUMBER: t.state = value; break;
+    case F::HUE: wish_hue(t, number, 100); break;
+    case F::KELVIN: wish_white(t, number); break;
     case F::TEMPERATURE: t.target = std::strtof(value.c_str(), nullptr); break;
     case F::VOLUME: t.volume = number / 100.0f; break;
-    case F::PRESET: {
+    case F::PRESET:
 #ifdef SD_MOD_LIGHT_PRESETS
-      // As Home Assistant reports it after light.turn_on: on at the brightness, in the white shade or the colour.
-      const auto p = light_presets::parse(value);
-      if (p.level == 0) {
-        t.state = "off";
-        break;
-      }
-      t.state = "on";
-      t.brightness = p.level * 255.0f / 100.0f;
-      if (p.kind == light_presets::Preset::WHITE) {
-        t.kelvin = p.kelvin;
-        t.saturation = 0;
-        t.white = true;
-      }
-      if (p.kind == light_presets::Preset::COLOUR) {
-        t.hue = p.hue;
-        t.saturation = p.saturation;
-        t.has_hs_color = true;
-        t.white = false;
-      }
-      // A group's lamps as Home Assistant carries the call out, lamp by lamp: each on, at the brightness if it dims, in
-      // the white shade or the colour where it can show it (light/helper.py); what a lamp makes of the rest Home
-      // Assistant says.
-      if (auto *x = t.extra_ptr())
-        for (auto &l : x->lamps) {
-          if (l.unavailable) continue;
-          l.on = true;
-          if (l.dimmable) l.level = p.level;
-          if (p.kind == light_presets::Preset::WHITE && l.temperature) {
-            l.kelvin = p.kelvin;
-            l.saturation = 0;
-          }
-          if (p.kind == light_presets::Preset::COLOUR && l.color) {
-            l.hue = p.hue;
-            l.saturation = p.saturation;
-            l.kelvin = 0;
-          }
-        }
+      wish_preset(t, light_presets::parse(value));
 #endif
       break;
-    }
   }
 }
 

@@ -93,174 +93,224 @@ Slot &live() { return slots[2]; }
 // Pixels and the read buffer take PSRAM first (roomy.h): only this file's code reads them, never a DMA.
 
 // ---- the task ----
-// The whole download; `slot.ok`/`slot.cached` tell how it went.
-static void download(Slot &slot) {
-  const Address a = split(slot.task_url);
-  if (!a.ok) {
-    ESP_LOGW(TAG, "%s: not a link: %s", slot.name, slot.task_url.c_str());
-    return;
+// Pixels of a new size for the slot, which tick() swaps in.
+static void hand_in(Slot &slot, uint16_t *pixels, size_t bytes, int w, int h, int stride) {
+  slot.fresh = pixels;
+  slot.fresh_bytes = bytes;
+  slot.fresh_w = w;
+  slot.fresh_h = h;
+  slot.fresh_stride = stride;
+}
+
+// Where a BMP's rows go: in place where the picture on the glass has that size (its rows without the padding a JPEG's
+// whole MCUs leave), else into a buffer of its own.
+static uint16_t *pixels_for(Slot &slot, int width, int height) {
+  const size_t needed = picture_store::bytes_of(width, height);  // what the store books for it
+  if (slot.pixels && slot.bytes == needed && slot.dsc.header.stride == static_cast<uint32_t>(width) * 2)
+    return slot.pixels;
+  auto *pixels = static_cast<uint16_t *>(roomy::allocate(needed));
+  if (!pixels) {
+    ESP_LOGW(TAG, "%s: no memory for %dx%d", slot.name, width, height);
+    return nullptr;
   }
-  const int fd = connect_to(a, RECV_MS);
-  if (fd < 0) {
-    ESP_LOGW(TAG, "%s: no connection to %s:%u", slot.name, a.host.c_str(), a.port);
-    return;
+  hand_in(slot, pixels, needed, width, height, width);
+  return pixels;
+}
+
+// One download, from the link to pixels: run() does it all and leaves in the slot how it went (`ok`, `cached`).
+class Download {
+ public:
+  explicit Download(Slot &slot)
+      : slot_(slot), decoder_([&slot](int width, int height) { return pixels_for(slot, width, height); }) {}
+  ~Download() {
+    this->hang_up_();
+    if (this->jpeg_.buffer) roomy::release(this->jpeg_.buffer);
   }
-  slot.connected_ms = esphome::millis() - slot.started;
-  // A P4 takes JPEG as well (picture_engine::JPEG); the app answers with the format the question named first.
-  std::string request =
-      "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
-      (picture_engine::JPEG ? "\r\nAccept: image/jpeg,image/bmp,*/*;q=0.8" : "\r\nAccept: image/bmp,*/*;q=0.8") +
-      "\r\nConnection: close\r\n";
-  if (!slot.task_etag.empty()) request += "If-None-Match: " + slot.task_etag + "\r\n";
-  request += "\r\n";
-  if (!send_all(fd, request)) {
-    ESP_LOGW(TAG, "%s: the request did not go out", slot.name);
-    close(fd);
-    return;
+  void run() {
+    if (!this->ask_() || !this->chunk_made_()) return;
+    Step step = Step::MORE;
+    while (step == Step::MORE && !this->cancelled_()) step = this->read_();
+    this->hang_up_();
+    this->slot_.body_ms = this->slot_.decoded_ms = this->since_();
+    if (step != Step::FAILED && !this->slot_.cached) this->finish_();
   }
 
-  auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) {
-    ESP_LOGW(TAG, "%s: no memory for the download", slot.name);
-    close(fd);
-    return;
+ private:
+  // After a chunk: on to the next, the picture is all here (or the add-on closed the link), or it will not come.
+  enum class Step { MORE, ENDED, FAILED };
+  // What the body is, from its first bytes on: a BMP is decoded row by row as it comes, a JPEG (a P4) gathered whole.
+  enum class Body { UNKNOWN, BMP, JPEG };
+
+  uint32_t since_() const { return esphome::millis() - this->slot_.started; }
+  bool cancelled_() const { return this->slot_.cancel.load(std::memory_order_relaxed); }
+
+  // The connection and its chunk given back: before the decoding, which may wait for the glass.
+  void hang_up_() {
+    if (this->fd_ >= 0) close(this->fd_);
+    if (this->chunk_) roomy::release(this->chunk_);
+    this->fd_ = -1;
+    this->chunk_ = nullptr;
   }
-  roomy::Text head;
-  head.reserve(1024);
-  Head answer;
-  size_t body = 0;
-  Decoder decoder([&](int width, int height) -> uint16_t * {
-    const size_t needed = picture_store::bytes_of(width, height);  // what the store books for it
-    // In place, the size on the glass (rows without the padding a JPEG's whole MCUs leave).
-    if (slot.pixels && slot.bytes == needed && slot.dsc.header.stride == static_cast<uint32_t>(width) * 2)
-      return slot.pixels;
-    slot.fresh = static_cast<uint16_t *>(roomy::allocate(needed));
-    if (!slot.fresh) {
-      ESP_LOGW(TAG, "%s: no memory for %dx%d", slot.name, width, height);
-      return nullptr;
+
+  // The link opened and the picture asked for.
+  bool ask_() {
+    const char *name = this->slot_.name;
+    const Address a = split(this->slot_.task_url);
+    if (!a.ok) {
+      ESP_LOGW(TAG, "%s: not a link: %s", name, this->slot_.task_url.c_str());
+      return false;
     }
-    slot.fresh_bytes = needed;
-    slot.fresh_w = width;
-    slot.fresh_h = height;
-    slot.fresh_stride = width;
-    return slot.fresh;
-  });
-  // A JPEG (a P4): gathered whole, then decoded at once in hardware (picture_engine::decode). 0 before the first byte
-  // of the body says which, 1 a BMP, 2 a JPEG.
-  Gather jpeg;
-  int kind = 0;
-  bool closed = false, failed = false;
-  while (!closed && !failed && !slot.cancel.load(std::memory_order_relaxed)) {
-    if (esphome::millis() - slot.started > WHOLE_MS) {
-      ESP_LOGW(TAG, "%s: took too long", slot.name);
-      failed = true;
-      break;
+    this->fd_ = connect_to(a, RECV_MS);
+    if (this->fd_ < 0) {
+      ESP_LOGW(TAG, "%s: no connection to %s:%u", name, a.host.c_str(), a.port);
+      return false;
     }
-    const auto n = recv(fd, chunk, CHUNK, 0);
+    this->slot_.connected_ms = this->since_();
+    // A P4 takes JPEG as well (picture_engine::JPEG); the app answers with the format the question named first.
+    std::string request =
+        "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
+        (picture_engine::JPEG ? "\r\nAccept: image/jpeg,image/bmp,*/*;q=0.8" : "\r\nAccept: image/bmp,*/*;q=0.8") +
+        "\r\nConnection: close\r\n";
+    if (!this->slot_.task_etag.empty()) request += "If-None-Match: " + this->slot_.task_etag + "\r\n";
+    request += "\r\n";
+    if (send_all(this->fd_, request)) return true;
+    ESP_LOGW(TAG, "%s: the request did not go out", name);
+    return false;
+  }
+
+  bool chunk_made_() {
+    this->chunk_ = static_cast<uint8_t *>(roomy::allocate(CHUNK));
+    if (!this->chunk_) ESP_LOGW(TAG, "%s: no memory for the download", this->slot_.name);
+    this->head_.reserve(1024);
+    return this->chunk_ != nullptr;
+  }
+
+  // The next chunk of the answer: its head first, then the picture.
+  Step read_() {
+    const char *name = this->slot_.name;
+    if (this->since_() > WHOLE_MS) {
+      ESP_LOGW(TAG, "%s: took too long", name);
+      return Step::FAILED;
+    }
+    const auto n = recv(this->fd_, this->chunk_, CHUNK, 0);
     if (n < 0) {
-      if (errno == EINTR) continue;
-      ESP_LOGW(TAG, "%s: the download stopped (%d)", slot.name, errno);
-      failed = true;
-      break;
+      if (errno == EINTR) return Step::MORE;
+      ESP_LOGW(TAG, "%s: the download stopped (%d)", name, errno);
+      return Step::FAILED;
     }
-    if (n == 0) {
-      closed = true;
-      break;
-    }
-    if (slot.received == 0) slot.first_ms = esphome::millis() - slot.started;
-    slot.received += static_cast<size_t>(n);
-    const uint8_t *data = chunk;
-    size_t size = static_cast<size_t>(n);
-    if (!answer.complete) {
-      head.append(reinterpret_cast<const char *>(data), size);
-      answer = parse_head(head.data(), head.size());
-      if (!answer.complete) {
-        if (head.size() > HEAD_MAX) {
-          ESP_LOGW(TAG, "%s: no picture in the answer", slot.name);
-          failed = true;
-        }
-        continue;
-      }
-      slot.status = answer.status;
-      if (answer.status == 304) {
-        slot.cached = true;
-        slot.ok = true;
-        break;
-      }
-      if (answer.status != 200) {
-        ESP_LOGW(TAG, "%s: HTTP %d", slot.name, answer.status);
-        failed = true;
-        break;
-      }
-      slot.fresh_etag = answer.etag;
-      data = reinterpret_cast<const uint8_t *>(head.data()) + answer.length;
-      size = head.size() - answer.length;
-    }
-    body += size;
-    if (size && kind == 0) {
-      kind = picture_engine::JPEG && picture_jpeg::is_jpeg(data, size) ? 2 : 1;
-      if (kind == 2 && !jpeg.start(answer.has_length, answer.content_length, picture_engine::input)) {
-        ESP_LOGW(TAG, "%s: a JPEG of %u bytes this screen cannot take", slot.name, (unsigned) answer.content_length);
-        failed = true;
-        break;
-      }
-    }
-    if (kind == 2) {
-      jpeg.feed(data, size);
-      if (jpeg.done()) break;
-      continue;
-    }
-    if (size && !decoder.feed(data, size)) {
-      ESP_LOGW(TAG, "%s: not a picture this screen shows", slot.name);
-      failed = true;
-      break;
-    }
-    if (decoder.done() || (answer.has_length && body >= answer.content_length)) break;
+    if (n == 0) return Step::ENDED;
+    if (this->slot_.received == 0) this->slot_.first_ms = this->since_();
+    this->slot_.received += static_cast<size_t>(n);
+    if (this->answer_.complete) return this->take_(this->chunk_, static_cast<size_t>(n));
+    this->head_.append(reinterpret_cast<const char *>(this->chunk_), static_cast<size_t>(n));
+    return this->take_head_();
   }
-  close(fd);
-  roomy::release(chunk);
-  slot.body_ms = slot.decoded_ms = esphome::millis() - slot.started;
-  if (kind == 2 && !slot.cached && !failed && jpeg.done()) {
-    // The whole JPEG: decoded into a buffer of its own, which tick() swaps in as it does a BMP of a new size.
+
+  // The head, once it is whole; the picture's first bytes come behind it in the same chunk.
+  Step take_head_() {
+    const char *name = this->slot_.name;
+    this->answer_ = parse_head(this->head_.data(), this->head_.size());
+    if (!this->answer_.complete) {
+      if (this->head_.size() <= HEAD_MAX) return Step::MORE;
+      ESP_LOGW(TAG, "%s: no picture in the answer", name);
+      return Step::FAILED;
+    }
+    this->slot_.status = this->answer_.status;
+    if (this->answer_.status == 304) {
+      this->slot_.cached = this->slot_.ok = true;
+      return Step::ENDED;
+    }
+    if (this->answer_.status != 200) {
+      ESP_LOGW(TAG, "%s: HTTP %d", name, this->answer_.status);
+      return Step::FAILED;
+    }
+    this->slot_.fresh_etag = this->answer_.etag;
+    return this->take_(reinterpret_cast<const uint8_t *>(this->head_.data()) + this->answer_.length,
+                       this->head_.size() - this->answer_.length);
+  }
+
+  // `size` bytes of the picture itself.
+  Step take_(const uint8_t *data, size_t size) {
+    this->received_ += size;
+    if (size && this->body_ == Body::UNKNOWN && !this->begin_(data, size)) return Step::FAILED;
+    if (this->body_ == Body::JPEG) {
+      this->jpeg_.feed(data, size);
+      return this->jpeg_.done() ? Step::ENDED : Step::MORE;
+    }
+    if (size && !this->decoder_.feed(data, size)) {
+      ESP_LOGW(TAG, "%s: not a picture this screen shows", this->slot_.name);
+      return Step::FAILED;
+    }
+    const bool whole = this->answer_.has_length && this->received_ >= this->answer_.content_length;
+    return this->decoder_.done() || whole ? Step::ENDED : Step::MORE;
+  }
+
+  bool begin_(const uint8_t *data, size_t size) {
+    this->body_ = picture_engine::JPEG && picture_jpeg::is_jpeg(data, size) ? Body::JPEG : Body::BMP;
+    if (this->body_ == Body::BMP ||
+        this->jpeg_.start(this->answer_.has_length, this->answer_.content_length, picture_engine::input))
+      return true;
+    ESP_LOGW(TAG, "%s: a JPEG of %u bytes this screen cannot take", this->slot_.name,
+             (unsigned) this->answer_.content_length);
+    return false;
+  }
+
+  // What came is a picture, or it ended early.
+  void finish_() {
+    if (this->body_ == Body::JPEG) {
+      if (this->jpeg_.done()) this->decode_jpeg_();
+      else if (!this->cancelled_())
+        ESP_LOGW(TAG, "%s: the JPEG ended early (%u of %u bytes)", this->slot_.name, (unsigned) this->jpeg_.have,
+                 (unsigned) this->jpeg_.want);
+    } else if (this->decoder_.done()) {
+      this->slot_.ok = true;
+    } else if (!this->cancelled_()) {
+      ESP_LOGW(TAG, "%s: the picture ended early (%d of %d rows)", this->slot_.name, this->decoder_.rows(),
+               this->decoder_.bmp().height);
+    }
+  }
+
+  // The whole JPEG at once, in hardware (picture_engine::decode), into a buffer of its own.
+  void decode_jpeg_() {
     picture_engine::Still still;
-    uint8_t *pixels = picture_engine::decode(jpeg.buffer, jpeg.have, still);
-    slot.decoded_ms = esphome::millis() - slot.started;
-    slot.waited_ms = still.waited_ms;
-    slot.held_ms = still.held_ms;
+    uint8_t *pixels = picture_engine::decode(this->jpeg_.buffer, this->jpeg_.have, still);
+    this->slot_.decoded_ms = this->since_();
+    this->slot_.waited_ms = still.waited_ms;
+    this->slot_.held_ms = still.held_ms;
+    if (!pixels) {
+      ESP_LOGW(TAG, "%s: the JPEG could not be decoded", this->slot_.name);
+      return;
+    }
+    auto *shown = reinterpret_cast<uint16_t *>(pixels);
     // Shown at its own size (the rows and columns past it, made to fill whole MCUs, lie unseen in the stride), with
     // its places' corners exact again (jpeg_notes).
     picture_jpeg::JpegNotes notes;
-    if (pixels && picture_jpeg::jpeg_notes(jpeg.buffer, jpeg.have, notes)) {
+    if (picture_jpeg::jpeg_notes(this->jpeg_.buffer, this->jpeg_.have, notes)) {
       if (notes.width <= still.w && notes.height <= still.h) {
         still.w = notes.width;
         still.h = notes.height;
       }
       for (const auto &corner : notes.corners)
-        picture_jpeg::mask_corners(reinterpret_cast<uint16_t *>(pixels), still.stride, still.w, still.h, corner);
+        picture_jpeg::mask_corners(shown, still.stride, still.w, still.h, corner);
     }
-    if (pixels) {
-      slot.fresh = reinterpret_cast<uint16_t *>(pixels);
-      slot.fresh_bytes = still.bytes;
-      slot.fresh_w = still.w;
-      slot.fresh_h = still.h;
-      slot.fresh_stride = still.stride;
-      slot.ok = true;
-    } else {
-      ESP_LOGW(TAG, "%s: the JPEG could not be decoded", slot.name);
-    }
-  } else if (kind == 2 && !slot.cached && !failed && !slot.cancel.load(std::memory_order_relaxed)) {
-    ESP_LOGW(TAG, "%s: the JPEG ended early (%u of %u bytes)", slot.name, (unsigned) jpeg.have, (unsigned) jpeg.want);
-  } else if (kind != 2 && !slot.cached && !failed && decoder.done()) {
-    slot.ok = true;
-  } else if (kind != 2 && !slot.cached && !failed && !slot.cancel.load(std::memory_order_relaxed)) {
-    ESP_LOGW(TAG, "%s: the picture ended early (%d of %d rows)", slot.name, decoder.rows(), decoder.bmp().height);
+    hand_in(this->slot_, shown, still.bytes, still.w, still.h, still.stride);
+    this->slot_.ok = true;
   }
-  if (jpeg.buffer) roomy::release(jpeg.buffer);
-}
+
+  Slot &slot_;
+  int fd_ = -1;
+  uint8_t *chunk_ = nullptr;
+  roomy::Text head_;
+  Head answer_;
+  size_t received_ = 0;  // of the picture itself
+  Body body_ = Body::UNKNOWN;
+  Decoder decoder_;
+  Gather jpeg_;
+};
 
 static void task_main(void *arg) {
   auto &slot = *static_cast<Slot *>(arg);
-  download(slot);
+  Download(slot).run();
 #ifdef USE_ESP32
   // The least of the stack any download left unused, logged as it falls: the margin STACK_BYTES really has.
   static std::atomic<unsigned> least{~0u};

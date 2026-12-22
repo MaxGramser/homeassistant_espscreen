@@ -357,169 +357,205 @@ static void turn_loader(Stream &s) {
 // The glass held for a copy of the lay-out, and how long that waited for it (another stream's copy, LVGL's flush).
 static void hold_timed(Stream &s) { s.wait_us += take_glass(); }
 
+// ---- One picture onto the glass ----
+// The stream ends here, and says it failed: whoever opened it falls back to its stills.
+static void give_up(Stream &s) {
+  s.failed = true;
+  s.stopping = true;
+}
+
+// One picture on its way: what its decoder says of it, how it lies, and where it goes.
+struct Picture {
+  picture_engine::Still info;
+  int lies = 0;              // degrees the app turned it (X-Turn)
+  int cw = 0, ch = 0;        // its card, as the picture lies
+  Rect where;                // on the glass, upright
+  int scale = 0;             // of a full view
+  picture_engine::Cut into;  // of a tile: the part of the picture its card takes, and how large
+  int64_t decoded_at = 0;
+  uint32_t decode_us = 0;
+  // The decoder writes whole MCUs (picture_jpeg.h): `info.stride` pixels a row, this many of them.
+  int rows() const { return static_cast<int>(this->info.bytes / 2 / this->info.stride); }
+  // The app sent it at the card's own size (it makes them for the card, a few pixels over).
+  bool fits_card() const {
+    return this->into.scale == picture_engine::AS_IS && this->into.covers(this->cw, this->ch) &&
+           this->into.in_w == this->cw && this->into.in_h == this->ch;
+  }
+};
+
+// Where it goes: a full view's picture as large as fits its room, worked out on the picture upright; a tile's into its
+// card, the card as the picture lies.
+static bool place_picture(Stream &s, Picture &p) {
+  const int w = p.info.w, h = p.info.h;
+  p.cw = turned_w(s.area.w, s.area.h, p.lies);
+  p.ch = turned_h(s.area.w, s.area.h, p.lies);
+  if (s.look.tile) {
+    p.into = picture_engine::cut(w, h, p.cw, p.ch, s.look.contain);
+    if (p.into.ok) p.where = s.area;
+  } else {
+    const picture_engine::Fit f =
+        picture_engine::fit(turned_w(w, h, p.lies), turned_h(w, h, p.lies), s.area.x, s.area.y, s.area.w, s.area.h);
+    if (!f.empty()) p.where = Rect{f.x, f.y, f.w, f.h};
+    p.scale = f.scale;
+  }
+  if (!p.where.empty()) return true;
+  if (s.skipped++ == 0) ESP_LOGW(TAG, "a picture of %dx%d does not fit its room (%dx%d)", w, h, s.area.w, s.area.h);
+  return false;
+}
+
+// The buffer it is decoded into, grown to the largest one so far.
+static bool picture_room(Stream &s, const Picture &p) {
+  if (p.info.bytes <= s.picture_size) return true;
+  if (s.picture) free(s.picture);
+  s.picture = picture_engine::output(p.info.bytes, &s.picture_size);
+  if (s.picture) return true;
+  s.picture_size = 0;
+  ESP_LOGW(TAG, "no memory for a picture of %dx%d", p.info.w, p.info.h);
+  return false;
+}
+
+// The canvas a tile's card of `w` x `h` is composed in, grown the same way.
+static bool canvas_room(Stream &s, int w, int h) {
+  const size_t need = (static_cast<size_t>(w) * h * 2 + 127) & ~static_cast<size_t>(127);
+  if (need <= s.canvas_size) return true;
+  if (s.canvas) free(s.canvas);
+  s.canvas = static_cast<uint16_t *>(heap_caps_aligned_calloc(128, 1, need, MALLOC_CAP_SPIRAM));
+  s.canvas_size = s.canvas ? need : 0;
+  return s.canvas != nullptr;
+}
+
+// A P4's decoder works through the 2D-DMA, as the PPA and the panel's copy of each of LVGL's strips do: it decodes
+// while it holds the glass (glass.h). Its wait counts in the glass's report, not in the stream's own. An S3's decodes
+// with the CPU, and holds nothing (picture_engine::Limits::decode_on_glass).
+static bool decode_picture(Stream &s, const uint8_t *data, size_t length, Picture &p) {
+  const bool on_glass = picture_engine::limits().decode_on_glass;
+  if (on_glass) take_glass();
+  if (s.stopping) {
+    if (on_glass) give_glass();
+    return false;
+  }
+  const int64_t from = esp_timer_get_time();
+  const bool decoded = picture_engine::decode_into(data, length, s.picture, s.picture_size);
+  p.decoded_at = esp_timer_get_time();
+  p.decode_us = static_cast<uint32_t>(p.decoded_at - from);
+  if (on_glass) give_glass();
+  if (!decoded) s.skipped++;
+  return decoded;
+}
+
+// The part `from` of the pixels at `pixels` (`stride` a row, `rows` of them) onto the glass, where the stream's picture
+// stands: with the glass held, unless the stream was stopped meanwhile. From the first one on LVGL draws nothing there.
+static esp_err_t onto_glass(Stream &s, const void *pixels, int stride, int rows, const Rect &from, const Rect &where,
+                            int scale) {
+  const glass::Panel panel = glass::panel();
+  const Rect target = on_panel(where, s.turn, panel.w, panel.h);
+  hold_timed(s);
+  const int64_t began = esp_timer_get_time();
+  esp_err_t err = ESP_OK;
+  if (!s.stopping) {
+    glass::place(s.room, where);
+    err = copy(s, pixels, stride, rows, from.x, from.y, from.w, from.h, glass::frame_buffer(),
+               static_cast<size_t>(panel.w) * panel.h * 2, panel.w, panel.h, target.x, target.y, scale, s.onto_turn);
+  }
+  give_glass();
+  if (s.look.tile) s.onto_us += static_cast<uint32_t>(esp_timer_get_time() - began);
+  return err;
+}
+
+// The card as composed in the stream's canvas, whole.
+static esp_err_t canvas_onto_glass(Stream &s, int w, int h) {
+  return onto_glass(s, s.canvas, w, h, {0, 0, w, h}, s.area, picture_engine::AS_IS);
+}
+
+// A live picture stands on the glass; the first one says when it came.
+static void shown_live(Stream &s) {
+  if (!s.live) {
+    s.live_ms = esphome::millis() - s.started_at;
+    s.live = true;
+  }
+  s.shown++;
+}
+
+// A live tile's picture of its card's own size: the card is composed in the decoded picture where it lies, and the PPA
+// copies it once, onto the glass. Through the card's canvas the PPA worked twice under the glass, and four tiles waited
+// their turn for it: on a reTerminal D1001 18 ms into the canvas and 18.5 onto the glass a picture, with 20 ms
+// composing between, so each tile waited 60 to 80 ms for the others (2026-10-28).
+static esp_err_t show_in_place(Stream &s, const Picture &p) {
+  const int64_t from = esp_timer_get_time();
+  const int stride = p.info.stride;
+  lay_overlay(reinterpret_cast<uint16_t *>(s.picture) + static_cast<size_t>(p.into.in_y) * stride + p.into.in_x, stride,
+              overlay_now(s));
+  s.compose_us += static_cast<uint32_t>(esp_timer_get_time() - from);
+  return onto_glass(s, s.picture, stride, p.rows(), {p.into.in_x, p.into.in_y, p.cw, p.ch}, s.area,
+                    picture_engine::AS_IS);
+}
+
+// Any other tile's: cut or fitted into its card's canvas, on black where it leaves room, then the shade, corners and
+// name over it. A still goes this way too: its loader turns over the canvas. `loading`: that loader stands on it.
+static esp_err_t show_through_canvas(Stream &s, const Picture &p, bool still, bool &loading) {
+  const auto &into = p.into;
+  if (!into.covers(p.cw, p.ch)) memset(s.canvas, 0, static_cast<size_t>(p.cw) * p.ch * 2);
+  // Into the card's canvas, not the glass, but through the PPA all the same: with the glass held.
+  hold_timed(s);
+  const int64_t from = esp_timer_get_time();
+  const esp_err_t err = copy(s, s.picture, p.info.stride, p.rows(), into.in_x, into.in_y, into.in_w, into.in_h,
+                             s.canvas, s.canvas_size, p.cw, p.ch, into.out_x, into.out_y, into.scale, 0);
+  give_glass();
+  const int64_t copied = esp_timer_get_time();
+  s.into_us += static_cast<uint32_t>(copied - from);
+  if (err != ESP_OK) return err;
+  lay_overlay(s.canvas, p.cw, overlay_now(s));
+  loading = still && lay_loader(s);
+  s.compose_us += static_cast<uint32_t>(esp_timer_get_time() - copied);
+  return canvas_onto_glass(s, p.cw, p.ch);
+}
+
 // One picture of `length` bytes at `data`: decoded, laid out, and copied onto the glass. `still`: the camera's still
 // from before its stream came, with the loader over it on a tile. `turn`: how the app turned the picture for a turned
 // glass (X-Turn, the hello's picture_turn): a tile lays its card over it as it lies, and the PPA turns only what is
 // left between the picture and the glass, nothing on a glass the app turned it for.
 static void show(Stream &s, const uint8_t *data, size_t length, bool still, int turn) {
-  picture_engine::Still info;
-  if (!picture_engine::info(data, length, info)) {
+  Picture p;
+  p.lies = turn;
+  if (!picture_engine::info(data, length, p.info)) {
     s.skipped++;
     return;
   }
-  // The decoder writes whole MCUs (picture_jpeg.h): `stride_w` pixels a row, `rows` of them.
-  const int stride_w = info.stride;
-  const int rows = static_cast<int>(info.bytes / 2 / info.stride);
-  const int w = info.w, h = info.h;
-  // Where it goes: a full view's picture as large as fits its room, worked out on the picture upright; a tile's into
-  // its card, the card as the picture lies.
-  int scale = 0;
-  Rect where;
-  picture_engine::Cut into;
-  const int lies = turn;
-  const int cw = turned_w(s.area.w, s.area.h, lies), ch = turned_h(s.area.w, s.area.h, lies);
-  if (s.look.tile) {
-    into = picture_engine::cut(w, h, cw, ch, s.look.contain);
-    if (into.ok) where = s.area;
-  } else {
-    const picture_engine::Fit f =
-        picture_engine::fit(turned_w(w, h, lies), turned_h(w, h, lies), s.area.x, s.area.y, s.area.w, s.area.h);
-    if (!f.empty()) where = Rect{f.x, f.y, f.w, f.h};
-    scale = f.scale;
-  }
-  if (where.empty()) {
-    if (s.skipped++ == 0) ESP_LOGW(TAG, "a picture of %dx%d does not fit its room (%dx%d)", w, h, s.area.w, s.area.h);
-    return;
-  }
-  const size_t need = info.bytes;
-  if (need > s.picture_size) {
-    if (s.picture) free(s.picture);
-    s.picture = picture_engine::output(need, &s.picture_size);
-    if (!s.picture) {
-      s.picture_size = 0;
-      ESP_LOGW(TAG, "no memory for a picture of %dx%d", w, h);
-      s.failed = true;
-      s.stopping = true;
-      return;
-    }
-  }
-  // A P4's decoder works through the 2D-DMA, as the PPA and the panel's copy of each of LVGL's strips do: it decodes
-  // while it holds the glass (glass.h). Its wait counts in the glass's report, not in the stream's own. An S3's decodes
-  // with the CPU, and holds nothing (picture_engine::Limits::decode_on_glass).
-  const bool on_glass = picture_engine::limits().decode_on_glass;
-  if (on_glass) take_glass();
-  if (s.stopping) {
-    if (on_glass) give_glass();
-    return;
-  }
-  const int64_t t0 = esp_timer_get_time();
-  const bool decoded = picture_engine::decode_into(data, length, s.picture, s.picture_size);
-  const int64_t t1 = esp_timer_get_time();
-  if (on_glass) give_glass();
-  if (!decoded) {
-    s.skipped++;
-    return;
-  }
+  if (!place_picture(s, p)) return;
+  if (!picture_room(s, p)) return give_up(s);
+  if (!decode_picture(s, data, length, p)) return;
   if (s.shown == 0)
-    ESP_LOGI(TAG, "picture %dx%d (decoded %d wide) in %u us, for %dx%d at %d,%d, scale %d", w, h, stride_w,
-             (unsigned) (t1 - t0), where.w, where.h, where.x, where.y, s.look.tile ? into.scale : scale);
-  const glass::Panel panel = glass::panel();
-  const size_t glass_size = static_cast<size_t>(panel.w) * panel.h * 2;
-  esp_err_t err = ESP_OK;
-  bool loading = false;
-  if (s.look.tile && !overlay_for(s, lies)) {
+    ESP_LOGI(TAG, "picture %dx%d (decoded %d wide) in %u us, for %dx%d at %d,%d, scale %d", p.info.w, p.info.h,
+             p.info.stride, (unsigned) p.decode_us, p.where.w, p.where.h, p.where.x, p.where.y,
+             s.look.tile ? p.into.scale : p.scale);
+  if (s.look.tile && !overlay_for(s, p.lies)) {
     ESP_LOGW(TAG, "no memory for the overlay of a card of %dx%d", s.area.w, s.area.h);
-    s.failed = true;
-    s.stopping = true;
-    return;
+    return give_up(s);
   }
-  const int onto = turn_between(lies, s.turn);
-  s.onto_turn = onto;
-  // A live tile's picture the app sent at the card's own size (it makes them for the card, a few pixels over): the card
-  // is composed in the decoded picture where it lies, and the PPA copies it once, onto the glass. Through the card's
-  // canvas the PPA worked twice under the glass, and four tiles waited their turn for it: on a reTerminal D1001 18 ms
-  // into the canvas and 18.5 onto the glass a picture, with 20 ms composing between, so each tile waited 60 to 80 ms
-  // for the others (2026-10-28). A still keeps the canvas, which its loader turns over.
-  if (s.look.tile && !still && into.ok && into.scale == picture_engine::AS_IS && into.covers(cw, ch) &&
-      into.in_w == cw && into.in_h == ch) {
-    int64_t from = esp_timer_get_time();
-    uint16_t *card = reinterpret_cast<uint16_t *>(s.picture) + static_cast<size_t>(into.in_y) * stride_w + into.in_x;
-    lay_overlay(card, stride_w, overlay_now(s));
-    const Rect target = on_panel(s.area, s.turn, panel.w, panel.h);
-    s.compose_us += static_cast<uint32_t>(esp_timer_get_time() - from);
-    hold_timed(s);
-    from = esp_timer_get_time();
-    if (!s.stopping) {
-      glass::place(s.room, s.area);  // from now on LVGL draws nothing here
-      err = copy(s, s.picture, stride_w, rows, into.in_x, into.in_y, cw, ch, glass::frame_buffer(), glass_size, panel.w,
-                 panel.h, target.x, target.y, picture_engine::AS_IS, onto);
-    }
-    give_glass();
-    s.onto_us += static_cast<uint32_t>(esp_timer_get_time() - from);
-  } else if (s.look.tile) {
-    // The card: the picture cut or fitted into it, on black where it leaves room, then the shade, corners and name.
-    const size_t canvas_need = (static_cast<size_t>(cw) * ch * 2 + 127) & ~static_cast<size_t>(127);
-    if (canvas_need > s.canvas_size) {
-      if (s.canvas) free(s.canvas);
-      s.canvas = static_cast<uint16_t *>(heap_caps_aligned_calloc(128, 1, canvas_need, MALLOC_CAP_SPIRAM));
-      s.canvas_size = s.canvas ? canvas_need : 0;
-      if (!s.canvas) {
-        ESP_LOGW(TAG, "no memory for a card of %dx%d", cw, ch);
-        s.failed = true;
-        s.stopping = true;
-        return;
-      }
-    }
-    if (!into.covers(cw, ch)) memset(s.canvas, 0, static_cast<size_t>(cw) * ch * 2);
-    // Into the card's canvas, not the glass, but through the PPA all the same: with the glass held.
-    hold_timed(s);
-    int64_t from = esp_timer_get_time();
-    err = copy(s, s.picture, stride_w, rows, into.in_x, into.in_y, into.in_w, into.in_h, s.canvas, s.canvas_size, cw,
-               ch, into.out_x, into.out_y, into.scale, 0);
-    give_glass();
-    int64_t to = esp_timer_get_time();
-    s.into_us += static_cast<uint32_t>(to - from);
-    if (err == ESP_OK) {
-      lay_overlay(s.canvas, cw, overlay_now(s));
-      loading = still && lay_loader(s);
-      from = esp_timer_get_time();
-      s.compose_us += static_cast<uint32_t>(from - to);
-      const Rect target = on_panel(s.area, s.turn, panel.w, panel.h);
-      hold_timed(s);
-      from = esp_timer_get_time();
-      if (!s.stopping) {
-        glass::place(s.room, s.area);  // from now on LVGL draws nothing here
-        err = copy(s, s.canvas, cw, ch, 0, 0, cw, ch, glass::frame_buffer(), glass_size, panel.w, panel.h, target.x,
-                   target.y, picture_engine::AS_IS, onto);
-      }
-      give_glass();
-      s.onto_us += static_cast<uint32_t>(esp_timer_get_time() - from);
-    }
-  } else {
+  s.onto_turn = turn_between(p.lies, s.turn);
+  bool loading = false;
+  esp_err_t err;
+  if (!s.look.tile) {
     // The full view: scaled to fill its room on the way (the app sends the camera's own size where that is smaller).
-    const Rect target = on_panel(where, s.turn, panel.w, panel.h);
-    hold_timed(s);
-    if (!s.stopping) {
-      glass::place(s.room, where);
-      err = copy(s, s.picture, stride_w, rows, 0, 0, w, h, glass::frame_buffer(), glass_size, panel.w, panel.h,
-                 target.x, target.y, scale, onto);
+    err = onto_glass(s, s.picture, p.info.stride, p.rows(), {0, 0, p.info.w, p.info.h}, p.where, p.scale);
+  } else if (!still && p.fits_card()) {
+    err = show_in_place(s, p);
+  } else {
+    if (!canvas_room(s, p.cw, p.ch)) {
+      ESP_LOGW(TAG, "no memory for a card of %dx%d", p.cw, p.ch);
+      return give_up(s);
     }
-    give_glass();
+    err = show_through_canvas(s, p, still, loading);
   }
   if (err != ESP_OK) {
     ESP_LOGW(TAG, "copy to the glass failed: %s", esp_err_to_name(err));
-    s.failed = true;
-    s.stopping = true;
-    return;
+    return give_up(s);
   }
-  s.decode_us += static_cast<uint32_t>(t1 - t0);
-  s.copy_us += static_cast<uint32_t>(esp_timer_get_time() - t1);
+  s.decode_us += p.decode_us;
+  s.copy_us += static_cast<uint32_t>(esp_timer_get_time() - p.decoded_at);
   s.warming = loading;
-  if (!still && !s.live) {
-    s.live_ms = esphome::millis() - s.started_at;
-    s.live = true;
-  }
-  s.shown++;
+  if (still) s.shown++;
+  else shown_live(s);
 }
 
 // After a live tile's picture: its pace kept and the pause it owes, to its share of the engine's budget or to a busy
@@ -753,8 +789,6 @@ void own_frame(const uint8_t *data, int width, int height, bool yuv420) {
 // (docs/PLATFORM_PLAN.md 4.12).
 static bool take_frames(Stream &s) {
   s.connected_ms = s.answered_ms = s.first_bytes_ms = esphome::millis() - s.started_at;
-  const glass::Panel panel = glass::panel();
-  const size_t glass_size = static_cast<size_t>(panel.w) * panel.h * 2;
   const int cw = s.area.w, ch = s.area.h;
   if (!overlay_for(s, 0)) {
     ESP_LOGW(TAG, "no memory for the overlay of a card of %dx%d", cw, ch);
@@ -764,22 +798,11 @@ static bool take_frames(Stream &s) {
   s.onto_turn = s.turn;
   while (!s.stopping) {
     if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(WAIT_MS)) || !s.own_full.load(std::memory_order_acquire)) continue;
-    const int64_t t0 = esp_timer_get_time();
+    const int64_t from = esp_timer_get_time();
     lay_overlay(s.canvas, cw, overlay_now(s));
-    const int64_t t1 = esp_timer_get_time();
-    s.compose_us += static_cast<uint32_t>(t1 - t0);
-    const Rect target = on_panel(s.area, s.turn, panel.w, panel.h);
-    hold_timed(s);
-    const int64_t t2 = esp_timer_get_time();
-    esp_err_t err = ESP_OK;
-    if (!s.stopping) {
-      glass::place(s.room, s.area);  // from now on LVGL draws nothing here
-      err = copy(s, s.canvas, cw, ch, 0, 0, cw, ch, glass::frame_buffer(), glass_size, panel.w, panel.h, target.x,
-                 target.y, picture_engine::AS_IS, s.turn);
-    }
-    give_glass();
-    s.onto_us += static_cast<uint32_t>(esp_timer_get_time() - t2);
-    s.copy_us += static_cast<uint32_t>(esp_timer_get_time() - t0);
+    s.compose_us += static_cast<uint32_t>(esp_timer_get_time() - from);
+    const esp_err_t err = canvas_onto_glass(s, cw, ch);
+    s.copy_us += static_cast<uint32_t>(esp_timer_get_time() - from);
     s.own_full.store(false, std::memory_order_release);
     if (err != ESP_OK) {
       ESP_LOGW(TAG, "copy to the glass failed: %s", esp_err_to_name(err));
@@ -787,11 +810,7 @@ static bool take_frames(Stream &s) {
       break;
     }
     s.warming = false;
-    if (!s.live) {
-      s.live_ms = esphome::millis() - s.started_at;
-      s.live = true;
-    }
-    s.shown++;
+    shown_live(s);
   }
   return true;
 }
@@ -941,6 +960,103 @@ constexpr size_t INTERNAL_FLOOR_BYTES = 32 * 1024;
 bool room_for_another() { return room_for(census(streams), picture_engine::limits().streams); }
 bool beside() { return beside(picture_engine::limits().streams); }
 
+// ---- A stream made ----
+static bool connection_fits() {
+  const size_t internal = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  if (internal >= STREAM_INTERNAL_BYTES + INTERNAL_FLOOR_BYTES) return true;
+  ESP_LOGW(TAG, "internal RAM %u KB: too little for a stream's connection (%u KB with %u KB left), the stills stay",
+           (unsigned) (internal / 1024), (unsigned) (STREAM_INTERNAL_BYTES / 1024),
+           (unsigned) (INTERNAL_FLOOR_BYTES / 1024));
+  return false;
+}
+
+static int free_slot() {
+  for (int i = 0; i < MAX_STREAMS; ++i)
+    if (!streams[i]) return i;
+  return -1;
+}
+
+// The camera's sound between the task and the main loop: its storage in PSRAM (only the task and the speaker's copy
+// read it), its control inside the chip (see Stream::sound).
+static bool make_sound(Stream &s) {
+  s.sound_control = static_cast<StaticStreamBuffer_t *>(
+      heap_caps_malloc(sizeof(StaticStreamBuffer_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  // A static stream buffer holds a byte less than its storage (FreeRTOS keeps one free; xStreamBufferCreate adds it
+  // itself): one more, so it holds SOUND_BUFFER, an even count of bytes.
+  s.sound_storage = static_cast<uint8_t *>(roomy::allocate(SOUND_BUFFER + 1));
+  if (s.sound_control && s.sound_storage)
+    s.sound = xStreamBufferCreateStatic(SOUND_BUFFER + 1, 1, s.sound_storage, s.sound_control);
+  s.sound_part = static_cast<uint8_t *>(roomy::allocate(SOUND_PART));
+  s.sound_piece = static_cast<uint8_t *>(roomy::allocate(SOUND_PART));
+  return s.sound && s.sound_part && s.sound_piece;
+}
+
+// Pixels as LVGL drew them, the stream's own copy with its rows together: their owner may draw the card again
+// meanwhile.
+static uint32_t *copy_of(const uint32_t *pixels, int w, int h, int stride) {
+  auto *own = static_cast<uint32_t *>(heap_caps_malloc(static_cast<size_t>(w) * h * 4, MALLOC_CAP_SPIRAM));
+  if (!own) return nullptr;
+  if (!stride) stride = w;
+  for (int y = 0; y < h; ++y)
+    memcpy(own + static_cast<size_t>(y) * w, pixels + static_cast<size_t>(y) * stride, static_cast<size_t>(w) * 4);
+  return own;
+}
+
+// What a tile lays over its pictures, of `look`: its name, and the mark of a squeezed tile. Without the memory for the
+// mark the tile simply goes without; without its name there is no stream.
+static bool make_marks(Stream &s, const Look &look) {
+  if (look.name && look.name_w > 0 && look.name_h > 0) {
+    s.look.name = s.name = copy_of(look.name, look.name_w, look.name_h, look.name_stride);
+    s.look.name_stride = look.name_w;
+    if (!s.name) return false;
+  }
+  if (look.badge && look.badge_w > 0 && look.badge_h > 0) {
+    s.look.badge = s.badge = copy_of(look.badge, look.badge_w, look.badge_h, look.badge_stride);
+    s.look.badge_stride = look.badge_w;
+  }
+  return true;
+}
+
+// Everything a stream needs before its task starts. False without the memory for it; what was made goes with the
+// stream.
+static bool make_buffers(Stream &s, const Look &look, bool sound) {
+  // The screen's own camera's frames are copied into the card's canvas: no input, no decoded picture.
+  if (s.source == &OWN_CAMERA) {
+    if (!canvas_room(s, s.area.w, s.area.h)) return false;
+  } else {
+    const auto limits = picture_engine::limits();
+    s.input = picture_engine::input(look.tile ? limits.tile_picture_bytes : limits.picture_bytes, &s.input_size);
+    if (!s.input) return false;
+  }
+  s.ppa = picture_engine::client();
+  return s.ppa && (!sound || !has_speaker() || make_sound(s)) && (!look.tile || make_marks(s, look));
+}
+
+static Stream *make_stream(const std::string &url, const Rect &area, const Look &look, bool sound) {
+  auto *s = new Stream();
+  s->url = url;
+  s->area = area;
+  s->look = look;
+  s->look.name = s->look.badge = nullptr;  // the stream's own copies (make_marks)
+  s->turn = glass::turn();
+  s->started_at = s->reported_at = esphome::millis();
+  s->source = is_own(url) ? &OWN_CAMERA : look.tile ? &ASK_EACH : &STREAM;
+  if (!make_buffers(*s, look, sound)) {
+    ESP_LOGW(TAG, "no memory for another stream");
+    free_stream(s);
+    return nullptr;
+  }
+  // The loader's square of the card, kept under it while it turns; without the memory the tile simply has none.
+  int lx = 0, ly = 0;
+  if (loader_spot(look, area.w, area.h, lx, ly))
+    s->under = static_cast<uint16_t *>(
+        heap_caps_malloc(static_cast<size_t>(look.loader) * look.loader * 2, MALLOC_CAP_SPIRAM));
+  s->room = glass::reserve(area);
+  if (s->room >= 0) return s;
+  free_stream(s);
+  return nullptr;
+}
+
 Handle open(const std::string &url, const Rect &area, const Look &look, bool sound, audio_owner::Role role) {
   if (!available() || area.empty() || (!look.tile && !full_view())) return -1;
   // Every stream counts, of every kind, and one still ending too: its task holds its connection until it is gone. A
@@ -949,101 +1065,16 @@ Handle open(const std::string &url, const Rect &area, const Look &look, bool sou
     ESP_LOGW(TAG, "no room for another stream: %d at once on this screen", picture_engine::limits().streams);
     return -1;
   }
-  if (!is_own(url)) {
-    const size_t internal = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-    if (internal < STREAM_INTERNAL_BYTES + INTERNAL_FLOOR_BYTES) {
-      ESP_LOGW(TAG, "internal RAM %u KB: too little for a stream's connection (%u KB with %u KB left), the stills stay",
-               (unsigned) (internal / 1024), (unsigned) (STREAM_INTERNAL_BYTES / 1024),
-               (unsigned) (INTERNAL_FLOOR_BYTES / 1024));
-      return -1;
-    }
-  }
-  int slot = -1;
-  for (int i = 0; i < MAX_STREAMS && slot < 0; ++i)
-    if (!streams[i]) slot = i;
+  const bool own = is_own(url);
+  if (!own && !connection_fits()) return -1;
+  const int slot = free_slot();
   if (slot < 0) return -1;
   if (!picture_engine::start() || !glass::frame_buffer()) {
     ESP_LOGW(TAG, "cannot stream on this panel");
     return -1;
   }
-  auto *s = new Stream();
-  s->url = url;
-  s->area = area;
-  s->look = look;
-  s->look.name = nullptr;
-  s->turn = glass::turn();
-  s->started_at = s->reported_at = esphome::millis();
-  s->source = is_own(url) ? &OWN_CAMERA : look.tile ? &ASK_EACH : &STREAM;
-  const bool own = s->source == &OWN_CAMERA;
-  if (own) {
-    // The card's canvas the camera's frames are copied into: no input, no decoded picture.
-    s->canvas_size = (static_cast<size_t>(area.w) * area.h * 2 + 127) & ~static_cast<size_t>(127);
-    s->canvas = static_cast<uint16_t *>(heap_caps_aligned_calloc(128, 1, s->canvas_size, MALLOC_CAP_SPIRAM));
-    if (!s->canvas) s->canvas_size = 0;
-  } else {
-    s->input = picture_engine::input(
-        look.tile ? picture_engine::limits().tile_picture_bytes : picture_engine::limits().picture_bytes,
-        &s->input_size);
-  }
-  s->ppa = picture_engine::client();
-  bool ok = (own ? s->canvas != nullptr : s->input != nullptr) && s->ppa;
-  if (ok && sound && has_speaker()) {
-    // The camera's sound between the task and the main loop: its storage in PSRAM (only the task and the speaker's copy
-    // read it), its control inside the chip (see Stream::sound).
-    s->sound_control = static_cast<StaticStreamBuffer_t *>(
-        heap_caps_malloc(sizeof(StaticStreamBuffer_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-    // A static stream buffer holds a byte less than its storage (FreeRTOS keeps one free; xStreamBufferCreate adds it
-    // itself): one more, so it holds SOUND_BUFFER, an even count of bytes.
-    s->sound_storage = static_cast<uint8_t *>(roomy::allocate(SOUND_BUFFER + 1));
-    if (s->sound_control && s->sound_storage)
-      s->sound = xStreamBufferCreateStatic(SOUND_BUFFER + 1, 1, s->sound_storage, s->sound_control);
-    s->sound_part = static_cast<uint8_t *>(roomy::allocate(SOUND_PART));
-    s->sound_piece = static_cast<uint8_t *>(roomy::allocate(SOUND_PART));
-    ok = s->sound && s->sound_part && s->sound_piece;
-  }
-  // The name as LVGL drew it, the stream's own copy: its owner may draw the card again meanwhile.
-  if (ok && look.tile && look.name && look.name_w > 0 && look.name_h > 0) {
-    s->name = static_cast<uint32_t *>(
-        heap_caps_malloc(static_cast<size_t>(look.name_w) * look.name_h * 4, MALLOC_CAP_SPIRAM));
-    ok = s->name != nullptr;
-    if (ok) {
-      const int stride = look.name_stride ? look.name_stride : look.name_w;
-      for (int y = 0; y < look.name_h; ++y)
-        memcpy(s->name + static_cast<size_t>(y) * look.name_w, look.name + static_cast<size_t>(y) * stride,
-               static_cast<size_t>(look.name_w) * 4);
-      s->look.name = s->name;
-      s->look.name_stride = look.name_w;
-    }
-  }
-  // The squeezed mark the same way; without the memory for it the tile simply goes without.
-  s->look.badge = nullptr;
-  if (ok && look.tile && look.badge && look.badge_w > 0 && look.badge_h > 0) {
-    s->badge = static_cast<uint32_t *>(
-        heap_caps_malloc(static_cast<size_t>(look.badge_w) * look.badge_h * 4, MALLOC_CAP_SPIRAM));
-    if (s->badge) {
-      const int stride = look.badge_stride ? look.badge_stride : look.badge_w;
-      for (int y = 0; y < look.badge_h; ++y)
-        memcpy(s->badge + static_cast<size_t>(y) * look.badge_w, look.badge + static_cast<size_t>(y) * stride,
-               static_cast<size_t>(look.badge_w) * 4);
-      s->look.badge = s->badge;
-      s->look.badge_stride = look.badge_w;
-    }
-  }
-  if (!ok) {
-    ESP_LOGW(TAG, "no memory for another stream");
-    free_stream(s);
-    return -1;
-  }
-  // The loader's square of the card, kept under it while it turns; without the memory the tile simply has none.
-  int lx = 0, ly = 0;
-  if (loader_spot(look, area.w, area.h, lx, ly))
-    s->under = static_cast<uint16_t *>(
-        heap_caps_malloc(static_cast<size_t>(look.loader) * look.loader * 2, MALLOC_CAP_SPIRAM));
-  s->room = glass::reserve(area);
-  if (s->room < 0) {
-    free_stream(s);
-    return -1;
-  }
+  auto *s = make_stream(url, area, look, sound);
+  if (!s) return -1;
   streams[slot] = s;
   if (!psram_task::start(s->task, task_main, "live_view", STACK_BYTES, s, STREAM_PRIORITY,
                          picture_engine::limits().stream_core)) {
