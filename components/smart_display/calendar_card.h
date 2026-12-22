@@ -1411,19 +1411,158 @@ inline const char *view_word(const Words &wd, View v) {
   return (v == UP_NEXT ? wd.views[0] : v == DAY ? wd.views[1] : v == MONTH ? wd.views[3] : wd.views[2]).c_str();
 }
 
+// The calendars the view choice left on: the others leave the plan, their events and their dots in the month.
+inline Data without_hidden(const Data &all, uint32_t hidden) {
+  Data d = all;
+  d.events.clear();
+  for (auto &e : all.events)
+    if (!(hidden & (1u << std::min<int>(e.cal, 7)))) d.events.push_back(e);
+  for (auto &mask : d.glance) mask &= uint8_t(~hidden);
+  return d;
+}
+
+struct Month {
+  int month, year;  // month 0 to 11
+};
+
+// The month `offset` months from the one `date` is in.
+inline Month month_from(const Date &date, int offset) {
+  const int m = date.month - 1 + offset, years = m >= 0 ? m / 12 : -((11 - m) / 12);
+  return {m - 12 * years, date.year + years};
+}
+
+// The words over a view: the line under the calendar's name, and the period on show, short: "18 – 24 Oct", "Sun 18
+// Oct", "October 2026".
+struct Heading {
+  std::string line, period;
+};
+
+inline Heading heading(const Data &d, const Words &wd, View v, Moment t, const State &st, int first, int days) {
+  const auto month_short = [&](int month) {
+    return wd.months_short[month - 1].empty() ? wd.months[month - 1] : wd.months_short[month - 1];
+  };
+  const auto with_year = [](const std::string &month, int year) { return month + " " + std::to_string(year); };
+  const auto with_day = [](int day, const std::string &month) { return std::to_string(day) + " " + month; };
+  if (v == WEEK || v == BLOCKS) {
+    const Date a = date_of(d, first), z = date_of(d, first + days - 1);
+    const std::string from = a.month == z.month ? std::to_string(a.day) : with_day(a.day, month_short(a.month));
+    return {with_year(wd.months[a.month - 1], a.year), from + " – " + with_day(z.day, month_short(z.month))};
+  }
+  if (v == MONTH) {
+    const Month m = month_from(date_of(d, t.day), st.month);
+    return {with_year(wd.months[m.month], m.year), with_year(month_short(m.month + 1), m.year)};
+  }
+  const int day = v == DAY ? st.day : t.day;
+  const Date date = date_of(d, day);
+  return {long_day(wd, d, day), wd.days[date.weekday] + " " + with_day(date.day, month_short(date.month))};
+}
+
+// The full screen while it is planned: what it knows, and the room under its head.
+struct FullPlan {
+  Full &f;
+  const Measure &m;
+  const Data &d;
+  Moment t;
+  const Options &o;
+  const Words &wd;
+  const State &st;
+  const Status now;
+  const int x, y, w, h;
+  Pen p{f.fixed, m};
+
+  int bottom() const { return y + h; }
+
+  void next_up() {
+    const int least = up_next_min(m), up = std::max(least, std::min(h / 2, least + 2 * L(m, VALUE)));
+    const int list_y = up + P(12, 6);
+    up_next(p, x, y, w, up, d, t, o, wd);
+    list(p, x, y + list_y, w, h - list_y, d, t, now, wd, 12, now.now >= 0 ? -1 : now.next);
+  }
+
+#ifdef SD_MOD_CALENDAR_GRID
+  // The hours of `ws`, scrolling in the room from `top` down; it opens at `open`, the hour before what is of interest.
+  void hours(const WeekShape &ws, int top, int open) {
+    f.sx = x;
+    f.sy = top;
+    f.sw = w;
+    f.sh = bottom() - top;
+    Pen sp{f.scroll, m};
+    const int edge = L(m, SMALL);
+    week_grid(sp, 0, edge, ws, d, t, wd, false, 0, 0);
+    f.scroll.height = edge + (ws.h1 - ws.h0) * ws.hour_h + edge;
+    f.scroll_to = std::clamp((open - ws.h0) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
+  }
+  int opening_hour(bool today) const { return today ? t.minute / 60 - 1 : 7; }
+
+  // Tall glass (standing up): the day as a scrolling timeline, hours down.
+  void day_hours(int top) {
+    WeekShape ws;
+    ws.days = 1;
+    ws.d0 = st.day;
+    ws.gw = gutter(m, &wd);
+    ws.cw = w - ws.gw;
+    ws.h0 = 0;
+    ws.h1 = 24;
+    const int all_day = all_day_rows(p, x, top, ws, d, wd);
+    ws.hour_h = std::max(hour_pref(m), (bottom() - top - all_day) / 12);
+    hours(ws, top + all_day, opening_hour(st.day == t.day));
+  }
+
+  // The week: the heads and all-day rows stay, the hours scroll.
+  void week(int first, int days) {
+    WeekShape ws;
+    ws.days = days;
+    ws.d0 = first;
+    ws.gw = gutter(m, &wd);
+    ws.cw = (w - ws.gw) / days;
+    int top = y + week_heads(p, x, y, ws, d, t, wd);
+    top += all_day_rows(p, x, top, ws, d, wd);
+    const bool chosen = o.hours_to > o.hours_from;
+    ws.h0 = chosen ? o.hours_from : 0;
+    ws.h1 = chosen ? o.hours_to : 24;
+    // Generous rows: about eleven hours on the glass, never less than a half-hour event needs for its title.
+    ws.hour_h = std::max(hour_pref(m), (bottom() - top) / std::min(11, ws.h1 - ws.h0));
+    hours(ws, top, opening_hour(t.day >= first && t.day < first + days));
+  }
+
+  // The Watch's week on small glass: seven narrow days of colour without words, the hours every three, no scroll.
+  void week_of_blocks(int first) {
+    WeekShape ws;
+    ws.bare = true;
+    ws.days = 7;
+    ws.d0 = first;
+    ws.gw = m.width(SMALL, "00") + P(10, 6);
+    ws.cw = (w - ws.gw) / ws.days;
+    const int edge = L(m, SMALL) / 2, top = y + week_heads(p, x, y, ws, d, t, wd) + edge;
+    WeekShape probe = ws;
+    hours_of(probe, d, t, 0);
+    ws.h0 = probe.h0;
+    ws.h1 = probe.h1;
+    ws.hour_h = std::max(1, (bottom() - top - P(4, 2)) / std::max(1, ws.h1 - ws.h0));
+    week_grid(p, x, top, ws, d, t, wd, false, 0, 0);
+  }
+#endif
+
+  // The strip of days runs from today, a week at a time, as the week does; under it the day as a list. On tall glass a
+  // list would leave half the glass empty: there the hours stand under each other. A lite screen keeps the list (module
+  // calendar_grid draws the hours).
+  void day() {
+    const int week0 = week_start(d, t, o), off = st.day - week0;
+    day_strip(p, x, y, w, d, t, wd, st.day, week0 + 7 * (off >= 0 ? off / 7 : -((6 - off) / 7)));
+    const int top = y + strip_height(m) + P(12, 6), room = bottom() - top;
+#ifdef SD_MOD_CALENDAR_GRID
+    if (room / hour_pref(m) >= 12) return day_hours(top);
+#endif
+    day_list(p, x, top, w, room, d, t, now, wd, st.day);
+  }
+};
+
 // Plans the whole full screen for a state; returns the view drawn (a week the glass cannot hold becomes the Watch's
 // week without words; a day on tall glass becomes a scrolling timeline).
 inline View plan_full(Full &f, const Measure &m, int width, int height, int margin, const Data &all, Moment t,
                       const Options &o, const Words &wd, const std::string &name, const State &st) {
-  // Calendars hidden from the view choice leave the plan, their events and their dots in the month.
   Data kept;
-  if (st.hidden) {
-    kept = all;
-    kept.events.clear();
-    for (auto &e : all.events)
-      if (!(st.hidden & (1u << std::min<int>(e.cal, 7)))) kept.events.push_back(e);
-    for (auto &mask : kept.glance) mask &= uint8_t(~st.hidden);
-  }
+  if (st.hidden) kept = without_hidden(all, st.hidden);
   const Data &d = st.hidden ? kept : all;
   f.fixed.clear();
   f.scroll.clear();
@@ -1431,153 +1570,34 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
   f.sh = 0;
   f.scroll_to = 0;
   f.month_list = false;
-  Pen p{f.fixed, m};
-  const int body_y = margin + key_size(m) + P(12, 6), bw = width - 2 * margin, bh = height - body_y - margin;
+  const int y = margin + key_size(m) + P(12, 6), w = width - 2 * margin, h = height - y - margin;
+  FullPlan plan{f, m, d, t, o, wd, st, status(d, t, o), margin, y, w, h};
+
   View v = st.view;
 #ifndef SD_MOD_CALENDAR_GRID
   if (v != UP_NEXT) v = DAY;  // a lite screen's full screen: Up next and the day (module calendar_grid has the rest)
 #endif
-  const bool week_ok = week_fits(m, bw, bh, false);
+  const bool week_ok = week_fits(m, w, h, false);
   if (v == WEEK && !week_ok) v = BLOCKS;
   // The week moves by the days it shows: three days on narrow glass, so forward shows the next three, none skipped.
-  const int week_days = v == BLOCKS ? 7 : fit_days(m, bw), week_d0 = week_start(d, t, o) + week_days * st.week;
+  const int fits = fit_days(m, w), days = v == BLOCKS ? 7 : fits, first = week_start(d, t, o) + days * st.week;
   // Fewer days than a week are named by their count, "3 days", as Google's calendar does; the key and its choice agree.
-  const int fits = week_ok ? fit_days(m, bw) : 7;
-  const std::string week_word = fits < 7 ? with(wd.days_view, std::to_string(fits)) : wd.views[2];
-  std::string second;
-  if (v == WEEK || v == BLOCKS) {
-    const Date wk = date_of(d, week_d0);
-    second = wd.months[wk.month - 1] + " " + std::to_string(wk.year);
-  } else if (v == MONTH) {
-    const Date dt = date_of(d, t.day);
-    int mo = dt.month - 1 + st.month, yr = dt.year;
-    while (mo < 0) {
-      mo += 12;
-      --yr;
-    }
-    while (mo > 11) {
-      mo -= 12;
-      ++yr;
-    }
-    second = wd.months[mo] + " " + std::to_string(yr);
-  } else second = long_day(wd, d, v == DAY ? st.day : t.day);
-  // The period on show, short: "18 – 24 Oct", "Sun 18 Oct", "October 2026".
-  auto month_short = [&](int month) {
-    return wd.months_short[month - 1].empty() ? wd.months[month - 1] : wd.months_short[month - 1];
-  };
-  std::string period;
-  if (v == WEEK || v == BLOCKS) {
-    const Date a = date_of(d, week_d0), z = date_of(d, week_d0 + week_days - 1);
-    period = a.month == z.month ? std::to_string(a.day) + " – " + std::to_string(z.day) + " " + month_short(z.month)
-                                : std::to_string(a.day) + " " + month_short(a.month) + " – " + std::to_string(z.day) +
-                                      " " + month_short(z.month);
-  } else if (v == DAY || v == UP_NEXT) {
-    const Date dt = date_of(d, v == DAY ? st.day : t.day);
-    period = wd.days[dt.weekday] + " " + std::to_string(dt.day) + " " + month_short(dt.month);
-  } else {
-    const Date dt = date_of(d, t.day);
-    int mo = dt.month - 1 + st.month, yr = dt.year;
-    while (mo < 0) {
-      mo += 12;
-      --yr;
-    }
-    while (mo > 11) {
-      mo -= 12;
-      ++yr;
-    }
-    period = month_short(mo + 1) + " " + std::to_string(yr);
-  }
-  const HeaderPlace hp =
-      header(p, width, margin, name, second, v == WEEK ? week_word : std::string(view_word(wd, v)), wd, period);
-  const Status s = status(d, t, o);
-  if (v == UP_NEXT) {
-    const int uh = std::max(up_next_min(m), std::min(bh / 2, up_next_min(m) + 2 * L(m, VALUE)));
-    up_next(p, margin, body_y, bw, uh, d, t, o, wd);
-    list(p, margin, body_y + uh + P(12, 6), bw, bh - uh - P(12, 6), d, t, s, wd, 12, s.now >= 0 ? -1 : s.next);
+  const std::string week_word = week_ok && fits < 7 ? with(wd.days_view, std::to_string(fits)) : wd.views[2];
+  const std::string word = v == WEEK ? week_word : view_word(wd, v);
+  const Heading words = heading(d, wd, v, t, st, first, days);
+  const HeaderPlace head = header(plan.p, width, margin, name, words.line, word, wd, words.period);
+
+  if (v == UP_NEXT) plan.next_up();
+  else if (v == DAY) plan.day();
 #ifdef SD_MOD_CALENDAR_GRID
-  } else if (v == MONTH) {
-    f.month_list = month(p, margin, body_y, bw, bh, d, t, wd, st.day, st.month, o.week_numbers);
+  else if (v == MONTH) f.month_list = month(plan.p, margin, y, w, h, d, t, wd, st.day, st.month, o.week_numbers);
+  else if (v == BLOCKS) plan.week_of_blocks(first);
+  else plan.week(first, days);
 #endif
-  } else if (v == DAY) {
-    // The strip runs from today, a week at a time, as the week does.
-    const int w0 = week_start(d, t, o),
-              d0 = w0 + 7 * ((st.day - w0) >= 0 ? (st.day - w0) / 7 : -((w0 - st.day + 6) / 7));
-    day_strip(p, margin, body_y, bw, d, t, wd, st.day, d0);
-    const int y = body_y + strip_height(m) + P(12, 6), h = body_y + bh - y;
-    // Tall glass (standing up): the day as a scrolling timeline, hours down; a list would leave half the glass empty.
-    // A lite screen keeps the list (module calendar_grid draws the hours).
-#ifdef SD_MOD_CALENDAR_GRID
-    if (h / hour_pref(m) >= 12) {
-      WeekShape ws;
-      ws.days = 1;
-      ws.d0 = st.day;
-      ws.gw = gutter(m, &wd);
-      ws.cw = bw - ws.gw;
-      const int ar = all_day_rows(p, margin, y, ws, d, wd);
-      ws.h0 = 0;
-      ws.h1 = 24;
-      ws.hour_h = std::max(hour_pref(m), (h - ar) / 12);
-      f.sx = margin;
-      f.sy = y + ar;
-      f.sw = bw;
-      f.sh = h - ar;
-      Pen sp{f.scroll, m};
-      const int top = L(m, SMALL);
-      week_grid(sp, 0, top, ws, d, t, wd, false, 0, 0);
-      f.scroll.height = top + 24 * ws.hour_h + top;
-      f.scroll_to =
-          std::clamp((st.day == t.day ? t.minute / 60 - 1 : 7) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
-    } else
-#endif
-      day_list(p, margin, y, bw, h, d, t, s, wd, st.day);
-  }
-#ifdef SD_MOD_CALENDAR_GRID
-  else {
-    // The week: the heads and all-day rows stay, the hours scroll; it opens an hour before now.
-    WeekShape ws;
-    ws.bare = v == BLOCKS;
-    ws.days = week_days;
-    ws.d0 = week_d0;
-    ws.gw = ws.bare ? m.width(SMALL, "00") + P(10, 6) : gutter(m, &wd);
-    ws.cw = (bw - ws.gw) / ws.days;
-    int y = body_y + week_heads(p, margin, body_y, ws, d, t, wd);
-    if (!ws.bare) y += all_day_rows(p, margin, y, ws, d, wd);
-    const int h = body_y + bh - y;
-    if (ws.bare) {
-      // The Watch's week on small glass: seven narrow days of colour without words, the hours every three, no scroll.
-      WeekShape probe = ws;
-      hours_of(probe, d, t, 0);
-      ws.h0 = probe.h0;
-      ws.h1 = probe.h1;
-      const int top = L(m, SMALL) / 2;
-      ws.hour_h = std::max(1, (h - top - P(4, 2)) / std::max(1, ws.h1 - ws.h0));
-      week_grid(p, margin, y + top, ws, d, t, wd, false, 0, 0);
-    } else {
-      ws.h0 = 0;
-      ws.h1 = 24;
-      if (o.hours_to > o.hours_from) {
-        ws.h0 = o.hours_from;
-        ws.h1 = o.hours_to;
-      }
-      // Generous rows: about eleven hours on the glass, never less than a half-hour event needs for its title.
-      ws.hour_h = std::max(hour_pref(m), h / std::min(11, ws.h1 - ws.h0));
-      f.sx = margin;
-      f.sy = y;
-      f.sw = bw;
-      f.sh = h;
-      Pen sp{f.scroll, m};
-      const int top = L(m, SMALL);
-      week_grid(sp, 0, top, ws, d, t, wd, false, 0, 0);
-      f.scroll.height = top + (ws.h1 - ws.h0) * ws.hour_h + top;
-      const bool this_week = t.day >= ws.d0 && t.day < ws.d0 + ws.days;
-      f.scroll_to =
-          std::clamp(((this_week ? t.minute / 60 - 1 : 7) - ws.h0) * ws.hour_h, 0, std::max(0, f.scroll.height - f.sh));
-    }
-  }
-#endif
-  Pen op{f.overlay, m};
-  if (st.menu) choice(op, width, height, margin, hp, v, wd, all, st.hidden, week_word);
-  else if (st.sheet >= 0) sheet(op, width, height, margin, d, t, wd, st.sheet, st.detail);
+
+  Pen over{f.overlay, m};
+  if (st.menu) choice(over, width, height, margin, head, v, wd, all, st.hidden, week_word);
+  else if (st.sheet >= 0) sheet(over, width, height, margin, d, t, wd, st.sheet, st.detail);
   f.view = v;
   return v;
 }

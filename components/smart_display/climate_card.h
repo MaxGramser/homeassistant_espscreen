@@ -127,6 +127,141 @@ inline void keys_beside(const Metrics &m, Layout &l, int x, int w, int y, int ke
   l.plus = {wide != key ? x + w - wide : 2 * cx - mx - key, y, wide, key};
 }
 
+// The heights of the card's blocks while they are made to fit the glass.
+struct Blocks {
+  const Metrics &m;
+  const int height;          // the room between the top bar and the foot of the glass
+  const bool box;            // it has a temperature to set
+  const bool range, beside;  // two setpoints; the modes and the rows beside the setpoint instead of under it
+  const bool modes;
+  const int rows;
+  bool status;  // the line that says what the thermostat does
+  int gap = m.gap(), mode_h = m.mode_h(), row_h = m.row_h(), edge = m.edge(), setpoint_h = box ? m.setpoint_max() : 0;
+  bool caption = box, caption_is_status = false, small_number = false;
+
+  int number_w() const { return small_number ? m.small_number_w : m.number_w; }
+  int number_h() const { return small_number ? m.small_number_h : m.number_h; }
+  int least_setpoint() const { return box ? m.min_setpoint(caption, small_number) : 0; }
+  int settings_h() const { return rows ? 2 * edge + rows * row_h + (rows - 1) * m.row_gap() : 0; }
+  // In one column the blocks stand under each other; in two the setpoint stands beside them.
+  int stack() const {
+    const int below = (modes ? gap + mode_h : 0) + (rows ? gap + settings_h() : 0);
+    if (!box) return std::max(0, below - gap);
+    return beside ? std::max(setpoint_h, below - gap) : setpoint_h + below;
+  }
+  int status_h() const { return status ? m.status_h + gap / 2 : 0; }
+  int spare() const { return height - status_h() - stack(); }
+
+  static bool less(int &value, int least, int by) {
+    if (value <= least) return false;
+    value = std::max(least, value - by);
+    return true;
+  }
+  // Gives up the next thing for the `over` pixels there are too many, in order: the spaces, the setpoint's room, the
+  // keys and the rows, the state line (which moves under the number), and last the word under it. Nothing a finger uses
+  // is ever given up. False when there is nothing left to give.
+  bool give_way(int over) {
+    if (less(gap, ui::px(6), over) || less(setpoint_h, least_setpoint(), over) || less(mode_h, m.min_key(), over) ||
+        less(row_h, m.min_row(), over) || less(edge, ui::px(6), over))
+      return true;
+    if (status && box) {
+      status = false;
+      caption_is_status = caption && !range;
+      return true;
+    }
+    // The word under the number goes before the number gets smaller: the number is what the card is for, and it is
+    // never the smallest thing on it.
+    if (caption && !range) {
+      caption = caption_is_status = false;
+      setpoint_h = std::max(least_setpoint(), setpoint_h - over);
+      return true;
+    }
+    // The number itself is the last thing to give: smaller digits, but every control keeps its place.
+    if (box && !small_number && m.small_number_h < m.number_h) {
+      small_number = true;
+      setpoint_h = std::max(least_setpoint(), setpoint_h - (m.number_h - m.small_number_h));
+      return true;
+    }
+    return false;
+  }
+  // A concession frees whole pixels of a block, often more than was asked for. What is left over goes back, so a card
+  // never stands with a band of empty glass above and below it: first the line that says what the thermostat does, then
+  // the rows and keys, then the setpoint's room itself.
+  void give_back(bool said) {
+    if (!caption && spare() >= m.caption_h && setpoint_h + m.caption_h <= m.setpoint_max()) {  // NOLINT
+      caption = true;
+      caption_is_status = !status && !said;
+      setpoint_h += m.caption_h;
+    }
+    const auto grow = [this](int &value, int most, int shares) {
+      if (spare() > 0 && value < most) value += std::min(most - value, spare() / shares);
+    };
+    grow(row_h, m.row_h(), std::max(1, rows));
+    grow(mode_h, m.mode_h(), 1);
+    if (box) grow(setpoint_h, m.setpoint_max(), 1);
+  }
+  void fit(bool said) {
+    while (spare() < 0 && give_way(-spare())) {
+    }  // where nothing is left to give, the glass is smaller than a finger's worth of controls: the card keeps them
+    give_back(said);
+  }
+};
+
+// The number between its keys, in the column `at`, with the word under it; for a range the band along the foot.
+//
+// The - and + stand beside the number, a gap from the widest number this thermostat shows, so they belong to it and
+// stay put while it changes; as tall as a mode key, so the card has one height of key. They fill the column from that
+// gap to its edges, over the ends of the mode keys under them (ui::wide_key); a column with no room for a pill has them
+// round beside the number. Their height: a mode key's height, no taller than their room beside the number and in the
+// setpoint's height.
+inline void place_setpoint(const Metrics &m, Layout &l, const Blocks &b, const Rect &at) {
+  const auto key_for = [&](int height) {
+    const int beside = (at.w - b.number_w()) / 2 - m.key_inset();
+    return std::clamp(std::min({b.mode_h, height, beside}), m.touch, m.key_max());
+  };
+  const auto place_keys = [&](int y, int height, int key) {
+    keys_beside(m, l, at.x, at.w, y + (height - key) / 2, key, b.number_w());
+  };
+  const auto between = [&](int y, int h) {
+    return Rect{l.minus.right(), y, std::max(1, l.plus.x - l.minus.right()), h};
+  };
+  l.setpoint = at;
+  if (!l.range) {
+    place_keys(at.y, at.h, key_for(at.h));
+    const int block = b.number_h() + (b.caption ? m.caption_h : 0);
+    l.number = between(at.y + (at.h - block) / 2, b.number_h());
+    if (b.caption) l.caption = between(l.number.bottom(), m.caption_h);
+    return;
+  }
+  // The band runs along the card's foot; the number and its keys share what is above it.
+  const int foot = m.caption_h + m.pad(), room = std::max(1, at.h - foot) - m.pad(), key = key_for(room);
+  place_keys(at.y + m.pad(), std::max(key, room), key);
+  // Keys taller than the room above the band would stand on it, over its knobs: at the band's ends instead, where a
+  // knob rarely is (the CYD).
+  if (key > room) {
+    l.minus = {at.x + m.key_inset(), l.minus.y, key, key};
+    l.plus = {at.right() - m.key_inset() - key, l.minus.y, key, key};
+  }
+  l.number = between(l.minus.cy() - b.number_h() / 2, b.number_h());
+  l.caption = {at.x + m.key_inset(), at.bottom() - foot, at.w - 2 * m.key_inset(), m.caption_h};
+}
+
+// The modes and under them the rows, from (`x`, `y`).
+inline void place_settings(const Metrics &m, Layout &l, const Blocks &b, int x, int y, int w) {
+  if (l.mode_count) {
+    l.modes = {x, y, w, b.mode_h};
+    y += b.mode_h + b.gap;
+  }
+  if (!l.row_count) return;
+  l.settings = {x, y, w, b.settings_h()};
+  y += b.edge;
+  for (int i = 0; i < l.row_count; ++i, y += b.row_h + m.row_gap()) {
+    const Rect row = l.rows[i] = {x + b.edge, y, w - 2 * b.edge, b.row_h};
+    l.row_icons[i] = {row.x, y, m.row_icon(), b.row_h};
+    l.row_tracks[i] = {row.x + m.row_icon(), y, row.w - m.row_icon(), b.row_h};
+  }
+}
+
 // The card's parts in an area `width` wide, between `top` (under the top bar) and `bottom` (the glass, minus
 // the margin). `modes` is how many hvac modes the device supports apart from off, `rows` how many setting rows
 // it has (the fan, the swing). `columns` comes from overlay_card::columns(). Without `box` (a device with no
@@ -142,154 +277,34 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   l.mode_gap = m.mode_gap();
   l.power = {width - m.bar_x - m.bar, m.bar_y, m.bar, m.bar};
 
-  int gap = m.gap(), mode_h = m.mode_h(), row_h = m.row_h(), edge = m.edge();
-  int setpoint_h = box ? m.setpoint_max() : 0;
-  bool caption = box, status = !said;
-
-  const int inner = width - 2 * m.side;
-  const int left_w = l.columns == 2 ? std::max(min_column(m), (inner - ui::column_gap()) / 2) : inner;
-  const int right_w = l.columns == 2 ? inner - left_w - ui::column_gap() : inner;
+  const bool beside = l.columns == 2;
+  const int inner = width - 2 * m.side, between = ui::column_gap();
+  const int left_w = beside ? std::max(min_column(m), (inner - between) / 2) : inner;
+  const int right_w = beside ? inner - left_w - between : inner, right_x = m.side + inner - right_w;
   l.mode_count = modes > 1 ? mode_keys_fit(m, right_w, modes) : 0;
 
-  auto number_height = [&] { return l.small_number ? m.small_number_h : m.number_h; };
-  auto floor_setpoint = [&] { return box ? m.min_setpoint(caption, l.small_number) : 0; };
-  auto settings_h = [&] { return l.row_count ? 2 * edge + l.row_count * row_h + (l.row_count - 1) * m.row_gap() : 0; };
-  // In one column the blocks stand under each other; in two the setpoint stands beside them.
-  auto stack = [&] {
-    const int below = (l.mode_count ? gap + mode_h : 0) + (l.row_count ? gap + settings_h() : 0);
-    if (!box) return std::max(0, below - gap);
-    return l.columns == 2 ? std::max(setpoint_h, below - gap) : setpoint_h + below;
-  };
-  // Give room up in order: the spaces, the setpoint's room, the keys and the rows, the state line (which moves
-  // under the number), and last the word under it. Nothing a finger uses is ever given up.
-  auto room_now = [&] { return bottom - top - (status ? m.status_h + gap / 2 : 0); };
-  while (stack() > room_now()) {
-    const int over = stack() - room_now();
-    if (gap > ui::px(6)) {
-      gap = std::max(ui::px(6), gap - over);
-      continue;
-    }
-    if (setpoint_h > floor_setpoint()) {
-      setpoint_h = std::max(floor_setpoint(), setpoint_h - over);
-      continue;
-    }
-    if (mode_h > m.min_key()) {
-      mode_h = std::max(m.min_key(), mode_h - over);
-      continue;
-    }
-    if (row_h > m.min_row()) {
-      row_h = std::max(m.min_row(), row_h - over);
-      continue;
-    }
-    if (edge > ui::px(6)) {
-      edge = std::max(ui::px(6), edge - over);
-      continue;
-    }
-    if (status && box) {
-      status = false;
-      l.caption_is_status = caption && !l.range;
-      continue;
-    }
-    // The word under the number goes before the number gets smaller: the number is what the card is for, and it is
-    // never the smallest thing on it.
-    if (caption && !l.range) {
-      caption = false;
-      l.caption_is_status = false;
-      setpoint_h = std::max(floor_setpoint(), setpoint_h - over);
-      continue;
-    }
-    // The number itself is the last thing to give: smaller digits, but every control keeps its place.
-    if (box && !l.small_number && m.small_number_h < m.number_h) {
-      l.small_number = true;
-      setpoint_h = std::max(floor_setpoint(), setpoint_h - (m.number_h - m.small_number_h));
-      continue;
-    }
-    break;  // the glass is smaller than a finger's worth of controls; the card keeps them anyway
-  }
-  // A concession frees whole pixels of a block, often more than was asked for. What is left over goes back,
-  // so a card never stands with a band of empty glass above and below it: first the line that says what the
-  // thermostat does, then the rows and keys, then the setpoint's room itself.
-  if (!caption && room_now() - stack() >= m.caption_h && setpoint_h + m.caption_h <= m.setpoint_max()) {  // NOLINT
-    caption = true;
-    l.caption_is_status = !status && !said;
-    setpoint_h += m.caption_h;
-  }
-  auto give = [&](int &value, int ceiling, int per_pixel) {
-    const int spare = room_now() - stack();
-    if (spare <= 0 || value >= ceiling || per_pixel <= 0) return;
-    value += std::min(ceiling - value, spare / per_pixel);
-  };
-  give(row_h, m.row_h(), std::max(1, l.row_count));
-  give(mode_h, m.mode_h(), 1);
-  if (box) give(setpoint_h, m.setpoint_max(), 1);
+  Blocks b{.m = m,
+           .height = bottom - top,
+           .box = box,
+           .range = l.range,
+           .beside = beside,
+           .modes = l.mode_count > 0,
+           .rows = l.row_count,
+           .status = !said};
+  b.fit(said);
+  l.small_number = b.small_number;
+  l.caption_is_status = b.caption_is_status;
 
-  int y = top;
-  if (status) {
-    l.status = {m.side, y, inner, m.status_h};
-    y += m.status_h + gap / 2;
+  if (b.status) l.status = {m.side, top, inner, m.status_h};
+  // A card that leaves room stands in the middle of what is left.
+  const int y = top + b.status_h() + std::max(0, b.spare()) / 2;
+  if (box) place_setpoint(m, l, b, {m.side, y, left_w, b.setpoint_h});
+  int settings_y = box ? y + b.setpoint_h + b.gap : y;
+  if (beside) {
+    const int below = (b.modes ? b.mode_h : 0) + (b.modes && b.rows ? b.gap : 0) + b.settings_h();
+    settings_y = y + std::max(0, (b.setpoint_h - below) / 2);
   }
-  const int left_x = m.side, right_x = l.columns == 2 ? left_x + left_w + ui::column_gap() : left_x;
-  const int content_h = stack();
-  const int spare = std::max(0, bottom - y - content_h);
-  y += spare / 2;  // a card that leaves room stands in the middle of what is left
-
-  // The - and + stand beside the number, a gap from the widest number this thermostat shows, so they belong to it and
-  // stay put while it changes; as tall as a mode key, so the card has one height of key. They fill the column from that
-  // gap to its edges, over the ends of the mode keys under them (ui::wide_key); a column with no room for a pill has
-  // them round beside the number. Their height: a mode key's height, no taller than their room beside the number and in
-  // the setpoint's height.
-  auto key_for = [&](int height) {
-    const int number = l.small_number ? m.small_number_w : m.number_w;
-    const int beside = (left_w - number) / 2 - m.key_inset();
-    return std::clamp(std::min({mode_h, height, beside}), m.touch, m.key_max());
-  };
-  auto place_keys = [&](int top_y, int height, int key) {
-    keys_beside(m, l, left_x, left_w, top_y + (height - key) / 2, key, l.small_number ? m.small_number_w : m.number_w);
-  };
-  if (box) {
-    l.setpoint = {left_x, y, left_w, setpoint_h};
-    place_keys(y, setpoint_h, key_for(setpoint_h));
-    const int block = number_height() + (caption ? m.caption_h : 0);
-    const int number_x = l.minus.right(), number_w = std::max(1, l.plus.x - number_x);
-    l.number = {number_x, y + (setpoint_h - block) / 2, number_w, number_height()};
-    if (caption) l.caption = {number_x, l.number.bottom(), number_w, m.caption_h};
-    if (l.range) {
-      // The band runs along the card's foot; the number and its keys share what is above it.
-      const int foot = m.caption_h + m.pad();
-      const int upper = std::max(1, setpoint_h - foot);
-      const int k = key_for(upper - m.pad());
-      place_keys(y + m.pad(), std::max(k, upper - m.pad()), k);
-      // Keys taller than the room above the band would stand on it, over its knobs: at the band's ends instead, where
-      // a knob rarely is (the CYD).
-      if (k > upper - m.pad()) {
-        l.minus = {left_x + m.key_inset(), l.minus.y, k, k};
-        l.plus = {left_x + left_w - m.key_inset() - k, l.minus.y, k, k};
-      }
-      const int nx = l.minus.right(), nw = std::max(1, l.plus.x - nx);
-      l.number = {nx, l.minus.cy() - number_height() / 2, nw, number_height()};
-      l.caption = {left_x + m.key_inset(), y + setpoint_h - foot, left_w - 2 * m.key_inset(), m.caption_h};
-    }
-  }
-
-  int ry = l.columns == 2 || !box ? y : l.setpoint.bottom() + gap;
-  if (l.columns == 2) {
-    const int below = (l.mode_count ? mode_h : 0) + (l.mode_count && l.row_count ? gap : 0) + settings_h();
-    ry = y + std::max(0, (setpoint_h - below) / 2);
-  }
-  if (l.mode_count) {
-    l.modes = {right_x, ry, right_w, mode_h};
-    ry += mode_h + gap;
-  }
-  if (l.row_count) {
-    l.settings = {right_x, ry, right_w, settings_h()};
-    int iy = ry + edge;
-    for (int i = 0; i < l.row_count; ++i) {
-      l.rows[i] = {right_x + edge, iy, right_w - 2 * edge, row_h};
-      l.row_icons[i] = {l.rows[i].x, iy, m.row_icon(), row_h};
-      l.row_tracks[i] = {l.rows[i].x + m.row_icon(), iy, l.rows[i].w - m.row_icon(), row_h};
-      iy += row_h + m.row_gap();
-    }
-  }
+  place_settings(m, l, b, right_x, settings_y, right_w);
   return l;
 }
 

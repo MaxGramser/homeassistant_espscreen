@@ -75,10 +75,9 @@ inline int extra = 0;
 inline int row_x = 0, row_w = 0, row_h = 0, row_inset = 0, row_text_y = 0;
 // A row's own white card, as each of the three has one (a change of look builds the card again).
 inline lv_obj_t *row_card(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *box = kit::box(
+  return kit::box(
       parent,
       {.at = {x, y, w, h}, .ground = theme::CARD, .radius = ui::px(ui::large() ? 18 : 10), .line = theme::LINE});
-  return box;
 }
 
 // The picker's own spectrum: the colours a light can take, not a look, so they stay the same in dark.
@@ -227,6 +226,131 @@ inline lv_obj_t *gradient_slider(lv_obj_t *parent, const kit::Rect &at, bool hue
                               .user = user});
 }
 
+// The first two rows' keys on a still glass: how many each has, and the words of the first of them (the others follow).
+inline int choices_of(int row) { return row == 0 ? light_choices::COLOURS : light_choices::SHADES; }
+inline const char *choice_name(int row, int n) {
+  return screen_text::tr((row == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n);
+}
+
+// What stands where in a row: worked out once for the three of them.
+struct RowPlan {
+  const lv_font_t *font, *icon_font;
+  const bool large = ui::large(), still = screen_motion::still();
+  const int line_h = lv_font_get_line_height(font), inset = ui::px(large ? 18 : 10), text_y = ui::px(large ? 14 : 5);
+  int x = ui::px(large ? 20 : 12), w = 0, h = 0;  // a row on the card
+  kit::Rect track;                                // the slider in it
+  // On a still glass: the names' keys under the words, and the level.
+  int head = text_y + line_h + ui::px(large ? 8 : 4), key_h = 0, level_h = 0;
+  const int key_gap = std::max(4, ui::px(large ? 8 : 4));
+  light_choices::Grid grids[2];
+
+  int keys_h(int row) const { return grids[row].rows * (key_h + key_gap) - key_gap; }
+  int row_height(int row) const { return !still ? h : head + inset + (row < 2 ? keys_h(row) : level_h); }
+};
+
+// The slider at the foot of its row, under the words. A row squeezed by a short screen keeps its words: the track moves
+// right under them and gets thinner, never thinner than something a finger can still drag.
+inline kit::Rect track_in(const RowPlan &r) {
+  const int w = r.w - 2 * r.inset, lowest = r.text_y + r.line_h + ui::px(r.large ? 6 : 3);
+  int h = ui::px(r.large ? 32 : 18), y = r.h - r.inset + ui::px(r.large ? 2 : 3) - h;
+  if (y < lowest) {
+    const int foot = ui::px(r.large ? 8 : 4);
+    h = std::max(ui::px(r.large ? 18 : 10), r.h - lowest - foot);
+    y = r.h - h - foot;
+  }
+  return {r.inset, y, w, h};
+}
+
+// A still glass: keys with names for the colour and the white shade, as many beside each other as the row has room for,
+// a level thick enough for a key at each end, and so each row as high as what it holds. What the glass lacks in height
+// (`room` for the three) the keys give up, down to their words.
+inline void plan_still(RowPlan &r, int room) {
+  const int pad = ui::px(r.large ? 14 : 8);
+  for (int row = 0; row < 2; ++row) {
+    int widest = 0;
+    for (int n = 0; n < choices_of(row); ++n) {
+      lv_point_t size;
+      lv_text_get_size(&size, choice_name(row, n), r.font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      widest = std::max(widest, static_cast<int>(size.x));
+    }
+    r.grids[row] = light_choices::grid(choices_of(row), r.w - 2 * r.inset, widest + 2 * pad, r.key_gap);
+  }
+  r.key_h = std::max(ui::mm(6), r.line_h + ui::px(14));
+  r.level_h = ui::mm(6);
+  if (r.row_height(0) + r.row_height(1) + r.row_height(2) + 2 * row_gap > room) {
+    r.key_h = r.line_h + ui::px(6);
+    r.level_h = ui::mm(5);
+  }
+  r.track = {r.inset, r.head, r.w - 2 * r.inset, r.level_h};
+}
+
+// A row's icon and name at the left and its value at the right.
+inline void row_words(Row &row, const RowPlan &r) {
+  static constexpr const char *ICONS[] = {"\U000F03D8", "\U000F050F", "\U000F0335"};
+  static constexpr decltype(screen_text::txt::light_color) NAMES[] = {
+      screen_text::txt::light_color, screen_text::txt::light_color_temperature, screen_text::txt::light_brightness};
+  int text_x = r.inset;
+  if (r.icon_font) {
+    const int icon_h = lv_font_get_line_height(r.icon_font);
+    row.icon = kit::words(
+        row.box, ICONS[row.index],
+        {.x = r.inset - ui::px(r.large ? 2 : 1), .y = r.text_y + (r.line_h - icon_h) / 2, .font = r.icon_font});
+    text_x += icon_h + ui::px(r.large ? 6 : 4);
+  }
+  kit::words(row.box, screen_text::tr(NAMES[row.index]), {.x = text_x, .y = r.text_y});
+  row.value = lv_label_create(row.box);
+  lv_obj_align(row.value, LV_ALIGN_TOP_RIGHT, -r.inset, r.text_y);
+}
+
+// The names as keys, on a still glass.
+inline void row_keys(Row &row, const RowPlan &r) {
+  const int i = static_cast<int>(row.index), columns = r.grids[i].columns;
+  const int w = (r.w - 2 * r.inset - (columns - 1) * r.key_gap) / columns;
+  row.count = choices_of(i);
+  for (int n = 0; n < row.count; ++n) {
+    auto *key = row.keys[n] = kit::room(
+        row.box, {r.inset + n % columns * (w + r.key_gap), r.head + n / columns * (r.key_h + r.key_gap), w, r.key_h});
+    lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
+    auto *word = lv_label_create(key);
+    lv_label_set_text(word, choice_name(i, n));
+    lv_obj_center(word);
+    lv_obj_add_event_cb(key, choice_tapped, LV_EVENT_SHORT_CLICKED, &row);
+  }
+}
+
+// The brightness: corners, handle and shortest fill as in Home Assistant's 42 px control slider. Its fill and its track
+// take the lamp's colour as the light is painted (preview), not here. A level (still_glass_lvgl.h draws it) has no stub
+// to hold: it counts from nothing in whole tenths.
+inline lv_obj_t *brightness_slider(Row &row, const RowPlan &r) {
+  return kit::slider(row.box, {.at = r.track,
+                               .low = r.still ? 0 : 1,
+                               .high = 100,
+                               .stub = !r.still,
+                               .handle = ui::px(r.large ? 4 : 3),
+                               .corner = r.track.h * 12 / 42,
+                               .reach = ui::px(r.large ? 12 : 8),
+                               .on_move = event,
+                               .user = &row});
+}
+
+inline void build_row(lv_obj_t *parent, Row &row, unsigned index, const RowPlan &r) {
+  row.index = index;
+  row.h = r.row_height(static_cast<int>(index));
+  row.box = row_card(parent, r.x, top + static_cast<int>(index) * spacing, r.w, row.h);
+  lv_obj_set_style_text_font(row.box, r.font, 0);
+  row_words(row, r);
+  const bool keys = r.still && index < 2;
+  if (keys) row_keys(row, r);
+  else if (index == 2) row.slider = brightness_slider(row, r);
+  else row.slider = gradient_slider(row.box, r.track, index == 0, index ? 2000 : 0, index ? 6500 : 360, event, &row);
+  colours(row);
+  if (keys) choose(row, -1);
+  else preview(row);
+}
+
 // Three white cards like the tiles: an icon, the name and the value, then a pill-shaped track.
 // Colour and temperature are gradient pills with a round knob in the chosen colour; brightness
 // is filled like the tile sliders, with the white handle inside the fill.
@@ -238,153 +362,35 @@ inline lv_obj_t *gradient_slider(lv_obj_t *parent, const kit::Rect &at, bool hue
 inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height,
                   const lv_font_t *icon_font = nullptr) {
   // The look decides the class, never the glass: a wide panel draws the same rows, only at its own density.
-  const bool large = ui::large();
-  top = ui::px(large ? 100 : 52);
+  RowPlan r{font, icon_font};
+  top = ui::px(r.large ? 100 : 52);
+  row_gap = ui::px(r.large ? 12 : 5);
+  glass_h = height;
   // The three rows share the room under the title. A row wants the look's pitch, keeps at least a finger and
   // its words, and the three together never take more than what is left, so the card fits any glass it lands
   // on (a 800 x 480 panel at 217 dpi asked for 122 x 1.28 = 156 px a row and ran off the bottom). Three rows
   // are two pitches and one card: the last row needs no gap under it, which is why the gap counts once more.
-  const int wanted = ui::px(large ? 122 : 60), gap = ui::px(large ? 12 : 5);
-  const int least = ui::touch_min() + lv_font_get_line_height(font) + ui::px(12);
-  const int room = height - top - ui::px(large ? 18 : 8);
-  spacing = std::max(least, std::min(wanted, (room + gap) / (3 + extra)));
-  row_gap = gap;
-  glass_h = height;
-  int margin = ui::px(large ? 20 : 12), w = width - 2 * margin, card_h = spacing - gap;
-  int inset = ui::px(large ? 18 : 10), text_y = ui::px(large ? 14 : 5), track_h = ui::px(large ? 32 : 18);
-  row_x = margin;
-  row_w = w;
-  row_h = card_h;
-  row_inset = inset;
-  row_text_y = text_y;
-  int track_x = inset, track_w = w - 2 * inset, track_y = card_h - inset + (ui::px(large ? 2 : 3)) - track_h;
-  // A still glass: keys with names for the colour and the white shade, a level thick enough for a key at each end,
-  // and so each row as high as what it holds. What the glass lacks in height the keys give up, down to their words.
-  const bool still = screen_motion::still();
-  const int line_h = lv_font_get_line_height(font), head = text_y + line_h + ui::px(large ? 8 : 4), under = inset;
-  const int key_gap = std::max(4, ui::px(large ? 8 : 4)), key_pad = ui::px(large ? 14 : 8);
-  int key_h = std::max(ui::mm(6), line_h + ui::px(14)), level_h = ui::mm(6);
-  light_choices::Grid grids[2];
-  if (still) {
-    for (unsigned i = 0; i < 2; ++i) {
-      const int count = i == 0 ? light_choices::COLOURS : light_choices::SHADES;
-      int widest = 0;
-      for (int n = 0; n < count; ++n) {
-        lv_point_t size;
-        lv_text_get_size(
-            &size,
-            screen_text::tr((i == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n),
-            font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-        widest = std::max(widest, static_cast<int>(size.x));
-      }
-      grids[i] = light_choices::grid(count, track_w, widest + 2 * key_pad, key_gap);
-    }
-    const auto all = [&]() {
-      int sum = 3 * (head + under) + 2 * gap + level_h;
-      for (const auto &g : grids) sum += g.rows * key_h + (g.rows - 1) * key_gap;
-      return sum;
-    };
-    if (all() > room - extra * spacing) {
-      key_h = line_h + ui::px(6);
-      level_h = ui::mm(5);
-    }
-  }
-  // A row squeezed by a short screen keeps its words: the track moves right under them and gets thinner,
-  // never thinner than something a finger can still drag.
-  const int lowest = text_y + lv_font_get_line_height(font) + ui::px(large ? 6 : 3), foot = ui::px(large ? 8 : 4);
-  if (track_y < lowest) {
-    track_h = std::max(ui::px(large ? 18 : 10), card_h - lowest - foot);
-    track_y = card_h - track_h - foot;
-  }
-  const int radius = track_h / 2;
-  const char *names[] = {screen_text::tr(screen_text::txt::light_color),
-                         screen_text::tr(screen_text::txt::light_color_temperature),
-                         screen_text::tr(screen_text::txt::light_brightness)};
-  const char *icons[] = {"\U000F03D8", "\U000F050F", "\U000F0335"};
-  for (int i = 0; i < 3; ++i) {
-    auto &row = rows[i];
-    row.index = i;
-    row.h = !still ? card_h : head + under + (i < 2 ? grids[i].rows * key_h + (grids[i].rows - 1) * key_gap : level_h);
-    row.box = kit::room(parent, {margin, top + i * spacing, w, row.h});
-    lv_obj_set_style_bg_opa(row.box, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(row.box, ui::px(large ? 18 : 10), 0);
-    lv_obj_set_style_border_width(row.box, 1, 0);
-    lv_obj_set_style_text_font(row.box, font, 0);
-    int text_x = inset;
-    if (icon_font) {
-      auto *icon = row.icon = lv_label_create(row.box);
-      lv_label_set_text(icon, icons[i]);
-      lv_obj_set_style_text_font(icon, icon_font, 0);
-      int icon_h = lv_font_get_line_height(icon_font), text_h = lv_font_get_line_height(font);
-      lv_obj_set_pos(icon, inset - (ui::px(large ? 2 : 1)), text_y + (text_h - icon_h) / 2);
-      text_x += icon_h + (ui::px(large ? 6 : 4));
-    }
-    auto *label = lv_label_create(row.box);
-    lv_label_set_text(label, names[i]);
-    lv_obj_set_pos(label, text_x, text_y);
-    row.value = lv_label_create(row.box);
-    lv_obj_align(row.value, LV_ALIGN_TOP_RIGHT, -inset, text_y);
-    if (still && i < 2) {
-      // The names, as many beside each other as the row has room for, each a key.
-      const auto &g = grids[i];
-      row.count = i == 0 ? light_choices::COLOURS : light_choices::SHADES;
-      const int key_w = (track_w - (g.columns - 1) * key_gap) / g.columns;
-      for (int n = 0; n < row.count; ++n) {
-        auto *key = row.keys[n] = kit::room(row.box, {track_x + (n % g.columns) * (key_w + key_gap),
-                                                      head + (n / g.columns) * (key_h + key_gap), key_w, key_h});
-        lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-        lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
-        auto *word = lv_label_create(key);
-        lv_label_set_text(
-            word,
-            screen_text::tr((i == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n));
-        lv_obj_center(word);
-        lv_obj_add_event_cb(key, choice_tapped, LV_EVENT_SHORT_CLICKED, &row);
-      }
-      colours(row);
-      choose(row, -1);
-      continue;
-    }
-    if (still) {
-      // The brightness: its track as thick as a key, right under its words (still_glass_lvgl.h draws the level).
-      track_h = level_h;
-      track_y = head;
-    }
-    const kit::Rect track{track_x, track_y, track_w, track_h};
-    const int reach = ui::px(large ? 12 : 8), handle = ui::px(large ? 4 : 3);
-    if (i < 2) {
-      row.slider = gradient_slider(row.box, track, i == 0, i == 0 ? 0 : 2000, i == 0 ? 360 : 6500, event, &row);
-    } else {
-      // Corners, handle and shortest fill as in Home Assistant's 42 px control slider. Its fill and its track take the
-      // lamp's colour as the light is painted (preview), not here. A level has no stub to hold: it counts from nothing
-      // in whole tenths.
-      row.slider = kit::slider(row.box, {.at = track,
-                                         .low = still ? 0 : 1,
-                                         .high = 100,
-                                         .stub = !still,
-                                         .handle = handle,
-                                         .corner = track_h * 12 / 42,
-                                         .reach = reach,
-                                         .on_move = event,
-                                         .user = &row});
-    }
-    colours(row);
-    preview(row);
-  }
+  const int wanted = ui::px(r.large ? 122 : 60), least = ui::touch_min() + r.line_h + ui::px(12);
+  const int room = height - top - ui::px(r.large ? 18 : 8);
+  spacing = std::max(least, std::min(wanted, (room + row_gap) / (3 + extra)));
+  row_x = r.x;
+  row_w = r.w = width - 2 * r.x;
+  row_h = r.h = spacing - row_gap;
+  row_inset = r.inset;
+  row_text_y = r.text_y;
+  if (r.still) plan_still(r, room - extra * spacing);
+  else r.track = track_in(r);
+  for (unsigned i = 0; i < 3; ++i) build_row(parent, rows[i], i, r);
 }
 
 // The rows the light has, in the middle of the room under the title, and only when that leaves more than a finger
 // over: on a CYD and a Guition three rows already fill the glass, so nothing there moves. The way every card centres
 // what it draws (overlay_card::centre).
 inline int place(const Values &v) {
-  const int showing = (v.color ? 1 : 0) + (v.temperature ? 1 : 0) + 1 + extra;
   // Each row that shows with its own height (all the same on a glass that is lit), and a gap between two.
   int block = extra * spacing - row_gap;
   for (unsigned i = 0; i < 3; ++i)
     if (i == 0 ? v.color : i == 1 ? v.temperature : true) block += rows[i].h + row_gap;
-  (void) showing;
   const int over = glass_h - top - ui::px(ui::large() ? 18 : 8) - block;
   int y = over > ui::touch_min() ? top + over / 2 : top;
   for (unsigned i = 0; i < 3; ++i) {

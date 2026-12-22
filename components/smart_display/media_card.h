@@ -95,129 +95,143 @@ struct Layout {
 
 inline int radius_for(int art) { return std::max(4, art / 12); }
 
+// Places the parts of one card: the volume row along the bottom, and above it one of three forms.
+struct Placer {
+  const Metrics &m;
+  const int width, height;
+  Layout l;
+  const int g = m.gap(), margin = m.margin();
+
+  // The words and the bar are read, not dragged, but a line that runs the width of a ten-inch panel is no easier to
+  // read than the cover is to reach: they keep a hand's width too, in the middle of the card.
+  int hand_w() const { return std::min(width - 2 * margin, m.reach()); }
+  int hand_x() const { return (width - hand_w()) / 2; }
+
+  // The volume row, whatever the form: a slider is dragged, so it never runs wider than a hand spans, and on wider
+  // glass it stands in the middle. `ends` of the player's own keys close it at the right.
+  void volume_row(int key, int ends) {
+    const int y = height - key;
+    int right = hand_x() + hand_w();
+    for (int i = 0; i < ends; ++i) {
+      right -= key;
+      l.ends[i] = {right, y, key, key};
+      right -= g;
+    }
+    l.minus = {hand_x(), y, key, key};
+    l.plus = {right - key, y, key, key};
+    // The knob at 0 or 100 % keeps a gap's air to volume down and up instead of touching them (firmware 0.52.0).
+    const int knob = g + m.knob_h() / 2, x = l.minus.right() + knob;
+    l.volume = {x, y + (key - m.slider_h()) / 2, std::max(1, l.plus.x - knob - x), m.slider_h()};
+  }
+
+  // The bar's row: the elapsed time at the left, the total at the right, the bar between them, on one small line. The
+  // seek knob at either end keeps half a gap's air to the times (firmware 0.52.0). Returns the row's height.
+  int bar_row(int x, int w, int y, bool with_times) {
+    const int time_w = with_times && w >= 4 * m.times_w() ? m.times_w() : 0;  // no room for times on a very narrow row
+    l.times = time_w > 0;
+    const int row_h = l.times ? m.small_h : m.bar_h();
+    l.elapsed = {x, y, time_w, m.small_h};
+    l.total = {x + w - time_w, y, time_w, m.small_h};
+    const int side = time_w ? time_w + g / 2 + m.seek_knob_h() / 2 : 0;
+    l.bar = {x + side, y + (row_h - m.bar_h()) / 2, std::max(1, w - 2 * side), m.bar_h()};
+    return row_h;
+  }
+
+  // Previous, play and next in the middle of the row. Shuffle and repeat (firmware 0.24.0+) stand at its ends as bare
+  // keys, the size of the mute key, and only where the row has room for them beside its three keys at their own gaps:
+  // on the CYD the three keep it.
+  void keys(int x, int w, int y) {
+    const int side = m.mute_h(), three = 2 * m.key_h() + m.play_h();
+    l.sides = w >= three + 2 * m.key_gap() + 2 * (side + m.key_gap());
+    const int inner = l.sides ? w - 2 * (side + m.key_gap()) : w;
+    const int gap = std::clamp((inner - three) / 2, m.min_gap(), m.key_gap());
+    l.prev = {x + (w - three - 2 * gap) / 2, y + (m.play_h() - m.key_h()) / 2, m.key_h(), m.key_h()};
+    l.play = {l.prev.right() + gap, y, m.play_h(), m.play_h()};
+    l.next = {l.play.right() + gap, l.prev.y, m.key_h(), m.key_h()};
+    if (!l.sides) return;
+    l.shuffle = {l.prev.x - m.key_gap() - side, l.play.cy() - side / 2, side, side};
+    l.repeat = {l.next.right() + m.key_gap(), l.shuffle.y, side, side};
+  }
+
+  // The words, the bar and the keys as one column, its parts `gap` apart: where `room` is short the artist goes first,
+  // then the times beside the bar.
+  struct Column {
+    int gap;
+    bool artist, times;
+    int height;
+  };
+  Column column(int gap, int room) const {
+    Column c{gap, true, true, m.title_h + m.artist_h + gap + m.small_h + gap + m.play_h()};
+    c.artist = c.height <= room;
+    if (!c.artist) c.height -= m.artist_h;
+    c.times = c.height <= room;
+    if (!c.times) c.height -= m.small_h - m.bar_h();
+    return c;
+  }
+  // Its words and its bar from `y`; returns where its keys stand.
+  int place_column(const Column &c, int x, int w, int y) {
+    l.artist = c.artist;
+    l.title = {x, y, w, m.title_h};
+    y += m.title_h;
+    if (c.artist) {
+      l.artist_line = {x, y, w, m.artist_h};
+      y += m.artist_h;
+    }
+    y += c.gap;
+    return y + bar_row(x, w, y, c.times) + c.gap;
+  }
+
+  // No pictures on this board: no cover and no square for one. The column stands in the middle of the room, as wide as
+  // the card leaves it and a hand's width at most; the keys' row has the card's whole width, so shuffle and repeat fit
+  // where the cover used to take their room.
+  void without_art(int room) {
+    const Column c = column(g, room);
+    keys(0, width, place_column(c, hand_x(), hand_w(), std::max(0, (room - c.height) / 2)));
+  }
+
+  // The art on top, the texts, the bar and the keys under it, all centred.
+  void tall(int room) {
+    const int keys_y = room - m.play_h(), stack = m.title_h + m.artist_h + g + m.small_h + g,
+              words_y = keys_y - g - stack;
+    const int art = std::max(32, std::min(m.art_cap(width, room), words_y - g));
+    l.art = {(width - art) / 2, std::max(0, (words_y - g - art) / 2), art, art};
+    l.title = {hand_x(), words_y, hand_w(), m.title_h};
+    l.artist_line = {hand_x(), l.title.bottom(), hand_w(), m.artist_h};
+    bar_row(hand_x(), hand_w(), l.artist_line.bottom() + g, true);
+    keys(0, width, keys_y);
+  }
+
+  // The art at the left, a column beside it, centred on the art and never taller than the room; the column's own gaps
+  // are half the card's, so a tile's head leaves room for the artist line. The column keeps a hand's width, and the art
+  // and the column together stand in the middle of the glass.
+  void wide(int room) {
+    const int least_row = 2 * m.key_h() + m.play_h() + 2 * m.min_gap(), free = width - 2 * margin - 2 * g;
+    const int art = std::max(32, std::min({m.art_cap(width, room), room, free - least_row}));
+    const int w = std::max(1, std::min(free - art, m.reach()));
+    const Column c = column(g / 2, room);
+    l.art = {std::max(margin, (width - art - 2 * g - w) / 2), std::max(0, (room - art) / 2), art, art};
+    const int x = l.art.right() + 2 * g,
+              y = std::clamp(l.art.y + (art - c.height) / 2, 0, std::max(0, room - c.height));
+    keys(x, w, place_column(c, x, w, y));
+  }
+};
+
 // The card's parts inside an area of `width` × `height` whose top left is (0, 0), with the volume row's keys
 // `volume_h` tall (layout() below chooses).
 inline Layout layout_with(const Metrics &m, int width, int height, int ends, int volume_h) {
-  Layout l;
-  const int g = m.gap(), margin = m.margin();
-  // The volume row along the bottom, whatever the form: a slider is dragged, so it never runs wider than a hand
-  // spans, and on wider glass it stands in the middle.
-  const int row_w = std::min(width - 2 * margin, m.reach()), row_x = (width - row_w) / 2, row_y = height - volume_h;
-  ends = std::clamp(ends, 0, 2);
-  int right = row_x + row_w;
-  for (int i = 0; i < ends; ++i) {
-    right -= volume_h;
-    l.ends[i] = {right, row_y, volume_h, volume_h};
-    right -= g;
-  }
-  l.minus = {row_x, row_y, volume_h, volume_h};
-  l.plus = {right - volume_h, row_y, volume_h, volume_h};
-  // The knob at 0 or 100 % keeps a gap's air to volume down and up instead of touching them (firmware 0.52.0).
-  const int knob_reach = g + m.knob_h() / 2, slider_x = l.minus.right() + knob_reach;
-  l.volume = {slider_x, row_y + (volume_h - m.slider_h()) / 2, std::max(1, l.plus.x - knob_reach - slider_x),
-              m.slider_h()};
-  const int above = height - volume_h - g;  // room for the rest
+  Placer p{m, width, height, {}};
+  p.volume_row(volume_h, std::clamp(ends, 0, 2));
+  const int room = height - volume_h - p.g;
   // The wide form is for an area too short to stack: a tile over a CYD page. Glass wider than a hand with room
   // for a full cover and the stack takes the tall form instead, the "now playing" a phone draws, and the cover
   // grows with the glass. Every area the two first boards have is too narrow or too short for that, so they
   // keep the form they had.
-  const int stack_min = m.max_art() + m.title_h + m.artist_h + 3 * g + m.small_h + m.play_h();
-  l.wide = width * 4 > height * 5 && !(width > m.reach() && above >= stack_min);
-  const int row_min = 2 * m.key_h() + m.play_h() + 2 * m.min_gap();
-  // The bar's row: the elapsed time at the left, the total at the right, the bar between them, on one small line. The
-  // seek knob at either end keeps half a gap's air to the times (firmware 0.52.0).
-  auto bar_row = [&](int x, int w, int y, bool with_times) {
-    const int tw = with_times && w >= 4 * m.times_w() ? m.times_w() : 0;  // no room for times on a very narrow row
-    l.times = tw > 0;
-    const int row_h = l.times ? m.small_h : m.bar_h();
-    l.elapsed = {x, y, tw, m.small_h};
-    l.total = {x + w - tw, y, tw, m.small_h};
-    const int side = tw ? tw + g / 2 + m.seek_knob_h() / 2 : 0;
-    const int bar_x = x + side, bar_w = std::max(1, w - 2 * side);
-    l.bar = {bar_x, y + (row_h - m.bar_h()) / 2, bar_w, m.bar_h()};
-    return row_h;
-  };
-  auto keys = [&](int x, int w, int y) {
-    // Shuffle and repeat (firmware 0.24.0+) stand at the ends of the row as bare keys, the size of the mute key, and
-    // only where the row has room for them beside its three keys at their own gaps: on the CYD the three keep it.
-    const int side = m.mute_h(), with_sides = 2 * m.key_h() + m.play_h() + 2 * m.key_gap() + 2 * (side + m.key_gap());
-    l.sides = w >= with_sides;
-    const int inner = l.sides ? w - 2 * (side + m.key_gap()) : w;
-    const int gap = std::clamp((inner - 2 * m.key_h() - m.play_h()) / 2, m.min_gap(), m.key_gap());
-    const int row_w = 2 * m.key_h() + m.play_h() + 2 * gap, row_x = x + (w - row_w) / 2;
-    l.prev = {row_x, y + (m.play_h() - m.key_h()) / 2, m.key_h(), m.key_h()};
-    l.play = {row_x + m.key_h() + gap, y, m.play_h(), m.play_h()};
-    l.next = {l.play.right() + gap, l.prev.y, m.key_h(), m.key_h()};
-    if (l.sides) {
-      l.shuffle = {l.prev.x - m.key_gap() - side, l.play.cy() - side / 2, side, side};
-      l.repeat = {l.next.right() + m.key_gap(), l.shuffle.y, side, side};
-    } else {
-      l.shuffle = l.repeat = Rect{};
-    }
-  };
-  if (!m.art) {
-    // No pictures on this board: no cover and no square for one. The words, the bar and the keys stand together in the
-    // middle of the room above the volume row, as wide as the card leaves them and a hand's width at most; the keys'
-    // row has the card's whole width, so shuffle and repeat fit where the cover used to take their room.
-    l.wide = false;
-    const int text_w = std::min(width - 2 * margin, m.reach()), text_x = (width - text_w) / 2;
-    int stack = m.title_h + m.artist_h + g + m.small_h + g + m.play_h();
-    l.artist = stack <= above;
-    if (!l.artist) stack -= m.artist_h;
-    const bool with_times = stack <= above;
-    if (!with_times) stack -= m.small_h - m.bar_h();
-    int y = std::max(0, (above - stack) / 2);
-    l.title = {text_x, y, text_w, m.title_h};
-    y += m.title_h;
-    if (l.artist) {
-      l.artist_line = {text_x, y, text_w, m.artist_h};
-      y += m.artist_h;
-    }
-    y += g;
-    y += bar_row(text_x, text_w, y, with_times);
-    keys(0, width, y + g);
-  } else if (!l.wide) {
-    // Tall: the art on top, the texts, the bar and the keys under it, all centred.
-    const int keys_y = above - m.play_h();
-    const int stack =
-        m.title_h + m.artist_h + g + m.small_h + g;  // between the art and the keys: the bar row is one small line
-    int art = std::min(m.art_cap(width, above), keys_y - g - stack - g);
-    art = std::max(32, art);
-    // The words and the bar are read, not dragged, but a line that runs the width of a ten-inch panel is no
-    // easier to read than the cover is to reach: they keep a hand's width too, in the middle of the card.
-    const int text_w = std::min(width - 2 * margin, m.reach()), text_x = (width - text_w) / 2;
-    const int stack_y = keys_y - g - stack;
-    l.art = {(width - art) / 2, std::max(0, (stack_y - g - art) / 2), art, art};
-    l.title = {text_x, stack_y, text_w, m.title_h};
-    l.artist_line = {text_x, l.title.bottom(), text_w, m.artist_h};
-    bar_row(text_x, text_w, l.artist_line.bottom() + g, true);
-    keys(0, width, keys_y);
-  } else {
-    // Wide: the art at the left, a column beside it, centred on the art and never taller than the room; the column's
-    // own gaps are half the card's, so a tile's head leaves room for the artist line. The column keeps a hand's
-    // width, and the art and the column together stand in the middle of the glass.
-    int art = std::min({m.art_cap(width, above), above, width - 2 * margin - 2 * g - row_min});
-    art = std::max(32, art);
-    const int h = g / 2;
-    int column = m.title_h + m.artist_h + h + m.small_h + h + m.play_h();
-    l.artist = column <= above;
-    if (!l.artist) column -= m.artist_h;
-    bool with_times = column <= above;
-    if (!with_times) column -= m.small_h - m.bar_h();
-    const int w = std::max(1, std::min(width - 2 * margin - 2 * g - art, m.reach()));
-    l.art = {std::max(margin, (width - art - 2 * g - w) / 2), std::max(0, (above - art) / 2), art, art};
-    const int x = l.art.right() + 2 * g;
-    int y = std::clamp(l.art.y + (art - column) / 2, 0, std::max(0, above - column));
-    l.title = {x, y, w, m.title_h};
-    y += m.title_h;
-    if (l.artist) {
-      l.artist_line = {x, y, w, m.artist_h};
-      y += m.artist_h;
-    }
-    y += h;
-    y += bar_row(x, w, y, with_times);
-    keys(x, w, y + h);
-  }
+  const int least_stack = m.max_art() + m.title_h + m.artist_h + 3 * p.g + m.small_h + m.play_h();
+  p.l.wide = m.art && width * 4 > height * 5 && !(width > m.reach() && room >= least_stack);
+  if (!m.art) p.without_art(room);
+  else if (p.l.wide) p.wide(room);
+  else p.tall(room);
+  Layout &l = p.l;
   l.art_radius = radius_for(l.art.w);
   // The bar takes a finger as tall as a key, round its own line; the keys and the words over it keep theirs.
   const int reach = std::max(m.bar_h(), ui::px(m.large ? 32 : 22));
