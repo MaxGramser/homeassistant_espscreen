@@ -779,6 +779,21 @@
       "missed_at": "Missed call",
       "no_screens": "No other screen can be called"
     },
+    "zoom": {
+      "people": "In the meeting",
+      "everyone": "Everyone",
+      "speaker": "Speaker",
+      "mute_all": "Mute everyone",
+      "waits": "Wants to join",
+      "hand": "Raised a hand",
+      "speaks": "Speaking",
+      "pinned": "Pinned",
+      "asked": "Asked to unmute",
+      "host": "Host",
+      "nobody": "Nobody else is here yet",
+      "options": "Options",
+      "sound": "Sound"
+    },
     "clock_page": {
       "title": "Clock",
       "today": "Today",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Now",
+        "none": "No meeting"
+      },
       "builtin": {
         "clock": "Clock",
         "nightstand": "Bedside clock",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Ringtone test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "An automation brings a screen into your Zoom meeting. Its microphone, sound and camera stay off unless you turn them on.",
+        "planned": "At its planned time",
+        "planned_hint": "Also when nobody is in it yet",
+        "started": "When it really starts",
+        "started_hint": "Within about half a minute after somebody is in it",
+        "ended": "When it is over",
+        "ended_hint": "Within about half a minute after everybody left",
+        "title": "Title",
+        "meeting": "Meeting",
+        "meeting_hint": "Its number, or next for the next one in your list",
+        "start": "Planned time",
+        "join": "Join a meeting",
+        "join_hint": "It wakes up and goes into the meeting.",
+        "microphone": "Microphone",
+        "speaker": "Sound",
+        "camera": "Camera",
+        "leave": "Leave the meeting",
+        "leave_hint": "The meeting goes on for the others"
+      }
     }
   },
   "editor": {
@@ -3025,6 +3066,8 @@
         "who": "Calls",
         "who_hint_all": "A tap opens the list of screens.",
         "who_hint_one": "A tap calls this screen at once.",
+        "who_hint_zoom": "The tile says which meeting and when. A tap joins it.",
+        "next_zoom": "The next Zoom meeting",
         "everyone": "Choose from the list",
         "kind": "Kind of call",
         "kind_hint": "Video needs the Screen camera plugin with its part Video on both screens, otherwise it is a call with sound.",
@@ -4787,7 +4830,9 @@
         "card": "“{name}”, a screen of its own on the glass",
         "bar": "Top bar item “{name}”",
         "settings": "Settings",
-        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab"
+        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab",
+        "tells": "Can start an automation: {name}",
+        "does": "An automation can ask: {name}"
       },
       "may": {
         "title": "What it may do",
@@ -5388,7 +5433,8 @@
           "doorbell": "Starts when this doorbell rings (Home Assistant's Doorbell rang).",
           "event": "Starts every time this event fires.",
           "on": "Starts when this turns on.",
-          "press": "Starts every time this is pressed."
+          "press": "Starts every time this is pressed.",
+          "signal": "Starts every time this happens."
         },
         "back": "Back",
         "next": "Next",
@@ -6147,6 +6193,41 @@
           "text": "You see what is on its SD card once the screen is back."
         }
       }
+    },
+    "signals": {
+      "create": "Create an automation",
+      "title": "New automation: {name}",
+      "description": "Made in Tessera's Events: {name}.",
+      "steps": {
+        "when": {
+          "title": "When?",
+          "help": "What starts the automation."
+        },
+        "only": {
+          "title": "Only when something is on?",
+          "help": "For example the lights in the studio. You can leave it out, or add more conditions in Home Assistant later."
+        },
+        "what": {
+          "title": "What should happen?",
+          "help": "What the screen does when it starts."
+        },
+        "screen": {
+          "title": "Which screen?",
+          "help": "Only the screens that can do this are listed."
+        },
+        "with": {
+          "title": "How?",
+          "help": "What you leave off stays off."
+        }
+      },
+      "contains": "Only with this in “{field}”",
+      "contains_hint": "Leave it empty for every time. Capitals make no difference.",
+      "pick_only": "Pick a light, switch or sensor",
+      "only": "Only while this is on",
+      "nothing": "Nothing",
+      "no_screen": "No screen can do this now. It has to be online, with its newest firmware.",
+      "tells": "What it tells Home Assistant",
+      "tells_hint": "To start an automation of your own: add a trigger there, choose Edit in YAML in its menu and paste this."
     }
   }
 }

@@ -48,6 +48,9 @@ extern std::function<void(int)> echo_level;
 void on_call(const std::string &state, const std::string &key, const std::string &name, const std::string &icon, bool video,
              const std::string &link, const std::string &talk, bool peer_camera, const std::string &why, int voice_switch = -1, int echo = -1,
              const std::string &serve = "", const std::string &ringtone = "");
+// Before on_call: what the call `key` starts without (`mu`: 1 the microphone, 2 the sound, 4 the camera), for one an
+// automation made (docs/ZOOM.md, "In an automation"). A finger turns each on with its own key.
+void start_without(const std::string &key, unsigned what);
 // Whether this screen can serve its own camera and voice to the other screen of a call (the hello's `call_direct`).
 bool direct();
 void on_contacts(const std::string &rows, bool append, bool more);
@@ -69,6 +72,7 @@ void turn_list(bool on);                            // the same for the list of 
 bool holds();                                       // keeps the screen from standby
 void build(lv_obj_t *root, const std::string &name);
 live_view::Rect area();                             // the room of the other's picture
+void picture_shown(lv_obj_t *picture);  // a still: into that room
 const std::string &link();
 void sound_changed();
 void closing();

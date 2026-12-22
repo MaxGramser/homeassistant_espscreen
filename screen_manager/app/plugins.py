@@ -41,6 +41,7 @@ import plugin_manifest as pm
 import plugin_module
 import plugin_pictures
 import plugin_reads
+import signals
 import tile_icons
 from build_failures import build_reason, failed_components, failure_kind  # noqa: F401 (also read from here)
 from i18n import screen_language, screen_t, t
@@ -1140,6 +1141,9 @@ class Plugins:
             'settings': [{'key': s['key'], 'label': words(s['label'])} for s in manifest['settings']],
             'cards': [{'id': c['id'], 'name': words(c['name'])} for c in manifest['cards']],
             'tap_actions': [{'id': a['id'], 'label': words(a['label']), 'domains': a['domains']} for a in manifest['tap_actions']],
+            # What it tells automations and does for them (0.35), to read before it is installed.
+            'signals': [{'kind': kind, 'label': words(one['label']), 'hint': words(one['hint'])}
+                        for kind in ('events', 'actions') for one in manifest.get(kind) or ()],
             'bar_items': [{'id': b['id'], 'label': words(b['label']), 'icon': glyph(b['icon']), 'example': words(b['example'])}
                           for b in manifest['bar_items']],
             'source': entry.source, 'label': entry.label, 'status': entry.status, 'blocked': self.blocked(entry),
@@ -2959,10 +2963,43 @@ class Plugins:
             return
         if not isinstance(body, dict):
             return
+        if isinstance(body.get('event'), str):   # tessera::emit(): for Home Assistant's automations, nothing to answer
+            if hasattr(self.manager, 'signals'):
+                await self.manager.signals.tell(plugin, body['event'], body.get('data'), screen.get('node'))
+            return
         reply = await self.reply(inbox, screen, plugin, body)
         action = self.manager.transport(inbox, screen) if hasattr(self.manager, 'transport') else None
         if action:
             await self.manager.send_auxiliary(inbox, {'v': 2, 'op': 'plugin', 'p': plugin, 'm': reply}, action, request)
+
+    def signal_sources(self):
+        """The plugins on the home's screens that declare events or actions, as sources of signals.py. Two screens may run
+        two versions of one: the newest declares, and a screen is asked only what its own version has."""
+        running, found = self.running(), {}
+        for inbox, records in self.store.everywhere().items():
+            for record in records:
+                entry = self.entry_for(record)
+                if (entry and record.get('state', 'active') != 'failed' and not self.blocked_record(record)
+                        and (entry.manifest.get('events') or entry.manifest.get('actions'))
+                        and (entry.id not in found or version_tuple(entry.version) > version_tuple(found[entry.id].version))):
+                    found[entry.id] = entry
+        return [self.signal_source(entry, running) for entry in found.values()]
+
+    def signal_source(self, entry, running):
+        def can(screen, action):
+            own = self.known(entry.id, screen['id']) if self.store.get(screen['id'], entry.id) else None
+            return bool(own and any(one['id'] == action for one in own.manifest.get('actions') or ())
+                        and any(item.get('id') == entry.id for item in running.get(screen['id']) or ()))
+
+        async def do(action, given, screens):
+            for screen in screens:
+                way = self.manager.transport(screen['id'], screen)
+                message = {'v': 2, 'op': 'plugin', 'p': entry.id, 'm': {'action': action, 'data': given}}
+                if not way or not await self.manager.send_auxiliary(screen['id'], message, way, self.manager.page_scope(screen['id'])):
+                    LOG.warning('Signals: %s %s did not reach %s', entry.id, action, screen.get('node') or screen['id'])
+        words = lambda key: dict(entry.texts.get(key) or {'en': key})
+        return signals.Source(entry.id, words('name'), glyph(entry.manifest['icon']), entry.manifest['events'], entry.manifest['actions'],
+                              entry.texts, can=can, do=do, summary=words('summary'))
 
     def plugin_tiles(self):
         """Every plugin tile on a screen's pages: [(inbox, tile)]."""

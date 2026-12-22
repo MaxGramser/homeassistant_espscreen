@@ -20,6 +20,7 @@ import math
 from urllib.parse import urljoin, urlsplit
 import app_memory
 import automations
+import signals
 import ha_entities
 import calendar_feed
 import chip_revision
@@ -53,6 +54,7 @@ import faces_ahead
 import board_steps
 import screen_files
 import screen_source
+import zoom_calls
 import claude_skill
 import layoutbot
 import screen_video
@@ -337,6 +339,7 @@ class HomeAssistant:
         # report of a ring (esphome.screen_doorbell, docs/DOORBELL.md), for Manager.doorbell_loop.
         self.doorbell_events = asyncio.Queue()
         self.call_events = asyncio.Queue()  # esphome.screen_call, for Manager.call_loop
+        self.signal_requests = asyncio.Queue()  # esp_screens_action, for Manager.signal_loop
         self.alarm_refusals = {}  # panel -> why it did not do what was asked (alarm_screens.refusal)
         # ESPHome actions that can answer (`esphome.<node>_screen_message` of firmware 0.2.49+), from Home
         # Assistant's own list; refreshed when a device registers its actions again.
@@ -511,6 +514,9 @@ class HomeAssistant:
                     self.broadcasts.put_nowait((event['event_type'], body))
                 elif event.get('event_type') in TILE_EVENTS:
                     self.tile_events.put_nowait((event['event_type'], body))
+                elif event.get('event_type') == signals.ACTION:
+                    if self.signal_requests.qsize() < 32:
+                        self.signal_requests.put_nowait(body)
                 elif event.get('event_type') in (*doorbell.EVENTS, doorbell.EVENT):
                     self.doorbell_events.put_nowait((event['event_type'], body))
                 elif event.get('event_type') == alarm_screens.REFUSED_EVENT:
@@ -878,7 +884,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
                     await self.request('subscribe_events', event_type=speakers.SPEAKER_EVENT)
                     await self.request('subscribe_events', event_type='repairs_issue_registry_updated')
-                    for event_type in (*REGISTRY_EVENTS, *BROADCAST_EVENTS, ALERT_EVENT, *TILE_EVENTS, *SERVICE_EVENTS, *doorbell.EVENTS, doorbell.EVENT):
+                    for event_type in (*REGISTRY_EVENTS, *BROADCAST_EVENTS, ALERT_EVENT, *TILE_EVENTS, *SERVICE_EVENTS, *doorbell.EVENTS, doorbell.EVENT, signals.ACTION):
                         await self.request('subscribe_events', event_type=event_type)
                     await self.follow_entities(reader)
                     await self.registries()
@@ -1506,11 +1512,17 @@ class Manager:
         self.doorbells = doorbell.Doorbells()
         self.calls = calls.Calls()
         self.call_cameras_off = set()  # nodes in a call whose camera is off
+        self.call_without = {}         # node -> what it starts its call without (zoom_calls.MIC_OFF ...), asked by an automation
         self.call_switches = {}        # the voice switch of each call that is up, by its key
         self.call_direct = {}          # {node: token} of each call whose media go straight between its screens, by its key
         self.call_relayed = set()      # keys of calls a screen could not reach the other for: through this app from then on
         self.call_ready = {}           # the cameras kept running while a video call rings, by its key (call_prepare)
         screen_source.provider = self.call_rtsp
+        self.zoom = zoom_calls.Zoom(self.live, lambda said: self.ha.call_events.put_nowait(said),
+                                    zone=lambda: self.ha.time_zone, room=self.zoom_room)  # docs/ZOOM.md
+        # What Zoom and the plugins tell automations, and do for them (docs/SIGNALS.md).
+        self.signals = signals.Signals(lambda *said: self.ha.fire(*said), self.screens, lambda: self.plugins.signal_sources() if core.plugins_enabled() else ())
+        self.signals.add(self.zoom_source())
         self.store = LayoutStore(self.path, self.record_grid)
         # An app from before Language & region (app 0.2.90): its screens keep the 24 hours they show, until Home Assistant
         # says every screen's own clock setting was 12 hours (resolve_clock_pin). A new install starts on Automatic, and
@@ -2664,6 +2676,15 @@ class Manager:
         if not any(item.get('due') for item in self.todos.of(entity) or []):
             return False
         return time.monotonic() - self.todo_sent.get(entity, 0) > 60
+
+    async def signal_loop(self):
+        """The actions automations ask of Zoom and of the plugins, one after another (docs/SIGNALS.md)."""
+        while True:
+            request = await self.ha.signal_requests.get()
+            try:
+                await self.signals.do(request)
+            except Exception as error:   # one automation's action never stops the app
+                LOG.warning('Signals: an action failed (%s)', type(error).__name__)
 
     async def plugin_loop(self):
         """Answer the plugins on the screens (docs/PLUGINS.md): a Home Assistant command their manifest names."""
@@ -5637,6 +5658,10 @@ class Manager:
                          'ip': screen.get('ip') or ''}
         return out
 
+    def call_ends(self):
+        """Everything a call can be with: the screens, and the Zoom meetings while a bridge is connected (docs/ZOOM.md)."""
+        return {**self.call_screens(), **self.zoom.ends()}
+
     def steps_of_screen(self, screen):
         """The own steps of a screen's board (docs/BOARD_STEPS.md, boards.yaml `steps`), each with its state for this
         screen: what its hello says it sees done, and what a person said. Empty for a board without steps."""
@@ -5764,7 +5789,7 @@ class Manager:
 
     async def call_send(self, outs):
         """What calls.py said: each state to its screen with what it needs, each event into Home Assistant."""
-        known = self.call_screens()
+        known = self.call_ends()
         for out in outs:
             if isinstance(out, calls.Fire):
                 await self.ha.fire(out.event, out.data)
@@ -5773,12 +5798,23 @@ class Manager:
                 self.call_switches.pop(out.key, None)
                 self.call_direct.pop(out.key, None)
                 self.call_relayed.discard(out.key)
+                if self.call_without.pop(out.node, 0) & zoom_calls.CAMERA_OFF:
+                    self.call_cameras_off.discard(out.node)
             self.call_prepare(out, known)
             mine = known.get(out.node)
+            if out.node.startswith(zoom_calls.PREFIX):
+                await self.zoom.say(out, self.call_voice_to(out.node, out.key, known) if out.state == calls.LIVE else None,
+                                    camera=out.peer not in self.call_cameras_off and bool((known.get(out.peer) or {}).get('films')),
+                                    mic=not self.call_without.get(out.peer, 0) & zoom_calls.MIC_OFF)
+                continue
             if not mine:
                 continue
             peer = known.get(out.peer) or {}
             message = calls.message(out, name=peer.get('name', out.peer), icon=glyph_of(peer.get('icon') or CALL_ICON))
+            if out.state == calls.LIVE and out.peer.startswith(zoom_calls.PREFIX):
+                message['zm'] = 1
+            if out.state in (calls.OUT, calls.LIVE) and self.call_without.get(out.node):
+                message['mu'] = self.call_without[out.node]  # with both: the screen takes the first that reaches it
             if out.state == calls.RING:
                 # The tone this screen rings with (docs/SOUNDS.md): a file it downloads once and keeps, or `none`.
                 base = await self.link_base(mine['screen'])
@@ -5815,6 +5851,98 @@ class Manager:
                     if switch is not None:
                         message.update(switch.keys())
             await self.send_auxiliary(mine['screen']['id'], message, self.transport(mine['screen']['id'], mine['screen']), self.page_scope(mine['screen']['id']))
+            if message.get('zm'):
+                await self.zoom.tell_room()  # who came while the screen was still dialling
+
+    async def zoom_room(self, node, messages):
+        """Who is in a Zoom meeting, to the screen in it, where its firmware shows them (docs/ZOOM.md, "The panel")."""
+        mine = self.call_ends().get(node)
+        if not mine or mine.get('guest'):
+            return
+        inbox = mine['screen']['id']
+        if zoom_calls.FEATURE in (getattr(self.page_senders.get(inbox), 'features', None) or ()):
+            for message in messages:
+                await self.send_auxiliary(inbox, message, self.transport(inbox, mine['screen']), self.page_scope(inbox))
+
+    async def zoom_moments_loop(self):
+        """A meeting's planned time, its real start and its end, into Home Assistant for its automations (docs/ZOOM.md, "In an
+        automation"). Looked at every two seconds in the list the bridge sent; a bridge that is away says nothing."""
+        moments = zoom_calls.Moments(self.zoom.clock())
+        while True:
+            await asyncio.sleep(2)
+            try:
+                if self.zoom.listed:
+                    for event, fields in moments.look(self.zoom.rows, self.zoom.clock(), self.ha.time_zone):
+                        await self.signals.tell('zoom', event, fields)
+            except Exception as err:  # noqa: BLE001 - Home Assistant is away: the next one counts
+                LOG.warning('Zoom: a meeting\'s moment was not sent: %r', err)
+
+    def zoom_source(self):
+        """Zoom for automations (signals.py). Its calls are placed by the call loop, as a finger's are."""
+        def can(screen, action):
+            # A firmware from before `mu` would open its microphone all the same: it is not asked.
+            return (zoom_calls.FEATURE in (getattr(self.page_senders.get(screen['id']), 'features', None) or ())
+                    and bool((self.call_ends().get(screen.get('node')) or {}).get('online')))
+
+        async def do(action, given, screens):
+            self.ha.call_events.put_nowait({'zoom': {'action': action, 'given': given, 'nodes': [screen['node'] for screen in screens]}})
+        return signals.built_in('zoom', 'Zoom', glyph_of('F0567'), zoom_calls.SIGNALS, i18n.TRANSLATIONS, can=can, do=do, there=self.zoom.known)
+
+    async def zoom_do(self, action, given, nodes):
+        """A screen goes into a meeting as if a finger had dialled it, without its microphone, sound and camera unless the
+        automation turned them on; one in a call stays in it. Or the screens leave their meeting; no other call ends."""
+        if action == zoom_calls.LEAVE:
+            for call in list(self.calls.calls.values()):
+                if call.callee.startswith(zoom_calls.PREFIX) and call.caller in nodes:
+                    await self.call_report({'screen': call.caller, 'action': 'end' if call.answered is not None else 'cancel', 'key': call.key})
+            return
+        node, (meeting, without) = nodes[0], zoom_calls.joining(given)
+        if meeting == zoom_calls.NEXT:
+            meeting = (self.zoom.next() or [None])[0]
+        if meeting not in self.call_ends():
+            LOG.warning('Zoom: that meeting is not in the list of these hours, or the bridge is away; %s does not join', node)
+            return
+        if self.calls.of(node) is not None:
+            LOG.info('Zoom: %s is in a call already', node)
+            return
+        self.call_without[node] = without
+        if without & zoom_calls.CAMERA_OFF:
+            self.call_cameras_off.add(node)
+        LOG.info('Zoom: %s joins (microphone %s, sound %s, camera %s)', node,
+                 *('off' if without & bit else 'on' for bit in (zoom_calls.MIC_OFF, zoom_calls.SPEAKER_OFF, zoom_calls.CAMERA_OFF)))
+        await self.call_send(self.calls.dial(node, meeting, True, time.monotonic()))
+
+    async def zoom_tile_loop(self):
+        """A Call tile set to the next Zoom meeting says which and when (docs/ZOOM.md, "The next meeting"): looked at every
+        ten seconds, sent when its words change or its screen starts over. Without a bridge nothing is worked out."""
+        told = {}
+        while True:
+            await asyncio.sleep(10)
+            try:
+                if self.zoom.ws is None and not told:
+                    continue
+                now, zone, found = self.zoom.clock(), self.ha.time_zone, self.zoom.next()
+                for inbox, layout in list(self.layouts.items()):
+                    sender = self.page_senders.get(inbox)
+                    if zoom_calls.FEATURE not in (getattr(sender, 'features', None) or ()) or not any(
+                            (tile.get('options') or {}).get('call_to') == zoom_calls.NEXT for tile in layout.get('tiles') or []):
+                        told.pop(inbox, None)
+                        continue
+                    screen = next((s for s in self.screens() if s['id'] == inbox), None)
+                    if not screen:
+                        continue
+                    speaks = i18n.SCREEN.set(i18n.screen_context(screen))
+                    try:
+                        line = zoom_calls.next_line(found, now, screen_t, lambda start: i18n.screen_clock(
+                            *datetime.fromtimestamp(start, zone).timetuple()[3:5]))
+                    finally:
+                        i18n.SCREEN.reset(speaks)
+                    said = (sender.session, line)
+                    if told.get(inbox) != said and await self.send_auxiliary(
+                            inbox, {'v': 1, 'op': 'room', 'nx': line, 'go': int(found is not None)}, self.transport(inbox, screen), self.page_scope(inbox)):
+                        told[inbox] = said
+            except Exception as err:  # noqa: BLE001 - a tile's line must not end the loop
+                LOG.warning('Zoom: the next meeting\'s tile: %r', err)
 
     def call_prepare(self, out, known):
         """The cameras of a video call start while it rings (docs/CALLS.md, "Ready before the answer"): this app reads
@@ -5837,7 +5965,7 @@ class Manager:
         """The voice switch of the call `key`, made when its first end goes live; None once the call is gone."""
         call = self.calls.calls.get(key)
         if key not in self.call_switches and call:
-            cancels = [each for each in (call.caller, call.callee) if ((self.caps_of_screen(known[each]['screen']) or {}).get('echo_cancel') if each in known else False)]
+            cancels = [each for each in (call.caller, call.callee) if each in known and (known[each].get('guest') or (self.caps_of_screen(known[each]['screen']) or {}).get('echo_cancel'))]
             self.call_switches[key] = calls.VoiceSwitch(call.caller, call.callee, cancels)
         return self.call_switches.get(key)
 
@@ -5857,7 +5985,7 @@ class Manager:
         """esphome.screen_call: what a finger did on a screen."""
         node, action, key = str(data.get('screen') or '').replace('_', '-'), data.get('action'), data.get('key') or ''
         to, video, now = str(data.get('to') or ''), str(data.get('video')) == '1', time.monotonic()
-        known = self.call_screens()
+        known = self.call_ends()
         if action == 'list':
             rows = self.calls.contacts(node, known)
             self.calls.seen(node)
@@ -5869,6 +5997,11 @@ class Manager:
                     await self.send_auxiliary(mine['screen']['id'], part, self.transport(mine['screen']['id'], mine['screen']), self.page_scope(mine['screen']['id']))
             return
         if action == 'dial':
+            if to == zoom_calls.NEXT:
+                found = self.zoom.next()
+                if found is None:
+                    return
+                to = found[0]
             target = known.get(to)
             await self.call_send(self.calls.dial(node, to, video, now, reachable=bool(target and target['online']), quiet=bool(target and target['quiet'])))
         elif action == 'answer':
@@ -5890,7 +6023,7 @@ class Manager:
                 switch.turn(action, video)
                 for each in (call.caller, call.callee):
                     mine = known.get(each)
-                    if mine:
+                    if mine and not mine.get('guest'):
                         await self.send_auxiliary(mine['screen']['id'], calls.choices_message(call.key, switch.keys()),
                                                   self.transport(mine['screen']['id'], mine['screen']), self.page_scope(mine['screen']['id']))
         elif action == 'direct' and not video:
@@ -5902,6 +6035,16 @@ class Manager:
                 self.call_direct.pop(call.key, None)
                 await self.call_send([calls.Say(call.caller, call.key, calls.LIVE, call.callee, call.video),
                                       calls.Say(call.callee, call.key, calls.LIVE, call.caller, call.video)])
+        elif action == 'tap':
+            # A finger on the other's picture: a Zoom meeting pins who stands there; another screen has nothing to pin.
+            call = self.calls.of(node)
+            if call and call.other(node).startswith(zoom_calls.PREFIX):
+                await self.zoom.tap(call.key, to)
+        elif action in ('zoom', 'mic'):
+            # A key of a Zoom call's panel, or its microphone key: Zoom shows the others that this screen is muted.
+            call = self.calls.of(node)
+            if call and call.other(node).startswith(zoom_calls.PREFIX):
+                await self.zoom.do(call.key, to if action == 'zoom' else f'mic {int(video)}')
         elif action == 'camera':
             call = self.calls.of(node)
             if call:
@@ -5916,13 +6059,15 @@ class Manager:
             except asyncio.TimeoutError:
                 data = None
             try:
-                if data is not None:
+                if data is not None and 'zoom' in data:
+                    await self.zoom_do(**data['zoom'])
+                elif data is not None:
                     await self.call_report(data)
                 now = time.monotonic()
                 if not self.calls.calls:
                     continue
                 await self.call_send(self.calls.tick(now))
-                online = {node for node, facts in self.call_screens().items() if facts['online']}
+                online = {node for node, facts in self.call_ends().items() if facts['online']}
                 for call in list(self.calls.calls.values()):
                     for node in (call.caller, call.callee):
                         if node not in online:
@@ -6185,6 +6330,8 @@ def create_app(manager, development=False):
             # The Call tile: only a screen that says it can (a build of the full tier without live pictures, a microphone or a
             # speaker has the module and cannot).
             screen['call_tiles'] = calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
+            # A Call tile may stand for the next Zoom meeting (docs/ZOOM.md): with a bridge, on firmware that says so.
+            screen['zoom_tiles'] = manager.zoom.ws is not None and zoom_calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # The to-do card (docs/TODO.md): only a board with the module todo (8 MB of flash or more) has it; the
             # editor offers to-do lists there only.
             screen['todo_lists'] = has_module(screen, todo_feed.MODULE)
@@ -6299,6 +6446,7 @@ def create_app(manager, development=False):
         payload['alerts'] = alert_reference()
         # The doorbell's event, and the doorbells this Home Assistant has, for the wizard to offer first (docs/DOORBELL.md).
         payload['doorbell'] = {**doorbell.reference(), 'suggestions': doorbell.suggestions(manager.ha.states, manager.registry_index(), manager.device_entries)}
+        payload['signals'] = manager.signals.view()  # a part of Events per source, and its wizard (docs/SIGNALS.md)
         # What's new for the Update badge: here only, not in every live update (app 0.2.78).
         payload['changelog'] = manager.updates.changelog
         payload['claude_skill'] = claude_skill.status(manager.skill_dir)
@@ -8174,13 +8322,13 @@ async def main():
         await runner.setup()
         await web.TCPSite(runner, '127.0.0.1' if development else '0.0.0.0', 8099).start()
         # Camera images for the screens: their own port on the LAN, not the ingress page (docs/CAMERA.md).
-        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage), access_log=None)
+        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage, manager.zoom), access_log=None)
         await cameras.setup()
         # A port another program holds turns camera images off, and nothing else.
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.robot_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
+                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.zoom_tile_loop(), manager.zoom_moments_loop(), manager.signal_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.robot_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

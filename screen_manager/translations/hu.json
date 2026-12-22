@@ -779,6 +779,21 @@
       "missed_at": "Nem fogadott hívás",
       "no_screens": "Nincs másik hívható kijelző"
     },
+    "zoom": {
+      "people": "Az értekezleten",
+      "everyone": "Mindenki",
+      "speaker": "Beszélő",
+      "mute_all": "Mindenki némítása",
+      "waits": "Csatlakozna",
+      "hand": "Jelentkezik",
+      "speaks": "Beszél",
+      "pinned": "Kitűzve",
+      "asked": "Felkérve beszédre",
+      "host": "Házigazda",
+      "nobody": "Még nincs itt más",
+      "options": "Beállítások",
+      "sound": "Hang"
+    },
     "clock_page": {
       "title": "Óra",
       "today": "Ma",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Most",
+        "none": "Nincs értekezlet"
+      },
       "builtin": {
         "clock": "Óra",
         "nightstand": "Éjjeliszekrény-óra",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Csengőhang-teszt"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Egy automatizálás beviszi a képernyőt a Zoom-megbeszélésedre. A mikrofon, a hang és a kamera kikapcsolva marad, hacsak be nem kapcsolod.",
+        "planned": "A tervezett időben",
+        "planned_hint": "Akkor is, ha még nincs bent senki",
+        "started": "Amikor valóban elkezdődik",
+        "started_hint": "Nagyjából fél perccel azután, hogy valaki belépett",
+        "ended": "Amikor véget ér",
+        "ended_hint": "Nagyjából fél perccel azután, hogy mindenki kilépett",
+        "title": "Cím",
+        "meeting": "Megbeszélés",
+        "meeting_hint": "A száma, vagy next a listád következőjéhez",
+        "start": "Tervezett idő",
+        "join": "Csatlakozás megbeszéléshez",
+        "join_hint": "Felébred, és belép a megbeszélésre.",
+        "microphone": "Mikrofon",
+        "speaker": "Hang",
+        "camera": "Kamera",
+        "leave": "Kilépés a megbeszélésből",
+        "leave_hint": "A többieknek a megbeszélés folytatódik"
+      }
     }
   },
   "editor": {
@@ -2402,7 +2443,9 @@
         "card": "„{name}”, saját nézet a kijelzőn",
         "bar": "„{name}” elem a felső sávban",
         "settings": "Beállítások",
-        "settings_where": "A kijelző beállításoldalán és itt, a Bővítmények lap részleteiben"
+        "settings_where": "A kijelző beállításoldalán és itt, a Bővítmények lap részleteiben",
+        "tells": "Automatizálást indíthat: {name}",
+        "does": "Egy automatizálás kérheti: {name}"
       },
       "may": {
         "title": "Mit tehet",
@@ -3494,6 +3537,8 @@
         "who": "Kit hív",
         "who_hint_all": "Egy koppintás megnyitja a kijelzők listáját.",
         "who_hint_one": "Egy koppintás azonnal hívja ezt a kijelzőt.",
+        "who_hint_zoom": "A csempe megmondja, melyik értekezlet és mikor. Egy érintéssel csatlakozol.",
+        "next_zoom": "A következő Zoom-értekezlet",
         "everyone": "Választás a listából",
         "kind": "Hívás típusa",
         "kind_hint": "A videóhoz mindkét kijelzőn a Screen camera bővítmény kell a Video részével, különben hanghívás lesz.",
@@ -5387,7 +5432,8 @@
           "doorbell": "Indul, amikor ez a csengő megszólal (a Home Assistant Doorbell rang triggere).",
           "event": "Indul minden alkalommal, amikor ez az esemény bekövetkezik.",
           "on": "Indul, amikor ez bekapcsol.",
-          "press": "Indul minden megnyomáskor."
+          "press": "Indul minden megnyomáskor.",
+          "signal": "Minden alkalommal elindul, amikor ez történik."
         },
         "back": "Vissza",
         "next": "Tovább",
@@ -6147,6 +6193,41 @@
           "text": "Látod, mi van az SD-kártyáján, amint a kijelző visszatér."
         }
       }
+    },
+    "signals": {
+      "create": "Automatizálás létrehozása",
+      "title": "Új automatizálás: {name}",
+      "description": "A Tessera eseményeinél készült: {name}.",
+      "steps": {
+        "when": {
+          "title": "Mikor?",
+          "help": "Ami elindítja az automatizálást."
+        },
+        "only": {
+          "title": "Csak ha valami be van kapcsolva?",
+          "help": "Például a stúdió lámpái. Kihagyhatod, vagy később további feltételeket adhatsz hozzá a Home Assistantban."
+        },
+        "what": {
+          "title": "Mi történjen?",
+          "help": "Amit a képernyő ilyenkor tesz."
+        },
+        "screen": {
+          "title": "Melyik képernyő?",
+          "help": "Csak azok a képernyők szerepelnek, amelyek képesek rá."
+        },
+        "with": {
+          "title": "Hogyan?",
+          "help": "Amit kikapcsolva hagysz, kikapcsolva marad."
+        }
+      },
+      "contains": "Csak ha ez szerepel itt: {field}",
+      "contains_hint": "Hagyd üresen minden alkalomhoz. A nagybetűk nem számítanak.",
+      "pick_only": "Válassz lámpát, kapcsolót vagy érzékelőt",
+      "only": "Csak amíg ez be van kapcsolva",
+      "nothing": "Semmi",
+      "no_screen": "Most egyik képernyő sem képes erre. Elérhetőnek kell lennie, a legújabb firmware-rel.",
+      "tells": "Amit a Home Assistantnak jelez",
+      "tells_hint": "Saját automatizálás indításához: adj hozzá egy triggert, a menüjében válaszd a YAML szerkesztését, és illeszd be ezt."
     }
   }
 }

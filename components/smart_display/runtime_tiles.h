@@ -128,6 +128,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_doorbell.h"
 #ifdef SD_MOD_CALL
 #include "module_call.h"
+#include "module_zoom_room.h"
 #endif
 #endif
 #include "plugin_api.h"
@@ -2294,6 +2295,9 @@ inline void render_slot(size_t slot) {
     value = button_view::asking(w.index) ? std::string(tr(txt::tile_tap_again)) : set_by_hand ? chosen : std::string();
   else if (t.is_settings() || t.is_page() || t.is_call())
     value = set_by_hand ? chosen
+#ifdef SD_MOD_CALL
+          : t.is_call() && t.call_to == zoom_room::NEXT && !zoom_room::next_line().empty() ? zoom_room::next_line()
+#endif
           : t.is_settings() || t.is_call() ? std::string(tr(txt::tile_tap_to_open))
           : fill(txt::tile_page, "n", t.page_target());
   else if (!fresh() || !t.available()) value = tr(txt::ha_unavailable);

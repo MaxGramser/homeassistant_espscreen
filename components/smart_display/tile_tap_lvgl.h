@@ -132,7 +132,7 @@ inline void event(lv_event_t *event) {
     if (card.is_call()) {
       if (code == LV_EVENT_SHORT_CLICKED && card.tap != "none" && allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity)) {
         ESP_LOGI("call", "the tile: %s", card.call_to.empty() ? "the list" : card.call_to.c_str());
-        if (card.call_to.empty()) call::open_list();
+        if (card.call_to.empty() || (card.call_to == zoom_room::NEXT && !zoom_room::next_any())) call::open_list();
         else call::dial(card.call_to, !card.call_sound_only);
       }
       return;

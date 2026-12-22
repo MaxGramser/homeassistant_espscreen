@@ -779,6 +779,21 @@
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
     },
+    "zoom": {
+      "people": "Im Meeting",
+      "everyone": "Alle",
+      "speaker": "Sprecher",
+      "mute_all": "Alle stummschalten",
+      "waits": "Möchte beitreten",
+      "hand": "Hebt die Hand",
+      "speaks": "Spricht",
+      "pinned": "Angeheftet",
+      "asked": "Um Ton gebeten",
+      "host": "Host",
+      "nobody": "Noch niemand sonst da",
+      "options": "Optionen",
+      "sound": "Ton"
+    },
     "clock_page": {
       "title": "Uhr",
       "today": "Heute",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Jetzt",
+        "none": "Kein Meeting"
+      },
       "builtin": {
         "clock": "Uhr",
         "nightstand": "Nachttischuhr",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Klingelton-Test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "planned": "Zur geplanten Zeit",
+        "planned_hint": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_hint": "Etwa eine halbe Minute, nachdem jemand dabei ist",
+        "ended": "Wenn es vorbei ist",
+        "ended_hint": "Etwa eine halbe Minute, nachdem alle gegangen sind",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Die Nummer, oder next für das nächste in deiner Liste",
+        "start": "Geplante Zeit",
+        "join": "An einem Meeting teilnehmen",
+        "join_hint": "Er wacht auf und geht in das Meeting.",
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "leave": "Das Meeting verlassen",
+        "leave_hint": "Für die anderen geht das Meeting weiter"
+      }
     }
   },
   "editor": {
@@ -2402,7 +2443,9 @@
         "card": "„{name}“, eine eigene Ansicht auf dem Bildschirm",
         "bar": "Element der Kopfleiste „{name}“",
         "settings": "Einstellungen",
-        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins"
+        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins",
+        "tells": "Kann eine Automatisierung starten: {name}",
+        "does": "Eine Automatisierung kann auslösen: {name}"
       },
       "may": {
         "title": "Was es darf",
@@ -3494,6 +3537,8 @@
         "who": "Ruft an",
         "who_hint_all": "Ein Tippen öffnet die Liste der Bildschirme.",
         "who_hint_one": "Ein Tippen ruft diesen Bildschirm sofort an.",
+        "who_hint_zoom": "Die Kachel sagt, welches Meeting und wann. Ein Tipp und du bist dabei.",
+        "next_zoom": "Das nächste Zoom-Meeting",
         "everyone": "Aus der Liste wählen",
         "kind": "Art des Anrufs",
         "kind_hint": "Video braucht das Plugin Screen camera mit dem Teil Video auf beiden Bildschirmen, sonst wird es ein Anruf mit Ton.",
@@ -5387,7 +5432,8 @@
           "doorbell": "Startet, wenn diese Türklingel klingelt (Doorbell rang von Home Assistant).",
           "event": "Startet jedes Mal, wenn dieses Event auslöst.",
           "on": "Startet, wenn dies angeht.",
-          "press": "Startet bei jedem Druck darauf."
+          "press": "Startet bei jedem Druck darauf.",
+          "signal": "Startet jedes Mal, wenn das passiert."
         },
         "back": "Zurück",
         "next": "Weiter",
@@ -6147,6 +6193,41 @@
           "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
+    },
+    "signals": {
+      "create": "Automatisierung erstellen",
+      "title": "Neue Automatisierung: {name}",
+      "description": "In Tesseras Ereignissen erstellt: {name}.",
+      "steps": {
+        "when": {
+          "title": "Wann?",
+          "help": "Was die Automatisierung startet."
+        },
+        "only": {
+          "title": "Nur wenn etwas an ist?",
+          "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
+        },
+        "what": {
+          "title": "Was soll passieren?",
+          "help": "Was der Bildschirm dann tut."
+        },
+        "screen": {
+          "title": "Welcher Bildschirm?",
+          "help": "Nur Bildschirme, die das können, stehen hier."
+        },
+        "with": {
+          "title": "Wie?",
+          "help": "Was du aus lässt, bleibt aus."
+        }
+      },
+      "contains": "Nur mit diesen Worten in „{field}“",
+      "contains_hint": "Leer lassen für jedes Mal. Großschreibung spielt keine Rolle.",
+      "pick_only": "Licht, Schalter oder Sensor wählen",
+      "only": "Nur solange dies an ist",
+      "nothing": "Nichts",
+      "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
+      "tells": "Was es Home Assistant mitteilt",
+      "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
     }
   }
 }

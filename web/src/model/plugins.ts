@@ -222,6 +222,8 @@ export type Plugin = {
   tiles?: PluginTile[];
   cards?: { id: string; name: Texts }[];
   tap_actions?: { id: string; label: Texts; domains: string[] }[];
+  // What it tells automations and does for them (plugin API 0.35, docs/SIGNALS.md).
+  signals?: { kind: "events" | "actions"; label: Texts; hint?: Texts | null }[];
   bar_items?: { id: string; label: Texts; icon: string; example?: Texts | null }[];
   settings?: { key: string; label: Texts; status?: string | null }[];
   savers?: PluginSaver[];

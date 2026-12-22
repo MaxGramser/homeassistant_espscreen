@@ -779,6 +779,21 @@
       "missed_at": "Llamada perdida",
       "no_screens": "No hay otra pantalla a la que llamar"
     },
+    "zoom": {
+      "people": "En la reunión",
+      "everyone": "Todos",
+      "speaker": "Orador",
+      "mute_all": "Silenciar a todos",
+      "waits": "Quiere entrar",
+      "hand": "Levanta la mano",
+      "speaks": "Habla",
+      "pinned": "Fijado",
+      "asked": "Se le pidió hablar",
+      "host": "Anfitrión",
+      "nobody": "Aún no hay nadie más",
+      "options": "Opciones",
+      "sound": "Sonido"
+    },
     "clock_page": {
       "title": "Reloj",
       "today": "Hoy",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Ahora",
+        "none": "Sin reunión"
+      },
       "builtin": {
         "clock": "Reloj",
         "nightstand": "Reloj de mesita",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Prueba de tono de llamada"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Una automatización mete una pantalla en tu reunión de Zoom. El micrófono, el sonido y la cámara siguen apagados salvo que los actives.",
+        "planned": "A la hora prevista",
+        "planned_hint": "Aunque todavía no haya nadie",
+        "started": "Cuando empieza de verdad",
+        "started_hint": "Alrededor de medio minuto después de que entre alguien",
+        "ended": "Cuando termina",
+        "ended_hint": "Alrededor de medio minuto después de que salgan todos",
+        "title": "Título",
+        "meeting": "Reunión",
+        "meeting_hint": "Su número, o next para la próxima de tu lista",
+        "start": "Hora prevista",
+        "join": "Unirse a una reunión",
+        "join_hint": "Se despierta y entra en la reunión.",
+        "microphone": "Micrófono",
+        "speaker": "Sonido",
+        "camera": "Cámara",
+        "leave": "Salir de la reunión",
+        "leave_hint": "La reunión sigue para los demás"
+      }
     }
   },
   "editor": {
@@ -2402,7 +2443,9 @@
         "card": "«{name}», una vista propia en la pantalla",
         "bar": "Elemento de la barra superior «{name}»",
         "settings": "Configuración",
-        "settings_where": "En la página de ajustes de la pantalla y aquí, en sus detalles de la pestaña Plugins"
+        "settings_where": "En la página de ajustes de la pantalla y aquí, en sus detalles de la pestaña Plugins",
+        "tells": "Puede iniciar una automatización: {name}",
+        "does": "Una automatización puede pedir: {name}"
       },
       "may": {
         "title": "Qué puede hacer",
@@ -3494,6 +3537,8 @@
         "who": "Llama a",
         "who_hint_all": "Un toque abre la lista de pantallas.",
         "who_hint_one": "Un toque llama a esta pantalla al instante.",
+        "who_hint_zoom": "La tarjeta dice qué reunión y cuándo. Un toque para entrar.",
+        "next_zoom": "La próxima reunión de Zoom",
         "everyone": "Elegir de la lista",
         "kind": "Tipo de llamada",
         "kind_hint": "El vídeo necesita el plugin Screen camera con su parte Video en ambas pantallas; si no, es una llamada con sonido.",
@@ -5387,7 +5432,8 @@
           "doorbell": "Empieza cuando suena este timbre (Doorbell rang de Home Assistant).",
           "event": "Empieza cada vez que se dispara este evento.",
           "on": "Empieza cuando esto se enciende.",
-          "press": "Empieza cada vez que se pulsa."
+          "press": "Empieza cada vez que se pulsa.",
+          "signal": "Se inicia cada vez que esto ocurre."
         },
         "back": "Atrás",
         "next": "Siguiente",
@@ -6147,6 +6193,41 @@
           "text": "Verás lo que hay en su tarjeta SD cuando la pantalla vuelva."
         }
       }
+    },
+    "signals": {
+      "create": "Crear una automatización",
+      "title": "Nueva automatización: {name}",
+      "description": "Creada en los eventos de Tessera: {name}.",
+      "steps": {
+        "when": {
+          "title": "¿Cuándo?",
+          "help": "Lo que inicia la automatización."
+        },
+        "only": {
+          "title": "¿Solo si algo está encendido?",
+          "help": "Por ejemplo, las luces del estudio. Puedes omitirlo o añadir más condiciones después en Home Assistant."
+        },
+        "what": {
+          "title": "¿Qué debe pasar?",
+          "help": "Lo que hace la pantalla en ese momento."
+        },
+        "screen": {
+          "title": "¿Qué pantalla?",
+          "help": "Solo aparecen las pantallas que pueden hacerlo."
+        },
+        "with": {
+          "title": "¿Cómo?",
+          "help": "Lo que dejes desactivado sigue desactivado."
+        }
+      },
+      "contains": "Solo con esto en «{field}»",
+      "contains_hint": "Déjalo vacío para todas las veces. Las mayúsculas no importan.",
+      "pick_only": "Elige una luz, un interruptor o un sensor",
+      "only": "Solo mientras esto esté encendido",
+      "nothing": "Nada",
+      "no_screen": "Ninguna pantalla puede hacerlo ahora. Debe estar en línea y tener el firmware más reciente.",
+      "tells": "Lo que comunica a Home Assistant",
+      "tells_hint": "Para iniciar una automatización tuya: añade allí un disparador, elige Editar en YAML en su menú y pega esto."
     }
   }
 }

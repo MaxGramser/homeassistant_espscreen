@@ -88,6 +88,9 @@ inline void view_done(picture_loader::Outcome outcome) {
 #ifdef SD_MOD_DOORBELL
     if (doorbell::shown()) doorbell::picture_shown(camera_picture);
 #endif
+#ifdef SD_MOD_CALL
+    if (call::shown()) call::picture_shown(camera_picture);
+#endif
 #ifdef SD_MOD_CAMERA_CONTROLS
     if (camera_panel::shown()) camera_panel::picture_shown(camera_picture);
 #endif

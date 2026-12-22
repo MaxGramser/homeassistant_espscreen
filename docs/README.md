@@ -29,6 +29,8 @@
 - [EXTRA_HARDWARE.md](EXTRA_HARDWARE.md): a wall button, a temperature sensor or other parts on a screen's spare pins,
   through its Override YAML.
 - [CALLS.md](CALLS.md): calls between screens, the Call tile, echo and Do not disturb.
+- [SIGNALS.md](SIGNALS.md): events and actions for Home Assistant's automations, of a plugin or a part of the app (a recipe)
+- [ZOOM.md](ZOOM.md): a Zoom meeting as the other end of a call (an experiment)
 - [BOARD_STEPS.md](BOARD_STEPS.md): what there is to do with a board beyond its firmware, once (a second chip that takes
   a firmware of its own), as a page of New screen and a card above the screen; the recipe for a step and for a new kind
 - [SECOND_CHIP.md](SECOND_CHIP.md): Tessera's firmware for a board's second chip (the SenseCAP Indicator's RP2040), the
