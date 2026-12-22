@@ -437,6 +437,8 @@ when a card came or went. No file is ever whole in memory, and no file's name go
   draw code is gone by then: a meter's icon stood in one, and its ring showed an empty disc whenever other cards were
   drawn after it, as when a page came back, until the sensor's next value drew the card alone (a P4 with a 10.1 inch
   panel, 2026-11-15). `tests/test_draw_text.py` keeps every `lv_draw_label` of the component in that one file.
+  Hebrew display text in these calls and shared labels passes through `screen_text_runs.h` for mixed Latin and numeric
+  runs. Model values stay in Unicode logical order; see docs/TRANSLATING.md and `tests/test_screen_text_runs.cpp`.
 - **Limits are read, not inferred, in three places that agree.** The engine's `live_tiles`, the add-on's ceiling of
   eight streams over all screens (visible in the editor and the log), and the hello that carries both.
 - **A card is painted in its own look, through one door** (`CardScope`, docs/THEME.md "A card's look"). The look every

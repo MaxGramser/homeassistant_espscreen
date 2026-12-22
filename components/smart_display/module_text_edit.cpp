@@ -58,7 +58,8 @@ static void area_again() {
   if (!page.area) return;
   page.scene.clear();
   if (!lv_obj_has_flag(page.area, LV_OBJ_FLAG_HIDDEN))
-    page.plan = text_edit::plan_area(page.scene, measure(), page.plan.x, page.plan.y, page.plan.w, page.plan.h, page.entry, page.spec.mask);
+    page.plan = text_edit::plan_area(page.scene, measure(), page.plan.x, page.plan.y, page.plan.w, page.plan.h, page.entry, page.spec.mask,
+                                    keyboard::lvgl::caret_map(faces()));
   lv_obj_invalidate(page.area);
   // The check in the top bar is faded while the text is too short to send, as the keyboard's own check is.
   if (page.save) lv_obj_set_style_opa(page.save, keyboard::sendable(page.entry, page.spec) ? LV_OPA_COVER : LV_OPA_40, 0);

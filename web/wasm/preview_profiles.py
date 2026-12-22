@@ -20,6 +20,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
+sys.path.insert(0, str(ROOT / 'components/smart_display'))
+import screen_text_gen  # noqa: E402
 
 # How far a board has been tried, most first (STATUSES in tools/generate_board_shapes.py, boards.yaml `status`).
 TRIED = ('stable', 'new', 'experimental')
@@ -73,6 +75,8 @@ def drawn(entry, dpi):
     raw['DISPLAY_DPI'] = density(dpi, raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
+    if 'he' in screen_text_gen.languages():
+        values['HEBREW_GLYPHS'] = values['SCRIPT_GLYPHS_HEBREW']
     core = profiles.resolve(profiles.CORE.read_text(), values)
     texts = [profiles.resolve(path.read_text(), values) for path in profiles.files(entry)]
     lvgl = yaml.load(section(core, 'lvgl'), Loader=_Loader)['lvgl']

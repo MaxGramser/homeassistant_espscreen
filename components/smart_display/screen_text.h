@@ -26,6 +26,11 @@ extern const char *const LANGUAGE;    // its code, such as "nl"; the "Screen lan
 int plural_index(int n);              // which form of a plural text fits n in this language
 #endif
 
+// The languages whose text needs right-to-left paragraph detection. Do not mirror the page geometry here.
+inline bool right_to_left(const char *code) {
+  return code && code[0] == 'h' && code[1] == 'e' && (code[2] == '\0' || code[2] == '-');
+}
+
 inline const char *tr(uint16_t id) { return id < KEY_COUNT ? TABLE[id] : ""; }
 
 // `text` with every {name} replaced by `value`. Placeholders are named, so a language puts them where its sentence

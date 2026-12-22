@@ -7,7 +7,7 @@
 // chat can take back.
 import { useElementBounding, useWindowSize } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { t } from "../i18n";
+import { t, editorDir } from "../i18n";
 import { useLayoutbotStore } from "../stores/layoutbot";
 import { useUiStore } from "../stores/ui";
 import { useInspectorStore } from "../stores/inspector";
@@ -32,7 +32,7 @@ const pane = ref<HTMLElement | null>(null);
 onMounted(() => { pane.value = document.querySelector<HTMLElement>(".screen-shell > .pane"); });
 const paneBox = useElementBounding(pane);
 const windowSize = useWindowSize();
-const corner = computed(() => ({ "--bot-right": `${Math.max(24, pane.value && paneBox.width.value ? Math.round(windowSize.width.value - paneBox.right.value) + 16 : 24)}px` }));
+const corner = computed(() => ({ "--bot-end": `${Math.max(24, pane.value && paneBox.width.value ? Math.round(editorDir() === "rtl" ? paneBox.left.value : windowSize.width.value - paneBox.right.value) + 16 : 24)}px` }));
 // On a phone the sheet rests low while the bot thinks or sends, and while its question (send it?) waits for an answer.
 const low = computed(() => Boolean(bot.busy || bot.delivering || bot.messages.at(-1)?.send === "ask"));
 
@@ -107,7 +107,7 @@ const elapsed = computed(() => Math.max(0, Math.floor((now.value - bot.started) 
 .bot-shine-enter-from, .bot-shine-leave-to { opacity: 0; }
 
 /* ---- the chat's window on a wider page ---- */
-.bot-chat { position: fixed; z-index: 61; right: var(--bot-right, 24px); bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
+.bot-chat { position: fixed; z-index: 61; inset-inline-end: var(--bot-end, 24px); bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
   background: var(--surface); color: var(--ink); border-radius: 20px; overflow: hidden;
   box-shadow: 0 24px 64px rgba(20, 24, 40, .22), 0 2px 8px rgba(20, 24, 40, .08), 0 0 0 1px var(--line); transform-origin: 92% 100%; }
 .bot-chat-enter-active { transition: opacity .22s, transform .32s cubic-bezier(.2, 1.3, .4, 1); }

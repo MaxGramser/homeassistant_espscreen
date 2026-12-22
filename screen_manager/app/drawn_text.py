@@ -33,7 +33,8 @@ LEGACY_GLYPHS = frozenset("<>—&@!,.?\"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTU
 # The letters of a language written in another script, which a screen built in that language carries beside GLYPHS
 # (packages/core.yaml's SCRIPT_GLYPHS_<SCRIPT>, a test keeps the two equal; docs/TRANSLATING.md, "Letters"): its
 # translation file's `_meta.script` names the list.
-SCRIPT_GLYPHS = {'cyrillic': frozenset('АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№')}
+SCRIPT_GLYPHS = {'cyrillic': frozenset('АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№'),
+                 'hebrew': frozenset('אבגדהוזחטיךכלםמןנסעףפץצקרשת׳״₪')}
 
 # Characters that only steer how the one before them is drawn: the variation selectors after an emoji's base ("❤️" is
 # U+2764 U+FE0F) and the joiner between emoji. The screens have no glyph for them, so they go (app 0.4.60), from a

@@ -24,6 +24,7 @@
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
+#include "screen_text_direction.h"
 #include "overlay_card.h"
 #include "rolling_line.h"
 #include "theme.h"
@@ -205,7 +206,7 @@ inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right 
   if (title_font) lv_obj_set_style_text_font(bar.title, title_font, 0);
   lv_obj_set_style_text_color(bar.title, theme::color(theme::INK), 0);
   lv_obj_set_style_text_align(bar.title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(bar.title, title.c_str());
+  screen_text_direction::label(bar.title, title, true);
   int count = 0;
   for (const Key &k : {right, right2})
     if (k.glyph) { bar.right[count] = key(parent, right_slot(parent, count), k.glyph, k.handler, k.user); ++count; }

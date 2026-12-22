@@ -95,7 +95,7 @@ A partial check helps too. Say which sections you went through, and leave `check
 | Cyrillic | Russian | Yes: the Cyrillic letters go only onto a screen built in a Cyrillic language (see "Letters" below) |
 | Cyrillic, Greek | Ukrainian, Bulgarian, Greek | Possible in the same way: a maintainer adds the language to the list, or a list for a new script. Ask first. |
 | Chinese, Japanese, Korean | | Only on a Guition, with the characters the texts need; a CYD has too little room and shows English |
-| Right-to-left, or letters that join | Arabic, Hebrew, Persian, Thai, Hindi | Not yet: the screens' graphics library doesn't write them without extra work |
+| Right-to-left, or letters that join | Arabic, Persian, Thai, Hindi | Not yet: the screens' graphics library doesn't write them without extra work |
 
 The editor and the app's messages work in any language, whatever the screens can draw.
 
@@ -112,6 +112,15 @@ tight on every board. A language written in another script brings its letters al
   screen, and other screens get them left out as before (`header_bar.SCRIPT_GLYPHS`, `clean_text`).
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
+
+For Hebrew, Roboto has no Hebrew letters. `SCRIPT_GLYPHS_HEBREW` holds its characters and `HEBREW_GLYPHS` selects
+those characters for the Noto Sans Hebrew extra face on a Hebrew build only, including the optional large title.
+The app has the same set in `drawn_text.SCRIPT_GLYPHS`. The host preview will include these glyphs once it has a
+Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies automatic paragraph direction to
+its text; the preview sets this direction at runtime. The shared tile, header, detail and direct-draw label paths use `screen_text_runs.h` to protect Latin and numeric
+runs with invisible LTR marks before LVGL orders them. Use `screen_text_direction::label` only for display labels,
+never for editable text or a value sent to Home Assistant. The pinned BiDi probe passes the mixed examples with
+this adapter; it does not measure layout or rendering. Hebrew is available in `screen_manager/translations/he.json`. The firmware installation and local YAML settings received a focused wording review. Keep `checked` false until a Hebrew speaker has reviewed the entire locale.
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
 built in that language. To add a language of a script that has a list, add its code to `SCRIPT_GLYPHS` beside `ru` and
@@ -140,6 +149,7 @@ A language's `_meta.plural` names its rule. The languages column names every lan
 | `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
 | `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
+| `hebrew` | Hebrew | one (1), two (2), other; integer magnitudes, including zero |
 | `none` | _Chinese, Japanese, Korean_ | one form |
 
 The rules are written four times, each where it runs: `PLURAL_RULES` in `components/smart_display/screen_text_gen.py`

@@ -42,6 +42,7 @@ struct Layout {
   const Accents *accents;
   uint8_t accented;  // how many letters have accents
   const char *to_digits, *to_signs, *to_letters;
+  bool bilingual = false;  // Hebrew can switch to the ordinary QWERTY layout without losing the entry.
 };
 inline int keys(const Layout &l) { return l.rows[0] + l.rows[1] + l.rows[2]; }
 
@@ -73,9 +74,26 @@ inline const Layout &qwerty() {
                              "123", "#+=", "abc"};
   return LAYOUT;
 }
+// Hebrew, with all five final forms as their own keys. Compact rows fit the existing keyboard's ten-key grid.
+// There is no case in Hebrew; the same table serves both shift states. The language key returns to QWERTY.
+inline const Layout &hebrew() {
+  static const char *const LETTERS[27] = {"ק", "ר", "א", "ט", "ו", "ן", "ם", "פ", "ץ", "ף",
+                                          "ש", "ד", "ג", "כ", "ע", "י", "ח", "ל", "ך", "ת",
+                                          "ז", "ס", "ב", "ה", "נ", "מ", "צ"};
+  static const char *const DIGITS[27] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+                                         "-", "/", ":", ";", "(", ")", "₪", "&", "@", "€",
+                                         ".", ",", "?", "!", "'", "\"", "+"};
+  static const char *const SIGNS[27] = {"[", "]", "{", "}", "#", "%", "^", "*", "=", "_",
+                                        "\\", "|", "~", "<", ">", "$", "£", "¥", "·", "°",
+                                        ".", ",", "?", "!", "׳", "״", "…"};
+  static const Layout LAYOUT{"hebrew", {10, 10, 7}, LETTERS, LETTERS, DIGITS, SIGNS, nullptr, 0,
+                             "123", "#+=", "אבג", true};
+  return LAYOUT;
+}
 // The layouts the screens have, by name; none for a name it does not know.
 inline const Layout *layout(const std::string &name) {
   if (name == qwerty().name) return &qwerty();
+  if (name == hebrew().name) return &hebrew();
   return nullptr;
 }
 
@@ -120,17 +138,22 @@ constexpr uint8_t SPECIAL = 0;
 // ---- What is typed.
 // A key: a place on the page (0 .. keys(layout) - 1), a key of the accent strip (ACCENT + its place), or one of K_*.
 // K_ENTER is the caller's: it sends what the field holds.
-constexpr int K_SHIFT = -1, K_BACK = -2, K_PAGE = -3, K_SPACE = -4, K_ENTER = -5, K_SIGNS = -6;
+constexpr int K_SHIFT = -1, K_BACK = -2, K_PAGE = -3, K_SPACE = -4, K_ENTER = -5, K_SIGNS = -6, K_LANGUAGE = -7;
 constexpr int ACCENT = 1000;
 struct Entry {
   std::string text;
   uint8_t page = 0;   // 0 letters, 1 digits, 2 signs
   bool shift = true;  // the next letter is a capital
+  bool latin = false;  // the Hebrew keyboard's alternate QWERTY layout
   int accents = -1;   // the letter key whose accents show, or none
   // Where what is typed goes, and what backspace erases before: a byte offset into `text`, at the start of a character.
   // reset() puts it at the end; a caller that shows the text itself may put it elsewhere (place()).
   size_t at = 0;
 };
+inline const Layout &active_layout(const Spec &k, const Entry &e) {
+  const Layout &base = layout_of(k);
+  return base.bilingual && e.latin ? qwerty() : base;
+}
 inline const char *const *page_keys(const Layout &l, uint8_t page, bool shift) {
   return page == 1 ? l.digits : page == 2 ? l.signs : shift ? l.capitals : l.letters;
 }
@@ -198,7 +221,14 @@ inline void type(Entry &e, const char *s, const Spec &k) {
   e.shift = false;
 }
 inline void press(Entry &e, int key, const Spec &k) {
-  const Layout &l = layout_of(k);
+  if (key == K_LANGUAGE && layout_of(k).bilingual) {
+    e.latin = !e.latin;
+    e.page = 0;
+    e.shift = e.text.empty();
+    e.accents = -1;
+    return;
+  }
+  const Layout &l = active_layout(k, e);
   if (key >= ACCENT) {
     const auto strip = accents_of(l, e.accents, e.shift);
     if (size_t(key - ACCENT) < strip.size()) type(e, strip[key - ACCENT], k);
@@ -215,7 +245,7 @@ inline void press(Entry &e, int key, const Spec &k) {
 }
 // A long press on a letter that has accents shows them; anything else is the key itself.
 inline bool hold(Entry &e, int key, const Spec &k) {
-  if (e.page != 0 || accents_of(layout_of(k), key, e.shift).empty()) return false;
+  if (e.page != 0 || accents_of(active_layout(k, e), key, e.shift).empty()) return false;
   e.accents = key;
   return true;
 }
@@ -239,6 +269,21 @@ inline std::string typed(const Entry &e) {
   while (a < b && e.text[a] == ' ') ++a;
   while (b > a && e.text[b - 1] == ' ') --b;
   return e.text.substr(a, b - a);
+}
+
+// Coordinates of the insertion boundaries, in logical character order, measured from the same origin as the ink.
+// The painter can supply its BiDi mapping; a plain native plan or a non-BiDi screen keeps the old LTR measurement.
+using CaretMap = std::function<std::vector<int>(cc::Face, const std::string &)>;
+inline std::vector<int> caret_positions(cc::Face f, const std::string &s, const CaretMap &map = {}) {
+  if (map) {
+    auto positions = map(f, s);
+    if (positions.size() == characters(s) + 1) return positions;
+  }
+  return {};  // non-BiDi: keep the original prefix measurement, without a per-character allocation
+}
+inline int caret_x(const cc::Measure &m, cc::Face f, const std::string &s, size_t index, const std::vector<int> &positions) {
+  if (index < positions.size()) return positions[index];
+  return index ? m.width(f, s.substr(0, after_chars(s, index))) : 0;
 }
 
 // ---- The plan.
@@ -274,10 +319,11 @@ inline void round_key(cc::Scene &s, const cc::Measure &m, int x, int y, int d, c
 // short for keys a finger can hit below `top` it takes the whole glass (`whole`), with a key that puts it away.
 // Returns where the sheet begins.
 struct Place { int top = 0; bool whole = false; };
-inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, const Entry &e, const Spec &k) {
+inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, const Entry &e, const Spec &k, const CaretMap &map = {}) {
   using cc::L;
   using namespace draw;
-  const Layout &lay = layout_of(k);
+  const Layout &lay = active_layout(k, e);
+  const bool bilingual = layout_of(k).bilingual;
   Place out;
   const int sp = ui::px(10), g = std::max(3, ui::px(6)), field = ui::touch_min(), margin = ui::px(16);
   // Without the field the keys begin at the top of the sheet: its height and the gaps around it go.
@@ -315,12 +361,13 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   if (e.text.empty()) words(s, m, x0 + fx + pad + ui::px(6), ty, fw - 2 * pad, cc::CONTROL, {cc::SUBTLE}, k.hint);
   // The end of what is typed stays in view: a long text shows its tail. A masked field shows a dot for each character.
   std::string shown = shown_text(e.text, k.mask);
-  while (!shown.empty() && m.width(cc::CONTROL, shown) > fw - 2 * pad - ui::px(4)) shown.erase(0, 1 + (static_cast<unsigned char>(shown[0]) >= 0xC0 ? (static_cast<unsigned char>(shown[0]) >= 0xE0 ? 2 : 1) : 0));
+  while (!shown.empty() && m.width(cc::CONTROL, shown) > fw - 2 * pad - ui::px(4)) shown.erase(0, after_chars(shown, 1));
   if (!shown.empty()) { cc::Text t; t.x = x0 + fx + pad; t.y = ty; t.w = fw - 2 * pad; t.face = cc::CONTROL; t.paint = {cc::INK}; t.s = shown; s.texts.push_back(std::move(t)); }
   // The cursor where what is typed goes: after the characters before it that are in view.
   const size_t before = characters(e.text.substr(0, caret(e))), hidden = characters(e.text) - characters(shown);
-  const std::string lead = shown.substr(0, after_chars(shown, before > hidden ? before - hidden : 0));
-  box(s, x0 + fx + pad + (lead.empty() ? 0 : m.width(cc::CONTROL, lead)) + ui::px(2), ty, std::max(2, ui::px(2)), L(m, cc::CONTROL), 1, {cc::ACCENT});
+  const auto positions = caret_positions(cc::CONTROL, shown, map);
+  const size_t visible = before > hidden ? before - hidden : 0;
+  box(s, x0 + fx + pad + caret_x(m, cc::CONTROL, shown, visible, positions) + ui::px(2), ty, std::max(2, ui::px(2)), L(m, cc::CONTROL), 1, {cc::ACCENT});
   // Too short to send: the key is faded, as the check key at the bottom right is.
   const cc::Paint send_ground = ready ? cc::Paint{cc::ACCENT} : cc::Paint{cc::TRACK}, send_ink = ready ? cc::Paint{cc::ON_NOW} : cc::Paint{cc::SUBTLE};
   if (word) {
@@ -367,12 +414,18 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   row(0);
   row(1);
   const int y3 = y0 + 2 * (keyh + g), y4 = y0 + 3 * (keyh + g), wide = 2 * kwid + g;
-  if (e.page == 0) key(x0, y3, side, I_SHIFT, K_SHIFT, true, e.shift ? cc::Paint{cc::ACCENT_TINT} : special);
+  if (e.page == 0 && lay.bilingual) key(x0, y3, side, lay.to_signs, K_SIGNS, false, special);
+  else if (e.page == 0) key(x0, y3, side, I_SHIFT, K_SHIFT, true, e.shift ? cc::Paint{cc::ACCENT_TINT} : special);
   else key(x0, y3, side, e.page == 1 ? lay.to_signs : lay.to_digits, K_SIGNS, false, special);
   row(2);
   key(x0 + inner - side, y3, side, I_BACK, K_BACK, true, special);
   key(x0, y4, wide, e.page ? lay.to_letters : lay.to_digits, K_PAGE, false, special);
-  key(x0 + wide + g, y4, inner - 2 * wide - 2 * g, "", K_SPACE);
+  const int space_x = x0 + wide + g, space_w = inner - 2 * wide - 2 * g;
+  if (bilingual) {
+    const int lang_w = wide;
+    key(space_x, y4, lang_w, e.latin ? "אבג" : "ABC", K_LANGUAGE, false, special);
+    key(space_x + lang_w + g, y4, space_w - lang_w - g, "", K_SPACE);
+  } else key(space_x, y4, space_w, "", K_SPACE);
   key(x0 + inner - wide, y4, wide, I_CHECK, K_ENTER, true, special, ready ? cc::Paint{cc::INK} : cc::Paint{cc::SUBTLE});
   // A letter's accents, in a strip above it: a tap takes one, a tap anywhere else on the sheet closes it (PANEL,
   // close_accents). The strip is the layer above (Scene::lift): the letters of the keys under it are not drawn through.

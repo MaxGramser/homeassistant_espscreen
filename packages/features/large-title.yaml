@@ -34,6 +34,8 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansHebrew-Bold.ttf"
+        glyphs: ["${HEBREW_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: large_setpoint

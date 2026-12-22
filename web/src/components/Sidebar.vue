@@ -3,7 +3,8 @@ import { useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { vTooltip } from "floating-vue";
 import "floating-vue/dist/style.css";
-import { t } from "../i18n";
+import { editorDir, t } from "../i18n";
+import { paneWidth, paneWidthDelta } from "../model/editor-direction";
 import { explainsItself, languageOnly, pendingText, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
 import { glyph } from "../model/topbar";
 import { summaryText } from "../model/broken-tiles";
@@ -121,19 +122,26 @@ onMounted(remeasure);
 // And whenever the sidebar itself changes size (the window, a phone turned).
 useResizeObserver(aside, remeasure);
 const tip = (key: string, text: string | undefined, always = false) =>
-  text && (sidebar.folded || always || cut.value[key]) ? { content: text, placement: "right", distance: 10, delay: { show: 200, hide: 0 } } : null;
+  text && (sidebar.folded || always || cut.value[key]) ? { content: text, placement: editorDir() === "rtl" ? "left" as const : "right" as const, distance: 10, delay: { show: 200, hide: 0 } } : null;
 const screenTip = (screen: Screen) => [screen.name, subline(screen)?.text].filter(Boolean).join(" · ");
 // The edge: dragged, by the arrow keys (Shift for bigger steps) or reset with a double click (stores/sidebar.ts).
-let left = 0;
+let bounds = { left: 0, right: 0 };
+let dragDir = editorDir();
 const edge = useResizeHandle({
-  onStart: () => { left = aside.value?.getBoundingClientRect().left || 0; sidebar.resizing = true; },
-  onMove: (e) => sidebar.drag(e.clientX - left),
+  onStart: () => {
+    bounds = aside.value?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+    dragDir = editorDir();
+    sidebar.resizing = true;
+  },
+  onMove: (e) => sidebar.drag(paneWidth("sidebar", dragDir, bounds, e.clientX)),
   onEnd: () => { sidebar.resizing = false; },
 });
 function resizeKey(event: KeyboardEvent) {
   const by = event.shiftKey ? 48 : 16;
-  if (event.key === "ArrowLeft") sidebar.drag(sidebar.shownWidth - by);
-  else if (event.key === "ArrowRight") sidebar.drag(sidebar.folded ? SIDE_MIN : sidebar.shownWidth + by);
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const delta = paneWidthDelta("sidebar", editorDir(), event.key, by);
+    sidebar.drag(delta > 0 && sidebar.folded ? SIDE_MIN : sidebar.shownWidth + delta);
+  }
   else if (event.key === "Home") sidebar.reset();
   else return;
   event.preventDefault();
@@ -185,7 +193,7 @@ const lastLog = () => {
           </button>
         </PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent class="ui-popover broken-pop" side="right" align="start" :side-offset="8" :collision-padding="12">
+          <PopoverContent class="ui-popover broken-pop" :side="editorDir() === 'rtl' ? 'left' : 'right'" align="start" :side-offset="8" :collision-padding="12">
             <h4>{{ summaryText(broken.summary) }}</h4>
             <BrokenList :tiles="broken.tiles" @done="brokenOpen = false" />
           </PopoverContent>

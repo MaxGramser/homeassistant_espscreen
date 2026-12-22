@@ -3,6 +3,7 @@ import { createApp } from "vue";
 import App from "./App.vue";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/rtl.css";
 import { i18n, setEditorLanguage } from "./i18n";
 import { boot } from "./boot";
 import { applyGlassColours } from "./model/glass-colours";

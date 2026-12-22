@@ -72,6 +72,10 @@ characters reads whole on a 10.1 inch glass; on smaller glass the lines around t
   does not match, and the tile shows the old value again; an `input_text` takes it, as it does in Home Assistant.
 - **No suggestions**, and no hint in an empty field.
 - **A password** shows a dot per character in the text area too, and the cursor moves between the dots.
+- In a Hebrew build the text area's visible lines keep the BiDi caret positions from `keyboard::lvgl::caret_map`.
+  Finger hit-testing uses that same plan, while `Entry::at` remains a logical byte offset. A line with mixed directions
+  can have two logical positions at the same pixel; the closest boundary is chosen in logical order. The candidate
+  needs a real-render test before Hebrew is enabled (docs/KEYBOARD.md).
 - **Back changes nothing**: the page closes and Home Assistant hears nothing. So does the check on a value that is what
   Home Assistant has, or on `unknown` or `unavailable`.
 - **What is sent** is the field as it stands, spaces included, as Home Assistant's field sends it. The keyboard types no

@@ -261,7 +261,7 @@ What is open is in the page's address, and nowhere else: the editor has one rout
 (docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
 `#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
 one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm`, `calls`, or a source of signals by its id, such as `zoom` or a plugin); `#/alerts`,
-the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
+the address of the Alerts page before Events, opens the Alerts section of Events. `#/override/<profile>` is a screen's Override
 YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
 address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
 Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). `tests/test_editor_addresses.py` holds this list to the

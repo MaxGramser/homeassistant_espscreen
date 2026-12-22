@@ -1,0 +1,39 @@
+/* RTL editor chrome. The device grids and map remain physical-coordinate surfaces. */
+html[dir="rtl"] .side { border-right: 0; border-left: 1px solid var(--line); }
+html[dir="rtl"] .side-resize { left: auto; right: calc(var(--side-w, 248px) - 4px); }
+html[dir="rtl"] .side-resize::after { left: auto; right: 3px; }
+html[dir="rtl"] .brand, html[dir="rtl"] .nav-item { text-align: start; }
+html[dir="rtl"] .side .label-row { padding-right: 0; padding-left: 4px; }
+html[dir="rtl"] .row-end { right: auto; left: 4px; }
+html[dir="rtl"] .screen-item .nav-item { padding-right: 8px; padding-left: 34px; }
+html[dir="rtl"] .screen-item.update .nav-item { padding-left: 58px; }
+html[dir="rtl"] .screen-item.plugin-news-row .nav-item { padding-left: 74px; }
+html[dir="rtl"] .drawer { border-left: 0; border-right: 1px solid var(--line); }
+html[dir="rtl"] .drawer-resize, html[dir="rtl"] .drawer-resize::after { left: auto; right: 0; }
+html[dir="rtl"] .pages, html[dir="rtl"] .device, html[dir="rtl"] .map-scroll { direction: ltr; }
+html[dir="rtl"] .pages .page-head { direction: rtl; }
+html[dir="rtl"] pre, html[dir="rtl"] code { direction: ltr; unicode-bidi: isolate; text-align: start; }
+@media (min-width: 961px) {
+  html[dir="rtl"] .app:not(.phone) > .main { margin: 8px 0 8px 8px; }
+  html[dir="rtl"] .app:not(.phone) > .side { border-left: 0; }
+  html[dir="rtl"] .app:not(.phone) .screen-shell > .drawer { margin-left: 0; margin-right: 8px; border: 1px solid var(--line); }
+  html[dir="rtl"] .side-folded .screen-item .nav-item,
+  html[dir="rtl"] .side-folded .screen-item.update .nav-item,
+  html[dir="rtl"] .side-folded .screen-item.plugin-news-row .nav-item { padding: 0; }
+}
+@media (max-width: 960px) {
+  html[dir="rtl"] .side:not(.sheet) { border-left: 0; }
+  html[dir="rtl"] .side:not(.sheet) .screen-item .nav-item,
+  html[dir="rtl"] .side:not(.sheet) .screen-item.update .nav-item,
+  html[dir="rtl"] .side:not(.sheet) .screen-item.plugin-news-row .nav-item { padding-left: 8px; }
+  html[dir="rtl"] .side:not(.sheet) .row-end { left: auto; }
+  html[dir="rtl"] .app:not(.phone) .drawer { inset: 0 auto 0 0; }
+  html[dir="rtl"] .app:not(.phone) .drawer-enter-from,
+  html[dir="rtl"] .app:not(.phone) .drawer-leave-to { transform: translateX(-100%); }
+}
+html[dir="rtl"] .app.phone .side.sheet { inset: 0 0 0 auto; border-right: 0; border-left: 1px solid var(--line); transform: translateX(102%); }
+html[dir="rtl"] .app.phone .side.sheet.open { transform: none; }
+html[dir="rtl"] .app.phone .drawer { border-right: 0; }
+
+/* LayoutBot is teleported to the body; keep its popup animation at the matching edge. */
+html[dir="rtl"] .bot-chat { transform-origin: 8% 100%; }

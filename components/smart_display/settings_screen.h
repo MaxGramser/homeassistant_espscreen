@@ -904,7 +904,7 @@ inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
 inline lv_obj_t *text(lv_obj_t *parent, const std::string &value, const lv_font_t *font, theme::Role color,
                       lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
   auto *label = lv_label_create(parent);
-  lv_label_set_text(label, value.c_str());
+  screen_text_direction::label(label, value, true);
   lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
   lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_text_font(label, font, 0);
@@ -1056,16 +1056,16 @@ inline void refresh() {
       const Facts facts = summary(row.opens);
       if (d.sub) {
         const std::string line = summary_line(facts, d.room, measure);
-        if (line != lv_label_get_text(d.sub)) lv_label_set_text(d.sub, line.c_str());
+        screen_text_direction::label(d.sub, line);
       } else if (d.value) {
         const std::string brief = facts.empty() ? std::string() : facts.front().brief;
-        if (brief != lv_label_get_text(d.value)) lv_label_set_text(d.value, brief.c_str());
+        screen_text_direction::label(d.value, brief);
       }
       continue;
     }
     if (d.value) {
       const std::string text = value_text(row);
-      if (text != lv_label_get_text(d.value)) lv_label_set_text(d.value, text.c_str());
+      screen_text_direction::label(d.value, text);
     }
     if (d.knob) move_knob(d, row);
     if (d.segs[0] && readable(row))
