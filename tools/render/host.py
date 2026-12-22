@@ -924,7 +924,11 @@ ALARM_PROBE = '''    - action: render_alarm
             if (open) {
               lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
-              for (auto &k : card_keys) if (k.does.waits) { modes += centre(k.obj) + ";"; check(k.obj, "mode"); }
+              // The keys that send an action, and those that cannot now (a lock this screen may only lock); the keypad's below.
+              for (auto &k : card_keys) {
+                if (std::find(std::begin(alarm_keys), std::end(alarm_keys), k.obj) != std::end(alarm_keys)) continue;
+                if (k.does.waits || lv_obj_has_state(k.obj, LV_STATE_DISABLED)) { modes += centre(k.obj) + ";"; check(k.obj, "mode"); }
+              }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
