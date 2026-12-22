@@ -147,7 +147,7 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   int presets_h=0;
 #ifdef SD_MOD_LIGHT_PRESETS
   // A light's presets (module light_presets): a row under it all, or under the value where the card stands in two columns.
-  const bool presets=t.domain()=="light"&&dims&&t.presets&&t.presets->count;
+  const bool presets=t.domain()==Domain::LIGHT&&dims&&t.presets&&t.presets->count;
   if(presets)presets_h=light_presets::card_key();
 #endif
   const auto l=light_card::layout(m,width,height,columns,dims,presets_h);
@@ -169,9 +169,9 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   // opens never disagree - including the value held in front while a light fades towards it.
   const int raw=on?slider_value(t):0;
   if(dims){
-    auto *slider=light_slider(l.slider.x,l.slider.y,l.slider.w,l.slider.h,raw,accent,t.available(),t.domain()=="light");
+    auto *slider=light_slider(l.slider.x,l.slider.y,l.slider.w,l.slider.h,raw,accent,t.available(),t.domain()==Domain::LIGHT);
     overlay_card::touchable(slider,l.slider.w);
-    card_bind(slider,t,light_slider_paint,"",t.domain()=="light");
+    card_bind(slider,t,light_slider_paint,"",t.domain()==Domain::LIGHT);
   }else if(!l.halo.empty()){
     // A light that only switches: its icon on a round field where the slider would be, lit while it is on, the
     // way the blind's card shows a door that only opens and closes. The power key in the bar does the work.
@@ -194,7 +194,7 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
                                     l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER,theme::hex(theme::INK)),t,light_value_paint);
   // The caption only where the words exist: a light says what the slider is, a fan's speed has no word of its
   // own in the screen's languages and does without (the name at the top says which fan it is).
-  if(!l.caption.empty()&&dims&&t.domain()=="light")
+  if(!l.caption.empty()&&dims&&t.domain()==Domain::LIGHT)
     detail_text(detail_root,tr(txt::light_brightness),l.caption.x,l.caption.y,l.caption.w,text,
                 l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER,theme::hex(theme::SUBTLE));
 #ifdef SD_MOD_LIGHT_PRESETS

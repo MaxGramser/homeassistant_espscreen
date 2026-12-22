@@ -27,6 +27,7 @@
 namespace group_page {
 using runtime_tiles::Blind;
 using runtime_tiles::Lamp;
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 
 // The fallback range of a white-shade slider when the lamp names none.
@@ -36,12 +37,12 @@ constexpr int KELVIN_LOW = 2000, KELVIN_HIGH = 6500;
 // A cover group's page is the module cover_groups (tier full, docs/MODULES.md); a lite screen has light groups only.
 inline bool available(const Tile &t) {
 #ifdef SD_MOD_COVER_GROUPS
-  if (t.domain() == "cover") return !t.extra().blinds.empty();
+  if (t.domain() == Domain::COVER) return !t.extra().blinds.empty();
 #endif
-  return t.domain() == "light" && !t.extra().lamps.empty();
+  return t.domain() == Domain::LIGHT && !t.extra().lamps.empty();
 }
 // How many members the page shows.
-inline size_t members(const Tile &t) { return t.domain() == "cover" ? t.extra().blinds.size() : t.extra().lamps.size(); }
+inline size_t members(const Tile &t) { return t.domain() == Domain::COVER ? t.extra().blinds.size() : t.extra().lamps.size(); }
 // Whether a lamp gets the ellipsis key: it takes a colour or a white shade, and answers at all.
 inline bool has_panel(const Lamp &l) { return !l.unavailable && (l.color || l.temperature); }
 // The white-shade range of a lamp, its own when it names one.
@@ -493,7 +494,7 @@ inline void draw() {
   detail_bar::make(root, t ? (t->name.empty() ? t->entity : t->name) : entity, {detail_bar::BACK, back_event});
   if (!t) return;
   const auto &lamps = t->extra().lamps;
-  const bool covers = t->domain() == "cover";
+  const bool covers = t->domain() == Domain::COVER;
 #ifdef SD_MOD_COVER_GROUPS
   const auto &blinds = t->extra().blinds;
 #endif
@@ -517,7 +518,7 @@ inline void draw() {
 inline void updated(const Tile &t) {
   if (!root || t.entity != entity) return;
 #ifdef SD_MOD_COVER_GROUPS
-  if (t.domain() == "cover") { cover_updated(t); return; }
+  if (t.domain() == Domain::COVER) { cover_updated(t); return; }
 #endif
   const auto &lamps = t.extra().lamps;
   if (lamps.empty()) { close(); return; }

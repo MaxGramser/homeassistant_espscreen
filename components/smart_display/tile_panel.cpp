@@ -23,7 +23,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     m.key_h=std::max(ui::touch_min(),ui::px(large?48:34));m.key_w=m.key_h;
     // On large glass the keys grow with the card, as render_tall's (ui::grown_key, the same room and width).
     m.key_h=ui::grown_key(m.key_h,content_h,std::min(content_w,ui::control_max_width()),true);m.key_w=m.key_h;
-    if(t.domain()=="media_player"){m.key_h=media_tall_key(m.key_h,content_h);m.key_w=m.key_h;}
+    if(t.domain()==Domain::MEDIA_PLAYER){m.key_h=media_tall_key(m.key_h,content_h);m.key_w=m.key_h;}
     m.pill_w=std::min(content_w,ui::control_max_width());m.pill_key=m.key_h;
     m.slider_h=m.key_h;m.toggle_h=m.key_h;m.ext=0;
     if(mode=="toggle"){
@@ -117,7 +117,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
       // A thermostat's range (firmware 0.19.0): in the number's place the end the -/+ move, its heat or cool icon before
       // the temperature, on the pill as a single temperature stands there; a tap switches it and lights it up while
       // the finger is down. The third key of the panel, on the panel above the pill, so the pill's own children stay.
-      if(t.domain()=="climate"){
+      if(t.domain()==Domain::CLIMATE){
         panel_key(w,2,w.panel,m,m.pill_key,m.key_h,true);panel_icon(w,2,icon_font);
         auto *value=lv_label_create(w.keys[2]);lv_obj_remove_flag(value,LV_OBJ_FLAG_CLICKABLE);
         set_color(w.keys[2],LV_STYLE_BG_COLOR,theme::color(theme::STEPPER_KEY),LV_STATE_PRESSED);

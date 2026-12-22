@@ -34,7 +34,7 @@ inline bool page_clear() {
 }
 inline live_view::Rect card_room(const Widgets &w);
 inline bool live_tile_wanted(const Widgets &w, const Tile &t) {
-  if (!w.tile || !t.live() || t.refresh != 0 || t.domain() != "camera" || !card_art(t) || !on_glass(w)) return false;
+  if (!w.tile || !t.live() || t.refresh != 0 || t.domain() != Domain::CAMERA || !card_art(t) || !on_glass(w)) return false;
   const auto room = card_room(w);
   return !drawn_over(w.tile, room.x, room.y, room.w, room.h);
 }

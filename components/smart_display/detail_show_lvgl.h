@@ -51,7 +51,7 @@ inline void show_detail(unsigned index){
   lv_obj_set_style_bg_grad_dir(detail_root,LV_GRAD_DIR_NONE,0);
   media_knob=media_pill_obj=media_library_key=media_input_key=nullptr;
   // The calendar card's full screen (firmware 0.56.0+) is its own: the whole glass, its own header with the view key.
-  if(t.domain()=="calendar"){calendar_view::open(detail_root,t,index);return;}
+  if(t.domain()==Domain::CALENDAR){calendar_view::open(detail_root,t,index);return;}
 #ifdef SD_MOD_CLOCK_PAGE
   // The clock tile's own page (module clock_page): the whole glass, the time and the facts of the day.
   if(t.is_clock()){clock_view::open(detail_root,t,index);return;}
@@ -62,7 +62,7 @@ inline void show_detail(unsigned index){
 #endif
 #ifdef SD_MOD_TODO
   // The to-do card's full screen (module todo, firmware 0.61.0+) is its own too: the whole list and its keyboard.
-  if(t.domain()=="todo"){todo_view::open(detail_root,t,index);return;}
+  if(t.domain()==Domain::TODO){todo_view::open(detail_root,t,index);return;}
 #endif
 #ifdef SD_MOD_TEXT_EDIT
   // A text's field with the keyboard (module text_edit, firmware 0.61.0+); Home Assistant's own field is disabled while
@@ -77,15 +77,15 @@ inline void show_detail(unsigned index){
   // range keys under it keeps a hand's width (overlay_card::reach). Asked here because every size below
   // follows from `width`.
   const bool with_history=history_card(t);
-  auto kind=d=="media_player"?overlay_card::picture:with_history||d=="weather"||(d=="cover"&&cover_view::able()&&ui::large())?overlay_card::graph:overlay_card::controls;
+  auto kind=d==Domain::MEDIA_PLAYER?overlay_card::picture:with_history||d==Domain::WEATHER||(d==Domain::COVER&&cover_view::able()&&ui::large())?overlay_card::graph:overlay_card::controls;
 #ifdef SD_MOD_VACUUM_CARD
   // The vacuum card of the module takes the whole glass on landscape glass with a map, and on low glass.
-  if(d=="vacuum"&&!with_history&&vacuum_card::wide(t))kind=overlay_card::picture;
+  if(d==Domain::VACUUM&&!with_history&&vacuum_card::wide(t))kind=overlay_card::picture;
 #endif
   bool large=ui::large();
   // A card whose stack asks for more height than the glass has stands in two columns instead.
-  const int columns=tile_controls::thermostat(t)?climate_columns(t,large):d=="cover"?cover_columns(t,large):d=="weather"?1
-                     :d=="light"||d=="fan"?light_columns(large):1;
+  const int columns=tile_controls::thermostat(t)?climate_columns(t,large):d==Domain::COVER?cover_columns(t,large):d==Domain::WEATHER?1
+                     :d==Domain::LIGHT||d==Domain::FAN?light_columns(large):1;
   overlay_card::frame(detail_root,kind,columns);
   // The room the frame just gave the card; LVGL reports the new width only after its next layout pass.
   int width=overlay_card::content_width(kind,columns), height=overlay_card::screen_height();int pad=overlay_card::pad(), top=ui::px(large?100:62), gap=ui::px(large?12:6),bh=ui::px(large?58:34),cw=(width-pad*2-gap)/2;
@@ -101,7 +101,7 @@ inline void show_detail(unsigned index){
   int bar=bm.key,bar_x=bm.x,bar_y=bm.y;
   std::string state=card_status(t);
   // The vacuum and history cards draw their own state.
-  const bool says=d!="vacuum"&&d!="media_player"&&!tile_controls::thermostat(t)&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history;
+  const bool says=d!=Domain::VACUUM&&d!=Domain::MEDIA_PLAYER&&!tile_controls::thermostat(t)&&d!=Domain::LIGHT&&d!=Domain::FAN&&d!=Domain::SELECT&&d!=Domain::INPUT_SELECT&&!with_history;
   // The state under the name in the top bar's capsule where both lines fit it (detail_bar::state_line): this card's own
   // line, or a thermostat's, which climate_card then leaves out of its stack.
   if(says||(tile_controls::thermostat(t)&&!listing))detail_bar_state=detail_bar::state_line(detail_root,top_bar,detail_font);
@@ -109,7 +109,7 @@ inline void show_detail(unsigned index){
   else if(says){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
   if(with_history){
     render_history_detail(t,large,width,height,pad);
-  }else if(d=="vacuum"){
+  }else if(d==Domain::VACUUM){
 #ifdef SD_MOD_VACUUM_CARD
     vacuum_card::render(t,heading,width,height);
 #else
@@ -119,7 +119,7 @@ inline void show_detail(unsigned index){
     // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes. A water heater
     // is the thermostat's card as it is, with its away mode as a row.
     render_climate_detail(t,large,width,height,columns);
-  }else if(d=="cover"){
+  }else if(d==Domain::COVER){
     if(detail_status && !detail_bar_state && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}
 #if defined(USE_ESP32)
     const uint32_t built_from=esphome::millis();
@@ -128,26 +128,26 @@ inline void show_detail(unsigned index){
 #if defined(USE_ESP32)
     ESP_LOGI("cover","card made in %u ms",(unsigned)(esphome::millis()-built_from));
 #endif
-  }else if(d=="remote"){
+  }else if(d==Domain::REMOTE){
     render_remote_detail(t,large,width,height,pad,top,bar,bar_x,bar_y);
-  }else if(d=="select"||d=="input_select"){
+  }else if(d==Domain::SELECT||d==Domain::INPUT_SELECT){
     render_select_detail(t,large,width,height,pad,top,t.state);
-  }else if(d=="media_player"){
+  }else if(d==Domain::MEDIA_PLAYER){
     // "Now playing" (firmware 0.2.64+): the cover, the track, a running progress bar, round keys and the volume row, on
     // its cover's colour (worked out first: the top bar's keys stand on it too).
     render_media_detail(t,index,large,width,height,bar_y+bar+(ui::px(large?8:4)));
     media_top_bar(t,top_bar.capsule,back,heading);
-  }else if(d=="light"||d=="fan"){
+  }else if(d==Domain::LIGHT||d==Domain::FAN){
     render_light_detail(t,large,width,height,columns);
-  }else if(d=="weather"){
+  }else if(d==Domain::WEATHER){
     render_weather_detail(t,large,width,height,columns);
-  }else if(d=="alarm_control_panel"){
+  }else if(d==Domain::ALARM_CONTROL_PANEL){
     render_alarm_detail(t,large,width,height,heading);
-  }else if(d=="lock"){
+  }else if(d==Domain::LOCK){
     render_lock_detail(t,large,width,height,heading);
   }else if(tile_controls::runnable(d)){
     render_run_detail(t,large,width,height);
-  }else if(d=="timer"){
+  }else if(d==Domain::TIMER){
     // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
     card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
       label(o,tr(t.state=="active"?txt::timer_running:t.state=="paused"?txt::timer_paused:txt::timer_stopped));});
@@ -155,7 +155,7 @@ inline void show_detail(unsigned index){
     card_bind(lv_obj_get_child(start,0),t,[](lv_obj_t *o,const Tile &t,const CardPart &){label(o,tr(t.state=="active"?txt::timer_pause:txt::timer_start));});
     detail_button(tr(txt::timer_cancel),pad+cw+gap,top+(ui::px(large?50:30)),cw,bh,41);
     card_shaped(t,entity_shape);
-  }else if(d=="sun"){
+  }else if(d==Domain::SUN){
     card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
       label(o,fill(txt::sun_sunrise,"time",screen_text::clock_text(t.extra().sunrise,screen_settings::current.clock_24h!=0)));});
     card_bind(detail_label(detail_root,"",pad,top+lv_font_get_line_height(detail_font)+(ui::px(large?10:4)),width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){

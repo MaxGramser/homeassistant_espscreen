@@ -147,10 +147,10 @@ inline std::string card_status(const Tile &t,bool brief=false){
   // A wish Home Assistant takes long to square says so on every card, as on its tile (docs/OPTIMISTIC.md).
   if(wish_slow(t.entity,esphome::millis()))return tr(txt::tile_updating);
   const auto d=t.domain();
-  if(d=="cover")return cover_status_line(t);
+  if(d==Domain::COVER)return cover_status_line(t);
   if(tile_controls::thermostat(t))return tile_controls::climate_card_status(t,brief);
-  if(d=="alarm_control_panel")return alarm_card_line(t);
-  if(d=="lock")return lock_card_line(t);
+  if(d==Domain::ALARM_CONTROL_PANEL)return alarm_card_line(t);
+  if(d==Domain::LOCK)return lock_card_line(t);
   return detail_state(t);
 }
 // Set while the state line lives in a smaller place than its own line (the climate card's caption), so the

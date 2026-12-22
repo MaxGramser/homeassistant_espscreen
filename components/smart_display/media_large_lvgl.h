@@ -11,7 +11,7 @@ namespace runtime_tiles {
 // least MIN_W_MM by MIN_H_MM. The player's state does not count: between two tracks, or without a cover, the same parts
 // stand at the same corners of a plain card.
 inline bool media_large_card(const Widgets &w,const Tile &t){
-  if(w.full||w.key||t.domain()!="media_player"||t.display!="cover"||t.row_span()<2||!theme::shades())return false;
+  if(w.full||w.key||t.domain()!=Domain::MEDIA_PLAYER||t.display!="cover"||t.row_span()<2||!theme::shades())return false;
   const int card_w=content_width(w)+lv_obj_get_style_space_left(w.tile,LV_PART_MAIN)+lv_obj_get_style_space_right(w.tile,LV_PART_MAIN);
   const int card_h=content_height(w)+lv_obj_get_style_space_top(w.tile,LV_PART_MAIN)+lv_obj_get_style_space_bottom(w.tile,LV_PART_MAIN);
   return media_large::shown(card_w,card_h,ui::mm(media_large::MIN_W_MM),ui::mm(media_large::MIN_H_MM));

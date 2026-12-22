@@ -37,9 +37,9 @@ inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_ar
   radius = ui::px(ui::large() ? 12 : 8);
   if (t.is_energy()) { radius = LV_RADIUS_CIRCLE; return energy_view::part_at(w, point, area); }
   const auto d = t.domain();
-  if (d == "calendar") return calendar_view::part_at(w, t, point, area, radius);
+  if (d == Domain::CALENDAR) return calendar_view::part_at(w, t, point, area, radius);
 #ifdef SD_MOD_TODO
-  if (d == "todo" && w.todo) return todo_view::part_at(w, point, area, radius);
+  if (d == Domain::TODO && w.todo) return todo_view::part_at(w, point, area, radius);
 #endif
   return false;
 }
@@ -201,7 +201,7 @@ inline void event(lv_event_t *event) {
   }
 #ifdef SD_MOD_CAMERA_CONTROLS
   // A camera that its privacy mode made unavailable still opens: into its privacy room, the one way to end it here.
-  if (d == "camera" && !tile.available() && tile.tap != "none" && camera_supported() && camera_panel::opens_resting(tile.entity)) {
+  if (d == Domain::CAMERA && !tile.available() && tile.tap != "none" && camera_supported() && camera_panel::opens_resting(tile.entity)) {
     camera_open(tile.entity, tile.name);
     return;
   }
@@ -209,7 +209,7 @@ inline void event(lv_event_t *event) {
   // Scenes/scripts often have timestamps or 'off'; unavailable devices never act.
   if (!tile.available() || tile.waiting(esphome::millis()) || tile.tap=="none") return;
   // A camera or an image entity opens full screen on a board that draws images (firmware 0.2.57+).
-  if(d=="camera" || d=="image"){if(camera_supported())camera_open(tile.entity,tile.name);return;}
+  if(d==Domain::CAMERA || d==Domain::IMAGE){if(camera_supported())camera_open(tile.entity,tile.name);return;}
   // A map opens full screen as a camera does (firmware 0.21.0+): the app draws it as large as the board takes a camera,
   // from this tile's own choices (its index), in the screen's look.
   // Held, a person's tile opens its card with the history, as it always did; a person's map too.
@@ -217,19 +217,19 @@ inline void event(lv_event_t *event) {
   if(tile.is_map()&&!held){if(camera_supported())camera_open(tile.entity,tile.name.empty()?tile.entity:tile.name,(int)w.index);return;}
   // A person tile tapped (Automatic, firmware 0.21.0+): where they are, on the full map focused on them with their card,
   // as Home Assistant's own map shows a person picked; on a board without pictures the card opens as before.
-  if(d=="person"&&!held&&tile.tap=="auto"&&camera_supported()){camera_open(tile.entity,tile.name.empty()?tile.entity:tile.name,(int)w.index,tile.entity);return;}
+  if(d==Domain::PERSON&&!held&&tile.tap=="auto"&&camera_supported()){camera_open(tile.entity,tile.name.empty()?tile.entity:tile.name,(int)w.index,tile.entity);return;}
   // A favourite plays (or pauses) what it holds on a tap; held, it opens the player's card (firmware 0.24.0+).
   if(tile.favorite()&&!held&&tile.tap=="auto"){favorite_tap(w.index);return;}
   // A room's calendar card books on its keys (calendar_view.cpp); the rest of the card opens its full screen.
-  if(d=="calendar"&&!held&&calendar_view::card_tap(w,tile))return;
+  if(d==Domain::CALENDAR&&!held&&calendar_view::card_tap(w,tile))return;
 #ifdef SD_MOD_TODO
   // A to-do card ticks the item under the finger and opens its keyboard on its key (module_todo.cpp); the rest of the
   // card opens its full screen, whatever the tile's tap says: a list has no other action.
-  if(d=="todo"&&!held&&w.todo){if(!todo_view::card_tap(w,tile))show_detail(w.index);return;}
+  if(d==Domain::TODO&&!held&&w.todo){if(!todo_view::card_tap(w,tile))show_detail(w.index);return;}
 #endif
 #ifdef SD_MOD_VACUUM_CARD
   // A robot's larger tile acts on its own parts (its keys, rooms, routines, mode); the rest of it opens its card.
-  if(d=="vacuum"&&!held&&w.vacuum_face&&vacuum_face::card_tap(w,tile))return;
+  if(d==Domain::VACUUM&&!held&&w.vacuum_face&&vacuum_face::card_tap(w,tile))return;
 #endif
   // tile_controls::tap_route decides; tests/test_tile_controls.cpp keeps every older tap choice routed as before.
   auto tap = tile_controls::tap_route(tile, code == LV_EVENT_LONG_PRESSED);
@@ -271,7 +271,7 @@ inline bool wake_tap() {
   if (!enabled || !fresh() || !w.tile || !w.full || w.index >= model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) return false;
   const auto &t = model.tiles[w.index];
   const auto route = tile_controls::tap_route(t, false);
-  if (t.builtin() || route.route != tile_controls::TapRoute::ACTION || route.service != t.domain() + ".toggle") return false;
+  if (t.builtin() || route.route != tile_controls::TapRoute::ACTION || route.service != t.service("toggle")) return false;
   lv_point_t point;
   if (!finger_at(point) || lv_indev_search_obj(w.tile, &point) != w.tile) return false;
   lv_obj_send_event(w.tile, LV_EVENT_SHORT_CLICKED, nullptr);

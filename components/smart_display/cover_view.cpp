@@ -654,7 +654,7 @@ void feed(View &v, const Tile &t) {
 }
 // A tile's slider as it is painted: a cover's takes the view's drawing, any other's is LVGL's own.
 void bar(lv_obj_t *slider, const Tile &t) {
-  if (t.domain() != "cover" || !able()) { undress(slider); return; }
+  if (t.domain() != Domain::COVER || !able()) { undress(slider); return; }
   feed(*dress(slider), t);
 }
 // A finger on a dressed slider: the value under it along the way this cover closes (a slider counts from the left), and

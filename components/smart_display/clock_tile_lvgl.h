@@ -191,7 +191,7 @@ inline const lv_font_t *bedside_digits(){
 // chosen: two rows tall, one column or two, it is one big key (firmware 0.17.0+), as the same card over a whole page is.
 inline bool big_key(const Tile &t){
   const auto d=t.domain();
-  return (d=="light"||d=="switch"||d=="input_boolean"||d=="fan"||d=="script"||d=="scene"||d=="button"||d=="input_button") && t.inline_control!="slider" &&
+  return (d==Domain::LIGHT||d==Domain::SWITCH||d==Domain::INPUT_BOOLEAN||d==Domain::FAN||d==Domain::SCRIPT||d==Domain::SCENE||d==Domain::BUTTON||d==Domain::INPUT_BUTTON) && t.inline_control!="slider" &&
          (t.controls.empty()||t.controls=="toggle"||t.controls=="run"||t.controls=="none"||t.controls=="auto");
 }
 inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height){

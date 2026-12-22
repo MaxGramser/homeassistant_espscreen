@@ -14,13 +14,13 @@ namespace runtime_tiles {
 // graph shows the value or state and its time at the top, until it lifts.
 inline bool history_card(const Tile &t){
   auto d=t.domain();
-  return d=="sensor"||d=="binary_sensor"||d=="switch"||d=="input_boolean"||d=="person"||d=="number"||d=="input_number";
+  return d==Domain::SENSOR||d==Domain::BINARY_SENSOR||d==Domain::SWITCH||d==Domain::INPUT_BOOLEAN||d==Domain::PERSON||d==Domain::NUMBER||d==Domain::INPUT_NUMBER;
 }
 // Before the history arrives: a line for numbers, a timeline for the rest.
 inline bool history_line_guess(const Tile &t){
   auto d=t.domain();
-  if(d=="number"||d=="input_number")return true;
-  if(d!="sensor"||t.device_class=="enum"||t.device_class=="timestamp"||t.device_class=="date")return false;
+  if(d==Domain::NUMBER||d==Domain::INPUT_NUMBER)return true;
+  if(d!=Domain::SENSOR||t.device_class=="enum"||t.device_class=="timestamp"||t.device_class=="date")return false;
   if(!t.unit.empty())return true;
   char *end=nullptr;std::strtof(t.state.c_str(),&end);return end!=t.state.c_str();
 }
@@ -405,7 +405,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
   c.second=detail_text(detail_root,c.second_text,c.head_x,c.head_y,c.head_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
   history_head();
   int top=row+std::max(row_h,2*text_h)+(ui::px(large?10:4));
-  if(d=="number"||d=="input_number"){
+  if(d==Domain::NUMBER||d==Domain::INPUT_NUMBER){
     const int slider_h=ui::px(large?24:14);
     // A slider is dragged, so it keeps a hand's width however wide the card's graph is.
     const auto bar=overlay_card::reach(width,width-2*pad-(ui::px(large?28:20)));

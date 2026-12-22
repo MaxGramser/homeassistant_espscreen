@@ -31,7 +31,7 @@ inline void run_last_paint(lv_obj_t *line,const Tile &t,const CardPart &){label(
 
 inline void render_run_detail(Tile &t,bool large,int width,int height){
   detail_placed=true;
-  const bool automation=t.domain()=="automation";
+  const bool automation=t.domain()==Domain::AUTOMATION;
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const int gap=ui::px(large?12:6),pad=overlay_card::pad(),word_h=line_of(text);
   // Below the bar, or below the line under it where the bar has no room for the state.

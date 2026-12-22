@@ -14,10 +14,10 @@ inline void travel_look(lv_obj_t *slider, const Tile &t, bool tilt, bool closed)
   // A cover's position on a lit glass has a drawing of its own, which shows the way too (cover_view_lvgl.h).
   if (!tilt) {
     cover_view::bar(slider, t);
-    if (t.domain() == "cover" && cover_view::able()) return;
+    if (t.domain() == Domain::COVER && cover_view::able()) return;
   }
   // A cover's position fills by how far it is closed and counts how far it is open.
-  still_glass::counts_down(slider, closed && t.domain() == "cover");
+  still_glass::counts_down(slider, closed && t.domain() == Domain::COVER);
   const bool on = t.travelling() && t.travel.tilt == tilt;
   auto raw = [&](float v) { return (int) std::lround(std::clamp(closed ? 100.0f - v : v, 0.0f, 100.0f) * 10); };
   const float from = t.travel.real, to = t.travel.to;
@@ -37,7 +37,7 @@ inline void travel_look(lv_obj_t *slider, const Tile &t, bool tilt, bool closed)
 inline void key_press(Tile &t, int command, const std::string &arg = "") {
   const auto a = tile_controls::key_action(t, command, arg);
   if (!a.valid()) return;
-  if (t.domain() == "cover") { cover_key(t, command); return; }
+  if (t.domain() == Domain::COVER) { cover_key(t, command); return; }
   const auto w = tile_controls::wanted(t, command, arg);
   if (!w.valid) { action(a.service, t.entity, a.key, a.value); return; }
   if (w.field == optimistic::Field::HVAC_MODE) { climate_mode_wish(t, w.value); return; }
@@ -66,13 +66,13 @@ inline lv_obj_t *detail_label(lv_obj_t *parent,const std::string &text,int x,int
   lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);lv_obj_set_height(label,lv_font_get_line_height(detail_font));return label;
 }
 inline std::string detail_state(const Tile &t){
-  if(t.domain()=="vacuum"&&vacuum_live::starting(t.entity,t.state))return tr(txt::vacuum_starting);
+  if(t.domain()==Domain::VACUUM&&vacuum_live::starting(t.entity,t.state))return tr(txt::vacuum_starting);
   if(tile_controls::text_value(t))return tile_controls::text_shown(t);
-  if(t.domain()=="person")return t.state=="home"?tr(txt::ha_person_home):t.state=="not_home"?tr(txt::ha_person_not_home):t.state;
-  if(t.domain()=="sun")return tr(t.state=="above_horizon"?txt::ha_sun_above_horizon:txt::ha_sun_below_horizon);
-  if(t.domain()=="timer")return timer_text(t);
-  if(t.domain()=="script"||t.domain()=="scene"||t.domain()=="button"||t.domain()=="input_button")return t.state=="on"?tr(txt::script_running):last_run_text(t.last_run);
-  if(t.domain()=="binary_sensor"&&(t.state=="on"||t.state=="off"))return tile_controls::binary_state_text(t.device_class,t.state=="on");
+  if(t.domain()==Domain::PERSON)return t.state=="home"?tr(txt::ha_person_home):t.state=="not_home"?tr(txt::ha_person_not_home):t.state;
+  if(t.domain()==Domain::SUN)return tr(t.state=="above_horizon"?txt::ha_sun_above_horizon:txt::ha_sun_below_horizon);
+  if(t.domain()==Domain::TIMER)return timer_text(t);
+  if(t.domain()==Domain::SCRIPT||t.domain()==Domain::SCENE||t.domain()==Domain::BUTTON||t.domain()==Domain::INPUT_BUTTON)return t.state=="on"?tr(txt::script_running):last_run_text(t.last_run);
+  if(t.domain()==Domain::BINARY_SENSOR&&(t.state=="on"||t.state=="off"))return tile_controls::binary_state_text(t.device_class,t.state=="on");
   if(t.state=="on")return tr(txt::ha_on);
   if(t.state=="off")return tr(txt::ha_off);
   if(t.state=="docked")return tr(txt::ha_vacuum_docked);
@@ -84,7 +84,7 @@ inline std::string detail_state(const Tile &t){
   if(!t.available())return tr(txt::ha_unavailable);
   // A weather's condition is Home Assistant's key ("clear-night"), never a word: the screen says it in its own
   // language, as the weather cards and the editor do.
-  if(t.domain()=="weather"){const std::string word=weather_text(t.state);if(word!=t.state)return word;}
+  if(t.domain()==Domain::WEATHER){const std::string word=weather_text(t.state);if(word!=t.state)return word;}
   // Home Assistant's word where the screen has none of its own (firmware 0.2.58+).
   if(!t.extra().state_word.empty())return t.extra().state_word;
   return t.unit.empty()?t.state:screen_text::localize(t.state);
@@ -132,15 +132,15 @@ inline void hide_detail(){
   alarm_claim();}
 inline int slider_value(const Tile &t){
   auto d=t.domain();float value=0;
-  if(d=="light")value=std::isfinite(t.brightness)?t.brightness/255:0;
-  if(d=="fan")value=std::isfinite(t.percentage)?t.percentage/100:0;
+  if(d==Domain::LIGHT)value=std::isfinite(t.brightness)?t.brightness/255:0;
+  if(d==Domain::FAN)value=std::isfinite(t.percentage)?t.percentage/100:0;
   // A blind's bar is the blind itself: the closed part is filled, so a closed cover is a full bar, as on its card and in
   // Home Assistant's own cover dialog (firmware 0.2.66+; before, the bar filled with the open part, the other way round).
-  if(d=="cover")value=std::isfinite(t.position)?(100-t.position)/100:1;
-  if(d=="media_player")value=std::isfinite(t.volume)?t.volume:0;
-  if(d=="number"||d=="input_number") {char *end;float state=strtof(t.state.c_str(),&end);if(end!=t.state.c_str() && t.maximum>t.minimum)value=(state-t.minimum)/(t.maximum-t.minimum);}
+  if(d==Domain::COVER)value=std::isfinite(t.position)?(100-t.position)/100:1;
+  if(d==Domain::MEDIA_PLAYER)value=std::isfinite(t.volume)?t.volume:0;
+  if(d==Domain::NUMBER||d==Domain::INPUT_NUMBER) {char *end;float state=strtof(t.state.c_str(),&end);if(end!=t.state.c_str() && t.maximum>t.minimum)value=(state-t.minimum)/(t.maximum-t.minimum);}
   // A humidifier's slider is the humidity it is set to, over its own range (Home Assistant's target-humidity slider).
-  if(d=="humidifier"&&std::isfinite(t.target)&&t.maximum>t.minimum)value=(t.target-t.minimum)/(t.maximum-t.minimum);
+  if(d==Domain::HUMIDIFIER&&std::isfinite(t.target)&&t.maximum>t.minimum)value=(t.target-t.minimum)/(t.maximum-t.minimum);
   return std::clamp((int)std::lround(value*1000),0,1000);
 }
 inline bool slider_changed=false;
@@ -151,9 +151,9 @@ inline void commit_slider(unsigned i,int raw,bool tilt=false){
   // A slider says where to, never a step from where Home Assistant was: a second value while the first is on its way
   // goes out too and the last one holds, as Home Assistant's own slider. Dropped until the first was confirmed, the
   // fast taps on a level's keys were lost (a reTerminal Sticky, 2026-12-03). A cover keeps its travel's own rules.
-  if(t.domain()=="cover" && t.waiting(esphome::millis()))return;
+  if(t.domain()==Domain::COVER && t.waiting(esphome::millis()))return;
   float value=std::clamp(raw,0,1000)/1000.0f;auto d=t.domain();
-  if(d=="cover"){
+  if(d==Domain::COVER){
     if(tilt&&!tile_controls::cover_tilt_selected(t))return;
     const auto call=tile_controls::cover_position_action(t,raw,tilt);
     const float percent=std::lround(std::clamp(raw,0,1000)/10.0f);
@@ -170,14 +170,14 @@ inline void commit_slider(unsigned i,int raw,bool tilt=false){
     else action(service,t.entity,key,std::to_string(sent));
     t.hold_slider(esphome::millis(),sent);
   };
-  if(d=="light")slide("light.turn_on","brightness",std::max(3,(int)std::lround(value*255)));
-  if(d=="fan")slide("fan.set_percentage","percentage",(int)std::lround(value*100));
-  if(d=="media_player"){action("media_player.volume_set",media_entity(t),"volume_level",std::to_string(value));t.hold_slider(esphome::millis(),value);}
-  if(d=="number"||d=="input_number") {
+  if(d==Domain::LIGHT)slide("light.turn_on","brightness",std::max(3,(int)std::lround(value*255)));
+  if(d==Domain::FAN)slide("fan.set_percentage","percentage",(int)std::lround(value*100));
+  if(d==Domain::MEDIA_PLAYER){action("media_player.volume_set",media_entity(t),"volume_level",std::to_string(value));t.hold_slider(esphome::millis(),value);}
+  if(d==Domain::NUMBER||d==Domain::INPUT_NUMBER) {
     if(!std::isfinite(t.minimum)||!std::isfinite(t.maximum)||t.maximum<=t.minimum||t.step<=0)return;
     value=std::clamp(t.minimum+std::round(value*(t.maximum-t.minimum)/t.step)*t.step,t.minimum,t.maximum);
-    action(d+".set_value",t.entity,"value",std::to_string(value)); }
-  if(d=="humidifier"&&t.maximum>t.minimum){
+    action(t.service("set_value"),t.entity,"value",std::to_string(value)); }
+  if(d==Domain::HUMIDIFIER&&t.maximum>t.minimum){
     const float step=std::max(1.0f,tile_controls::edit_step(t));
     const int sent=(int)std::lround(std::clamp(t.minimum+std::round(value*(t.maximum-t.minimum)/step)*step,t.minimum,t.maximum));
     action("humidifier.set_humidity",t.entity,"humidity",std::to_string(sent));}
@@ -404,17 +404,17 @@ inline void detail_command(int cmd){
     const std::string option=t.extra().options[cmd-SELECT_OPTION_FIRST];
     // A remote's activity (firmware 0.22.0+) turns it on with that activity, as Home Assistant's dialog does
     // (more-info-remote.ts: remote.turn_on with `activity`). The row shows the choice at once.
-    if(t.domain()=="remote"){
+    if(t.domain()==Domain::REMOTE){
       if(option==t.extra().activity&&t.state=="on")return;
       wish(t,optimistic::Field::ACTIVITY,option,"remote.turn_on","activity",option);
       return;
     }
     if(option==t.state)return;
-    wish(t,optimistic::Field::OPTION,option,t.domain()+".select_option","option",option);
+    wish(t,optimistic::Field::OPTION,option,t.service("select_option"),"option",option);
     return;
   }
   // Cover keys: 70 + tile_controls::Command (open, stop, close and the tilt keys).
-  if(cmd>=70 && cmd<130){if(t.domain()=="cover")cover_key(t,cmd-70);}
+  if(cmd>=70 && cmd<130){if(t.domain()==Domain::COVER)cover_key(t,cmd-70);}
   if(cmd==RUN_KEY){run_command(t);return;}
   if(cmd==40)action(t.state=="active"?"timer.pause":"timer.start",t.entity);
   if(cmd==41)action("timer.cancel",t.entity);

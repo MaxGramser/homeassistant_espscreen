@@ -46,7 +46,7 @@ static bool floors(const std::string &face) { return face == "floor" || face == 
 // ---- What the robot has ----
 inline const vacuum_model::Data *data_of(const Tile &t) { return t.extra().vacuum.get(); }
 bool shows(const Tile &t) {
-  return t.domain() == "vacuum" && (floors(t.controls) || t.controls == "map" || t.controls == "rooms" || t.controls == "routines" || t.controls == "map_rooms");
+  return t.domain() == Domain::VACUUM && (floors(t.controls) || t.controls == "map" || t.controls == "rooms" || t.controls == "routines" || t.controls == "map_rooms");
 }
 static bool has_map(const Tile &t) {
   const auto *d = data_of(t);

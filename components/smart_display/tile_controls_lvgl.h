@@ -77,7 +77,7 @@ inline lv_obj_t *panel_icon(Widgets &w,unsigned n,const lv_font_t *font) {
 // width its widest temperature takes with the icon it has, 0 without a range.
 inline int range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int face_h,std::initializer_list<const lv_font_t *> faces){
   auto *chip=w.keys[2];
-  if(!chip||t.domain()!="climate")return 0;
+  if(!chip||t.domain()!=Domain::CLIMATE)return 0;
   const bool range=tile_controls::climate_range(t);
   set_hidden(chip,!range);
   if(w.pill_value)set_hidden(w.pill_value,range);
@@ -515,7 +515,7 @@ inline bool cover_slats_alone(const Tile &t){
   return card.tilt&&!(kind=="position"&&card.position)&&!(kind=="buttons"&&card.keys);
 }
 inline bool cover_windowed(const Tile &t){
-  if(t.domain()!="cover"||!cover_view::able()||(t.row_span()==1&&t.column_span()==1&&!t.full))return false;
+  if(t.domain()!=Domain::COVER||!cover_view::able()||(t.row_span()==1&&t.column_span()==1&&!t.full))return false;
   if(cover_slats_alone(t))return true;
   const auto kind=tile_controls::panel_kind(t);
   if(t.row_span()==1&&!t.full)return kind=="position"&&tile_controls::cover_card(t).position;
@@ -523,7 +523,7 @@ inline bool cover_windowed(const Tile &t){
   return kind=="buttons"||(kind=="position"&&tile_controls::cover_card(t).position);
 }
 inline bool cover_row_card(const Tile &t){
-  if(t.domain()!="cover")return false;
+  if(t.domain()!=Domain::COVER)return false;
   if(tile_controls::cover_tilt_selected(t)||cover_windowed(t))return true;
   const auto kind=tile_controls::panel_kind(t);
   return t.column_span()==1&&t.row_span()==1&&!t.full&&(kind=="position"||kind=="buttons");
@@ -588,7 +588,7 @@ inline bool cover_tile_said(cover_view::View &v,cover_motion::Finger::Result r){
   const unsigned i=v.tag;
   if(i>=model.count||!enabled||!fresh())return false;
   auto &t=model.tiles[i];
-  if(t.domain()!="cover"||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return false;
+  if(t.domain()!=Domain::COVER||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return false;
   cover_said(t,v,r);
   return true;
 }

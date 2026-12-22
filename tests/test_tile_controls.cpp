@@ -7,6 +7,7 @@
 #include <cstring>
 
 using namespace tile_controls;
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 
 static Tile make(const char *entity, const char *state, uint32_t supported = 0) {
@@ -366,7 +367,7 @@ int main() {
   assert(key_action(make("scene.evening", "unknown"), RUN).service == "scene.turn_on");
   assert(key_action(make("script.all", "off"), RUN).service == "script.turn_on");
   assert(key_action(make("input_button.bell", "unknown"), RUN).service == "input_button.press");
-  assert(!strcmp(run_label("scene"), "Activate") && !strcmp(run_label("button"), "Press"));
+  assert(!strcmp(run_label(Domain::SCENE), "Activate") && !strcmp(run_label(Domain::BUTTON), "Press"));
   assert(key_action(make("switch.desk", "on"), TOGGLE).service == "switch.turn_off");
   assert(key_action(make("light.lamp", "off"), TOGGLE).service == "light.turn_on");
   assert(!key_action(make("sensor.x", "1"), TOGGLE).valid());
@@ -449,7 +450,7 @@ int main() {
   // choice an existing layout can hold must route exactly as before, so no screen changes behaviour on the update.
   struct Legacy { TapRoute route; std::string service; bool busy; };
   auto legacy = [](const Tile &tile, bool hold) -> Legacy {
-    const std::string d = tile.domain();
+    const std::string d = tile.entity.substr(0, tile.entity.find('.'));
     if (tile.tap == "none") return {TapRoute::NONE, "", false};
     bool open = hold || d == "climate" || d == "vacuum" || d == "cover";
     if (!hold && tile.tap == "detail") open = true;
@@ -543,9 +544,9 @@ int main() {
     assert(held.route == TapRoute::ACTION && held.service == "automation.toggle");
     // The key of its card, and of a script's, a scene's and a button's (run_card_lvgl.h), runs what a tap runs; only a
     // script that runs can be stopped.
-    for (const char *domain : {"script", "scene", "button", "input_button"})
-      assert(runnable(domain) && tap_route(make((std::string(domain) + ".x").c_str(), "off"), false).service == run_action(domain));
-    assert(run_action("automation") == "automation.trigger" && runnable("automation") && !runnable("switch"));
+    for (const auto domain : {Domain::SCRIPT, Domain::SCENE, Domain::BUTTON, Domain::INPUT_BUTTON})
+      assert(runnable(domain) && tap_route(make(runtime_tiles::service(domain, "x").c_str(), "off"), false).service == run_action(domain));
+    assert(run_action(Domain::AUTOMATION) == "automation.trigger" && runnable(Domain::AUTOMATION) && !runnable(Domain::SWITCH));
     assert(run_stops(make("script.x", "on")) && !run_stops(make("script.x", "off")) && !run_stops(make("automation.x", "on")));
     automation.tap = "none";
     assert(tap_route(automation, false).route == TapRoute::NONE && tap_route(automation, true).route == TapRoute::NONE);
@@ -561,7 +562,7 @@ int main() {
     Tile on = make("automation.a", "on"), off = make("automation.a", "off");
     assert(key_action(on, TOGGLE).service == "automation.turn_off" && key_action(off, TOGGLE).service == "automation.turn_on");
     assert(key_action(on, RUN).service == "automation.trigger" && key_action(on, RUN).key.empty());
-    assert(!strcmp(run_label("automation"), "Run"));
+    assert(!strcmp(run_label(Domain::AUTOMATION), "Run"));
     on.controls = "toggle"; assert(panel_available(on));
     on.controls = "run"; assert(panel_available(on));
     // Colours: on amber, off grey, unavailable grey.

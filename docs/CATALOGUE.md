@@ -150,6 +150,10 @@ A type's `grow` names only its own controls, and its `showcase` and `beside` onl
 `screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
 the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
 
+In the firmware a type is a name, not a text: the generator writes `enum class Domain` with one name per type, and
+`t.domain() == Domain::COVER` is how code asks what a tile shows. An action of the type is `t.service("toggle")`. A
+misspelt or missing type is a compile error, where a text would never have matched.
+
 Which controls a type has and which of them its small slider is reach the firmware as two tables in
 `tile_catalogue.h` (`CONTROLS`, `INLINE`): `tile_controls::panel_available` draws a panel only for a control of the
 tile's own type (`has_control`) and adds what the entity must be able to do (a flag, a list of modes), the switch of a

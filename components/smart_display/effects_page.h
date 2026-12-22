@@ -29,6 +29,7 @@
 namespace effects_page {
 using runtime_tiles::NumberRow;
 using runtime_tiles::OptionRow;
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 
 // Names a picker holds at most; a WLED lists about 220 effects.
@@ -49,7 +50,7 @@ inline size_t names_room(size_t left) {
 inline int clamp(int value, int low, int high) { return std::max(low, std::min(high, value)); }
 // Whether a light has an effects page: it offers effects (LightEntityFeature.EFFECT), or its device has rows to show.
 inline bool available(const Tile &t) {
-  return t.domain() == "light" && ((t.supported & tile_catalogue::light::EFFECT) != 0 || !t.extra().option_rows.empty() || !t.extra().number_rows.empty());
+  return t.domain() == Domain::LIGHT && ((t.supported & tile_catalogue::light::EFFECT) != 0 || !t.extra().option_rows.empty() || !t.extra().number_rows.empty());
 }
 // A number's place on its slider, 0-100 % of its range.
 inline int percent_of(float value, float low, float high) {

@@ -92,7 +92,7 @@ static bool sky_comes = false;  // a page of this screen, or its screensaver, ha
 bool shows(const Tile &t) {
   if (screen_motion::still()) return false;
   const auto d = t.domain();
-  return (d == "light" && t.display == "glow") || (d == "weather" && t.display == "sky");
+  return (d == Domain::LIGHT && t.display == "glow") || (d == Domain::WEATHER && t.display == "sky");
 }
 
 // ---- what is seen ----
@@ -554,7 +554,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   const int width = content_w + left + lv_obj_get_style_space_right(w.tile, LV_PART_MAIN), height = content_h + above + lv_obj_get_style_space_bottom(w.tile, LV_PART_MAIN);
   lv_obj_set_pos(obj, -left, -above);
   lv_obj_set_size(obj, width, height);
-  const bool sky = t.domain() == "weather", available = fresh() && t.available();
+  const bool sky = t.domain() == Domain::WEATHER, available = fresh() && t.available();
   const bool other = !v->fed || v->entity != t.entity || v->sky != sky || v->w != width || v->h != height;
   if (v->sky != sky) { v->glow.reset(); v->air.reset(); }
   if (other && captured_slider == obj) let_go(*v);
@@ -618,7 +618,7 @@ void saver(lv_obj_t *root, const SaverFace &face) {
   if (!screen_motion::rests()) wake();
 }
 void turned() {
-  if (!sky_comes) for (size_t i = 0; i < model.count && !sky_comes; ++i) sky_comes = model.tiles[i].domain() == "weather" && shows(model.tiles[i]);
+  if (!sky_comes) for (size_t i = 0; i < model.count && !sky_comes; ++i) sky_comes = model.tiles[i].domain() == Domain::WEATHER && shows(model.tiles[i]);
   if ((sky_comes && !clouds.whole()) || !views.empty()) wake();
 }
 std::string describe() {

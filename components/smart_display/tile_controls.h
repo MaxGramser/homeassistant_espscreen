@@ -81,15 +81,16 @@ enum Command {
 };
 struct Key { const char *icon = ""; int command = NONE; std::string arg; bool checked = false, disabled = false; };
 struct Action { std::string service, key, value; std::string key2 = {}, value2 = {}; bool valid() const { return !service.empty(); } };
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 // A humidifier (firmware 0.42.0+) is drawn with a thermostat's parts: the humidity it is set to between - and +, its
 // modes as the mode bar and the card's mode keys, and its circle or power key switches it.
-inline bool humidifier(const Tile &t) { return t.domain() == "humidifier"; }
+inline bool humidifier(const Tile &t) { return t.domain() == Domain::HUMIDIFIER; }
 // A water heater (firmware 0.72.0+) is drawn with a thermostat's parts too, in degrees: the temperature of the water, its
 // operation modes, which are its state as a thermostat's are (with its away mode as a row of the card).
-inline bool water_heater(const Tile &t) { return t.domain() == "water_heater"; }
+inline bool water_heater(const Tile &t) { return t.domain() == Domain::WATER_HEATER; }
 // A thermostat in degrees: its state is its mode and its tile says the parts it chose (climate_tile_line).
-inline bool degrees(const Tile &t) { return t.domain() == "climate" || water_heater(t); }
+inline bool degrees(const Tile &t) { return t.domain() == Domain::CLIMATE || water_heater(t); }
 // Everything drawn with a thermostat's parts.
 inline bool thermostat(const Tile &t) { return degrees(t) || humidifier(t); }
 // Whether a list of choices Home Assistant sends is one its own cards show: the flag that goes with the list must be in
@@ -106,7 +107,7 @@ inline bool list_supported(const std::string &list, uint32_t supported) {
 // A text of Home Assistant (text, input_text; docs/TEXT_ENTITY.md): its state is its value, any text up to 255
 // characters, an empty one included. The tile shows it as it is, never as a state word, and a password as a dot per
 // character, as Home Assistant's own field does. "unknown" (no value yet) and "unavailable" are state words as anywhere.
-inline bool text_entity(const std::string &domain) { return domain == "text" || domain == "input_text"; }
+inline bool text_entity(Domain domain) { return domain == Domain::TEXT || domain == Domain::INPUT_TEXT; }
 // The most bytes of a text's value the screen keeps: Home Assistant's 255 characters, each at most four bytes.
 constexpr size_t TEXT_BYTES = 1020;
 inline bool text_value(const Tile &t) { return text_entity(t.domain()) && t.state != "unknown" && t.available(); }
@@ -122,7 +123,7 @@ inline bool is_key_row(const std::string &c) { return c == "buttons" || c == "pl
 inline bool is_slider(const std::string &c) { return c == "volume" || c == "brightness" || c == "speed" || c == "position" || c == "slider"; }
 // Whether a type has this direct control (catalogue/<type>.yaml `controls`, tile_catalogue.h CONTROLS): a panel is
 // drawn only for a control of the tile's own type.
-inline bool has_control(const std::string &domain, const std::string &key) {
+inline bool has_control(Domain domain, const std::string &key) {
   for (const auto &control : tile_catalogue::CONTROLS)
     if (domain == control.domain && key == control.key) return true;
   return false;
@@ -130,7 +131,7 @@ inline bool has_control(const std::string &domain, const std::string &key) {
 // The slider "a small slider on the tile" asks for, per domain: what a light, a fan, a blind, a player or a
 // number has to slide, the control the catalogue names (`inline: {control}`, tile_catalogue.h INLINE). A double-width
 // card draws it as the panel's slider beside the name; a domain without one (a switch) has no small slider either.
-inline std::string inline_kind(const std::string &domain) {
+inline std::string inline_kind(Domain domain) {
   for (const auto &slider : tile_catalogue::INLINE)
     if (domain == slider.domain) return slider.key;
   return {};
@@ -138,7 +139,7 @@ inline std::string inline_kind(const std::string &domain) {
 // The extra slat choice lives in the existing controls field. The primary group
 // stays independent, including when capabilities or the tile size change.
 inline bool cover_tilt_selected(const Tile &t) {
-  return t.domain()=="cover" && (t.controls=="tilt"||t.controls=="buttons_tilt"||t.controls=="position_tilt");
+  return t.domain()==Domain::COVER && (t.controls=="tilt"||t.controls=="buttons_tilt"||t.controls=="position_tilt");
 }
 // A climate's second group (firmware 0.3.1+): the mode keys under the setpoint, where a taller card has the room.
 inline bool climate_modes_selected(const Tile &t) {
@@ -147,20 +148,21 @@ inline bool climate_modes_selected(const Tile &t) {
 // A player's volume over its playback keys (Home Assistant's two media tile features stacked), where a taller card has
 // the room: the keys are its first group, the volume slider the second.
 inline bool media_volume_selected(const Tile &t) {
-  return t.domain()=="media_player" && t.controls=="volume_playback";
+  return t.domain()==Domain::MEDIA_PLAYER && t.controls=="volume_playback";
 }
 // A select's "stepper" is a pair of chevron keys; numbers and climate get the -/+ pill.
 inline std::string panel_kind(const Tile &t) {
-  auto c = t.controls, d = t.domain();
-  if(d=="cover"){if(c=="tilt")return {};if(c=="buttons_tilt")return "buttons";if(c=="position_tilt")return "position";}
+  const auto c = t.controls;
+  const auto d = t.domain();
+  if(d==Domain::COVER){if(c=="tilt")return {};if(c=="buttons_tilt")return "buttons";if(c=="position_tilt")return "position";}
   if(thermostat(t)&&c=="setpoint_mode")return "setpoint";
-  if(d=="media_player"&&c=="volume_playback")return "playback";
+  if(d==Domain::MEDIA_PLAYER&&c=="volume_playback")return "playback";
   // A light's presets (module light_presets): with the slider over them on a card with a second row, else the keys alone.
-  if(d=="light"&&c=="brightness_presets")return t.row_span()>1?c:"presets";
+  if(d==Domain::LIGHT&&c=="brightness_presets")return t.row_span()>1?c:"presets";
   // The small slider of a wide card is that domain's slider: the manager sends no control set beside it
   // (resolve_controls), so the kind comes from the domain.
   if (c.empty() && t.inline_control == "slider") return inline_kind(d);
-  if (c == "stepper" && (d == "select" || d == "input_select")) return "chevrons";
+  if (c == "stepper" && (d == Domain::SELECT || d == Domain::INPUT_SELECT)) return "chevrons";
   return c;
 }
 // Home Assistant's colour for a climate mode (the card and its mode keys use it).
@@ -299,31 +301,31 @@ inline uint32_t lamp_track(uint32_t color) { return color == theme::ha::AMBER ? 
 inline uint32_t accent(const Tile &t) {
   using namespace theme::ha;
   const auto d = t.domain();
-  if (d == "binary_sensor") return alarm_class(t.device_class) ? RED : AMBER;
+  if (d == Domain::BINARY_SENSOR) return alarm_class(t.device_class) ? RED : AMBER;
   // An automation and a remote have no colour of their own in Home Assistant: on (or running, when a tap runs an
   // automation) is --state-active-color.
-  if (d == "light" || d == "switch" || d == "input_boolean" || d == "script" || d == "automation" || d == "remote" || d == "timer" || d == "camera") return AMBER;
-  if (d == "climate") { const uint32_t c = mode_color(t.state); return c == GREY ? AMBER : c; }
-  if (d == "water_heater") return water_heater_color(t.state);
-  if (d == "vacuum") return t.state == "error" ? RED : TEAL;
-  if (d == "fan") return CYAN;
+  if (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::SCRIPT || d == Domain::AUTOMATION || d == Domain::REMOTE || d == Domain::TIMER || d == Domain::CAMERA) return AMBER;
+  if (d == Domain::CLIMATE) { const uint32_t c = mode_color(t.state); return c == GREY ? AMBER : c; }
+  if (d == Domain::WATER_HEATER) return water_heater_color(t.state);
+  if (d == Domain::VACUUM) return t.state == "error" ? RED : TEAL;
+  if (d == Domain::FAN) return CYAN;
   // A humidifier is Home Assistant's blue while it is on (--state-humidifier-on-color), drying or humidifying alike.
-  if (d == "humidifier") return BLUE;
-  if (d == "cover" || d == "scene") return PURPLE;
-  if (d == "media_player") return LIGHT_BLUE;
-  if (d == "select" || d == "input_select") return INDIGO;
-  if (d == "number" || d == "input_number") return TEAL;
-  if (d == "weather") return weather_color(t.state);
+  if (d == Domain::HUMIDIFIER) return BLUE;
+  if (d == Domain::COVER || d == Domain::SCENE) return PURPLE;
+  if (d == Domain::MEDIA_PLAYER) return LIGHT_BLUE;
+  if (d == Domain::SELECT || d == Domain::INPUT_SELECT) return INDIGO;
+  if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER) return TEAL;
+  if (d == Domain::WEATHER) return weather_color(t.state);
   // A calendar is Home Assistant's active amber while an event runs (inactive is grey, as every tile).
-  if (d == "calendar") return AMBER;
-  if (d == "sun") return t.state == "above_horizon" ? AMBER : INDIGO;
+  if (d == Domain::CALENDAR) return AMBER;
+  if (d == Domain::SUN) return t.state == "above_horizon" ? AMBER : INDIGO;
   // At home green; in another zone blue (--state-person-active-color).
-  if (d == "person") return t.state == "home" ? GREEN : BLUE;
+  if (d == Domain::PERSON) return t.state == "home" ? GREEN : BLUE;
   // An alarm panel: armed green, the delays orange, going off red (--state-alarm_control_panel-*-color).
-  if (d == "alarm_control_panel") return alarm_panel::color(t.state);
+  if (d == Domain::ALARM_CONTROL_PANEL) return alarm_panel::color(t.state);
   // A lock: locked green, moving orange, unlocked, open or jammed red (--state-lock-*-color).
-  if (d == "lock") return lock_panel::color(t.state);
-  if (d == "sensor") {
+  if (d == Domain::LOCK) return lock_panel::color(t.state);
+  if (d == Domain::SENSOR) {
     // A battery by its charge, as Home Assistant's battery_color.ts: green from 70 %, orange from 30 %, red below.
     if (t.device_class == "battery") {
       char *end = nullptr;
@@ -368,7 +370,7 @@ inline float edit_target(const Tile &t) { return thermostat(t) ? t.target : nume
 // card decides it (ha-state-control-climate-temperature): a single target it supports and reports comes first; else a
 // range it supports (feature 2) with both ends reported.
 inline bool climate_range(const Tile &t) {
-  if (t.domain() != "climate" || ((t.supported & feature::CLIMATE_TEMPERATURE) && std::isfinite(t.target))) return false;
+  if (t.domain() != Domain::CLIMATE || ((t.supported & feature::CLIMATE_TEMPERATURE) && std::isfinite(t.target))) return false;
   return (t.supported & feature::CLIMATE_RANGE) && std::isfinite(t.extra().target_low) && std::isfinite(t.extra().target_high);
 }
 // Which end of the range the climate card's -/+ moves.
@@ -419,7 +421,7 @@ inline bool subtitle_by_hand(const std::string &choice) {
 // The battery a vacuum's own status line ends on ("Docked / 100 %"), the end that stays readable in a narrow tile.
 // Only that line carries it: a line chosen by hand is that line alone, and Nothing is nothing (#293).
 inline std::string vacuum_tail(const Tile &t) {
-  if (t.domain() != "vacuum" || !std::isfinite(t.battery) || subtitle_by_hand(t.subtitle)) return {};
+  if (t.domain() != Domain::VACUUM || !std::isfinite(t.battery) || subtitle_by_hand(t.subtitle)) return {};
   return " / " + screen_text::percent(static_cast<int>(t.battery));
 }
 // What a thermostat measures, in its own unit: degrees, or a humidifier's humidity.
@@ -540,8 +542,8 @@ inline bool climate_setpoint(const Tile &t) {
 // device that does not say (no `hvac_action`) the mode it is in. A room at its temperature rests.
 inline bool at_work(const Tile &t) {
   const auto d = t.domain();
-  if (d == "vacuum") return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.entity, t.state);
-  if (d != "climate" || t.state == "off" || !t.available()) return false;
+  if (d == Domain::VACUUM) return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.entity, t.state);
+  if (d != Domain::CLIMATE || t.state == "off" || !t.available()) return false;
   const auto &does = t.extra().hvac_action;
   return does.empty() || (does != "idle" && does != "off");
 }
@@ -917,20 +919,20 @@ inline const char *binary_state_text(const std::string &device_class, bool on) {
 // Status line beside a control panel: what Home Assistant shows under the name.
 inline std::string status_text(const Tile &t) {
   auto d = t.domain();
-  if (d == "vacuum" && vacuum_live::starting(t.entity, t.state)) return screen_text::tr(screen_text::txt::vacuum_starting);
-  if (d == "humidifier") return climate_card_status(t, true);
+  if (d == Domain::VACUUM && vacuum_live::starting(t.entity, t.state)) return screen_text::tr(screen_text::txt::vacuum_starting);
+  if (d == Domain::HUMIDIFIER) return climate_card_status(t, true);
   if (degrees(t)) {
     std::string text = climate_action_text(t.extra().hvac_action);
     if (text.empty()) text = state_mode_text(t);
     if (std::isfinite(t.current)) text += " · " + temperature_text(t.current);
     return text;
   }
-  if (d == "cover") {
+  if (d == Domain::COVER) {
     std::string text = cover_state_text(t.state);
     if (std::isfinite(t.position)) text += " · " + screen_text::percent((int) std::lround(t.position));
     return text;
   }
-  if (d == "media_player") {
+  if (d == Domain::MEDIA_PLAYER) {
     const std::string &title = t.extra().media_title;
     std::string text = (t.state == "playing" || t.state == "paused") && !title.empty() ? title : media_state_text(t.state);
     if (std::isfinite(t.volume) && (t.supported & feature::MEDIA_VOLUME_SET)) text += " · " + screen_text::percent((int) std::lround(t.volume * 100));
@@ -994,7 +996,7 @@ inline unsigned cover_tilt_keys(const Tile &t, std::array<Key, 3> &out) {
 // not report (0) still takes its position, as the slider did before firmware 0.3.1; the slats only when it says so.
 inline Action cover_position_action(const Tile &t,int raw,bool tilt) {
   const bool can=tilt?(t.supported&feature::COVER_TILT_POSITION):(!t.supported||(t.supported&feature::COVER_POSITION));
-  if(t.domain()!="cover"||!t.available()||!can)return {};
+  if(t.domain()!=Domain::COVER||!t.available()||!can)return {};
   const int percent=(int)std::lround(std::clamp(raw,0,1000)/10.0f);
   return tilt?Action{"cover.set_cover_tilt_position","tilt_position",std::to_string(percent)}
              :Action{"cover.set_cover_position","position",std::to_string(100-percent)};
@@ -1043,10 +1045,10 @@ inline unsigned keys_for(const Tile &t, std::array<Key, 3> &out, uint32_t now = 
   auto add = [&](const char *icon, int command, bool disabled = false, bool checked = false, const std::string &arg = "") {
     if (n < out.size()) out[n++] = Key{icon, command, arg, checked, disabled};
   };
-  if (c == "buttons" && d == "cover") {
+  if (c == "buttons" && d == Domain::COVER) {
     // The tile keys are the card's keys, without the direction a moving cover shows there.
     if (t.supported) for (unsigned i = 0, count = cover_keys(t, out); i < count; ++i) { out[i].checked = false; ++n; }
-  } else if (c == "buttons" && d == "vacuum") {
+  } else if (c == "buttons" && d == Domain::VACUUM) {
     // The state decides which key the first one is, never whether a key can be pressed: send it home while it
     // still says "docked".
     bool cleaning = t.state == "cleaning";
@@ -1055,7 +1057,7 @@ inline unsigned keys_for(const Tile &t, std::array<Key, 3> &out, uint32_t now = 
     else if (t.supported & (feature::VACUUM_START | feature::VACUUM_TURN_ON)) add(glyph::PLAY, VACUUM_START);
     if (t.supported & feature::VACUUM_STOP) add(glyph::STOP, VACUUM_STOP);
     if (t.supported & feature::VACUUM_RETURN) add(glyph::DOCK, VACUUM_DOCK);
-  } else if (c == "buttons" && d == "timer") {
+  } else if (c == "buttons" && d == Domain::TIMER) {
     bool active = t.state == "active";
     add(active ? glyph::PAUSE : glyph::PLAY, active ? TIMER_PAUSE : TIMER_START);
     add(glyph::CLOSE, TIMER_CANCEL);
@@ -1085,21 +1087,21 @@ inline std::string neighbour_option(const Tile &t, int direction) {
   for (int i = 0; i < count; ++i) if (options[i] == t.state) current = i;
   return options[(current + direction + count) % count];
 }
-inline const char *run_label(const std::string &domain) {
-  if (domain == "scene") return screen_text::tr(screen_text::txt::ha_button_activate);
-  if (domain == "script" || domain == "automation") return screen_text::tr(screen_text::txt::ha_button_run);
+inline const char *run_label(Domain domain) {
+  if (domain == Domain::SCENE) return screen_text::tr(screen_text::txt::ha_button_activate);
+  if (domain == Domain::SCRIPT || domain == Domain::AUTOMATION) return screen_text::tr(screen_text::txt::ha_button_run);
   return screen_text::tr(screen_text::txt::ha_button_press);
 }
 // What is run rather than switched: a tap starts it, and it keeps the time it last ran.
-inline bool runnable(const std::string &domain) {
-  return domain == "script" || domain == "scene" || domain == "button" || domain == "input_button" || domain == "automation";
+inline bool runnable(Domain domain) {
+  return domain == Domain::SCRIPT || domain == Domain::SCENE || domain == Domain::BUTTON || domain == Domain::INPUT_BUTTON || domain == Domain::AUTOMATION;
 }
 // The Home Assistant action that runs it, by a tap on its tile and by the key of its card (run_card_lvgl.h).
-inline std::string run_action(const std::string &domain) {
-  return domain + (domain == "automation" ? ".trigger" : domain == "button" || domain == "input_button" ? ".press" : ".turn_on");
+inline std::string run_action(Domain domain) {
+  return runtime_tiles::service(domain, domain == Domain::AUTOMATION ? "trigger" : domain == Domain::BUTTON || domain == Domain::INPUT_BUTTON ? "press" : "turn_on");
 }
 // A script that is running: the key of its card stops it. Home Assistant stops nothing else it runs.
-inline bool run_stops(const Tile &t) { return t.domain() == "script" && t.state == "on"; }
+inline bool run_stops(const Tile &t) { return t.domain() == Domain::SCRIPT && t.state == "on"; }
 // The Home Assistant action behind a key. STEP_* are handled locally (debounced) and return nothing.
 // Play or pause by what the player shows, as Home Assistant's media player row does (hui-media-player-entity-row): the
 // action of its own where the player has it, so a pause that follows a play is a pause, whatever the player said last.
@@ -1135,18 +1137,18 @@ inline Action key_action(const Tile &t, int command, const std::string &arg = ""
       return thermostat_mode_action(t, arg);
     case SELECT_PREVIOUS: case SELECT_NEXT: {
       std::string option = neighbour_option(t, command == SELECT_NEXT ? 1 : -1);
-      return option.empty() ? Action{} : Action{d + ".select_option", "option", option};
+      return option.empty() ? Action{} : Action{t.service("select_option"), "option", option};
     }
     case RUN:
-      if (d == "scene" || d == "script") return {d + ".turn_on", "", ""};
-      if (d == "button" || d == "input_button") return {d + ".press", "", ""};
+      if (d == Domain::SCENE || d == Domain::SCRIPT) return {t.service("turn_on"), "", ""};
+      if (d == Domain::BUTTON || d == Domain::INPUT_BUTTON) return {t.service("press"), "", ""};
       // Home Assistant's own Run actions (more-info-automation.ts): automation.trigger, whose skip_condition is true
       // unless asked otherwise, so only the entity goes along.
-      if (d == "automation") return {"automation.trigger", "", ""};
+      if (d == Domain::AUTOMATION) return {"automation.trigger", "", ""};
       return {};
     case TOGGLE:
       // The switch of a type whose catalogue has it (`toggle` among its controls).
-      if (has_control(d, "toggle")) return {d + (t.state == "on" ? ".turn_off" : ".turn_on"), "", ""};
+      if (has_control(d, "toggle")) return {t.service(t.state == "on" ? "turn_off" : "turn_on"), "", ""};
       return {};
     default: return {};
   }
@@ -1164,7 +1166,7 @@ inline Wanted wanted(const Tile &t, int command, const std::string &arg = "") {
   const auto d = t.domain();
   switch (command) {
     case TOGGLE: return key_action(t, command).valid() ? Wanted{true, F::ON_OFF, t.state == "on" ? "off" : "on"} : Wanted{};
-    case HVAC_MODE: return arg.empty() ? Wanted{} : Wanted{true, d == "humidifier" ? F::HUMIDIFIER_MODE : F::HVAC_MODE, arg};
+    case HVAC_MODE: return arg.empty() ? Wanted{} : Wanted{true, d == Domain::HUMIDIFIER ? F::HUMIDIFIER_MODE : F::HVAC_MODE, arg};
     case SELECT_PREVIOUS: case SELECT_NEXT: {
       const std::string option = neighbour_option(t, command == SELECT_NEXT ? 1 : -1);
       return option.empty() ? Wanted{} : Wanted{true, F::OPTION, option};
@@ -1277,10 +1279,10 @@ inline Action edit_action(const Tile &t, float value) {
     if (!std::isfinite(low) || !std::isfinite(high)) return {};
     return {"climate.set_temperature", "target_temp_low", format_number(low), "target_temp_high", format_number(high)};
   }
-  if (degrees(t)) return {d + ".set_temperature", "temperature", text};
+  if (degrees(t)) return {t.service("set_temperature"), "temperature", text};
   // Home Assistant takes a whole percentage (set_humidity: Coerce(int)).
-  if (d == "humidifier") return {"humidifier.set_humidity", "humidity", std::to_string(static_cast<int>(std::lround(value)))};
-  if (d == "number" || d == "input_number") return {d + ".set_value", "value", text};
+  if (d == Domain::HUMIDIFIER) return {"humidifier.set_humidity", "humidity", std::to_string(static_cast<int>(std::lround(value)))};
+  if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER) return {t.service("set_value"), "value", text};
   return {};
 }
 
@@ -1294,24 +1296,24 @@ inline Action edit_action(const Tile &t, float value) {
 // LOCK (firmware 0.5.0+) is a lock's own tap: lock at once, or unlock after a second tap (lock_panel::tap).
 enum class TapRoute : uint8_t { NONE, ACTION, CARD, OVERLAY, CUSTOM, LOCK };
 struct Tap { TapRoute route = TapRoute::NONE; std::string service; bool busy = false; };
-inline bool runtime_card_domain(const std::string &d) {
-  return d == "sensor" || d == "binary_sensor" || d == "weather" || d == "number" || d == "input_number" || d == "select" ||
-         d == "input_select" || d == "media_player" || d == "vacuum" || d == "cover" || d == "sun" || d == "person" ||
-         d == "timer" || d == "climate" || d == "humidifier" || d == "water_heater" || d == "alarm_control_panel" ||
+inline bool runtime_card_domain(Domain d) {
+  return d == Domain::SENSOR || d == Domain::BINARY_SENSOR || d == Domain::WEATHER || d == Domain::NUMBER || d == Domain::INPUT_NUMBER || d == Domain::SELECT ||
+         d == Domain::INPUT_SELECT || d == Domain::MEDIA_PLAYER || d == Domain::VACUUM || d == Domain::COVER || d == Domain::SUN || d == Domain::PERSON ||
+         d == Domain::TIMER || d == Domain::CLIMATE || d == Domain::HUMIDIFIER || d == Domain::WATER_HEATER || d == Domain::ALARM_CONTROL_PANEL ||
          // A calendar opens its full screen: the day, the week, the month (firmware 0.56.0+).
-         d == "calendar" ||
+         d == Domain::CALENDAR ||
          // A remote opens its card, as Home Assistant's tile card opens its dialog: the power key and its activities
          // (firmware 0.22.0+). The tap option `toggle` switches it instead.
-         d == "remote" ||
+         d == Domain::REMOTE ||
          // A text opens its field with the keyboard (module text_edit), or its plain card on a board without it.
-         d == "text" || d == "input_text";
+         d == Domain::TEXT || d == Domain::INPUT_TEXT;
 }
 // Whether a light offers a colour or a colour temperature, and so opens the colour card instead of the card
 // with the brightness slider. The modes come from Home Assistant as one string (`supported_color_modes`) and
 // are looked for in it, the way the YAML script did before this lived here: "rgb" also matches "rgbw" and
 // "rgbww", which is what we want, since each of them is a colour.
 inline bool light_colour(const Tile &t) {
-  if (t.domain() != "light") return false;
+  if (t.domain() != Domain::LIGHT) return false;
   for (const char *mode : {"hs", "rgb", "xy", "color_temp"})
     if (t.modes.find(mode) != std::string::npos) return true;
   return false;
@@ -1322,7 +1324,7 @@ inline bool light_colour(const Tile &t) {
 // does ours: the card draws the light's icon instead of a slider that sends a brightness the light ignores.
 // A light that says nothing about its modes is taken for a dimmer, which is what every screen did before.
 inline bool light_dims(const Tile &t) {
-  if (t.domain() != "light") return true;   // a fan's speed is its percentage, and it always has one
+  if (t.domain() != Domain::LIGHT) return true;   // a fan's speed is its percentage, and it always has one
   if (t.modes.empty()) return true;
   return t.modes.find("brightness") != std::string::npos || light_colour(t) ||
          t.modes.find("white") != std::string::npos;
@@ -1332,7 +1334,7 @@ inline bool light_dims(const Tile &t) {
 // selection in configuration, but do not draw or dispatch an unsupported panel.
 inline bool panel_available(const Tile &t) {
   if(!t.available())return false;
-  const auto mode=panel_kind(t),domain=t.domain();
+  const auto mode=panel_kind(t);const auto domain=t.domain();
   if(is_key_row(mode)){std::array<Key,3> keys;return keys_for(t,keys)>0;}
   // A thermostat's modes are its mode bar (climate_bar_keys), the same one as under its -/+ (firmware 0.19.0).
   if(mode=="mode"){std::array<Key,6> keys;return thermostat(t)&&climate_bar_keys(t,keys)>0;}
@@ -1353,25 +1355,25 @@ inline bool panel_available(const Tile &t) {
 }
 
 inline Tap tap_route(const Tile &t, bool hold) {
-  const std::string d = t.domain();
+  const auto d = t.domain();
   if (t.tap == "none") return {};
   // A tile whose action didn't arrive (an app before 0.2.67) taps automatically, as older firmware does.
   if (!hold && t.tap == "action" && !t.extra().action.empty()) return {TapRoute::CUSTOM, t.extra().action};
-  if (!hold && t.tap == "toggle") return {TapRoute::ACTION, d + ".toggle"};
+  if (!hold && t.tap == "toggle") return {TapRoute::ACTION, t.service("toggle")};
   // An automation (firmware 0.7.0+): a tap switches it on or off and holding runs its actions, or the other way round
   // when the tile is set to run (Tile::runs). Home Assistant's tile card toggles it too (DOMAINS_TOGGLE).
-  if (d == "automation" && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? run_action(d) : "automation.toggle"};
+  if (d == Domain::AUTOMATION && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? run_action(d) : "automation.toggle"};
   // A lock opens its card when held or set to; a tap locks or asks for the second tap that unlocks.
-  if (d == "lock") return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
-  bool open = hold || t.tap == "detail" || d == "vacuum" || d == "cover";
+  if (d == Domain::LOCK) return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
+  bool open = hold || t.tap == "detail" || d == Domain::VACUUM || d == Domain::COVER;
   // A short tap runs or pauses the timer; holding opens the card with a cancel button.
-  if (d == "timer" && !open) return {TapRoute::ACTION, t.state == "active" ? "timer.pause" : "timer.start"};
+  if (d == Domain::TIMER && !open) return {TapRoute::ACTION, t.state == "active" ? "timer.pause" : "timer.start"};
   if (runtime_card_domain(d)) return {TapRoute::CARD, "", true};
   // A light with colour keeps the board's own colour card (OVERLAY); a light that only dims and a fan open the
   // computed card with the standing slider, which every other domain has opened since firmware 0.2.80.
   if (open) return light_colour(t) ? Tap{TapRoute::OVERLAY, "", true}
-                                   : d == "light" || d == "fan" ? Tap{TapRoute::CARD, "", true} : Tap{TapRoute::CARD, "", false};
-  if (d == "light" || d == "switch" || d == "input_boolean" || d == "fan") return {TapRoute::ACTION, d + ".toggle"};
+                                   : d == Domain::LIGHT || d == Domain::FAN ? Tap{TapRoute::CARD, "", true} : Tap{TapRoute::CARD, "", false};
+  if (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN) return {TapRoute::ACTION, t.service("toggle")};
   if (runnable(d)) return {TapRoute::ACTION, run_action(d)};
   return {};
 }

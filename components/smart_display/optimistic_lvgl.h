@@ -301,7 +301,7 @@ inline void wish_answered(const std::string &target, bool ok) {
 // A tap whose action is the tile's toggle, for a domain that is on or off: it switches through toggle_wish.
 inline bool toggle_tap(const Tile &t, const std::string &service) {
   const auto d = t.domain();
-  return service == d + ".toggle" && (d == "light" || d == "switch" || d == "input_boolean" || d == "fan" || d == "automation" || d == "remote");
+  return service == t.service("toggle") && (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN || d == Domain::AUTOMATION || d == Domain::REMOTE);
 }
 #ifdef SD_MOD_LIGHT_PRESETS
 // A preset's key: the light to its brightness and its white shade or colour at once, shown on every tile and the open card
@@ -310,7 +310,7 @@ inline bool toggle_tap(const Tile &t, const std::string &service) {
 // light.turn_on, a select's option and a number's value as the row's own action, each a wish shown at once. A preset of the
 // lamp itself is its settings alone.
 inline void preset_wish(Tile &t, const light_presets::Preset &p) {
-  if (t.domain() != "light" || !t.available() || !p.valid()) return;
+  if (t.domain() != Domain::LIGHT || !t.available() || !p.valid()) return;
   if (p.level) {
     const auto colour = light_presets::colour_data(p);
     wish(t, optimistic::Field::PRESET, light_presets::value(p), "light.turn_on", "brightness_pct", std::to_string(p.level), "", "", true,
@@ -327,7 +327,7 @@ inline void preset_wish(Tile &t, const light_presets::Preset &p) {
 #endif
 inline void toggle_wish(Tile &t) {
   const bool on = t.state != "on";
-  wish(t, optimistic::Field::ON_OFF, on ? "on" : "off", t.domain() + (on ? ".turn_on" : ".turn_off"));
+  wish(t, optimistic::Field::ON_OFF, on ? "on" : "off", t.service(on ? "turn_on" : "turn_off"));
 }
 // A thermostat's mode; the line under it would still say what the mode before it did, or Home Assistant's word for it.
 inline void climate_mode_wish(Tile &t, const std::string &mode) {
@@ -345,14 +345,14 @@ inline void climate_power(Tile &t) {
   using P = tile_controls::ClimatePower;
   const P does = tile_controls::climate_power(t);
   if (does == P::TURN_OFF) {
-    wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
+    wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.service("turn_off"));
   } else if (does == P::MODE_OFF) {
     climate_mode_wish(t, "off");
   } else if (does == P::MODE_ON) {
     climate_mode_wish(t, tile_controls::only_mode(t));
   } else if (does == P::TURN_ON) {
     t.begin(esphome::millis());
-    action(t.domain() + ".turn_on", t.entity);
+    action(t.service("turn_on"), t.entity);
   }
 }
 // A cover's command (cover_travel.h): every tile and the card of the cover show where it goes and which way at once,

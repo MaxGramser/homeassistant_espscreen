@@ -26,7 +26,7 @@ inline void power_key_paint(lv_obj_t *key,const Tile &t,const CardPart &){
 // ---- The select card's parts (docs/CARD_PARTS.md), also a remote's activities ----
 // The option the card shows as chosen: a select's state, a remote's activity while it is on.
 inline std::string select_current(const Tile &t){
-  if(t.domain()=="remote")return t.state=="on"?t.extra().activity:std::string();
+  if(t.domain()==Domain::REMOTE)return t.state=="on"?t.extra().activity:std::string();
   return t.state;
 }
 // A row of a list of choices: the tint and the tick while it is the chosen one; the name leaves the tick its room.
@@ -46,7 +46,7 @@ inline uint32_t select_card_shape(const Tile &t){
   Fingerprint f;auto add=[&](const std::string &text){f.add(text);f.write('|');};
   add(t.entity);add(std::to_string(select_page));
   for(const auto &o:t.extra().options)add(o);
-  if(t.domain()=="remote")f.write(t.extra().keypad.empty());
+  if(t.domain()==Domain::REMOTE)f.write(t.extra().keypad.empty());
   return f.value;
 }
 // A list of choices as the select card shows its options (the select card, a remote's activities, a thermostat's row

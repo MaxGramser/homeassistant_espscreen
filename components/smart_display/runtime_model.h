@@ -5,6 +5,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include "button_press.h"
@@ -200,6 +201,21 @@ inline bool plugin_key(const std::string &entity) {
   }
   return true;
 }
+// What kind of thing a tile shows: the domain of its entity (the part of its id before the dot), one name of the tile
+// catalogue's list. Everything that differs by type asks for this and never for the text.
+using tile_catalogue::Domain;
+inline Domain domain_of(const std::string &entity) {
+  if (entity.rfind("plugin:", 0) == 0) return Domain::PLUGIN;  // it has no entity
+  const std::string_view name = std::string_view(entity).substr(0, entity.find('.'));
+  for (size_t i = 0; i < std::size(tile_catalogue::DOMAINS); ++i)
+    if (name == tile_catalogue::DOMAINS[i]) return static_cast<Domain>(i);
+  return Domain::OTHER;
+}
+// Home Assistant's name of an action of this type: service(Domain::LIGHT, "turn_on") is "light.turn_on".
+inline std::string service(Domain domain, const char *action) {
+  const auto i = static_cast<size_t>(domain);
+  return std::string(i < std::size(tile_catalogue::DOMAINS) ? tile_catalogue::DOMAINS[i] : "") + "." + action;
+}
 // An entity id as Home Assistant writes it (domain.object_id: lowercase letters, digits, underscores), of any domain.
 inline bool entity_id(const std::string &entity) {
   if (entity.size() > 120) return false;
@@ -214,10 +230,10 @@ inline bool valid_entity(const std::string &entity) {
   if (entity.size() > 120) return false;
   if (entity.rfind("plugin:", 0) == 0) return plugin_key(entity);
   if (!entity_id(entity)) return false;
-  std::string domain = entity.substr(0, entity.find('.'));
+  const Domain domain = domain_of(entity);
   // screen.* are built-in cards without a Home Assistant entity behind them; screen.page_<n> (firmware 0.2.62+)
   // only goes to page n. Several pages may each carry the same one (firmware 0.2.65+, Model::set_layout).
-  if (domain == "screen") {
+  if (domain == Domain::SCREEN) {
     // screen.map (firmware 0.21.0+): the map of the screen's own cards, a picture the app draws. screen.energy
     // (firmware 0.47.0+): the house's power, Home Assistant's energy distribution live (energy_card.h).
     if (entity == "screen.clock" || entity == "screen.settings" || entity == "screen.nightstand" || entity == "screen.map" ||
@@ -245,11 +261,9 @@ inline bool valid_entity(const std::string &entity) {
   // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
 #ifndef SD_MOD_TODO
   // A to-do list is the module todo's (docs/TODO.md): a screen without it has no such tile.
-  if (domain == "todo") return false;
+  if (domain == Domain::TODO) return false;
 #endif
-  for (const auto *allowed : tile_catalogue::DOMAINS)
-    if (domain == allowed) return true;
-  return false;
+  return domain != Domain::OTHER;
 }
 // A comma-separated list of entities (a page's live camera tiles, firmware 0.2.77+); an empty item stands for a tile
 // without a picture.
@@ -620,7 +634,7 @@ struct Tile {
   // A light's presets (module light_presets): its tile's round keys and its card's; none on any other tile.
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
-  bool is_meter() const { return display == "meter" && domain() == "sensor"; }
+  bool is_meter() const { return display == "meter" && domain() == Domain::SENSOR; }
   // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
   // first. Only a button pays for it: one pointer on every other tile.
   struct Press {
@@ -647,14 +661,14 @@ struct Tile {
   };
   std::shared_ptr<const Button> button;
   bool is_button() const { return entity == "screen.button"; }
-  bool live() const { const auto d = domain(); return display == "live" && (d == "camera" || d == "image"); }
+  bool live() const { const auto d = domain(); return display == "live" && (d == Domain::CAMERA || d == Domain::IMAGE); }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.
-  bool cover_tile() const { return display == "cover" && domain() == "media_player" && !full && !extra().media_picture.empty(); }
+  bool cover_tile() const { return display == "cover" && domain() == Domain::MEDIA_PLAYER && !full && !extra().media_picture.empty(); }
   // A map of where this person and the people with them are (firmware 0.20.0+, app 0.4.33): the app draws the whole
   // card, its name included, and sends it in the page's strip like a live camera, so no map arithmetic lives here.
   // The map tile of the screen's own cards (firmware 0.21.0+) is the same picture, following whom the app is told to.
-  bool is_map() const { return display == "map" && (domain() == "person" || entity == "screen.map"); }
+  bool is_map() const { return display == "map" && (domain() == Domain::PERSON || entity == "screen.map"); }
   // The energy card (firmware 0.47.0+): the house's power, drawn from the numbers the app sends (energy_card.h).
   bool is_energy() const { return entity == "screen.energy"; }
   // The template tile (module text_card, firmware 0.58.0+): rows of text the app sends, drawn by its module.
@@ -663,7 +677,7 @@ struct Tile {
   bool is_energy_today() const { return entity == "screen.energy_today" || entity == "screen.solar_today"; }
   // A favourite (firmware 0.24.0+): a player's tile that plays one thing of its library on a tap, with that thing's
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
-  bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
+  bool favorite() const { return display == "favorite" && domain() == Domain::MEDIA_PLAYER && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
   bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
   // A button with a photo of its own (docs/BUTTON.md, "A picture").
@@ -671,7 +685,7 @@ struct Tile {
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD
-    return domain() == "vacuum" && (controls == "map" || controls == "map_rooms") && extra().vacuum && extra().vacuum->has_map();
+    return domain() == Domain::VACUUM && (controls == "map" || controls == "map_rooms") && extra().vacuum && extra().vacuum->has_map();
 #else
     return false;
 #endif
@@ -774,11 +788,11 @@ struct Tile {
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
   const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
   // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
-  bool coded() const { return domain()=="alarm_control_panel" || domain()=="lock"; }
-  bool is_switch() const { return domain()=="switch" || domain()=="input_boolean" || domain()=="automation"; }
+  bool coded() const { return domain()==Domain::ALARM_CONTROL_PANEL || domain()==Domain::LOCK; }
+  bool is_switch() const { return domain()==Domain::SWITCH || domain()==Domain::INPUT_BOOLEAN || domain()==Domain::AUTOMATION; }
   // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
   // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.
-  bool runs() const { return tap == "run" && domain() == "automation"; }
+  bool runs() const { return tap == "run" && domain() == Domain::AUTOMATION; }
   // Waiting for Home Assistant. It answered in 342-599 ms for every command measured on a real installation, so the
   // tile draws nothing for the first 400 ms: a command that lands looks instant (firmware 0.2.59+). After that the busy
   // sheet shows until the new state arrives, Home Assistant refuses, its "it worked" answer has stood for a moment
@@ -800,7 +814,7 @@ struct Tile {
   // The attribute a small slider sets: nothing for a cover, whose position slider follows the blind as it moves.
   float *slider_field() {
     auto d = domain();
-    return d == "light" ? &brightness : d == "fan" ? &percentage : d == "media_player" ? &volume : nullptr;
+    return d == Domain::LIGHT ? &brightness : d == Domain::FAN ? &percentage : d == Domain::MEDIA_PLAYER ? &volume : nullptr;
   }
   // Holding a slider: from the send until Home Assistant reports a value within 3 % of it, reports the entity off or
   // unavailable, refuses, or reports once and then stays quiet for SLIDER_SETTLE (a fan that only knows 33/66/100
@@ -812,7 +826,7 @@ struct Tile {
     if (!slider_state_at) return pending ? waiting(now) || answered_at : now - slider_sent_at < BUSY_CAP;
     return now - slider_state_at < SLIDER_SETTLE;
   }
-  float slider_span() const { return domain() == "light" ? 255 : domain() == "media_player" ? 1 : 100; }
+  float slider_span() const { return domain() == Domain::LIGHT ? 255 : domain() == Domain::MEDIA_PLAYER ? 1 : 100; }
   // The finger let go: the field shows the value sent from now on.
   void hold_slider(uint32_t now, float value) {
     float *field = slider_field();
@@ -862,10 +876,12 @@ struct Tile {
     if (field && std::isfinite(slider_sent)) *field = slider_real;
     slider_sent = NAN;
   }
-  std::string domain() const { return is_plugin() ? std::string("plugin") : entity.substr(0, entity.find('.')); }
+  Domain domain() const { return domain_of(entity); }
+  // Home Assistant's name of an action on this tile's entity: service("toggle") is "light.toggle" on a light.
+  std::string service(const char *action) const { return runtime_tiles::service(domain(), action); }
   // A tile of a plugin (plugin:<plugin>.<tile>): no Home Assistant entity behind it, it draws itself (plugin_host).
   bool is_plugin() const { return entity.rfind("plugin:", 0) == 0; }
-  bool builtin() const { return domain() == "screen"; }
+  bool builtin() const { return domain() == Domain::SCREEN; }
   // Two built-in cards, and only one of them is a clock that has to be redrawn every minute.
   bool is_clock() const { return entity == "screen.clock"; }
   bool is_settings() const { return entity == "screen.settings"; }
@@ -888,7 +904,7 @@ struct Tile {
     if (!received || state == "unavailable") return false;
     auto d = domain();
     // A text's value may be empty (docs/TEXT_ENTITY.md): that is a value, not a state that is missing.
-    if (state.empty()) return d == "text" || d == "input_text";
+    if (state.empty()) return d == Domain::TEXT || d == Domain::INPUT_TEXT;
     // A cover that cannot tell whether it is open (an awning or a blind without feedback: Home Assistant's is_closed is
     // None) reports "unknown" and still takes its keys, as in Home Assistant, where only "unavailable" turns them off
     // (frontend data/cover.ts canOpen, canClose, canStop).
@@ -898,8 +914,8 @@ struct Tile {
     // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
     // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
     // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
-    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote" ||
-           d == "select" || d == "input_select";
+    return state != "unknown" || d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON || d == Domain::COVER || d == Domain::REMOTE ||
+           d == Domain::SELECT || d == Domain::INPUT_SELECT;
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in
@@ -911,21 +927,21 @@ struct Tile {
     if (!received || state == "unavailable") return false;
     auto d = domain();
     // An empty text is a value (docs/TEXT_ENTITY.md); any other empty state is one that has not come yet.
-    if (state.empty()) return d == "text" || d == "input_text";
-    if (d == "scene" || d == "button" || d == "input_button" || d == "image") return true;
+    if (state.empty()) return d == Domain::TEXT || d == Domain::INPUT_TEXT;
+    if (d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON || d == Domain::IMAGE) return true;
     // An automation that runs on a tap is a script's button: coloured while its actions run, whether it is on or off.
     if (runs()) return running;
     if (state == "unknown" || state == "off") return false;
-    if (d == "cover") return state != "closed";
-    if (d == "person") return state != "not_home";
-    if (d == "media_player") return state != "standby";
-    if (d == "vacuum") return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
-    if (d == "timer") return state == "active";
-    if (d == "camera") return state == "streaming" || state == "recording";
-    if (d == "alarm_control_panel") return state != "disarmed";
+    if (d == Domain::COVER) return state != "closed";
+    if (d == Domain::PERSON) return state != "not_home";
+    if (d == Domain::MEDIA_PLAYER) return state != "standby";
+    if (d == Domain::VACUUM) return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
+    if (d == Domain::TIMER) return state == "active";
+    if (d == Domain::CAMERA) return state == "streaming" || state == "recording";
+    if (d == Domain::ALARM_CONTROL_PANEL) return state != "disarmed";
     // Home Assistant calls every lock that is not locked active (state_active.ts); a locked one still has a colour
     // of its own, green (lock_panel::color), where other inactive things are grey.
-    if (d == "lock") return state != "locked";
+    if (d == Domain::LOCK) return state != "locked";
     return true;
   }
   // A slider shows the card's colour like Home Assistant's tile sliders: grey only while the entity is inactive
@@ -934,7 +950,7 @@ struct Tile {
   // disabled (hui-cover-position-card-feature.ts).
   bool slider_active() const {
     if (!available()) return false;
-    return domain() == "cover" || active();
+    return domain() == Domain::COVER || active();
   }
 };
 // Slot position of a tile within the fixed two-column, three-row pages.

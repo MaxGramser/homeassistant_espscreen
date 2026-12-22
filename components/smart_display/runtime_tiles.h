@@ -1758,7 +1758,7 @@ inline void media_standing(Widgets &w,const Tile &t,int x,int y,int width,int he
 // has its controls under its name.
 inline bool preset_cell(const Widgets &w,const Tile &t){
 #ifdef SD_MOD_LIGHT_PRESETS
-  return !w.wide&&!w.full&&t.row_span()==1&&t.domain()=="light"&&tile_controls::panel_kind(t)=="presets";
+  return !w.wide&&!w.full&&t.row_span()==1&&t.domain()==Domain::LIGHT&&tile_controls::panel_kind(t)=="presets";
 #else
   (void)w;(void)t;return false;
 #endif
@@ -1792,7 +1792,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),
     (int)lv_font_get_line_height(w.value_font),w.base_circle,gap,ui::touch_min(),ui::control_max_width(),{touch+2,0},selected?1:0};
-  const int media_key=t.domain()=="media_player"?media_tall_key(touch,height):touch;
+  const int media_key=t.domain()==Domain::MEDIA_PLAYER?media_tall_key(touch,height):touch;
   if(media_key!=touch)m.row_heights={media_key+2,0};
   // A player's volume beside its keys: on a card wider than high it stands at the right, the whole height of the card,
   // and the heading, the track and the keys share the rest; on a narrower card it lies over the keys as a second row.
@@ -1821,7 +1821,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   auto cover=cover_tile_layout(t,tall_tile::layout(cover_metrics).body,touch,gap,m.state_h);
   // A cover keeps beside a page bar what it has without one, its keys or its slats: the circle beside its name gives what
   // they miss, as a thermostat's does (climate_tile::head_icon).
-  if(const int takes=t.domain()=="cover"?page_bar_takes(t):0){
+  if(const int takes=t.domain()==Domain::COVER?page_bar_takes(t):0){
     auto whole=cover_metrics;whole.height+=takes;
     const auto alone=cover_tile_layout(t,tall_tile::layout(whole).body,touch,gap,m.state_h);
     for(auto tight=cover_metrics;cover.tier<alone.tier&&tight.icon>m.name_h+m.state_h;){
@@ -1938,7 +1938,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   auto text=[&](int i,const std::string &value,const lv_font_t *font,tall_tile::Rect area,lv_text_align_t align){
     if(value.empty()||area.h<(int)lv_font_get_line_height(font))return false;
     auto *p=part_label(w,i,font,area.x,area.y,area.w,align,value);
-    if(d=="media_player"&&i==0)marquee(p,true,tile_picture_marquee_ready(w,t));
+    if(d==Domain::MEDIA_PLAYER&&i==0)marquee(p,true,tile_picture_marquee_ready(w,t));
     else if(lv_label_get_long_mode(p)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(p,LV_LABEL_LONG_DOT);
     lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
     return true;
@@ -2014,7 +2014,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     return true;
   }
   auto body=l.body;
-  if(d=="media_player"){
+  if(d==Domain::MEDIA_PLAYER){
     const auto &x=t.extra();
     const std::string title=fresh()&&t.available()&&media_card::has_track(t.state)?x.media_title:std::string();
     const std::string artist=media_card::subtitle(x.media_artist,x.media_album);
@@ -2055,11 +2055,11 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
       set_hidden(w.value,true);lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
     }
   }else if(!t.builtin() && fresh() && t.available()){
-    const std::string value=d=="light"?light_value_text(t):card_status(t,true);
+    const std::string value=d==Domain::LIGHT?light_value_text(t):card_status(t,true);
     const lv_font_t *font=w.value_font;
     // A light's percentage that cannot take the large face (its slider and presets under it) steps down to the controls'
     // regular face, never the bold name's: a value, not a heading.
-    const lv_font_t *second=d=="light"&&control_font?control_font:w.title_font;
+    const lv_font_t *second=d==Domain::LIGHT&&control_font?control_font:w.title_font;
     for(const auto *candidate:{watch_value_font,second,w.value_font})
       if(candidate&&face_covers(candidate,value)&&tall_tile::fits_text(body,text_width(value,candidate),lv_font_get_line_height(candidate))){font=candidate;break;}
     if(text(0,value,font,{0,body.y+std::max(0,(body.h-static_cast<int>(lv_font_get_line_height(font)))/2),width,body.h},LV_TEXT_ALIGN_CENTER))
@@ -2150,7 +2150,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   int value_h=lv_font_get_line_height(lv_obj_get_style_text_font(w.value,LV_PART_MAIN));
   int gap=ui::px(big?12:6);
   // A media player that answers gets the media card under its head (firmware 0.2.64+); unavailable, it is the plain card.
-  const bool media=t.domain()=="media_player" && fresh() && t.available();
+  const bool media=t.domain()==Domain::MEDIA_PLAYER && fresh() && t.available();
   if(!mini && !with_panel && !graph && !media){
     hide_extra(w);hide_panel(w);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
     const lv_font_t *name_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;
@@ -2219,8 +2219,8 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   std::string middle;const lv_font_t *mid_font=watch_value_font?watch_value_font:w.value_font;
   auto d=t.domain();
   if(tile_controls::thermostat(t) && std::isfinite(t.current))middle=tile_controls::reading_text(t,t.current);
-  else if(d=="cover" && std::isfinite(t.position)){middle=screen_text::percent(static_cast<int>(std::lround(t.position)));}
-  else if(d=="media_player" && !t.extra().media_title.empty()){middle=t.extra().media_title;mid_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;}
+  else if(d==Domain::COVER && std::isfinite(t.position)){middle=screen_text::percent(static_cast<int>(std::lround(t.position)));}
+  else if(d==Domain::MEDIA_PLAYER && !t.extra().media_title.empty()){middle=t.extra().media_title;mid_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;}
   int mid_font_h=lv_font_get_line_height(mid_font);
   if(middle.empty() || mid_h<mid_font_h)return;
   set_font(w.unit,mid_font);set_text_align(w.unit,LV_TEXT_ALIGN_CENTER);label(w.unit,middle);
@@ -2231,14 +2231,14 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
 // unless the card's custom parts or controls change kind.
 // A key that shows its value instead of an icon (firmware 0.8.0+): what is read, not switched, such as a temperature.
 inline bool key_shows_value(const Tile &t){
-  const std::string d=t.domain();
-  if(d=="weather")return std::isfinite(t.current);
-  return (d=="sensor"||d=="number"||d=="input_number") && !t.state.empty() && t.state!="unknown";
+  const auto d=t.domain();
+  if(d==Domain::WEATHER)return std::isfinite(t.current);
+  return (d==Domain::SENSOR||d==Domain::NUMBER||d==Domain::INPUT_NUMBER) && !t.state.empty() && t.state!="unknown";
 }
 // The value in a key: a temperature as its number and degree sign ("19,5°"), a percentage with its sign, any other
 // number alone; the name under the key says what it is.
 inline std::string key_value(const Tile &t){
-  if(t.domain()=="weather")return screen_text::decimal(t.current,1)+"°";
+  if(t.domain()==Domain::WEATHER)return screen_text::decimal(t.current,1)+"°";
   char *end=nullptr;const float number=strtof(t.state.c_str(),&end);
   if(!end||*end||!std::isfinite(number))return t.state;
   const std::string text=screen_text::localize(t.state);
@@ -2301,28 +2301,28 @@ inline void render_slot(size_t slot) {
   else if (set_by_hand) value = chosen;
   // A text's value as it is (docs/TEXT_ENTITY.md): "on" is no On here, and an empty value leaves the line empty.
   else if (tile_controls::text_value(t)) value = tile_controls::text_shown(t);
-  else if (d == "light" && t.state == "on" && tile_controls::effect_running(t.extra().effect)) value = t.extra().effect;
-  else if (d == "light" && t.state == "on" && std::isfinite(t.brightness)) value = screen_text::percent(static_cast<int>(std::lround(std::clamp(t.brightness, 0.0f, 255.0f) * 100 / 255)));
+  else if (d == Domain::LIGHT && t.state == "on" && tile_controls::effect_running(t.extra().effect)) value = t.extra().effect;
+  else if (d == Domain::LIGHT && t.state == "on" && std::isfinite(t.brightness)) value = screen_text::percent(static_cast<int>(std::lround(std::clamp(t.brightness, 0.0f, 255.0f) * 100 / 255)));
   // A thermostat says the parts its tile chose, its mode, the temperature it is set to and the room's by default:
   // "Cool · 19° · Now 22.5°", or Off and the room's temperature (firmware 0.68.0, tile_controls::climate_tile_line).
   else if (tile_controls::degrees(t)) value = tile_controls::climate_tile_line(t, tile_controls::climate_parts(t.subtitle), false);
   // A humidifier says what it is doing (or On, Off) and the humidity it measures: Home Assistant's tile line for it,
   // state and current_humidity, with its action in the state's place, as its dialog writes it (firmware 0.42.0+).
-  else if (d == "humidifier") value = tile_controls::climate_card_status(t, true);
-  else if (d == "person") value = t.state=="home"?tr(txt::ha_person_home):t.state=="not_home"?tr(txt::ha_person_not_home):t.state;
-  else if (d == "sun") value = !t.extra().sunrise.empty() && !t.extra().sunset.empty() ? screen_text::clock_text(t.extra().sunrise,screen_settings::current.clock_24h!=0,true)+" - "+screen_text::clock_text(t.extra().sunset,screen_settings::current.clock_24h!=0,true) : tr(t.state=="above_horizon"?txt::ha_sun_above_horizon:txt::ha_sun_below_horizon);
-  else if (d == "timer") value = timer_text(t);
-  else if (d == "script" || d == "scene" || d == "button" || d == "input_button") value = t.state == "on" ? std::string(tr(txt::script_running)) : last_run_text(t.last_run);
+  else if (d == Domain::HUMIDIFIER) value = tile_controls::climate_card_status(t, true);
+  else if (d == Domain::PERSON) value = t.state=="home"?tr(txt::ha_person_home):t.state=="not_home"?tr(txt::ha_person_not_home):t.state;
+  else if (d == Domain::SUN) value = !t.extra().sunrise.empty() && !t.extra().sunset.empty() ? screen_text::clock_text(t.extra().sunrise,screen_settings::current.clock_24h!=0,true)+" - "+screen_text::clock_text(t.extra().sunset,screen_settings::current.clock_24h!=0,true) : tr(t.state=="above_horizon"?txt::ha_sun_above_horizon:txt::ha_sun_below_horizon);
+  else if (d == Domain::TIMER) value = timer_text(t);
+  else if (d == Domain::SCRIPT || d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON) value = t.state == "on" ? std::string(tr(txt::script_running)) : last_run_text(t.last_run);
   // An automation that runs on a tap says what a script's button says, and Off while it is switched off: its actions
   // still run on a tap then, but nothing starts them on their own (firmware 0.7.0+).
   // A remote that runs an activity names it, as the Harmony hub does (firmware 0.22.0+); otherwise On or Off.
-  else if (d == "remote" && t.state == "on" && !t.extra().activity.empty()) value = t.extra().activity;
+  else if (d == Domain::REMOTE && t.state == "on" && !t.extra().activity.empty()) value = t.extra().activity;
   else if (t.runs()) value = t.running ? std::string(tr(txt::script_running)) : t.state == "off" ? std::string(tr(txt::ha_off)) : last_run_text(t.last_run);
-  else if (d == "camera") value = tr(t.state == "streaming" ? txt::camera_live : t.state == "recording" ? txt::camera_recording : txt::camera_tap_to_view);
-  else if (d == "image") value = tr(t.last_run ? txt::camera_tap_to_view : txt::camera_no_image_yet);
-  else if (d == "binary_sensor" && (value == "on" || value == "off")) value = tile_controls::binary_state_text(t.device_class, value == "on");
-  else if (d == "alarm_control_panel") value = alarm_status(t, false);
-  else if (d == "lock") value = lock_status(t, false);
+  else if (d == Domain::CAMERA) value = tr(t.state == "streaming" ? txt::camera_live : t.state == "recording" ? txt::camera_recording : txt::camera_tap_to_view);
+  else if (d == Domain::IMAGE) value = tr(t.last_run ? txt::camera_tap_to_view : txt::camera_no_image_yet);
+  else if (d == Domain::BINARY_SENSOR && (value == "on" || value == "off")) value = tile_controls::binary_state_text(t.device_class, value == "on");
+  else if (d == Domain::ALARM_CONTROL_PANEL) value = alarm_status(t, false);
+  else if (d == Domain::LOCK) value = lock_status(t, false);
   else if (value == "on") value = tr(txt::ha_on);
   else if (value == "off") value = tr(txt::ha_off);
   else if (value == "cleaning") value = tr(txt::ha_vacuum_cleaning);
@@ -2332,20 +2332,20 @@ inline void render_slot(size_t slot) {
   else if (t.favorite()) value = favorite_line(t);
   else if (!t.extra().state_word.empty()) value = t.extra().state_word;
   // A player's state in the screen's own words where Home Assistant sent none (firmware 0.2.64+).
-  else if (d == "media_player") value = tile_controls::media_state_text(t.state);
+  else if (d == Domain::MEDIA_PLAYER) value = tile_controls::media_state_text(t.state);
   // A measurement in the screen's number format ("21,5 °C" in Dutch), as Home Assistant writes a state with a unit; a
   // number without one (a code, a year) stays as it is, as there.
   else if (!t.unit.empty() && !watch) value = screen_text::with_unit(screen_text::localize(value), t.unit);
-  else if (!t.unit.empty() || d == "number" || d == "input_number" || d == "counter") value = screen_text::localize(value);
+  else if (!t.unit.empty() || d == Domain::NUMBER || d == Domain::INPUT_NUMBER) value = screen_text::localize(value);
   bool pending=t.loading(esphome::millis());
-  if(d=="weather" && std::isfinite(t.current)) {value=screen_text::decimal(t.current,1);if(!watch)value=screen_text::with_unit(value,t.unit);}
+  if(d==Domain::WEATHER && std::isfinite(t.current)) {value=screen_text::decimal(t.current,1);if(!watch)value=screen_text::with_unit(value,t.unit);}
   // What a narrow tile falls back to once its room is known (fit_value): another wording of the whole line, and the
   // end that must stay readable whatever happens to the words in front of it.
   std::string value_short,value_tail;
-  if((d=="script"||d=="scene"||d=="button"||d=="input_button") && t.state!="on")value_short=last_run_text(t.last_run,true);
+  if((d==Domain::SCRIPT||d==Domain::SCENE||d==Domain::BUTTON||d==Domain::INPUT_BUTTON) && t.state!="on")value_short=last_run_text(t.last_run,true);
   if(t.runs() && !t.running && t.state=="on")value_short=last_run_text(t.last_run,true);
   // A lock-only tile's word where the whole of it does not fit.
-  if(d=="lock"&&lock_noting(t))value_short=tr(txt::lock_lock_only_short);
+  if(d==Domain::LOCK&&lock_noting(t))value_short=tr(txt::lock_lock_only_short);
   // A thermostat's line without the room's temperature, then without its mode as well, where the whole has no room.
   if(tile_controls::degrees(t)&&fresh()&&t.available()&&!refused&&!set_by_hand){
     const unsigned parts=tile_controls::climate_parts(t.subtitle);
@@ -2354,7 +2354,7 @@ inline void render_slot(size_t slot) {
   // A vacuum's status ends on its battery; the unavailable and refused words and a line chosen by hand do not (#293).
   if(fresh() && t.available() && !refused){value_tail=tile_controls::vacuum_tail(t);value+=value_tail;}
   // A humidifier's humidity stays readable when its action word does not fit ("Humidif… · 38%").
-  if(d=="humidifier" && fresh() && t.available() && std::isfinite(t.current) && !set_by_hand)value_tail=" · "+tile_controls::humidity_text(t.current);
+  if(d==Domain::HUMIDIFIER && fresh() && t.available() && std::isfinite(t.current) && !set_by_hand)value_tail=" · "+tile_controls::humidity_text(t.current);
   // Direct controls: only a wide card in the standard layout has room for the panel.
   // A small slider on a double-width card is that panel's slider: it stands beside the name, where every other
   // control of a wide card stands and where the editor's mockup draws it. A single card keeps the strip under
@@ -2406,13 +2406,13 @@ inline void render_slot(size_t slot) {
   bool bedside=t.is_bedside() && w.full;
   // The days ahead (forecast), or the next hours (hourly), which keep the days where a forecast has no hours.
   const bool by_day=t.display=="forecast" || t.display=="hourly", by_hour=t.display=="hourly" && t.extra().hours.size()>=2;
-  bool clock=t.is_clock(), forecast=d=="weather" && by_day && w.wide && (t.extra().forecast.size()>0 || by_hour) && fresh() && t.available();
-  bool sunpath=d=="sun" && t.display=="sunpath" && w.wide && !t.extra().sunrise.empty() && !t.extra().sunset.empty() && fresh() && t.available();
-  bool graph=d=="sensor" && t.display=="graph" && t.has_history && !clock;
+  bool clock=t.is_clock(), forecast=d==Domain::WEATHER && by_day && w.wide && (t.extra().forecast.size()>0 || by_hour) && fresh() && t.available();
+  bool sunpath=d==Domain::SUN && t.display=="sunpath" && w.wide && !t.extra().sunrise.empty() && !t.extra().sunset.empty() && fresh() && t.available();
+  bool graph=d==Domain::SENSOR && t.display=="graph" && t.has_history && !clock;
   // The energy card (firmware 0.47.0+) draws its own diagram, on any size it takes.
   bool energy=t.is_energy();
   // The calendar card (firmware 0.56.0+) draws its own head and what its room allows, on any size (calendar_card.h).
-  bool calendar=d=="calendar" && !w.key;
+  bool calendar=d==Domain::CALENDAR && !w.key;
   // A sensor's meter (firmware 0.56.0+): a ring, a tape or a bar of cells, drawn on any size (meter_card.h). A key of a
   // bedside clock stays a key.
   bool meter=t.is_meter() && !w.key;
@@ -2420,7 +2420,7 @@ inline void render_slot(size_t slot) {
   bool plugin=t.is_plugin() && plugin_host::known(t);
 #ifdef SD_MOD_VACUUM_CARD
   // A robot's larger tile (docs/VACUUM.md, "A larger tile"): a map, rooms or routines with its keys, on a tall card.
-  bool vacuum=d=="vacuum" && !w.key && vacuum_face::shows(t);
+  bool vacuum=d==Domain::VACUUM && !w.key && vacuum_face::shows(t);
 #else
   constexpr bool vacuum=false;
 #endif
@@ -2445,7 +2445,7 @@ inline void render_slot(size_t slot) {
   // The to-do card (module todo, firmware 0.61.0+) draws its list on any size; without the module a to-do list is a
   // tile like any other, with the number of open items as its state.
 #ifdef SD_MOD_TODO
-  bool todo_list=d=="todo" && !w.key;
+  bool todo_list=d==Domain::TODO && !w.key;
 #else
   constexpr bool todo_list=false;
 #endif
@@ -2766,12 +2766,12 @@ inline void render_slot(size_t slot) {
   bool available=fresh() && t.available();
   // A locked lock is inactive in Home Assistant and still green, not grey (--state-lock-locked-color); a lock that
   // waits for the second tap is orange.
-  const bool lock_tile=d=="lock";
+  const bool lock_tile=d==Domain::LOCK;
   if(lock_tile)on=available;
   int palette_state=(available?2:0)|(on?1:0)|(slider_on?4:0)|((card_art(t)&&w.picture&&!lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))?8:0)|
                     (lock_tile&&lock_asking(t,false)?16:0)|(lock_tile?(int)(lock_panel::color(t.state)&0xFF)<<8:0);
   // An alarm panel's circle beats while it counts down or goes off, and springs once when it arms or disarms.
-  if (d == "alarm_control_panel" || d == "lock" || w.alarm_look || w.alarm_mark) alarm_tile_look(slot, &t);
+  if (d == Domain::ALARM_CONTROL_PANEL || d == Domain::LOCK || w.alarm_look || w.alarm_mark) alarm_tile_look(slot, &t);
   // A template tile Home Assistant rendered empty hides its card as "Background: none" does (module text_card).
 #ifdef SD_MOD_TEXT_CARD
   const bool bare=t.transparent||(t.is_text()&&text_card_view::empty(t));
@@ -2792,7 +2792,7 @@ inline void render_slot(size_t slot) {
   // A lamp's own colour goes through Home Assistant's contrast rule before it reaches the glass
   // (tile_controls::lamp_accent, which the colour card's brightness row asks too, and lamp_color under it, shared with
   // the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
-  if(d=="light" && on)
+  if(d==Domain::LIGHT && on)
     accent=tile_controls::lamp_accent(t);
   // A button is painted from its key's colour (docs/BUTTON.md).
   // (a key's colour or its neutral look, apart: black is a colour of its own)
@@ -2908,10 +2908,10 @@ inline bool dirty_time=false;
 // minutes left. A forecast changes with its entity, which Home Assistant updates on its own; its today and its hours'
 // window follow the clock once an hour (mark_minute).
 inline bool shows_time(const Tile &t) {
-  const std::string d=t.domain();
-  return t.is_clock() || t.is_bedside() || t.display=="graph" || t.extra().subtitle_at || d=="timer" || d=="sun" ||
-         (d=="media_player" && media_card::playing(t.state)) ||
-         d=="script" || d=="scene" || d=="button" || d=="input_button" || d=="automation" || d=="calendar";
+  const auto d=t.domain();
+  return t.is_clock() || t.is_bedside() || t.display=="graph" || t.extra().subtitle_at || d==Domain::TIMER || d==Domain::SUN ||
+         (d==Domain::MEDIA_PLAYER && media_card::playing(t.state)) ||
+         d==Domain::SCRIPT || d==Domain::SCENE || d==Domain::BUTTON || d==Domain::INPUT_BUTTON || d==Domain::AUTOMATION || d==Domain::CALENDAR;
 }
 inline void mark_time() {
   dirty_time=true;
@@ -2941,7 +2941,7 @@ inline void mark_minute() {
   dirty_header=true;
   const bool hour=minute_of_day()%60==0;
   for(size_t i=0;i<model.count;++i)
-    if(shows_time(model.tiles[i]) || (hour && model.tiles[i].domain()=="weather"))mark_tile(i, redraw_log::TileWhy::minute);
+    if(shows_time(model.tiles[i]) || (hour && model.tiles[i].domain()==Domain::WEATHER))mark_tile(i, redraw_log::TileWhy::minute);
 }
 inline void refresh_all(redraw_log::Why why) { mark_all(why); if(refresh)refresh(); }
 // The starting screen (firmware 0.2.73+): what the screen waits for in the middle of the page with a spinner under it,
@@ -3240,19 +3240,19 @@ inline uint16_t prepare_joke(int page) {
   for (int index : first) {
     if (index < 0) continue;
     const auto &t = model.tiles[index];
-    const std::string d = t.domain();
+    const auto d = t.domain();
     if (t.is_clock() || t.is_bedside()) return txt::preparing_clock;
-    if (d == "light") return txt::preparing_light;
-    if (d == "media_player") return txt::preparing_media;
-    if (d == "camera" || d == "image") return txt::preparing_camera;
-    if (d == "climate" || d == "water_heater") return txt::preparing_climate;
-    if (d == "weather") return txt::preparing_weather;
-    if (d == "cover") return txt::preparing_cover;
-    if (d == "vacuum" || d == "lawn_mower") return txt::preparing_vacuum;
-    if (d == "sun") return txt::preparing_sun;
-    if (d == "scene" || d == "script" || d == "automation") return txt::preparing_scene;
-    if (d == "switch" || d == "input_boolean" || d == "fan" || d == "remote") return txt::preparing_switch;
-    if (d == "sensor" || d == "binary_sensor") return txt::preparing_sensor;
+    if (d == Domain::LIGHT) return txt::preparing_light;
+    if (d == Domain::MEDIA_PLAYER) return txt::preparing_media;
+    if (d == Domain::CAMERA || d == Domain::IMAGE) return txt::preparing_camera;
+    if (d == Domain::CLIMATE || d == Domain::WATER_HEATER) return txt::preparing_climate;
+    if (d == Domain::WEATHER) return txt::preparing_weather;
+    if (d == Domain::COVER) return txt::preparing_cover;
+    if (d == Domain::VACUUM) return txt::preparing_vacuum;
+    if (d == Domain::SUN) return txt::preparing_sun;
+    if (d == Domain::SCENE || d == Domain::SCRIPT || d == Domain::AUTOMATION) return txt::preparing_scene;
+    if (d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN || d == Domain::REMOTE) return txt::preparing_switch;
+    if (d == Domain::SENSOR || d == Domain::BINARY_SENSOR) return txt::preparing_sensor;
   }
   return txt::preparing_default;
 }
@@ -4575,7 +4575,7 @@ inline void tick() {
     if(detail_status)label(detail_status,waiting?status:screen_text::with_unit(status,t.unit));
     // The vacuum card lays its state out with the room and battery beside it, so a new text draws the
     // card again; once Home Assistant answered, the new state says enough.
-    if(detail_badge_status && t.domain()=="vacuum"){
+    if(detail_badge_status && t.domain()==Domain::VACUUM){
       status=vacuum_badge_text(t);
       if(status!=lv_label_get_text(detail_badge_status))refresh_detail(detail_index);
     }else if(detail_badge_status)label(detail_badge_status,status);
@@ -4676,7 +4676,7 @@ inline void tick() {
     // The media card's bar runs on while the track plays (firmware 0.2.64+). A wait of its face that ran out paints the
     // card again (media_face_follow): a cover that waited for its colour long enough is asked for without it, and an old
     // cover whose next one did not come goes.
-    if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN) && detail_index<model.count && model.tiles[detail_index].domain()=="media_player"){
+    if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN) && detail_index<model.count && model.tiles[detail_index].domain()==Domain::MEDIA_PLAYER){
       if(media_face.recheck && static_cast<int32_t>(esphome::millis()-media_face.recheck)>=0){media_face.recheck=0;refresh_detail(detail_index);}
       if(media_progress_fill && !media_seeking && beat)media_bar_now(model.tiles[detail_index]);
     }
@@ -4695,10 +4695,10 @@ inline void tick() {
     for(size_t slot=0;slot<grid.slots();++slot){
       auto &w=widgets[slot];if(!w.tile || w.index>=model.count || lv_obj_has_flag(w.tile,LV_OBJ_FLAG_HIDDEN))continue;
       const auto &t=model.tiles[w.index];
-      if(((t.is_clock() || t.is_bedside() || t.domain()=="calendar") && new_minute) || (t.domain()=="timer" && t.state=="active" && counts(w,timer_left(t.extra().timer_end,now_epoch(),t.extra().duration))) || (t.domain()=="sun" && second%60==0))card(w.index);
+      if(((t.is_clock() || t.is_bedside() || t.domain()==Domain::CALENDAR) && new_minute) || (t.domain()==Domain::TIMER && t.state=="active" && counts(w,timer_left(t.extra().timer_end,now_epoch(),t.extra().duration))) || (t.domain()==Domain::SUN && second%60==0))card(w.index);
       // An alarm's delay counts down on its tile; its heartbeat stops while the screen sleeps and starts when it wakes.
-      if(t.domain()=="alarm_control_panel"){if(const uint32_t left=alarm_left(t);left&&counts(w,left))card(w.index);alarm_tile_look(slot,&t);}
-      if(t.domain()=="lock")alarm_tile_look(slot,&t);
+      if(t.domain()==Domain::ALARM_CONTROL_PANEL){if(const uint32_t left=alarm_left(t);left&&counts(w,left))card(w.index);alarm_tile_look(slot,&t);}
+      if(t.domain()==Domain::LOCK)alarm_tile_look(slot,&t);
       // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
       if(t.favorite()&&w.index<TILES_MAX&&favorite_started_at[w.index]&&!favorite_starting(w.index,t))card(w.index);
       // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).

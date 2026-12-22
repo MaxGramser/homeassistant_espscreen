@@ -37,6 +37,6 @@ def runtime_source():
 def firmware_domains():
     """The entity types the firmware takes as tiles: the list tile_catalogue.h holds (written from catalogue/*.yaml,
     app 0.4.32), which valid_entity in runtime_model.h walks."""
-    assert 'for (const auto *allowed : tile_catalogue::DOMAINS)' in (ROOT / 'runtime_model.h').read_text()
+    assert 'return domain != Domain::OTHER;' in (ROOT / 'runtime_model.h').read_text()  # valid_entity takes what the enum has
     line = next(line for line in (ROOT / 'tile_catalogue.h').read_text().splitlines() if 'DOMAINS[] = {' in line)
     return set(re.findall(r'"([a-z_]+)"', line))

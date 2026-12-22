@@ -82,7 +82,7 @@ sheet (`Tile::begin`).
 In `runtime_tiles.h`, a control that changes a value calls one function:
 
 ```cpp
-wish(t, optimistic::Field::OPTION, option, t.domain() + ".select_option", "option", option);
+wish(t, optimistic::Field::OPTION, option, t.service("select_option"), "option", option);
 ```
 
 - `t`: the tile that was touched. Every tile and the open card of `t.entity` show the value.

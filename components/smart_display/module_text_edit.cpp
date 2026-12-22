@@ -99,7 +99,7 @@ static void save() {
   if (verdict == text_edit::Verdict::KEEP) return;
   if (verdict == text_edit::Verdict::SEND) {
     const std::string value = page.entry.text;
-    rt::wish(*t, optimistic::Field::TEXT, value, t->domain() + ".set_value", "value", value);
+    rt::wish(*t, optimistic::Field::TEXT, value, t->service("set_value"), "value", value);
   }
   rt::detail_command(-1);
 }

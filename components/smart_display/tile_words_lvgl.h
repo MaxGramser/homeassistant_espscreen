@@ -46,43 +46,43 @@ inline const char *weather_text(const std::string &condition) {
 inline const char *icon_for(const Tile &tile) {
   // A lock that waits for its second tap shows the open lock, also over an icon Home Assistant or the tile chose: for
   // five seconds it says what the next tap does.
-  if (tile.domain() == "lock" && lock_asking(tile, false, lock_panel::NONE)) return lock_panel::glyph::LOCK_OPEN;
+  if (tile.domain() == Domain::LOCK && lock_asking(tile, false, lock_panel::NONE)) return lock_panel::glyph::LOCK_OPEN;
   if (!tile.icon.empty()) return tile.icon.c_str();
   // A favourite shows the glyph of what it plays (a playlist, an album) where it has no picture (firmware 0.24.0+).
   if (tile.favorite() && !tile.extra().fav_glyph.empty()) return tile.extra().fav_glyph.c_str();
   auto d = tile.domain();
   // Home Assistant's own icon: a bulb, crossed out while off. A chosen icon stays, as in Home Assistant.
-  if (d == "light" && tile.state == "off") return "\U000F0E4F";
-  if (d == "light") return "\U000F0335";
-  if (d == "climate") return "\U000F001B";
+  if (d == Domain::LIGHT && tile.state == "off") return "\U000F0E4F";
+  if (d == Domain::LIGHT) return "\U000F0335";
+  if (d == Domain::CLIMATE) return "\U000F001B";
   // Home Assistant's humidifier icons (humidifier/icons.json), crossed out while off (firmware 0.42.0+).
-  if (d == "humidifier" && tile.state == "off") return "\U000F1466";
-  if (d == "humidifier") return "\U000F1099";
+  if (d == Domain::HUMIDIFIER && tile.state == "off") return "\U000F1466";
+  if (d == Domain::HUMIDIFIER) return "\U000F1099";
   // Home Assistant's water heater icons (water_heater/icons.json), crossed out while off (firmware 0.72.0+).
-  if (d == "water_heater") return tile.state == "off" ? "\U000F11B4" : "\U000F0F92";
-  if (d == "vacuum") return "\U000F070D";
-  if (d == "fan") return "\U000F0210";
-  if (d == "cover") return "\U000F111C";
-  if (d == "scene" || d == "script") return "\U000F04B9";
+  if (d == Domain::WATER_HEATER) return tile.state == "off" ? "\U000F11B4" : "\U000F0F92";
+  if (d == Domain::VACUUM) return "\U000F070D";
+  if (d == Domain::FAN) return "\U000F0210";
+  if (d == Domain::COVER) return "\U000F111C";
+  if (d == Domain::SCENE || d == Domain::SCRIPT) return "\U000F04B9";
   // Home Assistant's automation icons (automation/icons.json): a robot, crossed out while off, confused while unavailable.
-  if (d == "automation" && tile.state == "off") return "\U000F16A7";
-  if (d == "automation" && tile.state == "unavailable") return "\U000F169F";
-  if (d == "automation") return "\U000F06A9";
+  if (d == Domain::AUTOMATION && tile.state == "off") return "\U000F16A7";
+  if (d == Domain::AUTOMATION && tile.state == "unavailable") return "\U000F169F";
+  if (d == Domain::AUTOMATION) return "\U000F06A9";
   // Home Assistant's remote icons (remote/icons.json), crossed out while off (firmware 0.22.0+).
-  if (d == "remote" && tile.state == "off") return "\U000F0EC4";
-  if (d == "remote") return "\U000F0454";
-  if (d == "weather") return tile.available() ? weather_icon(tile.state) : "\U000F0595";
+  if (d == Domain::REMOTE && tile.state == "off") return "\U000F0EC4";
+  if (d == Domain::REMOTE) return "\U000F0454";
+  if (d == Domain::WEATHER) return tile.available() ? weather_icon(tile.state) : "\U000F0595";
   // Home Assistant's calendar icons: calendar-check while an event runs, calendar-blank while none does.
-  if (d == "calendar") return tile.state == "on" ? "\U000F00EF" : "\U000F00EE";
-  if (d == "sensor" || d == "binary_sensor") return "\U000F029A";
-  if (d == "sun") return tile.state == "above_horizon" ? "\U000F059B" : "\U000F059C";
-  if (d == "timer") return "\U000F051B";
-  if (d == "person") return "\U000F0004";
+  if (d == Domain::CALENDAR) return tile.state == "on" ? "\U000F00EF" : "\U000F00EE";
+  if (d == Domain::SENSOR || d == Domain::BINARY_SENSOR) return "\U000F029A";
+  if (d == Domain::SUN) return tile.state == "above_horizon" ? "\U000F059B" : "\U000F059C";
+  if (d == Domain::TIMER) return "\U000F051B";
+  if (d == Domain::PERSON) return "\U000F0004";
   // The map tile's marker (firmware 0.21.0) only shows while its picture is on its way.
-  if (d == "screen") return tile.is_call() ? "\U000F03F2" : tile.is_settings() ? "\U000F0493" : tile.is_page() ? "\U000F0054" : tile.entity == "screen.map" ? "\U000F034E" : tile.is_energy() ? "\U000F140B" : tile.entity == "screen.energy_today" ? "\U000F140B" : tile.entity == "screen.solar_today" ? "\U000F0A72" : tile.is_text() ? "\U000F0279" : "\U000F0150";
-  if (d == "camera" || d == "image") return "\U000F07AE";
-  if (d == "alarm_control_panel") return alarm_panel::icon(tile.state);
-  if (d == "lock") return lock_icon(tile);
+  if (d == Domain::SCREEN) return tile.is_call() ? "\U000F03F2" : tile.is_settings() ? "\U000F0493" : tile.is_page() ? "\U000F0054" : tile.entity == "screen.map" ? "\U000F034E" : tile.is_energy() ? "\U000F140B" : tile.entity == "screen.energy_today" ? "\U000F140B" : tile.entity == "screen.solar_today" ? "\U000F0A72" : tile.is_text() ? "\U000F0279" : "\U000F0150";
+  if (d == Domain::CAMERA || d == Domain::IMAGE) return "\U000F07AE";
+  if (d == Domain::ALARM_CONTROL_PANEL) return alarm_panel::icon(tile.state);
+  if (d == Domain::LOCK) return lock_icon(tile);
   return "\U000F0425";
 }
 inline std::string countdown(uint32_t seconds) {

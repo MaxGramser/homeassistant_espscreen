@@ -293,7 +293,7 @@ inline void lock_tick(){
 inline void lock_command(int cmd){
   if(detail_index>=model.count)return;
   auto &t=model.tiles[detail_index];
-  if(t.domain()!="lock"||!fresh()||!t.available())return;
+  if(t.domain()!=Domain::LOCK||!fresh()||!t.available())return;
   if(!allowed(esphome::millis(),300+cmd,"lock:"+t.entity))return;
   const int act=cmd-LOCK_KEY_FIRST;
   if(act<0||act>=(int)lock_panel::NONE)return;

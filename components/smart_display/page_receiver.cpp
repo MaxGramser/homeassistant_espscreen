@@ -1169,7 +1169,7 @@ std::string receive(const std::string &payload) {
 #ifdef SD_MOD_LIGHT_PRESETS
     // A light's presets (module light_presets): at most four, as the app keeps them; one the screen cannot take is left out.
     tile.presets.reset();
-    if (tile.domain() == "light" && options["presets"].is<JsonArray>()) {
+    if (tile.domain() == Domain::LIGHT && options["presets"].is<JsonArray>()) {
       auto ps = std::make_shared<light_presets::Presets>();
       for (JsonVariant p : options["presets"].as<JsonArray>()) {
         if (ps->count == light_presets::MAX) break;
@@ -1409,7 +1409,7 @@ std::string receive(const std::string &payload) {
     next.media_position_at=extra["at"].is<unsigned>()?extra["at"].as<uint32_t>():0;
     // More of a media player (firmware 0.24.0+, app 0.4.42+): its speaker and the ones it may play on, shuffle, repeat,
     // the features it had at its widest, its cover's two colours and whether its library opens.
-    if (tile.domain() == "media_player") {
+    if (tile.domain() == Domain::MEDIA_PLAYER) {
       next.media_source = string(extra["so"], 48);
       if (extra["sl"].is<JsonArray>()) for (JsonVariant source : extra["sl"].as<JsonArray>()) {
         if (next.media_sources.size() == 16) break;
@@ -1458,7 +1458,7 @@ std::string receive(const std::string &payload) {
     tile.name = name;
     const std::string before = tile.state;
     tile.state = word;
-    if (tile.domain() == "vacuum") {
+    if (tile.domain() == Domain::VACUUM) {
       vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
       if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
     }
@@ -1474,7 +1474,7 @@ std::string receive(const std::string &payload) {
     tile.minimum = number(a["min_temp"], 7);
     tile.maximum = number(a["max_temp"], 35);
     tile.step = number(a["target_temp_step"], 0.5f);
-    if(tile.domain()=="number" || tile.domain()=="input_number") {
+    if(tile.domain()==Domain::NUMBER || tile.domain()==Domain::INPUT_NUMBER) {
       tile.minimum=number(a["min"],0);tile.maximum=number(a["max"],100);tile.step=number(a["step"],1); }
     // A text (firmware 0.61.0): the fewest and the most characters its field takes (Home Assistant's defaults 0 and 255)
     // and whether it is a password.
@@ -1483,7 +1483,7 @@ std::string receive(const std::string &payload) {
       tile.minimum = number(a["min"], 0); tile.maximum = number(a["max"], 255);
       tile.secret = string(a["mode"], 10) == "password";
     }
-    if(tile.domain()=="weather") {
+    if(tile.domain()==Domain::WEATHER) {
       tile.current=number(a["temperature"]);tile.unit=string(a["temperature_unit"],12);
       tile.humidity=number(a["humidity"]);next.wind=number(a["wind_speed"]);next.wind_unit=string(a["wind_speed_unit"],8);next.feels=number(a["apparent_temperature"]);
       // What Home Assistant's more-info dialog shows beside them (the weather card's week): the wind's bearing, the air
@@ -1498,7 +1498,7 @@ std::string receive(const std::string &payload) {
     next.target_low = number(a["target_temp_low"]); next.target_high = number(a["target_temp_high"]);
     // A humidifier (firmware 0.42.0+) in a thermostat's fields: the humidity it measures and the one it is set to, its
     // range (Home Assistant's defaults 0 and 100) and step, its modes and what it is doing.
-    if (tile.domain() == "humidifier") {
+    if (tile.domain() == Domain::HUMIDIFIER) {
       tile.current = number(a["current_humidity"]); tile.target = number(a["humidity"]); tile.humidity = NAN;
       tile.minimum = number(a["min_humidity"], 0); tile.maximum = number(a["max_humidity"], 100);
       tile.step = std::max(1.0f, number(a["target_humidity_step"], 1));
@@ -1508,7 +1508,7 @@ std::string receive(const std::string &payload) {
       next.humidifier_mode = string(a["mode"], 48);
     }
     // A water heater (firmware 0.72.0+) in a thermostat's fields, with its operation modes only with the flag for them.
-    if (tile.domain() == "water_heater") {
+    if (tile.domain() == Domain::WATER_HEATER) {
       tile.minimum = number(a["min_temp"]); tile.maximum = number(a["max_temp"]);
       next.hvac_modes = tile_controls::list_supported("operation_list", listed_features) ? list(a["operation_list"]) : std::string();
       next.away_mode = string(a["away_mode"], 4);
@@ -1544,7 +1544,7 @@ std::string receive(const std::string &payload) {
       while (row.labels.size() < row.values.size()) row.labels.push_back(row.values[row.labels.size()]);
       if (!row.values.empty()) next.choices.push_back(std::move(row));
     };
-    if (tile.domain() == "vacuum") { choice("mode", 'm'); choice("water", 'w'); choice("fan", 's'); tile_controls::settle_suction(next); }
+    if (tile.domain() == Domain::VACUUM) { choice("mode", 'm'); choice("water", 'w'); choice("fan", 's'); tile_controls::settle_suction(next); }
     // A light's effects page (app 0.2.83+): the effect it runs, and the selects and numbers of its device.
     next.effect = string(a["effect"], 48);
     if (extra["rows"].is<JsonArray>()) for (JsonVariant r : extra["rows"].as<JsonArray>()) {
@@ -1565,7 +1565,7 @@ std::string receive(const std::string &payload) {
       next.number_rows.push_back(std::move(row));
     }
     // A light group's lamps (app 0.3.16+, firmware 0.3.9+): what its lamp page shows, in Home Assistant's order.
-    if (tile.domain() == "light" && extra["lamps"].is<JsonArray>()) for (JsonVariant l : extra["lamps"].as<JsonArray>()) {
+    if (tile.domain() == Domain::LIGHT && extra["lamps"].is<JsonArray>()) for (JsonVariant l : extra["lamps"].as<JsonArray>()) {
       if (next.lamps.size() == MAX_LAMPS) break;
       Lamp lamp; lamp.entity = string(l["e"], 120);
       if (!valid_entity(lamp.entity) || lamp.entity.rfind("light.", 0) != 0) continue;
@@ -1585,7 +1585,7 @@ std::string receive(const std::string &payload) {
     }
     // A cover group's covers (firmware 0.57.0, app's cover_groups.py): what its page shows, in Home Assistant's order.
 #ifdef SD_MOD_COVER_GROUPS
-    if (tile.domain() == "cover" && extra["covers"].is<JsonArray>()) for (JsonVariant c : extra["covers"].as<JsonArray>()) {
+    if (tile.domain() == Domain::COVER && extra["covers"].is<JsonArray>()) for (JsonVariant c : extra["covers"].as<JsonArray>()) {
       if (next.blinds.size() == MAX_LAMPS) break;
       Blind blind; blind.entity = string(c["e"], 120);
       if (!valid_entity(blind.entity) || blind.entity.rfind("cover.", 0) != 0) continue;
@@ -1653,7 +1653,7 @@ std::string receive(const std::string &payload) {
     // A calendar card (firmware 0.56.0+, calendar_card.h): today, the calendars' colours and names, the events the app
     // filtered for this card (minutes from today 00:00), how many it left out, the notes of the event of the moment, and
     // a mask a day for the month's glance. A board without PSRAM keeps 24 events (catalogue/calendar.yaml prices them).
-    if (tile.domain() == "calendar" && extra["cal"].is<JsonObject>()) {
+    if (tile.domain() == Domain::CALENDAR && extra["cal"].is<JsonObject>()) {
       JsonVariant c = extra["cal"];
       auto d = std::make_shared<calendar_card::Data>();
       if (c["d"].is<JsonArray>()) {
@@ -1763,7 +1763,7 @@ std::string receive(const std::string &payload) {
     // A to-do card (module todo, firmware 0.61.0+, app todo_feed.py): {"v":1,"f":may,"n":open,"d":done,"i":[items],
     // "s":[names to offer]}, or {"v":1,"w":1} while the app has no list yet. An item is [number, flags, name, days?].
     // Whatever a message says, a card keeps todo's caps, in PSRAM.
-    if (tile.domain() == "todo" && extra["todo"].is<JsonObject>() && (extra["todo"]["v"] | 0) == 1) {
+    if (tile.domain() == Domain::TODO && extra["todo"].is<JsonObject>() && (extra["todo"]["v"] | 0) == 1) {
       JsonVariant list = extra["todo"];
       auto d = std::make_shared<todo::Data>();
       d->waiting = (list["w"] | 0) == 1;
@@ -1790,7 +1790,7 @@ std::string receive(const std::string &payload) {
 #ifdef SD_MOD_CAMERA_CONTROLS
     // A camera's controls (module camera_controls, camera_controls.h, app camera_card.py): the entities its device is
     // steered and switched with, each checked here, and where its keys and its panel stand.
-    if (tile.domain() == "camera" && extra["cc"].is<JsonObject>()) {
+    if (tile.domain() == Domain::CAMERA && extra["cc"].is<JsonObject>()) {
       JsonVariant c = extra["cc"];
       auto d = std::make_shared<camera_controls::Data>();
       auto entity_in = [&](JsonVariant v, const char *domain) {
@@ -1842,7 +1842,7 @@ std::string receive(const std::string &payload) {
 #ifdef SD_MOD_VACUUM_CARD
     // A vacuum's card of the module (module_vacuum_card.h, vacuum_model.h, app vacuum_card.py): its map and its mark, the areas
     // linked to its segments with their icons and floors, its routines, and why it stopped or how far it is.
-    if (tile.domain() == "vacuum" && extra["vc"].is<JsonObject>()) {
+    if (tile.domain() == Domain::VACUUM && extra["vc"].is<JsonObject>()) {
       JsonVariant c = extra["vc"];
       auto d = std::make_shared<vacuum_model::Data>();
       if (c["map"].is<JsonObject>()) {
@@ -1882,7 +1882,7 @@ std::string receive(const std::string &payload) {
     }
 #endif
     // An alarm panel (app 0.3.8+, firmware 0.3.3+): how it takes codes, who changed it, and a delay's end.
-    if (tile.domain() == "alarm_control_panel") {
+    if (tile.domain() == Domain::ALARM_CONTROL_PANEL) {
       next.code_format = string(a["code_format"], 8);
       next.changed_by = string(a["changed_by"], 48);
       next.arm_code_free = a["code_arm_required"].is<bool>() && !a["code_arm_required"].as<bool>();
@@ -1892,7 +1892,7 @@ std::string receive(const std::string &payload) {
     }
     // A lock (firmware 0.5.0+): its code_format (a regular expression), who changed it, whether Home Assistant keeps a
     // default code for it (never the code) and whether the integration only assumes its state.
-    if (tile.domain() == "lock") {
+    if (tile.domain() == Domain::LOCK) {
       next.code_format = string(a["code_format"], 48);
       next.changed_by = string(a["changed_by"], 48);
       next.code_saved = extra["dc"].is<int>() && extra["dc"].as<int>() == 1;
@@ -1924,14 +1924,14 @@ std::string receive(const std::string &payload) {
     }
     refresh_tile(index, redraw_log::TileWhy::state);
     if (active_index == static_cast<int>(index)) detail_update(tile);
-    if (tile.domain() == "alarm_control_panel") {
+    if (tile.domain() == Domain::ALARM_CONTROL_PANEL) {
       alarm_state_arrived(index, before);
       // Why the integration did not do what was asked, where it says (the app's alarm_screens.refusal): a message of its
       // own beside the state, so nothing of it is kept on the tile.
       JsonVariant af = root["x"]["af"];
       if (af[0].is<uint32_t>()) alarm_told(tile.entity, af[0].as<uint32_t>(), string(af[1], 8), string(af[2], 48));
     }
-    if (tile.domain() == "lock") lock_state_arrived(index, before);
+    if (tile.domain() == Domain::LOCK) lock_state_arrived(index, before);
     refresh_detail(index);
     result = model.ready() ? "Synced" : "Loading tiles";
     return true;

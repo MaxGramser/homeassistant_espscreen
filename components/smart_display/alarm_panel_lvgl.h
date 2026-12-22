@@ -45,7 +45,7 @@ inline alarm_panel::Codes alarm_codes(const Tile &t){
   alarm_panel::Codes c;c.format=t.extra().code_format;c.arm_required=!t.extra().arm_code_free;c.saved=t.extra().code_saved;return c;
 }
 inline bool alarm_keypad_first(const Tile &t){
-  return t.domain()=="alarm_control_panel"&&t.available()&&alarm_panel::keypad_first(t.state,alarm_codes(t));
+  return t.domain()==Domain::ALARM_CONTROL_PANEL&&t.available()&&alarm_panel::keypad_first(t.state,alarm_codes(t));
 }
 inline const char *alarm_state_text(const std::string &state){
   using namespace screen_text;
@@ -100,7 +100,7 @@ inline bool alarm_pad_open(){return alarm_pad.open&&detail_index<model.count&&mo
 inline unsigned alarm_send_after(){
   if(detail_index>=model.count)return 0;
   const auto &t=model.tiles[detail_index];
-  return t.domain()=="alarm_control_panel"?alarm_panel::send_after(t.send_after):0;
+  return t.domain()==Domain::ALARM_CONTROL_PANEL?alarm_panel::send_after(t.send_after):0;
 }
 // The keypad stands on red while the panel goes off or counts someone in (alarm_panel::keypad_first): set by the card
 // as it is drawn.
@@ -194,7 +194,7 @@ inline void alarm_send(Tile &t){
   alarm_attempt.begin(alarm_pad.mode,true,now);alarm_attempt_entity=t.entity;
   alarm_pad.note=0;
   // The one place the code leaves the screen: the action's `code`, as Home Assistant's own dialogs send it.
-  action(t.domain()=="lock"?lock_panel::service((lock_panel::Act)alarm_pad.mode):MODES[alarm_pad.mode].service,t.entity,"code",alarm_pad.code);
+  action(t.domain()==Domain::LOCK?lock_panel::service((lock_panel::Act)alarm_pad.mode):MODES[alarm_pad.mode].service,t.entity,"code",alarm_pad.code);
   alarm_wipe(alarm_pad.code);
   redraw_detail();
 }
@@ -261,8 +261,8 @@ inline void alarm_tile_look(size_t slot,const Tile *t){
   lv_obj_t *circle=widgets[slot].key?widgets[slot].tile:widgets[slot].circle;
   // A lock's circle moves the same way (firmware 0.5.0+): it beats while the lock moves or waits for its second tap,
   // and beats once and springs when it locks.
-  const bool lock=t&&t->domain()=="lock";
-  const bool alarm=t&&(t->domain()=="alarm_control_panel"||lock);
+  const bool lock=t&&t->domain()==Domain::LOCK;
+  const bool alarm=t&&(t->domain()==Domain::ALARM_CONTROL_PANEL||lock);
   // The slot shows another tile now: its circle stands still.
   if(!alarm){
     if(w.alarm_look||w.alarm_mark)alarm_still(circle);
@@ -552,7 +552,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
 // the state may have changed, and on every tick.
 inline void alarm_claim(bool by_itself){
   const bool open=detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count;
-  const bool urgent=open&&model.tiles[detail_index].domain()=="alarm_control_panel"&&alarm_panel::calls_for_attention(model.tiles[detail_index].state);
+  const bool urgent=open&&model.tiles[detail_index].domain()==Domain::ALARM_CONTROL_PANEL&&alarm_panel::calls_for_attention(model.tiles[detail_index].state);
   auto &glass=glass_owner::the();
   if(urgent==glass.held(glass_owner::View::ALARM))return;
   if(urgent)glass.claim(glass_owner::View::ALARM,glass_owner::Rank::ALARM,!by_itself);
@@ -614,7 +614,7 @@ inline void alarm_command(int cmd){
   if(detail_index>=model.count)return;
   auto &t=model.tiles[detail_index];
   // The keypad is a lock's too (firmware 0.5.0+); the mode keys are the alarm's own.
-  if(t.domain()!="alarm_control_panel"&&!(t.domain()=="lock"&&cmd>=ALARM_DIGIT_FIRST))return;
+  if(t.domain()!=Domain::ALARM_CONTROL_PANEL&&!(t.domain()==Domain::LOCK&&cmd>=ALARM_DIGIT_FIRST))return;
   const uint32_t now=esphome::millis();
   if(cmd>=ALARM_DIGIT_FIRST&&cmd<ALARM_DIGIT_FIRST+10){
     if(!alarm_pad.open||alarm_lock.locked(now)||alarm_attempt.active||alarm_pad.code.size()>=alarm_panel::CODE_MAX)return;
