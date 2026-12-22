@@ -95,7 +95,7 @@ A partial check helps too. Say which sections you went through, and leave `check
 | Cyrillic | Russian | Yes: the Cyrillic letters go only onto a screen built in a Cyrillic language (see "Letters" below) |
 | Cyrillic, Greek | Ukrainian, Bulgarian, Greek | Possible in the same way: a maintainer adds the language to the list, or a list for a new script. Ask first. |
 | Chinese, Japanese, Korean | | Only on a Guition, with the characters the texts need; a CYD has too little room and shows English |
-| Right-to-left, or letters that join | Arabic, Hebrew, Persian, Thai, Hindi | Not yet: the screens' graphics library doesn't write them without extra work |
+| Right-to-left, or letters that join | Arabic, Persian, Thai, Hindi | Not yet: the screens' graphics library doesn't write them without extra work |
 
 The editor and the app's messages work in any language, whatever the screens can draw.
 
@@ -120,10 +120,7 @@ Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies au
 its text; the preview sets this direction at runtime. The shared tile, header, detail and direct-draw label paths use `screen_text_runs.h` to protect Latin and numeric
 runs with invisible LTR marks before LVGL orders them. Use `screen_text_direction::label` only for display labels,
 never for editable text or a value sent to Home Assistant. The pinned BiDi probe passes the mixed examples with
-this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. The screen, add-on and complete editor translation draft is in `translations/drafts/he.json`
-under `screen_manager/`; the app and editor do not load this subdirectory. Move it into the language directory only
-when every editor group, review of the translated texts, Home Assistant state words and render checks are complete. See
-[Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
+this adapter; it does not measure layout or rendering. Hebrew is available in `screen_manager/translations/he.json`. The firmware installation and local YAML settings received a focused wording review. Keep `checked` false until a Hebrew speaker has reviewed the entire locale.
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
 built in that language. To add a language of a script that has a list, add its code to `SCRIPT_GLYPHS` beside `ru` and
