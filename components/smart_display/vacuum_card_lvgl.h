@@ -60,37 +60,35 @@ inline int vacuum_power(lv_obj_t *parent,const Tile &t,int x,int y,const lv_font
   if(bolt_w)kit::words(parent,"\U000F0241",{.x=px+words+gap/2,.y=y+(h-lv_font_get_line_height(bolt_font))/2,.w=bolt_w+2,.font=bolt_font,.ink=theme::foreground(theme::ha::CHARGING)});
   return width;
 }
-// A command button with its icon before the words, the two centred as one group.
-inline lv_obj_t *vacuum_command(const char *icon,const char *text,int x,int y,int w,int h,int command,bool primary,
-                                const lv_font_t *font,const lv_font_t *icon_font,int radius){
-  auto *button=detail_button(text,x,y,w,h,command);
-  const uint32_t ink=theme::hex(primary?theme::ON_ACCENT:theme::INK);
-  lv_obj_set_style_radius(button,radius,0);
-  lv_obj_set_style_bg_color(button,theme::color(primary?theme::ACCENT:theme::CARD),0);
-  if(!primary){
-    lv_obj_set_style_border_width(button,1,0);lv_obj_set_style_border_color(button,theme::color(theme::LINE),0);
-    lv_obj_set_style_bg_color(button,theme::color(theme::KEY),LV_STATE_PRESSED);
-  }
-  int gap=std::max(6,h/7),icon_w=text_width(icon,icon_font),words=text_width(text,font);
-  int group=icon_w+gap+words,left=std::max(4,(w-group)/2);
-  auto *glyph=lv_label_create(button);lv_label_set_text(glyph,icon);lv_obj_remove_flag(glyph,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_text_font(glyph,icon_font,0);lv_obj_set_style_text_color(glyph,lv_color_hex(ink),0);
-  lv_obj_align(glyph,LV_ALIGN_LEFT_MID,left,0);
-  button_words(button,font,ink,w-left-icon_w-gap-4,left+icon_w+gap);
-  return button;
+// The robot's keys: the first in blue, the others beside it. `arg`: the action, by its place in VACUUM_ACTIONS.
+enum VacuumAction : int { VACUUM_START, VACUUM_PAUSE, VACUUM_DOCK, VACUUM_LOCATE };
+inline void vacuum_tap(Tile &t,int what){
+  static const char *const ACTIONS[]={"vacuum.start","vacuum.pause","vacuum.return_to_base","vacuum.locate"};
+  action(ACTIONS[what],t.entity);
+}
+// A choice of one of its rows, as a wish (docs/OPTIMISTIC.md): the suction is the vacuum's own, the mode and the water
+// selects of its device. `arg`: choice_of(the row's kind, its place).
+inline void vacuum_choose(Tile &t,int arg){
+  const Choice *row=t.choice(row_of(arg));
+  if(!row||place_of(arg)>=row->values.size())return;
+  const std::string value=row->values[place_of(arg)];
+  if(value==row->current)return;
+  const auto a=tile_controls::choice_action(t,row->kind,value);
+  if(a.valid())wish(t,optimistic::Field::VACUUM_ROW,value,a.service,a.key,a.value,row->kind=='s'?t.entity:row->entity,std::string(1,row->kind));
 }
 // The vacuum's rows: the same control, showing the value just tapped while Home Assistant has not answered.
 // A chip of a vacuum row (arg: the row's kind, value: its choice): chosen while it is what the row shows, the value
 // just tapped while Home Assistant has not answered.
 inline void vacuum_chip_paint(lv_obj_t *segment,const Tile &t,const CardPart &part){
   const Choice *row=t.choice((char)part.arg);
-  if(row)segment_paint(segment,tile_controls::shown_value(t,*row,esphome::millis())==part.value);
+  if(row)kit::choose(segment,tile_controls::shown_value(t,*row,esphome::millis())==part.value);
 }
-inline void vacuum_segments(const Tile &t,const Choice &row,int first,int x,int y,int w,int h,uint32_t track,bool border,const lv_font_t *font){
+inline void vacuum_segments(const Tile &t,const Choice &row,const Rect &at,const lv_font_t *font,kit::Colour track=theme::TRACK,kit::Colour line=kit::NONE){
   const std::string &chosen=tile_controls::shown_value(t,row,esphome::millis());
   int index=-1;
   for(size_t i=0;i<row.values.size();++i)if(row.values[i]==chosen)index=(int)i;
-  const auto made=segments(x,y,w,h,row.labels,index,first,track,border,font,small_font);
+  const auto made=card_segments({.at=at,.labels=row.labels,.chosen=index,.font=font,.smaller=small_font,.track=track,.line=line},
+                                {vacuum_choose,choice_of(row.kind,0)});
   for(size_t i=0;i<made.size()&&i<row.values.size();++i)card_bind(made[i],t,vacuum_chip_paint,row.values[i],row.kind);
 }
 // What the vacuum card's state line says: the wait, a slow wish, or Home Assistant's word.
@@ -177,11 +175,8 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
     if(room){ty+=space;kit::words(hero,t.extra().room,{.x=text_x,.y=ty,.w=text_w,.font=text,.ink=theme::MUTED});ty+=text_h;}
     if(battery){ty+=space;vacuum_power(hero,t,text_x,ty,text,large);}
     if(locate){
-      auto *find=detail_button("",pad+inner-edge_hero-key-6,y+(hero_h-key)/2,key,key,3);
-      lv_obj_set_style_radius(find,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_color(find,theme::color(theme::TRACK),0);
-      lv_obj_set_style_bg_color(find,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
-      auto *glyph=lv_obj_get_child(find,0);lv_obj_set_style_text_font(glyph,icons,0);lv_label_set_text(glyph,"\U000F034E");
-      lv_obj_set_style_text_color(glyph,theme::color(theme::SLATE),0);lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
+      card_key({.at={pad+inner-edge_hero-key-6,y+(hero_h-key)/2,key,key},.icon="\U000F034E",.font=icons,.tone={theme::TRACK,theme::KEY_PRESSED,theme::SLATE}},
+               {vacuum_tap,VACUUM_LOCATE});
     }
     y+=hero_h+gap;
   }else{
@@ -197,9 +192,12 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   }
   // Start (or pause, or resume) as the one blue button, dock beside it.
   int start_w=large?(inner-gap)*2/3:(inner-gap)/2;
-  vacuum_command(cleaning?"\U000F03E4":"\U000F040A",tr(cleaning?(large?txt::vacuum_pause_cleaning:txt::vacuum_pause):paused?txt::vacuum_resume:(large?txt::vacuum_start_cleaning:txt::vacuum_clean)),
-                 pad,y,start_w,action_h,cleaning?1:0,true,text,icons,large?radius:action_h/2);
-  vacuum_command("\U000F05F8",tr(txt::vacuum_dock),pad+start_w+gap,y,inner-start_w-gap,action_h,2,false,text,icons,large?radius:action_h/2);
+  const int key_radius=large?radius:action_h/2;
+  const char *start_words=tr(cleaning?(large?txt::vacuum_pause_cleaning:txt::vacuum_pause):paused?txt::vacuum_resume:(large?txt::vacuum_start_cleaning:txt::vacuum_clean));
+  card_key({.at={pad,y,start_w,action_h},.icon=cleaning?"\U000F03E4":"\U000F040A",.words=start_words,.font=text,.icon_font=icons,.tone=kit::ACCENT,.radius=key_radius},
+           {vacuum_tap,cleaning?VACUUM_PAUSE:VACUUM_START});
+  card_key({.at={pad+start_w+gap,y,inner-start_w-gap,action_h},.icon="\U000F05F8",.words=tr(txt::vacuum_dock),.font=text,.icon_font=icons,.tone=kit::LINED,.radius=key_radius},
+           {vacuum_tap,VACUUM_DOCK});
   y+=action_h+gap;
   card_shaped(t,vacuum_card_shape);
   if(!mode && !suction && !water){
@@ -209,18 +207,18 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   // How it cleans. The Guition groups the rows on one white card; the small screen has no room for a card.
   const int icon_w=ui::px(large?40:26);
   const int block=block_h();
-  const uint32_t track=theme::hex(large?theme::TRACK:theme::CARD);
+  const kit::Colour track=large?theme::TRACK:theme::CARD,line=large?kit::NONE:kit::Colour(theme::LINE);
   if(large)detail_card(pad,y,inner,block+2*edge);
   int x=pad+edge,w=inner-2*edge;
   y+=edge;
-  if(mode){vacuum_segments(t,*mode,50,x,y,w,mode_h,track,!large,text);y+=mode_h+step;}
-  auto level=[&](const Choice &row,int first,const char *icon){
+  if(mode){vacuum_segments(t,*mode,{x,y,w,mode_h},text,track,line);y+=mode_h+step;}
+  auto level=[&](const Choice &row,const char *icon){
     kit::words(detail_root,icon,{.x=x,.y=y+(row_h-lv_font_get_line_height(icons))/2,.w=icon_w,.font=icons,.ink=theme::SUBTLE});
-    vacuum_segments(t,row,first,x+icon_w,y,w-icon_w,row_h,track,!large,text);
+    vacuum_segments(t,row,{x+icon_w,y,w-icon_w,row_h},text,track,line);
     y+=row_h+step;
   };
-  if(suction)level(*suction,10,"\U000F0210");
-  if(water)level(*water,60,"\U000F058C");
+  if(suction)level(*suction,"\U000F0210");
+  if(water)level(*water,"\U000F058C");
   if(automatic){
     bool smart=tile_controls::shown_value(t,*mode,now).find("smart")!=std::string::npos;
     kit::words(detail_root,tr(smart?txt::vacuum_robot_chooses:txt::vacuum_per_room),{.x=x,.y=y,.w=w,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});

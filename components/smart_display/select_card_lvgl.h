@@ -16,13 +16,6 @@ inline void select_pager_step(int step){
   select_page+=step;
   redraw_detail();
 }
-// What is chosen: a select's state, or the activity a remote runs (firmware 0.22.0+).
-// A power key in a card's top bar (light, fan, remote, switch): lit while the entity is on.
-inline void power_key_paint(lv_obj_t *key,const Tile &t,const CardPart &){
-  const bool on=t.state=="on";
-  theme::ground(key,on?theme::KEY_ON:theme::KEY);
-  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(on?theme::KEY_ON_ICON:theme::ICON_OFF));
-}
 // ---- The select card's parts (docs/CARD_PARTS.md), also a remote's activities ----
 // The option the card shows as chosen: a select's state, a remote's activity while it is on.
 inline std::string select_current(const Tile &t){
@@ -30,9 +23,10 @@ inline std::string select_current(const Tile &t){
   return t.state;
 }
 // A row of a list of choices: the tint and the tick while it is the chosen one; the name leaves the tick its room.
+inline constexpr kit::Tone CHOSEN_ROW{theme::ACCENT_TINT,theme::ACCENT_TINT,theme::INK,kit::Tone::NEVER};
+inline constexpr kit::Tone OTHER_ROW{theme::ACCENT_TINT,theme::CARD_PRESSED,theme::INK,kit::Tone::NEVER,LV_OPA_TRANSP};
 inline void choice_row_paint(lv_obj_t *row,bool chosen){
-  set_number(row,LV_STYLE_BG_OPA,chosen?LV_OPA_COVER:LV_OPA_TRANSP);
-  set_color(row,LV_STYLE_BG_COLOR,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);
+  kit::wear(row,chosen?CHOSEN_ROW:OTHER_ROW);
   auto *name=lv_obj_get_child(row,0),*mark=lv_obj_get_child(row,1);
   if(!name||!mark)return;
   const int side=lv_obj_get_style_x(name,LV_PART_MAIN);
@@ -51,9 +45,9 @@ inline uint32_t select_card_shape(const Tile &t){
 }
 // A list of choices as the select card shows its options (the select card, a remote's activities, a thermostat's row
 // with more choices than its segments hold): `values` are what a tap sends, `labels` the words on the rows, row i
-// answers with `first_command`+i, and `paint` with `arg` lights the chosen row in place. The caller gives the card its shape.
+// answers with `does` and i added to its number, and `paint` with `arg` lights the chosen row in place. The caller gives the card its shape.
 inline bool render_choice_list(const Tile &t,const std::vector<std::string> &values,const std::vector<std::string> &labels,
-                               const std::string &current,int first_command,CardPaint paint,intptr_t arg,
+                               const std::string &current,const Does &does,CardPaint paint,intptr_t arg,
                                bool large,int width,int height,int pad,int top){
   const int n=(int)std::min(values.size(),labels.size());
   if(!n)return false;
@@ -84,14 +78,8 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
   for(int k=0;k<shown;++k){
     const int i=first+k,c=k/used_rows,r=k%used_rows;
     const bool chosen=values[i]==current;
-    auto *row=lv_obj_create(card);lv_obj_remove_style_all(row);
-    lv_obj_set_pos(row,inset+c*(col_w+gap),inset+r*(row_h+gap));lv_obj_set_size(row,col_w,row_h);
-    lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(row,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(row,ui::px(large?12:8),0);
-    lv_obj_set_style_bg_opa(row,chosen?LV_OPA_COVER:LV_OPA_TRANSP,0);lv_obj_set_style_bg_color(row,theme::color(theme::ACCENT_TINT),0);
-    lv_obj_set_style_bg_opa(row,LV_OPA_COVER,LV_STATE_PRESSED);
-    lv_obj_set_style_bg_color(row,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);
-    lv_obj_set_style_opa(row,LV_OPA_50,LV_STATE_DISABLED);
+    auto *row=card_row(card,{.at={inset+c*(col_w+gap),inset+r*(row_h+gap),col_w,row_h},.tone=chosen?CHOSEN_ROW:OTHER_ROW,.radius=ui::px(large?12:8)},
+                       {does.tap,does.arg+i,does.when,does.waits});
     const int side=ui::px(large?16:10),check=lv_font_get_line_height(glyphs);
     auto *name=kit::words(row,labels[i],{.x=side,.y=(row_h-lv_font_get_line_height(text))/2,.w=col_w-2*side-(chosen?check+side/2:0),.font=text});
     lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);lv_obj_remove_flag(name,LV_OBJ_FLAG_CLICKABLE);
@@ -99,17 +87,25 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
     auto *mark=kit::words(row,"\U000F012C",{.x=col_w-side-check,.y=(row_h-check)/2,.w=check,.font=glyphs,.ink=theme::ACCENT_ICON,.align=LV_TEXT_ALIGN_RIGHT});
     lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
     card_bind(row,t,paint,values[i],arg);
-    lv_obj_add_event_cb(row,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
-                        (void*)(intptr_t)(first_command+i));
-    if(detail_action_count<32)detail_actions[detail_action_count++]=row;
   }
   // The pager every page shares (page_bar.h), across the foot of the glass.
   if(paged)page_bar::show(page_bar::make(detail_root,select_pager_step),select_page,pages);
   return true;
 }
+// A row of the select card, tapped: the option shows as chosen at once.
+inline void select_option(Tile &t,int i){
+  const auto &options=t.extra().options;
+  if(i>=(int)options.size())return;
+  const std::string option=options[i];
+  // A remote's activity (firmware 0.22.0+) turns it on with that activity, as Home Assistant's dialog does
+  // (more-info-remote.ts: remote.turn_on with `activity`).
+  if(t.domain()==Domain::REMOTE){
+    if(option!=t.extra().activity||t.state!="on")wish(t,optimistic::Field::ACTIVITY,option,"remote.turn_on","activity",option);
+  }else if(option!=t.state)wish(t,optimistic::Field::OPTION,option,t.service("select_option"),"option",option);
+}
 inline void render_select_detail(const Tile &t,bool large,int width,int height,int pad,int top,const std::string &current){
   const auto &options=t.extra().options;
-  if(render_choice_list(t,options,options,current,SELECT_OPTION_FIRST,select_row_paint,0,large,width,height,pad,top))
+  if(render_choice_list(t,options,options,current,{select_option,0,When::WISH},select_row_paint,0,large,width,height,pad,top))
     card_shaped(t,select_card_shape);
 }
 }  // namespace runtime_tiles

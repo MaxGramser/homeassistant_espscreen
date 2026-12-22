@@ -458,7 +458,7 @@ static void tapped(lv_event_t *e) {
   if (!rt::allowed(esphome::millis(), guard, full.entity)) return;
   if (hit->kind == td::H_CLOSE) {
     if (st.keys || st.sheet >= 0 || st.confirm) { keys_down(); st.sheet = -1; st.confirm = false; }
-    else { rt::detail_command(-1); return; }
+    else { rt::card_back(); return; }
   } else if (hit->kind == td::H_PANEL) return;
   else if (hit->kind == td::H_SCRIM || hit->kind == td::H_NO) { st.sheet = -1; st.confirm = false; }
   else if (hit->kind == td::H_FIELD) { st.keys = true; st.renaming = 0; st.notice.clear(); td::reset(st.entry); full.follow = true; }

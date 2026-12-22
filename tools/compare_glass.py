@@ -237,22 +237,30 @@ def main():
                 if before.get(key) != after.get(key):
                     different.append((path, key, before.get(key), after.get(key)))
         print(f'{moments} moments on {len(wanted)} glasses, {refused} refused in both, {len(different)} differ')
-        # Every picture that differs, with how often: the moments below are only the first of them.
-        for picture, count in Counter(key.split(' | ')[-1].split(':')[0] for _, key, _, _ in different).most_common():
-            print(f'  {count:5} {picture}')
+        def kind(before, after):
+            if not before or not after or 'error' in before or 'error' in after:
+                return 'only one has it'
+            return 'pixels' if before.get('glass') != after.get('glass') else 'actions'
+        # Every picture that differs, with how often and in what: the moments below are only the first of them.
+        for (what, picture), count in Counter((kind(before, after), key.split(' | ')[-1].split(':')[0])
+                                              for _, key, before, after in different).most_common():
+            print(f'  {count:5} {picture}: {what}')
         for path, key, before, after in different[:60]:
             what = 'only one build has it' if not before or not after else 'pixels' if before.get('glass') != after.get('glass') else \
                 f"actions {before.get('actions')} -> {after.get('actions')}" if 'error' not in before and 'error' not in after else f'{before} -> {after}'
             print(f'  {key}: {what}')
         if different and chosen.out:
-            shown = {}
+            # One of each picture, on a glass that is lit and on paper: the first moment of it that differs.
+            shown, seen = {}, set()
             for path, key, before, after in different:
-                if before and after and before.get('glass') != after.get('glass'):
+                one = ('paper' if 'reterminal' in key else 'lit', key.split(' | ')[-1].split(':')[0])
+                if kind(before, after) == 'pixels' and one not in seen:
+                    seen.add(one)
                     shown.setdefault(path, []).append(key)
-            for index, (path, keys) in enumerate(list(shown.items())[:12]):
+            for index, (path, keys) in enumerate(shown.items()):
                 folder = work / f'made-{index}'
                 folder.mkdir()
-                pictures(folder, builds, path, keys[:8], chosen.out / f'{index:02d}')
+                pictures(folder, builds, path, keys, chosen.out / f'{index:02d}')
         return 1 if different else 0
 
 

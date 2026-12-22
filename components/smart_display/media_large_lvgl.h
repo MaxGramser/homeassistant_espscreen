@@ -125,7 +125,7 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   }
   const size_t slot=&w-widgets.data();
   for(int n=0;n<m.keys;++n){
-    w.parts[8+n]=media_key(w.extra,w.parts[8+n],{.at=l.keys[n],.icon=keys[n].icon,.font=key_font,.tone=n==m.primary?kit::ACCENT:MEDIA_KEY,.enabled=usable&&!keys[n].disabled,.on_tap=media_large_key_event,.user=(void*)(uintptr_t)(slot*16+n)});
+    w.parts[8+n]=media_key(w.extra,w.parts[8+n],{.at=l.keys[n],.icon=keys[n].icon,.font=key_font,.tone=n==m.primary?kit::ACCENT:kit::RIMLESS,.enabled=usable&&!keys[n].disabled,.on_tap=media_large_key_event,.user=(void*)(uintptr_t)(slot*16+n)});
     lv_obj_remove_flag(w.parts[8+n],LV_OBJ_FLAG_HIDDEN);
   }
   if(m.volume){

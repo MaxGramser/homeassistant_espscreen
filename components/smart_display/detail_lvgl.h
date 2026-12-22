@@ -55,8 +55,6 @@ inline bool wish_unanswered(const std::string &target) {
   return any;
 }
 inline const lv_font_t *detail_font=nullptr;
-inline lv_obj_t *detail_actions[32]{};
-inline unsigned detail_action_count=0;
 inline lv_obj_t *detail_status=nullptr;
 inline lv_obj_t *detail_badge_status=nullptr;
 inline lv_obj_t *detail_switch=nullptr;
@@ -267,222 +265,33 @@ inline void slider_event(lv_event_t *e){
   }
 }
 inline void show_detail(unsigned index);
-// A chip on the vacuum card: the service call goes out, the chip shows the choice at once, and the card
-// waits for Home Assistant like after its other buttons. The card is drawn again once this tap's event
-// has finished, because a chosen mode can add or remove the suction and water rows.
-inline void redraw_detail(){
-  // A card that paints itself follows at once and in place (docs/CARD_PARTS.md); another is built again after the event.
-  if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count&&card_repaint(model.tiles[detail_index]))return;
+// The open card built again, once the event is over that asked for it: that belongs to a key the new card deletes.
+inline void show_card_again(){
   lv_async_call([](void *){if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))show_detail(detail_index);},nullptr);
 }
-// A chip of a vacuum's row, as a wish (docs/OPTIMISTIC.md): the suction is the vacuum's own, the mode and the water
-// selects of its device.
-inline void choose(Tile &t,Choice &row,const std::string &value){
-  if(value==row.current)return;
-  auto a=tile_controls::choice_action(t,row.kind,value);if(!a.valid())return;
-  wish(t,optimistic::Field::VACUUM_ROW,value,a.service,a.key,a.value,row.kind=='s'?t.entity:row.entity,std::string(1,row.kind));
+// The card after a change: one that paints itself follows at once and in place (docs/CARD_PARTS.md), another is built
+// again.
+inline void redraw_detail(){
+  if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count&&card_repaint(model.tiles[detail_index]))return;
+  show_card_again();
 }
-// A choice of a thermostat's row, from a segment or from its list, as a wish (docs/OPTIMISTIC.md): a mode as the mode
-// keys send it, the fan, the swing and the away mode as their own action.
-inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,const std::string &value){
-  if(value==row.current)return;
-  if(row.kind=='m'){climate_mode_wish(t,value);return;}
-  const auto a=tile_controls::climate_row_action(t,row.kind,value);
-  using F=optimistic::Field;
-  wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
-}
-// What a key on a card does; `cmd` is the key's command. Shared by the plain keys (detail_button) and the round
-// keys of the media card. -1 is Back.
-inline void alarm_command(int cmd);
-inline void lock_command(int cmd);
-inline void run_command(const Tile &t);
+// The back key of a card: a view of it goes back to the card, everywhere else the card closes.
 inline bool alarm_pad_open();
 inline bool alarm_keypad_first(const Tile &t);
-// The card keys whose change is a wish (docs/OPTIMISTIC.md): play or pause, mute, shuffle, repeat, an option, a mode,
-// a thermostat's rows and the power keys.
-inline bool wish_command(int cmd){
-  return cmd==20||cmd==23||cmd==25||cmd==26||(cmd>=SELECT_OPTION_FIRST&&cmd<SELECT_OPTION_FIRST+64)||
-         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER||
-         (cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST);
-}
-inline void detail_command(int cmd){
-  // Back on the alarm's keypad goes back to its card; everywhere else it closes the card.
-  // A panel that goes off is its keypad (alarm_keypad_first): back closes the card, there is no card behind it.
-  if(cmd==-1&&alarm_pad_open()){
+inline void card_back(){
+  if(alarm_pad_open()){
+    // A panel that goes off is its keypad (alarm_keypad_first): there is no card behind it.
     const bool first=alarm_keypad_first(model.tiles[detail_index]);
     alarm_close_pad();
     if(first)hide_detail();else redraw_detail();
     return;
   }
 #ifdef SD_MOD_VACUUM_CARD
-  // A view of the vacuum card (its rooms, routines, suction and water) goes back to the card.
-  if(cmd==-1&&vacuum_card::back())return;
+  if(vacuum_card::back())return;  // its rooms, routines, suction and water
 #endif
-  // A thermostat's list of a row's choices goes back to its card.
-  if(cmd==-1&&climate_list){climate_list=0;redraw_detail();return;}
-  if(cmd==-1){hide_detail();return;}
-  // The alarm panel's modes, digits, Clear and OK (600-621): the digits count every clean tap, like the -/+ keys.
-  if(cmd>=600&&cmd<=621){alarm_command(cmd);return;}
-  // A lock's keys (700-702): Lock, Unlock, Open door.
-  if(cmd>=700&&cmd<=709){lock_command(cmd);return;}
-  // A group's key (GROUP_PAGE): its page over the card, of covers or of lamps.
-  if(cmd==GROUP_PAGE){if(const Tile *t=detail_tile())group_page::open(t->entity);return;}
-  // History ranges (firmware 0.2.51+): redraw after this event, which belongs to a key the redraw deletes.
-  if(cmd>=160&&cmd<163){
-    static const uint32_t hours[]={1,24,168};
-    if(detail_tile()&&allowed(esphome::millis(),300+cmd,"history range")&&history_hours!=hours[cmd-160]){
-      history_hours=hours[cmd-160];
-      lv_async_call([](void *){if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))show_detail(detail_index);},nullptr);
-    }
-    return;
-  }
-  // The setpoint's - and +: every clean tap counts, also while the last one is still on its way to Home
-  // Assistant, so a series of taps is one series of steps (the send waits for the last of them).
-  if(cmd==CLIMATE_END_LOW||cmd==CLIMATE_END_HIGH){
-    if(detail_index>=model.count)return;
-    auto &tile=model.tiles[detail_index];
-    tile.range_end=cmd==CLIMATE_END_HIGH?tile_controls::RANGE_HIGH:tile_controls::RANGE_LOW;
-    climate_paint_ends(tile);
-    refresh_tile(detail_index,redraw_log::TileWhy::finger);   // the tile's chip says the same end
-    return;
-  }
-  if(cmd==CLIMATE_DOWN||cmd==CLIMATE_UP){
-    if(!fresh()||detail_index>=model.count)return;
-    auto &tile=model.tiles[detail_index];
-    if(!tile.available()||!screen_input::touch_guard.accept_repeat(esphome::millis(),300+cmd))return;
-    climate_step(tile,cmd==CLIMATE_UP?1:-1);
-    return;
-  }
-  // A key of a remote's keypad (firmware 0.22.0+): the command its integration takes for it, sent as a remote sends it.
-  // Every clean tap counts, as on the -/+ keys, so down, down, down moves three rows; only a bounce is dropped.
-  if(cmd>=REMOTE_KEY_FIRST&&cmd<REMOTE_KEY_FIRST+RK_COUNT){
-    if(!fresh()||detail_index>=model.count)return;
-    auto &t=model.tiles[detail_index];
-    const auto &keys=t.extra().keypad;const unsigned i=cmd-REMOTE_KEY_FIRST;
-    if(!t.available()||i>=keys.size()||keys[i].empty()||!screen_input::touch_guard.accept_repeat(esphome::millis(),300+cmd))return;
-    remote_key(t.entity,keys[i]);
-    return;
-  }
-  if(!fresh()||detail_index>=model.count)return;
-  {
-    const std::string what="card button "+model.tiles[detail_index].entity;
-    if(!(wish_command(cmd)?allowed_wish(esphome::millis(),300+cmd,what):allowed(esphome::millis(),300+cmd,what)))return;
-  }
-  auto &t=model.tiles[detail_index];
-  // A player's library and its speakers (firmware 0.24.0+) open while a key of it is still on its way.
-  if(cmd==27){media_library::open(t.entity);return;}
-  if(cmd==28){media_library::speakers(t.entity);return;}
-  if(cmd==29){media_library::inputs(t.entity);return;}
-  // A thermostat's row with more choices than its segments hold: its list opens, also while a choice is on its way.
-  if(cmd>=CLIMATE_LIST_OPEN&&cmd<CLIMATE_LIST_OPEN+2){
-    const auto rows=tile_controls::climate_rows(t);
-    const unsigned r=cmd-CLIMATE_LIST_OPEN;
-    if(r<rows.size()&&rows[r].listed()){climate_list=rows[r].kind;select_page=-1;redraw_detail();}
-    return;
-  }
-#ifdef SD_MOD_VACUUM_CARD
-  // The vacuum card's own keys (800-899): picks and views at once, its actions when the robot answers.
-  if(vacuum_card::handles(cmd)){vacuum_card::command(t,cmd);return;}
-#endif
-  if(!t.available()||t.waiting(esphome::millis()))return;
-  if(cmd<4){const char *services[]={"vacuum.start","vacuum.pause","vacuum.return_to_base","vacuum.locate"};action(services[cmd],t.entity);}
-  // Vacuum rows: 10-15 suction, 50-55 cleaning mode, 60-65 water.
-  static const std::pair<int,char> rows[]={{10,'s'},{50,'m'},{60,'w'}};
-  for(const auto &[first,kind]:rows)
-    if(cmd>=first && cmd<first+6){auto *row=t.choice(kind);if(row && cmd-first<(int)row->values.size())choose(t,*row,row->values[cmd-first]);}
-  // The media card's keys (20-26, and 30 its power key's turn off, GitHub #239); its volume slider goes through
-  // commit_slider.
-  if((cmd>=20 && cmd<=26) || cmd==30)media_action(t,cmd);
-  // A row of the select card: chosen at once on the card, confirmed by Home Assistant's next state.
-  if(cmd>=SELECT_OPTION_FIRST&&cmd<SELECT_OPTION_FIRST+64&&cmd-SELECT_OPTION_FIRST<(int)t.extra().options.size()){
-    const std::string option=t.extra().options[cmd-SELECT_OPTION_FIRST];
-    // A remote's activity (firmware 0.22.0+) turns it on with that activity, as Home Assistant's dialog does
-    // (more-info-remote.ts: remote.turn_on with `activity`). The row shows the choice at once.
-    if(t.domain()==Domain::REMOTE){
-      if(option==t.extra().activity&&t.state=="on")return;
-      wish(t,optimistic::Field::ACTIVITY,option,"remote.turn_on","activity",option);
-      return;
-    }
-    if(option==t.state)return;
-    wish(t,optimistic::Field::OPTION,option,t.service("select_option"),"option",option);
-    return;
-  }
-  // Cover keys: 70 + tile_controls::Command (open, stop, close and the tilt keys).
-  if(cmd>=70 && cmd<130){if(t.domain()==Domain::COVER)cover_key(t,cmd-70);}
-  if(cmd==RUN_KEY){run_command(t);return;}
-  if(cmd==40)action(t.state=="active"?"timer.pause":"timer.start",t.entity);
-  if(cmd==41)action("timer.cancel",t.entity);
-  // The climate card: a mode (200-207), a fan or swing choice (210-221) and the power key (230). The card
-  // shows the choice at once and waits for Home Assistant, like the vacuum card's chips.
-  if(cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_MODE_FIRST+8){
-    const auto modes=tile_controls::climate_modes(t);
-    const unsigned i=cmd-CLIMATE_MODE_FIRST;
-    if(i<modes.size()&&modes[i]!=tile_controls::current_mode(t))climate_mode_wish(t,modes[i]);
-    return;
-  }
-  // A segment of a row: row r's choice i is CLIMATE_ROW_FIRST + r * 6 + i.
-  if(cmd>=CLIMATE_ROW_FIRST&&cmd<CLIMATE_ROW_FIRST+12){
-    const auto rows=tile_controls::climate_rows(t);
-    const unsigned r=(cmd-CLIMATE_ROW_FIRST)/6,i=(cmd-CLIMATE_ROW_FIRST)%6;
-    if(r<rows.size()&&i<rows[r].values.size())climate_row_choose(t,rows[r],rows[r].values[i]);
-    return;
-  }
-  // A row of an open list: the choice goes out as a segment's does, and the card comes back with it.
-  if(cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST){
-    const unsigned i=cmd-CLIMATE_LIST_FIRST;
-    for(const auto &row:tile_controls::climate_rows(t))
-      if(row.kind==climate_list&&i<row.values.size())climate_row_choose(t,row,row.values[i]);
-    climate_list=0;
-    redraw_detail();
-    return;
-  }
-  if(cmd==LIGHT_POWER){
-    // The same toggle a tap on the tile does.
-    toggle_wish(t);
-    return;
-  }
-  if(cmd==CLIMATE_POWER){
-    climate_power(t);
-    redraw_detail();
-    return;
-  }
+  if(climate_list){climate_list=0;redraw_detail();return;}  // a thermostat's list of a row's choices
+  hide_detail();
 }
-inline lv_obj_t *detail_button(const char *text,int x,int y,int width,int height,int command){
-  auto *button=lv_obj_create(detail_root);lv_obj_remove_style_all(button);lv_obj_set_pos(button,x,y);lv_obj_set_size(button,width,height);
-  theme::ground(button,command==0?theme::ACCENT:theme::BUTTON);lv_obj_set_style_bg_opa(button,LV_OPA_COVER,0);lv_obj_set_style_radius(button,12,0);lv_obj_add_flag(button,LV_OBJ_FLAG_CLICKABLE);
-  auto *label=kit::words(button,text,{.x=6,.w=width-12,.font=detail_font});lv_obj_center(label);lv_obj_set_style_text_align(label,LV_TEXT_ALIGN_CENTER,0);if(command==0)lv_obj_set_style_text_color(label,theme::color(theme::ON_ACCENT),0);lv_obj_remove_flag(label,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(button,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,(void*)(intptr_t)command);
-  lv_obj_set_style_bg_color(button,theme::color(theme::ACCENT_PRESSED),LV_STATE_PRESSED);
-  lv_obj_set_style_transform_width(button,-2,LV_STATE_PRESSED);lv_obj_set_style_transform_height(button,-2,LV_STATE_PRESSED);
-  lv_obj_set_style_opa(button,LV_OPA_50,LV_STATE_DISABLED);
-  if(command>=0 && detail_action_count<32)detail_actions[detail_action_count++]=button;
-  return button;
-}
-
-// A key in the last row of a card that fills the glass also takes the strip between it and the glass's bottom edge:
-// a finger aimed at a key that low lands on that strip as often as on the key (a 10.1 inch read taps on the history
-// card's week as 787-794 of 800, below the key's touch area that ended at 786). An invisible catcher from the key's
-// foot to `bottom` gives that strip to the key: it presses the key, so the key shows the press, and its tap is the
-// key's command, through the same guard (detail_command). Not a detail action of its own.
-inline void detail_reach_down(lv_obj_t *key,int command,int bottom){
-  lv_obj_update_layout(key);
-  lv_area_t a;lv_obj_get_coords(key,&a);
-  lv_area_t root;lv_obj_get_coords(detail_root,&root);
-  const int top=a.y2+1-root.y1;
-  if(bottom<=top)return;
-  auto *catcher=lv_obj_create(detail_root);lv_obj_remove_style_all(catcher);
-  lv_obj_set_pos(catcher,a.x1-root.x1,top);lv_obj_set_size(catcher,a.x2-a.x1+1,bottom-top);
-  lv_obj_add_flag(catcher,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(catcher,LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_user_data(catcher,key);
-  lv_obj_add_event_cb(catcher,[](lv_event_t *e){
-    auto *self=lv_event_get_current_target_obj(e);auto *k=static_cast<lv_obj_t*>(lv_obj_get_user_data(self));
-    const auto code=lv_event_get_code(e);
-    if(code==LV_EVENT_PRESSED)lv_obj_add_state(k,LV_STATE_PRESSED);
-    else if(code==LV_EVENT_RELEASED||code==LV_EVENT_PRESS_LOST)lv_obj_remove_state(k,LV_STATE_PRESSED);
-    else if(code==LV_EVENT_SHORT_CLICKED)detail_command((intptr_t)lv_event_get_user_data(e));
-  },LV_EVENT_ALL,(void*)(intptr_t)command);
-}
-
 // The width a line of text is drawn at, for a layout that has to know before it places it.
 inline int text_width(const std::string &text,const lv_font_t *font){
   lv_point_t size;lv_text_get_size(&size,text.c_str(),font,0,0,LV_COORD_MAX,LV_TEXT_FLAG_NONE);return size.x;

@@ -150,8 +150,8 @@ class Firmware(unittest.TestCase):
 
     def test_a_slider_has_one_radius(self):
         # Rule: track and fill share one radius, so the CYD draws no layer for each redraw.
-        self.assertIn('lv_obj_set_style_radius(slider,radius,LV_PART_MAIN);lv_obj_set_style_radius(slider,radius,LV_PART_INDICATOR);', RUNTIME,
-                      "a cover slider's track and fill take one radius")
+        kit = (ROOT / 'components/smart_display/kit.cpp').read_text()
+        self.assertIn('theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_MAIN);\n  theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_INDICATOR);', kit, "a slider's track and fill take one radius")
 
     def test_every_setting_number_publishes_a_value_home_assistant_lacks(self):
         # Rule (core.yaml, which the preview does not run): a setting's number publishes only a value Home Assistant lacks.

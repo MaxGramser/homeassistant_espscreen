@@ -16,6 +16,12 @@ namespace runtime_tiles {
 // A remote's keypad (firmware 0.22.0+): a ring with four arrows round OK, as every TV remote has it, and beside it Back,
 // Home and Play/Pause on the left and the volume on the right; on glass too narrow for those columns they stand in a row
 // under the ring. Only the keys the remote's integration takes are drawn (catalogue/remote.yaml keypad).
+enum RemoteKey : int { RK_UP, RK_DOWN, RK_LEFT, RK_RIGHT, RK_OK, RK_BACK, RK_HOME, RK_PLAY, RK_VOLUME_UP, RK_VOLUME_DOWN, RK_MUTE };
+// A key of it: the command its integration takes for it, sent as a remote sends it. Down, down, down moves three rows.
+inline void remote_tap(Tile &t,int k){
+  const auto &keys=t.extra().keypad;
+  if(k<(int)keys.size()&&!keys[k].empty())remote_key(t.entity,keys[k]);
+}
 inline void render_remote_keypad(const Tile &t,bool large,int width,int height,int top){
   const auto &keys=t.extra().keypad;
   auto has=[&](int k){return k<(int)keys.size()&&!keys[k].empty();};
@@ -41,43 +47,25 @@ inline void render_remote_keypad(const Tile &t,bool large,int width,int height,i
   const int grown=std::min(std::max(key,ring/5),ui::mm(14));
   if(grown>key){key=grown;ring=fit(key);}
   const int x=(width-ring)/2,y=top;
-  auto *disc=lv_obj_create(detail_root);lv_obj_remove_style_all(disc);
-  lv_obj_set_pos(disc,x,y);lv_obj_set_size(disc,ring,ring);lv_obj_set_style_radius(disc,LV_RADIUS_CIRCLE,0);
-  lv_obj_set_style_bg_color(disc,theme::color(theme::KEY),0);lv_obj_set_style_bg_opa(disc,LV_OPA_COVER,0);
-  theme::rim(disc,true);  // on paper the ring is its two rims: the disc's, and OK's inside it
-  lv_obj_remove_flag(disc,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(disc,LV_OBJ_FLAG_CLICKABLE);
-  auto press=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};
+  // On paper the ring is its two rims: the disc's, and OK's inside it.
+  auto *disc=kit::box(detail_root,{.at={x,y,ring,ring},.ground=theme::KEY,.radius=kit::ROUND,.stands=true});
   // The arrows: from the rim to OK's edge, a third of the ring wide, lit while a finger is on them.
   const int ok=ring*2/5,third=ring/3,deep=(ring-ok)/2;
   struct Zone{int k,x,y,w,h;const char *glyph;};
   const Zone zones[]={{RK_UP,third,0,third,deep,"\U000F0143"},{RK_DOWN,third,ring-deep,third,deep,"\U000F0140"},
                       {RK_LEFT,0,third,deep,third,"\U000F0141"},{RK_RIGHT,ring-deep,third,deep,third,"\U000F0142"}};
   for(const auto &z:zones){
-    auto *zone=lv_obj_create(disc);lv_obj_remove_style_all(zone);lv_obj_set_pos(zone,z.x,z.y);lv_obj_set_size(zone,z.w,z.h);
-    lv_obj_add_flag(zone,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(zone,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(zone,ui::px(large?18:12),0);
-    lv_obj_set_style_bg_color(zone,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);lv_obj_set_style_bg_opa(zone,LV_OPA_COVER,LV_STATE_PRESSED);
-    auto *glyph=lv_label_create(zone);lv_label_set_text(glyph,z.glyph);lv_obj_set_style_text_font(glyph,arrows,0);
-    lv_obj_set_style_text_color(glyph,theme::color(theme::INK),0);lv_obj_center(glyph);
-    lv_obj_add_event_cb(zone,press,LV_EVENT_SHORT_CLICKED,(void*)(intptr_t)(REMOTE_KEY_FIRST+z.k));
-    if(detail_action_count<32)detail_actions[detail_action_count++]=zone;
+    const kit::Tone tone{theme::KEY,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER,LV_OPA_TRANSP};
+    card_row(disc,{.at={z.x,z.y,z.w,z.h},.icon=z.glyph,.font=arrows,.tone=tone,.radius=ui::px(large?18:12)},{remote_tap,z.k,When::SERIES});
   }
   // OK in the middle: the card's own white, as the key a thumb rests on.
-  auto *centre=lv_obj_create(disc);lv_obj_remove_style_all(centre);lv_obj_set_pos(centre,(ring-ok)/2,(ring-ok)/2);lv_obj_set_size(centre,ok,ok);
-  lv_obj_set_style_radius(centre,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_color(centre,theme::color(theme::CARD),0);lv_obj_set_style_bg_opa(centre,LV_OPA_COVER,0);
-  theme::rim(centre,true);
-  lv_obj_set_style_bg_color(centre,theme::color(theme::CARD_PRESSED),LV_STATE_PRESSED);
-  lv_obj_add_flag(centre,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(centre,LV_OBJ_FLAG_SCROLLABLE);
-  auto *word=lv_label_create(centre);lv_label_set_text(word,"OK");lv_obj_set_style_text_font(word,text,0);
-  lv_obj_set_style_text_color(word,theme::color(theme::INK),0);lv_obj_center(word);
-  lv_obj_add_event_cb(centre,press,LV_EVENT_SHORT_CLICKED,(void*)(intptr_t)(REMOTE_KEY_FIRST+RK_OK));
-  if(detail_action_count<32)detail_actions[detail_action_count++]=centre;
+  card_row(disc,{.at={(ring-ok)/2,(ring-ok)/2,ok,ok},.words="OK",.font=text,.tone=kit::PAPER},{remote_tap,RK_OK,When::SERIES});
   // The round keys: the remote's own, Back, Home and Play/Pause first, then the volume.
   auto glyph_of=[](int k){
     switch(k){case RK_BACK:return "\U000F17B3";case RK_HOME:return "\U000F02DC";case RK_PLAY:return "\U000F040E";
               case RK_VOLUME_UP:return "\U000F075D";case RK_VOLUME_DOWN:return "\U000F075E";default:return "\U000F075F";}
   };
-  auto round_key=[&](int k,int kx,int ky){climate_round_key({kx,ky,key,key},glyph_of(k),mini,theme::KEY,theme::INK,REMOTE_KEY_FIRST+k);};
+  auto round_key=[&](int k,int kx,int ky){card_key({.at={kx,ky,key,key},.icon=glyph_of(k),.font=mini},{remote_tap,k,When::SERIES});};
   auto row=[&](const std::vector<int> &list,int ky){
     const int n=(int)list.size(),step=key+gap,start=(width-(n-1)*step-key)/2;
     for(int i=0;i<n;++i)round_key(list[i],start+i*step,ky);
@@ -101,13 +89,10 @@ inline void render_remote_keypad(const Tile &t,bool large,int width,int height,i
 }
 inline void render_remote_detail(const Tile &t,bool large,int width,int height,int pad,int top,int bar,int bar_x,int bar_y){
   const bool on=t.state=="on";
-  const auto fill=on?theme::KEY_ON:theme::KEY,ink=on?theme::KEY_ON_ICON:theme::ICON_OFF;
   if(!t.extra().keypad.empty()){
     // A remote whose keys Home Assistant's integration names: its keypad, the power key in the top bar.
     if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
-    auto *power=card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,
-                                            mini_icon_font?mini_icon_font:detail_font,fill,ink,LIGHT_POWER),t,power_key_paint);
-    lv_obj_move_to_index(power,2);
+    lv_obj_move_to_index(power_key(t),2);
     render_remote_keypad(t,large,width,height,top);
     overlay_card::centre(detail_root,detail_bar::PINNED+1);
     detail_placed=true;
@@ -118,7 +103,7 @@ inline void render_remote_detail(const Tile &t,bool large,int width,int height,i
     // Nothing but on and off (a Broadlink, an Apple TV): one big power key in the middle, its state under it.
     const lv_font_t *icons=tile_icon_font();
     const int side=ui::px(large?120:76);
-    card_bind(climate_round_key({(width-side)/2,top,side,side},tile_controls::glyph::POWER,icons?icons:detail_font,fill,ink,LIGHT_POWER),t,power_key_paint);
+    power_key(t,{(width-side)/2,top,side,side},icons?icons:detail_font);
     if(detail_status)lv_obj_set_y(detail_status,top+side+ui::px(large?12:6));
     card_shaped(t,select_card_shape);
     return;
@@ -126,9 +111,7 @@ inline void render_remote_detail(const Tile &t,bool large,int width,int height,i
   // The activities say what runs and the lit key that it is on, so the card draws no state line of its own. The key
   // stays in the top bar while the rows below it are centred.
   if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
-  auto *key=card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,
-                                        mini_icon_font?mini_icon_font:detail_font,fill,ink,LIGHT_POWER),t,power_key_paint);
-  lv_obj_move_to_index(key,2);
+  lv_obj_move_to_index(power_key(t),2);
   render_select_detail(t,large,width,height,pad,top,on?t.extra().activity:std::string());
   overlay_card::centre(detail_root,detail_bar::PINNED+1);
   detail_placed=true;

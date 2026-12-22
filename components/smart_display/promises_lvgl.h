@@ -43,9 +43,8 @@ inline const char *weather_text(const std::string &condition);
 inline std::string timer_text(const Tile &t);
 inline std::string countdown(uint32_t seconds);
 inline std::string last_run_text(uint32_t epoch, bool compact = false);
-// ---- What a control does (alarm_panel_lvgl.h, media_card_lvgl.h, favorite_tile_lvgl.h) ----
+// ---- What a control does (alarm_panel_lvgl.h, favorite_tile_lvgl.h) ----
 inline void alarm_refused(const std::string &entity);
-inline void media_action(Tile &t, int cmd);
 inline void favorite_tap(size_t index);
 // ---- Pictures (picture_store_lvgl.h, full_view_lvgl.h) ----
 // Every picture goes one way (picture_loader.h): an owner says what it wants, and draws what picture_of() has for its key.

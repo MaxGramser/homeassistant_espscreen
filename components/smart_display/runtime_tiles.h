@@ -188,6 +188,7 @@ inline void restyle();
 // ---- The card a tile opens, one file for each kind ----
 #include "cover_view_lvgl.h"
 #include "detail_lvgl.h"
+#include "card_keys_lvgl.h"
 #include "card_parts_lvgl.h"
 #include "weather_card_lvgl.h"
 #include "select_card_lvgl.h"
@@ -199,6 +200,8 @@ inline void restyle();
 #include "alarm_panel_lvgl.h"
 #include "lock_panel_lvgl.h"
 #include "run_card_lvgl.h"
+#include "timer_card_lvgl.h"
+#include "sun_card_lvgl.h"
 #include "history_card_lvgl.h"
 #include "media_card_lvgl.h"
 #include "detail_show_lvgl.h"

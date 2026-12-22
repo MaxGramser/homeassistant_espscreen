@@ -917,7 +917,7 @@ ALARM_PROBE = '''    - action: render_alarm
             if (open) {
               lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
-              for (unsigned i = 0; i < detail_action_count; ++i) { modes += centre(detail_actions[i]) + ";"; check(detail_actions[i], "mode"); }
+              for (auto &k : card_keys) if (k.does.waits) { modes += centre(k.obj) + ";"; check(k.obj, "mode"); }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
@@ -934,7 +934,7 @@ ALARM_PROBE = '''    - action: render_alarm
             }
 '''
 # The vacuum card of the module (module_vacuum_card.h): whether it is open, its view, and the centre of every key with
-# its command, so a render can tap a room, a view or Start; a board without the module says so.
+# its name, so a render can tap a room, a view or Start; a board without the module says so.
 VACUUM_PROBE = '''    - action: render_vacuum
       then:
         - lambda: |-
@@ -971,7 +971,7 @@ MEDIA_PROBE = '''    - action: render_media
                       sh = lv_display_get_vertical_resolution(lv_display_get_default());
             std::string keys, faults;
             if (open) {
-              for (unsigned i = 0; i < detail_action_count; ++i) keys += centre(detail_actions[i]) + ";";
+              for (auto &k : card_keys) if (k.does.waits) keys += centre(k.obj) + ";";
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
                 if (a.x1 < 0 || a.y1 < 0 || a.x2 >= sw || a.y2 >= sh) faults += "part " + std::to_string(i) + " outside;";

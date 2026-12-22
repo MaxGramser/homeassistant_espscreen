@@ -43,7 +43,7 @@ inline void tick() {
     const bool blocked=waiting||!fresh()||!t.available();
     if(blocked!=card_blocked){
       card_blocked=blocked;
-      for(unsigned i=0;i<detail_action_count;++i){if(blocked)lv_obj_add_state(detail_actions[i],LV_STATE_DISABLED);else lv_obj_remove_state(detail_actions[i],LV_STATE_DISABLED);}
+      card_keys_wait(blocked);
       card_repaint(t);
     }
     std::string status=waiting?std::string(tr(t.confirmed?txt::tile_confirmed:txt::tile_command_sent)):card_status(t,detail_status_brief);

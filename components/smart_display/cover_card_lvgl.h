@@ -42,8 +42,7 @@ inline lv_obj_t *cover_slider(const kit::Rect &at,const Tile &t,bool tilt,float 
   look.reach=overlay_card::grown(at.w);
   look.on_move=cover_slider_event;look.user=(void*)(uintptr_t)(tilt?1:0);
   auto *slider=cover_paint::slider(detail_root,look,t.tilt_middle);
-  if(detail_action_count<32)detail_actions[detail_action_count++]=slider;
-  return slider;
+  return waits(slider);
 }
 // A row of pill keys with an icon each, as the climate card's modes. A key that cannot move the cover further
 // is drawn disabled and left out of the keys the card enables again once Home Assistant answers.
@@ -55,23 +54,15 @@ inline void cover_key_paint(lv_obj_t *button,const Tile &t,const CardPart &part)
   for(unsigned i=0;i<n;++i)if(keys[i].command==part.arg)key=&keys[i];
   if(!key){n=tile_controls::cover_tilt_keys(t,keys);for(unsigned i=0;i<n;++i)if(keys[i].command==part.arg)key=&keys[i];}
   if(!key)return;
-  set_color(button,LV_STYLE_BG_COLOR,key->checked?lv_color_hex(COVER_ACCENT):theme::color(theme::CARD));
-  set_color(button,LV_STYLE_BG_COLOR,key->checked?lv_color_hex(theme::ha::PURPLE_PRESSED):theme::color(theme::KEY),LV_STATE_PRESSED);
-  set_number(button,LV_STYLE_BORDER_WIDTH,key->checked?0:1);
-  if(auto *glyph=lv_obj_get_child(button,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(key->checked?theme::ON_ACCENT:theme::INK));
+  kit::wear(button,key->checked?kit::Tone{COVER_ACCENT,theme::ha::PURPLE_PRESSED,theme::ON_ACCENT,kit::Tone::NEVER}:kit::LINED);
   paint_state(button,LV_STATE_DISABLED,card_blocked||key->disabled);
 }
 inline void cover_key_row(const Tile &t,const std::array<tile_controls::Key,3> &keys,unsigned count,int x,int y,int w,int h,int gap,const lv_font_t *icons){
   int key_w=count?(w-gap*((int)count-1))/(int)count:0;
   for(unsigned i=0;i<count;++i){
     const auto &key=keys[i];
-    auto *button=detail_button("",x+(int)i*(key_w+gap),y,key_w,h,70+key.command);
-    lv_obj_set_style_radius(button,h/2,0);
-    lv_obj_set_style_border_color(button,theme::color(theme::LINE),0);
-    auto *glyph=lv_obj_get_child(button,0);
-    lv_obj_set_style_text_font(glyph,icons,0);lv_label_set_text(glyph,key.icon);
-    lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
-    card_bind(button,t,cover_key_paint,"",key.command);
+    card_bind(card_key({.at={x+(int)i*(key_w+gap),y,key_w,h},.icon=key.icon,.font=icons,.tone=kit::LINED},{cover_key,key.command}),
+              t,cover_key_paint,"",key.command);
   }
 }
 // A battery-powered cover shows its level at the top right, across from the back key: the meter over the
@@ -148,7 +139,7 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   cover_battery(t,large,width);
   // A cover group's key (firmware 0.57.0): in the top bar at the right, where a light group's lamps key stands, it opens
   // the group's page with a card per cover (group_page.h); after the battery where the cover has one.
-  if(group_page::available(t))climate_round_key(bar_key(std::isfinite(t.battery)?1:0),tile_controls::glyph::SLATS,mini_icon_font,theme::KEY,theme::INK,GROUP_PAGE);
+  if(group_page::available(t))group_key(tile_controls::glyph::SLATS,std::isfinite(t.battery)?1:0);
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *big=watch_font?watch_font:detail_font;
   cover_values[0]=cover_values[1]=nullptr;

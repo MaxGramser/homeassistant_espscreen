@@ -309,28 +309,19 @@ inline void render_history_timeline(bool large,int card_x,int card_y,int card_w,
 // The range: an hour, a day or a week, as one segmented row. It asks the manager, not Home Assistant, so
 // waiting for a command does not lock it. However thin the row is drawn, each key keeps a finger's worth
 // of touch area (overlay_card::touchable), as the other segmented rows do, and the strip under the row down to the
-// glass's edge (detail_reach_down, `bottom`).
+// glass's edge (reach_down, `bottom`).
+inline constexpr uint32_t HISTORY_RANGES[]={1,24,168};  // in hours
+inline void history_range(Tile &,int i){
+  if(history_hours==HISTORY_RANGES[i])return;
+  history_hours=HISTORY_RANGES[i];
+  show_card_again();
+}
 inline void history_ranges(int x,int y,int w,int h,int bottom){
-  static const uint32_t hours[]={1,24,168};
-  const char *const words[]={tr(txt::history_range_hour),tr(txt::history_range_day),tr(txt::history_range_week)};
-  const lv_font_t *font=control_font?control_font:detail_font;
-  auto *track=kit::box(detail_root,{.at={x,y,w,h},.ground=theme::CARD,.radius=h/2,.line=theme::LINE});
-  const int inset=std::max(3,h/10),sw=(w-2*inset)/3;
-  for(int i=0;i<3;++i){
-    const bool selected=history_hours==hours[i];
-    const int segment_w=i==2?w-2*inset-2*sw:sw;
-    auto *segment=detail_button(words[i],x+inset+i*sw,y+inset,segment_w,h-2*inset,160+i);
-    lv_obj_set_style_radius(segment,(h-2*inset)/2,0);
-    lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT),0);
-    theme::rim(segment,false);  // a segment is the track's own part: on paper the track has the rim, a segment none
-    lv_obj_set_style_bg_opa(segment,selected?LV_OPA_COVER:LV_OPA_TRANSP,0);
-    lv_obj_set_style_bg_opa(segment,LV_OPA_COVER,LV_STATE_PRESSED);
-    if(!selected)lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT_TINT),LV_STATE_PRESSED);
-    button_words(segment,font,theme::hex(selected?theme::ON_ACCENT:theme::INK),segment_w-6);
-    overlay_card::touchable(segment,h-2*inset);
-    if(detail_action_count&&detail_actions[detail_action_count-1]==segment)--detail_action_count;
-    detail_reach_down(segment,160+i,bottom);
-  }
+  const int chosen=(int)(std::find(std::begin(HISTORY_RANGES),std::end(HISTORY_RANGES),history_hours)-std::begin(HISTORY_RANGES));
+  const auto made=card_segments({.at={x,y,w,h},.labels={tr(txt::history_range_hour),tr(txt::history_range_day),tr(txt::history_range_week)},.chosen=chosen,
+                                 .font=control_font?control_font:detail_font,.track=theme::CARD,.line=theme::LINE,.even=true},
+                                {history_range,0,When::LOCAL,false});
+  for(auto *segment:made)reach_down(segment,bottom);
 }
 inline void render_history_detail(const Tile &t,bool large,int width,int height,int pad){
   auto &c=history_chart;const auto &h=history;auto d=t.domain();
@@ -395,7 +386,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
       if(allowed && requested_on!=(tile.state=="on")){toggle_wish(tile);return;}
       if(tile.state=="on")lv_obj_add_state(control,LV_STATE_CHECKED);else lv_obj_remove_state(control,LV_STATE_CHECKED);
     },LV_EVENT_VALUE_CHANGED,nullptr);
-    if(detail_action_count<32)detail_actions[detail_action_count++]=detail_switch;
+    waits(detail_switch);
     right-=sw+(ui::px(large?14:8));
   }
   c.head_x=pad+(ui::px(large?8:4));c.head_w=std::max(40,right-c.head_x);c.head_y=row+row_h/2;

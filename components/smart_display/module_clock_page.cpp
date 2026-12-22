@@ -402,7 +402,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   lv_obj_add_event_cb(root, gesture, LV_EVENT_GESTURE, nullptr);
   // No value of the tile stands on it: `second` moves it on and builds it again each minute (docs/CARD_PARTS.md).
   rt::card_shaped(t, page_shape);
-  detail_bar::make(root, t.name.empty() ? std::string(tr(txt::clock_page_title)) : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::detail_command(-1); }});
+  detail_bar::make(root, t.name.empty() ? std::string(tr(txt::clock_page_title)) : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::card_back(); }});
   const auto now = rt::now_time ? rt::now_time() : esphome::ESPTime{};
   if (!now.is_valid()) return;  // the time comes with Home Assistant; until then the page is its bar
   const Fonts f = fonts();

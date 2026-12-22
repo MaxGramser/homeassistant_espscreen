@@ -7,6 +7,7 @@
 // What proves it: web/wasm/test_card_parts.mjs.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
+using ui::Rect;
 // Small shared native-LVGL detail cards. No images, canvas buffers or free scrolling.
 inline lv_obj_t *detail_root=nullptr,*detail_backdrop=nullptr;
 // The open card's name in its top bar, and the state line under it in the bar's capsule (detail_bar::state_line);
@@ -23,15 +24,12 @@ inline int detail_screen_x(int in_card){
 // one way a card puts a key there, so the name and its state make room for it (detail_bar::make_room).
 inline Rect bar_key(int i=0){
   detail_bar::make_room(detail_root,detail_heading,detail_bar_state,i+1);
-  const auto r=detail_bar::right_slot(detail_root,i);return {r.x,r.y,r.w,r.h};
+  return detail_bar::right_slot(detail_root,i);
 }
 // A card that works out its own room says so, and the frame then leaves it where it put itself.
 inline bool detail_placed=false;
-// What the climate card's keys answer with: a mode, a fan or swing choice, the power key and the setpoint's
-// - and + (the card itself is further down, beside the vacuum's and the cover's).
-inline constexpr int CLIMATE_MODE_FIRST=200,CLIMATE_ROW_FIRST=210,CLIMATE_POWER=230,CLIMATE_DOWN=231,CLIMATE_UP=232,CLIMATE_END_LOW=233,CLIMATE_END_HIGH=234;
-// A row with more choices than its segments hold (tile_controls::ClimateRow::listed) is one key, CLIMATE_LIST_OPEN plus
-// its place among the rows, which opens its choices as a list; choice i of that list is CLIMATE_LIST_FIRST + i.
+// A row with more choices than its segments hold (tile_controls::ClimateRow::listed) is one key, which opens its
+// choices as a list.
 // climate_list is the kind of the row whose list is open ('f', 's', 'm'), 0 while the card shows itself; Back and a
 // choice return to the card, and another card opens on itself.
 inline constexpr int CLIMATE_LIST_OPEN=222,CLIMATE_LIST_FIRST=1000;
@@ -39,22 +37,9 @@ inline char climate_list=0;
 // The page a thermostat's card shows where it has two (climate_card::paged_layout): 0 when a card opens.
 inline int climate_page=0;
 inline void climate_paint_ends(const Tile &t);
-// The power key of a light or fan card (firmware 0.2.80), in the same top bar.
-inline constexpr int LIGHT_POWER=240;
-// The large key of what is run (run_card_lvgl.h): a script, a scene, a button, an automation.
-inline constexpr int RUN_KEY=710;
-// A group's key in a card's top bar: its page over the card, of covers (the cover card, firmware 0.57.0) or of lamps (the
-// light card of a group that only dims or switches, GitHub #458). Handled in detail_lvgl.h.
-inline constexpr int GROUP_PAGE=720;
-// The rows of the select card (render_select_detail): option i is SELECT_OPTION_FIRST + i.
-inline constexpr int SELECT_OPTION_FIRST=900;
 // The page of a list of choices that shows (render_choice_list); -1 when a card or a thermostat's list opens, for the
 // page of the choice it is on.
 inline int select_page=-1;
-// A remote's keypad (firmware 0.22.0+): key i of Extra::keypad is REMOTE_KEY_FIRST + i.
-inline constexpr int REMOTE_KEY_FIRST=260;
-enum RemoteKey : int { RK_UP, RK_DOWN, RK_LEFT, RK_RIGHT, RK_OK, RK_BACK, RK_HOME, RK_PLAY, RK_VOLUME_UP, RK_VOLUME_DOWN, RK_MUTE, RK_COUNT };
-inline void climate_step(Tile &t,int direction);
 inline const lv_font_t *tile_icon_font();
 inline unsigned detail_index=0;
 // A sensor that is no tile of its own, on the card a tap opened (firmware 0.47.0+): an energy card's circle opens its

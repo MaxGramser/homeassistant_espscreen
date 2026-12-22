@@ -95,7 +95,7 @@ wish(t, optimistic::Field::OPTION, option, t.service("select_option"), "option",
 
 A control never writes a value into the model itself, never calls `Tile::begin` for a value it wishes, and never keeps
 a hold of its own. Helpers that already do it right: `toggle_wish` (on and off), `climate_mode_wish`, `climate_power`,
-`key_press` (a key of a tile's key row or mode bar, through `tile_controls::wanted`) and `media_action`.
+`key_press` (a key of a tile's key row or mode bar, through `tile_controls::wanted`) and the functions of a player's keys (`media_play`, `media_shuffle`, `media_repeat`).
 
 ### Parts of an entity
 

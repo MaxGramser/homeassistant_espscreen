@@ -62,26 +62,6 @@ inline void fit_value(lv_obj_t *obj,const std::string &value,const std::string &
   while(!cut.empty()&&cut.back()==' ')cut.pop_back();
   label(obj,cut+dots+tail);
 }
-// Put a detail_button's words in `font`, sized to the words and centred (or at `x` when given).
-inline lv_obj_t *button_words(lv_obj_t *button,const lv_font_t *font,uint32_t color,int available,int x=-1){
-  auto *label=lv_obj_get_child(button,0);
-  lv_obj_set_style_text_font(label,font,0);lv_obj_set_style_text_color(label,lv_color_hex(color),0);
-  lv_obj_set_size(label,std::min(available,text_width(lv_label_get_text(label),font)+2),lv_font_get_line_height(font));
-  if(x<0)lv_obj_center(label);else lv_obj_align(label,LV_ALIGN_LEFT_MID,x,0);
-  return label;
-}
-// A segmented control: one rounded track, each option as wide as its words plus an equal share of the room
-// left, the chosen one filled in blue; `chosen` is the option's place in the list, -1 for none. The options
-// answer as first..first+5. However thin the row is drawn, each option keeps a finger's worth of touch area,
-// so a segmented row on a short panel is still hittable (overlay_card::touchable).
-// A segment's look, chosen or not.
-inline void segment_paint(lv_obj_t *segment,bool selected){
-  // A segment is a part of its row: on paper the row has the rim, and a segment that is not chosen is its word alone.
-  theme::rim(segment,false);
-  set_number(segment,LV_STYLE_BG_OPA,selected?LV_OPA_COVER:LV_OPA_TRANSP);
-  set_color(segment,LV_STYLE_BG_COLOR,theme::color(selected?theme::ACCENT:theme::ACCENT_TINT),LV_STATE_PRESSED);
-  if(auto *words=lv_obj_get_child(segment,0))set_color(words,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::INK));
-}
 // A key's glyph set again only when it is another one: centring a glyph measures its ink (center_icon).
 inline void paint_glyph(lv_obj_t *key,const char *glyph){
   auto *icon=lv_obj_get_child(key,0);
@@ -92,36 +72,6 @@ inline void paint_glyph(lv_obj_t *key,const char *glyph){
 inline void paint_state(lv_obj_t *obj,lv_state_t state,bool on){
   if(lv_obj_has_state(obj,state)==on)return;
   if(on)lv_obj_add_state(obj,state);else lv_obj_remove_state(obj,state);
-}
-// A row of choices; returns its segments, for a card that binds them (card_bind).
-inline std::vector<lv_obj_t *> segments(int x,int y,int w,int h,const std::vector<std::string> &labels,int chosen,int first,uint32_t track,bool border,const lv_font_t *font,const lv_font_t *smaller=nullptr){
-  std::vector<lv_obj_t *> made;
-  int n=std::min<int>((int)labels.size(),6);if(n<=0||w<=0||h<=0)return made;
-  auto *bar=kit::box(detail_root,{{x,y,w,h},track,h/2});
-  if(border){lv_obj_set_style_border_width(bar,1,0);lv_obj_set_style_border_color(bar,theme::color(theme::LINE),0);}
-  int inset=std::max(3,h/12),room=w-2*inset,words=0;int widths[6];
-  for(int i=0;i<n;++i)words+=text_width(labels[i],font);
-  // A narrow row reads better in smaller letters than in "A…" and "Med…": the words shrink before they are cut.
-  if(words+n*ui::px(10)>room&&smaller&&smaller!=font&&lv_font_get_line_height(smaller)<=h-2*inset)font=smaller;
-  words=0;
-  for(int i=0;i<n;++i){widths[i]=text_width(labels[i],font);words+=widths[i];}
-  int share=(room-words)/n;
-  int sx=x+inset;
-  for(int i=0;i<n;++i){
-    int sw=i==n-1?x+w-inset-sx:(words<=room?widths[i]+share:room/n);
-    bool selected=i==chosen;
-    auto *segment=detail_button(labels[i].c_str(),sx,y+inset,sw,h-2*inset,first+i);
-    lv_obj_set_style_radius(segment,(h-2*inset)/2,0);
-    lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT),0);
-    lv_obj_set_style_bg_opa(segment,selected?LV_OPA_COVER:LV_OPA_TRANSP,0);
-    lv_obj_set_style_bg_opa(segment,LV_OPA_COVER,LV_STATE_PRESSED);
-    if(!selected)lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT_TINT),LV_STATE_PRESSED);
-    button_words(segment,font,theme::hex(selected?theme::ON_ACCENT:theme::INK),sw-6);
-    overlay_card::touchable(segment,h-2*inset);
-    made.push_back(segment);
-    sx+=sw;
-  }
-  return made;
 }
 inline std::string alarm_card_line(const Tile &t);
 inline std::string lock_card_line(const Tile &t);
@@ -166,21 +116,6 @@ inline void hero_key_face(lv_obj_t *key,const char *glyph,uint32_t ink){
   set_font(face,big?big_icon_font:icons);
   lv_label_set_text(face,glyph);
   lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
-}
-// A round key of a card: the - and the + beside a thermostat's setpoint, and the power key in the top bar
-// of the thermostat and of a light or fan. It takes a Rect because that card asked first;
-// every card's rectangle is the same four numbers.
-inline lv_obj_t *climate_round_key(const Rect &r,const char *icon,const lv_font_t *font,theme::Role fill,theme::Role ink,int command){
-  auto *key=detail_button("",r.x,r.y,r.w,r.h,command);
-  lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
-  theme::ground(key,fill);
-  lv_obj_set_style_bg_color(key,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
-  auto *glyph=lv_obj_get_child(key,0);
-  if(font)lv_obj_set_style_text_font(glyph,font,0);
-  lv_label_set_text(glyph,icon);
-  lv_obj_set_style_text_color(glyph,theme::color(ink),0);
-  lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
-  return key;
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

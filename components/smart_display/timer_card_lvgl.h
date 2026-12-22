@@ -1,0 +1,24 @@
+// A timer's card: whether it runs, and its two keys. The time left counts in the top bar.
+//
+// A part of the tile renderer. It belongs to runtime_tiles.h's translation unit: it is included there in its place
+// and uses what stands before it there. ESPHome also includes every header of a component on its own (esphome.h):
+// there this file is empty, which is what RUNTIME_TILES_PARTS is for.
+// What proves it: web/wasm/layout_audit.mjs (every card on every board shape), tools/compare_glass.py.
+#ifdef RUNTIME_TILES_PARTS
+namespace runtime_tiles {
+inline const char *timer_says(const Tile &t){return tr(t.state=="active"?txt::timer_running:t.state=="paused"?txt::timer_paused:txt::timer_stopped);}
+inline const char *timer_key_says(const Tile &t){return tr(t.state=="active"?txt::timer_pause:txt::timer_start);}
+inline void timer_start_pause(Tile &t,int){action(t.state=="active"?"timer.pause":"timer.start",t.entity);}
+inline void timer_cancel(Tile &t,int){action("timer.cancel",t.entity);}
+// The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
+inline void render_timer_detail(const Tile &t,bool large,int width,int pad,int top){
+  const int gap=ui::px(large?12:6),w=(width-2*pad-gap)/2,h=ui::px(large?58:34),y=top+ui::px(large?50:30);
+  card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,
+            [](lv_obj_t *words,const Tile &t,const CardPart &){label(words,timer_says(t));});
+  auto *start=card_key({.at={pad,y,w,h},.words=timer_key_says(t),.tone=kit::PLAIN,.radius=12},{timer_start_pause});
+  card_bind(start,t,[](lv_obj_t *key,const Tile &t,const CardPart &){label(kit::face(key),timer_key_says(t));});
+  card_key({.at={pad+w+gap,y,w,h},.words=tr(txt::timer_cancel),.tone=kit::PLAIN,.radius=12},{timer_cancel});
+  card_shaped(t,entity_shape);
+}
+}  // namespace runtime_tiles
+#endif  // RUNTIME_TILES_PARTS

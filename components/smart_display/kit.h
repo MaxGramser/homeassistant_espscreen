@@ -18,6 +18,7 @@
 // changes nothing for the parts there are. What proves it: tools/compare_glass.py (every card and page, to the pixel),
 // tests/test_kit.py (no page makes a key or a slider of its own).
 #include <string>
+#include <vector>
 #include "lvgl.h"
 #include "rect.h"
 #include "theme.h"
@@ -105,21 +106,29 @@ struct Tone {
   // On a glass of ink a ground of paper needs a rim to be a shape at all: the theme knows which roles do.
   enum Rim : uint8_t { BY_ROLE, NEVER, ALWAYS } rim = BY_ROLE;
   lv_opa_t strength = LV_OPA_COVER;  // of the ground while no finger is on it
+  Colour line = NONE;                // a card's hairline around it, on either kind of glass
 };
 inline constexpr Tone GREY{theme::KEY, theme::KEY_PRESSED, theme::INK};                // a page's own keys
+inline constexpr Tone RIMLESS{theme::KEY, theme::KEY_PRESSED, theme::INK, Tone::NEVER};  // the same where a glass of ink needs no rim to show it
 inline constexpr Tone ACCENT{theme::ACCENT, theme::ACCENT_PRESSED, theme::ON_ACCENT};  // the one that matters most
 inline constexpr Tone PLAIN{theme::BUTTON, theme::ACCENT_PRESSED, theme::INK};         // a card's key with words on it
+inline constexpr Tone LINED{theme::CARD, theme::KEY, theme::INK, Tone::NEVER, LV_OPA_COVER, theme::LINE};  // beside a card's PLAIN or ACCENT one
 inline constexpr Tone PAPER{theme::CARD, theme::CARD_PRESSED, theme::INK, Tone::ALWAYS};  // on the page, beside cards
 // The - and + inside a stepper's pill: the pill has the rim, its keys are its parts.
 inline constexpr Tone STEPPER{theme::STEPPER_KEY, theme::STEPPER_KEY_PRESSED, theme::INK, Tone::NEVER};
 inline constexpr Tone CAMERA{theme::CAMERA_TRACK, theme::KEY_PRESSED, theme::CAMERA_INK, Tone::NEVER};  // on the dark page
 struct Key {
   Rect at;
-  const char *icon = nullptr;       // what stands on it: an icon,
-  const char *words = nullptr;      // or words, in dots where they do not fit
-  const lv_font_t *font = nullptr;  // of either; without one an icon is in the top bar's (detail_bar::icon_font)
+  // What stands on it: an icon; or words, in dots where they do not fit; or an icon with the words beside it, and the
+  // icon alone where they do not fit whole. With neither, whoever makes the key puts its own parts on it.
+  const char *icon = nullptr;
+  const char *words = nullptr;
+  const lv_font_t *font = nullptr;       // of either; without one an icon is in the top bar's (detail_bar::icon_font)
+  const lv_font_t *icon_font = nullptr;  // of an icon with words beside it
+  Colour icon_ink = NONE;                // of that icon; NONE: as the words
   Tone tone = GREY;
   int radius = ROUND;
+  int margin = 6;                   // what its words keep free at either side
   bool sinks = false;               // a little smaller under a finger
   int reach = 0;                    // how far past its edge it takes a finger
   lv_opa_t faded = LV_OPA_COVER;    // its strength while it is not enabled
@@ -133,10 +142,31 @@ lv_obj_t *key(lv_obj_t *parent, const Key &props);
 // A key that is there already, as `props` say now: its place, its tone, what stands on it and whether it is enabled.
 // Only what differs is set. What its tap does stays.
 void again(lv_obj_t *key, const Key &props);
-// What stands on a key or a disc.
+// Other words on a key that has an icon beside them: the two are centred again.
+void say(lv_obj_t *key, const std::string &words);
+// What stands on a key or a disc: its icon, or its words.
 inline lv_obj_t *face(const lv_obj_t *key) { return lv_obj_get_child(key, 0); }
 // The key's colours, again: another tone, or the same after the look changed. Only what differs is set (theme::put).
 void wear(lv_obj_t *key, const Tone &tone);
+
+// ---- A row of choices, one of them chosen ----
+// The chosen one does nothing under a finger, and shows nothing.
+inline constexpr Tone CHOSEN{theme::ACCENT, theme::ACCENT, theme::ON_ACCENT, Tone::NEVER};
+inline constexpr Tone UNCHOSEN{theme::ACCENT, theme::ACCENT_TINT, theme::INK, Tone::NEVER, LV_OPA_TRANSP};
+struct Segments {
+  Rect at;
+  std::vector<std::string> labels;   // six at most
+  int chosen = -1;
+  const lv_font_t *font = nullptr;
+  const lv_font_t *smaller = nullptr;  // where the words do not fit in `font`: they shrink before they are cut
+  Colour track = theme::TRACK;
+  Colour line = NONE;
+  bool even = false;                 // all as wide, instead of each by its words with an equal share of the rest
+};
+// The keys on the row's track, from left to right, for whoever makes them answer. However thin the row is drawn, each
+// takes a finger's worth of touch.
+std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props);
+inline void choose(lv_obj_t *segment, bool chosen) { wear(segment, chosen ? CHOSEN : UNCHOSEN); }
 
 // ---- A slider: a value a finger drags ----
 // What a finger holds of it.

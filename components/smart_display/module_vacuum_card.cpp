@@ -54,17 +54,17 @@ inline vacuum_floor::Scene *map_robot_scene = nullptr;
 // The firmware's one spinner in the map's place until the map is here; it goes too when the app has none to give.
 inline lv_obj_t *map_spinner = nullptr;
 inline std::string map_missing;       // the key the app had no picture for
-// The card's keys with their commands, for the renders (tools/render/host.py, render_vacuum) and a diagnosis.
-struct Hit { int cmd; lv_obj_t *obj; };
+// The card's keys by name, for the renders (tools/render/host.py, render_vacuum) and a diagnosis.
+struct Hit { const char *name; lv_obj_t *obj; };
 inline std::vector<Hit> hits;
+inline lv_obj_t *named(const char *name, lv_obj_t *key) { hits.push_back({name, key}); return key; }
+// A view of the card, not a command: it opens while the last one is on its way.
+inline Does shows_part(CardTap tap, int arg = 0) { return {tap, arg, When::VIEW}; }
 
-// Commands of the card's keys (detail_command): beside the lite card's 0-3, 10-15, 50-55 and 60-65.
-constexpr int CMD_FIRST = 800, CMD_SECOND = 801, CMD_LOCATE = 802, CMD_CLEAN_ROOMS = 803, CMD_PICK = 810, CMD_ROOMS = 840, CMD_ROUTINES = 841,
-              CMD_HOW = 842, CMD_FLOOR = 843, CMD_PAGE_BACK = 849, CMD_PAGE_ON = 850, CMD_ROUTINE = 860, CMD_LAST = 899;
-const char *const ICON_ROOMS = "\U000F0FE6", *const ICON_ROUTINES = "\U000F0411", *const ICON_HOW = "\U000F0210",
-           *const ICON_LOCATE = "\U000F034E", *const ICON_PLAY = "\U000F040A", *const ICON_PAUSE = "\U000F03E4",
-           *const ICON_STOP = "\U000F04DB", *const ICON_DOCK = "\U000F05F8", *const ICON_CHEVRON = "\U000F0142",
-           *const ICON_BACK = "\U000F0141", *const ICON_ROBOT = "\U000F070D";
+constexpr const char *ICON_ROOMS = "\U000F0FE6", *ICON_ROUTINES = "\U000F0411", *ICON_HOW = "\U000F0210",
+           *ICON_LOCATE = "\U000F034E", *ICON_PLAY = "\U000F040A", *ICON_PAUSE = "\U000F03E4",
+           *ICON_STOP = "\U000F04DB", *ICON_DOCK = "\U000F05F8", *ICON_CHEVRON = "\U000F0142",
+           *ICON_BACK = "\U000F0141", *ICON_ROBOT = "\U000F070D";
 
 inline const Data *data_of(const Tile &t) { return t.extra().vacuum.get(); }
 inline vacuum_model::Can can_of(const Tile &t) { return vacuum_model::can(t.supported); }
@@ -112,27 +112,18 @@ inline std::string room_glyph(uint32_t icon, const lv_font_t *font) {
   return ICON_ROOMS;
 }
 
-// ---- Parts ----
-// A plain object that answers a tap with a card command (as detail_button does), and a tile's press feedback.
-inline lv_obj_t *key_obj(int x, int y, int w, int h, int cmd, uint32_t color, int radius) {
-  auto *o = lv_obj_create(detail_root);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_pos(o, x, y); lv_obj_set_size(o, w, h);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(o, radius, 0);
-  // A key in the track's tone is the card's own paper on a glass of ink: its rim is its shape there (theme::rim,
-  // which does nothing on a glass that is lit). A key in the card's tone has its hairline from its maker.
-  if (color == theme::hex(theme::TRACK)) theme::rim(o, true);
-  lv_obj_set_style_opa(o, LV_OPA_50, LV_STATE_DISABLED);
-  lv_obj_add_event_cb(o, [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); },
-                      LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(cmd)));
-  if (detail_action_count < 32) detail_actions[detail_action_count++] = o;
-  hits.push_back({cmd, o});
-  return o;
+// ---- What its keys show: another view, another floor of the rooms ----
+inline void open_view(View v) { view = v; page = 0; show_card_again(); }
+inline void view_tap(Tile &, int v) { open_view(static_cast<View>(v)); }
+inline void floor_tap(Tile &, int i) {
+  if (i == floor) return;
+  floor = i; page = 0;
+  show_card_again();
 }
+
+// ---- Parts ----
+// A card's row that a finger picks, or a tile of one: paper with a card's hairline.
+inline constexpr kit::Tone PAPER_ROW{theme::CARD, theme::CARD_PRESSED, theme::INK, kit::Tone::NEVER, LV_OPA_COVER, theme::LINE};
 inline lv_obj_t *glyph(lv_obj_t *parent, const std::string &g, int x, int y, const lv_font_t *font, uint32_t color) {
   auto *l = lv_label_create(parent);
   lv_label_set_text(l, g.c_str());
@@ -342,65 +333,68 @@ inline bool locate_in_row(const Tile &t, int w, const Metrics &m, bool counted) 
 inline int keys_least(const Tile &t, const Metrics &m, bool counted) {
   return key_need(start_words(t, counted), m) + (vacuum_model::second_key(t.state, can_of(t)) != Key::NONE ? m.gap + m.action_h : 0);
 }
-// The first key's words follow the picks ("Clean (2)"): the words and the icon in front of them centred again as one
-// group, as vacuum_command placed them (its words are the key's first child, the icon its second).
-inline void key_words_paint(lv_obj_t *key, const std::string &words) {
-  auto *text = lv_obj_get_child(key, 0), *icon = lv_obj_get_child(key, 1);
-  if (!text || !icon || words == lv_label_get_text(text)) return;
-  const lv_font_t *font = lv_obj_get_style_text_font(text, LV_PART_MAIN), *icons = lv_obj_get_style_text_font(icon, LV_PART_MAIN);
-  const int w = lv_obj_get_width(key), h = lv_obj_get_height(key), gap = std::max(6, h / 7);
-  const int icon_w = text_width(lv_label_get_text(icon), icons), words_w = text_width(words, font), left = std::max(4, (w - icon_w - gap - words_w) / 2);
-  label(text, words);
-  lv_obj_set_width(text, std::min(w - left - icon_w - gap - 4, words_w + 2));
-  lv_obj_align(icon, LV_ALIGN_LEFT_MID, left, 0);
-  lv_obj_align(text, LV_ALIGN_LEFT_MID, left + icon_w + gap, 0);
+// The first key's words follow the picks ("Clean (2)").
+inline void start_paint(lv_obj_t *o, const Tile &t, const CardPart &part) { kit::say(o, start_words(t, part.arg != 0)); }
+// What the card's keys do.
+inline void clean_picked(Tile &t, int) {
+  // The rooms picked, in the order of the taps (Home Assistant's clean_area).
+  const Data *d = data_of(t);
+  const std::string areas = d && !picks.empty() && can_of(t).by_area ? vacuum_model::areas_template(*d, picks) : "";
+  if (areas.empty()) return;
+  action_template("vacuum.clean_area", t.entity, "cleaning_area_id", areas);
+  picks.clear();
+  if (view == ROOMS) view = MAIN;
+  show_card_again();
 }
-inline void start_paint(lv_obj_t *o, const Tile &t, const CardPart &part) { key_words_paint(o, start_words(t, part.arg != 0)); }
+inline void first_tap(Tile &t, int) {
+  const Key k = vacuum_model::first_key(t.state, can_of(t));
+  if (k == Key::START && data_of(t) && !picks.empty() && can_of(t).by_area) clean_picked(t, 0);
+  else if (k != Key::NONE) action(vacuum_model::service(k), t.entity);
+}
+inline void second_tap(Tile &t, int) {
+  const Key k = vacuum_model::second_key(t.state, can_of(t));
+  if (k != Key::NONE) action(vacuum_model::service(k), t.entity);
+}
 inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool counted) {
   const Key first = vacuum_model::first_key(t.state, can_of(t)), second = vacuum_model::second_key(t.state, can_of(t));
   const int radius = m.large ? m.radius : m.action_h / 2;
   if (locate_in_row(t, w, m, counted)) {
-    auto *k = key_obj(x + w - m.action_h, y, m.action_h, m.action_h, CMD_LOCATE, theme::hex(theme::TRACK), m.action_h / 2);
-    lv_obj_set_style_bg_color(k, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-    glyph_centred(k, ICON_LOCATE, 0, 0, m.action_h, m.action_h, m.icons, theme::hex(theme::SLATE));
+    named("locate", card_key({.at = {x + w - m.action_h, y, m.action_h, m.action_h}, .icon = ICON_LOCATE, .font = m.icons,
+                              .tone = {theme::TRACK, theme::KEY_PRESSED, theme::SLATE}}, {vacuum_tap, VACUUM_LOCATE}));
     w -= m.action_h + m.gap;
   }
   if (first == Key::NONE) return;
-  const KeyLook a = look_of(first);
+  auto first_key = [&](int fw) {
+    const std::string words = start_words(t, counted);
+    auto *k = card_key({.at = {x, y, fw, m.action_h}, .icon = look_of(first).icon, .words = words.c_str(), .font = m.text, .icon_font = m.icons,
+                        .tone = kit::ACCENT, .radius = radius}, {first_tap});
+    named("first", card_bind(k, t, start_paint, "", counted));
+  };
   if (second == Key::NONE) {
-    auto *k = vacuum_command(a.icon, start_words(t, counted).c_str(), x, y, w, m.action_h, CMD_FIRST, true, m.text, m.icons, radius);
-    card_bind(k, t, start_paint, "", counted);
-    hits.push_back({CMD_FIRST, k});
+    first_key(w);
     return;
   }
   const KeyLook b = look_of(second);
   int fw = std::max((w - m.gap) * 3 / 5, key_need(start_words(t, counted), m));
   if (w - fw - m.gap < key_need(b.words, m)) fw = std::max(key_need(start_words(t, counted), m), w - m.gap - key_need(b.words, m));
-  const bool words = w - fw - m.gap >= key_need(b.words, m);
-  if (!words) fw = w - m.gap - m.action_h;
-  auto *k = vacuum_command(a.icon, start_words(t, counted).c_str(), x, y, fw, m.action_h, CMD_FIRST, true, m.text, m.icons, radius);
-  card_bind(k, t, start_paint, "", counted);
-  hits.push_back({CMD_FIRST, k});
-  if (words) hits.push_back({CMD_SECOND, vacuum_command(b.icon, b.words.c_str(), x + fw + m.gap, y, w - fw - m.gap, m.action_h, CMD_SECOND, false, m.text, m.icons, radius)});
-  else {
-    auto *d = key_obj(x + fw + m.gap, y, w - fw - m.gap, m.action_h, CMD_SECOND, theme::hex(theme::CARD), radius);
-    lv_obj_set_style_border_width(d, 1, 0); lv_obj_set_style_border_color(d, theme::color(theme::LINE), 0);
-    lv_obj_set_style_bg_color(d, theme::color(theme::KEY), LV_STATE_PRESSED);
-    glyph_centred(d, b.icon, 0, 0, w - fw - m.gap, m.action_h, m.icons, theme::hex(theme::INK));
-  }
+  if (w - fw - m.gap < key_need(b.words, m)) fw = w - m.gap - m.action_h;  // its icon alone
+  first_key(fw);
+  named("second", card_key({.at = {x + fw + m.gap, y, w - fw - m.gap, m.action_h}, .icon = b.icon, .words = b.words.c_str(), .font = m.text,
+                            .icon_font = m.icons, .tone = kit::LINED, .radius = radius}, {second_tap}));
 }
 
 // A key that opens a view, as the effects row looks: the icon, the words, a chevron.
 inline int page_key_need(const std::string &words, const Metrics &m) {
   return 2 * ui::px(16) + line_of(m.icons) + ui::px(12) + text_width(words, m.text) + ui::px(10) + text_width(ICON_CHEVRON, m.icons);
 }
-inline void page_key(int x, int y, int w, int h, const char *icon, const std::string &words, int cmd, const Metrics &m) {
-  auto *k = key_obj(x, y, w, h, cmd, theme::hex(theme::CARD), m.radius);
-  lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
-  lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+struct ViewKey { View view; const char *name, *icon; uint16_t words; };
+constexpr ViewKey ROOMS_KEY{ROOMS, "rooms", ICON_ROOMS, txt::vacuum_by_room}, ROUTINES_KEY{ROUTINES, "routines", ICON_ROUTINES, txt::vacuum_routines};
+inline int page_key_need(const ViewKey &key, const Metrics &m) { return page_key_need(tr(key.words), m); }
+inline void page_key(const ViewKey &key, int x, int y, int w, int h, const Metrics &m) {
+  auto *k = named(key.name, card_row(detail_root, {.at = {x, y, w, h}, .tone = PAPER_ROW, .radius = m.radius}, shows_part(view_tap, key.view)));
   const int e = ui::px(16), iw = line_of(m.icons), cw = text_width(ICON_CHEVRON, m.icons);
-  glyph(k, icon, e, (h - iw) / 2, m.icons, theme::hex(theme::ROW_ICON));
-  kit::words(k, words, {.x = e + iw + ui::px(12), .y = (h - line_of(m.text)) / 2, .w = w - 2 * e - iw - ui::px(12) - cw - ui::px(10), .font = m.text});
+  glyph(k, key.icon, e, (h - iw) / 2, m.icons, theme::hex(theme::ROW_ICON));
+  kit::words(k, tr(key.words), {.x = e + iw + ui::px(12), .y = (h - line_of(m.text)) / 2, .w = w - 2 * e - iw - ui::px(12) - cw - ui::px(10), .font = m.text});
   glyph(k, ICON_CHEVRON, w - e - cw, (h - iw) / 2, m.icons, theme::hex(theme::CHEVRON));
 }
 
@@ -439,16 +433,15 @@ inline void how(const Tile &t, int x, int y, int w, const Metrics &m) {
   const HowRows r = how_rows(t);
   detail_card(x, y, w, how_h(t, m));
   const int e = ui::px(m.large ? 14 : 8), step = ui::px(m.large ? 10 : 6), icon_w = ui::px(m.large ? 40 : 26), lh = level_h(m);
-  const uint32_t track = theme::hex(theme::TRACK);
   int cx = x + e, cw = w - 2 * e, cy = y + e;
-  if (r.mode) { vacuum_segments(t, *r.mode, 50, cx, cy, cw, m.chip_h, track, false, m.text); cy += m.chip_h + step; }
-  auto level = [&](const Choice &row, int first, const char *icon) {
+  if (r.mode) { vacuum_segments(t, *r.mode, {cx, cy, cw, m.chip_h}, m.text); cy += m.chip_h + step; }
+  auto level = [&](const Choice &row, const char *icon) {
     kit::words(detail_root, icon, {.x = cx, .y = cy + (lh - line_of(m.icons)) / 2, .w = icon_w, .font = m.icons, .ink = theme::SUBTLE});
-    vacuum_segments(t, row, first, cx + icon_w, cy, cw - icon_w, lh, track, false, m.text);
+    vacuum_segments(t, row, {cx + icon_w, cy, cw - icon_w, lh}, m.text);
     cy += lh + step;
   };
-  if (r.suction) level(*r.suction, 10, "\U000F0210");
-  if (r.water) level(*r.water, 60, "\U000F058C");
+  if (r.suction) level(*r.suction, "\U000F0210");
+  if (r.water) level(*r.water, "\U000F058C");
   if (r.automatic) {
     const bool smart = tile_controls::shown_value(t, *r.mode, esphome::millis()).find("smart") != std::string::npos;
     kit::words(detail_root, tr(smart ? txt::vacuum_robot_chooses : txt::vacuum_per_room), {.x = cx, .y = cy, .w = cw, .font = m.text, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
@@ -465,6 +458,13 @@ inline int chip_cols(const Data &d, int w, const Metrics &m) {
 }
 inline int chips_rows(const Data &d, int w, const Metrics &m) { const int c = chip_cols(d, w, m); return (static_cast<int>(d.rooms.size()) + c - 1) / c; }
 inline int chips_h(const Data &d, int w, const Metrics &m) { const int r = chips_rows(d, w, m); return r * m.chip_h + (r - 1) * ui::px(8); }
+// A room tapped, on its chip or its tile: picked, or put back.
+inline void pick_tap(Tile &t, int room) {
+  const Data *d = data_of(t);
+  if (!d || room >= static_cast<int>(d->rooms.size())) return;
+  vacuum_model::toggle(picks, static_cast<uint8_t>(room));
+  redraw_detail();
+}
 // A chip's parts, painted from the picks: the chip, its icon, its number's disc and number, its name.
 inline void chip_paint(lv_obj_t *o, const Tile &, const CardPart &part) {
   const int at = vacuum_model::place(picks, static_cast<uint8_t>(part.arg));
@@ -480,8 +480,8 @@ inline void chips(const Tile &t, const Data &d, int x, int y, int w, const Metri
   const int c = chip_cols(d, w, m), g = ui::px(8), cw = (w - (c - 1) * g) / c;
   for (size_t i = 0; i < d.rooms.size(); ++i) {
     const int cx = x + static_cast<int>(i % c) * (cw + g), cy = y + static_cast<int>(i / c) * (m.chip_h + g);
-    auto *o = key_obj(cx, cy, cw, m.chip_h, CMD_PICK + static_cast<int>(i), theme::hex(theme::TRACK), m.chip_h / 2);
-    lv_obj_set_style_bg_color(o, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
+    auto *o = named("room", card_row(detail_root, {.at = {cx, cy, cw, m.chip_h}, .tone = {theme::TRACK, theme::ACCENT_TINT, theme::INK}},
+                                     shows_part(pick_tap, static_cast<int>(i))));
     const int iw = line_of(m.icons), ix = ui::px(14);
     glyph(o, room_glyph(d.rooms[i].icon, m.icons), ix, (m.chip_h - iw) / 2, m.icons, theme::hex(theme::MUTED));
     auto *disc = kit::box(o, {{ix, (m.chip_h - iw) / 2, iw, iw}, theme::ON_ACCENT, iw / 2});
@@ -489,6 +489,9 @@ inline void chips(const Tile &t, const Data &d, int x, int y, int w, const Metri
     kit::words(o, d.rooms[i].name, {.x = ix + iw + ui::px(8), .y = (m.chip_h - line_of(m.text)) / 2, .w = cw - ix - iw - ui::px(8) - ui::px(10), .font = m.text});
     card_bind(o, t, chip_paint, "", static_cast<intptr_t>(i));
   }
+}
+inline void routine_tap(Tile &t, int i) {
+  if (const Data *d = data_of(t); d && i < static_cast<int>(d->routines.size())) action("button.press", d->routines[i].entity);
 }
 // The routines as rows: a play disc and the name; a tap runs one. `first` and `count` draw a part of them (a page of
 // the routines view), in `cols` columns.
@@ -502,9 +505,7 @@ inline void routines(const Data &d, int x, int y, int w, const Metrics &m, size_
   const int g = ui::px(8), cw = (w - (cols - 1) * m.gap) / std::max(1, cols);
   for (size_t i = first; i < end; ++i) {
     const int slot = static_cast<int>(i - first), rx = x + (slot % cols) * (cw + m.gap), ry = y + (slot / cols) * (m.row_h + g);
-    auto *k = key_obj(rx, ry, cw, m.row_h, CMD_ROUTINE + static_cast<int>(i), theme::hex(theme::CARD), m.radius);
-    lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
-    lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+    auto *k = named("routine", card_row(detail_root, {.at = {rx, ry, cw, m.row_h}, .tone = PAPER_ROW, .radius = m.radius}, {routine_tap, static_cast<int>(i)}));
     const int disc = ui::px(m.large ? 36 : 28), e = ui::px(12);
     auto *circle = kit::box(k, {{e, (m.row_h - disc) / 2, disc, disc}, theme::field(theme::ha::TEAL, 36), disc / 2});
     glyph_centred(circle, ICON_PLAY, 0, 0, disc, disc, m.small_icons, theme::foreground(theme::ha::TEAL));
@@ -512,11 +513,14 @@ inline void routines(const Data &d, int x, int y, int w, const Metrics &m, size_
   }
 }
 // The media library's pager: a round key either side, a dot per page between them.
+inline void page_tap(Tile &, int by) {
+  page = std::max(0, page + by);
+  show_card_again();
+}
 inline void pager_key(int x, int y, int k, bool forward, bool off, const Metrics &m) {
-  auto *key = key_obj(x, y, k, k, forward ? CMD_PAGE_ON : CMD_PAGE_BACK, theme::hex(theme::TRACK), k / 2);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  glyph_centred(key, forward ? ICON_CHEVRON : ICON_BACK, 0, 0, k, k, m.icons, theme::hex(theme::INK));
-  if (off) lv_obj_add_state(key, LV_STATE_DISABLED);
+  named(forward ? "page on" : "page back",
+        card_key({.at = {x, y, k, k}, .icon = forward ? ICON_CHEVRON : ICON_BACK, .font = m.icons,
+                  .tone = {theme::TRACK, theme::KEY_PRESSED, theme::INK}, .enabled = !off}, shows_part(page_tap, forward ? 1 : -1)));
 }
 inline void pager(int x, int y, int w, int k, int page_now, int pages, const Metrics &m) {
   // The dot of the page in view is as wide as the glass has it (theme::pager_span), the row centred with it.
@@ -559,19 +563,19 @@ inline std::vector<Block> blocks(const Tile &t, const Metrics &m, const Plan &p,
       routines(*d, x, y + heading_h(mm), bw, mm);
     }});
   // The keys to the views of what is not on the card: side by side when both fit, else one above the other.
-  std::vector<std::pair<const char *, int>> k;
-  if (by_room(t) && !p.rooms) k.push_back({ICON_ROOMS, CMD_ROOMS});
-  if (has_routines(t) && !p.routines) k.push_back({ICON_ROUTINES, CMD_ROUTINES});
-  auto words = [](int cmd) { return std::string(tr(cmd == CMD_ROOMS ? txt::vacuum_by_room : txt::vacuum_routines)); };
+  std::vector<ViewKey> views;
+  if (by_room(t) && !p.rooms) views.push_back(ROOMS_KEY);
+  if (has_routines(t) && !p.routines) views.push_back(ROUTINES_KEY);
   int need = 0;
-  for (auto &e : k) need = std::max(need, page_key_need(words(e.second), m));
-  if (k.size() == 1 || (k.size() == 2 && w >= 2 * need + m.gap)) {
-    if (!k.empty()) out.push_back({m.key_h, need, [k, mm, words](int x, int y, int bw) {
-        const int n = static_cast<int>(k.size()), kw = (bw - (n - 1) * mm.gap) / n;
-        for (int i = 0; i < n; ++i) page_key(x + i * (kw + mm.gap), y, kw, mm.key_h, k[i].first, words(k[i].second), k[i].second, mm);
-      }});
+  for (const auto &key : views) need = std::max(need, page_key_need(key, m));
+  if (views.size() == 2 && w >= 2 * need + m.gap) {
+    out.push_back({m.key_h, need, [mm](int x, int y, int bw) {
+      const int kw = (bw - mm.gap) / 2;
+      page_key(ROOMS_KEY, x, y, kw, mm.key_h, mm);
+      page_key(ROUTINES_KEY, x + kw + mm.gap, y, kw, mm.key_h, mm);
+    }});
   } else {
-    for (auto &e : k) out.push_back({m.key_h, need, [e, mm, words](int x, int y, int bw) { page_key(x, y, bw, mm.key_h, e.first, words(e.second), e.second, mm); }});
+    for (const auto &key : views) out.push_back({m.key_h, need, [key, mm](int x, int y, int bw) { page_key(key, x, y, bw, mm.key_h, mm); }});
   }
   return out;
 }
@@ -619,13 +623,13 @@ inline BarKeys one_column(const Tile &t, const Metrics &m, int x, int y, int w, 
 // row of keys under it, each an icon over its word: the robot's keys and the views.
 inline bool low(int h) { return h < ui::mm(36); }
 inline BarKeys low_glass(const Tile &t, const Metrics &m, int x, int y, int w, int h) {
-  struct K { const char *icon; std::string words; int cmd; bool primary; };
+  struct K { const char *name, *icon; std::string words; Does does; bool primary = false; };
   std::vector<K> ks;
   const Key first = vacuum_model::first_key(t.state, can_of(t)), second = vacuum_model::second_key(t.state, can_of(t));
-  if (first != Key::NONE) ks.push_back({look_of(first).icon, look_of(first).words, CMD_FIRST, true});
-  if (second != Key::NONE) ks.push_back({look_of(second).icon, look_of(second).words, CMD_SECOND, false});
-  if (by_room(t)) ks.push_back({ICON_ROOMS, tr(txt::vacuum_by_room), CMD_ROOMS, false});
-  if (has_routines(t)) ks.push_back({ICON_ROUTINES, tr(txt::vacuum_routines), CMD_ROUTINES, false});
+  if (first != Key::NONE) ks.push_back({"first", look_of(first).icon, look_of(first).words, {first_tap}, true});
+  if (second != Key::NONE) ks.push_back({"second", look_of(second).icon, look_of(second).words, {second_tap}});
+  if (by_room(t)) ks.push_back({"rooms", ICON_ROOMS, tr(txt::vacuum_by_room), shows_part(view_tap, ROOMS)});
+  if (has_routines(t)) ks.push_back({"routines", ICON_ROUTINES, tr(txt::vacuum_routines), shows_part(view_tap, ROUTINES)});
   const int kh = std::max(ui::touch_min(), ui::px(12) + line_of(m.icons) + ui::px(2) + line_of(m.small) + ui::px(10));
   hero(t, x, y, w, h - kh - m.gap, m, true);
   const int n = static_cast<int>(ks.size());
@@ -637,10 +641,7 @@ inline BarKeys low_glass(const Tile &t, const Metrics &m, int x, int y, int w, i
   int kx = x;
   for (int i = 0; i < n; ++i) {
     const int kw = i == n - 1 ? x + w - kx : ws[i] + extra;
-    auto *k = key_obj(kx, y + h - kh, kw, kh, ks[i].cmd, theme::hex(ks[i].primary ? theme::ACCENT : theme::CARD), m.radius);
-    if (!ks[i].primary) { lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
-                          lv_obj_set_style_bg_color(k, theme::color(theme::KEY), LV_STATE_PRESSED); }
-    else lv_obj_set_style_bg_color(k, theme::color(theme::ACCENT_PRESSED), LV_STATE_PRESSED);
+    auto *k = named(ks[i].name, card_row(detail_root, {.at = {kx, y + h - kh, kw, kh}, .tone = ks[i].primary ? kit::ACCENT : kit::LINED, .radius = m.radius}, ks[i].does));
     const uint32_t c = theme::hex(ks[i].primary ? theme::ON_ACCENT : theme::INK);
     const int top = (kh - line_of(m.icons) - ui::px(2) - line_of(m.small)) / 2;
     glyph_centred(k, ks[i].icon, 0, top, kw, line_of(m.icons), m.icons, c);
@@ -710,7 +711,7 @@ bool wide(const Tile &t) {
 inline void tile_paint(lv_obj_t *o, const Tile &, const CardPart &part) {
   const int at = vacuum_model::place(picks, static_cast<uint8_t>(part.arg));
   set_color(o, LV_STYLE_BG_COLOR, theme::color(at ? theme::ACCENT_TINT : theme::CARD));
-  set_number(o, LV_STYLE_BORDER_WIDTH, at ? ui::px(2) : 1);
+  set_number(o, LV_STYLE_BORDER_WIDTH, at ? ui::px(2) : theme::hairline());
   set_color(o, LV_STYLE_BORDER_COLOR, theme::color(at ? theme::ACCENT : theme::LINE));
   if (auto *disc = lv_obj_get_child(o, 0)) {
     set_color(disc, LV_STYLE_BG_COLOR, theme::color(at ? theme::ACCENT : theme::TRACK));
@@ -720,7 +721,7 @@ inline void tile_paint(lv_obj_t *o, const Tile &, const CardPart &part) {
 }
 inline void rooms_start_paint(lv_obj_t *o, const Tile &, const CardPart &) {
   paint_state(o, LV_STATE_DISABLED, picks.empty());
-  key_words_paint(o, picks.empty() ? std::string(tr(txt::vacuum_clean)) : tr(txt::vacuum_clean) + std::string(" (") + std::to_string(picks.size()) + ")");
+  kit::say(o, picks.empty() ? std::string(tr(txt::vacuum_clean)) : tr(txt::vacuum_clean) + std::string(" (") + std::to_string(picks.size()) + ")");
 }
 inline void hint_paint(lv_obj_t *o, const Tile &, const CardPart &) { label(o, tr(picks.empty() ? txt::vacuum_pick_rooms : txt::vacuum_order_hint)); }
 inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int h) {
@@ -774,9 +775,9 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
   if (floors) {
     const int fw = std::max(gw, std::min(cw, ui::px(420)));
     // The floors as the lite card's chips: one track, the chosen one blue.
-    Choice row; row.kind = 'f';
-    for (size_t i = 0; i < d->floors.size(); ++i) { row.values.push_back(std::to_string(i)); row.labels.push_back(d->floors[i].empty() ? "?" : d->floors[i]); }
-    segments(x + (w - fw) / 2, cy, fw, m.chip_h, row.labels, floor, CMD_FLOOR, theme::hex(theme::TRACK), false, m.text, small_font);
+    std::vector<std::string> names;
+    for (const auto &name : d->floors) names.push_back(name.empty() ? "?" : name);
+    card_segments({.at = {x + (w - fw) / 2, cy, fw, m.chip_h}, .labels = names, .chosen = floor, .font = m.text, .smaller = small_font}, shows_part(floor_tap));
     cy += fh;
   }
   const int pages = vacuum_model::pages(n, gr.per);
@@ -785,9 +786,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
   for (int k = first; k < std::min(n, first + gr.per); ++k) {
     const uint8_t i = list[k];
     const int slot = k - first, tx = x0 + (slot % gr.cols) * (gr.tw + g), ty = cy + (slot / gr.cols) * (th + g);
-    auto *o = key_obj(tx, ty, gr.tw, th, CMD_PICK + i, theme::hex(theme::CARD), m.radius);
-    lv_obj_set_style_border_width(o, 1, 0); lv_obj_set_style_border_color(o, theme::color(theme::LINE), 0);
-    lv_obj_set_style_bg_color(o, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+    auto *o = named("room", card_row(detail_root, {.at = {tx, ty, gr.tw, th}, .tone = PAPER_ROW, .radius = m.radius}, shows_part(pick_tap, i)));
     const int dd = gr.up ? disc : ui::px(m.large ? 36 : 28);
     const int dx = gr.up ? (gr.tw - dd) / 2 : ui::px(12), dy = gr.up ? ui::px(18) : (th - dd) / 2;
     auto *c = kit::box(o, {{dx, dy, dd, dd}, theme::TRACK, dd / 2});
@@ -818,9 +817,9 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     pager_key(bx + bw - m.action_h, cy, m.action_h, true, page >= pages - 1, m);
     bx += m.action_h + g; bw -= 2 * (m.action_h + g);
   }
-  auto *start = vacuum_command(ICON_PLAY, tr(txt::vacuum_clean), bx, cy, bw, m.action_h, CMD_CLEAN_ROOMS, true, m.text, m.icons, m.large ? m.radius : m.action_h / 2);
-  card_bind(start, t, rooms_start_paint);
-  hits.push_back({CMD_CLEAN_ROOMS, start});
+  auto *start = card_key({.at = {bx, cy, bw, m.action_h}, .icon = ICON_PLAY, .words = tr(txt::vacuum_clean), .font = m.text, .icon_font = m.icons,
+                          .tone = kit::ACCENT, .radius = m.large ? m.radius : m.action_h / 2}, {clean_picked});
+  named("clean rooms", card_bind(start, t, rooms_start_paint));
 }
 // The routines view: every routine of the robot as a row, in two columns where the glass is wide enough for two rows
 // side by side, and in pages, with the pager, when they don't all fit.
@@ -905,75 +904,28 @@ void render(Tile &t, lv_obj_t *heading_obj, int width, int height) {
   detail_bar::Bar keys_bar;
   keys_bar.title = heading_obj;
   int count = 0;
-  auto add_key = [&](const char *g, int cmd) {
-    auto *k = kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, count), .icon = g, .on_tap = [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); }, .user = reinterpret_cast<void *>(static_cast<intptr_t>(cmd))});
-    keys_bar.right[count++] = k;
-    hits.push_back({cmd, k});
+  auto add_key = [&](const char *name, const char *g, Does does) {
+    does.waits = false;
+    auto *k = kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, count), .icon = g});
+    keys_bar.right[count++] = named(name, answers(k, does));
   };
-  if (bar.how) add_key(ICON_HOW, CMD_HOW);
-  if (bar.locate && count < 2) add_key(ICON_LOCATE, CMD_LOCATE);
+  if (bar.how) add_key("how", ICON_HOW, shows_part(view_tap, HOW));
+  if (bar.locate && count < 2) add_key("locate", ICON_LOCATE, {vacuum_tap, VACUUM_LOCATE});
   if (count) detail_bar::place_title(heading_obj, detail_root, count);
   // An unavailable robot: everything under the robot faded, as Home Assistant's dialog disables its keys.
-  if (!t.available()) for (uint32_t i = 0; i < detail_action_count; ++i) lv_obj_add_state(detail_actions[i], LV_STATE_DISABLED);
+  if (!t.available()) card_keys_wait(true);
   detail_placed = true;
   card_shaped(t, card_shape);
 }
 
-// ---- Taps ----
-inline void rebuild() {
-  lv_async_call([](void *) { if (detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN)) show_detail(detail_index); }, nullptr);
-}
-inline void open_view(View v) { view = v; page = 0; rebuild(); }
 void open_rooms() { open_view(ROOMS); }
 // The back key: a view returns to the card; on the card it closes it.
 bool back() {
   if (view == MAIN) return false;
   view = MAIN;
-  rebuild();
+  show_card_again();
   return true;
 }
-bool handles(int cmd) { return cmd >= CMD_FIRST && cmd <= CMD_LAST; }
-void command(Tile &t, int cmd) {
-  const Data *d = data_of(t);
-  const uint32_t now = esphome::millis();
-  if (cmd == CMD_ROOMS) { open_view(ROOMS); return; }
-  if (cmd == CMD_ROUTINES) { open_view(ROUTINES); return; }
-  if (cmd == CMD_HOW) { open_view(HOW); return; }
-  if (cmd == CMD_PAGE_BACK || cmd == CMD_PAGE_ON) { page += cmd == CMD_PAGE_ON ? 1 : -1; page = std::max(0, page); rebuild(); return; }
-  if (cmd >= CMD_FLOOR && cmd < CMD_FLOOR + static_cast<int>(vacuum_model::MAX_FLOORS)) {
-    if (cmd - CMD_FLOOR != floor) { floor = cmd - CMD_FLOOR; page = 0; rebuild(); }
-    return;
-  }
-  if (cmd >= CMD_PICK && cmd < CMD_PICK + static_cast<int>(vacuum_model::MAX_ROOMS)) {
-    if (!d || cmd - CMD_PICK >= static_cast<int>(d->rooms.size())) return;
-    vacuum_model::toggle(picks, static_cast<uint8_t>(cmd - CMD_PICK));
-    if (!card_repaint(t)) rebuild();
-    return;
-  }
-  if (!t.available() || t.waiting(now)) return;
-  if (cmd >= CMD_ROUTINE && cmd < CMD_ROUTINE + static_cast<int>(vacuum_model::MAX_ROUTINES)) {
-    if (d && cmd - CMD_ROUTINE < static_cast<int>(d->routines.size())) action("button.press", d->routines[cmd - CMD_ROUTINE].entity);
-    return;
-  }
-  if (cmd == CMD_LOCATE) { action("vacuum.locate", t.entity); return; }
-  const auto c = can_of(t);
-  const Key k = cmd == CMD_FIRST ? vacuum_model::first_key(t.state, c) : cmd == CMD_SECOND ? vacuum_model::second_key(t.state, c) : Key::NONE;
-  if (k == Key::NONE && cmd != CMD_CLEAN_ROOMS) return;
-  // Start with rooms picked cleans those rooms, in the order of the taps (Home Assistant's clean_area); the rooms view's
-  // own key does nothing else.
-  if ((cmd == CMD_CLEAN_ROOMS || k == Key::START) && d && !picks.empty() && c.by_area) {
-    const std::string areas = vacuum_model::areas_template(*d, picks);
-    if (areas.empty()) return;
-    action_template("vacuum.clean_area", t.entity, "cleaning_area_id", areas);
-    picks.clear();
-    if (view == ROOMS) view = MAIN;
-    rebuild();
-    return;
-  }
-  if (cmd == CMD_CLEAN_ROOMS) return;
-  action(vacuum_model::service(k), t.entity);
-}
-
 // ---- The map's picture (picture_loader.h): wanted while the card shows it ----
 inline void map_request(const MapAsk &a) {
   if (inbox.empty()) return;
@@ -1050,14 +1002,14 @@ void closed() {
   floor = page = 0;
 }
 
-// The card's keys with their commands and where they are, for the renders (tools/render/host.py) and a diagnosis.
+// The card's keys by name and where they are, for the renders (tools/render/host.py) and a diagnosis.
 std::string describe() {
   std::string keys;
   for (auto &h : hits) {
     if (!h.obj) continue;
     lv_area_t a;
     lv_obj_get_coords(h.obj, &a);
-    keys += std::to_string(h.cmd) + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
+    keys += std::string(h.name) + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
   }
   return "view=" + std::to_string(static_cast<int>(view)) + " keys=" + keys;
 }

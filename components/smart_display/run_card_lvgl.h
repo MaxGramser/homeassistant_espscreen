@@ -19,9 +19,7 @@ inline bool run_key_stops=false;
 inline void run_key_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool stops=tile_controls::run_stops(t);
   const theme::Dress dress=theme::state_disc(tile_controls::accent(t),t.available(),stops);
-  set_color(key,LV_STYLE_BG_COLOR,lv_color_hex(dress.ground));
-  set_color(key,LV_STYLE_BG_COLOR,lv_color_hex(theme::pressed(dress.ground)),LV_STATE_PRESSED);
-  theme::rim(key,dress.rim>0);
+  kit::wear(key,{dress.ground,theme::pressed(dress.ground),dress.ink,dress.rim?kit::Tone::ALWAYS:kit::Tone::NEVER});
   hero_key_face(key,stops?tile_controls::glyph::STOP:icon_for(t),dress.ink);
 }
 inline void run_word_paint(lv_obj_t *word,const Tile &t,const CardPart &){
@@ -29,6 +27,11 @@ inline void run_word_paint(lv_obj_t *word,const Tile &t,const CardPart &){
 }
 inline void run_last_paint(lv_obj_t *line,const Tile &t,const CardPart &){label(line,last_run_text(t.last_run));}
 
+// The key, let go: it does what it showed as the finger came down, or nothing when the script ended meanwhile.
+inline void run_tap(Tile &t,int){
+  if(run_key_stops!=tile_controls::run_stops(t))return;
+  action(run_key_stops?"script.turn_off":tile_controls::run_action(t.domain()),t.entity);
+}
 inline void render_run_detail(Tile &t,bool large,int width,int height){
   detail_placed=true;
   const bool automation=t.domain()==Domain::AUTOMATION;
@@ -43,24 +46,14 @@ inline void render_run_detail(Tile &t,bool large,int width,int height){
   // time stands under its key, where the card has the height for it.
   const bool last=automation&&hero_key(card,2*word_h,0).d>=ui::touch_min()*3/2;
   const HeroKey k=hero_key(card,(last?2:1)*word_h,0);
-  auto *key=detail_button("",k.cx-k.d/2,k.cy-k.d/2,k.d,k.d,RUN_KEY);
-  lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
+  auto *key=card_key({.at={k.cx-k.d/2,k.cy-k.d/2,k.d,k.d},.icon=""},{run_tap});
   lv_obj_add_event_cb(key,[](lv_event_t *){if(const Tile *t=detail_tile())run_key_stops=tile_controls::run_stops(*t);},LV_EVENT_PRESSED,nullptr);
   card_bind(key,t,run_key_paint);
   const int inner=ui::px(large?10:6);
   card_bind(kit::words(detail_root,"",{.x=card.x+inner,.y=k.word_y,.w=card.w-2*inner,.font=text,.align=LV_TEXT_ALIGN_CENTER}),t,run_word_paint);
   if(last)card_bind(kit::words(detail_root,"",{.x=card.x+inner,.y=k.word_y+word_h,.w=card.w-2*inner,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER}),t,run_last_paint);
-  if(automation){
-    const bool on=t.state=="on";
-    card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini_icon_font?mini_icon_font:detail_font,
-                                on?theme::KEY_ON:theme::KEY,on?theme::KEY_ON_ICON:theme::ICON_OFF,LIGHT_POWER),t,power_key_paint);
-  }
+  if(automation)power_key(t);
   card_shaped(t,entity_shape);
-}
-// The key, let go. detail_command asked already whether the screen is connected and the entity answers.
-inline void run_command(const Tile &t){
-  if(run_key_stops!=tile_controls::run_stops(t))return;
-  action(run_key_stops?"script.turn_off":tile_controls::run_action(t.domain()),t.entity);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

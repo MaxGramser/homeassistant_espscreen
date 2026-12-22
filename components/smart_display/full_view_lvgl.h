@@ -450,7 +450,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   if (map_index < 0) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(camera_root);
   const int bar = home.h, bar_y = home.y;
-  camera_back = kit::key(camera_root, {.at = home, .icon = detail_bar::BACK, .tone = map_index >= 0 ? OVER_MAP : kit::GREY, .on_tap = [](lv_event_t *) {
+  camera_back = kit::key(camera_root, {.at = home, .icon = detail_bar::BACK, .tone = map_index >= 0 ? OVER_MAP : kit::RIMLESS, .on_tap = [](lv_event_t *) {
     // A map focused on someone goes back to everyone first (firmware 0.21.0+); then the key closes the view.
     if (!map_focus.empty() && !map_pinned) { map_focus_on(""); return; }
 #ifdef SD_MOD_CAMERA_CONTROLS

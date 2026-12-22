@@ -16,7 +16,7 @@ namespace runtime_tiles {
 // on the same key. A lock with a code opens the alarm panel's keypad instead, with its lock after wrong codes: typing
 // the code is the second tap. The animations are the alarm panel's: a heartbeat while the lock moves or waits for its
 // second tap, a ring going round while it moves, and a ring that closes round the lock when it locks.
-inline constexpr int LOCK_KEY_FIRST=700;   // 700 lock, 701 unlock, 702 open
+
 // The "tap again" a tile waits for lives on the tile (Tile::ask_act, firmware 0.16.0+); one tile waits at a time, and
 // `lock_waits` says whether any does, so lock_tick has nothing to look at otherwise.
 inline bool lock_waits=false;
@@ -180,6 +180,7 @@ inline uint32_t security_card_shape(const Tile &t){
   f.write(t.loading(now));f.write(t.refused_at!=0);
   return f.value;
 }
+inline void lock_tap(Tile &,int act){if(act<(int)lock_panel::NONE)lock_do(detail_index,(lock_panel::Act)act,true);}
 inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t *heading){
   using namespace alarm_panel;
   detail_placed=true;
@@ -217,18 +218,14 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   const int d=k.d,cx=k.cx,cy=k.cy;
   const bool waits_open=lock_asking(t,true,lock_panel::OPEN);
   const uint32_t colour=asking&&!waits_open?lock_panel::ORANGE:lock_panel::color(t.state);
-  auto *big=detail_button("",cx-d/2,cy-d/2,d,d,LOCK_KEY_FIRST+(int)(primary==lock_panel::NONE?lock_panel::LOCK:primary));
-  lv_obj_set_style_radius(big,LV_RADIUS_CIRCLE,0);lv_obj_set_style_border_width(big,0,0);
   // The key is the disc that says the state (theme::state_disc): shut, locked or jammed, is the one it stands for.
   const bool shut=t.state=="locked"||t.state=="jammed";
   const theme::Dress hero=theme::state_disc(colour,available,shut);
-  const uint32_t ground=hero.ground,face_ink=hero.ink;
-  lv_obj_set_style_bg_color(big,lv_color_hex(ground),0);
-  theme::rim(big,hero.rim>0);
-  lv_obj_set_style_bg_color(big,lv_color_hex(theme::pressed(ground)),LV_STATE_PRESSED);
-  lv_obj_set_style_bg_color(big,lv_color_hex(ground),LV_STATE_DISABLED);lv_obj_set_style_bg_opa(big,LV_OPA_COVER,LV_STATE_DISABLED);
-  hero_key_face(big,asking&&!waits_open?lock_panel::glyph::LOCK_OPEN:(t.icon.empty()?lock_panel::icon(t.state):t.icon.c_str()),face_ink);
-  if(primary==lock_panel::NONE||!lock_panel::can(lock,primary,guard))lv_obj_add_state(big,LV_STATE_DISABLED);
+  const bool does_nothing=primary==lock_panel::NONE||!lock_panel::can(lock,primary,guard);
+  auto *big=card_key({.at={cx-d/2,cy-d/2,d,d},.icon="",
+                      .tone={hero.ground,theme::pressed(hero.ground),hero.ink,hero.rim?kit::Tone::ALWAYS:kit::Tone::NEVER},.enabled=!does_nothing},
+                     {lock_tap,(int)primary});
+  hero_key_face(big,asking&&!waits_open?lock_panel::glyph::LOCK_OPEN:(t.icon.empty()?lock_panel::icon(t.state):t.icon.c_str()),hero.ink);
   // The word under the key: what a tap does, "Confirm" in orange while it waits, the state while it moves, and why a
   // lock-only tile's locked lock does nothing.
   std::string word;uint32_t ink=theme::hex(theme::INK);
@@ -251,20 +248,15 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   const lv_font_t *key_icons=icons&&lv_font_get_line_height(icons)<=(l.key_count?l.keys[0].h:0)-ui::px(10)?icons:mini;
   for(unsigned i=0;i<l.key_count;++i){
     const auto act=keys.act[i];
-    const Rect &r=l.keys[i];
     const bool waiting=lock_asking(t,true,act);
-    auto *key=detail_button("",r.x,r.y,r.w,r.h,LOCK_KEY_FIRST+(int)act);
-    lv_obj_set_style_radius(key,r.h/2,0);
     // A key that waits for its second tap turns orange and asks, as Home Assistant's Open door key does.
     const uint32_t ask=theme::state(lock_panel::ORANGE);
-    lv_obj_set_style_bg_color(key,waiting?lv_color_hex(ask):theme::color(theme::CARD),0);
-    lv_obj_set_style_bg_color(key,waiting?lv_color_hex(theme::pressed(ask)):theme::color(theme::KEY),LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(key,waiting?0:1,0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
+    const kit::Tone tone=waiting?kit::Tone{ask,theme::pressed(ask),theme::ON_ACCENT,kit::Tone::NEVER}:kit::LINED;
     const char *glyph=act==lock_panel::UNLOCK?lock_panel::glyph::LOCK_OPEN:lock_panel::glyph::DOOR_OPEN;
     const std::string label_text=waiting?(act==lock_panel::OPEN?tr(txt::ha_lock_action_open_door_confirm):tr(txt::lock_really_unlock)):lock_action_text(act);
     // Neutral keys, as Home Assistant's dialog draws them: the colour belongs to the lock, not to what a key does.
-    alarm_key_face(key,glyph,label_text,key_icons,text,waiting?theme::color(theme::ON_ACCENT):theme::color(theme::INK),r.w,r.h);
-    if(!lock_panel::can(lock,act,guard))lv_obj_add_state(key,LV_STATE_DISABLED);
+    card_key({.at=l.keys[i],.icon=glyph,.words=label_text.c_str(),.font=text,.icon_font=key_icons,.tone=tone,.margin=ui::px(10),
+              .enabled=lock_panel::can(lock,act,guard)},{lock_tap,(int)act});
   }
 }
 // A new state of a lock arrived (page_receiver): an attempt may be settled by it, and a "tap again" for it ends.
@@ -289,15 +281,6 @@ inline void lock_tick(){
     else if(detail_index==i&&detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))redraw_detail();
   }
   lock_waits=waiting;
-}
-inline void lock_command(int cmd){
-  if(detail_index>=model.count)return;
-  auto &t=model.tiles[detail_index];
-  if(t.domain()!=Domain::LOCK||!fresh()||!t.available())return;
-  if(!allowed(esphome::millis(),300+cmd,"lock:"+t.entity))return;
-  const int act=cmd-LOCK_KEY_FIRST;
-  if(act<0||act>=(int)lock_panel::NONE)return;
-  lock_do((unsigned)detail_index,(lock_panel::Act)act,true);
 }
 inline AlarmLook lock_look(const Tile &t){
   if(!t.available())return LOOK_NONE;

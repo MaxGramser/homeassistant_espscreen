@@ -38,7 +38,7 @@ inline void show_detail(unsigned index){
   lv_obj_set_style_bg_color(detail_backdrop,theme::color(theme::PAGE),0);lv_obj_set_style_bg_opa(detail_backdrop,LV_OPA_COVER,0);
   lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(detail_backdrop);
   ++card_builds;
-  detail_action_count=0;card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_heading=nullptr;detail_bar_state=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
+  card_keys.clear();card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_heading=nullptr;detail_bar_state=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
   alarm_forget_widgets();media_progress_fill=nullptr;media_elapsed_label=nullptr;media_total_label=nullptr;media_detail_picture=nullptr;light_value=nullptr;
 #ifdef SD_MOD_VACUUM_CARD
   vacuum_card::card_cleared();
@@ -85,13 +85,13 @@ inline void show_detail(unsigned index){
                      :d==Domain::LIGHT||d==Domain::FAN?light_columns(large):1;
   overlay_card::frame(detail_root,kind,columns);
   // The room the frame just gave the card; LVGL reports the new width only after its next layout pass.
-  int width=overlay_card::content_width(kind,columns), height=overlay_card::screen_height();int pad=overlay_card::pad(), top=ui::px(large?100:62), gap=ui::px(large?12:6),bh=ui::px(large?58:34),cw=(width-pad*2-gap)/2;
+  int width=overlay_card::content_width(kind,columns), height=overlay_card::screen_height();int pad=overlay_card::pad(), top=ui::px(large?100:62);
   // A thermostat's row whose list is open (climate_list): the bar names the row, and its state line stays with the card.
   tile_controls::ClimateRow listed;
   const bool listing=tile_controls::thermostat(t)&&climate_list_open(t,&listed);
   // The top bar of every page a tap opens (detail_bar): the back key and the name, on the glass's edges.
   auto top_bar=detail_bar::make(detail_root,listing?tile_controls::climate_row_name(t,listed.kind):t.name,
-                                {detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
+                                {detail_bar::BACK,[](lv_event_t *){card_back();}});
   auto *back=top_bar.back,*heading=top_bar.title;
   detail_heading=heading;
   const auto bm=detail_bar::metrics();
@@ -145,19 +145,9 @@ inline void show_detail(unsigned index){
   }else if(tile_controls::runnable(d)){
     render_run_detail(t,large,width,height);
   }else if(d==Domain::TIMER){
-    // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
-    card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
-      label(o,tr(t.state=="active"?txt::timer_running:t.state=="paused"?txt::timer_paused:txt::timer_stopped));});
-    auto *start=detail_button(tr(t.state=="active"?txt::timer_pause:txt::timer_start),pad,top+(ui::px(large?50:30)),cw,bh,40);
-    card_bind(lv_obj_get_child(start,0),t,[](lv_obj_t *o,const Tile &t,const CardPart &){label(o,tr(t.state=="active"?txt::timer_pause:txt::timer_start));});
-    detail_button(tr(txt::timer_cancel),pad+cw+gap,top+(ui::px(large?50:30)),cw,bh,41);
-    card_shaped(t,entity_shape);
+    render_timer_detail(t,large,width,pad,top);
   }else if(d==Domain::SUN){
-    card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
-      label(o,fill(txt::sun_sunrise,"time",screen_text::clock_text(t.extra().sunrise,screen_settings::current.clock_24h!=0)));});
-    card_bind(kit::words(detail_root,"",{.x=pad,.y=top+lv_font_get_line_height(detail_font)+(ui::px(large?10:4)),.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
-      label(o,fill(txt::sun_sunset,"time",screen_text::clock_text(t.extra().sunset,screen_settings::current.clock_24h!=0)));});
-    card_shaped(t,entity_shape);
+    render_sun_detail(t,large,width,pad,top);
   }
   // A card that leaves room sits in the middle of the glass; a picture fills it and stays where it is.
   // The back key and the name stay at the top of the card; the content under them is centred.

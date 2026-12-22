@@ -4065,12 +4065,12 @@ class Run:
         start = len(self.lines)
         await self.call('render_vacuum')
         line = await self.until(lambda l: 'vacuum open=' in l, 10, 'render_vacuum', start)
-        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=(\S*)', line)
+        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=([^\n]*)', line)
         keys = {}
         for item in (m[3] if m else '').split(';'):
             if '@' in item:
-                cmd, point = item.split('@')
-                keys.setdefault(int(cmd), []).append(tuple(int(n) for n in point.split(',')))
+                name, point = item.split('@')
+                keys.setdefault(name, []).append(tuple(int(n) for n in re.findall(r'\d+', point)[:2]))
         return {'open': bool(m and m[1] == '1'), 'view': int(m[2]) if m else -1, 'keys': keys}
 
     async def vacuum_panel(self, grid):
@@ -4175,11 +4175,11 @@ class Run:
             await asyncio.sleep(1.6)
             await answer_maps(since)
             await asyncio.sleep(0.6)
-        async def tap_cmd(cmd, index=0):
+        async def tap_key(name, index=0):
             card = await self.vacuum_probe()
-            spots = card['keys'].get(cmd)
+            spots = card['keys'].get(name)
             if not spots:
-                self.warnings.append(f'vacuum: no key {cmd} on {card["view"]}: {sorted(card["keys"])}')
+                self.warnings.append(f'vacuum: no key {name} on {card["view"]}: {sorted(card["keys"])}')
                 return False
             since = len(calls)
             await self.tap(*spots[min(index, len(spots) - 1)])
@@ -4229,17 +4229,17 @@ class Run:
             await back()
             await until_open(False)
         async def full_round():
-            if await tap_cmd(810 + 1):
-                await tap_cmd(810 + 3)
+            if await tap_key('room', 1):
+                await tap_key('room', 3)
                 await self.render('vacuum-card-picked')
-            if await tap_cmd(840):
-                await tap_cmd(810 + 0)
+            if await tap_key('rooms'):
+                await tap_key('room', 0)
                 await self.render('vacuum-rooms')
                 await back()
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines')
                 await back()
-            if await tap_cmd(842):
+            if await tap_key('how'):
                 await self.render('vacuum-how')
                 await back()
         await show('vacuum-card', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': routines}), then=full_round, dark=True)
@@ -4247,12 +4247,12 @@ class Run:
                                                   vc={'map': card_map, 'rooms': four, 'rt': routines, 'pg': 45, 'ar': 18}))
         await show('vacuum-card-error', *scene('error', battery=38, charging=False, vc={'map': card_map, 'rooms': four, 'rt': routines, 'err': 'Main brush jammed'}))
         async def ten_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-floors')
                 await back()
         await show('vacuum-card-ten', *scene('docked', vc={'map': card_map, 'rooms': ten, 'floors': ['Ground floor', 'First floor'], 'rt': routines}), then=ten_round)
         async def unmapped_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-unmapped')
                 await back()
         many_routines = [[f'button.robot_routine_{n}', name] for n, name in enumerate(
@@ -4260,9 +4260,9 @@ class Run:
              'Around the table', 'Under the bed', 'Bathroom', 'Weekly', 'Before guests', 'Pet hair', 'Night run', 'Edges',
              'Carpet boost', 'Spot clean', 'Hallway mop', 'Office', 'Everything'])]
         async def routines_round():
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines-20')
-                await tap_cmd(850)
+                await tap_key('page on')
                 await self.render('vacuum-routines-20-page2')
                 await back()
         await show('vacuum-card-routines20', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': many_routines}), then=routines_round)

@@ -13,7 +13,7 @@ namespace runtime_tiles {
 // placeholder), the title, the artist and the album, a progress bar that runs while the track plays, round keys for
 // previous, play or pause and next, and the volume row. media_card.h decides where everything goes for a tall card and
 // a wide one; the same parts draw the card here and a tile over the whole page (render_media_full). The keys go
-// through detail_command like every card's, the slider through commit_slider.
+// through card_keys_lvgl.h like every card's, the slider through commit_slider.
 inline lv_obj_t *media_progress_fill=nullptr,*media_elapsed_label=nullptr;  // the card's, moved by tick() once a second
 inline lv_obj_t *media_total_label=nullptr;
 inline int media_bar_width=0;
@@ -39,27 +39,32 @@ inline media_card::Metrics media_metrics(bool large,uint32_t duration=0){
   }
   return m;
 }
-// What the keys do, on the card and on a tile over the whole page: 20 play or pause, 21 previous, 22 next, 23 mute,
-// 24 turn on, 30 turn off.
-// Play or pause, mute, shuffle and repeat show at once (docs/OPTIMISTIC.md); the track keys and power wait for the
-// player, whose next track and state after power the screen cannot know.
-inline void media_action(Tile &t,int cmd){
-  using F=optimistic::Field;
-  if(cmd==20){
-    const auto a=tile_controls::media_play_action(t);
-    const auto w=tile_controls::wanted(t,tile_controls::MEDIA_PLAY_PAUSE);
-    if(a.valid()&&w.valid)wish(t,F::PLAYING,w.value,a.service,"","",media_entity(t));
-    else action("media_player.media_play_pause",media_entity(t));
-  }
-  if(cmd==21)action("media_player.media_previous_track",media_entity(t));
-  if(cmd==22)action("media_player.media_next_track",media_entity(t));
-  if(cmd==23)wish(t,F::MUTED,t.muted?"0":"1","media_player.volume_mute","is_volume_muted",t.muted?"false":"true",media_entity(t));
-  if(cmd==24)action("media_player.turn_on",media_entity(t));
-  if(cmd==30)action("media_player.turn_off",media_entity(t));
-  // Shuffle and repeat on the card (firmware 0.24.0+): the other way round, and repeat's next step.
-  if(cmd==25)wish(t,F::SHUFFLE,t.extra().media_shuffle==1?"0":"1","media_player.shuffle_set","shuffle",t.extra().media_shuffle==1?"false":"true",media_entity(t));
-  if(cmd==26){const std::string next=media_card::next_repeat(t.extra().media_repeat);wish(t,F::REPEAT,next,"media_player.repeat_set","repeat",next,media_entity(t));}
+// ---- What a player's keys do, on its card and on its tile over the whole page ----
+// Play or pause, shuffle and repeat show at once (docs/OPTIMISTIC.md); the track keys and power wait for the player,
+// whose next track and state after power the screen cannot know. Each acts on the speaker the player follows.
+inline void media_play(Tile &t,int=0){
+  const auto a=tile_controls::media_play_action(t);
+  const auto w=tile_controls::wanted(t,tile_controls::MEDIA_PLAY_PAUSE);
+  if(a.valid()&&w.valid)wish(t,optimistic::Field::PLAYING,w.value,a.service,"","",media_entity(t));
+  else action("media_player.media_play_pause",media_entity(t));
 }
+inline void media_previous(Tile &t,int=0){action("media_player.media_previous_track",media_entity(t));}
+inline void media_next(Tile &t,int=0){action("media_player.media_next_track",media_entity(t));}
+inline void media_turn_on(Tile &t,int=0){action("media_player.turn_on",media_entity(t));}
+inline void media_turn_off(Tile &t,int=0){action("media_player.turn_off",media_entity(t));}
+// Shuffle and repeat on the card (firmware 0.24.0+): the other way round, and repeat's next step.
+inline void media_shuffle(Tile &t,int=0){
+  const bool on=t.extra().media_shuffle==1;
+  wish(t,optimistic::Field::SHUFFLE,on?"0":"1","media_player.shuffle_set","shuffle",on?"false":"true",media_entity(t));
+}
+inline void media_repeat(Tile &t,int=0){
+  const std::string next=media_card::next_repeat(t.extra().media_repeat);
+  wish(t,optimistic::Field::REPEAT,next,"media_player.repeat_set","repeat",next,media_entity(t));
+}
+// The views over the card (firmware 0.24.0+), which open while a key is still on its way.
+inline void media_open_library(Tile &t,int){media_library::open(t.entity);}
+inline void media_open_speakers(Tile &t,int){media_library::speakers(t.entity);}
+inline void media_open_inputs(Tile &t,int){media_library::inputs(t.entity);}
 // An off or standby player shows one key: power, when the player can be turned on from here.
 inline bool media_off(const Tile &t){return t.state=="off" || t.state=="standby";}
 // A rounded box without a style of its own: the art's placeholder, the bar's track and its fill.
@@ -72,7 +77,6 @@ inline lv_obj_t *media_box(lv_obj_t *parent,lv_obj_t *existing,const media_card:
 }
 // A player's key: a glyph on a grey circle, the play key on the accent, shuffle and repeat bare. Faded while it cannot
 // be used. `existing` keeps a tile's key across redraws; the card builds its keys anew each time.
-inline constexpr kit::Tone MEDIA_KEY{theme::KEY,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER};
 inline constexpr kit::Tone MEDIA_BARE{theme::KEY,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER,LV_OPA_TRANSP};
 inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,kit::Key look){
   look.faded=LV_OPA_40;look.reach=look.tone.strength==LV_OPA_TRANSP?10:6;
@@ -270,12 +274,12 @@ inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,
   using namespace tile_controls;
   const intptr_t tag=card?2:0;
   const bool fresh_minus=!minus;
-  minus=media_key(parent,minus,{.at=minus_at,.icon=t.muted?glyph::MUTED:glyph::MINUS,.font=font,.tone=MEDIA_KEY,.enabled=step,.on_tap=media_volume_event,.user=(void*)tag,.when=LV_EVENT_CLICKED});
+  minus=media_key(parent,minus,{.at=minus_at,.icon=t.muted?glyph::MUTED:glyph::MINUS,.font=font,.tone=kit::RIMLESS,.enabled=step,.on_tap=media_volume_event,.user=(void*)tag,.when=LV_EVENT_CLICKED});
   if(fresh_minus){
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
   }
-  plus=media_key(parent,plus,{.at=plus_at,.icon=glyph::PLUS,.font=font,.tone=MEDIA_KEY,.enabled=step,.on_tap=media_volume_event,.user=(void*)(tag|1),.when=LV_EVENT_CLICKED});
+  plus=media_key(parent,plus,{.at=plus_at,.icon=glyph::PLUS,.font=font,.tone=kit::RIMLESS,.enabled=step,.on_tap=media_volume_event,.user=(void*)(tag|1),.when=LV_EVENT_CLICKED});
 }
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.
@@ -371,18 +375,18 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   detail_bar::hazy(capsule,media_ink());
   media_dark_key(back,false,false,g);
   set_color(heading,LV_STYLE_TEXT_COLOR,theme::rgb(media_ink()));
-  auto cb=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};
   const lv_font_t *icons=mini_icon_font?mini_icon_font:detail_font;
   const bool usable=fresh()&&t.available(),off=media_off(t);
   const bool power_off=usable&&(t.supported&feature::MEDIA_TURN_OFF)&&(!off||x.assumed);
   const bool power_on=usable&&(t.supported&feature::MEDIA_TURN_ON)&&!off&&x.assumed;
   int right=0;  // the keys at the right, in the top bar's places for them (detail_bar)
-  for(int cmd:{30,24}){
-    if(cmd==30?!power_off:!power_on)continue;
-    const auto slot=detail_bar::right_slot(detail_root,right++);
-    auto *key=media_key(detail_root,nullptr,{.at={slot.x,slot.y,slot.w,slot.h},.icon=glyph::STANDBY,.font=icons,.tone=MEDIA_KEY,.on_tap=cb,.user=(void*)(intptr_t)cmd});
+  auto standby=[&](CardTap tap){
+    auto *key=media_key(detail_root,nullptr,{.at=detail_bar::right_slot(detail_root,right++),.icon=glyph::STANDBY,.font=icons,.tone=kit::RIMLESS});
     media_dark_key(key,false,false,g);
-  }
+    answers(key,{tap,0,When::COMMAND,false});
+  };
+  if(power_off)standby(media_turn_off);
+  if(power_on)standby(media_turn_on);
   media_pill_obj=nullptr;
   // Two keys at the right: the name keeps clear of both.
   detail_bar::place_title(heading,detail_root,right);
@@ -400,13 +404,11 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   const int w=std::max(h,std::min(room,inset+icon_w+gap+text_width(name,font)+gap+icon_w+inset));
   const int mid=detail_bar::glass_left(detail_root)+overlay_card::screen_width()/2;
   const int centred=mid-w/2,px_left=centred>=lo&&centred+w<=hi?centred:lo+(room-w)/2;
-  auto *pill=lv_obj_create(detail_root);lv_obj_remove_style_all(pill);
-  lv_obj_set_pos(pill,px_left,bar_y+(bar-h)/2);lv_obj_set_size(pill,w,h);
-  lv_obj_set_style_radius(pill,LV_RADIUS_CIRCLE,0);lv_obj_add_flag(pill,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(pill,LV_OBJ_FLAG_SCROLLABLE);
+  auto *pill=kit::box(detail_root,{.at={px_left,bar_y+(bar-h)/2,w,h},.radius=kit::ROUND});
   // A haze of the stage's ink under the speaker's name (theme::haze).
   theme::wear(pill,theme::haze(media_ink(),40));theme::wear(pill,theme::haze(media_ink(),90),LV_STATE_PRESSED);
   lv_obj_set_ext_click_area(pill,(bar-h)/2);
-  lv_obj_add_event_cb(pill,cb,LV_EVENT_SHORT_CLICKED,(void*)(intptr_t)28);
+  answers(pill,{media_open_speakers,0,When::VIEW,false});
   media_pill_obj=pill;
   auto glyph_at=[&](const char *glyph,int gx){
     auto *icon=lv_label_create(pill);lv_obj_remove_flag(icon,LV_OBJ_FLAG_CLICKABLE);set_font(icon,icons);
@@ -679,41 +681,36 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   // The keys: previous, play or pause in white, next; shuffle and repeat at the ends where the row has room; under them
   // the volume row. An off player shows one power key instead, and no volume: it reports none. A player at rest with a
   // library shows the Library key.
-  auto cb=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};
   const lv_font_t *key_font=mini_icon_font?mini_icon_font:detail_font;
   const uint32_t g=media_face.ground;
-  std::vector<lv_obj_t *> keys;
+  auto media=[&](const Rect &r,const char *icon,const lv_font_t *font,const kit::Tone &tone,bool enabled,const Does &does){
+    return answers(media_key(detail_root,nullptr,{.at=r,.icon=icon,.font=font,.tone=tone,.enabled=enabled}),does);
+  };
   if(rest){
     // Where the keys would be: under the words on a tall card, in the column beside the cover on a wide one.
     const int w=std::min(std::max(l.next.right()-l.prev.x,ui::px(large?200:120)),l.title.w);
-    auto *start=detail_button(tr(txt::media_library),l.play.cx()-w/2,l.play.y+top,w,l.play.h,27);
-    lv_obj_set_style_radius(start,LV_RADIUS_CIRCLE,0);
-    set_color(start,LV_STYLE_BG_COLOR,theme::rgb(ink));
-    if(auto *words=lv_obj_get_child(start,0)){
-      if(control_font){set_font(words,control_font);lv_obj_set_height(words,lv_font_get_line_height(control_font));}
-      lv_obj_center(words);
-    }
+    auto *start=card_key({.at={l.play.cx()-w/2,l.play.y+top,w,l.play.h},.words=tr(txt::media_library),.font=control_font,
+                          .tone={ink,theme::ACCENT_PRESSED,theme::INK,kit::Tone::ALWAYS}},{media_open_library,0,When::VIEW});
     card_bind(start,t,media_start_paint);
   }else if(usable && media_off(t)){
-    if(can(feature::MEDIA_TURN_ON)){keys.push_back(media_key(detail_root,nullptr,{.at=at(l.play),.icon=glyph::STANDBY,.font=tile_icon_font(),.tone=kit::ACCENT,.on_tap=cb,.user=(void*)(intptr_t)24}));card_bind(keys.back(),t,media_primary_paint);}
+    if(can(feature::MEDIA_TURN_ON))card_bind(media(at(l.play),glyph::STANDBY,tile_icon_font(),kit::ACCENT,true,{media_turn_on}),t,media_primary_paint);
   }else{
-    keys={media_key(detail_root,nullptr,{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=cb,.user=(void*)(intptr_t)21}),
-          media_key(detail_root,nullptr,{.at=at(l.play),.icon=media_card::playing(t.state)?glyph::PAUSE:glyph::PLAY,.font=tile_icon_font(),.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=cb,.user=(void*)(intptr_t)20}),
-          media_key(detail_root,nullptr,{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_NEXT),.on_tap=cb,.user=(void*)(intptr_t)22})};
-    media_dark_key(keys[0],false,false,g);media_dark_key(keys[2],false,false,g);
-    card_bind(keys[1],t,media_play_paint);
+    media_dark_key(media(at(l.prev),glyph::PREVIOUS,key_font,kit::RIMLESS,can(feature::MEDIA_PREVIOUS),{media_previous}),false,false,g);
+    card_bind(media(at(l.play),media_card::playing(t.state)?glyph::PAUSE:glyph::PLAY,tile_icon_font(),kit::ACCENT,
+                    can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),{media_play,0,When::WISH}),t,media_play_paint);
+    media_dark_key(media(at(l.next),glyph::NEXT,key_font,kit::RIMLESS,can(feature::MEDIA_NEXT),{media_next}),false,false,g);
     // Shuffle on is the accent with a dot under it, as on a phone; repeat all and one the accent, off a faded white.
     if(l.sides && x.media_shuffle>=0 && (had&feature::MEDIA_SHUFFLE)){
-      keys.push_back(media_key(detail_root,nullptr,{.at=at(l.shuffle),.icon="\U000F049F",.font=key_font,.tone=MEDIA_BARE,.enabled=can(feature::MEDIA_SHUFFLE),.on_tap=cb,.user=(void*)(intptr_t)25}));
-      media_dark_key(keys.back(),false,true,g,soft);
-      card_bind(keys.back(),t,media_shuffle_paint);
+      auto *key=media(at(l.shuffle),"\U000F049F",key_font,MEDIA_BARE,can(feature::MEDIA_SHUFFLE),{media_shuffle,0,When::WISH});
+      media_dark_key(key,false,true,g,soft);
+      card_bind(key,t,media_shuffle_paint);
       const int d=ui::px(large?5:4);
       card_bind(media_box(detail_root,nullptr,Rect{at(l.shuffle).cx()-d/2,at(l.shuffle).bottom()+ui::px(2),d,d},media_accent(),LV_RADIUS_CIRCLE),t,media_shuffle_dot_paint);
     }
     if(l.sides && !x.media_repeat.empty() && (had&feature::MEDIA_REPEAT)){
-      keys.push_back(media_key(detail_root,nullptr,{.at=at(l.repeat),.icon=x.media_repeat=="one"?"\U000F0458":"\U000F0456",.font=key_font,.tone=MEDIA_BARE,.enabled=can(feature::MEDIA_REPEAT),.on_tap=cb,.user=(void*)(intptr_t)26}));
-      media_dark_key(keys.back(),false,true,g,soft);
-      card_bind(keys.back(),t,media_repeat_paint);
+      auto *key=media(at(l.repeat),x.media_repeat=="one"?"\U000F0458":"\U000F0456",key_font,MEDIA_BARE,can(feature::MEDIA_REPEAT),{media_repeat,0,When::WISH});
+      media_dark_key(key,false,true,g,soft);
+      card_bind(key,t,media_repeat_paint);
     }
     if(std::isfinite(t.volume))media_volume_row(detail_root,nullptr,at(l.minus),at(l.volume),at(l.plus),t,large,usable,(void*)(uintptr_t)index,true,key_font);
   }
@@ -722,15 +719,13 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   // library (firmware 0.24.0+).
   media_library_key=media_input_key=nullptr;
   int end=0;
-  for(int cmd:{27,29}){
-    if(cmd==27?!library:!inputs)continue;
-    auto *key=media_key(detail_root,nullptr,{.at=at(l.ends[end++]),.icon=cmd==27?"\U000F0CB8":"\U000F0206",.font=key_font,.tone=MEDIA_KEY,.on_tap=cb,.user=(void*)(intptr_t)cmd});
+  auto end_key=[&](const char *icon,CardTap opens){
+    auto *key=media(at(l.ends[end++]),icon,key_font,kit::RIMLESS,true,{opens,0,When::VIEW,false});
     media_dark_key(key,false,false,g);
-    (cmd==27?media_library_key:media_input_key)=key;
-  }
-  // Only the keys the player supports join the card's actions: tick() enables those again after a wait, and a key
-  // the player lacks stays faded.
-  for(auto *k:keys)if(!lv_obj_has_state(k,LV_STATE_DISABLED) && detail_action_count<32)detail_actions[detail_action_count++]=k;
+    return key;
+  };
+  if(library)media_library_key=end_key("\U000F0CB8",media_open_library);
+  if(inputs)media_input_key=end_key("\U000F0206",media_open_inputs);
   // From here on the card paints itself: a new track, its cover and its colour too.
   card_shaped(t,media_card_shape);
 }

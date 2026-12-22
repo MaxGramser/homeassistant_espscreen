@@ -14,7 +14,7 @@ namespace runtime_tiles {
 // down or goes off. A mode that needs a code opens the keypad in the card's place: the dots, a line of words and
 // twelve keys. The code goes to Home Assistant with the action and is wiped here as soon as it is sent. The screen
 // never logs it, stores it or puts it in an event.
-inline constexpr int ALARM_MODE_FIRST=600,ALARM_DIGIT_FIRST=610,ALARM_CLEAR=620,ALARM_OK=621;
+
 // What the keypad of the open card holds. It lives outside the card's widgets, so a new state (the card is drawn
 // again) keeps what was typed.
 struct AlarmPad {
@@ -382,25 +382,26 @@ inline void alarm_keys_state(){
     lv_obj_set_style_text_color(alarm_line,alarm_red?theme::color(theme::ON_ACCENT):bad?lv_color_hex(theme::foreground(alarm_panel::RED)):theme::color(theme::MUTED),0);
   }
 }
-// A key with an icon and a word side by side, centred: the mode keys and the Disarm key.
-inline void alarm_key_face(lv_obj_t *key,const char *icon,const std::string &word,const lv_font_t *icons,const lv_font_t *text,lv_color_t ink,int w,int h){
-  auto *words=lv_obj_get_child(key,0);
-  lv_obj_set_align(words,LV_ALIGN_TOP_LEFT);   // detail_button centred it; this face places it itself
-  lv_obj_set_style_text_font(words,text,0);lv_label_set_text(words,word.c_str());lv_obj_set_style_text_color(words,ink,0);
-  const int icon_w=icons?lv_font_get_line_height(icons):0,room=std::max(1,w-icon_w-ui::px(8)-2*ui::px(10));
-  // A word that does not fit whole leaves the key to its icon, which says the same thing, rather than to "Vac…".
-  const bool word_fits=text_width(word,text)<=room||!icons;
-  if(!word_fits)lv_obj_add_flag(words,LV_OBJ_FLAG_HIDDEN);
-  const int gap=word_fits?ui::px(8):0,word_w=word_fits?std::min(room,text_width(word,text)):0;
-  lv_obj_set_size(words,std::max(1,word_w),lv_font_get_line_height(text));
-  const int x=(w-icon_w-gap-word_w)/2;
-  lv_obj_set_pos(words,x+icon_w+gap,(h-lv_font_get_line_height(text))/2);lv_obj_set_style_text_align(words,LV_TEXT_ALIGN_LEFT,0);
-  if(icons){
-    auto *glyph=lv_label_create(key);lv_label_set_text(glyph,icon);lv_obj_set_style_text_font(glyph,icons,0);lv_obj_set_style_text_color(glyph,ink,0);
-    lv_obj_set_pos(glyph,x,(h-icon_w)/2);lv_obj_remove_flag(glyph,LV_OBJ_FLAG_CLICKABLE);
-  }
-}
 inline const lv_font_t *largest_digits(const char *text,int width,int height);
+// The dark key on the red of a panel that goes off.
+inline constexpr kit::Tone ALARM_DARK{theme::BUTTON_DARK,theme::BUTTON_DARK_PRESSED,theme::ON_ACCENT};
+// ---- What its keys do. The keypad is a lock's too (firmware 0.5.0+) ----
+inline void alarm_digit_tap(Tile &t,int digit){
+  if(!alarm_pad.open||alarm_lock.locked(esphome::millis())||alarm_attempt.active||alarm_pad.code.size()>=alarm_panel::CODE_MAX)return;
+  alarm_pad.code+=(char)('0'+digit);alarm_pad.note=0;
+  // The dots follow the finger at once; a fifth digit makes the row longer, so it is drawn again.
+  alarm_draw_dots(alarm_keypad_layout);
+  alarm_keys_state();
+  // The last digit of a code whose length the tile gives sends it, as OK would (alarm_panel::sends_now).
+  if(alarm_panel::sends_now(alarm_send_after(),(unsigned)alarm_pad.code.size())&&fresh()&&t.available())alarm_send(t);
+}
+// Delete takes the last digit back, as a phone's keypad does.
+inline void alarm_delete_tap(Tile &,int){
+  if(!alarm_pad.code.empty()){alarm_pad.code.back()='\0';alarm_pad.code.pop_back();}
+  alarm_pad.note=0;alarm_draw_dots(alarm_keypad_layout);alarm_keys_state();
+}
+inline void alarm_ok_tap(Tile &t,int){alarm_send(t);}
+inline void alarm_mode_tap(Tile &t,int mode){alarm_choose(t,(unsigned)mode);}
 // The keypad: the dots, a line of words and twelve keys, in the card's place. The alarm panel's and a lock's.
 // `top` is right under the card's bar: the keypad's title is the bar's name (Disarm), so the state line gives way and
 // the keys take its room. `red`: the panel goes off or counts someone in, and the whole glass behind it turns red.
@@ -435,32 +436,20 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
   if(!digits)digits=watch_font?watch_font:detail_font;
   const lv_font_t *glyphs=icons&&lv_font_get_line_height(icons)<=cell.h-ui::px(6)?icons:mini;
   const int radius=std::min(m.radius(),cell.h/3);
-  const unsigned before=detail_action_count;
   for(int i=0;i<12;++i){
-    const Rect &r=l.keys[i];
     // The keys beside 0: delete and OK, or nothing and delete when the code sends itself (alarm_panel::Side).
     const Side side=i==9?left_of_zero(send_after):i==11?right_of_zero(send_after):Side::NONE;
     if((i==9||i==11)&&side==Side::NONE)continue;
     const bool ok=side==Side::OK,erase=side==Side::DELETE;
-    const int digit=i<9?i+1:0;
-    auto *key=detail_button("",r.x,r.y,r.w,r.h,ok?ALARM_OK:erase?ALARM_CLEAR:ALARM_DIGIT_FIRST+digit);
-    lv_obj_set_style_radius(key,radius,0);
-    // On red the OK key is the dark key of the card's Disarm, as blue on red would clash.
-    const theme::Role ok_bg=red?theme::BUTTON_DARK:theme::ACCENT,ok_down=red?theme::BUTTON_DARK_PRESSED:theme::ACCENT_PRESSED;
-    lv_obj_set_style_bg_color(key,theme::color(ok?ok_bg:theme::CARD),0);
-    lv_obj_set_style_bg_color(key,theme::color(ok?ok_down:theme::KEY),LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(key,ok||red?0:theme::hairline(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
+    const std::string digit=std::to_string(i<9?i+1:0);
+    // On red the OK key is the dark key of the card's Disarm, as blue on red would clash, and no key has a line.
+    const kit::Tone tone=ok?(red?ALARM_DARK:kit::ACCENT):kit::Tone{theme::CARD,theme::KEY,theme::INK,kit::Tone::NEVER,LV_OPA_COVER,red?kit::NONE:kit::Colour(theme::LINE)};
+    // The keypad keeps its own states (alarm_keys_state), not the card's "wait for Home Assistant" ones.
+    alarm_keys[i]=card_key({.at=l.keys[i],.icon=ok?glyph::CHECK:erase?glyph::ERASE:digit.c_str(),.font=ok||erase?glyphs:digits,.tone=tone,.radius=radius},
+                           ok?Does{alarm_ok_tap,0,When::DIRECT,false}:erase?Does{alarm_delete_tap,0,When::LOCAL,false}:Does{alarm_digit_tap,i<9?i+1:0,When::LOCAL,false});
     // On a glass of ink the dark OK key on the red ground is ink on ink: a rim in its glyph's tone is its shape.
-    if(ok&&red)theme::rim(key,true,0,theme::hex(theme::ON_ACCENT));
-    auto *face=lv_obj_get_child(key,0);
-    lv_obj_set_style_text_font(face,ok||erase?glyphs:digits,0);
-    lv_label_set_text(face,ok?glyph::CHECK:erase?glyph::ERASE:std::to_string(digit).c_str());
-    lv_obj_set_style_text_color(face,theme::color(ok?theme::ON_ACCENT:theme::INK),0);
-    lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
-    alarm_keys[i]=key;
+    if(ok&&red)theme::rim(alarm_keys[i],true,0,theme::hex(theme::ON_ACCENT));
   }
-  // The keypad keeps its own states (alarm_keys_state), not the card's "wait for Home Assistant" ones.
-  detail_action_count=before;
   alarm_keys_state();
 }
 inline uint32_t security_card_shape(const Tile &t);
@@ -522,28 +511,21 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
     else if(look==LOOK_NONE&&alarm_arrived(t))alarm_spring(circle,armed(t.state)?450:0);
   }
   if(urgent_card){
-    auto *key=detail_button("",l.disarm.x,l.disarm.y,l.disarm.w,l.disarm.h,ALARM_MODE_FIRST+DISARM);
-    lv_obj_set_style_radius(key,l.disarm.h/2,0);
-    lv_obj_set_style_bg_color(key,theme::color(theme::BUTTON_DARK),0);lv_obj_set_style_bg_color(key,theme::color(theme::BUTTON_DARK_PRESSED),LV_STATE_PRESSED);
-    alarm_key_face(key,glyph::SHIELD_OFF,alarm_action_text(DISARM),icons&&lv_font_get_line_height(icons)<=l.disarm.h-ui::px(8)?icons:mini,
-                   watch_font?watch_font:text,theme::color(theme::ON_ACCENT),l.disarm.w,l.disarm.h);
+    const lv_font_t *disarm_icons=icons&&lv_font_get_line_height(icons)<=l.disarm.h-ui::px(8)?icons:mini;
+    card_key({.at=l.disarm,.icon=glyph::SHIELD_OFF,.words=alarm_action_text(DISARM),.font=watch_font?watch_font:text,.icon_font=disarm_icons,
+              .tone=ALARM_DARK,.margin=ui::px(10)},{alarm_mode_tap,DISARM});
     return;
   }
   const lv_font_t *key_icons=icons&&lv_font_get_line_height(icons)<=(l.key_count?l.keys[0].h:0)-ui::px(10)?icons:mini;
   for(unsigned i=0;i<l.key_count;++i){
     const unsigned mode=offered[i];
-    const Rect &r=l.keys[i];
     const bool current=t.state==MODES[mode].state;
-    auto *key=detail_button("",r.x,r.y,r.w,r.h,ALARM_MODE_FIRST+(int)mode);
-    lv_obj_set_style_radius(key,r.h/2,0);
-    const uint32_t mode_colour=mode==DISARM?theme::STATE_OFF:GREEN;
-    lv_obj_set_style_bg_color(key,current?lv_color_hex(theme::chosen(theme::state(mode_colour))):theme::color(theme::CARD),0);
-    lv_obj_set_style_bg_color(key,theme::color(theme::KEY),LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(key,current?0:theme::hairline(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
-    alarm_key_face(key,MODES[mode].icon,alarm_mode_text(mode),key_icons,text,
-                   current?theme::color(theme::ON_ACCENT):theme::color(theme::INK),r.w,r.h);
+    kit::Tone tone=kit::LINED;
+    if(current)tone={theme::chosen(theme::state(mode==DISARM?theme::STATE_OFF:GREEN)),theme::KEY,theme::ON_ACCENT,kit::Tone::NEVER};
     // The icon in the mode's colour on a white key, as Home Assistant colours its choices.
-    if(!current&&lv_obj_get_child_count(key)>1)lv_obj_set_style_text_color(lv_obj_get_child(key,1),mode==DISARM?theme::color(theme::SLATE):lv_color_hex(theme::foreground(GREEN)),0);
+    const kit::Colour icon_ink=current?kit::NONE:mode==DISARM?kit::Colour(theme::SLATE):kit::Colour(theme::foreground(GREEN));
+    card_key({.at=l.keys[i],.icon=MODES[mode].icon,.words=alarm_mode_text(mode),.font=text,.icon_font=key_icons,.icon_ink=icon_ink,
+              .tone=tone,.margin=ui::px(10)},{alarm_mode_tap,(int)mode});
   }
 }
 // The alarm's card claims the glass while its panel goes off or counts someone in (glass_owner.h): an alert, a ring, a
@@ -608,37 +590,6 @@ inline void alarm_tick(){
     lv_arc_set_value(alarm_ring,(int32_t)std::min(shown_left(alarm_left(t)),t.extra().alarm_delay));
   }
 #endif
-}
-inline void alarm_command(int cmd){
-  if(detail_index>=model.count)return;
-  auto &t=model.tiles[detail_index];
-  // The keypad is a lock's too (firmware 0.5.0+); the mode keys are the alarm's own.
-  if(t.domain()!=Domain::ALARM_CONTROL_PANEL&&!(t.domain()==Domain::LOCK&&cmd>=ALARM_DIGIT_FIRST))return;
-  const uint32_t now=esphome::millis();
-  if(cmd>=ALARM_DIGIT_FIRST&&cmd<ALARM_DIGIT_FIRST+10){
-    if(!alarm_pad.open||alarm_lock.locked(now)||alarm_attempt.active||alarm_pad.code.size()>=alarm_panel::CODE_MAX)return;
-    if(!screen_input::touch_guard.accept_repeat(now,300+cmd))return;
-    alarm_pad.code+=(char)('0'+cmd-ALARM_DIGIT_FIRST);alarm_pad.note=0;
-    // The dots follow the finger at once; a fifth digit makes the row longer, so it is drawn again.
-    alarm_draw_dots(alarm_keypad_layout);
-    alarm_keys_state();
-    // The last digit of a code whose length the tile gives sends it, as OK would (alarm_panel::sends_now).
-    if(alarm_panel::sends_now(alarm_send_after(),(unsigned)alarm_pad.code.size())&&fresh()&&t.available())alarm_send(t);
-    return;
-  }
-  if(cmd==ALARM_CLEAR){
-    // Delete takes the last digit back, as a phone's keypad does.
-    if(!screen_input::touch_guard.accept_repeat(now,300+cmd))return;
-    if(!alarm_pad.code.empty()){alarm_pad.code.back()='\0';alarm_pad.code.pop_back();}
-    alarm_pad.note=0;alarm_draw_dots(alarm_keypad_layout);alarm_keys_state();
-    return;
-  }
-  if(!fresh()||!allowed(now,300+cmd,"alarm:"+t.entity)||!t.available())return;
-  if(cmd==ALARM_OK){alarm_send(t);return;}
-  if(cmd>=ALARM_MODE_FIRST&&cmd<ALARM_MODE_FIRST+(int)alarm_panel::MODE_COUNT){
-    if(t.waiting(now))return;
-    alarm_choose(t,(unsigned)(cmd-ALARM_MODE_FIRST));
-  }
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

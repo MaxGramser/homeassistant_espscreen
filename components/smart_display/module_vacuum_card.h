@@ -13,9 +13,6 @@ namespace vacuum_card {
 void render(Tile &t, lv_obj_t *heading, int width, int height);
 // Whether the card takes the whole glass (landscape glass with a map, or low glass).
 bool wide(const Tile &t);
-// The card's own keys (800-899) and what they do.
-bool handles(int cmd);
-void command(Tile &t, int cmd);
 // The open card shows its rooms to pick (the word beside the map on the robot's larger tile).
 void open_rooms();
 // The back key: a view of the card goes back to the card (true), the card itself closes (false).

@@ -197,8 +197,7 @@ inline int climate_card_mode_keys=0;  // how many mode keys the open card has
 // The power key: lit while the device runs in any mode.
 inline void climate_power_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool off=tile_controls::climate_off(t);
-  theme::ground(key,off?theme::KEY:theme::KEY_ON);
-  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::KEY_ON_ICON));
+  kit::wear(key,power_tone(!off));
 }
 // The number between - and +: the value being set, grey while the device is off.
 inline void climate_number_paint(lv_obj_t *number,const Tile &t,const CardPart &){
@@ -213,24 +212,24 @@ inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part
   paint_state(key,LV_STATE_DISABLED,card_blocked||end);
 }
 // A mode key (value: its mode), in Home Assistant's colour for its mode while it is the one in use.
+inline kit::Tone climate_mode_tone(bool selected,uint32_t colour){
+  if(selected)return {theme::chosen(colour),theme::KEY,theme::ON_ACCENT,kit::Tone::NEVER};
+  return {theme::CARD,theme::KEY,theme::SLATE,kit::Tone::NEVER,LV_OPA_COVER,theme::LINE};
+}
 inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
   const bool selected=!tile_controls::climate_off(t)&&part.value==tile_controls::current_mode(t);
   const uint32_t colour=tile_controls::thermostat_mode_color(t,part.value);
-  set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(theme::chosen(colour)):theme::color(theme::CARD));
-  set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
-  if(auto *glyph=lv_obj_get_child(key,0)){
-    set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
+  kit::wear(key,climate_mode_tone(selected,colour));
 #ifdef SD_MOD_LIVING_ICONS
-    living_icons::dress(glyph,selected&&tile_controls::at_work(t));
+  if(auto *glyph=kit::face(key))living_icons::dress(glyph,selected&&tile_controls::at_work(t));
 #endif
-  }
 }
 // A segment of the fan or swing row (arg: the row's kind, value: its choice).
 inline void climate_row_paint(lv_obj_t *segment,const Tile &t,const CardPart &part){
   // The rows are worked out once per paint of the card, not once per segment.
   static uint32_t pass=0;static std::vector<tile_controls::ClimateRow> rows;
   if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
-  for(const auto &row:rows)if(row.kind==(char)part.arg){segment_paint(segment,row.current==part.value);return;}
+  for(const auto &row:rows)if(row.kind==(char)part.arg){kit::choose(segment,row.current==part.value);return;}
 }
 // A card of two pages (climate_card::paged_layout): the pager's chevrons turn it.
 inline void climate_pager_step(int step){
@@ -259,13 +258,44 @@ inline void climate_list_paint(lv_obj_t *row,const Tile &t,const CardPart &part)
   if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
   for(const auto &r:rows)if(r.kind==(char)part.arg){choice_row_paint(row,r.current==part.value);return;}
 }
-inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,int place,const Rect &r,const lv_font_t *font){
-  auto *key=lv_obj_create(detail_root);lv_obj_remove_style_all(key);
-  lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
-  lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key,r.h/2,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,0);
-  theme::ground(key,theme::TRACK);theme::ground(key,theme::KEY_PRESSED,LV_STATE_PRESSED);
-  lv_obj_set_style_opa(key,LV_OPA_50,LV_STATE_DISABLED);
+inline void climate_list_open_tap(Tile &t,int kind){
+  for(const auto &row:tile_controls::climate_rows(t))
+    if(row.kind==(char)kind&&row.listed()){climate_list=row.kind;select_page=-1;redraw_detail();}
+}
+// A choice of a row, from its segment or from its open list, as a wish (docs/OPTIMISTIC.md): a mode as the mode keys
+// send it, the fan, the swing and the away mode as their own action. `arg`: choice_of(the row's kind, its place).
+inline void climate_choose(Tile &t,int arg){
+  for(const auto &row:tile_controls::climate_rows(t)){
+    if(row.kind!=row_of(arg)||place_of(arg)>=row.values.size())continue;
+    const std::string &value=row.values[place_of(arg)];
+    if(value==row.current)break;
+    if(row.kind=='m'){climate_mode_wish(t,value);break;}
+    const auto a=tile_controls::climate_row_action(t,row.kind,value);
+    using F=optimistic::Field;
+    wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
+    break;
+  }
+  if(!climate_list)return;
+  climate_list=0;
+  redraw_detail();
+}
+inline void climate_mode_tap(Tile &t,int i){
+  const auto modes=tile_controls::climate_modes(t);
+  if(i<(int)modes.size()&&modes[i]!=tile_controls::current_mode(t))climate_mode_wish(t,modes[i]);
+}
+inline void climate_power_tap(Tile &t,int){
+  climate_power(t);
+  redraw_detail();
+}
+// An end of a range, tapped: - and + move that one from now on, on the tile too.
+inline void climate_end_tap(Tile &t,int end){
+  t.range_end=(uint8_t)end;
+  climate_paint_ends(t);
+  refresh_tile(detail_index,redraw_log::TileWhy::finger);
+}
+inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,const Rect &r,const lv_font_t *font){
+  auto *key=card_row(detail_root,{.at=r,.tone={theme::TRACK,theme::KEY_PRESSED,theme::INK},.radius=r.h/2,.reach=overlay_card::grown(r.h)},
+                      {climate_list_open_tap,row.kind,When::VIEW});
   const lv_font_t *glyphs=mini_icon_font?mini_icon_font:font;
   const int side=std::max(ui::px(10),r.h/3),text_y=(r.h-line_of(font))/2,chevron=line_of(glyphs);
   // The choice comes first: it keeps the width of the row's widest choice, so no choice is cut and it never moves; the
@@ -280,11 +310,6 @@ inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,
   auto *value=kit::words(key,row.current_label(),{.x=value_right-value_w,.y=text_y,.w=value_w,.font=font,.align=LV_TEXT_ALIGN_RIGHT});
   lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
   kit::words(key,"\U000F0142",{.x=value_right,.y=(r.h-chevron)/2,.w=chevron,.font=glyphs,.ink=theme::CHEVRON,.align=LV_TEXT_ALIGN_RIGHT});
-  for(uint32_t i=0;i<lv_obj_get_child_count(key);++i)lv_obj_remove_flag(lv_obj_get_child(key,i),LV_OBJ_FLAG_CLICKABLE);
-  overlay_card::touchable(key,r.h);
-  lv_obj_add_event_cb(key,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
-                      (void*)(intptr_t)(CLIMATE_LIST_OPEN+place));
-  if(detail_action_count<32)detail_actions[detail_action_count++]=key;
   card_bind(value,t,climate_list_value_paint,"",row.kind);
 }
 // The line that says what the device does (arg 1: the short words of the caption under the number).
@@ -325,7 +350,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   // A row's list while one is open: the select card's rows under the top bar, which show_detail gave the row's name.
   tile_controls::ClimateRow listed;
   if(climate_list_open(t,&listed)){
-    render_choice_list(t,listed.values,listed.labels,listed.current,CLIMATE_LIST_FIRST,climate_list_paint,listed.kind,
+    render_choice_list(t,listed.values,listed.labels,listed.current,{climate_choose,choice_of(listed.kind,0),When::WISH},climate_list_paint,listed.kind,
                        large,width,height,overlay_card::pad(),top);
     card_shaped(t,climate_card_shape);
     return;
@@ -358,8 +383,8 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   // The power key, across from the back key: lit while the device runs in any mode. It is there while it can do
   // something (tile_controls::climate_power): a card is built again when that changes (climate_shape).
   climate_card_mode_keys=0;
-  if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::KEY_ON,
-                              off?theme::ICON_OFF:theme::KEY_ON_ICON,CLIMATE_POWER),t,climate_power_paint);
+  if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)
+    card_bind(card_key({.at=bar_key(),.icon=tile_controls::glyph::POWER,.font=mini,.tone=power_tone(!off)},{climate_power_tap,0,When::WISH}),t,climate_power_paint);
   if(detail_bar_state){
     detail_status=card_bind(detail_bar_state,t,card_status_paint);  // the state in the top bar's capsule
   }else if(!l.status.empty()){
@@ -369,9 +394,9 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   // The setpoint: the number between the two keys, the word under it while there is room.
   // On the glass's ground, no card of its own: white is what a finger touches. The - and + are the mode keys' kind.
   const lv_font_t *key_icons=tile_icons&&lv_font_get_line_height(tile_icons)<=l.minus.h-ui::px(8)?tile_icons:mini;
-  auto *down=climate_round_key(l.minus,tile_controls::glyph::MINUS,key_icons,theme::CARD,theme::INK,CLIMATE_DOWN);
-  auto *up=climate_round_key(l.plus,tile_controls::glyph::PLUS,key_icons,theme::CARD,theme::INK,CLIMATE_UP);
-  for(lv_obj_t *key:{down,up}){lv_obj_set_style_border_width(key,theme::hairline(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);}
+  const kit::Tone step_tone{theme::CARD,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER,LV_OPA_COVER,theme::LINE};
+  auto *down=card_key({.at=l.minus,.icon=tile_controls::glyph::MINUS,.font=key_icons,.tone=step_tone},{climate_step,-1,When::SERIES});
+  auto *up=card_key({.at=l.plus,.icon=tile_controls::glyph::PLUS,.font=key_icons,.tone=step_tone},{climate_step,1,When::SERIES});
   // A range stops at the other end in climate_step; a single setpoint fades the key at the end of the span.
   card_bind(down,t,climate_limit_paint,"",-1);card_bind(up,t,climate_limit_paint,"",1);
   (void)known;
@@ -443,13 +468,10 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
       lv_obj_remove_flag(cap,LV_OBJ_FLAG_CLICKABLE);
     }
     for(uint8_t i=0;i<2;++i){
-      auto *knob=detail_button("",0,0,climate_knob_d,climate_knob_d,i?CLIMATE_END_HIGH:CLIMATE_END_LOW);
-      lv_obj_set_style_radius(knob,LV_RADIUS_CIRCLE,0);
-      lv_obj_set_style_bg_color(knob,theme::color(theme::CARD),0);
-      lv_obj_set_style_bg_color(knob,lv_color_hex(range_tint(i?tile_controls::RANGE_HIGH:tile_controls::RANGE_LOW)),LV_STATE_PRESSED);
+      const int end=i?tile_controls::RANGE_HIGH:tile_controls::RANGE_LOW;
+      auto *knob=card_key({.at={0,0,climate_knob_d,climate_knob_d},.tone={theme::CARD,range_tint(end),theme::INK},.reach=ui::touch_min()/2},{climate_end_tap,end,When::LOCAL});
       lv_obj_set_style_border_color(knob,lv_color_hex(tile_controls::mode_color(sides[i])),0);
       lv_obj_set_style_shadow_width(knob,ui::px(6),0);lv_obj_set_style_shadow_opa(knob,LV_OPA_20,0);
-      lv_obj_set_ext_click_area(knob,ui::touch_min()/2);
       climate_ends[i]=knob;
     }
     // The room's mark: a line a little taller than the band, only while the device has work to do. Home Assistant
@@ -476,18 +498,11 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     // More modes than keys: the mode in use takes the last key, so the card always says where it stands.
     climate_card_mode_keys=shown_modes;
     const std::vector<std::string> keys=climate_shown_keys(modes,shown_modes,mode);
-    std::vector<int> commands(shown_modes);
-    for(int i=0;i<shown_modes;++i)commands[i]=CLIMATE_MODE_FIRST+(int)(std::find(modes.begin(),modes.end(),keys[i])-modes.begin());
     const lv_font_t *mode_icons=tile_icons&&lv_font_get_line_height(tile_icons)<=l.modes.h-ui::px(6)?tile_icons:mini;
     for(int i=0;i<shown_modes;++i){
-      auto *key=detail_button("",l.modes.x+i*(key_w+l.mode_gap),l.modes.y,key_w,l.modes.h,commands[i]);
-      lv_obj_set_style_radius(key,l.modes.h/2,0);
-      lv_obj_set_style_bg_color(key,theme::color(theme::KEY),LV_STATE_PRESSED);
-      lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
-      auto *glyph=lv_obj_get_child(key,0);
-      if(mode_icons)lv_obj_set_style_text_font(glyph,mode_icons,0);
-      lv_label_set_text(glyph,tile_controls::thermostat_mode_icon(t,keys[i]));
-      lv_obj_set_size(glyph,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(glyph);
+      const int place=(int)(std::find(modes.begin(),modes.end(),keys[i])-modes.begin());
+      auto *key=card_key({.at={l.modes.x+i*(key_w+l.mode_gap),l.modes.y,key_w,l.modes.h},.icon=tile_controls::thermostat_mode_icon(t,keys[i]),
+                          .font=mode_icons,.tone=climate_mode_tone(false,0)},{climate_mode_tap,place,When::WISH});
       card_bind(key,t,climate_mode_paint,keys[i]);
     }
   }
@@ -498,11 +513,11 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
       const auto &row=rows[i];
       const int icon_h=mini?lv_font_get_line_height(mini):m.text_h;
       kit::words(detail_root,row.icon,{.x=l.row_icons[i].x,.y=l.row_icons[i].y+(l.row_icons[i].h-icon_h)/2,.w=l.row_icons[i].w,.font=mini,.ink=theme::SUBTLE});
-      if(row.listed()){climate_list_key(t,row,i,l.row_tracks[i],text);continue;}
+      if(row.listed()){climate_list_key(t,row,l.row_tracks[i],text);continue;}
       int chosen=-1;
       for(size_t v=0;v<row.values.size();++v)if(row.values[v]==row.current)chosen=(int)v;
-      const auto made=segments(l.row_tracks[i].x,l.row_tracks[i].y,l.row_tracks[i].w,l.row_tracks[i].h,row.labels,chosen,
-                               CLIMATE_ROW_FIRST+i*6,theme::hex(theme::TRACK),false,text,small);
+      const auto made=card_segments({.at=l.row_tracks[i],.labels=row.labels,.chosen=chosen,.font=text,.smaller=small},
+                                    {climate_choose,choice_of(row.kind,0),When::WISH});
       for(size_t v=0;v<made.size()&&v<row.values.size();++v)card_bind(made[v],t,climate_row_paint,row.values[v],row.kind);
     }
   }

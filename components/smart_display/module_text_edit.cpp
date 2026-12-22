@@ -101,7 +101,7 @@ static void save() {
     const std::string value = page.entry.text;
     rt::wish(*t, optimistic::Field::TEXT, value, t->service("set_value"), "value", value);
   }
-  rt::detail_command(-1);
+  rt::card_back();
 }
 static void area_draw(lv_event_t *e) {
   lv_area_t a;
@@ -148,7 +148,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   page.spec = text_edit::spec(t.minimum, t.maximum, t.secret);
   keyboard::reset(page.entry, text_edit::start(t.state));
   // The top bar: back sends nothing, the check at the right saves, as the check at the keys' bottom right does.
-  const auto bar = detail_bar::make(root, t.name.empty() ? t.entity : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::detail_command(-1); }},
+  const auto bar = detail_bar::make(root, t.name.empty() ? t.entity : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::card_back(); }},
                                     {keyboard::I_CHECK, [](lv_event_t *) { if (tile_open() && rt::allowed(esphome::millis(), 3399, page.entity)) save(); }});
   page.save = bar.right[0];
   page.area = lv_obj_create(root);
@@ -164,7 +164,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   k.changed = [](const std::string &) { area_again(); };
   k.suggestion = nullptr;
   k.moved = [] { show(); };
-  k.hidden = [] { rt::detail_command(-1); };
+  k.hidden = [] { rt::card_back(); };
   k.send = [](const std::string &) { save(); };
   show();
   rt::card_shaped(t, shape);

@@ -2,10 +2,12 @@
 //
 // Compiled on its own, as button_view.cpp is: one copy of each for main.cpp and the modules, out of main.cpp's literal
 // pools (docs/ARCHITECTURE.md, "What is a file of its own").
+// What proves it: tests/test_kit.py, tools/compare_glass.py.
 #include "kit.h"
 #include <algorithm>
 #include <cstring>
 #include "detail_bar.h"
+#include "overlay_card.h"
 #include "tile_icon.h"
 
 namespace kit {
@@ -36,6 +38,11 @@ lv_obj_t *page(lv_obj_t *parent, Colour ground, lv_opa_t strength) {
   return o;
 }
 
+static int width_of(const std::string &text, const lv_font_t *font) {
+  lv_point_t size;
+  lv_text_get_size(&size, text.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  return size.x;
+}
 // The one label words, icons and the faces of keys are.
 static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *font, const Colour &ink) {
   auto *l = lv_label_create(parent);
@@ -84,12 +91,16 @@ lv_obj_t *key(lv_obj_t *parent, const Key &props) {
   }
   if (props.reach) lv_obj_set_ext_click_area(k, props.reach);
   if (props.faded != LV_OPA_COVER) lv_obj_set_style_opa(k, props.faded, LV_STATE_DISABLED);
-  if (props.words) {
-    words(k, props.words, {.w = props.at.w - 12, .font = props.font, .align = LV_TEXT_ALIGN_CENTER});
-  } else {
-    letters(k, props.icon ? props.icon : "", props.font ? props.font : detail_bar::icon_font, props.tone.ink);
+  if (props.words && props.icon) {
+    words(k, "", {.font = props.font, .align = LV_TEXT_ALIGN_CENTER});
+    letters(k, props.icon, props.icon_font, props.icon_ink ? props.icon_ink : props.tone.ink);
+    lv_obj_set_user_data(k, reinterpret_cast<void *>(static_cast<intptr_t>(props.margin)));
+    say(k, props.words);
+  } else if (props.words) {
+    lv_obj_center(words(k, props.words, {.w = props.at.w - 2 * props.margin, .font = props.font, .align = LV_TEXT_ALIGN_CENTER}));
+  } else if (props.icon) {
+    lv_obj_center(letters(k, props.icon, props.font ? props.font : detail_bar::icon_font, props.tone.ink));
   }
-  lv_obj_center(face(k));
   wear(k, props.tone);
   if (!props.enabled) lv_obj_add_state(k, LV_STATE_DISABLED);
   if (props.on_tap) {
@@ -97,6 +108,25 @@ lv_obj_t *key(lv_obj_t *parent, const Key &props) {
     if (props.repeats) lv_obj_add_event_cb(k, props.on_tap, LV_EVENT_LONG_PRESSED_REPEAT, props.user);
   }
   return k;
+}
+
+void say(lv_obj_t *key, const std::string &words) {
+  auto *text = lv_obj_get_child(key, 0), *icon = lv_obj_get_child(key, 1);
+  if (!text || !icon) return;
+  const lv_font_t *font = lv_obj_get_style_text_font(text, LV_PART_MAIN);
+  const int w = lv_obj_get_style_width(key, LV_PART_MAIN), h = lv_obj_get_style_height(key, LV_PART_MAIN);
+  const int margin = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(key)));
+  const int icon_w = width_of(lv_label_get_text(icon), lv_obj_get_style_text_font(icon, LV_PART_MAIN)), words_w = width_of(words, font);
+  // Half a word says less than the icon, which says the same thing.
+  const int gap = std::max(6, h / 7);
+  const bool fits = icon_w + gap + words_w <= w - 2 * margin;
+  const int left = (w - icon_w - (fits ? gap + words_w : 0)) / 2;
+  if (fits) lv_obj_remove_flag(text, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(text, LV_OBJ_FLAG_HIDDEN);
+  if (words != lv_label_get_text(text)) lv_label_set_text(text, words.c_str());
+  lv_obj_set_width(text, words_w + 2);
+  lv_obj_align(icon, LV_ALIGN_LEFT_MID, left, 0);
+  lv_obj_align(text, LV_ALIGN_LEFT_MID, left + icon_w + gap, 0);
 }
 
 void again(lv_obj_t *key, const Key &props) {
@@ -117,8 +147,40 @@ void wear(lv_obj_t *key, const Tone &tone) {
   theme::put(key, LV_STYLE_BG_COLOR, tone.pressed.color(), LV_STATE_PRESSED);
   theme::put(key, LV_STYLE_BG_OPA, tone.strength, 0);
   if (tone.strength != LV_OPA_COVER) theme::put(key, LV_STYLE_BG_OPA, LV_OPA_COVER, LV_STATE_PRESSED);
-  theme::rim(key, tone.rim == Tone::ALWAYS || (tone.rim == Tone::BY_ROLE && tone.ground.by_role() && theme::rimmed(tone.ground.role())));
+  const bool rim = tone.rim == Tone::ALWAYS || (tone.rim == Tone::BY_ROLE && tone.ground.by_role() && theme::rimmed(tone.ground.role()));
+  const int line = tone.line ? theme::hairline() : rim ? theme::shape_rim() : 0;
+  if (line != lv_obj_get_style_border_width(key, LV_PART_MAIN)) theme::put(key, LV_STYLE_BORDER_WIDTH, line, 0);
+  if (line) theme::put(key, LV_STYLE_BORDER_COLOR, (tone.line ? tone.line : Colour(theme::INK)).color(), 0);
   if (auto *on = face(key)) theme::put(on, LV_STYLE_TEXT_COLOR, tone.ink.color(), 0);
+}
+
+std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props) {
+  std::vector<lv_obj_t *> made;
+  const Rect &at = props.at;
+  const int n = std::min<int>(props.labels.size(), 6);
+  if (n <= 0 || at.w <= 0 || at.h <= 0) return made;
+  box(parent, {.at = at, .ground = props.track, .radius = at.h / 2, .line = props.line});
+  const int inset = std::max(3, at.h / (props.even ? 10 : 12)), room = at.w - 2 * inset, h = at.h - 2 * inset;
+  auto all = [&](const lv_font_t *font) {
+    int sum = 0;
+    for (int i = 0; i < n; ++i) sum += width_of(props.labels[i], font);
+    return sum;
+  };
+  const lv_font_t *font = props.font, *smaller = props.smaller;
+  int words = all(font);
+  if (words + n * ui::px(10) > room && smaller && smaller != font && lv_font_get_line_height(smaller) <= h) words = all(font = smaller);
+  const int share = (room - words) / n;
+  int x = at.x + inset;
+  for (int i = 0; i < n; ++i) {
+    const int w = i == n - 1                    ? at.right() - inset - x
+                  : props.even || words > room ? room / n
+                                               : width_of(props.labels[i], font) + share;
+    made.push_back(key(parent, {.at = {x, at.y + inset, w, h}, .words = props.labels[i].c_str(), .font = font,
+                                .tone = i == props.chosen ? CHOSEN : UNCHOSEN, .radius = h / 2, .margin = 3, .sinks = true,
+                                .reach = overlay_card::grown(h), .faded = LV_OPA_50}));
+    x += w;
+  }
+  return made;
 }
 
 // A BAR of a slider of this thickness: how thick its handle is, how far its middle stands from the end of the fill, and

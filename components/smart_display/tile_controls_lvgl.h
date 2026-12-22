@@ -306,8 +306,7 @@ inline void media_tile_key_event(lv_event_t *e){
   // Play or pause is a wish; the track keys are not.
   if(!(n==1&&!media_off(t)?allowed_wish(now,500+slot*16+n,"media key "+std::to_string(slot)):allowed(now,500+slot*16+n,"media key "+std::to_string(slot))))return;
   if(!t.available() || t.waiting(now))return;
-  static const int commands[]={21,20,22};
-  media_action(t,n==1 && media_off(t)?24:commands[n]);
+  (n==0?media_previous:n==2?media_next:media_off(t)?media_turn_on:media_play)(t,0);
 }
 inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,int content_h,int head_h){
   using namespace media_card;
@@ -395,9 +394,9 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
     w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=glyph::STANDBY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_TURN_ON),.on_tap=media_tile_key_event,.user=user(1)});
     show(9,can(feature::MEDIA_TURN_ON));
   }else{
-    w.parts[8]=media_key(w.extra,w.parts[8],{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=media_tile_key_event,.user=user(0)});
+    w.parts[8]=media_key(w.extra,w.parts[8],{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=media_tile_key_event,.user=user(0)});
     w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=play?glyph::PAUSE:glyph::PLAY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=media_tile_key_event,.user=user(1)});
-    w.parts[10]=media_key(w.extra,w.parts[10],{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_NEXT),.on_tap=media_tile_key_event,.user=user(2)});
+    w.parts[10]=media_key(w.extra,w.parts[10],{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_NEXT),.on_tap=media_tile_key_event,.user=user(2)});
     show(9,true);
   }
   show(8,!off);show(10,!off);
@@ -618,7 +617,7 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
   const bool ready=fresh()&&t.available()&&!t.waiting(esphome::millis());
   const lv_font_t *icons=mini_icon_font?mini_icon_font:w.icon_font;
   auto key=[&](int part,const tall_tile::Rect &r,const char *glyph,bool on){
-    w.parts[part]=media_key(w.extra,w.parts[part],{.at={r.x,r.y,r.w,r.h},.icon=glyph,.font=icons,.tone=MEDIA_KEY,.enabled=on,.on_tap=cover_tile_key_event,.user=(void*)(uintptr_t)(slot*16+(part==13?15:part-4))});
+    w.parts[part]=media_key(w.extra,w.parts[part],{.at={r.x,r.y,r.w,r.h},.icon=glyph,.font=icons,.tone=kit::RIMLESS,.enabled=on,.on_tap=cover_tile_key_event,.user=(void*)(uintptr_t)(slot*16+(part==13?15:part-4))});
     lv_obj_set_ext_click_area(w.parts[part],0);
     set_color(w.parts[part],LV_STYLE_BG_COLOR,lv_color_hex(cover_track()));
     theme::rim(w.parts[part],true);

@@ -112,6 +112,8 @@
 - **A water heater with one mode can be turned on from the screen.** A water heater that knows only off and one mode, such as an electric one made with ESPHome, could be turned off but not on again: its power button was gone while it was off. The button now stays and starts it in that mode, on its tile and on its card. The same goes for a thermostat with one mode that has no on action of its own. Needs a firmware update.
 - **The slats keys of a blind in a group do one thing each.** On the page of a group of blinds, the keys that turn a blind's slats all pressed the first of them as well, so closing the slats also asked to open them. Each key now does only its own.
 - The slider on the card of a number (a number or an input number) now has the screen's own blue, as every other slider.
+- A remote that Home Assistant cannot reach greys out its arrows and OK too, like its other keys.
+- On an e-paper screen the keys of a cover, a lock and a robot vacuum have the same clear line around them as every other key.
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

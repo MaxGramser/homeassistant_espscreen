@@ -277,7 +277,7 @@ static void tapped(lv_event_t *e) {
   switch (hit->kind) {
     case cc::HIT_CLOSE:
       if (st.menu || st.sheet >= 0) { st.menu = false; st.sheet = -1; break; }
-      rt::detail_command(-1);
+      rt::card_back();
       return;
     case cc::HIT_SCRIM: st.menu = false; st.sheet = -1; break;
     case cc::HIT_SHEET: return;
