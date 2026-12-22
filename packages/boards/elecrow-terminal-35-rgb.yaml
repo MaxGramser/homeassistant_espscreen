@@ -7,6 +7,7 @@ esphome:
 packages:
   build: !include ../hardware/esp-idf.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   self_test: !include ../features/self-test.yaml
