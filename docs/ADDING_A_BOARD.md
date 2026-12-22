@@ -23,9 +23,10 @@ ESPHome supports many panels by name, and then one line sets the pins, the timin
 A board that is not in those lists needs its pins, its init sequence and its timings from the manufacturer's
 example, which is the one genuinely difficult part of a new board.
 
-A board with an ESP32-P4 states `min_version: 2026.9.1` or newer in its board file: ESPHome's `mipi_dsi` starts a chip
-of revision 3 from that version on, and a board of any P4 model may carry one ([CHIP_REVISIONS.md](CHIP_REVISIONS.md),
-"The ESP32-P4"). `tests/test_p4_core.py` fails without it.
+A board with an ESP32-P4 gets `min_version: 2026.9.1` with its chip (`hardware/esp32p4-core.yaml`): ESPHome's `mipi_dsi`
+starts a chip of revision 3 from that version on, and a board of any P4 model may carry one
+([CHIP_REVISIONS.md](CHIP_REVISIONS.md), "The ESP32-P4"). A board file states one of its own only when it needs a newer
+ESPHome; `tests/test_p4_core.py` fails on an older one.
 
 ## 3. A base configuration from ESPHome
 

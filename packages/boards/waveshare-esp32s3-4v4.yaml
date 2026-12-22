@@ -63,7 +63,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # The one USB-C port is the chip's own USB (the computer sees Espressif 303a:1001), used for power, flashing and
   # the log, so the console goes out over it rather than over UART0.
   hardware_uart: USB_SERIAL_JTAG

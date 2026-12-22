@@ -39,3 +39,7 @@ esp32:
       # cache lines move PSRAM in fewer, longer bursts, which leaves the panel more of it; Espressif's advice for RGB
       # panels on PSRAM, and it costs no RAM (the data cache keeps its 32 KB).
       CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+# The board file says where its log goes out (`logger: hardware_uart:`), by what its USB port reaches.
+logger:
+  tx_buffer_size: 2048

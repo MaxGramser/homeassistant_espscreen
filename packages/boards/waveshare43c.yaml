@@ -54,17 +54,10 @@ substitutions:
 # No need to edit below this line.
 # ============================================================
 
-esphome:
-  # This board asks for more ESPHome than the packages' own min_version (2026.6.2, packages/core.yaml): its expander,
-  # `waveshare_io_ch32v003` in hardware/waveshare-ch32v003.yaml, arrived in 2026.7.0. A board file's min_version wins
-  # over the core's, so the other boards keep building on 2026.6.2.
-  min_version: 2026.7.0
-
 esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # The log over the USB-C cable is the chip's own USB, as on the 4.3: a 4.3C's boot log reads
   # "rst:0x15 (USB_UART_CHIP_RESET)".
   hardware_uart: USB_SERIAL_JTAG

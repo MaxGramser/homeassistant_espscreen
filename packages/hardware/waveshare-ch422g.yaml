@@ -15,7 +15,6 @@ substitutions:
   BACKLIGHT_DIMMABLE: "false"
 
 logger:
-  tx_buffer_size: 2048
   # The USB-C port for logs is the chip's own USB, not a separate UART chip like the Guition has: a log over the
   # cable only comes out over USB_SERIAL_JTAG. On UART0 the log went to two header pins nobody has connected, so
   # `esphome logs --device /dev/cu.usbmodem*` stayed empty and a crash left no trace.

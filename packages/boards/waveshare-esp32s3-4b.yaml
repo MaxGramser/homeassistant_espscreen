@@ -59,7 +59,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # This board has two USB-C ports: one through a USB-to-UART chip, one on the chip's own USB. The log goes out
   # over the UART one, as on the Guition.
   hardware_uart: UART0

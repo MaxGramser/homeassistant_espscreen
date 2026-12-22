@@ -59,7 +59,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # The one USB port goes through a USB-to-UART chip, not the chip's own USB, so the log goes out over UART0.
   hardware_uart: UART0
 

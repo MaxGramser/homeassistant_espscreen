@@ -44,7 +44,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   hardware_uart: UART0
 
 i2c:

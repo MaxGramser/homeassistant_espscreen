@@ -77,17 +77,9 @@ substitutions:
 # No need to edit below this line.
 # ============================================================
 
-esphome:
-  # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml), as every ESP32-P4 board
-  # does. A board file's min_version wins over the core's.
-  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
-  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
-  min_version: 2026.9.1
-
 # The board flashes and logs over the chip's own USB ("USB OTG", the port macOS shows as a `usbmodem` device). Its other
 # USB-C port, "USB TO UART", is behind a bridge chip; a screen flashed over that one wants `hardware_uart: UART0`.
 logger:
-  tx_buffer_size: 2048
   hardware_uart: USB_SERIAL_JTAG
 
 # The GT911's reset (parts/gt911.yaml); its interrupt ends at a test point.
