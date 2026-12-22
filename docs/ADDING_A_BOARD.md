@@ -31,25 +31,32 @@ ESPHome; `tests/test_p4_core.py` fails on an older one.
 ## 3. A base configuration from ESPHome
 
 A board file is its hardware, the facts of its glass, and the packages it includes (docs/PROFILES.md). Step 4 writes
-it from the board that resembles the new one most; what you replace by hand are its hardware sections: `display`,
-`touchscreen`, the `output` that drives the backlight (always `id: gpio_backlight_pwm`), `i2c`/`spi`, `esp32` (board,
-variant, flash size) and `psram`. Keep the ids the other boards use (`my_display`, `ts_touch`, `gpio_backlight_pwm`):
-the shared tree, the features and owners' overrides find the parts by them.
+it from the board that resembles the new one most; what you replace by hand are its hardware sections: `display`, the
+`output` that drives the backlight (always `id: gpio_backlight_pwm`), `i2c`/`spi`, its flash size (`esp32: flash_size:`,
+and `board` and `variant` for a chip without a file of its own below) and what its `touchscreen` adds to the part (below
+as well). Keep the ids the other boards use (`my_display`, `ts_touch`, `gpio_backlight_pwm`): the shared tree, the
+features and owners' overrides find the parts by them.
 
-Those sections stay in the board file because the panels, the touch and the chips have no part of their own yet
+Those sections stay in the board file because they are the board's own pins and panel, or have no part yet
 (docs/PROFILES.md, "Parts"). `tests/test_board_declarations.py` holds the rule that a board file is moving to
 declarations only: it lists, per top-level key, the board files that still hold it, and `tools/new_board.py` lists the
-new board under each key it copied. What already is a part (a codec, an amplifier, the camera's sensor) is declared,
-never written out in the board file again.
+new board under each key it copied. What already is a part (a codec, an amplifier, a touch controller, the camera's
+sensor) is declared, never written out in the board file again.
 
 Then choose what the board includes:
 
 - `hardware/esp-idf.yaml`, always (directly, or through a hardware file that includes it);
-- a hardware file of its family when it has one: `hardware/esp32s3-rgb.yaml` for an ESP32-S3 with octal PSRAM that
-  drives an RGB panel, `hardware/waveshare-ch422g.yaml` for a Waveshare with the CH422G expander. A family file names
+- its chip: `hardware/esp32s3.yaml` for an ESP32-S3 with octal PSRAM, `hardware/esp32s3-rgb.yaml` when that drives an RGB
+  panel, `hardware/esp32p4-c6.yaml` for an ESP32-P4 with an ESP32-C6 for Wi-Fi; and `hardware/flash-4mb.yaml` or
+  `hardware/flash-32mb.yaml` for flash of that size;
+- or the hardware file of its family when it has one, which brings the chip: `hardware/waveshare-ch422g.yaml` for a
+  Waveshare with the CH422G expander, `hardware/guition-esp32p4.yaml` for a Guition with an ESP32-P4. A family file names
   what its boards share; the board file adds its flash size and names its panel with `display: - id: !extend
   my_display`. When a second board turns out to share hardware with one that has no family file yet, move the shared
   part into one instead of copying it (`tools/check_packages.py` refuses a block two board files carry word for word);
+- its touch controller: `hardware/parts/gt911.yaml` or `hardware/parts/ft63x6.yaml`, with its reset, its interrupt and
+  its range in the board file where it has them (`touchscreen: - id: !extend ts_touch`; the part's header says when).
+  Another controller is written out in the board file as `touchscreen:` with `id: ts_touch`;
 - one look: `looks/standard.yaml`, or `looks/compact.yaml` for glass too small for it;
 - with more than 4 MB of flash, `features/large-icons.yaml`: every icon at the large size too (docs/ICONS.md);
 - how its touch panel is read: `features/capacitive-touch.yaml` (GT911, GSL3670: pixels, no calibration) or
@@ -232,7 +239,8 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   docs/PAPER.md has the whole list and what the shared tree does with it (the reTerminal Sticky did).
 - A battery: a sensor in the `battery` device class (and a `battery_charging` binary sensor when the board can tell)
   in its files (the board file, or the features below), which the firmware finds and the top bar shows. `packages/features/battery-voltage.yaml` and
-  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md). A board that runs on its battery may
+  `battery-adc.yaml` turn a voltage on a pin into one, and `battery-settles.yaml` keeps that level from running ahead on
+  the charger (docs/BATTERY.md). A PCF8563 clock is `packages/features/clock-chip.yaml`. A board that runs on its battery may
   include `packages/features/sleeps-at-rest.yaml`, which lets the chip sleep while the screen rests (docs/BATTERY.md,
   "A screen that rests"): not on a board whose log or flashing runs over the chip's own USB, which the chip drops
   when it sleeps.
