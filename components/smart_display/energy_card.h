@@ -654,56 +654,65 @@ inline bool offered(int w, int h) {
   return w >= ui::mm(MIN_WIDTH_MM) && h >= ui::mm(ui::large() ? MIN_HEIGHT_MM_STANDARD : MIN_HEIGHT_MM_COMPACT);
 }
 
-inline Scene build(const Data &data, const Measure &m, int w, int h, const Words &words, const std::string &widest = "",
-                   ChoiceCache *cache = nullptr, Style style = Style::DOTS) {
+// A number inside a circle or in a name's place: its arrow and itself, in the flow's colour.
+struct Value {
+  std::string arrow, text;
+  Paint paint;
+};
+
+// Places everything of one card in a Scene: the lines and what runs along them (lines()), then the circles with their
+// words (circles()). build() below is the way in.
+struct SceneMaker {
+  const Data &data;
+  const Measure &m;
+  const int w;  // the width of the card's content
+  const Words &words;
+  const Choice &ch;
+  const Style style;
   Scene sc;
-  const Choice ch = choose(data, m, w, h, words, widest, cache);
+
   const Fit &ft = ch.fit;
-  if (ft.d == 0) return sc;
-  const auto &dev = ch.shown;
-  sc.ok = true;
-  sc.vertical = ft.vertical;
-  sc.pass = ft.pass;
-  sc.step = ft.step;
-  sc.devices = int(dev.size());
-  sc.cut = ch.cut;
-  const int lw = line_width(ft.d);
+  const int lw = line_width(ft.d), d = on_grid(ft.d);
   const Grid g{lw};
-  const int d = on_grid(ft.d);
   const float rr = d / 2.f;
-  const int border = std::max(2, int(std::lround(d / 40.f))), ring = 2 * border;
-  sc.d = d;
-  sc.lw = lw;
-  sc.dot_r = std::max(2.5f, d * 0.05f);        // power-flow-card-plus: about 4 px at 80 px circles
-  const float o = 0.175f * d, od = 0.11f * d;  // the lines' spacing; devices at the side enter closer to the middle
-  auto at = [&](float x, float y) { return P{g.snap(x), g.snap(y)}; };
+  const int border = std::max(2, int(std::lround(d / 40.f)));
+  const float dot_r = std::max(2.5f, d * 0.05f);  // power-flow-card-plus: about 4 px at 80 px circles
+  // The lines' spacing; devices at the side enter closer to the middle. A turn in Home Assistant spans about 42 of 80
+  // px.
+  const float spacing = 0.175f * d, device_spacing = 0.11f * d, turn = 0.55f * d;
+  const Steps st = faces();
+  const int name_w = name_width(ft, w), gap = ui::px(2);
   P grid, solar, battery, home, slot[4];
-  if (!ft.vertical) {
-    grid = at(ft.x[0], ft.y_mid);
-    solar = at(ft.x[1], ft.y_top);
-    battery = at(ft.x[1], ft.y_bottom);
-    home = at(ft.x[2], ft.y_mid);
-    slot[0] = at(ft.x[2], ft.y_top);
-    slot[1] = at(ft.x[2], ft.y_bottom);
-    slot[2] = at(ft.x[3], ft.y_top);
-    slot[3] = at(ft.x[3], ft.y_bottom);
-  } else {
-    grid = at(ft.x[1], ft.y_grid);
-    solar = at(ft.x[0], ft.y_sources);
-    battery = at(ft.x[2], ft.y_sources);
-    home = at(ft.x[1], ft.y_home);
-    slot[0] = at(ft.x[0], ft.y_home);
-    slot[1] = at(ft.x[2], ft.y_home);
-    slot[2] = at(ft.x[0], ft.y_devices);
-    slot[3] = at(ft.x[2], ft.y_devices);
+
+  Steps faces() const {
+    Steps s = ft.steps();
+    if (ft.mode.compact) s.label = s.value;
+    return s;
+  }
+
+  // ---- Where the circles stand
+
+  P at(float x, float y) const { return P{g.snap(x), g.snap(y)}; }
+  void stand_circles() {
+    const float *x = ft.x;
+    if (!ft.vertical) {
+      grid = at(x[0], ft.y_mid);
+      solar = at(x[1], ft.y_top);
+      battery = at(x[1], ft.y_bottom);
+      home = at(x[2], ft.y_mid);
+      for (int i = 0; i < 4; ++i) slot[i] = at(x[2 + i / 2], i % 2 ? ft.y_bottom : ft.y_top);
+    } else {
+      grid = at(x[1], ft.y_grid);
+      solar = at(x[0], ft.y_sources);
+      battery = at(x[2], ft.y_sources);
+      home = at(x[1], ft.y_home);
+      for (int i = 0; i < 4; ++i) slot[i] = at(x[i % 2 ? 2 : 0], i / 2 ? ft.y_devices : ft.y_home);
+    }
   }
   // Standing, the lines are built lying on the mirror image over the diagonal and mirrored back: one set of turns
   // serves both, a quarter turn of the picture with the words upright.
-  auto lie = [&](P q) { return ft.vertical ? P{q.y, q.x} : q; };
-  const P Lgrid = lie(grid), Lsolar = lie(solar), Lbattery = lie(battery), Lhome = lie(home);
-  P Lslot[4];
-  for (int i = 0; i < 4; ++i) Lslot[i] = lie(slot[i]);
-  auto stand = [&](Path v) {
+  P lie(P q) const { return ft.vertical ? P{q.y, q.x} : q; }
+  Path stand(Path v) const {
     if (!ft.vertical) return v;
     for (auto &s : v) {
       std::swap(s.a.x, s.a.y);
@@ -713,28 +722,43 @@ inline Scene build(const Data &data, const Measure &m, int w, int h, const Words
       s.t1 = PI / 2 - s.t1;
     }
     return v;
-  };
+  }
+
+  // ---- The lines
+
   // Where a centre line at `off` from a circle's middle meets its edge, less the dot: there the dot slips under the
   // circle, as power-flow-card-plus's line box clips it.
-  auto edge = [&](float off) { return std::sqrt(std::max(0.f, rr * rr - off * off)) - sc.dot_r - 1; };
-  const float turn = 0.55f * d;  // Home Assistant's turn spans about 42 of 80 px
-  auto flow = [&](Path path, Paint paint, float watts, bool reverse = false) {
-    path = stand(path);
-    // Lines drawn calm grow with their power; with dots every line keeps its width.
-    const int width = style == Style::LINES ? flow_width(watts, lw, o) : lw;
+  float edge(float off) const { return std::sqrt(std::max(0.f, rr * rr - off * off)) - dot_r - 1; }
+
+  static Path straight(P a, P b) {
+    Seg s;
+    s.a = a;
+    s.b = b;
+    return {s};
+  }
+  // From a circle above or below the middle row: down (or up) at x, a turn into the row at y, on to the circle at `to`.
+  Path bend(P from, float x, float y, P to) const {
+    const float vy = y > from.y ? 1 : -1, hx = to.x > x ? 1 : -1;
+    const float y0 = from.y + vy * edge(x - from.x), x1 = to.x - hx * edge(y - to.y);
+    const float room_v = std::fabs(y - (from.y + vy * rr)), room_h = std::fabs((to.x - hx * rr) - x);
+    return elbow(g, x, y0, y, x1, std::min({turn, room_v, room_h * 0.9f}));
+  }
+
+  void line_of(const Path &path, int width, Paint paint) {
     for (size_t i = 0; i < path.size(); ++i) {
       const Seg &s = path[i];
       if (s.arc) {
-        const int n = int(std::lround(s.r + width / 2.f));
+        const int radius = int(std::lround(s.r + width / 2.f));
         float a0 = s.t0 * 180 / PI, a1 = s.t1 * 180 / PI;
         if (a1 < a0) std::swap(a0, a1);
-        sc.arcs.push_back({s.c, n, width, std::fmod(a0 + 360, 360.f), std::fmod(a1 + 360, 360.f), paint});
+        sc.arcs.push_back({s.c, radius, width, std::fmod(a0 + 360, 360.f), std::fmod(a1 + 360, 360.f), paint});
         continue;
       }
-      if (s.length() < 0.5f) continue;
+      const float l = s.length();
+      if (l < 0.5f) continue;
       // A straight piece runs a pixel on under a neighbouring turn: its square end would leave a pale seam.
       P a = s.a, b = s.b;
-      const float l = s.length(), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
+      const float ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
       if (i > 0 && path[i - 1].arc) {
         a.x -= ux;
         a.y -= uy;
@@ -746,15 +770,12 @@ inline Scene build(const Data &data, const Measure &m, int w, int h, const Words
       sc.lines.push_back(
           {{float(g.pix(a.x)), float(g.pix(a.y))}, {float(g.pix(b.x)), float(g.pix(b.y))}, width, paint});
     }
-    if (watts <= 0) return;
-    if (reverse) path = reversed(path);
-    if (style == Style::DOTS) {
-      sc.flows.push_back({path, paint, watts, duration(watts)});
-      return;
-    }
-    // Halfway along the line, an arrow the way the power goes: as long as a dot is wide and a half, and wide enough to
-    // stand out of the thickest line, but within the half of the line that shows between two close circles (a line
-    // runs on under a circle for a dot's width at each end).
+  }
+
+  // Halfway along the line, an arrow the way the power goes: as long as a dot is wide and a half, and wide enough to
+  // stand out of the thickest line, but within the half of the line that shows between two close circles (a line runs
+  // on under a circle for a dot's width at each end).
+  void arrow_on(const Path &path, int width, Paint paint) {
     const P mid = along(path, 0.5f), ahead = along(path, 0.52f), behind = along(path, 0.48f);
     float ux = ahead.x - behind.x, uy = ahead.y - behind.y;
     const float len = std::hypot(ux, uy);
@@ -762,196 +783,237 @@ inline Scene build(const Data &data, const Measure &m, int w, int h, const Words
     ux /= len;
     uy /= len;
     float total = 0;
-    for (auto &sg : path) total += sg.length();
-    const float shown = total - 2 * (sc.dot_r + 1);
-    const float lng = std::min(std::max(3.f * sc.dot_r, width * 2.f), 0.5f * shown);
+    for (auto &s : path) total += s.length();
+    const float shown = total - 2 * (dot_r + 1);
+    const float lng = std::min(std::max(3.f * dot_r, width * 2.f), 0.5f * shown);
     if (lng < 3) return;
     const float half = lng * std::max(0.53f, width * 0.6f / lng);
     const P tip{mid.x + ux * lng / 2, mid.y + uy * lng / 2}, back{mid.x - ux * lng / 2, mid.y - uy * lng / 2};
     sc.arrows.push_back(
         {tip, {back.x - uy * half, back.y + ux * half}, {back.x + uy * half, back.y - ux * half}, paint});
-  };
-  // A source above or below the middle row: down (or up) at x, a turn into the row at y, on to the circle at `to`.
-  auto bend = [&](P from, float x, float y, P to) {
-    const float vy = y > from.y ? 1 : -1, hx = to.x > x ? 1 : -1;
-    const float y0 = from.y + vy * edge(x - from.x), x1 = to.x - hx * edge(y - to.y);
-    const float room_v = std::fabs(y - (from.y + vy * rr)), room_h = std::fabs((to.x - hx * rr) - x);
-    return elbow(g, x, y0, y, x1, std::min({turn, room_v, room_h * 0.9f}));
-  };
-  auto straight = [](P a, P b) {
-    Seg s;
-    s.a = a;
-    s.b = b;
-    return Path{s};
-  };
-  const float up = g.snap(Lhome.y - o), down = g.snap(Lhome.y + o);
-  const bool grid_exports = data.to_grid > data.from_grid;
-  if (data.solar && data.grid) flow(bend(Lsolar, g.snap(Lsolar.x - o), up, Lgrid), Paint::GRID_OUT, data.s2g);
-  if (data.solar) flow(bend(Lsolar, g.snap(Lsolar.x + o), up, Lhome), Paint::SOLAR, data.s2h);
-  if (data.solar && data.battery)
-    flow(straight({Lsolar.x, Lsolar.y + edge(0)}, {Lbattery.x, Lbattery.y - edge(0)}), Paint::BATTERY_IN, data.s2b);
-  if (data.grid) flow(straight({Lgrid.x + edge(0), Lhome.y}, {Lhome.x - edge(0), Lhome.y}), Paint::GRID_IN, data.g2h);
-  if (data.battery) flow(bend(Lbattery, g.snap(Lbattery.x + o), down, Lhome), Paint::BATTERY_OUT, data.b2h);
-  if (data.battery && data.grid) {
-    auto path = bend(Lbattery, g.snap(Lbattery.x - o), down, Lgrid);  // battery -> grid
-    if (data.g2b > data.b2g) flow(path, Paint::GRID_IN, data.g2b, true);
-    else flow(path, data.b2g > 0 ? Paint::GRID_OUT : Paint::GRID_IN, data.b2g);
-  }
-  // A device takes the colour of its place; Other and Untracked consumption are grey, as in Home Assistant's sankey.
-  const Paint device_paint[4] = {Paint::DEVICE0, Paint::DEVICE1, Paint::DEVICE2, Paint::DEVICE3};
-  auto paint_of = [&](size_t i) { return dev[i].rest ? Paint::REST : device_paint[i]; };
-  for (size_t i = 0; i < dev.size(); ++i) {
-    const P s = Lslot[i];
-    if (i == 0) flow(straight({Lhome.x, Lhome.y - edge(0)}, {s.x, s.y + edge(0)}), paint_of(i), dev[i].w);
-    else if (i == 1) flow(straight({Lhome.x, Lhome.y + edge(0)}, {s.x, s.y - edge(0)}), paint_of(i), dev[i].w);
-    else flow(bend(s, s.x, g.snap(Lhome.y + (i == 2 ? -od : od)), Lhome), paint_of(i), dev[i].w, true);
   }
 
-  // Circles and their words.
-  const Steps st = [&] {
-    Steps s = ft.steps();
-    if (ft.mode.compact) s.label = s.value;
-    return s;
-  }();
-  const int name_w = name_width(ft, w), gap = ui::px(2);
-  auto lines_of = [&](const std::string &s) {
+  // A line between two circles, and what says that power goes along it. `reverse`: against the way it is drawn.
+  void flow(Path path, Paint paint, float watts, bool reverse = false) {
+    path = stand(path);
+    // Lines drawn calm grow with their power; with dots every line keeps its width.
+    const int width = style == Style::LINES ? flow_width(watts, lw, spacing) : lw;
+    line_of(path, width, paint);
+    if (watts <= 0) return;
+    if (reverse) path = reversed(path);
+    if (style == Style::DOTS) sc.flows.push_back({path, paint, watts, duration(watts)});
+    else arrow_on(path, width, paint);
+  }
+
+  // A device takes the colour of its place; Other and Untracked consumption are grey, as in Home Assistant's sankey.
+  Paint paint_of(size_t i) const {
+    constexpr Paint PLACES[4] = {Paint::DEVICE0, Paint::DEVICE1, Paint::DEVICE2, Paint::DEVICE3};
+    return ch.shown[i].rest ? Paint::REST : PLACES[i];
+  }
+
+  void lines() {
+    const P from_grid = lie(grid), sun = lie(solar), store = lie(battery), house = lie(home);
+    const float up = g.snap(house.y - spacing), down = g.snap(house.y + spacing);
+    if (data.solar && data.grid) flow(bend(sun, g.snap(sun.x - spacing), up, from_grid), Paint::GRID_OUT, data.s2g);
+    if (data.solar) flow(bend(sun, g.snap(sun.x + spacing), up, house), Paint::SOLAR, data.s2h);
+    if (data.solar && data.battery)
+      flow(straight({sun.x, sun.y + edge(0)}, {store.x, store.y - edge(0)}), Paint::BATTERY_IN, data.s2b);
+    if (data.grid)
+      flow(straight({from_grid.x + edge(0), house.y}, {house.x - edge(0), house.y}), Paint::GRID_IN, data.g2h);
+    if (data.battery) flow(bend(store, g.snap(store.x + spacing), down, house), Paint::BATTERY_OUT, data.b2h);
+    if (data.battery && data.grid) {
+      const Path path = bend(store, g.snap(store.x - spacing), down, from_grid);
+      if (data.g2b > data.b2g) flow(path, Paint::GRID_IN, data.g2b, true);
+      else flow(path, data.b2g > 0 ? Paint::GRID_OUT : Paint::GRID_IN, data.b2g);
+    }
+    for (size_t i = 0; i < ch.shown.size(); ++i) {
+      const P s = lie(slot[i]);
+      const float watts = ch.shown[i].w;
+      if (i == 0) flow(straight({house.x, house.y - edge(0)}, {s.x, s.y + edge(0)}), paint_of(i), watts);
+      else if (i == 1) flow(straight({house.x, house.y + edge(0)}, {s.x, s.y - edge(0)}), paint_of(i), watts);
+      else
+        flow(bend(s, s.x, g.snap(house.y + (i == 2 ? -device_spacing : device_spacing)), house), paint_of(i), watts,
+             true);
+    }
+  }
+
+  // ---- The words in and at a circle
+
+  // The left edge of a line `width` wide centred on a circle, pushed in only as far as the card's edge asks.
+  int centred(float middle, int width) const {
+    return std::max(0, std::min(w - width - 2, int(std::lround(middle - width / 2.f))));
+  }
+  int value_width(const Value &v) const {
+    return (v.arrow.empty() ? 0 : m.width(st.arrow, v.arrow) + gap) + m.width(st.value, v.text);
+  }
+  void value(const Value &v, int x, int y) {
+    const int arrow = v.arrow.empty() ? 0 : m.width(st.arrow, v.arrow) + gap;
+    if (arrow)
+      sc.texts.push_back({v.arrow, st.arrow, x, y + (m.line[st.value] - m.line[st.arrow]) / 2, arrow, false, v.paint});
+    sc.texts.push_back({v.text, st.value, x + arrow, y, m.width(st.value, v.text) + 2, false, v.paint});
+  }
+
+  std::vector<std::string> name_lines(const std::string &s) const {
     auto v = ft.label_lines == 2 ? wrap2(s, m, st.label, name_w) : std::vector<std::string>{s};
     if (v.empty()) v = {s};
     if (ch.cut)
       for (auto &line : v) line = ellipsize(line, m, st.label, name_w);
     return v;
-  };
-  auto name = [&](const std::string &s, P at, bool top) {
+  }
+  // Each line centred under its own circle: a box of the name's whole room, pushed off the card's edge, carried the
+  // names of the circles at the sides up to half a circle off their middle.
+  void name(const std::string &s, P c, bool top) {
     if (!ft.mode.labels) return;
-    const auto v = lines_of(s);
+    const auto v = name_lines(s);
     const int lh = m.line[st.label];
-    int y = top ? int(at.y - rr) - ft.label_h + (ft.label_lines - int(v.size())) * lh : int(at.y + rr) + gap;
-    // Each line centred under its own circle: a box of the name's whole room, pushed off the card's edge, carried the
-    // names of the circles at the sides up to half a circle off their middle. Only a line that would cross the edge
-    // moves in, and only as far as it must.
+    int y = top ? int(c.y - rr) - ft.label_h + (ft.label_lines - int(v.size())) * lh : int(c.y + rr) + gap;
     for (auto &line : v) {
-      const int tw = m.width(st.label, line);
-      const int x = std::max(0, std::min(w - tw - 2, int(std::lround(at.x - tw / 2.f))));
-      sc.texts.push_back({line, st.label, x, y, tw + 2, false, Paint::MUTED});
+      const int width = m.width(st.label, line);
+      sc.texts.push_back({line, st.label, centred(c.x, width), y, width + 2, false, Paint::MUTED});
       y += lh;
     }
-  };
-  struct Value {
-    std::string arrow, text;
-    Paint paint;
-  };
-  // A number in a name's place (the compact step): arrow and number in the flow's colour, after the battery's charge.
-  auto value_label = [&](P at, bool top, const Value &v, const std::string &charge) {
-    const int lh = m.line[st.value];
-    const int cw = charge.empty() ? 0 : m.width(st.value, charge) + ui::px(6);
-    const int aw = v.arrow.empty() ? 0 : m.width(st.arrow, v.arrow) + gap, tw = m.width(st.value, v.text);
-    const int x = std::max(0, std::min(w - cw - aw - tw - 2, int(std::lround(at.x - (cw + aw + tw) / 2.f))));
-    const int y = top ? int(at.y - rr) - ft.label_h : int(at.y + rr) + gap;
-    if (cw) sc.texts.push_back({charge, st.value, x, y, cw - ui::px(6) + 2, false, Paint::INK});
-    if (aw) sc.texts.push_back({v.arrow, st.arrow, x + cw, y + (lh - m.line[st.arrow]) / 2, aw, false, v.paint});
-    sc.texts.push_back({v.text, st.value, x + cw + aw, y, tw + 2, false, v.paint});
-  };
+  }
+  // A number in a name's place (the compact step), after the battery's charge.
+  void value_label(P c, bool top, const Value &v, const std::string &charge) {
+    const int before = charge.empty() ? 0 : m.width(st.value, charge) + ui::px(6);
+    const int x = centred(c.x, before + value_width(v)), y = top ? int(c.y - rr) - ft.label_h : int(c.y + rr) + gap;
+    if (before) sc.texts.push_back({charge, st.value, x, y, before - ui::px(6) + 2, false, Paint::INK});
+    value(v, x + before, y);
+  }
   // A circle's inside: the icon and the lines, centred as one block (the card's flex column). The battery's charge
   // stands beside its glyph in one row, as Home Assistant's energy distribution card shows it (.battery-soc).
-  auto inside = [&](P c, const std::string &icon, Paint icon_paint, const std::vector<Value> &rows,
-                    const std::string &charge) {
+  void inside(P c, const std::string &icon, Paint paint, const std::vector<Value> &rows, const std::string &charge) {
     const int vh = m.line[st.value], ih = m.line[st.icon];
     const int head = charge.empty() ? ih : std::max(ih, vh);
-    const int block = head + int(rows.size()) * vh;
-    int y = int(std::lround(c.y - block / 2.f));
+    int y = int(std::lround(c.y - (head + int(rows.size()) * vh) / 2.f));
     if (charge.empty()) {
-      sc.texts.push_back({icon, st.icon, int(std::lround(c.x - rr)) + 1, y, d - 2, true, icon_paint});
+      sc.texts.push_back({icon, st.icon, int(std::lround(c.x - rr)) + 1, y, d - 2, true, paint});
     } else {
       const int iw = m.width(st.icon, icon), cw = m.width(st.value, charge);
       const int x = int(std::lround(c.x - (iw + gap + cw) / 2.f));
-      sc.texts.push_back({icon, st.icon, x, y + (head - ih) / 2, iw + 2, false, icon_paint});
+      sc.texts.push_back({icon, st.icon, x, y + (head - ih) / 2, iw + 2, false, paint});
       sc.texts.push_back({charge, st.value, x + iw + gap, y + (head - vh) / 2, cw + 2, false, Paint::INK});
     }
     y += head;
-    for (auto &r : rows) {
-      const int aw = r.arrow.empty() ? 0 : m.width(st.arrow, r.arrow) + gap, tw = m.width(st.value, r.text);
-      const int x = int(std::lround(c.x - (aw + tw) / 2.f));
-      if (aw) sc.texts.push_back({r.arrow, st.arrow, x, y + (vh - m.line[st.arrow]) / 2, aw, false, r.paint});
-      sc.texts.push_back({r.text, st.value, x + aw, y, tw + 2, false, r.paint});
+    for (auto &row : rows) {
+      value(row, int(std::lround(c.x - value_width(row) / 2.f)), y);
       y += vh;
     }
-  };
-  auto place = [&](P c, const std::string &icon, Paint icon_paint, std::vector<Value> rows, const std::string &label,
-                   bool top, const std::string &charge = "") {
+  }
+  // What stands in a circle and at it: `top`, its name over it instead of under it.
+  void fill(P c, const std::string &icon, Paint paint, const std::vector<Value> &rows, const std::string &label,
+            bool top, const std::string &charge = "") {
     if (ft.mode.compact) {
-      inside(c, icon, icon_paint, {}, "");
+      inside(c, icon, paint, {}, "");
       if (!rows.empty()) value_label(c, top, rows.front(), charge);
       return;
     }
-    inside(c, icon, icon_paint, rows, charge);
+    inside(c, icon, paint, rows, charge);
     if (!label.empty()) name(label, c, top);
-  };
-  auto circle = [&](P c, int b, Paint p, const std::string &entity) { sc.circles.push_back({c, d, b, p, entity}); };
-  const std::string left = ft.mode.arrows ? utf8(ARROW_LEFT) : "", right = ft.mode.arrows ? utf8(ARROW_RIGHT) : "";
-  const std::string down_a = ft.mode.arrows ? utf8(ARROW_DOWN) : "", up_a = ft.mode.arrows ? utf8(ARROW_UP) : "";
-  if (data.solar) {
+  }
+
+  // ---- The circles
+
+  void circle(P c, int width, Paint paint, const std::string &entity) {
+    sc.circles.push_back({c, d, width, paint, entity});
+  }
+  Value watts(float w, Paint paint = Paint::INK, uint32_t arrow = 0) const {
+    return {arrow && ft.mode.arrows && !ft.mode.one ? utf8(arrow) : "", power(w, words.decimal), paint};
+  }
+
+  void solar_circle() {
     circle(solar, border, Paint::SOLAR, data.solar_entity);
-    place(solar, utf8(ICON_SOLAR), Paint::INK, {{"", power(data.solar_w, words.decimal), Paint::INK}}, words.solar,
-          !ft.vertical);
+    fill(solar, utf8(ICON_SOLAR), Paint::INK, {watts(data.solar_w)}, words.solar, !ft.vertical);
   }
-  if (data.grid) {
-    circle(grid, border, grid_exports ? Paint::GRID_OUT : Paint::GRID_IN, data.grid_entity);
+
+  void grid_circle() {
+    const bool exports = data.to_grid > data.from_grid;
+    circle(grid, border, exports ? Paint::GRID_OUT : Paint::GRID_IN, data.grid_entity);
     std::vector<Value> rows;
-    if (ft.mode.both || data.to_grid > 0) rows.push_back({left, power(data.to_grid, words.decimal), Paint::GRID_OUT});
+    if (ft.mode.both || data.to_grid > 0) rows.push_back(watts(data.to_grid, Paint::GRID_OUT, ARROW_LEFT));
     if (ft.mode.both || data.from_grid > 0 || data.to_grid <= 0)
-      rows.push_back({right, power(data.from_grid, words.decimal), Paint::GRID_IN});
-    if ((ft.mode.one || ft.mode.compact) && rows.size() > 1) rows.erase(rows.begin() + (grid_exports ? 1 : 0));
-    if (ft.mode.one)
-      for (auto &r : rows) r.arrow.clear();
-    place(grid, utf8(ICON_GRID), Paint::INK, rows, words.grid, ft.vertical);
+      rows.push_back(watts(data.from_grid, Paint::GRID_IN, ARROW_RIGHT));
+    if ((ft.mode.one || ft.mode.compact) && rows.size() > 1) rows.erase(rows.begin() + (exports ? 1 : 0));
+    fill(grid, utf8(ICON_GRID), Paint::INK, rows, words.grid, ft.vertical);
   }
-  if (data.battery) {
+
+  void battery_circle() {
     const bool charging = data.to_battery > data.from_battery;
     circle(battery, border, charging ? Paint::BATTERY_IN : Paint::BATTERY_OUT, data.battery_entity);
     std::vector<Value> rows;
-    if (ft.mode.both || data.to_battery > 0)
-      rows.push_back({down_a, power(data.to_battery, words.decimal), Paint::BATTERY_IN});
-    if (ft.mode.both || data.from_battery > 0)
-      rows.push_back({up_a, power(data.from_battery, words.decimal), Paint::BATTERY_OUT});
+    if (ft.mode.both || data.to_battery > 0) rows.push_back(watts(data.to_battery, Paint::BATTERY_IN, ARROW_DOWN));
+    if (ft.mode.both || data.from_battery > 0) rows.push_back(watts(data.from_battery, Paint::BATTERY_OUT, ARROW_UP));
     const std::string soc = data.soc >= 0 ? std::to_string(data.soc) + words.percent : "";
     const std::string charge = ft.mode.charge ? soc : "";
     // At rest: "0 W"; the charge alone in the number's place where the form has no room for it beside the glyph.
-    if (rows.empty()) rows.push_back({"", charge.empty() && !soc.empty() ? soc : power(0, words.decimal), Paint::INK});
-    if (ft.mode.one)
-      for (auto &r : rows) r.arrow.clear();
-    place(battery, utf8(battery_glyph(data.soc)), Paint::INK, rows, words.battery, false, charge);
+    if (rows.empty()) rows.push_back(charge.empty() && !soc.empty() ? Value{"", soc, Paint::INK} : watts(0));
+    fill(battery, utf8(battery_glyph(data.soc)), Paint::INK, rows, words.battery, false, charge);
   }
-  {  // The house: a ring in its sources' shares instead of a border; with no sun, Home Assistant's plain border.
+
+  // The house: a ring in its sources' shares instead of a border; with no sun, Home Assistant's plain border.
+  void home_circle() {
     const float total = data.g2h + data.s2h + data.b2h;
-    if (!data.solar || total <= 0) circle(home, border, total <= 0 && data.solar ? Paint::IDLE : Paint::ACCENT, "");
-    else {
-      circle(home, 0, Paint::ACCENT, "");
-      // Clockwise from three o'clock: the grid, the battery, the sun (energy-distribution-home-circle.ts).
-      const struct {
-        float w;
-        Paint p;
-      } segs[] = {
-          {total - data.s2h - data.b2h, Paint::GRID_IN}, {data.b2h, Paint::BATTERY_OUT}, {data.s2h, Paint::SOLAR}};
-      float a = 0;
-      for (auto &sg : segs) {
-        if (sg.w <= 0) continue;
-        const float span = 360.f * sg.w / total;
-        // An arc's centre is a pixel corner (LVGL's arc box is even), the circle's may be a pixel's middle: the
-        // ring keeps the circle's outer edge within half a pixel, and its colour hides the difference.
-        sc.ring.push_back({{std::round(home.x), std::round(home.y)}, int(std::floor(rr)), ring, a, a + span, sg.p});
-        a += span;
-      }
+    const bool shares = data.solar && total > 0;
+    circle(home, shares ? 0 : border, data.solar && !shares ? Paint::IDLE : Paint::ACCENT, "");
+    if (shares) home_ring(total);
+    fill(home, utf8(ICON_HOME), Paint::INK, {watts(data.home)}, ch.shown.size() <= 1 ? words.home : "", false);
+  }
+  // Clockwise from three o'clock: the grid, the battery, the sun (energy-distribution-home-circle.ts).
+  void home_ring(float total) {
+    const struct {
+      float w;
+      Paint paint;
+    } shares[] = {
+        {total - data.s2h - data.b2h, Paint::GRID_IN}, {data.b2h, Paint::BATTERY_OUT}, {data.s2h, Paint::SOLAR}};
+    float a = 0;
+    for (auto &share : shares) {
+      if (share.w <= 0) continue;
+      const float span = 360.f * share.w / total;
+      // An arc's centre is a pixel corner (LVGL's arc box is even), the circle's may be a pixel's middle: the ring
+      // keeps the circle's outer edge within half a pixel, and its colour hides the difference.
+      sc.ring.push_back(
+          {{std::round(home.x), std::round(home.y)}, int(std::floor(rr)), 2 * border, a, a + span, share.paint});
+      a += span;
     }
-    place(home, utf8(ICON_HOME), Paint::INK, {{"", power(data.home, words.decimal), Paint::INK}},
-          dev.size() <= 1 ? words.home : "", false);
   }
-  for (size_t i = 0; i < dev.size(); ++i) {
-    circle(slot[i], border, paint_of(i), dev[i].entity);
-    const bool top = !ft.vertical && (i == 0 || i == 2);
-    place(slot[i], utf8(dev[i].icon ? dev[i].icon : ICON_FLASH), paint_of(i),
-          {{"", power(dev[i].w, words.decimal), Paint::INK}}, dev[i].name, top);
+
+  void device_circle(size_t i) {
+    const Device &device = ch.shown[i];
+    circle(slot[i], border, paint_of(i), device.entity);
+    fill(slot[i], utf8(device.icon ? device.icon : ICON_FLASH), paint_of(i), {watts(device.w)}, device.name,
+         !ft.vertical && (i == 0 || i == 2));
   }
-  return sc;
+
+  void circles() {
+    if (data.solar) solar_circle();
+    if (data.grid) grid_circle();
+    if (data.battery) battery_circle();
+    home_circle();
+    for (size_t i = 0; i < ch.shown.size(); ++i) device_circle(i);
+  }
+
+  Scene make() {
+    sc.ok = true;
+    sc.vertical = ft.vertical;
+    sc.pass = ft.pass;
+    sc.step = ft.step;
+    sc.devices = int(ch.shown.size());
+    sc.cut = ch.cut;
+    sc.d = d;
+    sc.lw = lw;
+    sc.dot_r = dot_r;
+    stand_circles();
+    lines();
+    circles();
+    return std::move(sc);
+  }
+};
+
+inline Scene build(const Data &data, const Measure &m, int w, int h, const Words &words, const std::string &widest = "",
+                   ChoiceCache *cache = nullptr, Style style = Style::DOTS) {
+  const Choice choice = choose(data, m, w, h, words, widest, cache);
+  if (choice.fit.d == 0) return {};
+  return SceneMaker{data, m, w, words, choice, style, {}}.make();
 }
 
 // The circle under a finger, with a touch area of at least `touch` across (docs/RESPONSIVE.md, 7 mm).
