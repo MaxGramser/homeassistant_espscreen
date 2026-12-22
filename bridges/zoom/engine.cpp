@@ -3,7 +3,8 @@
 // of the voices (16 kHz), and sends the screen's camera and voice. It keeps nothing and writes no file.
 //
 // A message on either pipe: one byte of kind, four bytes of length (big end first), the data.
-//   in:  S start (lines: SDK token, ZAK, number, passcode), C camera ('1' or '0'), Q leave, 1 a JPEG, 2 voice (PCM 16 kHz)
+//   in:  S start (lines: SDK token, ZAK, number, passcode), C camera ('1' or '0'), T a tap ("x y", thousandths of the
+//        picture), Q leave, 1 a JPEG, 2 voice (PCM 16 kHz)
 //   out: L in the meeting, N the name of who is shown or speaks, E over (why), 1 a JPEG, 2 voice (PCM 16 kHz)
 // Every call of the SDK is made on the main thread (GLib's loop); the SDK's raw data comes on threads of its own.
 #include <algorithm>
@@ -135,7 +136,7 @@ struct Slot : IZoomSDKRendererDelegate {
   }
 } slots[mosaic::MOST], shared;
 
-struct Seat { int slot; bool filmed, speaks; mosaic::Mask name, large; };
+struct Seat { int slot; bool filmed, speaks, pinned; mosaic::Mask name, large; };
 static std::mutex seats_lock;
 static std::vector<Seat> seats;              // the picture's places, in order
 static uint32_t seating = 0;                 // counts its changes
@@ -168,7 +169,7 @@ static void encoder() {
         std::lock_guard<std::mutex> hold(slot.lock);
         if (slot.number != drawn[seat.slot]) { frames[seat.slot] = slot.frame; drawn[seat.slot] = slot.number; fresh = true; }
       }
-      people.push_back({seat.filmed ? &frames[seat.slot] : nullptr, &seat.name, &seat.large, seat.speaks});
+      people.push_back({seat.filmed ? &frames[seat.slot] : nullptr, &seat.name, &seat.large, seat.speaks, seat.pinned});
     }
     if (!fresh && Clock::now() - sent < std::chrono::seconds(2)) continue;  // a still picture now and then: the screen's stream stays alive
     sat = change;
@@ -284,6 +285,11 @@ static void speaker() {  // Zoom gets a part every 20 ms: the screen's, or silen
 
 // ---- Who is shown (main thread): everyone but this screen, up to nine; with more, who speaks takes the last place ----
 static unsigned int talking = 0;
+// What a finger pinned: one person over all of the picture, or the shared screen without the people beside it. It goes by
+// itself when that person or that share does.
+static unsigned int pinned_user = 0, pinned_share = 0;
+static std::vector<unsigned int> placed;     // who has which place now, and the share before them (0: none)
+static unsigned int placed_share = 0;
 static std::string named, seated;
 
 static unsigned int share_of(IMeetingParticipantsController *people) {  // the share to show, 0 without one
@@ -313,16 +319,24 @@ static void choose() {
     auto *u = people->GetUserByUserID(list->GetItem(i));
     if (u && !u->IsMySelf() && !u->IsInWaitingRoom()) all.push_back({u->GetUserID(), u->GetUserName() ? u->GetUserName() : "", u->IsVideoOn()});
   }
+  unsigned int share = share_of(people);
+  if (pinned_share && share != pinned_share) pinned_share = 0;
+  auto pin = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == pinned_user; });
+  if (pinned_user && pin == all.end()) pinned_user = 0;
+  if (pinned_user) { all = {Who(*pin)}; share = 0; }
+  if (pinned_share) all.clear();
   auto speaks = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == talking; });
-  const unsigned int share = share_of(people);
   const int most = share ? mosaic::BESIDE : mosaic::MOST;
   if (speaks - all.begin() >= most && speaks != all.end()) std::iter_swap(speaks, all.begin() + most - 1);
   if ((int) all.size() > most) all.resize(most);
   const bool alone = !share && all.size() == 1;
-  std::string now = std::to_string(share) + "\n";
+  std::string now = std::to_string(share) + (pinned_user ? "p" : "") + "\n";
   for (auto &w : all) now += std::to_string(w.id) + (w.filmed ? "f" : "-") + (w.id == talking ? "s" : "-") + w.name + "\n";
   if (now == seated) return;
   seated = now;
+  placed.clear();
+  for (auto &w : all) placed.push_back(w.id);
+  placed_share = share;
 
   // Who had a slot keeps it, so a picture does not start again because somebody else came or went.
   std::vector<Seat> made(all.size());
@@ -341,14 +355,26 @@ static void choose() {
     slots[made[i].slot].see(all[i].filmed ? all[i].id : 0, alone ? ZoomSDKResolution_360P : ZoomSDKResolution_180P);
     made[i].filmed = all[i].filmed;
     made[i].speaks = all[i].id == talking;
+    made[i].pinned = pinned_user != 0;
     made[i].name = lettering(all[i].name, all.size() > 4 ? 12 : 14, room - 16);
     made[i].large = lettering(all[i].name, alone ? 34 : all.size() > 4 ? 16 : 20, room - 24);
   }
-  if (all.empty() && !share) made.push_back({0, false, false, {}, lettering("Zoom", 34, W)});  // nobody else yet
+  if (all.empty() && !share) made.push_back({0, false, false, false, {}, lettering("Zoom", 34, W)});  // nobody else yet
   { std::lock_guard<std::mutex> hold(seats_lock); seats = std::move(made); sharing = share != 0; seating++; }
   auto *who = user_of(talking);
   const std::string name = who && who->GetUserName() ? who->GetUserName() : all.empty() ? "Zoom" : all[0].name;
   if (name != named) word('N', named = name);
+}
+
+static void tapped(int x, int y) {
+  if (pinned_user || pinned_share) pinned_user = pinned_share = 0;
+  else {
+    const int at = mosaic::hit(placed.size(), placed_share != 0, x, y), person = placed_share ? at - 1 : at;
+    if (at < 0) return;
+    if (person < 0) pinned_share = placed.empty() ? 0 : placed_share;      // nobody beside it: it has the picture already
+    else if (person < (int) placed.size() && (placed_share || placed.size() > 1)) pinned_user = placed[person];
+  }
+  choose();
 }
 
 struct VideoEvents : IMeetingVideoCtrlEvent {
@@ -479,6 +505,10 @@ static void reader() {
       g_idle_add(begin, nullptr);
     } else if (head[0] == 'C') {
       g_idle_add([](gpointer on) -> gboolean { want_camera = on != nullptr; settle(nullptr); return FALSE; }, n && data[0] == '1' ? GINT_TO_POINTER(1) : nullptr);
+    } else if (head[0] == 'T') {
+      int x = 0, y = 0;
+      if (sscanf(std::string(data.begin(), data.end()).c_str(), "%d %d", &x, &y) == 2 && x >= 0 && y >= 0 && x < 1000 && y < 1000)
+        g_idle_add([](gpointer at) -> gboolean { const int n = GPOINTER_TO_INT(at); tapped(n / 1000, n % 1000); return FALSE; }, GINT_TO_POINTER(x * 1000 + y));
     } else if (head[0] == 'Q') {
       break;
     } else if (head[0] == '1') {

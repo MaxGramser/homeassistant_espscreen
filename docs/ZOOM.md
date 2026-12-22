@@ -24,13 +24,20 @@ beside it, so nothing of it is covered and its text can be read. Zoom cancels th
 folder with a key of at least 32 characters, and 403 for a bridge that brings another. One bridge at a time. The link is plain
 http on the home network, as the screens' own pictures and voices are.
 
+## Pinning
+
+A tap on the picture of a live call goes to the app as `esphome.screen_call` with `action` `tap` and `to` `x,y,w,h` (the finger's
+place in the picture's room, and that room). `zoom_calls.tapped` makes it thousandths of the picture and the engine, which alone
+knows who stands where (`mosaic.h`, `hit`), pins that person over all of the picture, or the shared screen without the people
+beside it. The next tap lets go, and so does the end of that share or that person leaving. A call between screens ignores it.
+
 ## On Home Assistant
 
 The bridge is a Home Assistant app with a page of its own (`setup.py`, `setup.html`): `bridges/zoom/pack.sh <local apps folder>/tessera_zoom`
 makes its folder, and Home Assistant builds it. The page walks its owner through four steps, once:
 
-1. **A Zoom app of one's own**, made from `manifest.json` with "Build from an app manifest" on marketplace.zoom.us: private, managed by
-   the user, with the Meeting SDK, device OAuth and the scopes `meeting:read:list_meetings` and `user:read:zak`, never published.
+1. **A Zoom app of one's own**, an empty General app on marketplace.zoom.us that takes its settings from `manifest.json` ("Manage manifest"):
+   private, managed by the user, with the Meeting SDK, device OAuth and the scopes `meeting:read:list_meetings` and `user:read:zak`, never published.
 2. **Its Client ID and Client secret.** Zoom is asked for a sign-in code with them at once, so wrong ones are never kept.
 3. **Zoom's Meeting SDK**, which may not be shipped, so the image holds nothing of it: its owner downloads **Linux-all** from their own app
    and puts it on the page, which sends it in parts of 4 MB (proxies refuse a large upload). The app unpacks the half for its chip and builds the engine.

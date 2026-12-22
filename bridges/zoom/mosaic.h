@@ -16,7 +16,7 @@ constexpr uint8_t GROUND = 14, EMPTY = 44, RIM_INK = 226, INK = 240;
 struct Mask { int w = 0, h = 0; std::vector<uint8_t> a; };       // how much of the ink each pixel gets
 struct Frame { int w = 0, h = 0; std::vector<uint8_t> yuv; };   // I420, even sizes
 struct Box { int x, y, w, h; };
-struct Person { const Frame *frame = nullptr; const Mask *name = nullptr, *large = nullptr; bool speaks = false; };
+struct Person { const Frame *frame = nullptr; const Mask *name = nullptr, *large = nullptr; bool speaks = false, pinned = false; };
 
 inline int columns(int n) { return n <= 1 ? 1 : n <= 4 ? 2 : 3; }
 
@@ -45,6 +45,16 @@ inline std::vector<Box> share_places(int n) {
   const int top = (SHARE_H - n * tall - (n - 1) * GAP * 2) / 4 * 2;
   for (int i = 0; i < n; i++) out.push_back({w + GAP, top + i * (tall + GAP * 2), STRIP, tall});
   return out;
+}
+
+// Which place a finger is on, at x, y in thousandths of the picture: with a share 0 is the share and 1 the first person
+// beside it, without one 0 is the first person; -1 beside them all.
+inline int hit(int people, bool share, int x, int y) {
+  const auto all = share ? share_places(people) : places(people);
+  const int px = x * (share ? SHARE_W : W) / 1000, py = y * (share ? SHARE_H : H) / 1000;
+  for (size_t i = 0; i < all.size(); i++)
+    if (px >= all[i].x && px < all[i].x + all[i].w && py >= all[i].y && py < all[i].y + all[i].h) return i;
+  return -1;
 }
 
 inline void plane(const uint8_t *from, int fw, int fh, int stride, uint8_t *to, int to_stride, int w, int h) {
@@ -121,7 +131,7 @@ struct Canvas {
       if (who.frame && who.frame->w >= 16 && who.frame->h >= 16) {
         fill(b, GROUND);
         picture(*who.frame, b, alone);
-        if (who.name && !alone) {
+        if (who.name && (!alone || who.pinned)) {
           const Box strip{b.x, b.y + b.h - (who.name->h + 6) / 2 * 2, std::min(b.w, (who.name->w + 14) / 2 * 2), (who.name->h + 6) / 2 * 2};
           for (int r = strip.y; r < strip.y + strip.h; r++) for (int c = strip.x; c < strip.x + strip.w; c++) y()[r * W + c] = y()[r * W + c] * 2 / 5;
           words(*who.name, b.x + 6, strip.y + 3);

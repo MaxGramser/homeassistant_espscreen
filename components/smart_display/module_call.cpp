@@ -386,6 +386,18 @@ void camera_cb(lv_event_t *) {
   paint_keys();
 }
 
+// A finger on the other's picture: where, in its room, and that room. ESP Screens knows what stands there (a Zoom meeting
+// pins a person or a shared screen); a call between screens has nothing to do with it.
+void picture_cb(lv_event_t *) {
+  auto *finger = lv_indev_active();
+  if (!finger || stage != Stage::LIVE || on_hold) return;
+  lv_point_t at;
+  lv_indev_get_point(finger, &at);
+  char where[40];
+  std::snprintf(where, sizeof where, "%d,%d,%d,%d", (int) at.x - room.x, (int) at.y - room.y, room.w, room.h);
+  say("tap", where);
+}
+
 // Where the keys of a call go: one column beside the picture on glass lying down, a row under it on glass that stands.
 struct KeySpots { int x, y, dx, dy; };
 
@@ -794,6 +806,11 @@ void build(lv_obj_t *root, const std::string &name) {
       const int top = std::max<int>(m.y, camera_dot::bottom());
       room = {m.x, top, w - 2 * m.x, h - top - 2 * m.y - d};
     }
+    auto *touch = plain(root);
+    lv_obj_set_pos(touch, room.x, room.y);
+    lv_obj_set_size(touch, room.w, room.h);
+    lv_obj_add_flag(touch, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(touch, picture_cb, LV_EVENT_SHORT_CLICKED, nullptr);
     timer_label = lv_label_create(root);
     if (detail_font) lv_obj_set_style_text_font(timer_label, detail_font, 0);
     lv_obj_set_style_text_color(timer_label, theme::color(theme::CAMERA_NOTE), 0);

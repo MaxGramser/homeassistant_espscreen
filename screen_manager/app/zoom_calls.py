@@ -65,6 +65,20 @@ def meetings_of(rows, now, zone=None):
     return {node: name for _, node, name in sorted(found)[:MOST_MEETINGS]}
 
 
+def tapped(where):
+    """"x,y,w,h" as thousandths of the picture, which lies in the middle of that room, as large as fits (picture_engine.h,
+    `fit`); None beside it."""
+    try:
+        x, y, w, h = (int(part) for part in where.split(','))
+    except ValueError:
+        return None
+    wide, high = min(w, h * ROOM[0] / ROOM[1]), min(h, w * ROOM[1] / ROOM[0])
+    if wide < 1 or high < 1:
+        return None
+    x, y = int((x - (w - wide) / 2) * 1000 // wide), int((y - (h - high) / 2) * 1000 // high)
+    return (x, y) if 0 <= x < 1000 and 0 <= y < 1000 else None
+
+
 def card(name):
     """A JPEG for a moment nobody's camera is on: the name of who speaks."""
     from PIL import Image, ImageDraw, ImageFont
@@ -153,6 +167,13 @@ class Zoom:
         elif out.state == calls.END:
             await self.over()
             await self.send({'op': 'leave', 'call': out.key})
+
+    async def tap(self, key, where):
+        """A finger on the picture of call `key`: "x,y,w,h", its place in the picture's room on the glass and that room. The
+        bridge knows who stands there, and pins them or lets go."""
+        at = tapped(where)
+        if at is not None and key == self.call:
+            await self.send({'op': 'tap', 'call': key, 'x': at[0], 'y': at[1]})
 
     # ---- The screen's camera and voice, to the meeting ----
     async def start_up(self, video):

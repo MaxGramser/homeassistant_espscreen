@@ -184,7 +184,7 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
 
     def test_the_file_for_zoom_asks_for_what_the_bridge_uses_alone(self):
-        said = json.loads((FOLDER / 'manifest.json').read_text())['manifest']
+        said = json.loads((FOLDER / 'manifest.json').read_text())
         self.assertEqual([s['scope'] for s in said['oauth_information']['scopes']], ['meeting:read:list_meetings', 'user:read:zak'])
 
 

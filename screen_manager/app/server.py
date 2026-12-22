@@ -5913,6 +5913,11 @@ class Manager:
                 self.call_direct.pop(call.key, None)
                 await self.call_send([calls.Say(call.caller, call.key, calls.LIVE, call.callee, call.video),
                                       calls.Say(call.callee, call.key, calls.LIVE, call.caller, call.video)])
+        elif action == 'tap':
+            # A finger on the other's picture: a Zoom meeting pins who stands there; another screen has nothing to pin.
+            call = self.calls.of(node)
+            if call and call.other(node).startswith(zoom_calls.PREFIX):
+                await self.zoom.tap(call.key, to)
         elif action == 'camera':
             call = self.calls.of(node)
             if call:

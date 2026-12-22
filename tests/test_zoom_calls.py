@@ -195,6 +195,24 @@ class ACall(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.app.events, [calls.STARTED, calls.ANSWERED, calls.ENDED])
         stream.close()
 
+    async def test_a_finger_on_the_picture_reaches_the_bridge_as_a_place_in_it(self):
+        await self.answered()
+        await self.finger('tap', to='605,400,1210,800', key='k1')
+        await self.until(lambda: self.got[-1]['op'] == 'tap')
+        self.assertEqual(self.got[-1], {'op': 'tap', 'call': 'k1', 'x': 500, 'y': 500})
+        count = len(self.got)
+        for beside in ('5,5,1210,800', '605,400', 'a,b,c,d', '1,1,0,0', ''):  # the dark above it, and what is no place
+            await self.finger('tap', to=beside, key='k1')
+        await asyncio.sleep(0.05)
+        self.assertEqual(len(self.got), count)
+
+    def test_a_place_in_the_room_is_one_in_the_picture(self):
+        self.assertEqual(zoom_calls.tapped('0,60,1280,840'), (0, 0))
+        self.assertEqual(zoom_calls.tapped('1279,779,1280,840'), (999, 998))
+        self.assertIsNone(zoom_calls.tapped('640,59,1280,840'))
+        self.assertEqual(zoom_calls.tapped('100,0,840,360'), (0, 0))      # dark beside it
+        self.assertIsNone(zoom_calls.tapped('99,0,840,360'))
+
     async def test_a_doorbell_stops_what_goes_to_the_meeting(self):
         await self.answered()
         await self.app.call_send(self.app.calls.door('hall', True))

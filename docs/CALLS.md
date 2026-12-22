@@ -72,7 +72,7 @@ is missed after 45 s, both ends gone, a doorbell's ring goes first (the call is 
 back as that view goes: `Manager.call_door`; a screen that hears nothing of the app takes its call's view again by itself
 after 1.5 seconds, five when the app said `held`; the call keeps its place on the glass meanwhile, so no alert shows for a
 moment between the ring and the call). A screen says what a finger
-did with the event `esphome.screen_call` (`action`: list, dial, cancel, answer, decline, end, camera, mic; `to`, `video`, `key`).
+did with the event `esphome.screen_call` (`action`: list, dial, cancel, answer, decline, end, camera, mic, tap on the picture (docs/ZOOM.md, "Pinning"); `to`, `video`, `key`).
 The add-on answers with the op `call` (`s`: out, ring, live, held, end) and the list with the op `contacts`, in parts of twelve
 rows so a house of thirty screens fits. Home Assistant gets one event per call: `esp_screens_call_started`, `_answered`,
 `_missed` and `_ended` (from, to, video, seconds, and `key`, the same in every event of one call).

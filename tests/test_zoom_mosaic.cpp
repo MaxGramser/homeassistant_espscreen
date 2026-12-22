@@ -49,5 +49,20 @@ int main() {
   Mask big{900, 40, std::vector<uint8_t>(900 * 40, 255)};   // words never leave the picture
   c.draw({{&wide, &big, &big}, {nullptr, &big, &big}});
   c.draw({});
+  // A finger finds whoever stands there, at every number of people, and nobody in the gaps.
+  for (int share = 0; share < 2; share++) for (int n = share ? 0 : 1; n <= (share ? BESIDE : MOST); n++) {
+    const auto all = share ? share_places(n) : places(n);
+    const int w = share ? SHARE_W : W, h = share ? SHARE_H : H;
+    for (size_t i = 0; i < all.size(); i++)
+      assert(hit(n, share, (all[i].x + all[i].w / 2) * 1000 / w, (all[i].y + all[i].h / 2) * 1000 / h) == (int) i);
+  }
+  assert(hit(3, false, 2, 998) == -1 && hit(0, true, 999, 999) == 0);
+  Mask label{20, 10, std::vector<uint8_t>(200, 255)};
+  Person pinned{&wide, &label};
+  c.draw({pinned});
+  assert(c.y()[(H - 8) * W + 10] == 200);                   // alone in the meeting: no name over them
+  pinned.pinned = true;
+  c.draw({pinned});
+  assert(c.y()[(H - 8) * W + 10] == INK);                   // pinned: their name stays
   puts("ok");
 }

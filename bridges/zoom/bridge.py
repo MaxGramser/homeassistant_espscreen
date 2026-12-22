@@ -243,6 +243,8 @@ class Bridge:
             self.camera = bool(message.get('on'))
             if self.engine is not None:
                 self.engine.send(b'C', b'1' if self.camera else b'0')
+        elif op == 'tap' and message.get('call') == self.call and self.engine is not None:
+            self.engine.send(b'T', f"{int(message['x'])} {int(message['y'])}".encode())
 
     async def binary(self, data):
         if self.engine is not None and len(data) > 1:
