@@ -1405,9 +1405,7 @@ inline void pager_step(int step) {
 enum class Place : uint8_t { page, list, option };
 // Drawn in settings_screen.cpp, a compilation unit of its own: every header of this component lands in main.cpp, and on
 // Xtensa the literal pool of one object file must stay within reach of all of its code (docs/RELEASING.md, "The Xtensa
-// literal range"; draw_row left the 4-inch Guition 7.3 KB of it at release 0.4.114, under the floor of 8 KB).
-void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_index, uint8_t index, int y, int w,
-              int h, bool round, Place place, bool chosen, bool brief);
+// literal range"; a row's drawing left the 4-inch Guition 7.3 KB of it at release 0.4.114, under the floor of 8 KB).
 // The cards of one sheet of a page in a pane `x` to `x + w`: each card's words above it, its rows, the gap between.
 void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Visible &v, const Sheet &cards, int x,
                 int w, int row_h, Place place, int chosen, bool brief);
