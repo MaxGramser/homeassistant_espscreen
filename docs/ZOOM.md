@@ -30,7 +30,8 @@ http on the home network, as the screens' own pictures and voices are.
 
 A bridge that opens the meeting is its host and gets the picture and the sound at once. In a meeting its owner opened elsewhere the
 host is there, and the SDK refuses them (`CanStartRawRecording` 12, no permission). The engine then asks the host, Zoom shows them the
-question, and the screen says to allow it; after that the picture comes within a second.
+question, and the screen says to allow it; after that the picture comes within a second. An account that allows local recording
+by itself never shows the question: the picture then comes about three seconds after joining.
 
 ## Pinning
 
