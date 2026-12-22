@@ -256,6 +256,9 @@ class Bridge:
     async def run(self, session, app, key):
         listing, away = asyncio.create_task(self.listing()), None
         while True:
+            if not self.account.have().get('refresh_token'):
+                await asyncio.sleep(1)            # signed in nowhere: the app's one place is for a bridge that is
+                continue
             try:
                 async with session.ws_connect(app.rstrip('/') + '/zoom/bridge', headers={'X-Tessera-Key': key}, heartbeat=10,
                                               max_msg_size=1024 * 1024) as self.ws:

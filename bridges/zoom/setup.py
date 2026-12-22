@@ -172,6 +172,8 @@ class Setup:
             except (aiohttp.ClientError, asyncio.TimeoutError):
                 pass
             write_private(self.bridge.account.path, {key: have[key] for key in ('client_id', 'client_secret')})
+        if self.bridge.ws is not None:
+            await self.bridge.ws.close()
         self.bridge.rows, self.login, self.check = [], {'state': 'none'}, {'state': 'none'}
         self.bridge.look.set()
 

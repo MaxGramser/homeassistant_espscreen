@@ -181,6 +181,41 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         await self.setup.try_out()
         self.assertEqual(self.setup.check, {'state': 'good'})
 
+    async def test_a_bridge_without_an_account_leaves_tessera_s_one_place_free(self):
+        come = []
+
+        async def tessera(request):
+            come.append(request.headers['X-Tessera-Key'])
+            ws = web.WebSocketResponse()
+            await ws.prepare(request)
+            async for _ in ws:
+                pass
+            return ws
+        app = web.Application()
+        app.router.add_get('/zoom/bridge', tessera)
+        runner = web.AppRunner(app, shutdown_timeout=0.1)
+        await runner.setup()
+        await web.TCPSite(runner, '127.0.0.1', 0).start()
+        self.zoom.update(revoke=(200, {}), token=(200, {}), meetings=(200, {}))
+        running = asyncio.create_task(self.bridge.run(self.session, 'http://127.0.0.1:%d' % runner.addresses[0][1], 'k'))
+        try:
+            await asyncio.sleep(0.2)
+            self.assertEqual(come, [])
+            bridge.write_private(self.data / 'secrets.json', {'client_id': 'i', 'client_secret': 's', 'access_token': 'a', 'refresh_token': 'r'})
+            for _ in range(100):
+                if come:
+                    break
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(0.1)
+            self.assertEqual(come, ['k'])
+            await self.setup.disconnect({})
+            await asyncio.sleep(0.1)
+            self.assertTrue(self.bridge.ws is None or self.bridge.ws.closed)
+        finally:
+            running.cancel()
+            await asyncio.gather(running, return_exceptions=True)
+            await runner.cleanup()
+
     async def test_which_meetings_may_show(self):
         _, said = await self.post('only', {'only': ['85264230237']})
         self.assertEqual(said['only'], ['85264230237'])
