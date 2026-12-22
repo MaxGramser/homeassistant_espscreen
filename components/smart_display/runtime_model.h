@@ -148,7 +148,7 @@ static_assert(PAGES_MAX * CELLS_MAX <= 65536, "every slot of every page fits in 
 static_assert(PAGES_MAX < 255, "a Placement keeps its page in a byte and 0xFF for a tile without a place");
 
 // The cells of one page, and everything that follows from them. ESP Screens counts with the same object
-// (screen_manager/app/core.py, class Grid), method for method, so a slot number means the same thing on both
+// (screen_manager/app/core/grid.py, class Grid), method for method, so a slot number means the same thing on both
 // sides of the wire whichever way a screen hangs.
 struct Grid {
   size_t columns = GRID_COLS;

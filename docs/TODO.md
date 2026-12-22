@@ -149,7 +149,7 @@ screen: a tap, the keyboard ── event esphome.screen_todo ──> app ── 
 
 | Part | Files |
 |---|---|
-| Add-on | `todo_feed.py`, `manager/todos.py` (`todo_loop`, `answer_todo`, `sync_todos`, `todo_extras`), `home_assistant/link.py` (`subscribe_todo`), `routes/screen_view.py` (the `todo_lists` flag), `core.py` (the options), `page_layout.py`, `page_delivery.py` (`todo_items` in caps), `page_service.py` (`todo_due`) |
+| Add-on | `todo_feed.py`, `manager/todos.py` (`todo_loop`, `answer_todo`, `sync_todos`, `todo_extras`), `home_assistant/link.py` (`subscribe_todo`), `routes/screen_view.py` (the `todo_lists` flag), `core/option_rules.py` (the options), `page_layout.py`, `page_delivery.py` (`todo_items` in caps), `page_service.py` (`todo_due`) |
 | Firmware | `modules.py`, `module_todo.h`, `module_todo.cpp`, `module_todo_view.h`, the keyboard's own (docs/KEYBOARD.md), `runtime_model.h`, `receive_types.h` (`x.todo`), `tile_faces_lvgl.h` (render, tap), `card_kinds_lvgl.h` (full screen, close), `hw.cpp` (caps), `packages/core.yaml` (hello `todo_card`) |
 | Catalogue | `catalogue/todo.yaml`, `catalogue/_ha.json`, `tile_icons.py` (the icon) |
 | Editor | `TodoSection.vue`, `TileInspector.vue`, `model/tile-options.ts`, `pages.ts`, `page-validation.ts`, `layout.ts`, `library.ts`, `types.ts` |

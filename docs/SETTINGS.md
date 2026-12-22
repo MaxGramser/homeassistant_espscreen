@@ -80,7 +80,7 @@ The 12 or 24-hour clock was a row and an entity of its own (`switch.<screen>_24_
 Settings → Language & region in Tessera, which sends `clock_24h` and `numbers` in the layout message.
 
 The first four entities and Auto standby existed before 0.2.49; Tessera recognizes a screen that owns
-its settings by one of the others (`OWNED_SETTINGS_MARKERS` in `core.py`). Dark mode came with firmware 0.2.54:
+its settings by one of the others (`OWNED_SETTINGS_MARKERS` in `core/settings.py`). Dark mode came with firmware 0.2.54:
 a screen without its switch shows no Dark mode row in Tessera, and firmware that gets its settings with the
 layout never gets it at all. What Dark mode changes on the glass is in [docs/THEME.md](THEME.md).
 
@@ -257,7 +257,7 @@ by a board fact rather than written into one board file: `shown` on the row, and
 
 ### 4. The add-on
 
-- `screen_manager/app/core.py`: one line in `SETTING_RULES` (`'beep': (False, None, None)`) for validation, and
+- `screen_manager/app/core/settings.py`: one line in `SETTING_RULES` (`'beep': (False, None, None)`) for validation, and
   one in `SETTING_ENTITIES` (`'beep': ('switch', 'Beep on touch')`, the entity name exactly as in
   `packages/core.yaml`). `SETTINGS_BLOCK` beside them is the frozen block's eleven keys; every other key of
   `SETTING_RULES` travels beside it (`SETTINGS_BESIDE_BLOCK`, worked out), so a new one never enters the block.
@@ -274,9 +274,9 @@ by a board fact rather than written into one board file: `shown` on the row, and
   fails on a key no part shows); then build the editor (`cd web && npm test && npm run build`, AGENTS.md).
 - `screen_manager/app/claude_skill.py`: a row in the table of screen entities. A number's range there is
   `_range(key)`, read from `SETTING_RULES`.
-- `screen_manager/app/core.py`: a `<KEY>_MIN_FIRMWARE` constant with the first firmware that has the setting, such
+- `screen_manager/app/core/versions.py`: a `<KEY>_MIN_FIRMWARE` constant with the first firmware that has the setting, such
   as `HOME_BUTTON_MIN_FIRMWARE = '0.2.100'`. The skill's row prints it ("Firmware X or newer"), and
-  `tests/test_min_firmware.py` holds every `*_MIN_FIRMWARE` of `core.py` at or below `FIRMWARE_VERSION`. It gates
+  `tests/test_min_firmware.py` holds every `*_MIN_FIRMWARE` of `core/` at or below `FIRMWARE_VERSION`. It gates
   nothing by itself: an older screen is kept from the key by `settings_view` (no entity on the device, or the list of
   keys left out for owner `'layout'`).
 - The words in every full language under `screen_manager/translations/`, not only `en.json`:

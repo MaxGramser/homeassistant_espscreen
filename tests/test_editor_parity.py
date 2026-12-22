@@ -4,7 +4,7 @@ A card on a page is not among them: the editor shows the firmware's own drawing 
 "The page editor's own cards"). What is left is what the editor needs before or beside that drawing: ui::px and the look
 (ui_scale.h) and the room LVGL's grid gives a card (for the library's samples and a section's size) in
 web/src/model/ui-scale.ts, which items fit in the top bar (header_bar.h and the look's fonts) in topbar.ts, a tile's
-size (page_protocol.h, core.py) in sizes.ts, an entity's colour (Tile::active, tile_controls::accent) in tile-palette.ts,
+size (page_protocol.h, core/grid.py) in sizes.ts, an entity's colour (Tile::active, tile_controls::accent) in tile-palette.ts,
 a section's header (module_sections.h) in sections.ts, a light's presets in light-presets.ts, and what a tap does
 (tile_controls::tap_route) in layout.ts's ACTS_ON_TAP and SWITCHES_ON_TAP.
 The editor does not read these numbers from the firmware; this test keeps the two the same, the way
@@ -344,7 +344,7 @@ int main() {{
 
 
 class TileSizes(unittest.TestCase):
-    """A tile's size: sizes.ts, page_protocol.h and core.py."""
+    """A tile's size: sizes.ts, page_protocol.h and core/grid.py."""
 
     @classmethod
     def setUpClass(cls):

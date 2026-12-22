@@ -90,7 +90,7 @@ four-inch screen.
   which preset the light shows (`web/src/model/light-presets.ts`). The keys on a tile are the firmware's own drawing.
 
 A change to the presets touches: `catalogue/light.yaml` (then `tools/generate_catalogue.py`),
-`screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `routes/entities.py` (`light-choices`), `core.py` (`TILE_EVENT_OPTIONS`, `tile_options`, `screen_options`), `page_layout.py`
+`screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `routes/entities.py` (`light-choices`), `core/tile_events.py` (`TILE_EVENT_OPTIONS`, `tile_options`), `core/messages.py` (`screen_options`), `page_layout.py`
 (`INTERACTION`), `module_light_presets.h`, `tile_controls_lvgl.h`, `tall_tile_lvgl.h`, `receive_options.h`, `light_controls.h`, `light_card.h`,
 `theme.h` (`PRESET_INK_DARK`, `PRESET_INK_LIGHT`), the editor's inspector, the translations
 (`screen.light.presets`, the controls' labels, the editor's words), and the tests `tests/test_light_presets.py`,

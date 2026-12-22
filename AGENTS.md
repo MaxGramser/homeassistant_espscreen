@@ -29,7 +29,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add a tile that draws itself, or a card a tap opens | docs/ARCHITECTURE.md, "The binder and its parts" | its row in `FACES` (`tile_faces_lvgl.h`) or in `CARD_KINDS` (`card_kinds_lvgl.h`) |
 | have a screen read a new message, or a new field of one | docs/ARCHITECTURE.md, "The binder and its parts" | `READERS` in `page_receiver.cpp`, `receive_*.h` |
 | change how the firmware's code is built, without changing what a screen shows | docs/TESTING.md, "Two builds held against each other" | `tools/compare_glass.py`, `tools/format_cpp.py` |
-| add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core.py` |
+| add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core/settings.py` |
 | give a board a setting of its own (Extras: on the screen, in the app, in Home Assistant) | docs/SETTINGS.md, "A board's own settings" | `boards.yaml` `settings`, the board's `BOOT_BOARD_SETTINGS`, `entity_settings.py` |
 | add a board | docs/ADDING_A_BOARD.md, then docs/BOARD_RELEASES.md | `boards.yaml`, `packages/boards/<file>.yaml` |
 | change sections on a page (titled groups of tiles) | docs/PAGES.md, "Sections" | `section_layout.h`, `module_sections.h`, `page_layout.py` (`sections_of`), `web/src/model/sections.ts` |

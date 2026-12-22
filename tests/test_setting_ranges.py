@@ -2,7 +2,7 @@
 
 The screen owns its settings: settings_screen::set() clamps every value any writer gives it, and the settings page on
 the glass steps between the same ends (settings_screen.h). Home Assistant changes them through the screen's entities,
-whose min and max are in packages/core.yaml; ESP Screens validates a value with SETTING_RULES (core.py) and its
+whose min and max are in packages/core.yaml; ESP Screens validates a value with SETTING_RULES (core/settings.py) and its
 editor offers it between the ends of SETTING_GROUPS (web/src/model/settings.ts). This reads all five and checks that every
 setting is the same kind and has the same ends in each, so a range changed in one place shows up here. The skill for
 Claude in Home Assistant (claude_skill.py) prints the ranges from SETTING_RULES, which this checks too.
@@ -21,7 +21,7 @@ SCREEN = (ROOT / 'components/smart_display/settings_screen.h').read_text()
 CORE_YAML = (ROOT / 'packages/core.yaml').read_text()
 # The editor's table of the settings (SETTING_GROUPS), beside the store in its model.
 SETTINGS_TS = (ROOT / 'web/src/model/settings.ts').read_text()
-CORE_PY = (ROOT / 'screen_manager/app/core.py').read_text()
+SETTINGS_PY = (ROOT / 'screen_manager/app/core/settings.py').read_text()
 # The minutes of a day, the range of a night's start and end: Home Assistant's time entity (hour * 60 + minute) and the
 # settings page's moment row have no ends of their own but these.
 DAY = (0, 24 * 60 - 1)
@@ -148,7 +148,7 @@ class OneRange(unittest.TestCase):
         capped = {key for key, value in self.firmware.items() if isinstance(value, tuple) and value[1] == CAPPED}
         self.assertEqual(capped, {'standby_brightness', 'night_brightness'})
         self.assertEqual({key for key, row in self.editor.items() if row.get('cap') == CAPPED}, capped)
-        refused = re.search(r"if max\(clean\['(\w+)'\], clean\['(\w+)'\]\) > clean\['brightness'\]:", CORE_PY)
+        refused = re.search(r"if max\(clean\['(\w+)'\], clean\['(\w+)'\]\) > clean\['brightness'\]:", SETTINGS_PY)
         self.assertEqual(set(refused.groups()), capped)
 
     def test_the_night_is_minutes_of_a_day(self):
@@ -178,7 +178,7 @@ class OneRange(unittest.TestCase):
         self.assertEqual(SETTING_RULES['rotation'][1:], (0, 270))
         self.assertEqual(self.firmware['rotation'], (0, 270))
         self.assertIn('std::clamp<int32_t>(value, 0, 270) / 90 * 90', SCREEN)
-        self.assertIn('valid = valid and value in (0, 90, 180, 270)', CORE_PY)
+        self.assertIn('valid = valid and value in (0, 90, 180, 270)', SETTINGS_PY)
         turns = (0, 90, 180, 270)
         self.assertEqual(self.page['rotation'], turns)
         self.assertEqual(self.entities['rotation'], ('select', turns))

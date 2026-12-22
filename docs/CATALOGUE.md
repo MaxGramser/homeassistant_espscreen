@@ -61,7 +61,7 @@ with nine speeds) is one key with the row's name and the choice it is on, and a 
 the select card's rows (`render_choice_list`), as Home Assistant's dialog puts them in a menu. The key and the list are
 named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operation mode). The add-on sends such a list
 whole, up to the 64 choices a row reads (`CLIMATE_ROW_MOST`) and the 512 bytes a screen keeps of one list
-(`ROW_LISTS` in `core.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
+(`ROW_LISTS` in `core/messages.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
 
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
 (`tile_controls::list_supported`, asked where the attributes arrive in `receive_tile.h`), so no tile, row or card
@@ -308,7 +308,7 @@ marked *generated* is written by the tool named and never edited by hand.
   a card that asks which glass it is on. A render stage in `tools/render/run.py` when the card has a moment worth
   drawing, and the same stage on a board of e-paper (step 6).
 - **Release**: `tools/affected_boards.py`, then the shared firmware number (`SCREEN_FIRMWARE_VERSION` in
-  `packages/core.yaml`, `FIRMWARE_VERSION` in `screen_manager/app/core.py`), `tools/generate_board_shapes.py`,
+  `packages/core.yaml`, `FIRMWARE_VERSION` in `screen_manager/app/core/versions.py`), `tools/generate_board_shapes.py`,
   `screen_manager/config.yaml` and the CHANGELOG (docs/BOARD_RELEASES.md, "A shared fix or feature"); the user docs
   that list the tile types (README_EXTENDED.md, docs/EASY_SETUP.md).
 

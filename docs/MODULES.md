@@ -70,7 +70,7 @@ the add-on and the editor offer a module's options only on boards that have it.
 4. Say it in the hello: for each feature of its `hello`, `features.add("<feature>")` in the hello of
    `packages/core.yaml`, inside `#ifdef SD_MOD_<NAME>`, with a comment that says what the add-on sends for it.
 5. Where the add-on sends something only the module draws, it sends it to a screen whose hello says that feature, and
-   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core.py`, read in
+   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core/grid.py`, read in
    `routes/screen_view.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
    `text_tile.py`, `todo_feed.py` and `doorbell.py`, `FACES_FEATURE` in `screen_saver.py`, `CALL_FEATURE` in
    `manager/calls.py`). A lite screen, or one built before the module, says nothing and gets what it had.

@@ -79,10 +79,10 @@ class TheNumbers(unittest.TestCase):
         states = {'weather.a': {'state': 'rainy', 'attributes': {'cloud_coverage': 91.4}}, 'sun.sun': {'attributes': {
             'next_rising': '2026-12-17T07:45:00+00:00', 'next_setting': '2026-12-16T15:29:00+00:00'}}}
         tile = {'entity': 'weather.a', 'options': {'display': 'sky'}}
-        sent = core.extras(tile, states, None, timezone.utc, hours(1.2), NOW)
+        sent = core.extras(tile, states, None, timezone.utc, hours(1.2), now=NOW)
         self.assertEqual((sent['air'], sent['rise'], sent['set']), ({'r': 1.2, 'c': 91}, '07:45', '15:29'))
-        self.assertEqual(core.extras(tile, states, None, timezone.utc, None, NOW)['air'], {'c': 91})
-        self.assertIsNone(core.extras({'entity': 'weather.a', 'options': {}}, states, None, timezone.utc, None, NOW))
+        self.assertEqual(core.extras(tile, states, None, timezone.utc, now=NOW)['air'], {'c': 91})
+        self.assertIsNone(core.extras({'entity': 'weather.a', 'options': {}}, states, None, timezone.utc, now=NOW))
 
 
 if __name__ == '__main__':

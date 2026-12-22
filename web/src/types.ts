@@ -1,4 +1,4 @@
-/** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+/** The cards built into a screen, with no Home Assistant entity of their own (core/tiles.py BUILTIN, the page tiles aside). */
 import type { SignalSource } from "./model/signals";
 import type { ScreenStorage } from "./model/storage";
 

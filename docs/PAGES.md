@@ -114,7 +114,7 @@ The bar in small shows the bar as the glass does: no title where the page shows 
 
 The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): this page's place in the row and whether the dots and a swipe reach it (`PagePlace.vue`), how it stands in the Dock on a board with one (`PageDock.vue`), and for every page the screen's own **Page buttons**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings. The first two are the same fields as in the page's settings and part of the draft; the screen's own settings apply at once, and the line under them says so. Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
 
-The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
+The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core/discovery.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
 ### The shell and the sidebar
 
@@ -183,7 +183,7 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
 
 A device's extras stand apart, the way Home Assistant's device page puts them apart from the controls: a setting
 (`entity_category: config`, such as a lamp's power-on behaviour), a reading for diagnosis (`diagnostic`) and an entity
-hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inventory, `discover` in `core.py`), and the
+hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inventory, `discover` in `core/discovery.py`), and the
 library lists them after the rest of their room, folded under "N extras", in both views. A search finds them, after an
 equally good match that is not an extra.
 
@@ -394,8 +394,8 @@ Every page initially participates in the bottom paginator and sequential swipes.
 Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
 
 - **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
-- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core.py`).
-- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core.py`), and refuse one that is no page of the screen.
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core/snapshot.py`).
+- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core/tile_events.py`), and refuse one that is no page of the screen.
 - **The editor** shows the id under a page's settings, with Copy id.
 
 The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.

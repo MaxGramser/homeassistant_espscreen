@@ -82,7 +82,7 @@ inline bool lit = true;
 // used to read these facts from a table it keeps per board, which is right until a board is changed: a Waveshare
 // whose backlight was rewired to a PWM pin (docs/WAVESHARE7.md) really does dim, and the table would keep saying it
 // cannot. The screen is the one that knows. One line per ability below, and the add-on skips a word it does not
-// know (FEATURES in screen_manager/app/core.py), so this list may grow without an older app minding.
+// know (FEATURES in screen_manager/app/core/screens.py), so this list may grow without an older app minding.
 // Whether the glass prints greys now, bound by the profile to the kind of glass (glass_kind::greys).
 inline bool (*greys)() = nullptr;
 inline std::string features() {

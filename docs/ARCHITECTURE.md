@@ -512,11 +512,11 @@ when a card came or went. No file is ever whole in memory, and no file's name go
 
 | firmware | add-on (`screen_manager/app/`) |
 |---|---|
-| the hello, `hw::caps`, `picture_turn` | `core.py`, `picture_service.py` |
+| the hello, `hw::caps`, `picture_turn` | `core/screens.py`, `picture_service.py` |
 | the question (`picture_question.h`) | `picture_service.py`, `picture_links.py`, `live_pictures.py` (turning, sizes, the fallback to upright) |
 | the streams (`live_view.cpp`) | `live_stream.py` (the pull link, `X-Made`, `X-Turn`, the ceiling, `LiveFeed`), `camera_source.py` (WebRTC, snapshots) |
 | the doorbell (`module_doorbell`, `header_bar`) | `doorbell.py` (the wizard, `keep_minutes`) |
-| plugins (`plugin_api.h`) | `plugins.py`, `plugin_manifest.py` |
+| plugins (`plugin_api.h`) | `plugins/`, `plugin_manifest.py` |
 
 Detail: docs/PICTURE_ARCHITECTURE.md section 4; the add-on's tests are under `tests/` with the others (`tools/check.sh --app`).
 

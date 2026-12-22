@@ -60,7 +60,7 @@ import release_plugins  # noqa: E402
 ROOT = profiles.ROOT
 CHANGELOG = 'screen_manager/CHANGELOG.md'
 CONFIG = 'screen_manager/config.yaml'
-CORE_PY = 'screen_manager/app/core.py'
+VERSIONS_PY = 'screen_manager/app/core/versions.py'
 WORK = 'dev'
 RELEASES = 'main'
 CANDIDATE = 'release-candidate'
@@ -83,7 +83,7 @@ APP_VERSION = re.compile(r'^(version:[ \t]*)["\']?(\d+\.\d+\.\d+)["\']?[ \t]*$',
 APP_NAME = re.compile(r'^(name:[ \t]*)(.+?)[ \t]*$', re.M)
 DEV_MARK = ' (dev)'
 CORE_NUMBER = re.compile(r'^(  SCREEN_FIRMWARE_VERSION:[ \t]*)"[^"\n]*"[ \t]*$', re.M)
-CORE_PY_NUMBER = re.compile(r"^(FIRMWARE_VERSION = )'[^'\n]*'[ \t]*$", re.M)
+VERSIONS_PY_NUMBER = re.compile(r"^(FIRMWARE_VERSION = )'[^'\n]*'[ \t]*$", re.M)
 BOARD_ID = re.compile(r'^  BOARD_ID:.*\n', re.M)
 # What a published entry (packages/<board>.yaml, packages/bridge.yaml) fetches from main: its components and fonts.
 REF_MAIN = re.compile(r'^(\s+ref:[ \t]*)main[ \t]*$', re.M)
@@ -170,8 +170,8 @@ def with_core_number(core_yaml, number):
     return one(CORE_NUMBER, core_yaml, lambda m: f'{m.group(1)}"{number}"', 'packages/core.yaml SCREEN_FIRMWARE_VERSION')
 
 
-def with_core_py_number(core_py, number):
-    return one(CORE_PY_NUMBER, core_py, lambda m: f"{m.group(1)}'{number}'", f'{CORE_PY} FIRMWARE_VERSION')
+def with_versions_py_number(versions_py, number):
+    return one(VERSIONS_PY_NUMBER, versions_py, lambda m: f"{m.group(1)}'{number}'", f'{VERSIONS_PY} FIRMWARE_VERSION')
 
 
 def with_board_number(board_yaml, number, app):
@@ -407,8 +407,8 @@ def prepare(args):
     touched = [CHANGELOG, CONFIG]
     if release['kind'] == 'shared':
         write('packages/core.yaml', with_core_number(read('packages/core.yaml'), release['firmware']))
-        write(CORE_PY, with_core_py_number(read(CORE_PY), release['firmware']))
-        touched += ['packages/core.yaml', CORE_PY]
+        write(VERSIONS_PY, with_versions_py_number(read(VERSIONS_PY), release['firmware']))
+        touched += ['packages/core.yaml', VERSIONS_PY]
         for key, path in profiles.BOARDS.items():
             text = path.read_text(encoding='utf-8')
             if CORE_NUMBER.search(text):

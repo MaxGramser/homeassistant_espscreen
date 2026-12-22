@@ -240,14 +240,14 @@ least of it there has been since the screen started, and `room`, the room the ed
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
 - The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the reserve, the low water),
-  `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
+  `screen_manager/app/core/memory_cost.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
   holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
   in `module_sections.h`.
 - The screen: `components/smart_display/page_protocol.h` (the ceilings), `layout_memory_lvgl.h` (`layout_cost`,
   `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
   `receive_tile.h` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
-- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`),
+- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core/grid.py` (`Grid`, `STORE_MAX_*`),
   `manager/grids.py` (`ceilings`), `manager/screens.py` (`memory`), `page_capabilities.py` (kept for offline editing).
 - The editor: `web/src/components/MemoryMeter.vue`, `web/src/stores/document.ts` (`memory`), `web/src/editor/tiles.ts`
   (`confirmMemory`), `web/src/drag.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.

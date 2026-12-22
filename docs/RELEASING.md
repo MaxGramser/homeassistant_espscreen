@@ -78,7 +78,7 @@ To go back, stop the dev app and start the stable one. When it starts, it points
 again (both lines say its tag, below), and the screen's next update builds that release.
 
 How the app knows: the Supervisor names an app `<hash>_<slug>`, where the hash comes from the repository URL as it
-was added. `screen_manager/app/core.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
+was added. `screen_manager/app/core/release.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
 URL (a local copy, a fork) has no channel: new screens build from main and existing ones keep their `ref:`, so a
 screen pointed at dev or `release-candidate` by hand stays there. Without a Supervisor, `SCREEN_CHANNEL` says it
 (`core.start_channel`): the Docker image of dev, `:dev`, carries `SCREEN_CHANNEL=dev`, so Docker has the dev app too

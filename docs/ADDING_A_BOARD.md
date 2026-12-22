@@ -198,7 +198,7 @@ ability, so the add-on follows the screen itself and only falls back to boards.j
 sensor and for a screen that is offline. That matters for a board that was changed after it was built: a Waveshare
 whose backlight was rewired to a PWM pin (`docs/WAVESHARE7.md`) really does dim, and a table per board would keep
 saying it cannot. An ability is one row on each side: a line in the `features` list of the sensor in
-`packages/core.yaml`, and a row in `FEATURES` in `screen_manager/app/core.py` naming the boards.json key it falls
+`packages/core.yaml`, and a row in `FEATURES` in `screen_manager/app/core/screens.py` naming the boards.json key it falls
 back to. A word the add-on does not know is skipped, so new firmware may report one an older add-on never heard of.
 A word that says what the firmware draws and not what the board has (`text_icons`, docs/ICONS.md "An icon in a text")
 has no row in boards.json and no fallback: a firmware that never said it does not do it.
