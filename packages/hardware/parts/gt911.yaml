@@ -1,6 +1,7 @@
 # ESP Screens - the GT911, a capacitive touch controller on I2C that reports pixels of the panel (a part:
 # docs/PROFILES.md, "Parts"). ESPHome's own gt911 platform on the board's `touch_bus`, read every 20 ms: a finger that
 # moves between two reads is what LVGL counts as a swipe. features/capacitive-touch.yaml is what a touch then does.
+# The pixels are the panel's own, so the touch transform stays the core's.
 #
 # What a board adds with `touchscreen: - id: !extend ts_touch`, and only when it has it:
 # - `reset_pin` and `interrupt_pin`, when those lines are wired to something the firmware drives. With its interrupt on
