@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 from aiohttp import ClientError
+import yaml
 
 import claude_skill
 import core
@@ -308,5 +309,5 @@ class Settings:
             try:
                 if self.firmware.set_language(profile, language):
                     LOG.info('%s builds in %s from its next update', profile, language)
-            except (OSError, ValueError) as error:
+            except (OSError, ValueError, yaml.YAMLError) as error:
                 LOG.warning('Could not write the language into %s (%s)', profile, error)

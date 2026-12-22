@@ -84,6 +84,8 @@
   panel kind, the streams, pictures, the capability record, the governor, the audio owner, plugins), the hard rules
   between them with the measurement behind each, where the add-on meets them, and what is built against what is still
   a plan. Read it first.
+- [APP_ARCHITECTURE.md](APP_ARCHITECTURE.md): the map of the app (ESP Screen Manager): its layers, how its code is written
+  and where to start.
 - [CATALOGUE.md](CATALOGUE.md): what a tile of each entity type can do, and adding an entity type.
 - [RESPONSIVE.md](RESPONSIVE.md): how one firmware fits every glass: looks, grids, the font set and card design rules.
 - [MODULES.md](MODULES.md): tiers and modules, the parts of the UI only boards with 8 MB of flash or more get (a recipe).

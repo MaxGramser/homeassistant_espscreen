@@ -403,7 +403,7 @@ def frontend_words(url, codes):
 
 def ha_words(write):
     """screen.ha of every language from a Home Assistant (HA_URL and HA_TOKEN, or .esphome/ha_url and ha_token): its own
-    words for states, English included, so a screen says what Home Assistant says (Max, app 0.2.90)."""
+    words for states, English included, so a screen says what Home Assistant says (app 0.2.90)."""
     import asyncio
     import os
     try:

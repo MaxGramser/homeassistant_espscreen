@@ -66,7 +66,7 @@ RELEASES = 'main'
 CANDIDATE = 'release-candidate'
 REPOSITORY = 'MaxGramser/homeassistant_espscreen'
 # ESP-IDF's frozen Python lists (screen_manager/idf/), an asset of every release: a screen's first build downloads its
-# list from there (idf_constraints in screen_manager/app/firmware.py, GitHub #543).
+# list from there (idf_constraints in screen_manager/app/firmware/environment.py, GitHub #543).
 def IDF_LISTS():
     return sorted((ROOT / 'screen_manager' / 'idf').glob('espidf.constraints.v*.txt'))
 

@@ -59,10 +59,10 @@ class DownloadChecks(unittest.TestCase):
     def test_the_download_target_is_checked_before_anything_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
-            with patch('firmware.shutil.which', return_value=None):
+            with patch('shutil.which', return_value=None):
                 with self.assertRaisesRegex(ValueError, 'ESPHome CLI is missing'):
                     f.install({**PROFILE, 'target': 'download'})
-            with patch('firmware.shutil.which', return_value='/usr/bin/esphome'):
+            with patch('shutil.which', return_value='/usr/bin/esphome'):
                 f.task = Mock(done=lambda: False)
                 with self.assertRaisesRegex(ValueError, 'already running'):
                     f.install({**PROFILE, 'target': 'download'})

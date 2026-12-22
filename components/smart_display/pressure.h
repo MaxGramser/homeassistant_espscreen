@@ -110,13 +110,12 @@ class Governor {
       if (w == LIVE_TILES && dragging_) touch = 1;
     }
     // While someone hears the microphone (a camera opened full screen with sound on another screen, a conversation),
-    // the screen's own camera is the conversation: its frames go whole, whatever the step or a finger (2026-10-29, Max
-    // and a Guition 10.1 watching a reTerminal D1001 full screen: each tap and each slow loop halved his picture
-    // there).
+    // the screen's own camera is the conversation: its frames go whole, whatever the step or a finger (2026-10-29, a
+    // Guition 10.1 watching a reTerminal D1001 full screen: each tap and each slow loop halved the picture there).
     if (w == OWN_CAMERA && heard_) return 0;
     const uint8_t stepped = STEPS[step_][w];
     // The live tiles give way while someone hears the microphone only when there are two or more of them: one tile
-    // crowds nothing, and Max saw it squeezed for no reason (a reTerminal D1001 with one live tile, 2026-10-29).
+    // crowds nothing, and it was seen squeezed for no reason (a reTerminal D1001 with one live tile, 2026-10-29).
     const uint8_t least = w == LIVE_TILES && heard_ && live_tiles.load(std::memory_order_relaxed) >= 2 ? 1 : 0;
     const uint8_t level = stepped > touch ? stepped : touch;
     return level > least ? level : least;

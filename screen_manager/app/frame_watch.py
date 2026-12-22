@@ -78,7 +78,7 @@ class FrameDump:
 
 
 class FrameWatch:
-    """Every decoded frame of a camera's WebRTC before a screen gets it (Max saw a white flash on a live tile now and then,
+    """Every decoded frame of a camera's WebRTC before a screen gets it (a white flash was seen on a live tile now and then,
     2026-10-28): `feed` says whether to show it. A frame the decoder marks corrupt is left out and counted; a gap in the
     timestamps, a flash (FLASH_RISE) and the key frames are counted; `line` says it all every FRAME_REPORT_SECONDS when
     any of it is not 0, with the transport's packets lost, NACKs, PLIs and live_pictures' JPEGs the screen would refuse."""

@@ -100,7 +100,7 @@ def create_app(manager, development=False):
     """The editor's API with its page: every controller's addresses, behind the guard."""
     editor = Editor(manager, development)
     # A layout of 48 tiles with actions on their taps passes 16 KB, the limit from the twenty-tile days; the largest the
-    # rules allow stays under about 75 KB (app 0.2.78). The YAML override keeps its own 12 KB limit (firmware.py).
+    # rules allow stays under about 75 KB (app 0.2.78). The YAML override keeps its own 12 KB limit (firmware/sidecars.py).
     app = web.Application(middlewares=[Guard(editor)], client_max_size=128 * 1024)
     app.on_response_prepare.append(keep_assets)
 

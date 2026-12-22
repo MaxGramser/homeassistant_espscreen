@@ -109,7 +109,7 @@ A board whose panel, touch or chip needs a newer ESPHome than the packages promi
 `packages/core.yaml`) states that version under `esphome: min_version:`, in its board file or in the hardware file that
 needs it. The oldest ESPHome that builds the board is then the newest `min_version` of its files and the core's
 (`esphome_floor` in `tools/profiles.py`), and everything that builds follows that one number. While the app's own ESPHome
-(`screen_manager/Dockerfile`) is older, New screen leaves the board out (`offered` in `screen_manager/app/firmware.py`,
+(`screen_manager/Dockerfile`) is older, New screen leaves the board out (`offered` in `screen_manager/app/firmware/boards.py`,
 from `esphome` in boards.json), so nobody can start a build that ESPHome would refuse, and `tools/check.sh --firmware`
 and `tools/render/run.py` skip the board's build; a render that names the board fails and says which version it needs.
 Build such a board with the ESPHome it asks for:

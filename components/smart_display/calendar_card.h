@@ -1206,7 +1206,7 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   const bool arrows = width - 2 * margin >= d + g + vw + g + 2 * d + word_w + 2 * g;
   auto view_x = [&](int today_w) { return width - margin - (arrows ? 2 * (d + P(8, 4)) : 0) - today_w - g - vw; };
   // Today in words where the name fits beside the keys; on narrow glass Today is a round key with the calendar icon, so
-  // the name and the period under it keep their room (Max's choice of five, 11 October).
+  // the name and the period under it keep their room (chosen from five drawings).
   const bool icon = m.width(tf, name) > view_x(word_w) - P(14, 8) - tx;
   const int today_w = icon ? d : word_w;
   int rx = width - margin;

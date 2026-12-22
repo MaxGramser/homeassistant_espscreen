@@ -18,16 +18,14 @@ docs/TESTING.md); where that tool does not look (the starting screen, the settin
 check) old and new were drawn over a list of cases and their coordinates, words and colours compared. The CYD's image
 came out 25 KB smaller.
 
-## What is left
-- Functions between 125 and 170 lines. Plain rules, easy to prove: `plan_full` (`calendar_card.h`), `layout`
-  (`climate_card.h`), `plan` (`keyboard.h`), `layout_with` (`media_card.h`), `setup` (`light_controls.h`). Drawing:
-  `render` (`module_energy_flow.h`), `draw_over` (`module_vacuum_tile.cpp`), `rooms_view` (`module_vacuum_card.cpp`),
-  `storage_panel` and `draw` (`module_energy_history.cpp`), `build` (`module_doorbell.cpp`).
-- Functions that work with the panel, a stream or the network, where no picture on a computer proves a change:
-  `camera_open` (`full_view_lvgl.h`), `show` and `open` (`live_view.cpp`), `download` (`picture_fetch.cpp`), `wish_write`
-  (`optimistic_lvgl.h`). Each wants a board on the bench before and after.
-- `screen_manager/app/server.py` is 8,300 lines and `plugins.py` 3,200. The same waits there; `plugins.py` has a seam
-  (what a tile gets: its parts, their room, the fetch's answer).
+The app went the same way: `server.py` (8,300 lines) is now the start of the app alone, with `routes/`, `manager/` and
+`home_assistant/` beside it; `plugins/`, `core/`, `firmware/`, `reports/` and `build_server/` were one file each and are
+packages with a file per subject (docs/APP_ARCHITECTURE.md). Each was held against the code before it on random input.
+
+## Solved
+2026-12-22. No function of the firmware or the app is over a hundred lines, and `tests/test_function_length.py` keeps it so.
+The host renders' own scripts (`tools/render/run.py`) still have long rounds: a list of steps for a finger, read from top to
+bottom.
 
 ## Pointers
 `tests/firmware_sources.py` (`runtime_source`, `receiver_source`), docs/TESTING.md ("A test reads behaviour, not lines").

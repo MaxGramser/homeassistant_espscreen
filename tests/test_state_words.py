@@ -94,7 +94,7 @@ class WordsBeyondTiles(unittest.TestCase):
         mode = {'state': 'vac_and_mop', 'attributes': {'options': ['vacuum', 'vac_and_mop']}}
         self.assertEqual(header_bar.value('select.s8_mode', mode, CLEANING, words=WORDS), ('Vacuum and mop', None))
         self.assertEqual(header_bar.value('select.s8_mode', mode, CLEANING), ('vac_and_mop', None), 'without words as before')
-        # The bar's own short words stay until Max chooses: Returning, Auto. A binary sensor says what its tile says, Home
+        # The bar's own short words stay until the owner chooses: Returning, Auto. A binary sensor says what its tile says, Home
         # Assistant's word for its class from the translations (screen.ha.binary, app 0.2.90).
         self.assertEqual(header_bar.value('vacuum.s8', {'state': 'returning', 'attributes': {}}, None, words=WORDS), ('Returning', None))
         self.assertEqual(header_bar.value('climate.hall', {'state': 'heat_cool', 'attributes': {}}, None, words=WORDS), ('Auto', None))

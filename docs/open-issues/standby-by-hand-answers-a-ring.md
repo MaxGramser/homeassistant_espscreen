@@ -52,7 +52,7 @@ docs/DOORBELL.md describes today's behaviour (point 5 of "What happens").
 
 ## What decides it
 
-Max's call on the meaning: does Sleep or the key on one screen mean "the door is dealt with"? If not, the second
+The owner's call on the meaning: does Sleep or the key on one screen mean "the door is dealt with"? If not, the second
 candidate is the one that keeps every other path unchanged. Its proof: a ring on two screens, Sleep on one. The other
 keeps ringing, `esp_screens_doorbell_answered` does not come, and `missed` comes at the timeout. The host test names
 the new action.

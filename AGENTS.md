@@ -24,6 +24,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | You want to | Read first | The source of truth |
 |---|---|---|
 | understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h`, `glass_owner.h` |
+| understand how the app's layers fit, or find where its code for a subject is | docs/APP_ARCHITECTURE.md | `manager/__init__.py`, `routes/__init__.py`, `core/__init__.py`, `tests/test_function_length.py` |
 | support a new entity type, or a new control on a tile | docs/CATALOGUE.md | `catalogue/<type>.yaml`, `catalogue/_ha.json` |
 | add a key, words, a slider or a box to a page, or give all of them a new property | docs/ARCHITECTURE.md, "The binder and its parts"; docs/RESPONSIVE.md, "Three sizes of key" | `kit.h`, `kit.cpp`, `key_sizes.h`, `card_keys_lvgl.h`, `tests/test_kit.py` |
 | add a tile that draws itself, or a card a tap opens | docs/ARCHITECTURE.md, "The binder and its parts" | its row in `FACES` (`tile_faces_lvgl.h`) or in `CARD_KINDS` (`card_kinds_lvgl.h`) |

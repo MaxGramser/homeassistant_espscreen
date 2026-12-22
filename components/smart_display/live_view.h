@@ -64,8 +64,8 @@ constexpr size_t SOUND_BUFFER = 49152;  // 1.5 s at 16 kHz mono
 // 400 and 1200 ms (150 and 400 until 2026-10-29): the app's push stream puts a part of sound behind each picture, and
 // on the way through Home Assistant (go2rtc, aiortc, the pictures made) a part waited up to 635 ms by the viewer's own
 // count where the window was 400, so it was cut and the buffer ran dry in turns: small snippets out of joint, the same
-// from a screen's camera and from an EZVIZ (Max, both screens). A quarter of a second more latency, which Max takes for
-// sound that stays whole ("200 ms extra is fine, 3 s is not").
+// from a screen's camera and from an EZVIZ (seen on two screens). A quarter of a second more latency, taken for
+// sound that stays whole.
 constexpr size_t SOUND_LOW = SOUND_RATE * 2 * 400 / 1000;    // 400 ms
 constexpr size_t SOUND_HIGH = SOUND_RATE * 2 * 1200 / 1000;  // 1200 ms
 // In a conversation (the part's X-Sound: talk) sound is someone speaking to you: 200 ms of run-up. Above a second the

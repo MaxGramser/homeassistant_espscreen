@@ -43,7 +43,7 @@ class FirmwareJobs(unittest.IsolatedAsyncioTestCase):
   with tempfile.TemporaryDirectory() as tmp:
    f=Firmware(tmp,tmp);f.create({'board':'guition','name':'test','friendly_name':'Test','wifi_ssid':'homewifi','wifi_password':'secretwifi'})
    async def waiting(*args):await asyncio.sleep(20)
-   with patch('firmware.shutil.which',return_value='/bin/esphome'),patch.object(f,'run',side_effect=waiting):
+   with patch('shutil.which',return_value='/bin/esphome'),patch.object(f,'run',side_effect=waiting):
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'1.2.3.4;evil'})
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'/dev/unknown'})
     f.start({'file':'test.yaml','action':'validate'})
