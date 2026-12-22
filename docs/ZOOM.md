@@ -40,7 +40,8 @@ makes its folder, and Home Assistant builds it. The page walks its owner through
    private, managed by the user, with the Meeting SDK, device OAuth and the scopes `meeting:read:list_meetings` and `user:read:zak`, never published.
 2. **Its Client ID and Client secret.** Zoom is asked for a sign-in code with them at once, so wrong ones are never kept.
 3. **Zoom's Meeting SDK**, which may not be shipped, so the image holds nothing of it: its owner downloads **Linux-all** from their own app
-   and puts it on the page, which sends it in parts of 4 MB (proxies refuse a large upload). The app unpacks the half for its chip and builds the engine.
+   and puts it on the page, which sends it in parts of 4 MB (proxies refuse a large upload). The app unpacks the half for its chip and builds the engine. After an update of the app
+   it builds the engine again by itself.
 4. **Signing in**, with a code in the browser (device OAuth), which needs no address of Home Assistant that Zoom can reach.
 
 After that it tries the SDK's sign-in without opening a meeting, and the page says how it stands and which meetings may show.

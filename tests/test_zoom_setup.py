@@ -152,6 +152,18 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         again = setup.Setup(self.data, self.bridge, self.session)
         self.assertEqual(again.sdk, {'state': 'ready', 'version': '7.2.6.6861'})
 
+    async def test_an_update_of_the_app_builds_its_engine_again(self):
+        await self.upload(sdk())
+        engine = self.data / 'engine' / 'engine'
+        engine.write_text('of before')
+        self.setup.renew()
+        self.assertEqual((self.setup.sdk['state'], engine.read_text()), ('ready', 'of before'), 'nothing changed: left alone')
+        self.setup.keep(engine='another')
+        self.setup.renew()
+        self.assertEqual(self.setup.sdk['state'], 'building')
+        await self.setup.jobs['sdk']
+        self.assertEqual((self.setup.sdk, engine.read_text()), ({'state': 'ready', 'version': '7.2.6.6861'}, 'made'))
+
     async def test_files_that_are_not_it(self):
         for data, why in ((sdk('7.1.5.4434'), 'sdk_old'), (sdk(chip='mips'), 'sdk_other'), (b'no archive' * 50, 'sdk_broken'),
                           (sdk()[:-60], 'sdk_broken'), (sdk(extra=[f'{setup.CHIP}/../../../out']), 'sdk_broken')):

@@ -5,6 +5,7 @@ may open it is Home Assistant's to say. It never hands a secret or a token back 
 In its data folder: secrets.json (the Zoom app's two codes and the account's tokens), settings.json (which meetings may
 show), sdk/ and engine/ (Zoom's SDK as its owner downloaded it, and the engine built with it; left out of backups)."""
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -33,6 +34,11 @@ GRANT = 'urn:ietf:params:oauth:grant-type:device_code'
 
 class Wrong(Exception):
     """Something its owner can put right: the page shows this word in its own language."""
+
+
+def source():
+    """Which engine this app builds: another one after an update of the app."""
+    return hashlib.sha256(b''.join((HERE / name).read_bytes() for name in ('engine.cpp', 'mosaic.h', 'words.h', 'run.sh'))).hexdigest()
 
 
 def zooms_own(link):
@@ -202,10 +208,17 @@ class Setup:
             self.sdk = {'state': 'unpacking'}
             self.job('sdk', self.build(path))
 
-    async def build(self, archive):
+    def renew(self):
+        """After an update of the app: the engine again, with the SDK that is here."""
+        if self.sdk['state'] == 'ready' and self.kept().get('engine') != source() and (self.data / 'sdk' / 'libmeetingsdk.so').is_file():
+            self.sdk = {'state': 'building', 'version': self.sdk['version']}
+            self.job('sdk', self.build())
+
+    async def build(self, archive=None):
         try:
             await self.bridge.leave()
-            version = await asyncio.get_running_loop().run_in_executor(None, unpack, archive, self.data / 'sdk', CHIP)
+            version = self.sdk.get('version', '') if archive is None else \
+                await asyncio.get_running_loop().run_in_executor(None, unpack, archive, self.data / 'sdk', CHIP)
             self.sdk = {'state': 'building', 'version': version}
             (self.data / 'engine').mkdir(exist_ok=True)
             maker = await asyncio.create_subprocess_exec(*self.run, 'build', stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
@@ -213,7 +226,7 @@ class Setup:
             if maker.returncode or not (self.data / 'engine' / 'engine').is_file():
                 LOG.warning('The engine was not built:\n%s', said.decode('utf-8', 'replace')[-2000:])
                 raise Wrong('build_failed')
-            self.keep(sdk=version)
+            self.keep(sdk=version, engine=source())
             self.sdk = {'state': 'ready', 'version': version}
             LOG.info('The engine is built with Zoom\'s SDK %s', version)
             if self.bridge.account.have().get('refresh_token'):
@@ -224,7 +237,8 @@ class Setup:
             LOG.exception('The SDK could not be set up')
             self.sdk = {'state': 'error', 'why': 'build_failed'}
         finally:
-            archive.unlink(missing_ok=True)
+            if archive is not None:
+                archive.unlink(missing_ok=True)
 
     async def try_out(self, _=None):
         """Signs the SDK in without opening a meeting: whether Zoom answers this machine at all."""
@@ -292,6 +306,7 @@ class Setup:
         runner = web.AppRunner(self.app(allowed), access_log=None)
         await runner.setup()
         await web.TCPSite(runner, '0.0.0.0', port).start()
+        self.renew()
         return runner
 
 
