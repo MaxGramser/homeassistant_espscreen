@@ -238,7 +238,8 @@ def main():
             for key in list(before) + [key for key in after if key not in before]:
                 if before.get(key) != after.get(key):
                     different.append((path, key, before.get(key), after.get(key)))
-        print(f'{moments} moments on {len(wanted)} glasses, {refused} refused in both, {len(different)} differ')
+        held = sum(key.endswith(' pressed') for _, key, _, _ in different)
+        print(f'{moments} moments on {len(wanted)} glasses, {refused} refused in both, {len(different)} differ, {held} of those with a finger on a key')
         def kind(before, after):
             if not before or not after or 'error' in before or 'error' in after:
                 return 'only one has it'
