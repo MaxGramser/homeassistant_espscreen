@@ -38,7 +38,8 @@ inline light_card::Metrics light_metrics(bool large) {
   return m;
 }
 // One column or two: the stack's own height decides, as it does for the thermostat and the blind.
-inline int light_columns(bool large) {
+inline int light_columns(const Tile &) {
+  const bool large=ui::large();
   const auto m=light_metrics(large);
   return overlay_card::columns(light_card::stacked_height(m),m.slider_w()+2*m.edge());
 }
@@ -106,7 +107,8 @@ inline uint32_t light_card_shape(const Tile &t){
   f.write(group_page::available(t)?'g':'-');
   return f.value;
 }
-inline void render_light_detail(Tile &t,bool large,int width,int height,int columns) {
+inline void render_light_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,columns=page.columns;
   const lv_font_t *big=watch_value_font?watch_value_font:(watch_font?watch_font:detail_font);
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *mini=mini_icon_font?mini_icon_font:detail_font;
@@ -120,9 +122,9 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   if(presets)presets_h=light_presets::card_key();
 #endif
   const auto l=light_card::layout(m,width,height,columns,dims,presets_h);
-  detail_placed=true;   // the layout has already put every part where the glass has room for it
+  opened.placed=true;   // the layout has already put every part where the glass has room for it
   // The big value says what the state line would have said, so the card draws no second one.
-  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
+  if(opened.status){detail_bar::drop_state(opened.status);opened.status=nullptr;}
 
   const bool on=t.state=="on";
   const uint32_t accent=tile_controls::accent(t);

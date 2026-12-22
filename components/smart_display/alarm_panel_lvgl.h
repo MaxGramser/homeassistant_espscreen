@@ -409,7 +409,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
                             bool red=false){
   using namespace alarm_panel;
   alarm_red=red;
-  if(detail_status)detail_bar::drop_state(detail_status);
+  if(opened.status)detail_bar::drop_state(opened.status);
   if(red){
     // The card's own ground turns red, behind the bar too, so the red reaches every edge of the glass; show_detail
     // gives it back its page colour with the next card. The name keeps its ink: it stands on the bar's capsule, a card's
@@ -451,10 +451,22 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
   }
   alarm_keys_state();
 }
+// The back key closes a keypad to the card behind it, a lock's as well. A panel that goes off is its keypad
+// (alarm_keypad_first): there is no card behind it.
+inline bool alarm_pad_back(){
+  if(!alarm_pad_open())return false;
+  const bool only=alarm_keypad_first(model.tiles[detail_index]);
+  alarm_close_pad();
+  if(only)return false;
+  redraw_detail();
+  return true;
+}
 inline uint32_t security_card_shape(const Tile &t);
-inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t *heading){
+inline void render_alarm_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height;
+  auto *heading=page.bar.title;
   using namespace alarm_panel;
-  detail_placed=true;
+  opened.placed=true;
   if(alarm_pad.entity!=t.entity){alarm_close_pad();alarm_pad.entity=t.entity;}
   // A keypad to disarm closes when the panel is disarmed another way.
   if(alarm_pad.open&&(!t.available()||(alarm_pad.mode==DISARM&&t.state=="disarmed")))alarm_close_pad();
@@ -531,7 +543,7 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
 // call and a popup wait behind it, and come back once the code is in, or the card is closed. Asked wherever the card or
 // the state may have changed, and on every tick.
 inline void alarm_claim(bool by_itself){
-  const bool open=detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count;
+  const bool open=detail_shown()&&detail_index<model.count;
   const bool urgent=open&&model.tiles[detail_index].domain()==Domain::ALARM_CONTROL_PANEL&&alarm_panel::calls_for_attention(model.tiles[detail_index].state);
   auto &glass=glass_owner::the();
   if(urgent==glass.held(glass_owner::View::ALARM))return;

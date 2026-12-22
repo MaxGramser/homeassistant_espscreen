@@ -167,7 +167,7 @@ void release_audio() { audio_owner::the().release(audio_owner::Side::BOTH, audio
 
 const char *disc_glyph() { return peer_icon.empty() ? PHONE : peer_icon.c_str(); }
 // A key of a call: white on its own colour, darker under a finger.
-lv_obj_t *call_key(lv_obj_t *parent, const kit::Rect &at, uint32_t fill, const char *icon, lv_event_cb_t cb) {
+lv_obj_t *round_key(lv_obj_t *parent, const kit::Rect &at, uint32_t fill, const char *icon, lv_event_cb_t cb) {
   return kit::key(parent, {.at = at, .icon = icon, .tone = {fill, theme::key_pressed(fill), theme::ON_ACCENT}, .on_tap = cb});
 }
 // Who it is, on the dark page.
@@ -234,11 +234,11 @@ void show_out() {
   auto *root = new_card();
   who(root, screen_text::tr(with_video ? screen_text::txt::call_calling_video : screen_text::txt::call_calling), false);
   const int d = key_d() * 4 / 3, w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  call_key(root, {w / 2 - d / 2, h - d - detail_bar::metrics().y * 2, d, d}, red(), HANGUP, hang_up_cb);
+  round_key(root, {w / 2 - d / 2, h - d - detail_bar::metrics().y * 2, d, d}, red(), HANGUP, hang_up_cb);
 }
 
 void labelled_key(lv_obj_t *root, int cx, int cy, int d, uint32_t fill, const char *glyph, const char *word, lv_event_cb_t cb) {
-  call_key(root, {cx - d / 2, cy - d / 2, d, d}, fill, glyph, cb);
+  round_key(root, {cx - d / 2, cy - d / 2, d, d}, fill, glyph, cb);
   auto *l = kit::words(root, word, {.y = cy + d / 2 + ui::px(6), .font = detail_font, .ink = theme::CAMERA_INK});
   lv_obj_update_layout(l);
   lv_obj_set_x(l, cx - lv_obj_get_width(l) / 2);
@@ -364,7 +364,7 @@ struct KeySpots { int x, y, dx, dy; };
 void lay_keys(lv_obj_t *root, const KeySpots &at, int d) {
   int i = 0;
   const auto place = [&](lv_event_cb_t cb, const char *glyph, uint32_t fill, lv_obj_t **glyph_out) {
-    auto *k = call_key(root, {at.x + i * at.dx, at.y + i * at.dy, d, d}, fill, glyph, cb);
+    auto *k = round_key(root, {at.x + i * at.dx, at.y + i * at.dy, d, d}, fill, glyph, cb);
     if (glyph_out) *glyph_out = kit::face(k);
     ++i;
     return k;
@@ -768,7 +768,7 @@ void build(lv_obj_t *root, const std::string &name) {
     const int line = detail_font ? lv_font_get_line_height(detail_font) : 20;
     const int x = column ? w - m.x - d + (d - s) / 2 : w - m.x - s - at * (s + between);
     const int y = column ? m.y + line + between + at * (s + between) : m.y;
-    *key = call_key(root, {x, y, s, s}, theme::hex(theme::CAMERA_TRACK), TURNS, cb);
+    *key = round_key(root, {x, y, s, s}, theme::hex(theme::CAMERA_TRACK), TURNS, cb);
     *glyph = kit::face(*key);
     ++at;
   };

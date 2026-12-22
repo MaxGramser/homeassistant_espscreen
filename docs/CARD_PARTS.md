@@ -83,7 +83,7 @@ glass. For every case it opens a card, sends a state with the same shape, and wa
 again (`preview_card_builds`), and the glass is pixel for pixel the card built anew with that state (`preview_card`).
 A part that shows a value but was never bound, or a value missing from the shape, fails it with the pixels that differ.
 A new card that paints itself adds its cases there. `tests/test_optimistic_rule.py` checks that the bound cards name
-their shape, the cards of the modules that `show_detail` hands the glass to included, and that a change tries a paint
+their shape, the cards of the modules included (`card_kinds_lvgl.h` lists every one), and that a change tries a paint
 before it builds.
 
 ## Security cards

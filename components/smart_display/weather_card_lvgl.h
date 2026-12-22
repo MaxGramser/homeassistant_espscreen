@@ -82,6 +82,6 @@ inline weather_chart::Chart weather_chart_of(const Tile &t,bool hourly){
 }
 // The weather card's full screen (weather_view.cpp, a unit of its own for the Xtensa literal range): its now, its
 // attributes and the chart of the days or the hours under the Daily | Hourly key, `width` x `height` of the card layer.
-void render_weather_detail(const Tile &t,bool large,int width,int height,int columns);
+void render_weather_detail(const CardPage &page);
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

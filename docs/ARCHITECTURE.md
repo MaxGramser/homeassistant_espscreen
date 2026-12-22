@@ -274,7 +274,7 @@ in the order they are read, under a heading for each subject, so it is the table
 | What the screen is and knows | its state (`screen_state_lvgl.h`), its fonts, its stored settings, a card's bound parts, and what a part needs of one that stands after it (`promises_lvgl.h`) |
 | A card on the glass | a card's widgets (`widgets_lvgl.h`), the grid of cells, an icon on its centre |
 | What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, a message's reader (`page_receiver.h`) |
-| The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the open card (`detail_lvgl.h`) and how one opens (`detail_show_lvgl.h`) |
+| The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the list of all of them (`card_kinds_lvgl.h`), and how one opens, is painted, goes back and closes (`detail_show_lvgl.h`) |
 | A tile | its words, its tap, its widgets, the tiles that draw themselves (`tile_faces_lvgl.h`), the forms a size takes (`tile_layout_lvgl.h`), its colours (`tile_paint_lvgl.h`), and one tile drawn (`render_tile_lvgl.h`) |
 | The page around the tiles | the start, an update, a redraw, the top bar, where each card stands |
 | Pages | their memory, the ones kept, the turn, the ones prepared ahead, the four beats a second (`tick_lvgl.h`) |
@@ -289,6 +289,13 @@ a tap on one does, and nothing else in the renderer asks what kind of tile it is
 the next is a `FaceState` of its own, which the card owns and lets go of by itself (`tile_face.h`). To add one: a value
 in `Drawn`, its name in `name_of`, a `render` that starts with `begin_extra(w, Drawn::X, ...)`, and its row
 (tests/test_tile_faces.py).
+
+**How one card opens.** `show_detail` in `detail_show_lvgl.h` clears the glass, gives the card its room and its top bar
+and builds it, without knowing what it is. A kind of card is one row in `CARD_KINDS` (`card_kinds_lvgl.h`, the row's
+fields in `card_kind.h`): when it stands, how it is built, how much of the glass it takes, whether it says its state
+itself, and what it does as it opens, four times a second, on the back key and when it is gone. A card keeps the
+objects it needs later in a small struct of its own (`ClimateWidgets`, `MediaWidgets`) that its `forget` empties. To add
+one: a `render_<name>_detail(const CardPage &page)` in a part of its own and its row (tests/test_card_kinds.py).
 
 A part is named after the plain rules it draws from: `media_card.h` holds what a media card is and is tested on a PC
 (`tests/test_media_card.cpp`), `media_card_lvgl.h` draws it. Each opens with what it is, what it knows nothing of and

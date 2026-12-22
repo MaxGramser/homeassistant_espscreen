@@ -899,7 +899,7 @@ ALARM_PROBE = '''    - action: render_alarm
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               lv_area_t a; lv_obj_get_coords(o, &a);
               return std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
@@ -925,7 +925,7 @@ ALARM_PROBE = '''    - action: render_alarm
               }
               ESP_LOGI("render", "alarm open=%d pad=%d back=%s title=[%s] status=[%s] line=[%s] modes=%s keys=%s faults=%s locked=%u",
                        (int) open, (int) alarm_pad_open(), centre(back).c_str(),
-                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), detail_status ? lv_label_get_text(detail_status) : "",
+                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), opened.status ? lv_label_get_text(opened.status) : "",
                        alarm_line ? lv_label_get_text(alarm_line) : "", modes.c_str(), keys.c_str(), faults.c_str(),
                        (unsigned) alarm_lock.remaining_s(esphome::millis()));
             } else {
@@ -940,7 +940,7 @@ VACUUM_PROBE = '''    - action: render_vacuum
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             #ifdef SD_MOD_VACUUM_CARD
             ESP_LOGI("render", "vacuum open=%d %s", (int) open, vacuum_card::describe().c_str());
             // The larger tiles of robots on the glass (module_vacuum_tile.cpp): each slot's face and its parts.
@@ -961,7 +961,7 @@ MEDIA_PROBE = '''    - action: render_media
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               if (!o) return std::string();
               lv_area_t a; lv_obj_get_coords(o, &a);
@@ -978,8 +978,8 @@ MEDIA_PROBE = '''    - action: render_media
               }
             }
             ESP_LOGI("render", "media open=%d back=%s pill=%s libkey=%s knob=%s keys=%s faults=%s | %s", (int) open,
-                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
-                     centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
+                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_widgets.pill).c_str(),
+                     centre(media_widgets.library_key).c_str(), centre(media_widgets.knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
 '''
 # Standby as Auto standby starts it, and the touch that ends it (the screensaver, firmware 0.29.0+).

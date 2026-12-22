@@ -14,8 +14,6 @@ namespace runtime_tiles {
 // previous, play or pause and next, and the volume row. media_card.h decides where everything goes for a tall card and
 // a wide one; the same parts draw the card here and a tile over the whole page (render_media_full). The keys go
 // through card_keys_lvgl.h like every card's, the slider through commit_slider.
-inline lv_obj_t *media_progress_fill=nullptr,*media_elapsed_label=nullptr;  // the card's, moved by tick() once a second
-inline lv_obj_t *media_total_label=nullptr;
 inline int media_bar_width=0;
 inline media_card::Rect media_art_rect;  // where the card's cover goes once it is here
 inline uint32_t media_accent(){return theme::foreground(theme::ha::LIGHT_BLUE);}
@@ -307,9 +305,7 @@ inline uint32_t media_ground_since=0;
 constexpr uint32_t MEDIA_GROUND_WAIT_MS=2500;
 SD_GLOBAL media_card::Seek media_seek;
 SD_GLOBAL std::string media_seek_entity;
-inline lv_obj_t *media_knob=nullptr;
 // The card's pill and library key (firmware 0.24.0+), for the render harness.
-inline lv_obj_t *media_pill_obj=nullptr,*media_library_key=nullptr,*media_input_key=nullptr;
 inline int media_bar_x=0,media_knob_size=0;
 inline bool media_seeking=false;
 // Where the track is now, as the card shows it: a seek just sent wins over Home Assistant's word until it agrees.
@@ -330,12 +326,12 @@ inline void media_bar_at(uint32_t seconds,uint32_t duration,lv_obj_t *fill,lv_ob
   const int h=lv_obj_get_style_height(fill,LV_PART_MAIN);
   const int w=std::max(h,duration?(int)((uint64_t)bar_w*std::min(seconds,duration)/duration):0);
   if(lv_obj_get_style_width(fill,LV_PART_MAIN)!=w)lv_obj_set_width(fill,w);
-  if(media_knob&&lv_obj_get_parent(media_knob)==lv_obj_get_parent(fill)&&lv_obj_get_style_x(media_knob,LV_PART_MAIN)!=media_bar_x+w-media_knob_size/2)lv_obj_set_x(media_knob,media_bar_x+w-media_knob_size/2);
+  if(media_widgets.knob&&lv_obj_get_parent(media_widgets.knob)==lv_obj_get_parent(fill)&&lv_obj_get_style_x(media_widgets.knob,LV_PART_MAIN)!=media_bar_x+w-media_knob_size/2)lv_obj_set_x(media_widgets.knob,media_bar_x+w-media_knob_size/2);
   if(elapsed)label(elapsed,media_card::clock_text(seconds));
 }
 inline void media_seek_event(lv_event_t *e){
   const auto code=lv_event_get_code(e);
-  if(detail_index>=model.count||!media_progress_fill)return;
+  if(detail_index>=model.count||!media_widgets.fill)return;
   auto &t=model.tiles[detail_index];
   const auto &x=t.extra();
   if(!media_card::has_track(t.state)||!x.media_duration)return;
@@ -346,18 +342,18 @@ inline void media_seek_event(lv_event_t *e){
   auto *indev=lv_indev_active();
   if(!indev)return;
   lv_point_t point;lv_indev_get_point(indev,&point);
-  lv_area_t area;lv_obj_get_coords(lv_obj_get_parent(media_progress_fill),&area);
+  lv_area_t area;lv_obj_get_coords(lv_obj_get_parent(media_widgets.fill),&area);
   const int along=point.x-area.x1-media_bar_x;
   const uint32_t seconds=media_card::seek_seconds(along,media_bar_width,x.media_duration);
   // The seek bar is no LVGL slider: it says its own steps (touch_feedback.h), every 5 % of the track.
-  if(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING)touch_feedback::moved(media_progress_fill,(int)seconds,0,(int)x.media_duration);
-  if(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING){media_seeking=true;media_bar_at(seconds,x.media_duration,media_progress_fill,media_elapsed_label,media_bar_width);return;}
-  if(code==LV_EVENT_PRESS_LOST){media_seeking=false;media_bar_at(media_elapsed(t),x.media_duration,media_progress_fill,media_elapsed_label,media_bar_width);return;}
+  if(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING)touch_feedback::moved(media_widgets.fill,(int)seconds,0,(int)x.media_duration);
+  if(code==LV_EVENT_PRESSED||code==LV_EVENT_PRESSING){media_seeking=true;media_bar_at(seconds,x.media_duration,media_widgets.fill,media_widgets.elapsed,media_bar_width);return;}
+  if(code==LV_EVENT_PRESS_LOST){media_seeking=false;media_bar_at(media_elapsed(t),x.media_duration,media_widgets.fill,media_widgets.elapsed,media_bar_width);return;}
   if(code!=LV_EVENT_RELEASED||!media_seeking)return;
   media_seeking=false;
   if(!fresh()||!t.available())return;
   media_seek.send(seconds,esphome::millis(),now_epoch(),x.media_title);media_seek_entity=t.entity;
-  media_bar_at(seconds,x.media_duration,media_progress_fill,media_elapsed_label,media_bar_width);
+  media_bar_at(seconds,x.media_duration,media_widgets.fill,media_widgets.elapsed,media_bar_width);
   action("media_player.media_seek",media_entity(t),"seek_position",std::to_string(seconds));
 }
 // The card's top bar for a player (firmware 0.24.0+): the back key on the ground, the speaker it plays on as a pill
@@ -387,7 +383,6 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   };
   if(power_off)standby(media_turn_off);
   if(power_on)standby(media_turn_on);
-  media_pill_obj=nullptr;
   // Two keys at the right: the name keeps clear of both.
   detail_bar::place_title(heading,detail_root,right);
   if(x.media_sources.empty())return;
@@ -409,7 +404,7 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   theme::wear(pill,theme::haze(media_ink(),40));theme::wear(pill,theme::haze(media_ink(),90),LV_STATE_PRESSED);
   lv_obj_set_ext_click_area(pill,(bar-h)/2);
   answers(pill,{media_open_speakers,0,When::VIEW,false});
-  media_pill_obj=pill;
+  media_widgets.pill=pill;
   auto glyph_at=[&](const char *glyph,int gx){
     kit::icon(pill,glyph,{.x=gx,.y=(h-lv_font_get_line_height(icons))/2,.font=icons,.ink=media_ink()});
   };
@@ -566,14 +561,14 @@ inline void media_repeat_paint(lv_obj_t *key,const Tile &t,const CardPart &){
 inline void media_bar_now(const Tile &t){
   const bool live=media_live(t);
   const uint32_t duration=media_track(t)?t.extra().media_duration:0;
-  if(media_progress_fill)set_hidden(media_progress_fill,live);
-  if(media_knob)set_hidden(media_knob,live);
-  if(live){if(media_elapsed_label)label(media_elapsed_label,tr(txt::camera_live));}
-  else media_bar_at(duration?media_elapsed(t):0,duration,media_progress_fill,media_elapsed_label,media_bar_width);
-  if(media_elapsed_label)set_color(media_elapsed_label,LV_STYLE_TEXT_COLOR,theme::rgb(live?media_ink():media_soft(media_face.ground)));
-  if(media_total_label){
-    label(media_total_label,live?std::string():media_card::clock_text(duration));
-    set_color(media_total_label,LV_STYLE_TEXT_COLOR,theme::rgb(media_soft(media_face.ground)));
+  if(media_widgets.fill)set_hidden(media_widgets.fill,live);
+  if(media_widgets.knob)set_hidden(media_widgets.knob,live);
+  if(live){if(media_widgets.elapsed)label(media_widgets.elapsed,tr(txt::camera_live));}
+  else media_bar_at(duration?media_elapsed(t):0,duration,media_widgets.fill,media_widgets.elapsed,media_bar_width);
+  if(media_widgets.elapsed)set_color(media_widgets.elapsed,LV_STYLE_TEXT_COLOR,theme::rgb(live?media_ink():media_soft(media_face.ground)));
+  if(media_widgets.total){
+    label(media_widgets.total,live?std::string():media_card::clock_text(duration));
+    set_color(media_widgets.total,LV_STYLE_TEXT_COLOR,theme::rgb(media_soft(media_face.ground)));
   }
 }
 // The bar stands where a pause left it and runs on from there (the bar's own second-by-second tick does the rest).
@@ -607,7 +602,10 @@ inline uint32_t media_card_shape(const Tile &t){
   add(std::to_string(camera_supported()));
   return f.value;
 }
-inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int height,int top){
+inline void render_media_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height;
+  const auto bar=detail_bar::metrics();
+  const int top=bar.y+bar.key+ui::px(large?8:4);
   using namespace media_card;
   using namespace tile_controls;
   const auto &x=t.extra();
@@ -622,7 +620,7 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   // to start it, and its one key is the library.
   const bool rest=media_at_rest(t);
   // The card's colour and what it shows of its cover, worked out first in every paint (media_face_follow).
-  media_art_rect=l.art.w?at(l.art):Rect{};media_art_size=l.art.w;media_detail_picture=nullptr;
+  media_art_rect=l.art.w?at(l.art):Rect{};media_art_size=l.art.w;media_widgets.picture=nullptr;
   card_bind(detail_root,t,media_root_paint);
   card_bind(detail_backdrop,t,media_backdrop_paint);
   const uint32_t ink=media_ink(),soft=media_soft(media_face.ground);
@@ -634,9 +632,9 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
     card_bind(icon,t,media_placeholder_paint,rest?std::string("\U000F04C7"):std::string());
 #if LV_USE_IMAGE
     if(camera_supported()){
-      media_detail_picture=lv_image_create(detail_root);lv_obj_remove_flag(media_detail_picture,LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_flag(media_detail_picture,LV_OBJ_FLAG_HIDDEN);
-      card_bind(media_detail_picture,t,media_picture_paint);
+      media_widgets.picture=lv_image_create(detail_root);lv_obj_remove_flag(media_widgets.picture,LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_add_flag(media_widgets.picture,LV_OBJ_FLAG_HIDDEN);
+      card_bind(media_widgets.picture,t,media_picture_paint);
     }
 #endif
   }
@@ -651,7 +649,7 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   // (firmware 0.52.0; it went and came back before, GitHub #177). The fill runs while the track plays. Where the player
   // seeks (firmware 0.24.0+) the bar has a knob, and a finger on it moves the track.
   const bool keyed=!rest&&!(usable&&media_off(t));
-  media_progress_fill=nullptr;media_elapsed_label=nullptr;media_total_label=nullptr;media_knob=nullptr;media_bar_width=l.bar.w;media_bar_x=l.bar.x;
+  media_widgets.fill=nullptr;media_widgets.elapsed=nullptr;media_widgets.total=nullptr;media_widgets.knob=nullptr;media_bar_width=l.bar.w;media_bar_x=l.bar.x;
   if(keyed){
     const bool seek=can(feature::MEDIA_SEEK);
     if(seek){
@@ -663,17 +661,17 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
     }
     card_bind(media_box(detail_root,nullptr,at(l.bar),ink,LV_RADIUS_CIRCLE),t,media_bar_track_paint);
     Rect fill=at(l.bar);fill.w=l.bar.h;
-    media_progress_fill=media_box(detail_root,nullptr,fill,ink,LV_RADIUS_CIRCLE);
+    media_widgets.fill=media_box(detail_root,nullptr,fill,ink,LV_RADIUS_CIRCLE);
     if(seek){
       media_knob_size=m.seek_knob_h();
-      media_knob=media_box(detail_root,nullptr,Rect{fill.right()-media_knob_size/2,fill.cy()-media_knob_size/2,media_knob_size,media_knob_size},ink,LV_RADIUS_CIRCLE);
+      media_widgets.knob=media_box(detail_root,nullptr,Rect{fill.right()-media_knob_size/2,fill.cy()-media_knob_size/2,media_knob_size,media_knob_size},ink,LV_RADIUS_CIRCLE);
     }
     if(l.times){
-      media_elapsed_label=kit::words(detail_root,"",{.x=l.elapsed.x,.y=l.elapsed.y+top,.w=l.elapsed.w,.font=small,.ink=soft});
-      media_total_label=kit::words(detail_root,"",{.x=l.total.x,.y=l.total.y+top,.w=l.total.w,.font=small,.ink=soft,.align=LV_TEXT_ALIGN_RIGHT});
+      media_widgets.elapsed=kit::words(detail_root,"",{.x=l.elapsed.x,.y=l.elapsed.y+top,.w=l.elapsed.w,.font=small,.ink=soft});
+      media_widgets.total=kit::words(detail_root,"",{.x=l.total.x,.y=l.total.y+top,.w=l.total.w,.font=small,.ink=soft,.align=LV_TEXT_ALIGN_RIGHT});
     }
     // The fill, the knob and both times paint as one (media_bar_now), here and from the second's tick.
-    card_bind(media_progress_fill,t,media_bar_paint);
+    card_bind(media_widgets.fill,t,media_bar_paint);
   }
   // The keys: previous, play or pause in white, next; shuffle and repeat at the ends where the row has room; under them
   // the volume row. An off player shows one power key instead, and no volume: it reports none. A player at rest with a
@@ -709,20 +707,21 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
       media_dark_key(key,false,true,g,soft);
       card_bind(key,t,media_repeat_paint);
     }
-    if(std::isfinite(t.volume))media_volume_row(detail_root,nullptr,at(l.minus),at(l.volume),at(l.plus),t,large,usable,(void*)(uintptr_t)index,true,key_font);
+    if(std::isfinite(t.volume))media_volume_row(detail_root,nullptr,at(l.minus),at(l.volume),at(l.plus),t,large,usable,(void*)(uintptr_t)page.index,true,key_font);
   }
   // The player's own keys at the right end of the volume row, whatever it plays: the inputs (firmware 0.26.0+, Home
   // Assistant's source of a player whose sources are inputs, a Sonos's TV input or a TV's ports, with its icon) and the
   // library (firmware 0.24.0+).
-  media_library_key=media_input_key=nullptr;
   int end=0;
   auto end_key=[&](const char *icon,CardTap opens){
     auto *key=media(at(l.ends[end++]),icon,key_font,kit::RIMLESS,true,{opens,0,When::VIEW,false});
     media_dark_key(key,false,false,g);
     return key;
   };
-  if(library)media_library_key=end_key("\U000F0CB8",media_open_library);
-  if(inputs)media_input_key=end_key("\U000F0206",media_open_inputs);
+  if(library)media_widgets.library_key=end_key("\U000F0CB8",media_open_library);
+  if(inputs)media_widgets.input_key=end_key("\U000F0206",media_open_inputs);
+  // The top bar's keys stand on the card's colour too.
+  media_top_bar(t,page.bar.capsule,page.bar.back,page.bar.title);
   // From here on the card paints itself: a new track, its cover and its colour too.
   card_shaped(t,media_card_shape);
 }

@@ -180,11 +180,11 @@ class OneLayer(unittest.TestCase):
         self.assertLess(turn.index('glass_moment::whole('), turn.index('apply_page(page)'),
                         'also on the way that places a page without a kept set of cards')
         opens = body('detail_show_lvgl.h', 'inline void show_detail(unsigned index){')
-        block = opens[opens.index('if(!detail_root||lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)||detail_index!=index){'):]
+        block = opens[opens.index('if(!detail_shown()||detail_index!=index){'):]
         self.assertIn('glass_moment::whole(', block[:block.index('detail_index=index;')],
                       'a card that opens, and not one that is built again while it is open')
-        self.assertRegex(body('detail_lvgl.h', 'inline void hide_detail(){'),
-                         r'if\(detail_root&&!lv_obj_has_flag\(detail_root,LV_OBJ_FLAG_HIDDEN\)\)glass_moment::whole\(',
+        self.assertRegex(body('detail_show_lvgl.h', 'inline void hide_detail(){'),
+                         r'if\(detail_shown\(\)\)glass_moment::whole\(',
                          'a card that goes, only when one stands')
 
 

@@ -42,7 +42,7 @@ inline void lock_end_asks(size_t keep=SIZE_MAX){
     if(i==keep||t.ask_act<0)continue;
     t.ask_act=-1;
     if(!t.ask_card)refresh_tile(i,redraw_log::TileWhy::tick);
-    else if(detail_index==i&&detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))redraw_detail();
+    else if(detail_index==i&&detail_shown())redraw_detail();
   }
 }
 inline const char *lock_state_text(const std::string &state){
@@ -181,9 +181,11 @@ inline uint32_t security_card_shape(const Tile &t){
   return f.value;
 }
 inline void lock_tap(Tile &,int act){if(act<(int)lock_panel::NONE)lock_do(detail_index,(lock_panel::Act)act,true);}
-inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t *heading){
+inline void render_lock_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height;
+  auto *heading=page.bar.title;
   using namespace alarm_panel;
-  detail_placed=true;
+  opened.placed=true;
   if(alarm_pad.entity!=t.entity){alarm_close_pad();alarm_pad.entity=t.entity;}
   if(alarm_pad.open&&!t.available())alarm_close_pad();
   alarm_red=false;
@@ -278,7 +280,7 @@ inline void lock_tick(){
     if(awake()&&lock_ask_of(t).any(now)){waiting=true;continue;}
     t.ask_act=-1;
     if(!t.ask_card)refresh_tile(i,redraw_log::TileWhy::tick);
-    else if(detail_index==i&&detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))redraw_detail();
+    else if(detail_index==i&&detail_shown())redraw_detail();
   }
   lock_waits=waiting;
 }

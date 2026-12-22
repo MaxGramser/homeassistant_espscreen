@@ -19,7 +19,6 @@ namespace runtime_tiles {
 SD_GLOBAL tile_picture::Questions tile_questions;
 inline bool tile_pictures_supported() { return static_cast<bool>(camera_live.load); }
 // The detail card a tap opens (detail_root) is up.
-inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN); }
 // Any card over the page: the detail card, a lamp's colour card, and the effects or lamps page a card opens. One notion
 // for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour card
 // in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).

@@ -64,7 +64,7 @@ inline bool picture_shown(const lv_image_dsc_t *image) {
   bool shown = false;
   auto on = [&](lv_obj_t *obj) { if (draws(obj, image)) shown = true; };
   each_card([&](Widgets &w) { on(w.picture); if (w.drawn == Drawn::MEDIA) on(w.parts[media_part::PICTURE]); if (plugin_host::picture_draws(w, image)) shown = true; on(face_picture(w)); });
-  on(media_detail_picture);
+  on(media_widgets.picture);
   on(camera_picture);
   on(alert_picture);
   if (media_library::draws(image) || plugin_host::card_draws(image)) shown = true;
@@ -83,7 +83,7 @@ inline bool picture_away(const lv_image_dsc_t *image) {
 #if LV_USE_IMAGE
   const auto drawn = [&](Widgets &w) { return draws(w.picture, image) || (w.drawn == Drawn::MEDIA && draws(w.parts[media_part::PICTURE], image)) || plugin_host::picture_draws(w, image) || draws(face_picture(w), image); };
   for (auto &w : widgets) if (drawn(w)) return false;
-  if (draws(media_detail_picture, image) || draws(camera_picture, image) || draws(alert_picture, image) || media_library::draws(image) ||
+  if (draws(media_widgets.picture, image) || draws(camera_picture, image) || draws(alert_picture, image) || media_library::draws(image) ||
       plugin_host::card_draws(image))
     return false;
 #ifdef SD_MOD_VACUUM_CARD
@@ -291,7 +291,7 @@ inline void tile_cover_arrived(size_t index) {
 inline void cover_forget_pictures() {
   // The card's picture is one of its parts (media_picture_paint): it shows nothing, and stays.
 #if LV_USE_IMAGE
-  if (media_detail_picture) { lv_image_set_src(media_detail_picture, nullptr); lv_obj_add_flag(media_detail_picture, LV_OBJ_FLAG_HIDDEN); }
+  if (media_widgets.picture) { lv_image_set_src(media_widgets.picture, nullptr); lv_obj_add_flag(media_widgets.picture, LV_OBJ_FLAG_HIDDEN); }
 #endif
   media_face.key.clear(); media_face.src = nullptr;
 #ifdef SD_MOD_VACUUM_CARD

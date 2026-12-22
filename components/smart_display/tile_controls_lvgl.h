@@ -218,7 +218,7 @@ inline void control_event(lv_event_t *e) {
   }
   if(step&&tile_controls::climate_range(t)){
     range_step(t,command==tile_controls::STEP_UP?1:-1);
-    if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index==w.index)climate_paint_ends(t);
+    if(detail_shown()&&detail_index==w.index)climate_paint_ends(t);
     refresh_tile(w.index,redraw_log::TileWhy::finger);return;
   }
   if(step){

@@ -275,7 +275,7 @@ marked *generated* is written by the tool named and never edited by hand.
   type's places in it: `tile_controls.h` has the lists written by hand per domain (`accent` for its colour,
   `runtime_card_domain` and `tap_route` for what a tap and a hold do) and what `panel_available` asks of an entity
   beyond its type having the control (its controls and small slider come from the catalogue), `tile_tap_lvgl.h` a tap
-  of the type's own, `detail_show_lvgl.h` its card (one branch per type), `tile_words_lvgl.h` `icon_for` (the icon
+  of the type's own, `card_kinds_lvgl.h` its card (one row per kind), `tile_words_lvgl.h` `icon_for` (the icon
   when the add-on sends none), `runtime_model.h` any new state field and whether the type counts as available and
   active, `page_receiver.cpp` the new attributes. A state the card shows by colour takes a part of `theme_parts.h`
   (docs/GLASS_KINDS.md, "Adding a part"). Tests in `tests/test_tile_controls.cpp` and a C++ test of the card's layout.

@@ -39,7 +39,9 @@ struct HistoryChart {
   lv_point_precise_t *points=nullptr;unsigned count=0;
 };
 SD_GLOBAL HistoryChart history_chart;
+inline lv_obj_t *history_switch=nullptr;  // the card's switch, for what can be switched
 inline void history_forget(){
+  history_switch=nullptr;
   auto &c=history_chart;c.value=c.first=c.second=c.area=c.status=nullptr;c.count=0;c.ready=false;c.high=c.low=NAN;
 }
 inline float history_y(float value){
@@ -321,7 +323,25 @@ inline void history_ranges(int x,int y,int w,int h,int bottom){
                                 {history_range,0,When::LOCAL,false});
   for(auto *segment:made)reach_down(segment,bottom);
 }
-inline void render_history_detail(const Tile &t,bool large,int width,int height,int pad){
+// A card that opens starts on a day, or on an hour for a tile whose graph shows hours; switching ranges keeps it open.
+inline void history_start(const Tile &t){
+  history_hours=t.history_hours==1?1:24;history_asked_entity.clear();
+}
+// The history the card waits for: drawn once it is here (a finger on the screen holds that back), asked for again every
+// 30 s, and after 8 s without it (an app from before 0.2.59, Home Assistant away) the card says so.
+inline void history_tick(Tile &t){
+  if(history_chart.status&&!history_chart.ready){
+    const uint32_t now=esphome::millis();
+    if(history_fits(t))refresh_detail(detail_index);
+    else if(now-history_asked_at>30000)history_request(t.entity,history_hours);
+    else if(now-history_asked_at>8000)label(history_chart.status,tr(txt::history_unavailable));
+  }
+  if(history_switch&&!lv_obj_has_state(history_switch,LV_STATE_PRESSED)){
+    if(t.state=="on")lv_obj_add_state(history_switch,LV_STATE_CHECKED);else lv_obj_remove_state(history_switch,LV_STATE_CHECKED);
+  }
+}
+inline void render_history_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,pad=page.pad;
   auto &c=history_chart;const auto &h=history;auto d=t.domain();
   history_forget();
   // Asked once per opening and range; again after 30 s without an answer (see tick).
@@ -364,17 +384,17 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
   int right=width-pad-(ui::px(large?8:4));
   if(t.is_switch()){
     const int sw=ui::px(large?84:52),sh=ui::px(large?46:28);
-    detail_switch=lv_switch_create(detail_root);
-    lv_obj_set_size(detail_switch,sw,sh);lv_obj_set_pos(detail_switch,right-sw,row+(row_h-sh)/2);
-    lv_obj_set_style_bg_color(detail_switch,theme::color(theme::SWITCH_OFF),LV_PART_MAIN);
-    lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::ha::SWITCH_ON),static_cast<lv_style_selector_t>(LV_PART_INDICATOR)|LV_STATE_CHECKED);
+    history_switch=lv_switch_create(detail_root);
+    lv_obj_set_size(history_switch,sw,sh);lv_obj_set_pos(history_switch,right-sw,row+(row_h-sh)/2);
+    lv_obj_set_style_bg_color(history_switch,theme::color(theme::SWITCH_OFF),LV_PART_MAIN);
+    lv_obj_set_style_bg_color(history_switch,lv_color_hex(theme::ha::SWITCH_ON),static_cast<lv_style_selector_t>(LV_PART_INDICATOR)|LV_STATE_CHECKED);
     // As the settings' pill: on a glass of ink an off switch is a rim with a knob of ink in it (theme::toggle_knob).
-    theme::rim(detail_switch,true);
-    lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(false)),LV_PART_KNOB);
-    lv_obj_set_style_bg_color(detail_switch,lv_color_hex(theme::toggle_knob(true)),static_cast<lv_style_selector_t>(LV_PART_KNOB)|LV_STATE_CHECKED);
-    lv_obj_set_style_opa(detail_switch,LV_OPA_50,LV_STATE_DISABLED);
-    if(t.state=="on")lv_obj_add_state(detail_switch,LV_STATE_CHECKED);
-    lv_obj_add_event_cb(detail_switch,[](lv_event_t *e){
+    theme::rim(history_switch,true);
+    lv_obj_set_style_bg_color(history_switch,lv_color_hex(theme::toggle_knob(false)),LV_PART_KNOB);
+    lv_obj_set_style_bg_color(history_switch,lv_color_hex(theme::toggle_knob(true)),static_cast<lv_style_selector_t>(LV_PART_KNOB)|LV_STATE_CHECKED);
+    lv_obj_set_style_opa(history_switch,LV_OPA_50,LV_STATE_DISABLED);
+    if(t.state=="on")lv_obj_add_state(history_switch,LV_STATE_CHECKED);
+    lv_obj_add_event_cb(history_switch,[](lv_event_t *e){
       if(detail_index>=model.count)return;
       auto &tile=model.tiles[detail_index];auto *control=lv_event_get_target_obj(e);
       bool allowed=fresh() && tile.available() && !tile.waiting(esphome::millis()) &&
@@ -384,7 +404,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
       if(allowed && requested_on!=(tile.state=="on")){toggle_wish(tile);return;}
       if(tile.state=="on")lv_obj_add_state(control,LV_STATE_CHECKED);else lv_obj_remove_state(control,LV_STATE_CHECKED);
     },LV_EVENT_VALUE_CHANGED,nullptr);
-    waits(detail_switch);
+    waits(history_switch);
     right-=sw+(ui::px(large?14:8));
   }
   c.head_x=pad+(ui::px(large?8:4));c.head_w=std::max(40,right-c.head_x);c.head_y=row+row_h/2;

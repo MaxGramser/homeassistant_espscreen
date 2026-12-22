@@ -32,13 +32,14 @@ inline void run_tap(Tile &t,int){
   if(run_key_stops!=tile_controls::run_stops(t))return;
   action(run_key_stops?"script.turn_off":tile_controls::run_action(t.domain()),t.entity);
 }
-inline void render_run_detail(Tile &t,bool large,int width,int height){
-  detail_placed=true;
+inline void render_run_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height;
+  opened.placed=true;
   const bool automation=t.domain()==Domain::AUTOMATION;
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const int gap=ui::px(large?12:6),pad=overlay_card::pad(),word_h=line_of(text);
   // Below the bar, or below the line under it where the bar has no room for the state.
-  const int top=(detail_bar_state?detail_bar::bottom():ui::px(large?80:50)+line_of(detail_font))+gap,bottom=height-ui::px(large?18:8);
+  const int top=(opened.bar_state?detail_bar::bottom():ui::px(large?80:50)+line_of(detail_font))+gap,bottom=height-ui::px(large?18:8);
   const int room=width-2*pad,w=std::min(room,ui::px(large?440:300)),h=std::min(bottom-top,ui::px(large?300:190));
   const Rect card{(width-w)/2,top+(bottom-top-h)/2,w,h};
   detail_card(card.x,card.y,card.w,card.h);

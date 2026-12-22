@@ -71,7 +71,7 @@ inline void edge_move(int x, int y) {
   // Up from the bottom and down from the top work wherever the person is, over a card, a camera or the settings page,
   // as on a phone (firmware 0.28.0+). A page turns only over the tiles.
   const bool page = gesture == Gesture::previous || gesture == Gesture::next;
-  const bool detail_open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+  const bool detail_open = detail_shown();
   const char *held = swipe_blocked ? swipe_blocked() : nullptr;
   const char *blocked = !enabled                ? "no runtime tiles"
                       : !swipe_pages            ? "setting off"

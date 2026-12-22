@@ -68,7 +68,13 @@ struct CoverAsk {
 };
 // The cover the open media card wants (media_face_follow sets it while it paints; empty while it wants none).
 SD_GLOBAL CoverAsk media_card_cover;
-// That card's cover on screen; it goes with the image buffer, as a media tile's (media_part::PICTURE).
-inline lv_obj_t *media_detail_picture = nullptr;
+// The parts of the player's open card that move by themselves or that others look for.
+struct MediaWidgets {
+  lv_obj_t *fill = nullptr, *elapsed = nullptr, *total = nullptr;  // the progress bar and its times, moved once a second
+  lv_obj_t *knob = nullptr, *pill = nullptr;                       // the seek knob, and the time over it while it is dragged
+  lv_obj_t *picture = nullptr;                                     // the cover; it goes with the picture that it draws
+  lv_obj_t *library_key = nullptr, *input_key = nullptr;
+};
+inline MediaWidgets media_widgets;
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

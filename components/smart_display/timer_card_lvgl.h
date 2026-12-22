@@ -11,7 +11,8 @@ inline const char *timer_key_says(const Tile &t){return tr(t.state=="active"?txt
 inline void timer_start_pause(Tile &t,int){action(t.state=="active"?"timer.pause":"timer.start",t.entity);}
 inline void timer_cancel(Tile &t,int){action("timer.cancel",t.entity);}
 // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
-inline void render_timer_detail(const Tile &t,bool large,int width,int pad,int top){
+inline void render_timer_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,pad=page.pad,top=page.top;
   const int gap=ui::px(large?12:6),w=(width-2*pad-gap)/2,h=kit::main_key(),y=top+ui::px(large?50:30);
   card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,
             [](lv_obj_t *words,const Tile &t,const CardPart &){label(words,timer_says(t));});

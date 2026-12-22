@@ -12,7 +12,8 @@ inline void sunrise_paint(lv_obj_t *words,const Tile &t,const CardPart &){
 inline void sunset_paint(lv_obj_t *words,const Tile &t,const CardPart &){
   label(words,fill(txt::sun_sunset,"time",screen_text::clock_text(t.extra().sunset,screen_settings::current.clock_24h!=0)));
 }
-inline void render_sun_detail(const Tile &t,bool large,int width,int pad,int top){
+inline void render_sun_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,pad=page.pad,top=page.top;
   const int w=width-2*pad,below=top+line_of(detail_font)+ui::px(large?10:4);
   card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=w,.font=detail_font}),t,sunrise_paint);
   card_bind(kit::words(detail_root,"",{.x=pad,.y=below,.w=w,.font=detail_font}),t,sunset_paint);

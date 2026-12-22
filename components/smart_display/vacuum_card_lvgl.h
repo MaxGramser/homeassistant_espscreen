@@ -96,6 +96,13 @@ inline std::string vacuum_badge_text(const Tile &t){
   const uint32_t now=esphome::millis();
   return t.loading(now)?tr(txt::tile_command_sent):wish_slow(t.entity,now)?tr(txt::tile_updating):detail_state(t);
 }
+// Its line on the open card, or null.
+inline lv_obj_t *vacuum_badge=nullptr;
+// The card lays its state out with the room and battery beside it, so a new text draws the card again; once Home
+// Assistant answered, the new state says enough.
+inline void vacuum_badge_tick(Tile &t){
+  if(vacuum_badge&&vacuum_badge_text(t)!=lv_label_get_text(vacuum_badge))refresh_detail(detail_index);
+}
 inline void vacuum_badge_paint(lv_obj_t *line,const Tile &t,const CardPart &){label(line,vacuum_badge_text(t));}
 // What decides the vacuum card's parts: which rows it has (a mode that only mops has no suction), the state that
 // names its keys and its look, the room on the way and the battery. A chip just tapped is painted.
@@ -116,7 +123,8 @@ inline uint32_t vacuum_card_shape(const Tile &t){
   if(!vacuum_hero(t))add(vacuum_badge_text(t));
   return f.value;
 }
-inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad){
+inline void render_vacuum_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,pad=page.pad;
   uint32_t now=esphome::millis();
   auto rows=tile_controls::vacuum_rows(t,now);
   const Choice *mode=t.choice('m'),*suction=rows.suction?t.choice('s'):nullptr,*water=rows.water?t.choice('w'):nullptr;
@@ -170,7 +178,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
     int line=lv_font_get_line_height(big),text_h=lv_font_get_line_height(text),space=ui::px(large?6:3);
     bool room=on_the_way && !t.extra().room.empty();
     int block=line+(room?space+text_h:0)+(battery?space+text_h:0),ty=(hero_h-block)/2;
-    detail_badge_status=card_bind(kit::words(hero,state,{.x=text_x,.y=ty,.w=text_w,.font=big}),t,vacuum_badge_paint);
+    vacuum_badge=card_bind(kit::words(hero,state,{.x=text_x,.y=ty,.w=text_w,.font=big}),t,vacuum_badge_paint);
     ty+=line;
     if(room){ty+=space;kit::words(hero,t.extra().room,{.x=text_x,.y=ty,.w=text_w,.font=text,.ink=theme::MUTED});ty+=text_h;}
     if(battery){ty+=space;vacuum_power(hero,t,text_x,ty,text,large);}
@@ -184,7 +192,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
     int line=lv_font_get_line_height(text),dot=8,power_w=battery?vacuum_power(nullptr,t,0,0,text,false):0;
     kit::box(detail_root,{{pad+2,y+(line-dot)/2,dot,dot},look.accent,dot/2});
     int words=inner-dot-10-power_w-12,state_w=std::min(words,text_width(state,text)+2);
-    detail_badge_status=card_bind(kit::words(detail_root,state,{.x=pad+dot+10,.y=y,.w=state_w,.font=text}),t,vacuum_badge_paint);
+    vacuum_badge=card_bind(kit::words(detail_root,state,{.x=pad+dot+10,.y=y,.w=state_w,.font=text}),t,vacuum_badge_paint);
     if(on_the_way && !t.extra().room.empty() && words-state_w>24)
       kit::words(detail_root," · "+t.extra().room,{.x=pad+dot+10+state_w,.y=y,.w=words-state_w,.font=text,.ink=theme::MUTED});
     if(battery)vacuum_power(detail_root,t,pad+inner-power_w,y,text,false);

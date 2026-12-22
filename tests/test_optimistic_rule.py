@@ -65,26 +65,28 @@ class CardParts(unittest.TestCase):
                   'render_lock_detail': 'security_card_shape', 'render_alarm_detail': 'security_card_shape',
                   'render_weather_detail': 'picture_card_shape', 'render_history_detail': 'picture_card_shape',
                   'render_run_detail': 'entity_shape', 'render_timer_detail': 'entity_shape', 'render_sun_detail': 'entity_shape'}
+        # A remote's activities are the select card's rows, drawn by one function for both.
+        drawn = {'render_select_detail': 'render_options'}
         for card in re.findall(r'^inline void (render_[a-z]+_detail)\(', TILES, re.M):
             self.assertIn(card, shapes, f'{card} is a card without a shape (docs/CARD_PARTS.md)')
         # A card built in a unit of its own for the Xtensa literal range (docs/RELEASING.md) is read there.
         units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp'}
         for card, shape in shapes.items():
-            body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {card}(')
+            body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {drawn.get(card, card)}(')
             self.assertIn(f'card_shaped(t,{shape});', body, f'{card} names no shape (docs/CARD_PARTS.md)')
 
     def test_every_module_card_names_its_shape(self):
         # The cards of the modules (a calendar's and a to-do list's full screen, a text's field, the robot's card) are
-        # built in their own files, which show_detail hands the glass to: each names its shape there as well.
+        # built in their own files, which the register of cards names: each names its shape there as well.
         shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('clock_view', 'open'): 'rt::card_shaped(t, page_shape);',
                   ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
                   ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',
                   ('vacuum_card', 'render'): 'card_shaped(t, card_shape);'}
-        show = function(TILES, 'inline void show_detail(unsigned index){')
-        handed = set(re.findall(r'\b(\w+)::(open|render)\(', show))
-        self.assertEqual(sorted(handed), sorted(shapes), 'show_detail hands the glass to another card: name its shape here '
+        kinds = (ROOT / 'components/smart_display/card_kinds_lvgl.h').read_text()
+        handed = set(re.findall(r'\b(\w+)::(open|render)\b', kinds))
+        self.assertEqual(sorted(handed), sorted(shapes), 'the register has another card: name its shape here '
                                                          '(docs/CARD_PARTS.md, "Which cards paint themselves")')
         component = ROOT / 'components/smart_display'
         for (space, name), shape in shapes.items():

@@ -55,9 +55,6 @@ inline bool wish_unanswered(const std::string &target) {
   return any;
 }
 inline const lv_font_t *detail_font=nullptr;
-inline lv_obj_t *detail_status=nullptr;
-inline lv_obj_t *detail_badge_status=nullptr;
-inline lv_obj_t *detail_switch=nullptr;
 inline std::string detail_state(const Tile &t){
   if(t.domain()==Domain::VACUUM&&vacuum_live::starting(t.entity,t.state))return tr(txt::vacuum_starting);
   if(tile_controls::text_value(t))return tile_controls::text_shown(t);
@@ -85,8 +82,6 @@ inline std::string detail_state(const Tile &t){
 inline void alarm_close_pad();
 inline void alarm_claim(bool by_itself=false);
 inline void lock_card_closed();
-// Every way a card closes (Back, standby, Back to page 1, another card) also forgets a code half typed on an alarm's
-// keypad: it never waits in memory for the next person at the screen.
 inline void colour_close();
 #ifdef SD_MOD_VACUUM_CARD
 // The vacuum card of the module (module_vacuum_card.cpp, a compilation unit of its own).
@@ -100,29 +95,7 @@ namespace runtime_tiles {
 #include "module_energy_history.h"
 namespace runtime_tiles {
 #endif
-inline void hide_detail(){
-  // A card that goes gives the whole glass back to the page, also when it goes by itself (Back to page 1): on a glass
-  // of ink one whole print. Asked only when a card stands, since this runs on every way a card could close.
-  if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))glass_moment::whole(esphome::millis());
-  alarm_close_pad();lock_card_closed();
-  // The colour card is a card as well, and closes on every way a card closes.
-  colour_close();
-  // A plugin's card closes on every way Tessera's own cards close (docs/PLUGINS.md).
-  plugin_host::close_card();
-  if(detail_backdrop)lv_obj_add_flag(detail_backdrop,LV_OBJ_FLAG_HIDDEN);if(detail_root)lv_obj_add_flag(detail_root,LV_OBJ_FLAG_HIDDEN);
-#ifdef SD_MOD_VACUUM_CARD
-  vacuum_card::closed();
-#endif
-#ifdef SD_MOD_TODO
-  todo_view::closed();
-#endif
-#ifdef SD_MOD_TEXT_EDIT
-  text_edit_view::closed();
-#endif
-  // A player's library and speaker menu go with its card (firmware 0.24.0+), after it: the card stays as it was.
-  media_library::close();
-  // Last: what waited behind an alarm's keypad shows over the page the card leaves.
-  alarm_claim();}
+inline void hide_detail();
 inline int slider_value(const Tile &t){
   auto d=t.domain();float value=0;
   if(d==Domain::LIGHT)value=std::isfinite(t.brightness)?t.brightness/255:0;
@@ -267,31 +240,15 @@ inline void slider_event(lv_event_t *e){
 inline void show_detail(unsigned index);
 // The open card built again, once the event is over that asked for it: that belongs to a key the new card deletes.
 inline void show_card_again(){
-  lv_async_call([](void *){if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))show_detail(detail_index);},nullptr);
+  lv_async_call([](void *){if(detail_shown())show_detail(detail_index);},nullptr);
 }
 // The card after a change: one that paints itself follows at once and in place (docs/CARD_PARTS.md), another is built
 // again.
 inline void redraw_detail(){
-  if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)&&detail_index<model.count&&card_repaint(model.tiles[detail_index]))return;
+  if(detail_shown()&&detail_index<model.count&&card_repaint(model.tiles[detail_index]))return;
   show_card_again();
 }
-// The back key of a card: a view of it goes back to the card, everywhere else the card closes.
-inline bool alarm_pad_open();
-inline bool alarm_keypad_first(const Tile &t);
-inline void card_back(){
-  if(alarm_pad_open()){
-    // A panel that goes off is its keypad (alarm_keypad_first): there is no card behind it.
-    const bool first=alarm_keypad_first(model.tiles[detail_index]);
-    alarm_close_pad();
-    if(first)hide_detail();else redraw_detail();
-    return;
-  }
-#ifdef SD_MOD_VACUUM_CARD
-  if(vacuum_card::back())return;  // its rooms, routines, suction and water
-#endif
-  if(climate_list){climate_list=0;redraw_detail();return;}  // a thermostat's list of a row's choices
-  hide_detail();
-}
+inline void card_back();
 // The width a line of text is drawn at, for a layout that has to know before it places it.
 inline int text_width(const std::string &text,const lv_font_t *font){
   lv_point_t size;lv_text_get_size(&size,text.c_str(),font,0,0,LV_COORD_MAX,LV_TEXT_FLAG_NONE);return size.x;

@@ -188,7 +188,7 @@ inline void colour_updated(const Tile &t);  // colour_card_lvgl.h
 inline void detail_update(const Tile &t) { effects_page::updated(t); group_page::updated(t); colour_updated(t); }
 // The open card shows this entity.
 inline bool wish_card_open(const std::string &entity) {
-  return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_index < model.count &&
+  return detail_shown() && detail_index < model.count &&
          model.tiles[detail_index].entity == entity;
 }
 // The entity's open card, if it is the one on the glass, painted as its tile is now.

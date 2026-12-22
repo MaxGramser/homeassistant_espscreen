@@ -103,10 +103,13 @@ inline void select_option(Tile &t,int i){
     if(option!=t.extra().activity||t.state!="on")wish(t,optimistic::Field::ACTIVITY,option,"remote.turn_on","activity",option);
   }else if(option!=t.state)wish(t,optimistic::Field::OPTION,option,t.service("select_option"),"option",option);
 }
-inline void render_select_detail(const Tile &t,bool large,int width,int height,int pad,int top,const std::string &current){
+// Every option of a select, or of a remote's activities, with the one it is on lit.
+inline void render_options(const CardPage &page,const std::string &current){
+  const auto &t=page.t;
   const auto &options=t.extra().options;
-  if(render_choice_list(t,options,options,current,{select_option,0,When::WISH},select_row_paint,0,large,width,height,pad,top))
+  if(render_choice_list(t,options,options,current,{select_option,0,When::WISH},select_row_paint,0,ui::large(),page.width,page.height,page.pad,page.top))
     card_shaped(t,select_card_shape);
 }
+inline void render_select_detail(const CardPage &page){render_options(page,page.t.state);}
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

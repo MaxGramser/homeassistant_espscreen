@@ -186,7 +186,7 @@ inline void header(lv_obj_t *parent, const Tile &t, int x, int y, int w, const M
   const uint32_t colour = theme::mark(t.state == "error" ? theme::foreground(theme::ha::RED) : !t.available() ? theme::hex(theme::OFF) : look.accent);
   kit::box(parent, {{x, y + (line_of(m.big) - dot) / 2, dot, dot}, colour, dot / 2});
   const int tx = x + dot + ui::px(10), tw = x + w - tx;
-  detail_badge_status = card_bind(kit::words(parent, headline(t), {.x = tx, .y = y, .w = stacked || !battery ? tw : tw - battery - ui::px(12), .font = m.big}), t, headline_paint);
+  vacuum_badge = card_bind(kit::words(parent, headline(t), {.x = tx, .y = y, .w = stacked || !battery ? tw : tw - battery - ui::px(12), .font = m.big}), t, headline_paint);
   int ly = y + line_of(m.big);
   if (battery) {
     if (stacked) { ly += ui::px(4); vacuum_power(parent, t, tx, ly, m.text, m.large); ly += line_of(m.text); }
@@ -869,7 +869,10 @@ inline uint32_t card_shape(const Tile &t) {
   }
   return f.value;
 }
-void render(Tile &t, lv_obj_t *heading_obj, int width, int height) {
+void render(const CardPage &page) {
+  Tile &t = page.t;
+  const int width = page.width, height = page.height;
+  lv_obj_t *heading_obj = page.bar.title;
   follow(t);
   if (const Data *d = data_of(t)) vacuum_model::keep_valid(picks, d->rooms.size());
   map_ask = MapAsk{};
@@ -882,7 +885,7 @@ void render(Tile &t, lv_obj_t *heading_obj, int width, int height) {
     if (view == ROOMS) rooms_view(t, m, x, y, w, h);
     else if (view == ROUTINES) routines_view(t, m, x, y, w, h);
     else how_view(t, m, x, y, w, h);
-    detail_placed = true;
+    opened.placed = true;
     card_shaped(t, card_shape);
     return;
   }
@@ -903,7 +906,7 @@ void render(Tile &t, lv_obj_t *heading_obj, int width, int height) {
   if (count) detail_bar::place_title(heading_obj, detail_root, count);
   // An unavailable robot: everything under the robot faded, as Home Assistant's dialog disables its keys.
   if (!t.available()) card_keys_wait(true);
-  detail_placed = true;
+  opened.placed = true;
   card_shaped(t, card_shape);
 }
 

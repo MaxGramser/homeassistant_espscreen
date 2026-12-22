@@ -769,6 +769,6 @@ std::string describe() {
          " grid=" + std::to_string(grid.columns) + "x" + std::to_string(grid.rows) + " covers=" + std::to_string(covers.size()) +
          " shown=" + std::to_string(shown) + " marked=" + std::to_string(starting ? starting : marked) + " back=" + centre(back_obj) +
          " speaker=" + centre(speaker_obj) + " cells=" + list(cell_objs) + " pager=" + list(pager_objs) + " rows=" + list(row_objs) +
-         " joins=" + list(join_objs) + " sliders=" + list(slider_objs) + " mpager=" + list(menu_pager_objs) + " inkey=" + centre(rt::media_input_key);
+         " joins=" + list(join_objs) + " sliders=" + list(slider_objs) + " mpager=" + list(menu_pager_objs) + " inkey=" + centre(rt::media_widgets.input_key);
 }
 }  // namespace media_library

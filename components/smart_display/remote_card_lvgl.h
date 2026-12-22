@@ -87,15 +87,16 @@ inline void render_remote_keypad(const Tile &t,bool large,int width,int height,i
   column(lefts,x-gap-key);
   column(rights,x+ring+gap);
 }
-inline void render_remote_detail(const Tile &t,bool large,int width,int height,int pad,int top,int bar,int bar_x,int bar_y){
+inline void render_remote_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,top=page.top;
   const bool on=t.state=="on";
   if(!t.extra().keypad.empty()){
     // A remote whose keys Home Assistant's integration names: its keypad, the power key in the top bar.
-    if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
+    if(opened.status){detail_bar::drop_state(opened.status);opened.status=nullptr;}
     lv_obj_move_to_index(power_key(t),2);
     render_remote_keypad(t,large,width,height,top);
     overlay_card::centre(detail_root,detail_bar::PINNED+1);
-    detail_placed=true;
+    opened.placed=true;
     card_shaped(t,select_card_shape);
     return;
   }
@@ -104,17 +105,17 @@ inline void render_remote_detail(const Tile &t,bool large,int width,int height,i
     const lv_font_t *icons=tile_icon_font();
     const int side=ui::px(large?120:76);
     power_key(t,{(width-side)/2,top,side,side},icons?icons:detail_font);
-    if(detail_status)lv_obj_set_y(detail_status,top+side+ui::px(large?12:6));
+    if(opened.status)lv_obj_set_y(opened.status,top+side+ui::px(large?12:6));
     card_shaped(t,select_card_shape);
     return;
   }
   // The activities say what runs and the lit key that it is on, so the card draws no state line of its own. The key
   // stays in the top bar while the rows below it are centred.
-  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
+  if(opened.status){detail_bar::drop_state(opened.status);opened.status=nullptr;}
   lv_obj_move_to_index(power_key(t),2);
-  render_select_detail(t,large,width,height,pad,top,on?t.extra().activity:std::string());
+  render_options(page,on?t.extra().activity:std::string());
   overlay_card::centre(detail_root,detail_bar::PINNED+1);
-  detail_placed=true;
+  opened.placed=true;
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

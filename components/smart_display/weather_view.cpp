@@ -68,13 +68,14 @@ static void weather_chip(lv_obj_t *p,int x,int y,int w,const WeatherAttribute &a
   kit::words(t,a.value,{.x=in+iw+ui::px(5),.y=v,.w=w-2*in-iw-ui::px(5),.font=f});
   kit::words(t,tr(a.caption),{.x=in,.y=v+line_of(f),.w=w-2*in,.font=s,.ink=theme::MUTED});
 }
-void render_weather_detail(const Tile &t,bool large,int width,int height,int){
+void render_weather_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height;
   const Extra &x=t.extra();
   // The Daily | Hourly key is there only for a forecast that has hours, as Home Assistant's own card offers a kind of
   // forecast only where the entity has it (a provider with days alone: the key opened an empty chart, 2026-11-17).
   const bool by_hour=!x.hours.empty();
   if(!by_hour)weather_view=0;
-  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
+  if(opened.status){detail_bar::drop_state(opened.status);opened.status=nullptr;}
   const int pad=overlay_card::pad(),gap=ui::px(large?12:6),gi=ui::px(large?12:6),card_pad=ui::px(large?16:8);
   const int top=detail_bar::bottom()+gap;
   const int area_w=width-2*pad,area_h=height-top-pad,inner=area_w-2*card_pad;

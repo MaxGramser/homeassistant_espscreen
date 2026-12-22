@@ -50,6 +50,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "tile_palette.h"
 #include "overlay_card.h"
 #include "detail_bar.h"
+#include "card_kind.h"
 #include "page_bar.h"
 #include "tall_tile.h"
 #include "cover_tile.h"
@@ -206,6 +207,7 @@ inline void restyle();
 #include "sun_card_lvgl.h"
 #include "history_card_lvgl.h"
 #include "media_card_lvgl.h"
+#include "card_kinds_lvgl.h"
 #include "detail_show_lvgl.h"
 
 // ---- A tile: what it says, what it is made of, and the forms its size takes ----

@@ -94,7 +94,8 @@ inline int cover_need_height(const Tile &t,bool large){
   const int box=cover_slider_min(large)+(large?value_h+text_h:0)+2*ui::px(large?16:6);
   return ui::px(large?108:72)+box+gap+rows*kit::main_key()+(rows>1?gap:0)+ui::px(large?18:6);
 }
-inline int cover_columns(const Tile &t,bool large){
+inline int cover_columns(const Tile &t){
+  const bool large=ui::large();
   const auto card=tile_controls::cover_card(t);
   if(!card.position&&!card.tilt)return 1;   // a garage door has no slider to make tall
   return overlay_card::columns(cover_need_height(t,large),ui::mm(30));
@@ -129,7 +130,11 @@ inline uint32_t cover_card_shape(const Tile &t){
   add(std::isfinite(t.battery)?std::to_string((int)std::lround(t.battery)):"");
   return f.value;
 }
-inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,int columns=1){
+inline void render_cover_detail(const CardPage &page){
+  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,pad=page.pad,columns=page.columns;
+  if(opened.status&&!opened.bar_state&&control_font){
+    lv_obj_set_style_text_font(opened.status,control_font,0);lv_obj_set_height(opened.status,lv_font_get_line_height(control_font));
+  }
   auto card=tile_controls::cover_card(t);
   // Glass with room past the window's largest and a stack of keys (`roomy`, below) gives a blind's slats their keys too, Home Assistant's
   // open, stop and close of them, beside their window (docs/COVERS.md).

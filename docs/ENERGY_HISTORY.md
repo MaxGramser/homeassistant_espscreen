@@ -160,7 +160,7 @@ other is a warning of the run. `--home-meter` gives the house a whole-home meter
   arrangement.
 - `components/smart_display/module_energy_history.cpp` for how it is drawn and what a finger does.
 - `page_receiver.cpp` (op `energy`, the tile's `eh`), `energy_view.cpp` (the circles), `tile_tap_lvgl.h` (a device's tile),
-  `detail_show_lvgl.h` (the card's entity) and `packages/core.yaml` (the hello's `energy_history`).
+  `card_kinds_lvgl.h` (the card's row) and `packages/core.yaml` (the hello's `energy_history`).
 - `screen.energy_history` in `screen_manager/translations/*.json` for its words, and `CHART_1` to `CHART_9` in `theme.h`
   for the devices' colours.
 - For the tiles of today: `render_tile` in `module_energy_history.cpp`, `is_energy_today` in `runtime_model.h`, `et` in

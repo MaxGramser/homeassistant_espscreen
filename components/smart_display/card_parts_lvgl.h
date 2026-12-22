@@ -86,7 +86,6 @@ inline std::string card_status(const Tile &t,bool brief=false){
 }
 // Set while the state line lives in a smaller place than its own line (the climate card's caption), so the
 // second-by-second refresh writes the same short form the card drew.
-inline bool detail_status_brief=false;
 // A card whose control is one large round key in its middle with a line or two under it: a lock's, and what is run (a
 // script, a scene, a button, an automation). `words_h`: the height of those lines; `ring`: the room kept round the key
 // for a ring (the lock's own, while it waits), 0 for none. The key grows with its card, to four times its icon.

@@ -28,16 +28,8 @@ inline void tick() {
     else ESP_LOGI("wifi_status", "Wi-Fi back: the pages again");
     if (room_label) { mark_all(redraw_log::Why::wifi); render(room_label); } else refresh_all(redraw_log::Why::wifi);
   }
-  if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN) && detail_tile()){
+  if(detail_shown() && detail_tile()){
     auto &t=*detail_tile();bool waiting=t.loading(esphome::millis());
-    // The history the card waits for: drawn once it is here (a finger on the screen holds that back), asked for
-    // again every 30 s, and after 8 s without it (an app from before 0.2.59, Home Assistant away) the card says so.
-    if(history_chart.status&&!history_chart.ready){
-      const uint32_t now=esphome::millis();
-      if(history_fits(t))refresh_detail(detail_index);
-      else if(now-history_asked_at>30000)history_request(t.entity,history_hours);
-      else if(now-history_asked_at>8000)label(history_chart.status,tr(txt::history_unavailable));
-    }
     // The card's keys wait with it; only a change touches them, and then the parts that fade for a reason of their own
     // paint that again (docs/CARD_PARTS.md).
     const bool blocked=waiting||!fresh()||!t.available();
@@ -46,18 +38,9 @@ inline void tick() {
       card_keys_wait(blocked);
       card_repaint(t);
     }
-    std::string status=waiting?std::string(tr(t.confirmed?txt::tile_confirmed:txt::tile_command_sent)):card_status(t,detail_status_brief);
-    if(detail_status)label(detail_status,waiting?status:screen_text::with_unit(status,t.unit));
-    // The vacuum card lays its state out with the room and battery beside it, so a new text draws the
-    // card again; once Home Assistant answered, the new state says enough.
-    if(detail_badge_status && t.domain()==Domain::VACUUM){
-      status=vacuum_badge_text(t);
-      if(status!=lv_label_get_text(detail_badge_status))refresh_detail(detail_index);
-    }else if(detail_badge_status)label(detail_badge_status,status);
-    if(detail_switch && !lv_obj_has_state(detail_switch,LV_STATE_PRESSED)){
-      if(t.state=="on")lv_obj_add_state(detail_switch,LV_STATE_CHECKED);
-      else lv_obj_remove_state(detail_switch,LV_STATE_CHECKED);
-    }
+    std::string status=waiting?std::string(tr(t.confirmed?txt::tile_confirmed:txt::tile_command_sent)):card_status(t,opened.status_brief);
+    if(opened.status)label(opened.status,waiting?status:screen_text::with_unit(status,t.unit));
+    if(const auto &kind=card_kind(t);kind.tick)kind.tick(t);
   }
   if(!enabled)return;
   // A failed update says so for five seconds, then the pages come back (ota_status.h).
@@ -151,9 +134,9 @@ inline void tick() {
     // The media card's bar runs on while the track plays (firmware 0.2.64+). A wait of its face that ran out paints the
     // card again (media_face_follow): a cover that waited for its colour long enough is asked for without it, and an old
     // cover whose next one did not come goes.
-    if(detail_root && !lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN) && detail_index<model.count && model.tiles[detail_index].domain()==Domain::MEDIA_PLAYER){
+    if(detail_shown() && detail_index<model.count && model.tiles[detail_index].domain()==Domain::MEDIA_PLAYER){
       if(media_face.recheck && static_cast<int32_t>(esphome::millis()-media_face.recheck)>=0){media_face.recheck=0;refresh_detail(detail_index);}
-      if(media_progress_fill && !media_seeking && beat)media_bar_now(model.tiles[detail_index]);
+      if(media_widgets.fill && !media_seeking && beat)media_bar_now(model.tiles[detail_index]);
     }
     auto now=now_time?now_time():esphome::ESPTime{};
     int minute=now.is_valid()?now.day_of_year*1440+now.hour*60+now.minute:-1;
@@ -205,7 +188,7 @@ inline void restyle() {
   ::sections::restyle();
 #endif
   if (room_label) { mark_all(redraw_log::Why::look_changed); render(room_label); }
-  if (detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_tile()) show_detail(detail_index);
+  if (detail_shown() && detail_tile()) show_detail(detail_index);
   media_library::restyle();
 }
 // The page at rest, or awake again (screen_standby.h, Glass::calm; docs/PAPER.md, "Standby is rest"). Every card and

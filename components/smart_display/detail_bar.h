@@ -187,7 +187,7 @@ inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right 
 // says it here when the name and it fit the capsule's height one above the other, and the line under the bar it had
 // before goes. nullptr where they do not fit: the card keeps its own line under the bar. The name moves up so the two
 // stand together in the capsule's middle; the line takes the name's room and is painted by the card (card_bind).
-inline lv_obj_t *state_line(lv_obj_t *parent, Bar &bar, const lv_font_t *font) {
+inline lv_obj_t *state_line(lv_obj_t *parent, const Bar &bar, const lv_font_t *font) {
   if (!bar.title || !font || !title_font) return nullptr;
   const auto m = metrics();
   const int name = lv_font_get_line_height(title_font), line = lv_font_get_line_height(font);

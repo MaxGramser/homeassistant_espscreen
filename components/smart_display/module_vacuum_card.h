@@ -5,12 +5,12 @@
 #ifdef SD_MOD_VACUUM_CARD
 #include <string>
 #include "lvgl.h"
+#include "card_kind.h"
 #include "runtime_model.h"
 
 namespace runtime_tiles {
 namespace vacuum_card {
-// The card in the detail card's root, in the room show_detail gave it; `heading` is the top bar's name.
-void render(Tile &t, lv_obj_t *heading, int width, int height);
+void render(const CardPage &page);
 // Whether the card takes the whole glass (landscape glass with a map, or low glass).
 bool wide(const Tile &t);
 // The open card shows its rooms to pick (the word beside the map on the robot's larger tile).
