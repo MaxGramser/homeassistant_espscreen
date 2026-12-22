@@ -424,6 +424,13 @@ uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   return number;
 }
 
+bool emit(const Plugin *plugin, const char *event, JsonObjectConst fields) {
+  JsonDocument doc(&json_memory);
+  doc["event"] = event;
+  if (!fields.isNull()) doc["data"] = fields;
+  return send(plugin, doc.as<JsonObjectConst>()) != 0;
+}
+
 // A tone as the screen's colours (plugin API 0.8): the accent of the look, Home Assistant's amber and red made readable
 // in it; false for NORMAL, which keeps what the place has.
 static bool tone_color(Tone tone, uint32_t &color) {
@@ -2246,7 +2253,11 @@ static header_bar::Shown bar_item(const std::string &key) {
 
 void message(const std::string &plugin, JsonObjectConst body) {
   for (auto *p : tessera::plugins())
-    if (plugin == p->plugin_id()) p->on_message(body);
+    if (plugin == p->plugin_id()) {
+      // An action of an automation is no answer to a send(): it carries no number.
+      if (body["action"].is<const char *>() && body["re"].isNull()) p->on_action(body["action"], body["data"]);
+      else p->on_message(body);
+    }
 }
 
 // The plugins' moments start once ESPHome has set up every component, not at on_boot. packages/core.yaml calls ready()

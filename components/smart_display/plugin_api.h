@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 34;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 35;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -443,6 +443,9 @@ class Plugin {
   // An answer from the app to tessera::send(): {"re": <the number send returned>, "ok": true, "result": ...} or
   // {"re": ..., "ok": false, "error": "<why>"}. At most 4 KB; a long answer comes shortened (lists and texts cut).
   virtual void on_message(JsonObjectConst message) {}
+  // An automation of Home Assistant asks for an action of the manifest (0.35, docs/SIGNALS.md): its id, and every field it
+  // declares, checked by the app and at its default where the automation said nothing. Also while the screen rests.
+  virtual void on_action(const char *action, JsonObjectConst fields) {}
 
   // A tile type of this plugin, by its id in the manifest. Call it in setup(). `make` returns a new card; the core
   // deletes it.
@@ -553,6 +556,9 @@ Point drift(uint32_t epoch);
 // "duration": {"days": 28}}}. Returns the number the answer carries as "re" (0 when it could not be sent: no app, or a
 // request over 512 bytes). The answer arrives in on_message, also when it failed.
 uint32_t send(const Plugin *plugin, JsonObjectConst request);
+// Tell Home Assistant's automations that an event of the manifest happened (0.35): its id, and the fields it declares.
+// False when it did not go out: no app, or over 512 bytes. The app checks the fields and sends at most 30 a minute.
+bool emit(const Plugin *plugin, const char *event, JsonObjectConst fields = {});
 // The card on the glass draws again in its next pass (after a change made outside on_state or on_tick).
 void refresh();
 // Wake the screen as Home Assistant's Wake button does (0.16), for a plugin that senses someone come (motion in front of

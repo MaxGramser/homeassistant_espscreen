@@ -1414,6 +1414,13 @@ class Run:
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'re': body['re'], 'ok': True, 'result': {
             'prices': days[1]['prices'], 'start': 1791410400}}})
         await self.until(lambda l: probe(l, f'message re={body["re"]} ok=1 prices=96'), 10, 'a mapped answer of 96 prices', start)
+        # An action of an automation (plugin API 0.35, docs/SIGNALS.md), and the event the probe tells in return.
+        start, before = len(self.lines), len(calls)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'action': 'say', 'data': {'word': 'hello', 'loud': True}}})
+        await self.until(lambda l: probe(l, 'action say word=[hello] loud=1 told=1'), 10, 'the action reached on_action', start)
+        await asyncio.sleep(0.3)
+        told = [json.loads(c.data['body']) for c in calls[before:] if c.service == 'esphome.screen_plugin']
+        assert any(one.get('event') == 'said' and one['data'] == {'word': 'hello', 'times': 1} for one in told), f'no event from the plugin: {told}'
         # A key of the plugin on its tile (plugin API 0.31, ui::takes_taps): pressed it lights, and the tile around it does
         # not, as with the keys of a thermostat's tile; its tap is the tile's on_tap, with the point.
         where = (await self.navigation_state())['tile']

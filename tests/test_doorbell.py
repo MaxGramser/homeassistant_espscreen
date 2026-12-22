@@ -351,19 +351,24 @@ class TheAutomations(unittest.TestCase):
             'data': {'entity_id': 'lock.front_door'}, 'button2_text': 'Not now'}}]}
         self.assertEqual(automations.checked('alert', buttons)['actions'], buttons['actions'])
 
-    def test_a_zoom_automation_may_ask_for_a_word_and_for_something_that_is_on(self):
-        zoom = {'alias': 'Zoom', 'triggers': [{'trigger': 'event', 'event_type': 'esp_screens_zoom_meeting', 'event_data': {'moment': 'planned'}}],
+    def test_an_automation_of_a_source_may_ask_for_a_word_and_for_something_that_is_on(self):
+        zoom = {'alias': 'Zoom', 'triggers': [{'trigger': 'event', 'event_type': 'esp_screens_event', 'event_data': {'source': 'zoom', 'event': 'planned'}}],
                 'conditions': [{'condition': 'template', 'value_template': "{{ 'voice-over' in trigger.event.data.title | lower }}"},
                                {'condition': 'state', 'entity_id': 'light.studio', 'state': 'on'}],
-                'actions': [{'event': 'esp_screens_zoom_join', 'event_data': {'screen': 'studio-screen', 'microphone': False}}]}
+                'actions': [{'event': 'esp_screens_action', 'event_data': {'source': 'zoom', 'action': 'join', 'screen': 'studio-screen', 'microphone': False}}]}
         self.assertEqual(automations.checked('zoom', zoom)['conditions'], zoom['conditions'])
         self.assertEqual(automations.kind_of(automations.new_id('zoom')), 'zoom')
         for wrong in ([{'condition': 'state', 'entity_id': 'light.studio'}], [{'condition': 'or', 'conditions': []}], ['x'], {'condition': 'state'},
                       [{'condition': 'template', 'value_template': 'x' * 301}]):
             with self.assertRaises(ValueError):
                 automations.checked('zoom', {**zoom, 'conditions': wrong})
-        with self.assertRaises(ValueError):
-            automations.checked('doorbell', {**self.automation, 'conditions': zoom['conditions']})
+        self.assertTrue(automations.checked('doorbell', {**self.automation, 'conditions': zoom['conditions']})['conditions'])
+        # An action of its own source and no other, whatever the source is called.
+        for kind in ('washer', 'doorbell', 'Zoom', '../x'):
+            with self.assertRaises(ValueError):
+                automations.checked(kind, zoom)
+        self.assertEqual(automations.kind_of(automations.new_id('my_washer_2')), 'my_washer_2')
+        self.assertEqual(automations.events_of(zoom), {'esp_screens_action zoom'})
 
     def test_the_list_by_id_and_by_name(self):
         states = {'automation.tessera_doorbell': {'state': 'on', 'attributes': {'id': 'tessera_doorbell_0a1b2c3d', 'friendly_name': 'Tessera: Doorbell'}},

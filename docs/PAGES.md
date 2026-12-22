@@ -260,7 +260,7 @@ What is open is in the page's address, and nowhere else: the editor has one rout
 `#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
 (docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
 `#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
-one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `zoom`, `alarm` or `calls`); `#/alerts`,
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm`, `calls`, or a source of signals by its id, such as `zoom` or a plugin); `#/alerts`,
 the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
 YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
 address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
@@ -301,7 +301,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 | Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Drawing the tiles (whether the app draws them ahead, and who draws them in this browser: docs/EMULATOR_ARCHITECTURE.md, "Who draws" and "Drawn ahead"), Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
-| Events (`EventsView.vue`, a `PartsPage`) | Alerts, Doorbell and, with a Zoom bridge, Zoom (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
+| Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Zoom and every plugin that tells or does something for automations ([SIGNALS.md](SIGNALS.md)), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
 screen) has no row, and its address opens the list. The rows of the screen's own settings are `SettingRows.vue`, which a

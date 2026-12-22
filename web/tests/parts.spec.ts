@@ -12,7 +12,7 @@ describe("a page of parts", () => {
 
   it("gives every part of Events a colour and a card: what automations fire, then what the screens follow", () => {
     expect(cardsOf(EVENT_PARTS.map((id) => ({ id, ...PART_LOOK[id] }))).map((card) => card.map((row) => row.id)))
-      .toEqual([["alerts", "doorbell", "zoom"], ["alarm", "calls"]]);
+      .toEqual([["alerts", "doorbell"], ["alarm", "calls"]]);
     for (const id of EVENT_PARTS) expect(PART_LOOK[id].tone && PART_LOOK[id].icon).toBeTruthy();
   });
 });

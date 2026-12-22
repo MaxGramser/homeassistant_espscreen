@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Klingelton-Test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "planned": "Zur geplanten Zeit",
+        "planned_hint": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_hint": "Etwa eine halbe Minute, nachdem jemand dabei ist",
+        "ended": "Wenn es vorbei ist",
+        "ended_hint": "Etwa eine halbe Minute, nachdem alle gegangen sind",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Die Nummer, oder next für das nächste in deiner Liste",
+        "start": "Geplante Zeit",
+        "join": "An einem Meeting teilnehmen",
+        "join_hint": "Er wacht auf und geht in das Meeting.",
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "leave": "Das Meeting verlassen",
+        "leave_hint": "Für die anderen geht das Meeting weiter"
+      }
     }
   },
   "editor": {
@@ -2421,7 +2443,9 @@
         "card": "„{name}“, eine eigene Ansicht auf dem Bildschirm",
         "bar": "Element der Kopfleiste „{name}“",
         "settings": "Einstellungen",
-        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins"
+        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins",
+        "tells": "Kann eine Automatisierung starten: {name}",
+        "does": "Eine Automatisierung kann auslösen: {name}"
       },
       "may": {
         "title": "Was es darf",
@@ -5408,7 +5432,8 @@
           "doorbell": "Startet, wenn diese Türklingel klingelt (Doorbell rang von Home Assistant).",
           "event": "Startet jedes Mal, wenn dieses Event auslöst.",
           "on": "Startet, wenn dies angeht.",
-          "press": "Startet bei jedem Druck darauf."
+          "press": "Startet bei jedem Druck darauf.",
+          "signal": "Startet jedes Mal, wenn das passiert."
         },
         "back": "Zurück",
         "next": "Weiter",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Von selbst an einem Meeting teilnehmen",
-        "text": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
-        "create": "Zoom-Automatisierung erstellen"
-      },
-      "title": "Neue Zoom-Automatisierung",
-      "description": "In Tesseras Ereignissen erstellt: ein Bildschirm nimmt an einem Zoom-Meeting teil.",
+    "signals": {
+      "create": "Automatisierung erstellen",
+      "title": "Neue Automatisierung: {name}",
+      "description": "In Tesseras Ereignissen erstellt: {name}.",
       "steps": {
         "when": {
           "title": "Wann?",
-          "help": "Das gilt für deine eigenen Zoom-Meetings. Eines, das du leitest, beginnt oft erst, wenn du dabei bist: dann nimm die geplante Zeit."
+          "help": "Was die Automatisierung startet."
         },
         "only": {
           "title": "Nur wenn etwas an ist?",
           "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
         },
+        "what": {
+          "title": "Was soll passieren?",
+          "help": "Was der Bildschirm dann tut."
+        },
         "screen": {
           "title": "Welcher Bildschirm?",
-          "help": "Er wacht auf und geht in das Meeting."
+          "help": "Nur Bildschirme, die das können, stehen hier."
         },
-        "starts": {
-          "title": "Was ist beim Beitreten an?",
-          "help": "Was du aus lässt, kannst du während des Meetings am Bildschirm einschalten."
+        "with": {
+          "title": "Wie?",
+          "help": "Was du aus lässt, bleibt aus."
         }
       },
-      "moment": {
-        "planned": "Zur geplanten Zeit",
-        "planned_detail": "Auch wenn noch niemand da ist",
-        "started": "Wenn es wirklich beginnt",
-        "started_detail": "Etwa eine halbe Minute, nachdem jemand dabei ist"
-      },
-      "contains": "Nur wenn der Titel dies enthält",
-      "contains_hint": "Leer lassen für jedes Meeting. Großschreibung spielt keine Rolle.",
+      "contains": "Nur mit diesen Worten in „{field}“",
+      "contains_hint": "Leer lassen für jedes Mal. Großschreibung spielt keine Rolle.",
       "pick_only": "Licht, Schalter oder Sensor wählen",
       "only": "Nur solange dies an ist",
-      "no_screen": "Noch kann kein Bildschirm teilnehmen: Er braucht die neueste Firmware, und die Zoom-App muss verbunden sein.",
-      "with": {
-        "microphone": "Mikrofon",
-        "speaker": "Ton",
-        "camera": "Kamera",
-        "nothing": "Nichts, nur das Bild"
-      }
+      "nothing": "Nichts",
+      "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
+      "tells": "Was es Home Assistant mitteilt",
+      "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
     }
   }
 }

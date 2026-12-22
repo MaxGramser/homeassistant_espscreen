@@ -11,6 +11,7 @@ import { useBusy } from "../../composables/useBusy";
 import { t } from "../../i18n";
 import { alertAutomation, alertRoute, buttonFields, screenValue, type AlertButtonChoice, type AlertReference } from "../../model/alert-yaml";
 import { actionYaml, triggerKind } from "../../model/automation";
+import { signalTriggers } from "../../model/signals";
 import { versionAtLeast } from "../../model/layout";
 import { firmwareVersion } from "../../model/screen-status";
 import { glyph } from "../../model/topbar";
@@ -36,7 +37,7 @@ const scr = useScreenStore();
 const ui = useUiStore();
 const alerts = computed(() => inv.inventory.alerts as Reference | undefined);
 const entities = computed(() => inv.inventory.entities || []);
-const nameOf = (id: string) => entities.value.find((e) => e.id === id)?.name || id;
+const nameOf = (id: string) => entities.value.find((e) => e.id === id)?.name || signalTriggers(inv.inventory.signals).find((one) => one.id === id)?.name || id;
 const cameras = computed(() => entities.value.filter((e) => e.id.startsWith("camera.") || e.id.startsWith("image."))
   .map((e) => ({ id: e.id, name: e.name || e.id, hint: [e.area, e.id].filter(Boolean).join(" · ") })));
 const screens = computed(() => inv.inventory.screens.filter((s) => !s.virtual));

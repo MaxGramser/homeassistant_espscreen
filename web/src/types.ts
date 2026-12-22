@@ -1,4 +1,5 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { SignalSource } from "./model/signals";
 import type { ScreenStorage } from "./model/storage";
 
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
@@ -623,8 +624,8 @@ export type Inventory = {
   alerts?: any;
   // The doorbell's event, its fields and what comes back (model/doorbell-yaml.ts DoorbellReference).
   doorbell?: any;
-  // This home has a Zoom bridge (docs/ZOOM.md): Events shows its part.
-  zoom?: boolean;
+  // What Zoom and the plugins tell automations and do for them: a part of Events each (model/signals.ts).
+  signals?: SignalSource[];
   // Missing from an add-on before 0.2.90: English everywhere, and no Language card.
   language?: Languages;
   [key: string]: unknown;

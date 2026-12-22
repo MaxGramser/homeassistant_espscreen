@@ -8,20 +8,21 @@ import { ref } from "vue";
 import { getJson, send } from "../api";
 import type { Automation } from "../model/automation";
 
-export type AutomationKind = "doorbell" | "alert" | "zoom";
+/** An alert, a doorbell's ring, or a source of signals by its id (model/signals.ts). */
+export type AutomationKind = string;
 export type ListedAutomation = { entity: string; id: string | null; kind: string | null; name: string; on: boolean; last?: string | null };
 export const automationLink = (id: string) => `/config/automation/edit/${encodeURIComponent(id)}`;
 const FRESH_MS = 3000;
 
 export const useAutomationsStore = defineStore("automations", () => {
-  const listed = ref<Record<AutomationKind, ListedAutomation[]>>({ alert: [], doorbell: [], zoom: [] });
+  const listed = ref<Record<AutomationKind, ListedAutomation[]>>({});
   /** Whether a kind's list was asked for at least once: a count before that is not known. */
-  const known = ref<Record<AutomationKind, boolean>>({ alert: false, doorbell: false, zoom: false });
-  const asked: Record<AutomationKind, number> = { alert: 0, doorbell: 0, zoom: 0 };
+  const known = ref<Record<AutomationKind, boolean>>({});
+  const asked: Record<AutomationKind, number> = {};
   const flight: Partial<Record<AutomationKind, Promise<void>>> = {};
 
   function refresh(kind: AutomationKind, force = true) {
-    if (!force && known.value[kind] && Date.now() - asked[kind] < FRESH_MS) return Promise.resolve();
+    if (!force && known.value[kind] && Date.now() - (asked[kind] || 0) < FRESH_MS) return Promise.resolve();
     if (flight[kind]) return flight[kind]!;
     asked[kind] = Date.now();
     return (flight[kind] = getJson<{ automations: ListedAutomation[] }>(`automations?kind=${kind}`)
@@ -37,7 +38,7 @@ export const useAutomationsStore = defineStore("automations", () => {
   }
   async function remove(kind: AutomationKind, id: string) {
     await send(`automations/${encodeURIComponent(id)}`, "DELETE");
-    listed.value[kind] = listed.value[kind].filter((item) => item.id !== id);
+    listed.value[kind] = (listed.value[kind] || []).filter((item) => item.id !== id);
   }
   return { listed, known, refresh, save, remove };
 });

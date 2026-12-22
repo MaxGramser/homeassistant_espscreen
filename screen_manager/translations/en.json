@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Ringtone test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "An automation brings a screen into your Zoom meeting. Its microphone, sound and camera stay off unless you turn them on.",
+        "planned": "At its planned time",
+        "planned_hint": "Also when nobody is in it yet",
+        "started": "When it really starts",
+        "started_hint": "Within about half a minute after somebody is in it",
+        "ended": "When it is over",
+        "ended_hint": "Within about half a minute after everybody left",
+        "title": "Title",
+        "meeting": "Meeting",
+        "meeting_hint": "Its number, or next for the next one in your list",
+        "start": "Planned time",
+        "join": "Join a meeting",
+        "join_hint": "It wakes up and goes into the meeting.",
+        "microphone": "Microphone",
+        "speaker": "Sound",
+        "camera": "Camera",
+        "leave": "Leave the meeting",
+        "leave_hint": "The meeting goes on for the others"
+      }
     }
   },
   "editor": {
@@ -4808,7 +4830,9 @@
         "card": "“{name}”, a screen of its own on the glass",
         "bar": "Top bar item “{name}”",
         "settings": "Settings",
-        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab"
+        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab",
+        "tells": "Can start an automation: {name}",
+        "does": "An automation can ask: {name}"
       },
       "may": {
         "title": "What it may do",
@@ -5409,7 +5433,8 @@
           "doorbell": "Starts when this doorbell rings (Home Assistant's Doorbell rang).",
           "event": "Starts every time this event fires.",
           "on": "Starts when this turns on.",
-          "press": "Starts every time this is pressed."
+          "press": "Starts every time this is pressed.",
+          "signal": "Starts every time this happens."
         },
         "back": "Back",
         "next": "Next",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Join a meeting by itself",
-        "text": "An automation brings a screen into your Zoom meeting. Its microphone, sound and camera stay off unless you turn them on.",
-        "create": "Create a Zoom automation"
-      },
-      "title": "New Zoom automation",
-      "description": "Made in Tessera's Events: a screen joins a Zoom meeting.",
+    "signals": {
+      "create": "Create an automation",
+      "title": "New automation: {name}",
+      "description": "Made in Tessera's Events: {name}.",
       "steps": {
         "when": {
           "title": "When?",
-          "help": "It works for your own Zoom meetings. One you host often starts only once you are in it: then pick the planned time."
+          "help": "What starts the automation."
         },
         "only": {
           "title": "Only when something is on?",
           "help": "For example the lights in the studio. You can leave it out, or add more conditions in Home Assistant later."
         },
+        "what": {
+          "title": "What should happen?",
+          "help": "What the screen does when it starts."
+        },
         "screen": {
           "title": "Which screen?",
-          "help": "It wakes up and goes into the meeting."
+          "help": "Only the screens that can do this are listed."
         },
-        "starts": {
-          "title": "What is on when it joins?",
-          "help": "What you leave off can be turned on at the screen during the meeting."
+        "with": {
+          "title": "How?",
+          "help": "What you leave off stays off."
         }
       },
-      "moment": {
-        "planned": "At its planned time",
-        "planned_detail": "Also when nobody is in it yet",
-        "started": "When it really starts",
-        "started_detail": "Within about half a minute after somebody is in it"
-      },
-      "contains": "Only when the title contains",
-      "contains_hint": "Leave it empty for every meeting. Capitals make no difference.",
+      "contains": "Only with this in “{field}”",
+      "contains_hint": "Leave it empty for every time. Capitals make no difference.",
       "pick_only": "Pick a light, switch or sensor",
       "only": "Only while this is on",
-      "no_screen": "No screen can join yet: it needs the newest firmware, and the Zoom app has to be connected.",
-      "with": {
-        "microphone": "Microphone",
-        "speaker": "Sound",
-        "camera": "Camera",
-        "nothing": "Nothing, only the picture"
-      }
+      "nothing": "Nothing",
+      "no_screen": "No screen can do this now. It has to be online, with its newest firmware.",
+      "tells": "What it tells Home Assistant",
+      "tells_hint": "To start an automation of your own: add a trigger there, choose Edit in YAML in its menu and paste this."
     }
   }
 }

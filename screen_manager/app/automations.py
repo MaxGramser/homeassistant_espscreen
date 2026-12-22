@@ -10,14 +10,18 @@ token is one.
 import re
 import secrets
 
+import plugin_manifest
+import signals
+
 # The events an automation of this app may fire, by the wizard's kind.
-KINDS = {'doorbell': ('esp_screens_doorbell',), 'alert': ('esp_screens_show_alert',), 'zoom': ('esp_screens_zoom_join',)}
-# What a Zoom automation may ask before it acts (the wizard's words in the title, and something that must be on).
+KINDS = {'doorbell': ('esp_screens_doorbell',), 'alert': ('esp_screens_show_alert',)}
+# Any other kind is a source of signals.py (Zoom, a plugin), whose automations fire its own actions.
+# What an automation may ask before it acts (words in an event's text, and something that must be on).
 CONDITIONS = {'template': {'condition', 'value_template'}, 'state': {'condition', 'entity_id', 'state'}}
 PREFIX = 'tessera_'
 # Every automation of this app is called "Tessera: <name>" in Home Assistant, so its list shows which ones came from here.
 TITLE = 'Tessera: '
-ID = re.compile(r'^tessera_(doorbell|alert|zoom)_[a-z0-9]{8}$')
+ID = re.compile(r'^tessera_(?:(doorbell|alert)_[a-z0-9]{8}|([a-z][a-z0-9_]{0,31})_[0-9a-f]{8})$')
 MAX_TRIGGERS = 8
 
 
@@ -28,13 +32,22 @@ def new_id(kind):
 def kind_of(automation_id):
     """The wizard's kind of one of our ids, None for any other id."""
     found = ID.match(str(automation_id or ''))
-    return found.group(1) if found else None
+    return found.group(1) or found.group(2) if found else None
+
+
+def fires(kind, action):
+    """Whether an automation of `kind` may have this action: one of the kind's events, or an action of that source."""
+    if not isinstance(action, dict) or set(action) - {'event', 'event_data'} or not isinstance(action.get('event_data', {}), dict):
+        return False
+    if kind in KINDS:
+        return action.get('event') in KINDS[kind]
+    return action.get('event') == signals.ACTION and action.get('event_data', {}).get('source') == kind
 
 
 def checked(kind, config):
     """The automation to save, as Home Assistant's editor sends it, or a ValueError: an alias, triggers, and actions that
     each fire one of `kind`'s events with their data. Nothing else may come in through here."""
-    if kind not in KINDS or not isinstance(config, dict):
+    if not (kind in KINDS or plugin_manifest.ID.match(str(kind))) or not isinstance(config, dict):
         raise ValueError('unknown kind')
     alias = config.get('alias')
     triggers, actions = config.get('triggers'), config.get('actions')
@@ -45,14 +58,12 @@ def checked(kind, config):
     if not isinstance(actions, list) or not actions:
         raise ValueError('actions')
     conditions = config.get('conditions') or []
-    if not isinstance(conditions, list) or (conditions and kind != 'zoom') or len(conditions) > MAX_TRIGGERS or not all(
+    if not isinstance(conditions, list) or len(conditions) > MAX_TRIGGERS or not all(
             isinstance(c, dict) and set(c) == CONDITIONS.get(c.get('condition')) and all(isinstance(v, str) and 0 < len(v) <= 300 for v in c.values())
             for c in conditions):
         raise ValueError('conditions')
     for action in actions:
-        if not isinstance(action, dict) or set(action) - {'event', 'event_data'} or action.get('event') not in KINDS[kind]:
-            raise ValueError('actions')
-        if not isinstance(action.get('event_data', {}), dict):
+        if not fires(kind, action):
             raise ValueError('actions')
     name = alias.strip()
     name = name[len(TITLE):].strip() if name.lower().startswith(TITLE.lower()) else name
@@ -62,13 +73,15 @@ def checked(kind, config):
 
 
 def events_of(config):
-    """The events an automation's config fires, wherever its actions hold them (in a choose, a sequence or an if as well)."""
+    """The events an automation's config fires, wherever its actions hold them (in a choose, a sequence or an if as well); an
+    action of a source as that source (`esp_screens_action zoom`)."""
     found = set()
 
     def walk(part):
         if isinstance(part, dict):
             if isinstance(part.get('event'), str):
-                found.add(part['event'])
+                data = part.get('event_data')
+                found.add(f"{part['event']} {data.get('source')}" if part['event'] == signals.ACTION and isinstance(data, dict) else part['event'])
             for value in part.values():
                 walk(value)
         elif isinstance(part, list):
@@ -97,7 +110,7 @@ def listed(states, kind=None, fired=None):
             if found is not None:
                 continue
             events = (fired or {}).get(attributes.get('id'))
-            if events is not None and not events & set(KINDS.get(kind, ())):
+            if events is not None and not events & set(KINDS.get(kind, (f'{signals.ACTION} {kind}',))):
                 continue
         out.append({'entity': entity, 'id': attributes.get('id'), 'kind': found, 'name': name,
                     'on': (state or {}).get('state') == 'on', 'last': attributes.get('last_triggered')})
