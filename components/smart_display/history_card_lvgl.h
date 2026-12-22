@@ -486,163 +486,190 @@ inline void history_tick(Tile &t) {
   }
 }
 
-inline void render_history_detail(const CardPage &page) {
-  auto &t = page.t;
-  const bool large = ui::large();
-  const int width = page.width, height = page.height, pad = page.pad;
+// ---- The card: the value and what the history says about it, a number's slider, the graph, and the ranges under it
+
+inline const lv_font_t *history_text_font() { return control_font ? control_font : detail_font; }
+
+// The value of a tile whose state is a number, else NAN.
+inline float history_number(const Tile &t) {
+  char *end = nullptr;
+  const float value = std::strtof(t.state.c_str(), &end);
+  return end != t.state.c_str() && std::isfinite(value) && t.available() ? value : NAN;
+}
+
+// The words over a line: the value now, in Home Assistant's own words where it has them (a duration in hours and
+// minutes, firmware 0.56.0+), and the highest and the lowest moment with their times.
+inline void history_line_words(const Tile &t, float current) {
   auto &c = history_chart;
   const auto &h = history;
-  auto d = t.domain();
+  int decimals = 0;
+  const auto dot = t.state.find('.');
+  if (c.ready) decimals = h.decimals;
+  else if (dot != std::string::npos) decimals = (int) std::min<size_t>(4, t.state.size() - dot - 1);
+  if (!t.available()) c.value_text = tr(txt::ha_unavailable);
+  else if (!std::isfinite(current)) c.value_text = t.state;
+  else if (!t.extra().state_word.empty()) c.value_text = t.extra().state_word;
+  else c.value_text = history_view::number(current, decimals, t.unit);
+  if (c.ready) {
+    if (h.has_high) {
+      c.high = h.high;
+      c.high_at = h.high_at;
+    }
+    if (h.has_low) {
+      c.low = h.low;
+      c.low_at = h.low_at;
+    }
+    // The value now counts too: it can lie beyond the history (the running hour is not in the statistics yet).
+    if (std::isfinite(current) && std::isfinite(c.high) && current > c.high) {
+      c.high = current;
+      c.high_at = h.end;
+    }
+    if (std::isfinite(current) && std::isfinite(c.low) && current < c.low) {
+      c.low = current;
+      c.low_at = h.end;
+    }
+  }
+  const auto moment = [&](uint16_t words, float value, uint32_t at) {
+    return fill(words, "value", history_view::number(value, h.decimals, h.unit)) + " \u00B7 " +
+           history_clock(at, h.hours == 168);
+  };
+  if (std::isfinite(c.high)) c.first_text = moment(txt::history_high, c.high, c.high_at);
+  if (std::isfinite(c.low)) c.second_text = moment(txt::history_low, c.low, c.low_at);
+}
+
+// The words over a timeline: the state now, how long it was the active one, and how often that began.
+inline void history_state_words(const Tile &t) {
+  auto &c = history_chart;
+  const auto &h = history;
+  c.value_text = history_words(t);
+  if (!c.ready || h.active < 0) return;
+  const auto &active = h.states[h.active];
+  c.first_text = active.label + " \u00B7 " + history_view::duration(active.seconds);
+  if (h.began) c.second_text = plural(txt::history_times, h.began);
+}
+
+inline void history_switch_event(lv_event_t *e) {
+  if (detail_index >= model.count) return;
+  auto &tile = model.tiles[detail_index];
+  auto *control = lv_event_get_target_obj(e);
+  const bool allowed = fresh() && tile.available() && !tile.waiting(esphome::millis()) &&
+                       screen_input::touch_guard.accept(esphome::millis(), 350);
+  const bool on = tile.state == "on";
+  // A tap that may not act leaves the switch where the tile is; one that may is a wish (docs/OPTIMISTIC.md).
+  if (allowed && lv_obj_has_state(control, LV_STATE_CHECKED) != on) toggle_wish(tile);
+  else lv_obj_set_state(control, LV_STATE_CHECKED, on);
+}
+
+// The switch at the right of the value, for what can be switched. As the settings' pill: on a glass of ink an off
+// switch is a rim with a knob of ink in it (theme::toggle_knob).
+inline void history_make_switch(const Tile &t, const kit::Rect &at) {
+  auto *o = history_switch = lv_switch_create(detail_root);
+  const auto on = [](lv_part_t part) { return static_cast<lv_style_selector_t>(part) | LV_STATE_CHECKED; };
+  kit::place(o, at);
+  lv_obj_set_style_bg_color(o, theme::color(theme::SWITCH_OFF), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(o, lv_color_hex(theme::ha::SWITCH_ON), on(LV_PART_INDICATOR));
+  theme::rim(o, true);
+  lv_obj_set_style_bg_color(o, lv_color_hex(theme::toggle_knob(false)), LV_PART_KNOB);
+  lv_obj_set_style_bg_color(o, lv_color_hex(theme::toggle_knob(true)), on(LV_PART_KNOB));
+  lv_obj_set_style_opa(o, LV_OPA_50, LV_STATE_DISABLED);
+  if (t.state == "on") lv_obj_add_state(o, LV_STATE_CHECKED);
+  lv_obj_add_event_cb(o, history_switch_event, LV_EVENT_VALUE_CHANGED, nullptr);
+  waits(o);
+}
+
+// The value large at the left, the two lines about it at the right, with the switch after them. Returns where the card
+// goes on.
+inline int history_header(const Tile &t, const CardPage &page) {
+  auto &c = history_chart;
+  const bool large = ui::large();
+  const lv_font_t *const big = history_value_font(), *const text = history_text_font();
+  const int row = ui::px(large ? 84 : 50), row_h = lv_font_get_line_height(big), text_h = lv_font_get_line_height(text);
+  const int in = page.pad + ui::px(large ? 8 : 4);
+  int right = page.width - in;
+  if (t.is_switch()) {
+    const int w = ui::px(large ? 84 : 52), h = ui::px(large ? 46 : 28);
+    history_make_switch(t, {right - w, row + (row_h - h) / 2, w, h});
+    right -= w + ui::px(large ? 14 : 8);
+  }
+  c.head_x = in;
+  c.head_w = std::max(40, right - in);
+  c.head_y = row + row_h / 2;
+  const auto aside = [&](const std::string &words, int y) {
+    return kit::words(
+        detail_root, words,
+        {.x = in, .y = y, .w = c.head_w, .font = text, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
+  };
+  c.value = kit::words(detail_root, c.value_text, {.x = in, .y = row, .w = c.head_w, .font = big});
+  c.first = aside(c.first_text, c.head_y - text_h);
+  c.second = aside(c.second_text, c.head_y);
+  history_head();
+  return row + std::max(row_h, 2 * text_h) + ui::px(large ? 10 : 4);
+}
+
+// The slider of a number that can be set. It is dragged, so it keeps a hand's width however wide the graph is.
+inline int history_slider(const Tile &t, const CardPage &page, int top) {
+  const bool large = ui::large();
+  const int h = ui::px(large ? 24 : 14);
+  const auto bar = overlay_card::reach(page.width, page.width - 2 * page.pad - ui::px(large ? 28 : 20));
+  kit::slider(detail_root, {.at = {bar.x, top + ui::px(large ? 10 : 5), bar.w, h},
+                            .grip = kit::Grip::ROUND,
+                            .track = theme::tint(theme::ha::LIGHT_BLUE, 64),
+                            .fill = theme::ACCENT,
+                            .knob = theme::SLIDER_KNOB,
+                            .value = slider_value(t),
+                            .handle = ui::px(6),
+                            .on_move = slider_event,
+                            .user = (void *) (uintptr_t) detail_index});
+  return top + h + ui::px(large ? 22 : 12);
+}
+
+// The graph, or what the card says while there is none.
+inline void history_graph(const kit::Rect &at, float current) {
+  auto &c = history_chart;
+  const auto &h = history;
+  const bool large = ui::large();
+  const lv_font_t *const text = history_text_font(), *const small = small_font ? small_font : detail_font;
+  detail_card(at.x, at.y, at.w, at.h);
+  const bool empty =
+      c.line ? std::none_of(h.has, h.has + history_view::PARTS, [](bool has) { return has; }) : h.states.empty();
+  if (!c.ready || empty)
+    c.status = kit::words(detail_root, tr(c.ready ? txt::history_empty : txt::history_loading),
+                          {.x = at.x,
+                           .y = at.y + (at.h - lv_font_get_line_height(text)) / 2,
+                           .w = at.w,
+                           .font = text,
+                           .ink = theme::SUBTLE,
+                           .align = LV_TEXT_ALIGN_CENTER});
+  else if (c.line) render_history_line(large, at.x, at.y, at.w, at.h, small, current);
+  else render_history_timeline(large, at.x, at.y, at.w, at.h, small);
+}
+
+inline void render_history_detail(const CardPage &page) {
+  auto &t = page.t;
+  auto &c = history_chart;
+  const bool large = ui::large();
+  const int wide = page.width - 2 * page.pad;
   history_forget();
   // Asked once per opening and range; again after 30 s without an answer (see tick).
   if (history_asked_entity != t.entity || history_asked_hours != history_hours ||
       (!history_fits(t) && esphome::millis() - history_asked_at > 30000))
     history_request(t.entity, history_hours);
   c.ready = history_fits(t);
-  const bool line = c.ready ? h.line : history_line_guess(t);
-  c.line = line;
+  c.line = c.ready ? history.line : history_line_guess(t);
   c.accent = tile_controls::accent(t);
-  const lv_font_t *big = history_value_font();
-  const lv_font_t *text = control_font ? control_font : detail_font;
-  const lv_font_t *small = small_font ? small_font : detail_font;
-  // The header: the value now (or the state), and at the right what the history says about it.
-  char *end = nullptr;
-  const float parsed = std::strtof(t.state.c_str(), &end);
-  const bool numeric = end != t.state.c_str() && std::isfinite(parsed) && t.available();
-  const float current = numeric ? parsed : NAN;
   c.first_text.clear();
   c.second_text.clear();
-  if (line) {
-    int decimals = 0;
-    const auto dot = t.state.find('.');
-    if (dot != std::string::npos) decimals = static_cast<int>(std::min<size_t>(4, t.state.size() - dot - 1));
-    if (c.ready) decimals = h.decimals;
-    // Home Assistant's own words for a value where it has them (a duration in hours and minutes, firmware 0.56.0+).
-    c.value_text = !t.available()                             ? std::string(tr(txt::ha_unavailable))
-                   : numeric && !t.extra().state_word.empty() ? t.extra().state_word
-                   : numeric                                  ? history_view::number(current, decimals, t.unit)
-                                                              : t.state;
-    if (c.ready) {
-      // The value now counts too: it can lie beyond the history (the running hour is not in the statistics yet).
-      if (h.has_high) {
-        c.high = h.high;
-        c.high_at = h.high_at;
-      }
-      if (h.has_low) {
-        c.low = h.low;
-        c.low_at = h.low_at;
-      }
-      if (std::isfinite(current) && std::isfinite(c.high) && current > c.high) {
-        c.high = current;
-        c.high_at = h.end;
-      }
-      if (std::isfinite(current) && std::isfinite(c.low) && current < c.low) {
-        c.low = current;
-        c.low_at = h.end;
-      }
-    }
-    if (std::isfinite(c.high))
-      c.first_text = fill(txt::history_high, "value", history_view::number(c.high, h.decimals, h.unit)) + " \u00B7 " +
-                     history_clock(c.high_at, h.hours == 168);
-    if (std::isfinite(c.low))
-      c.second_text = fill(txt::history_low, "value", history_view::number(c.low, h.decimals, h.unit)) + " \u00B7 " +
-                      history_clock(c.low_at, h.hours == 168);
-  } else {
-    c.value_text = history_words(t);
-    if (c.ready && h.active >= 0) {
-      c.first_text = h.states[h.active].label + " \u00B7 " + history_view::duration(h.states[h.active].seconds);
-      c.second_text = h.began ? plural(txt::history_times, h.began) : "";
-    }
-  }
-  const int row = ui::px(large ? 84 : 50), row_h = lv_font_get_line_height(big), text_h = lv_font_get_line_height(text);
-  int right = width - pad - (ui::px(large ? 8 : 4));
-  if (t.is_switch()) {
-    const int sw = ui::px(large ? 84 : 52), sh = ui::px(large ? 46 : 28);
-    history_switch = lv_switch_create(detail_root);
-    kit::place(history_switch, {right - sw, row + (row_h - sh) / 2, sw, sh});
-    lv_obj_set_style_bg_color(history_switch, theme::color(theme::SWITCH_OFF), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(history_switch, lv_color_hex(theme::ha::SWITCH_ON),
-                              static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | LV_STATE_CHECKED);
-    // As the settings' pill: on a glass of ink an off switch is a rim with a knob of ink in it (theme::toggle_knob).
-    theme::rim(history_switch, true);
-    lv_obj_set_style_bg_color(history_switch, lv_color_hex(theme::toggle_knob(false)), LV_PART_KNOB);
-    lv_obj_set_style_bg_color(history_switch, lv_color_hex(theme::toggle_knob(true)),
-                              static_cast<lv_style_selector_t>(LV_PART_KNOB) | LV_STATE_CHECKED);
-    lv_obj_set_style_opa(history_switch, LV_OPA_50, LV_STATE_DISABLED);
-    if (t.state == "on") lv_obj_add_state(history_switch, LV_STATE_CHECKED);
-    lv_obj_add_event_cb(
-        history_switch,
-        [](lv_event_t *e) {
-          if (detail_index >= model.count) return;
-          auto &tile = model.tiles[detail_index];
-          auto *control = lv_event_get_target_obj(e);
-          bool allowed = fresh() && tile.available() && !tile.waiting(esphome::millis()) &&
-                         screen_input::touch_guard.accept(esphome::millis(), 350);
-          bool requested_on = lv_obj_has_state(control, LV_STATE_CHECKED);
-          // A tap that may not act leaves the switch where the tile is; one that may is a wish (docs/OPTIMISTIC.md).
-          if (allowed && requested_on != (tile.state == "on")) {
-            toggle_wish(tile);
-            return;
-          }
-          if (tile.state == "on") lv_obj_add_state(control, LV_STATE_CHECKED);
-          else lv_obj_remove_state(control, LV_STATE_CHECKED);
-        },
-        LV_EVENT_VALUE_CHANGED, nullptr);
-    waits(history_switch);
-    right -= sw + (ui::px(large ? 14 : 8));
-  }
-  c.head_x = pad + (ui::px(large ? 8 : 4));
-  c.head_w = std::max(40, right - c.head_x);
-  c.head_y = row + row_h / 2;
-  c.value = kit::words(detail_root, c.value_text, {.x = c.head_x, .y = row, .w = c.head_w, .font = big});
-  c.first = kit::words(detail_root, c.first_text,
-                       {.x = c.head_x,
-                        .y = c.head_y - text_h,
-                        .w = c.head_w,
-                        .font = text,
-                        .ink = theme::MUTED,
-                        .align = LV_TEXT_ALIGN_RIGHT});
-  c.second = kit::words(
-      detail_root, c.second_text,
-      {.x = c.head_x, .y = c.head_y, .w = c.head_w, .font = text, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
-  history_head();
-  int top = row + std::max(row_h, 2 * text_h) + (ui::px(large ? 10 : 4));
-  if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER) {
-    const int slider_h = ui::px(large ? 24 : 14);
-    // A slider is dragged, so it keeps a hand's width however wide the card's graph is.
-    const auto bar = overlay_card::reach(width, width - 2 * pad - (ui::px(large ? 28 : 20)));
-    kit::slider(detail_root, {.at = {bar.x, top + ui::px(large ? 10 : 5), bar.w, slider_h},
-                              .grip = kit::Grip::ROUND,
-                              .track = theme::tint(theme::ha::LIGHT_BLUE, 64),
-                              .fill = theme::ACCENT,
-                              .knob = theme::SLIDER_KNOB,
-                              .value = slider_value(t),
-                              .handle = ui::px(6),
-                              .on_move = slider_event,
-                              .user = (void *) (uintptr_t) detail_index});
-    top += slider_h + (ui::px(large ? 22 : 12));
-  }
-  const int range_h = kit::choices(), bottom = height - (ui::px(large ? 16 : 6)), range_y = bottom - range_h,
-            card_h = range_y - (ui::px(large ? 10 : 5)) - top;
-  detail_card(pad, top, width - 2 * pad, card_h);
-  const bool empty =
-      c.ready && (line ? std::none_of(h.has, h.has + history_view::PARTS, [](bool v) { return v; }) : h.states.empty());
-  if (!c.ready || empty) {
-    c.status = kit::words(detail_root, tr(!c.ready ? txt::history_loading : txt::history_empty),
-                          {.x = pad,
-                           .y = top + (card_h - text_h) / 2,
-                           .w = width - 2 * pad,
-                           .font = text,
-                           .ink = theme::SUBTLE,
-                           .align = LV_TEXT_ALIGN_CENTER});
-  } else if (line) {
-    render_history_line(large, pad, top, width - 2 * pad, card_h, small, current);
-  } else {
-    render_history_timeline(large, pad, top, width - 2 * pad, card_h, small);
-  }
+  const float current = history_number(t);
+  if (c.line) history_line_words(t, current);
+  else history_state_words(t);
+
+  int top = history_header(t, page);
+  if (t.domain() == Domain::NUMBER || t.domain() == Domain::INPUT_NUMBER) top = history_slider(t, page, top);
+  const int ranges_h = kit::choices(), ranges_y = page.height - ui::px(large ? 16 : 6) - ranges_h;
+  history_graph({page.pad, top, wide, ranges_y - ui::px(large ? 10 : 5) - top}, current);
   // The graph took the glass; the keys under it keep a hand's width and stand in the middle of the card.
-  const auto keys = overlay_card::reach(width, width - 2 * pad);
-  history_ranges(keys.x, range_y, keys.w, range_h, height);
+  const auto keys = overlay_card::reach(page.width, wide);
+  history_ranges(keys.x, ranges_y, keys.w, ranges_h, page.height);
   card_shaped(t, picture_card_shape);
 }
 }  // namespace runtime_tiles

@@ -14,7 +14,7 @@ KIT = {'kit.h', 'kit.cpp'}
 # One box and one label of these are module_zoom_room.cpp's, written while the kit was.
 LEFT = {
     'lv_obj_create(': 10,
-    'lv_label_create(': 32,
+    'lv_label_create(': 31,
 }
 
 

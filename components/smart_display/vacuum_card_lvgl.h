@@ -181,157 +181,185 @@ inline uint32_t vacuum_card_shape(const Tile &t) {
   return f.value;
 }
 
-inline void render_vacuum_detail(const CardPage &page) {
-  auto &t = page.t;
+// ---- The card: the robot and what it does, its two keys, and how it cleans
+
+struct VacuumCard {
+  Tile &t;
+  const int width, height, pad;
+  const uint32_t now = esphome::millis();
   const bool large = ui::large();
-  const int width = page.width, height = page.height, pad = page.pad;
-  uint32_t now = esphome::millis();
-  auto rows = tile_controls::vacuum_rows(t, now);
-  const Choice *mode = t.choice('m'), *suction = rows.suction ? t.choice('s') : nullptr,
-               *water = rows.water ? t.choice('w') : nullptr;
-  bool automatic = mode && tile_controls::vacuum_role(t, now) == 'a';
-  const lv_font_t *text = large ? detail_font : (control_font ? control_font : detail_font);
-  const lv_font_t *big = watch_font ? watch_font : detail_font;
-  const lv_font_t *icons = mini_icon_font ? mini_icon_font : detail_font;
-  VacuumLook look = vacuum_look(t.state);
-  bool cleaning = t.state == "cleaning", paused = t.state == "paused";
-  bool battery = std::isfinite(t.battery), on_the_way = cleaning || paused || t.state == "returning";
-  int inner = width - 2 * pad, gap = ui::px(large ? 12 : 6),
-      radius = lv_obj_get_style_radius(widgets[0].tile, LV_PART_MAIN);
-  std::string state = vacuum_badge_text(t);
-  // A robot with little to set gets a hero on the small screen too; one with mode and water rows uses a status row.
-  bool small_hero = !large && !mode && !t.choice('w');
-  int y = ui::px(large ? 92 : 52);
-  // The blocks of the card, and what each of them may give up when the glass is shorter than they ask for
-  // (a 800 x 480 panel at 217 dpi asked for 550 px). The portrait is the first to give, the keys the last.
-  const bool hero_form = large || small_hero;
-  int hero_h = ui::px(large ? 108 : 60), action_h = kit::main_key();
-  int mode_h = kit::choices(), row_h = kit::choices(), step = ui::px(large ? 10 : 6), edge = ui::px(large ? 14 : 0);
-  const int note_h = lv_font_get_line_height(text), line_h = lv_font_get_line_height(text);
-  const bool any_row = mode || suction || water;
-  auto block_h = [&] {
-    return (mode ? mode_h : 0) + (suction ? (mode ? step : 0) + row_h : 0) +
-           (water ? ((mode || suction) ? step : 0) + row_h : 0) + (automatic ? step + note_h + step : 0);
-  };
-  auto total_h = [&] {
-    return y + (hero_form ? hero_h + gap : line_h + gap + ui::px(4)) + action_h + gap +
-           (any_row ? block_h() + 2 * edge : 0) + ui::px(large ? 18 : 6);
-  };
-  if (total_h() > height) {
-    const int rows_shown = (suction ? 1 : 0) + (water ? 1 : 0);
-    const int steps = (suction && mode ? 1 : 0) + (water && (mode || suction) ? 1 : 0) + (automatic ? 2 : 0);
-    ui::shrink({{&hero_h, ui::px(large ? 76 : 48)},
-                {&step, ui::px(4), std::max(1, steps)},
-                {&mode_h, ui::touch_min()},
-                {&row_h, std::max(ui::touch_min() * 3 / 4, note_h + ui::px(6)), std::max(1, rows_shown)},
-                {&edge, ui::px(4), 2},
-                {&action_h, ui::touch_min()},
-                {&gap, ui::px(4), 3},
-                {&y, ui::px(large ? 64 : 40)}},
-               total_h() - height);
+  const Choice *mode, *suction, *water;  // the rows it has
+  const bool automatic;                  // the robot itself decides how it cleans: said in a line under the rows
+  // A robot with little to set gets its portrait on the small glass too; one with mode and water rows a status row.
+  const bool portrait = large || (!mode && !t.choice('w'));
+  const bool cleaning = t.state == "cleaning", paused = t.state == "paused", battery = std::isfinite(t.battery);
+  const bool names_room = (cleaning || paused || t.state == "returning") && !t.extra().room.empty();
+  const lv_font_t *const text = large ? detail_font : (control_font ? control_font : detail_font),
+                         *const big = watch_font ? watch_font : detail_font,
+                         *const icons = mini_icon_font ? mini_icon_font : detail_font;
+  const int text_h = lv_font_get_line_height(text), inner = width - 2 * pad;
+  // The heights of its blocks and the room between them; plan_vacuum_card() makes them fit.
+  int y = ui::px(large ? 92 : 52), hero_h = ui::px(large ? 108 : 60), action_h = kit::main_key(),
+      mode_h = kit::choices(), row_h = kit::choices();
+  int gap = ui::px(large ? 12 : 6), step = ui::px(large ? 10 : 6), edge = ui::px(large ? 14 : 0);
+
+  int rows() const { return (suction != nullptr) + (water != nullptr); }
+  bool sets_anything() const { return mode || rows(); }
+  int settings_height() const {
+    const int blocks = (mode != nullptr) + rows();
+    return (mode ? mode_h : 0) + rows() * row_h + std::max(0, blocks - 1) * step +
+           (automatic ? step + text_h + step : 0);
   }
-  if (hero_form) {
-    int robot = std::min(ui::px(large ? 84 : 48), hero_h - ui::px(large ? 12 : 6));
-    int edge_hero = ui::px(large ? 12 : 6);
-    auto *hero = detail_card(pad, y, inner, hero_h);
-    vacuum_robot(hero, edge_hero, (hero_h - robot) / 2, robot, look);
-    // Locate, when the robot can do it (VacuumEntityFeature.LOCATE; unknown features keep the button).
-    bool locate = large && (!t.supported || (t.supported & tile_controls::feature::VACUUM_LOCATE));
-    int key = std::min(ui::px(48), hero_h - ui::px(8)), text_x = edge_hero + robot + (ui::px(large ? 18 : 12)),
-        text_w = inner - text_x - (locate ? key + 2 * edge_hero : edge_hero);
-    int line = lv_font_get_line_height(big), text_h = lv_font_get_line_height(text), space = ui::px(large ? 6 : 3);
-    bool room = on_the_way && !t.extra().room.empty();
-    int block = line + (room ? space + text_h : 0) + (battery ? space + text_h : 0), ty = (hero_h - block) / 2;
-    vacuum_badge =
-        card_bind(kit::words(hero, state, {.x = text_x, .y = ty, .w = text_w, .font = big}), t, vacuum_badge_paint);
-    ty += line;
-    if (room) {
-      ty += space;
-      kit::words(hero, t.extra().room, {.x = text_x, .y = ty, .w = text_w, .font = text, .ink = theme::MUTED});
-      ty += text_h;
-    }
-    if (battery) {
-      ty += space;
-      vacuum_power(hero, t, text_x, ty, text, large);
-    }
-    if (locate) {
-      card_key({.at = {pad + inner - edge_hero - key - 6, y + (hero_h - key) / 2, key, key},
-                .icon = "\U000F034E",
-                .font = icons,
-                .tone = {theme::TRACK, theme::KEY_PRESSED, theme::SLATE}},
-               {vacuum_tap, VACUUM_LOCATE});
-    }
-    y += hero_h + gap;
-  } else {
-    // Status row: a dot in the state colour, the state (and the room on the way), the battery at the right.
-    int line = lv_font_get_line_height(text), dot = 8,
-        power_w = battery ? vacuum_power(nullptr, t, 0, 0, text, false) : 0;
-    kit::box(detail_root, {{pad + 2, y + (line - dot) / 2, dot, dot}, look.accent, dot / 2});
-    int words = inner - dot - 10 - power_w - 12, state_w = std::min(words, text_width(state, text) + 2);
-    vacuum_badge = card_bind(kit::words(detail_root, state, {.x = pad + dot + 10, .y = y, .w = state_w, .font = text}),
-                             t, vacuum_badge_paint);
-    if (on_the_way && !t.extra().room.empty() && words - state_w > 24)
-      kit::words(detail_root, " · " + t.extra().room,
-                 {.x = pad + dot + 10 + state_w, .y = y, .w = words - state_w, .font = text, .ink = theme::MUTED});
-    if (battery) vacuum_power(detail_root, t, pad + inner - power_w, y, text, false);
-    y += line + (gap + 4);
+  int total() const {
+    return y + (portrait ? hero_h + gap : text_h + gap + ui::px(4)) + action_h + gap +
+           (sets_anything() ? settings_height() + 2 * edge : 0) + ui::px(large ? 18 : 6);
   }
-  // Start (or pause, or resume) as the one blue button, dock beside it.
-  int start_w = large ? (inner - gap) * 2 / 3 : (inner - gap) / 2;
-  const char *start_words = tr(cleaning ? (large ? txt::vacuum_pause_cleaning : txt::vacuum_pause)
-                               : paused ? txt::vacuum_resume
-                                        : (large ? txt::vacuum_start_cleaning : txt::vacuum_clean));
-  card_key({.at = {pad, y, start_w, action_h},
-            .icon = cleaning ? "\U000F03E4" : "\U000F040A",
-            .words = start_words,
-            .font = text,
-            .icon_font = icons,
+};
+
+inline VacuumCard plan_vacuum_card(const CardPage &page) {
+  Tile &t = page.t;
+  const uint32_t now = esphome::millis();
+  const auto rows = tile_controls::vacuum_rows(t, now);
+  const Choice *mode = t.choice('m');
+  VacuumCard k{.t = t,
+               .width = page.width,
+               .height = page.height,
+               .pad = page.pad,
+               .mode = mode,
+               .suction = rows.suction ? t.choice('s') : nullptr,
+               .water = rows.water ? t.choice('w') : nullptr,
+               .automatic = mode && tile_controls::vacuum_role(t, now) == 'a'};
+  // What each block gives up when the glass is shorter than they ask for (a 800 x 480 panel at 217 dpi asked for
+  // 550 px). The portrait is the first to give, the keys the last.
+  if (k.total() > k.height) {
+    const int steps = std::max(0, (k.mode != nullptr) + k.rows() - 1) + (k.automatic ? 2 : 0);
+    ui::shrink({{&k.hero_h, ui::px(k.large ? 76 : 48)},
+                {&k.step, ui::px(4), std::max(1, steps)},
+                {&k.mode_h, ui::touch_min()},
+                {&k.row_h, std::max(ui::touch_min() * 3 / 4, k.text_h + ui::px(6)), std::max(1, k.rows())},
+                {&k.edge, ui::px(4), 2},
+                {&k.action_h, ui::touch_min()},
+                {&k.gap, ui::px(4), 3},
+                {&k.y, ui::px(k.large ? 64 : 40)}},
+               k.total() - k.height);
+  }
+  return k;
+}
+
+// The robot in its state's look, the state large beside it with the room and the battery under it, and Locate.
+inline void vacuum_portrait(VacuumCard &k) {
+  const Tile &t = k.t;
+  const int in = ui::px(k.large ? 12 : 6), robot = std::min(ui::px(k.large ? 84 : 48), k.hero_h - in);
+  const int key = std::min(ui::px(48), k.hero_h - ui::px(8)), space = ui::px(k.large ? 6 : 3),
+            line = lv_font_get_line_height(k.big);
+  // Locate, when the robot can do it (VacuumEntityFeature.LOCATE; unknown features keep the button).
+  const bool locate = k.large && (!t.supported || (t.supported & tile_controls::feature::VACUUM_LOCATE));
+  auto *hero = detail_card(k.pad, k.y, k.inner, k.hero_h);
+  vacuum_robot(hero, in, (k.hero_h - robot) / 2, robot, vacuum_look(t.state));
+  const int x = in + robot + ui::px(k.large ? 18 : 12), w = k.inner - x - (locate ? key + 2 * in : in);
+  int y = (k.hero_h - line - (k.names_room + k.battery) * (space + k.text_h)) / 2;
+  vacuum_badge =
+      card_bind(kit::words(hero, vacuum_badge_text(t), {.x = x, .y = y, .w = w, .font = k.big}), t, vacuum_badge_paint);
+  y += line + space;
+  if (k.names_room) {
+    kit::words(hero, t.extra().room, {.x = x, .y = y, .w = w, .font = k.text, .ink = theme::MUTED});
+    y += k.text_h + space;
+  }
+  if (k.battery) vacuum_power(hero, t, x, y, k.text, k.large);
+  if (locate)
+    card_key({.at = {k.pad + k.inner - in - key - 6, k.y + (k.hero_h - key) / 2, key, key},
+              .icon = "\U000F034E",
+              .font = k.icons,
+              .tone = {theme::TRACK, theme::KEY_PRESSED, theme::SLATE}},
+             {vacuum_tap, VACUUM_LOCATE});
+  k.y += k.hero_h + k.gap;
+}
+
+// On the small glass: a dot in the state's colour, the state (and the room on the way), the battery at the right.
+inline void vacuum_status_row(VacuumCard &k) {
+  const Tile &t = k.t;
+  constexpr int DOT = 8;
+  const std::string state = vacuum_badge_text(t);
+  const int power_w = k.battery ? vacuum_power(nullptr, t, 0, 0, k.text, false) : 0, x = k.pad + DOT + 10;
+  const int words = k.inner - DOT - 10 - power_w - 12, state_w = std::min(words, text_width(state, k.text) + 2);
+  kit::box(detail_root, {{k.pad + 2, k.y + (k.text_h - DOT) / 2, DOT, DOT}, vacuum_look(t.state).accent, DOT / 2});
+  vacuum_badge = card_bind(kit::words(detail_root, state, {.x = x, .y = k.y, .w = state_w, .font = k.text}), t,
+                           vacuum_badge_paint);
+  if (k.names_room && words - state_w > 24)
+    kit::words(detail_root, " · " + t.extra().room,
+               {.x = x + state_w, .y = k.y, .w = words - state_w, .font = k.text, .ink = theme::MUTED});
+  if (k.battery) vacuum_power(detail_root, t, k.pad + k.inner - power_w, k.y, k.text, false);
+  k.y += k.text_h + k.gap + 4;
+}
+
+// Start (or pause, or resume) as the one blue button, dock beside it.
+inline void vacuum_keys(VacuumCard &k) {
+  const uint16_t words = k.cleaning ? (k.large ? txt::vacuum_pause_cleaning : txt::vacuum_pause)
+                         : k.paused ? txt::vacuum_resume
+                                    : (k.large ? txt::vacuum_start_cleaning : txt::vacuum_clean);
+  const int start_w = k.large ? (k.inner - k.gap) * 2 / 3 : (k.inner - k.gap) / 2;
+  card_key({.at = {k.pad, k.y, start_w, k.action_h},
+            .icon = k.cleaning ? "\U000F03E4" : "\U000F040A",
+            .words = tr(words),
+            .font = k.text,
+            .icon_font = k.icons,
             .tone = kit::ACCENT},
-           {vacuum_tap, cleaning ? VACUUM_PAUSE : VACUUM_START});
-  card_key({.at = {pad + start_w + gap, y, inner - start_w - gap, action_h},
+           {vacuum_tap, k.cleaning ? VACUUM_PAUSE : VACUUM_START});
+  card_key({.at = {k.pad + start_w + k.gap, k.y, k.inner - start_w - k.gap, k.action_h},
             .icon = "\U000F05F8",
             .words = tr(txt::vacuum_dock),
-            .font = text,
-            .icon_font = icons,
+            .font = k.text,
+            .icon_font = k.icons,
             .tone = kit::LINED},
            {vacuum_tap, VACUUM_DOCK});
-  y += action_h + gap;
-  card_shaped(t, vacuum_card_shape);
-  if (!mode && !suction && !water) {
-    auto *note = kit::words(
-        detail_root, tr(txt::vacuum_auto_suction),
-        {.x = pad, .y = y + gap, .w = inner, .font = text, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
-    (void) note;
-    return;
+  k.y += k.action_h + k.gap;
+}
+
+// How it cleans: a row of choices each for the mode, the suction and the water. A large glass groups them on one white
+// card; a small one has no room for a card.
+inline void vacuum_settings(VacuumCard &k) {
+  const int icon_w = ui::px(k.large ? 40 : 26), x = k.pad + k.edge, w = k.inner - 2 * k.edge;
+  const kit::Colour track = k.large ? theme::TRACK : theme::CARD, line = k.large ? kit::NONE : kit::Colour(theme::LINE);
+  if (k.large) detail_card(k.pad, k.y, k.inner, k.settings_height() + 2 * k.edge);
+  k.y += k.edge;
+  if (k.mode) {
+    vacuum_segments(k.t, *k.mode, {x, k.y, w, k.mode_h}, k.text, track, line);
+    k.y += k.mode_h + k.step;
   }
-  // How it cleans. The Guition groups the rows on one white card; the small screen has no room for a card.
-  const int icon_w = ui::px(large ? 40 : 26);
-  const int block = block_h();
-  const kit::Colour track = large ? theme::TRACK : theme::CARD, line = large ? kit::NONE : kit::Colour(theme::LINE);
-  if (large) detail_card(pad, y, inner, block + 2 * edge);
-  int x = pad + edge, w = inner - 2 * edge;
-  y += edge;
-  if (mode) {
-    vacuum_segments(t, *mode, {x, y, w, mode_h}, text, track, line);
-    y += mode_h + step;
-  }
-  auto level = [&](const Choice &row, const char *icon) {
+  const auto level = [&](const Choice *row, const char *icon) {
+    if (!row) return;
     kit::words(detail_root, icon,
                {.x = x,
-                .y = y + (row_h - lv_font_get_line_height(icons)) / 2,
+                .y = k.y + (k.row_h - lv_font_get_line_height(k.icons)) / 2,
                 .w = icon_w,
-                .font = icons,
+                .font = k.icons,
                 .ink = theme::SUBTLE});
-    vacuum_segments(t, row, {x + icon_w, y, w - icon_w, row_h}, text, track, line);
-    y += row_h + step;
+    vacuum_segments(k.t, *row, {x + icon_w, k.y, w - icon_w, k.row_h}, k.text, track, line);
+    k.y += k.row_h + k.step;
   };
-  if (suction) level(*suction, "\U000F0210");
-  if (water) level(*water, "\U000F058C");
-  if (automatic) {
-    bool smart = tile_controls::shown_value(t, *mode, now).find("smart") != std::string::npos;
-    kit::words(detail_root, tr(smart ? txt::vacuum_robot_chooses : txt::vacuum_per_room),
-               {.x = x, .y = y, .w = w, .font = text, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
-  }
+  level(k.suction, "\U000F0210");
+  level(k.water, "\U000F058C");
+  if (!k.automatic) return;
+  const bool smart = tile_controls::shown_value(k.t, *k.mode, k.now).find("smart") != std::string::npos;
+  kit::words(detail_root, tr(smart ? txt::vacuum_robot_chooses : txt::vacuum_per_room),
+             {.x = x, .y = k.y, .w = w, .font = k.text, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
+}
+
+inline void render_vacuum_detail(const CardPage &page) {
+  VacuumCard k = plan_vacuum_card(page);
+  if (k.portrait) vacuum_portrait(k);
+  else vacuum_status_row(k);
+  vacuum_keys(k);
+  if (k.sets_anything()) vacuum_settings(k);
+  else
+    kit::words(detail_root, tr(txt::vacuum_auto_suction),
+               {.x = k.pad,
+                .y = k.y + k.gap,
+                .w = k.inner,
+                .font = k.text,
+                .ink = theme::SUBTLE,
+                .align = LV_TEXT_ALIGN_CENTER});
+  card_shaped(page.t, vacuum_card_shape);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

@@ -73,7 +73,7 @@ class CardParts(unittest.TestCase):
         units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp'}
         for card, shape in shapes.items():
             body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {drawn.get(card, card)}(')
-            self.assertIn(f'card_shaped(t,{shape});', body.replace(' ', ''), f'{card} names no shape (docs/CARD_PARTS.md)')
+            self.assertIn(f'card_shaped(t,{shape});', body.replace(' ', '').replace('page.t,', 't,'), f'{card} names no shape (docs/CARD_PARTS.md)')
 
     def test_every_module_card_names_its_shape(self):
         # The cards of the modules (a calendar's and a to-do list's full screen, a text's field, the robot's card) are
