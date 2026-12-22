@@ -766,8 +766,10 @@ class Run:
         await self.finger(up)
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
-        await asyncio.sleep(1.2)  # the Dock's way down and the page's way in
-        if (await self.render('_dock-home', keep=False)).tobytes() != before.tobytes():
+        await asyncio.sleep(0.5)
+        # A clock drawn in parts rounds its edges one step differently from one drawn whole; nothing an eye sees.
+        home = await self.render('_dock-home', keep=False)
+        if max(most for _, most in ImageChops.difference(home.convert('RGB'), before.convert('RGB')).getextrema()) > 2:
             self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
 
     async def moments(self, pages):
@@ -4058,6 +4060,7 @@ class Run:
             for i in range(1, 21):
                 await self.call('render_finger', x=x, y=y0 + (y1 - y0) * i // 20, down=True)
                 await asyncio.sleep(0.01)
+            await asyncio.sleep(0.2)  # let go from rest: how far a throw goes hangs on the moment the glass is read
             await self.call('render_finger', x=x, y=y1, down=False)
             await asyncio.sleep(1.2)
             await self.render('calendar-card-scrolled')
