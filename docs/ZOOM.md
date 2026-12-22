@@ -24,6 +24,12 @@ beside it, so nothing of it is covered and its text can be read. Zoom cancels th
 folder with a key of at least 32 characters, and 403 for a bridge that brings another. One bridge at a time. The link is plain
 http on the home network, as the screens' own pictures and voices are.
 
+## Started on a computer first
+
+A bridge that opens the meeting is its host and gets the picture and the sound at once. In a meeting its owner opened elsewhere the
+host is there, and the SDK refuses them (`CanStartRawRecording` 12, no permission). The engine then asks the host, Zoom shows them the
+question, and the screen says to allow it; after that the picture comes within a second.
+
 ## Pinning
 
 A tap on the picture of a live call goes to the app as `esphome.screen_call` with `action` `tap` and `to` `x,y,w,h` (the finger's

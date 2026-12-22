@@ -83,7 +83,7 @@ static void writer() {
 
 static GMainLoop *loop;
 static IMeetingService *meeting;
-static bool in_meeting = false, listening = false, unmuted = false, want_camera = false, camera_on = false, over = false;
+static bool told_live = false, in_meeting = false, listening = false, unmuted = false, want_camera = false, camera_on = false, over = false;
 static std::string jwt, zak, number, passcode;
 
 static void finish(const std::string &why) {
@@ -411,8 +411,20 @@ static gboolean settle(gpointer) {  // once a second: what the meeting did not a
     static int said = -1;
     int got = rec ? rec->CanStartRawRecording() : SDKERR_UNINITIALIZE;
     if (got == SDKERR_SUCCESS) got = rec->StartRawRecording();
-    if (got == SDKERR_SUCCESS && GetAudioRawdataHelper()->subscribe(&sound) == SDKERR_SUCCESS) { listening = true; word('L', ""); }
-    else if (got != said) SAY("the media are not open yet: %d", said = got);
+    if (got == SDKERR_SUCCESS && GetAudioRawdataHelper()->subscribe(&sound) == SDKERR_SUCCESS) { listening = true; if (!told_live) { told_live = true; word('L', ""); } }
+    else {
+      if (got != said) SAY("the media are not open yet: %d", said = got);
+      // The meeting was started elsewhere, so its host is there and has to allow it: Zoom asks them, and the picture says so.
+      static int waited = 0;
+      if (got != SDKERR_NO_PERMISSION) waited = 0;
+      else if (waited++ == 2) {               // a host's own rights may take a moment
+        SAY("asking the host: %d", (int) rec->RequestLocalRecordingPrivilege());
+        std::vector<Seat> note;
+        note.push_back({0, false, false, false, {}, lettering("Allow Home screen in Zoom", 30, W - 40)});
+        { std::lock_guard<std::mutex> hold(seats_lock); seats = std::move(note); seating++; }
+        if (!told_live) { told_live = true; word('L', ""); }
+      }
+    }
   }
   if (!unmuted) unmuted = meeting->GetMeetingAudioController()->UnMuteAudio(self) == SDKERR_SUCCESS;
   if (want_camera != camera_on) {
