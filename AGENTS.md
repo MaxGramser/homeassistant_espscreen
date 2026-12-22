@@ -57,6 +57,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | make a control click or buzz as a finger presses or drags it | docs/PLUGINS.md, "Touch feedback" | `touch_feedback.h`, `touch_feedback_lvgl.h` |
 | change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports.py`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
 | change the alarm panel's card, the keypad for a code, or what the screens do when it goes off | docs/ALARM_PANEL.md | `alarm_panel.h`, `alarm_panel_lvgl.h`, `screen_manager/app/alarm_screens.py` |
+| let a plugin or a part of the app tell automations something, or do something for them | docs/SIGNALS.md | `declared()` in `screen_manager/app/plugin_manifest.py`, `screen_manager/app/signals.py`, `web/src/model/signals.ts` |
 | change a Zoom meeting on a screen, its bridge, or the page that connects an account | docs/ZOOM.md | `bridges/zoom/`, `screen_manager/app/zoom_calls.py` |
 | make a control show its change before Home Assistant confirms it | docs/OPTIMISTIC.md | `optimistic.h`, `wish()` in `optimistic_lvgl.h` |
 | change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |

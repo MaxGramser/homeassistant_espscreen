@@ -40,11 +40,18 @@ VOICE_QUEUE = 25                   # half a second of voice may wait for the bri
 BEFORE, AFTER = 12 * 3600, 3 * 3600  # a meeting is in the list this long before its start and after it
 MOST_MEETINGS = 12
 NEXT, LATE = 'zoom', 1800         # a Call tile set to the next meeting (`call_to`), which may have begun this long ago
-# For automations (docs/ZOOM.md, "In an automation"): what this app fires when a meeting's planned time comes, when somebody
-# is in it and when it is over, and what an automation fires to bring a screen into one or out of it.
-MEETING, JOIN, LEAVE = 'esp_screens_zoom_meeting', 'esp_screens_zoom_join', 'esp_screens_zoom_leave'
-EVENTS = (JOIN, LEAVE)
+# For automations (docs/ZOOM.md, "In an automation"): Zoom as a source of signals.py, its words under addon.signals.zoom.
 PLANNED, STARTED, ENDED = 'planned', 'started', 'ended'
+JOIN, LEAVE = 'join', 'leave'
+_TOLD = [{'id': 'title', 'kind': 'text', 'label': 'title', 'filter': True}, {'id': 'meeting', 'kind': 'text', 'label': 'meeting'},
+         {'id': 'start', 'kind': 'text', 'label': 'start'}]
+SIGNALS = {
+    'events': [{'id': moment, 'label': moment, 'hint': f'{moment}_hint', 'fields': _TOLD} for moment in (PLANNED, STARTED, ENDED)],
+    'actions': [{'id': JOIN, 'label': 'join', 'hint': 'join_hint', 'screens': 'one', 'fields': [
+                    {'id': 'meeting', 'kind': 'text', 'label': 'meeting', 'hint': 'meeting_hint', 'default': 'next'},
+                    # Off unless somebody says so: a screen no finger touched opens nothing by itself.
+                    *({'id': part, 'kind': 'toggle', 'label': part} for part in ('microphone', 'speaker', 'camera'))]},
+                {'id': LEAVE, 'label': 'leave', 'hint': 'leave_hint'}]}
 JUST = 120                         # a planned time this long ago is still news (this app was busy, or the list came late)
 # What a screen starts without, as the bits of a call message's `mu`.
 MIC_OFF, SPEAKER_OFF, CAMERA_OFF = 1, 2, 4
@@ -91,28 +98,11 @@ def next_of(rows, now):
     return min(found)[2:4] + (min(found)[1],) if found else None
 
 
-def truth(value, empty=False):
-    """A yes or no of an event's data; None for anything else."""
-    if value is None or value == '':
-        return empty
-    return {'true': True, 'on': True, 'yes': True, '1': True, 'false': False, 'off': False, 'no': False, '0': False}.get(str(value).strip().lower())
-
-
-def join_of(data):
-    """(meeting's node or NEXT, bits a screen starts without, unusable fields) of an esp_screens_zoom_join event. What is not
-    said is off: a screen no finger touched opens no microphone, sound or camera by itself."""
-    data, unusable, bits = data if isinstance(data, dict) else {}, [], 0
-    number = re.sub(r'[\s-]', '', str(data.get('meeting') or ''))
-    meeting = NEXT if number.lower() in ('', 'next') else PREFIX + number if NUMBER.fullmatch(number) else None
-    if meeting is None:
-        unusable.append('meeting')
-    for field, bit in (('microphone', MIC_OFF), ('speaker', SPEAKER_OFF), ('camera', CAMERA_OFF)):
-        on = truth(data.get(field))
-        if on is None:
-            unusable.append(field)
-        if not on:
-            bits |= bit
-    return meeting, bits, unusable
+def joining(given):
+    """(meeting's node, NEXT, or None when it is no meeting's number; the bits a screen starts without) of the action `join`."""
+    number = re.sub(r'[\s-]', '', given['meeting'])
+    meeting = NEXT if number.lower() == 'next' else PREFIX + number if NUMBER.fullmatch(number) else None
+    return meeting, sum(bit for field, bit in (('microphone', MIC_OFF), ('speaker', SPEAKER_OFF), ('camera', CAMERA_OFF)) if not given[field])
 
 
 class Moments:
@@ -123,7 +113,7 @@ class Moments:
         self.began, self.running, self.said = now, None, set()
 
     def look(self, rows, now, zone=None):
-        """[data of an esp_screens_zoom_meeting event], for the bridge's rows at `now`."""
+        """[(event, its fields)] for the bridge's rows at `now`."""
         usable = [row for row in rows if isinstance(row, dict) and NUMBER.fullmatch(str(row.get('id') or '')) and isinstance(row.get('start'), (int, float))]
         out, running = [], {str(row['id']): row for row in usable if row.get('live')}
         for row in usable:
@@ -140,8 +130,8 @@ class Moments:
 
     @staticmethod
     def data(moment, row, zone):
-        return {'moment': moment, 'title': ' '.join(str(row.get('name') or 'Zoom').split()), 'meeting': str(row['id']),
-                'start': datetime.datetime.fromtimestamp(row['start'], zone or datetime.timezone.utc).isoformat()}
+        return moment, {'title': ' '.join(str(row.get('name') or 'Zoom').split()), 'meeting': str(row['id']),
+                        'start': datetime.datetime.fromtimestamp(row['start'], zone or datetime.timezone.utc).isoformat()}
 
 
 def next_line(found, now, words, clock):

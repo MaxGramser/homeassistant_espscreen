@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Test dzwonka"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Automatyzacja wprowadza ekran na twoje spotkanie Zoom. Mikrofon, dźwięk i kamera są wyłączone, chyba że je włączysz.",
+        "planned": "O planowanej godzinie",
+        "planned_hint": "Także gdy nikogo jeszcze nie ma",
+        "started": "Gdy naprawdę się zacznie",
+        "started_hint": "Około pół minuty po wejściu pierwszej osoby",
+        "ended": "Gdy się skończy",
+        "ended_hint": "Około pół minuty po wyjściu wszystkich",
+        "title": "Tytuł",
+        "meeting": "Spotkanie",
+        "meeting_hint": "Numer albo next dla najbliższego na liście",
+        "start": "Planowana godzina",
+        "join": "Dołącz do spotkania",
+        "join_hint": "Budzi się i wchodzi na spotkanie.",
+        "microphone": "Mikrofon",
+        "speaker": "Dźwięk",
+        "camera": "Kamera",
+        "leave": "Opuść spotkanie",
+        "leave_hint": "Dla pozostałych spotkanie trwa dalej"
+      }
     }
   },
   "editor": {
@@ -2421,7 +2443,9 @@
         "card": "„{name}”, własny widok na ekranie",
         "bar": "Element górnego paska „{name}”",
         "settings": "Ustawienia",
-        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki"
+        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki",
+        "tells": "Może uruchomić automatyzację: {name}",
+        "does": "Automatyzacja może poprosić: {name}"
       },
       "may": {
         "title": "Co może robić",
@@ -5408,7 +5432,8 @@
           "doorbell": "Startuje, gdy dzwoni ten dzwonek (Doorbell rang w Home Assistant).",
           "event": "Startuje za każdym razem, gdy wyzwoli się to zdarzenie.",
           "on": "Startuje, gdy to się włączy.",
-          "press": "Startuje przy każdym naciśnięciu."
+          "press": "Startuje przy każdym naciśnięciu.",
+          "signal": "Uruchamia się za każdym razem, gdy to się dzieje."
         },
         "back": "Wstecz",
         "next": "Dalej",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Dołączanie do spotkania bez pomocy",
-        "text": "Automatyzacja wprowadza ekran na twoje spotkanie Zoom. Mikrofon, dźwięk i kamera są wyłączone, chyba że je włączysz.",
-        "create": "Utwórz automatyzację Zoom"
-      },
-      "title": "Nowa automatyzacja Zoom",
-      "description": "Utworzona w Zdarzeniach Tessery: ekran dołącza do spotkania Zoom.",
+    "signals": {
+      "create": "Utwórz automatyzację",
+      "title": "Nowa automatyzacja: {name}",
+      "description": "Utworzona w Zdarzeniach Tessery: {name}.",
       "steps": {
         "when": {
           "title": "Kiedy?",
-          "help": "Działa dla twoich własnych spotkań Zoom. Spotkanie, które prowadzisz, często zaczyna się dopiero, gdy na nim jesteś: wybierz wtedy planowaną godzinę."
+          "help": "Co uruchamia automatyzację."
         },
         "only": {
           "title": "Tylko gdy coś jest włączone?",
           "help": "Na przykład światła w studiu. Możesz to pominąć albo później dodać więcej warunków w Home Assistant."
         },
+        "what": {
+          "title": "Co ma się stać?",
+          "help": "Co wtedy robi ekran."
+        },
         "screen": {
           "title": "Który ekran?",
-          "help": "Budzi się i wchodzi na spotkanie."
+          "help": "Na liście są tylko ekrany, które to potrafią."
         },
-        "starts": {
-          "title": "Co jest włączone przy dołączaniu?",
-          "help": "To, co zostawisz wyłączone, można włączyć na ekranie podczas spotkania."
+        "with": {
+          "title": "Jak?",
+          "help": "To, co zostawisz wyłączone, pozostanie wyłączone."
         }
       },
-      "moment": {
-        "planned": "O planowanej godzinie",
-        "planned_detail": "Także gdy nikogo jeszcze nie ma",
-        "started": "Gdy naprawdę się zacznie",
-        "started_detail": "Około pół minuty po wejściu pierwszej osoby"
-      },
-      "contains": "Tylko gdy tytuł zawiera",
-      "contains_hint": "Zostaw puste dla każdego spotkania. Wielkość liter nie ma znaczenia.",
+      "contains": "Tylko z tym w „{field}”",
+      "contains_hint": "Zostaw puste, by działało za każdym razem. Wielkość liter nie ma znaczenia.",
       "pick_only": "Wybierz światło, przełącznik lub czujnik",
       "only": "Tylko gdy to jest włączone",
-      "no_screen": "Żaden ekran nie może jeszcze dołączyć: potrzebuje najnowszego oprogramowania, a aplikacja Zoom musi być połączona.",
-      "with": {
-        "microphone": "Mikrofon",
-        "speaker": "Dźwięk",
-        "camera": "Kamera",
-        "nothing": "Nic, tylko obraz"
-      }
+      "nothing": "Nic",
+      "no_screen": "Żaden ekran nie może teraz tego zrobić. Musi być online i mieć najnowsze oprogramowanie.",
+      "tells": "Co przekazuje do Home Assistant",
+      "tells_hint": "Aby uruchomić własną automatyzację: dodaj w niej wyzwalacz, wybierz w jego menu Edytuj w YAML i wklej to."
     }
   }
 }

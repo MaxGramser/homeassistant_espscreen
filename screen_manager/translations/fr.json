@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Test de sonnerie"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Une automatisation fait entrer un écran dans votre réunion Zoom. Le micro, le son et la caméra restent coupés, sauf si vous les activez.",
+        "planned": "À l'heure prévue",
+        "planned_hint": "Même si personne n'est encore là",
+        "started": "Quand elle commence vraiment",
+        "started_hint": "Environ une demi-minute après l'arrivée de quelqu'un",
+        "ended": "Quand elle est terminée",
+        "ended_hint": "Environ une demi-minute après le départ de tout le monde",
+        "title": "Titre",
+        "meeting": "Réunion",
+        "meeting_hint": "Son numéro, ou next pour la prochaine de votre liste",
+        "start": "Heure prévue",
+        "join": "Rejoindre une réunion",
+        "join_hint": "Il se réveille et entre dans la réunion.",
+        "microphone": "Micro",
+        "speaker": "Son",
+        "camera": "Caméra",
+        "leave": "Quitter la réunion",
+        "leave_hint": "La réunion continue pour les autres"
+      }
     }
   },
   "editor": {
@@ -2421,7 +2443,9 @@
         "card": "« {name} », sa propre vue sur l'écran",
         "bar": "Élément de la barre supérieure « {name} »",
         "settings": "Paramètres",
-        "settings_where": "Sur la page de réglages de l’écran et ici, dans ses détails de l’onglet Plugins"
+        "settings_where": "Sur la page de réglages de l’écran et ici, dans ses détails de l’onglet Plugins",
+        "tells": "Peut lancer une automatisation : {name}",
+        "does": "Une automatisation peut demander : {name}"
       },
       "may": {
         "title": "Ce qu'il peut faire",
@@ -5408,7 +5432,8 @@
           "doorbell": "Démarre quand cette sonnette sonne (Doorbell rang de Home Assistant).",
           "event": "Démarre à chaque déclenchement de cet événement.",
           "on": "Démarre quand ceci s'allume.",
-          "press": "Démarre à chaque appui."
+          "press": "Démarre à chaque appui.",
+          "signal": "Se déclenche chaque fois que cela arrive."
         },
         "back": "Retour",
         "next": "Suivant",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Rejoindre une réunion tout seul",
-        "text": "Une automatisation fait entrer un écran dans votre réunion Zoom. Le micro, le son et la caméra restent coupés, sauf si vous les activez.",
-        "create": "Créer une automatisation Zoom"
-      },
-      "title": "Nouvelle automatisation Zoom",
-      "description": "Créée dans les événements de Tessera : un écran rejoint une réunion Zoom.",
+    "signals": {
+      "create": "Créer une automatisation",
+      "title": "Nouvelle automatisation : {name}",
+      "description": "Créée dans les événements de Tessera : {name}.",
       "steps": {
         "when": {
           "title": "Quand ?",
-          "help": "Cela vaut pour vos propres réunions Zoom. Une réunion que vous animez ne commence souvent qu'à votre arrivée : choisissez alors l'heure prévue."
+          "help": "Ce qui déclenche l'automatisation."
         },
         "only": {
           "title": "Seulement si quelque chose est allumé ?",
           "help": "Par exemple les lumières du studio. Vous pouvez passer cette étape, ou ajouter d'autres conditions plus tard dans Home Assistant."
         },
+        "what": {
+          "title": "Que doit-il se passer ?",
+          "help": "Ce que fait l'écran à ce moment-là."
+        },
         "screen": {
           "title": "Quel écran ?",
-          "help": "Il se réveille et entre dans la réunion."
+          "help": "Seuls les écrans qui peuvent le faire sont listés."
         },
-        "starts": {
-          "title": "Qu'est-ce qui est activé à l'entrée ?",
-          "help": "Ce que vous laissez coupé peut être activé sur l'écran pendant la réunion."
+        "with": {
+          "title": "Comment ?",
+          "help": "Ce que vous laissez désactivé le reste."
         }
       },
-      "moment": {
-        "planned": "À l'heure prévue",
-        "planned_detail": "Même si personne n'est encore là",
-        "started": "Quand elle commence vraiment",
-        "started_detail": "Environ une demi-minute après l'arrivée de quelqu'un"
-      },
-      "contains": "Seulement si le titre contient",
-      "contains_hint": "Laissez vide pour toutes les réunions. Les majuscules ne comptent pas.",
+      "contains": "Seulement avec ceci dans « {field} »",
+      "contains_hint": "Laissez vide pour toutes les fois. Les majuscules ne comptent pas.",
       "pick_only": "Choisir une lumière, un interrupteur ou un capteur",
       "only": "Seulement si ceci est allumé",
-      "no_screen": "Aucun écran ne peut encore participer : il lui faut le dernier firmware, et l'application Zoom doit être connectée.",
-      "with": {
-        "microphone": "Micro",
-        "speaker": "Son",
-        "camera": "Caméra",
-        "nothing": "Rien, seulement l'image"
-      }
+      "nothing": "Rien",
+      "no_screen": "Aucun écran ne peut le faire maintenant. Il doit être en ligne, avec son dernier firmware.",
+      "tells": "Ce qu'il signale à Home Assistant",
+      "tells_hint": "Pour lancer votre propre automatisation : ajoutez-y un déclencheur, choisissez Modifier en YAML dans son menu et collez ceci."
     }
   }
 }

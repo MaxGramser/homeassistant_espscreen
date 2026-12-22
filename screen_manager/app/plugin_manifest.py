@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 34)
+PLUGIN_API = (0, 35)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -44,7 +44,7 @@ TEXT_KEY = re.compile(r'^[a-z][a-z0-9_]{0,47}$')
 
 TOP = {'id', 'version', 'api', 'icon', 'maintainer', 'license', 'stage', 'topics', 'requires', 'provides', 'boards',
        'flash_kb', 'permissions', 'attributes', 'privacy', 'inputs', 'parts', 'tiles', 'fetch', 'answers', 'cards',
-       'tap_actions', 'bar_items', 'settings', 'savers', 'popups'}
+       'tap_actions', 'bar_items', 'settings', 'savers', 'popups', 'events', 'actions'}
 ATTRIBUTES = ('cloud', 'commercial', 'ai-developed')
 # How far along a plugin is, in the maker's word: ready for every day, still finding its feet, or there to show what a
 # plugin can do and to learn from. The editor shows a badge for the last two; a manifest without it is beta.
@@ -552,6 +552,121 @@ def check_options(options, where, api, most=OPTIONS_BEFORE):
     for i, option in enumerate(options):
         if option['kind'] == 'entity' and option.get('default'):
             needs_api('an entity option\'s "default"', f'{where}[{i}].default', api, FETCH_API)
+
+
+# ---- What a plugin tells Home Assistant's automations and does for them (0.35) ----
+# The app declares its own parts (Zoom) in this very form and signals.py carries both; docs/SIGNALS.md.
+SIGNALS_API = (0, 35)
+# The names a field cannot take: they say whose event it is, which one and on which screen.
+RESERVED = ('source', 'event', 'action', 'screen')
+SIGNAL_KINDS = ('text', 'number', 'toggle', 'choice')
+# The parts of Events that are not a plugin: a plugin of such a name would hide behind it.
+EVENT_PARTS = ('doorbell', 'alert', 'alerts', 'alarm', 'calls', 'zoom')
+MAX_SIGNALS, MAX_SIGNAL_FIELDS, MAX_SIGNAL_TEXT = 8, 8, 255
+
+
+def declared(raw, where, kind, text):
+    """The events (`kind` 'events') or actions of a declaration, checked. `text(value, where)` is what takes a text's key."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_SIGNALS:
+        raise ManifestError(where, f'a list of at most {MAX_SIGNALS}')
+    out = []
+    for i, item in enumerate(raw):
+        at = f'{where}[{i}]'
+        signal_keys(item, at, ('id', 'label', 'hint', 'fields', *(('screens',) if kind == 'actions' else ())), ('id', 'label'))
+        found = {'id': signal_id(item['id'], f'{at}.id'), 'label': text(item['label'], f'{at}.label'),
+                 'hint': text(item['hint'], f'{at}.hint') if 'hint' in item else None,
+                 'fields': signal_fields(item.get('fields'), f'{at}.fields', kind, text)}
+        if kind == 'actions':
+            # one: exactly one screen, named (it speaks, or joins something); any: those named, else every one that can.
+            found['screens'] = item.get('screens', 'any')
+            if found['screens'] not in ('one', 'any'):
+                raise ManifestError(f'{at}.screens', 'one or any')
+        out.append(found)
+    if len({item['id'] for item in out}) != len(out):
+        raise ManifestError(where, 'every id once')
+    return out
+
+
+def signal_fields(raw, where, kind, text):
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_SIGNAL_FIELDS:
+        raise ManifestError(where, f'a list of at most {MAX_SIGNAL_FIELDS}')
+    out = []
+    for i, item in enumerate(raw):
+        at = f'{where}[{i}]'
+        more = ('filter',) if kind == 'events' else ('default', 'hint')
+        signal_keys(item, at, ('id', 'kind', 'label', 'options', *more), ('id', 'kind', 'label'))
+        field = {'id': signal_id(item['id'], f'{at}.id'), 'kind': item['kind'], 'label': text(item['label'], f'{at}.label')}
+        if field['id'] in RESERVED:
+            raise ManifestError(f'{at}.id', f'not one of {", ".join(RESERVED)}')
+        if field['kind'] not in SIGNAL_KINDS:
+            raise ManifestError(f'{at}.kind', f'one of {", ".join(SIGNAL_KINDS)}')
+        if (field['kind'] == 'choice') != ('options' in item):
+            raise ManifestError(f'{at}.options', 'what a choice, and only a choice, has')
+        if 'options' in item:
+            options = item['options']
+            if not isinstance(options, list) or not 1 < len(options) <= 12:
+                raise ManifestError(f'{at}.options', 'a list of 2 to 12')
+            field['options'] = [{'value': signal_id(signal_keys(o, f'{at}.options[{n}]', ('value', 'label'), ('value', 'label'))['value'], f'{at}.options[{n}].value'),
+                                 'label': text(o['label'], f'{at}.options[{n}].label')} for n, o in enumerate(options)]
+        if kind == 'events':
+            # filter: the wizard asks which words this text must hold before the automation goes on.
+            if not isinstance(item.get('filter', False), bool) or (item.get('filter') and field['kind'] != 'text'):
+                raise ManifestError(f'{at}.filter', 'true, for a text')
+            field['filter'] = item.get('filter', False)
+        else:
+            field['hint'] = text(item['hint'], f'{at}.hint') if 'hint' in item else None
+            # Without a default the field must be given, but a toggle is off: nothing goes on that nobody asked for.
+            field['default'] = item.get('default', False if field['kind'] == 'toggle' else None)
+            if field['default'] is not None:
+                field['default'] = value_of(field, field['default'])
+                if field['default'] is None:
+                    raise ManifestError(f'{at}.default', f'a {field["kind"]}')
+        out.append(field)
+    if len({item['id'] for item in out}) != len(out):
+        raise ManifestError(where, 'every id once')
+    return out
+
+
+def signal_keys(item, where, keys, needed):
+    if not isinstance(item, dict):
+        raise ManifestError(where, 'an object')
+    for key in item:
+        if key not in keys:
+            raise ManifestError(f'{where}.{key}', f'unknown; one of {", ".join(keys)}')
+    for key in needed:
+        if key not in item:
+            raise ManifestError(f'{where}.{key}', 'is missing')
+    return item
+
+
+def signal_id(value, where):
+    if not isinstance(value, str) or not ID.match(value):
+        raise ManifestError(where, 'a-z, 0-9 and _, starting with a letter, at most 32')
+    return value
+
+
+def value_of(field, value):
+    """What an automation or a plugin gave, as the field's kind; None when it is not one. Home Assistant hands a template's
+    "123" on as the number 123, so a text takes a number and the other way round."""
+    kind = field['kind']
+    if kind == 'toggle':
+        if isinstance(value, bool):
+            return value
+        return {'true': True, 'on': True, 'yes': True, '1': True, 'false': False, 'off': False, 'no': False, '0': False}.get(str(value).strip().lower())
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
+    if kind == 'number':
+        try:
+            number = float(value)
+        except ValueError:
+            return None
+        return None if number != number or abs(number) > 1e15 else int(number) if number == int(number) else number
+    text = ' '.join(str(value).split())[:MAX_SIGNAL_TEXT]
+    return text if kind == 'text' or text in {option['value'] for option in field['options']} else None
 
 
 def needs_api(what, where, api, need):
@@ -1259,6 +1374,14 @@ def check(manifest, english=None, strict=True):
                          'hint': _text_key(item['hint'], f'{where}.hint', keys) if 'hint' in item else None,
                          'status': item.get('status')})
     out['settings'] = settings
+
+    # What it tells Home Assistant's automations and does for them (0.35, signals.py), under its own id as the source.
+    for kind in ('events', 'actions'):
+        if manifest.get(kind):
+            needs_api(f'"{kind}"', kind, out['api'], SIGNALS_API)
+            if out['id'] in EVENT_PARTS:
+                raise ManifestError('id', f'"{out["id"]}" is a part of Events itself: a plugin with events or actions has another')
+        out[kind] = declared(manifest.get(kind), kind, kind, lambda value, where: _text_key(value, where, keys))
 
     out['text_keys'] = sorted(keys)
     if english is not None:

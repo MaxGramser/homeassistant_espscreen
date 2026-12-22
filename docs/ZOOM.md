@@ -119,16 +119,17 @@ the echo, a real meeting in the grid and a Raspberry Pi.
 
 ## In an automation
 
-Home Assistant hears when a meeting of yours comes, and an automation can bring a screen into it. **Events, Zoom** in the
-editor (there in a home with a bridge) builds one: when, a word of the title, something that must be on, the screen, and
-what it goes in with. By hand:
+Zoom is a source of signals ([SIGNALS.md](SIGNALS.md)), declared in `zoom_calls.py` (`SIGNALS`): Home Assistant hears when a
+meeting of yours comes, and an automation can bring a screen into it. **Events, Zoom** in the editor (there in a home with a
+bridge) builds one: when, a word of the title, something that must be on, the screen, and what it goes in with. By hand:
 
 ```yaml
 triggers:
   - trigger: event
-    event_type: esp_screens_zoom_meeting
+    event_type: esp_screens_event
     event_data:
-      moment: planned
+      source: zoom
+      event: planned
 conditions:
   - condition: template
     value_template: "{{ 'voice-over' in trigger.event.data.title | lower }}"
@@ -136,15 +137,17 @@ conditions:
     entity_id: light.studio
     state: "on"
 actions:
-  - event: esp_screens_zoom_join
+  - event: esp_screens_action
     event_data:
+      source: zoom
+      action: join
       meeting: "{{ trigger.event.data.meeting }}"
       screen: studio-screen
 ```
 
-The app fires `esp_screens_zoom_meeting` with `moment`, `title`, `meeting` (its number) and `start`:
+Every event has `title`, `meeting` (its number) and `start`:
 
-| `moment` | When |
+| `event` | When |
 |---|---|
 | `planned` | Its planned time comes, whether or not somebody is in it. For a meeting you host, which often starts only once you are there |
 | `started` | Somebody is in it: Zoom's own list of running meetings, which the bridge reads every 15 seconds |
@@ -153,10 +156,9 @@ The app fires `esp_screens_zoom_meeting` with `moment`, `title`, `meeting` (its 
 What ran before the app did, and a planned time over two minutes ago, are not told: a restart brings no screen in twice. An
 automation may hear both `planned` and `started`: a screen in a call stays in it.
 
-`esp_screens_zoom_join` brings one screen in, and `esp_screens_zoom_leave` takes the screens it names, or all, out again; it ends
-no other call.
+`join` brings one screen in, and `leave` takes the screens it names, or all, out again; it ends no other call.
 
-| Field of `esp_screens_zoom_join` | What it does |
+| Field of `join` | What it does |
 |---|---|
 | `screen` | One screen: its device name, the name Home Assistant shows, or a room with one screen that can. Required |
 | `meeting` | The meeting's number, or `next` (also when empty). It must be one of your own in the list of these hours |

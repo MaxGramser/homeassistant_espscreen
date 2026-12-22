@@ -33,9 +33,9 @@ export type { Tone } from "./parts";
 import type { Tone } from "./parts";
 import type { IconName } from "./ui-icons";
 
-/** The parts of Events (#/events/<kind>): what Home Assistant shows on the screens. The first card is what an
- *  automation fires (an alert, a doorbell's ring, a screen into a Zoom meeting), the second what the screens follow themselves (the alarm, a call). */
-export const EVENT_PARTS = ["alerts", "doorbell", "zoom", "alarm", "calls"] as const;
+/** The parts of Events the app always has (#/events/<kind>): what Home Assistant shows on the screens. The first card is what an
+ *  automation fires (an alert, a doorbell's ring), the third what the screens follow themselves (the alarm, a call). */
+export const EVENT_PARTS = ["alerts", "doorbell", "alarm", "calls"] as const;
 export type EventPart = (typeof EVENT_PARTS)[number];
 
 /** How each part stands in its list (model/parts.ts): its icon, the colour of the round behind it, and the card it is in
@@ -51,6 +51,7 @@ export const PART_LOOK: Record<AppSettingsPart | ScreenSettingsPart | EventPart,
   navigation: { icon: "gesture-swipe", tone: "green", card: 0 }, board: { icon: "chip", tone: "rose", card: 1 },
   help: { icon: "lifebuoy", tone: "cyan", card: 2 },
   alerts: { icon: "bell-ring-outline", tone: "yellow", card: 0 }, doorbell: { icon: "doorbell", tone: "orange", card: 0 },
-  zoom: { icon: "video", tone: "blue", card: 0 },
-  alarm: { icon: "shield-home-outline", tone: "rose", card: 1 }, calls: { icon: "phone-ring-outline", tone: "green", card: 1 },
+  alarm: { icon: "shield-home-outline", tone: "rose", card: 2 }, calls: { icon: "phone-ring-outline", tone: "green", card: 2 },
 };
+/** Zoom and the plugins (model/signals.ts), a card of their own between the two; their icon is their own glyph. */
+export const SIGNAL_LOOK: PartLook = { icon: "puzzle-outline", tone: "blue", card: 1 };

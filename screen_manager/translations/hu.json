@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Csengőhang-teszt"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Egy automatizálás beviszi a képernyőt a Zoom-megbeszélésedre. A mikrofon, a hang és a kamera kikapcsolva marad, hacsak be nem kapcsolod.",
+        "planned": "A tervezett időben",
+        "planned_hint": "Akkor is, ha még nincs bent senki",
+        "started": "Amikor valóban elkezdődik",
+        "started_hint": "Nagyjából fél perccel azután, hogy valaki belépett",
+        "ended": "Amikor véget ér",
+        "ended_hint": "Nagyjából fél perccel azután, hogy mindenki kilépett",
+        "title": "Cím",
+        "meeting": "Megbeszélés",
+        "meeting_hint": "A száma, vagy next a listád következőjéhez",
+        "start": "Tervezett idő",
+        "join": "Csatlakozás megbeszéléshez",
+        "join_hint": "Felébred, és belép a megbeszélésre.",
+        "microphone": "Mikrofon",
+        "speaker": "Hang",
+        "camera": "Kamera",
+        "leave": "Kilépés a megbeszélésből",
+        "leave_hint": "A többieknek a megbeszélés folytatódik"
+      }
     }
   },
   "editor": {
@@ -2421,7 +2443,9 @@
         "card": "„{name}”, saját nézet a kijelzőn",
         "bar": "„{name}” elem a felső sávban",
         "settings": "Beállítások",
-        "settings_where": "A kijelző beállításoldalán és itt, a Bővítmények lap részleteiben"
+        "settings_where": "A kijelző beállításoldalán és itt, a Bővítmények lap részleteiben",
+        "tells": "Automatizálást indíthat: {name}",
+        "does": "Egy automatizálás kérheti: {name}"
       },
       "may": {
         "title": "Mit tehet",
@@ -5408,7 +5432,8 @@
           "doorbell": "Indul, amikor ez a csengő megszólal (a Home Assistant Doorbell rang triggere).",
           "event": "Indul minden alkalommal, amikor ez az esemény bekövetkezik.",
           "on": "Indul, amikor ez bekapcsol.",
-          "press": "Indul minden megnyomáskor."
+          "press": "Indul minden megnyomáskor.",
+          "signal": "Minden alkalommal elindul, amikor ez történik."
         },
         "back": "Vissza",
         "next": "Tovább",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Magától csatlakozik a megbeszéléshez",
-        "text": "Egy automatizálás beviszi a képernyőt a Zoom-megbeszélésedre. A mikrofon, a hang és a kamera kikapcsolva marad, hacsak be nem kapcsolod.",
-        "create": "Zoom-automatizálás létrehozása"
-      },
-      "title": "Új Zoom-automatizálás",
-      "description": "A Tessera eseményeinél készült: egy képernyő csatlakozik egy Zoom-megbeszéléshez.",
+    "signals": {
+      "create": "Automatizálás létrehozása",
+      "title": "Új automatizálás: {name}",
+      "description": "A Tessera eseményeinél készült: {name}.",
       "steps": {
         "when": {
           "title": "Mikor?",
-          "help": "A saját Zoom-megbeszéléseidre működik. Amit te vezetsz, gyakran csak akkor kezdődik, amikor belépsz: ilyenkor válaszd a tervezett időt."
+          "help": "Ami elindítja az automatizálást."
         },
         "only": {
           "title": "Csak ha valami be van kapcsolva?",
           "help": "Például a stúdió lámpái. Kihagyhatod, vagy később további feltételeket adhatsz hozzá a Home Assistantban."
         },
+        "what": {
+          "title": "Mi történjen?",
+          "help": "Amit a képernyő ilyenkor tesz."
+        },
         "screen": {
           "title": "Melyik képernyő?",
-          "help": "Felébred, és belép a megbeszélésre."
+          "help": "Csak azok a képernyők szerepelnek, amelyek képesek rá."
         },
-        "starts": {
-          "title": "Mi legyen bekapcsolva belépéskor?",
-          "help": "Amit kikapcsolva hagysz, a megbeszélés közben a képernyőn bekapcsolható."
+        "with": {
+          "title": "Hogyan?",
+          "help": "Amit kikapcsolva hagysz, kikapcsolva marad."
         }
       },
-      "moment": {
-        "planned": "A tervezett időben",
-        "planned_detail": "Akkor is, ha még nincs bent senki",
-        "started": "Amikor valóban elkezdődik",
-        "started_detail": "Nagyjából fél perccel azután, hogy valaki belépett"
-      },
-      "contains": "Csak ha a cím tartalmazza",
-      "contains_hint": "Hagyd üresen minden megbeszéléshez. A nagybetűk nem számítanak.",
+      "contains": "Csak ha ez szerepel itt: {field}",
+      "contains_hint": "Hagyd üresen minden alkalomhoz. A nagybetűk nem számítanak.",
       "pick_only": "Válassz lámpát, kapcsolót vagy érzékelőt",
       "only": "Csak amíg ez be van kapcsolva",
-      "no_screen": "Még egyik képernyő sem tud csatlakozni: a legújabb firmware kell hozzá, és a Zoom alkalmazásnak kapcsolódnia kell.",
-      "with": {
-        "microphone": "Mikrofon",
-        "speaker": "Hang",
-        "camera": "Kamera",
-        "nothing": "Semmi, csak a kép"
-      }
+      "nothing": "Semmi",
+      "no_screen": "Most egyik képernyő sem képes erre. Elérhetőnek kell lennie, a legújabb firmware-rel.",
+      "tells": "Amit a Home Assistantnak jelez",
+      "tells_hint": "Saját automatizálás indításához: adj hozzá egy triggert, a menüjében válaszd a YAML szerkesztését, és illeszd be ezt."
     }
   }
 }

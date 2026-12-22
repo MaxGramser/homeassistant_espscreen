@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Teste do toque de chamada"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Uma automação leva um ecrã para a sua reunião Zoom. O microfone, o som e a câmara ficam desligados, a menos que os ligue.",
+        "planned": "À hora prevista",
+        "planned_hint": "Mesmo que ainda não esteja ninguém",
+        "started": "Quando começa mesmo",
+        "started_hint": "Cerca de meio minuto depois de alguém entrar",
+        "ended": "Quando termina",
+        "ended_hint": "Cerca de meio minuto depois de todos saírem",
+        "title": "Título",
+        "meeting": "Reunião",
+        "meeting_hint": "O número, ou next para a próxima da sua lista",
+        "start": "Hora prevista",
+        "join": "Entrar numa reunião",
+        "join_hint": "Acorda e entra na reunião.",
+        "microphone": "Microfone",
+        "speaker": "Som",
+        "camera": "Câmara",
+        "leave": "Sair da reunião",
+        "leave_hint": "A reunião continua para os outros"
+      }
     }
   },
   "editor": {
@@ -2421,7 +2443,9 @@
         "card": "«{name}», uma vista própria no ecrã",
         "bar": "Elemento da barra superior «{name}»",
         "settings": "Definições",
-        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins"
+        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins",
+        "tells": "Pode iniciar uma automação: {name}",
+        "does": "Uma automação pode pedir: {name}"
       },
       "may": {
         "title": "O que pode fazer",
@@ -5408,7 +5432,8 @@
           "doorbell": "Começa quando esta campainha toca (Doorbell rang do Home Assistant).",
           "event": "Começa sempre que este evento dispara.",
           "on": "Começa quando isto liga.",
-          "press": "Começa sempre que é premido."
+          "press": "Começa sempre que é premido.",
+          "signal": "Inicia sempre que isto acontece."
         },
         "back": "Voltar",
         "next": "Seguinte",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Entrar sozinho numa reunião",
-        "text": "Uma automação leva um ecrã para a sua reunião Zoom. O microfone, o som e a câmara ficam desligados, a menos que os ligue.",
-        "create": "Criar uma automação Zoom"
-      },
-      "title": "Nova automação Zoom",
-      "description": "Criada nos eventos do Tessera: um ecrã entra numa reunião Zoom.",
+    "signals": {
+      "create": "Criar uma automação",
+      "title": "Nova automação: {name}",
+      "description": "Criada nos eventos do Tessera: {name}.",
       "steps": {
         "when": {
           "title": "Quando?",
-          "help": "Funciona com as suas próprias reuniões Zoom. Uma que conduz só começa muitas vezes quando entra: escolha então a hora prevista."
+          "help": "O que inicia a automação."
         },
         "only": {
           "title": "Só se algo estiver ligado?",
           "help": "Por exemplo, as luzes do estúdio. Pode saltar este passo ou acrescentar mais condições depois no Home Assistant."
         },
+        "what": {
+          "title": "O que deve acontecer?",
+          "help": "O que o ecrã faz nesse momento."
+        },
         "screen": {
           "title": "Que ecrã?",
-          "help": "Acorda e entra na reunião."
+          "help": "Só aparecem os ecrãs que o podem fazer."
         },
-        "starts": {
-          "title": "O que está ligado ao entrar?",
-          "help": "O que deixar desligado pode ser ligado no ecrã durante a reunião."
+        "with": {
+          "title": "Como?",
+          "help": "O que deixar desligado fica desligado."
         }
       },
-      "moment": {
-        "planned": "À hora prevista",
-        "planned_detail": "Mesmo que ainda não esteja ninguém",
-        "started": "Quando começa mesmo",
-        "started_detail": "Cerca de meio minuto depois de alguém entrar"
-      },
-      "contains": "Só se o título contiver",
-      "contains_hint": "Deixe vazio para todas as reuniões. As maiúsculas não contam.",
+      "contains": "Só com isto em «{field}»",
+      "contains_hint": "Deixe vazio para todas as vezes. As maiúsculas não contam.",
       "pick_only": "Escolha uma luz, um interruptor ou um sensor",
       "only": "Só enquanto isto estiver ligado",
-      "no_screen": "Ainda nenhum ecrã pode entrar: precisa do firmware mais recente e a aplicação Zoom tem de estar ligada.",
-      "with": {
-        "microphone": "Microfone",
-        "speaker": "Som",
-        "camera": "Câmara",
-        "nothing": "Nada, só a imagem"
-      }
+      "nothing": "Nada",
+      "no_screen": "Nenhum ecrã o pode fazer agora. Tem de estar online, com o firmware mais recente.",
+      "tells": "O que comunica ao Home Assistant",
+      "tells_hint": "Para iniciar uma automação sua: adicione lá um acionador, escolha Editar em YAML no menu e cole isto."
     }
   }
 }

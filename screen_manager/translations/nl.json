@@ -1908,6 +1908,28 @@
     },
     "sounds": {
       "test": "Beltoontest"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Een automatisering brengt een scherm in je Zoom-meeting. Microfoon, geluid en camera blijven uit, tenzij je ze aanzet.",
+        "planned": "Op de geplande tijd",
+        "planned_hint": "Ook als er nog niemand is",
+        "started": "Als hij echt begint",
+        "started_hint": "Binnen ongeveer een halve minuut nadat er iemand in zit",
+        "ended": "Als hij voorbij is",
+        "ended_hint": "Binnen ongeveer een halve minuut nadat iedereen weg is",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Het nummer, of next voor de eerstvolgende in je lijst",
+        "start": "Geplande tijd",
+        "join": "Meedoen met een meeting",
+        "join_hint": "Het wordt wakker en gaat de meeting in.",
+        "microphone": "Microfoon",
+        "speaker": "Geluid",
+        "camera": "Camera",
+        "leave": "De meeting verlaten",
+        "leave_hint": "De meeting gaat door voor de anderen"
+      }
     }
   },
   "editor": {
@@ -4808,7 +4830,9 @@
         "card": "“{name}”, een eigen scherm op het glas",
         "bar": "Bovenbalk-item “{name}”",
         "settings": "Instellingen",
-        "settings_where": "Op de instellingenpagina van het scherm en hier, in de details op het tabblad Plugins"
+        "settings_where": "Op de instellingenpagina van het scherm en hier, in de details op het tabblad Plugins",
+        "tells": "Kan een automatisering starten: {name}",
+        "does": "Een automatisering kan vragen: {name}"
       },
       "may": {
         "title": "Wat hij mag",
@@ -5409,7 +5433,8 @@
           "doorbell": "Start als deze deurbel gaat (Doorbell rang van Home Assistant).",
           "event": "Start elke keer dat dit event afgaat.",
           "on": "Start als dit aangaat.",
-          "press": "Start elke keer dat hierop gedrukt wordt."
+          "press": "Start elke keer dat hierop gedrukt wordt.",
+          "signal": "Start elke keer dat dit gebeurt."
         },
         "back": "Terug",
         "next": "Volgende",
@@ -6169,49 +6194,40 @@
         }
       }
     },
-    "zoom": {
-      "hero": {
-        "title": "Vanzelf meedoen met een meeting",
-        "text": "Een automatisering brengt een scherm in je Zoom-meeting. Microfoon, geluid en camera blijven uit, tenzij je ze aanzet.",
-        "create": "Zoom-automatisering maken"
-      },
-      "title": "Nieuwe Zoom-automatisering",
-      "description": "Gemaakt bij Gebeurtenissen in Tessera: een scherm doet mee met een Zoom-meeting.",
+    "signals": {
+      "create": "Automatisering maken",
+      "title": "Nieuwe automatisering: {name}",
+      "description": "Gemaakt bij Gebeurtenissen in Tessera: {name}.",
       "steps": {
         "when": {
           "title": "Wanneer?",
-          "help": "Dit werkt voor je eigen Zoom-meetings. Een meeting die je zelf leidt, begint vaak pas als jij er bent: kies dan de geplande tijd."
+          "help": "Wat de automatisering start."
         },
         "only": {
           "title": "Alleen als er iets aan is?",
           "help": "Bijvoorbeeld de lampen in de studio. Je kunt dit overslaan, of later in Home Assistant meer voorwaarden toevoegen."
         },
+        "what": {
+          "title": "Wat moet er gebeuren?",
+          "help": "Wat het scherm doet als het zover is."
+        },
         "screen": {
           "title": "Welk scherm?",
-          "help": "Het wordt wakker en gaat de meeting in."
+          "help": "Alleen de schermen die dit kunnen staan erbij."
         },
-        "starts": {
-          "title": "Wat staat aan bij het meedoen?",
-          "help": "Wat je uit laat, kun je tijdens de meeting op het scherm aanzetten."
+        "with": {
+          "title": "Hoe?",
+          "help": "Wat je uit laat, blijft uit."
         }
       },
-      "moment": {
-        "planned": "Op de geplande tijd",
-        "planned_detail": "Ook als er nog niemand is",
-        "started": "Als hij echt begint",
-        "started_detail": "Binnen ongeveer een halve minuut nadat er iemand in zit"
-      },
-      "contains": "Alleen als de titel dit bevat",
-      "contains_hint": "Laat leeg voor elke meeting. Hoofdletters maken niet uit.",
+      "contains": "Alleen met dit in “{field}”",
+      "contains_hint": "Laat leeg voor elke keer. Hoofdletters maken niet uit.",
       "pick_only": "Kies een lamp, schakelaar of sensor",
       "only": "Alleen als dit aan is",
-      "no_screen": "Er kan nog geen scherm meedoen: het heeft de nieuwste firmware nodig, en de Zoom-app moet verbonden zijn.",
-      "with": {
-        "microphone": "Microfoon",
-        "speaker": "Geluid",
-        "camera": "Camera",
-        "nothing": "Niets, alleen beeld"
-      }
+      "nothing": "Niets",
+      "no_screen": "Geen scherm kan dit nu. Het moet online zijn, met de nieuwste firmware.",
+      "tells": "Wat het Home Assistant vertelt",
+      "tells_hint": "Om een eigen automatisering te starten: voeg daar een trigger toe, kies Bewerken in YAML in het menu en plak dit."
     }
   }
 }
