@@ -94,7 +94,6 @@ esp32:
 # The USB-C port reaches the ESP32-S3 through a CH340, beside a second USB interface of the RP2040.
 logger:
   hardware_uart: UART0
-  tx_buffer_size: 2048
 
 # The PCA9535 expander and the touch panel share this bus.
 i2c:

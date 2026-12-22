@@ -107,6 +107,12 @@ substitutions:
 `battery-voltage.yaml` works with any voltage, not only a pin: a board with an INA219 or INA226, or a fuel gauge that
 only gives the voltage, names that sensor `screen_battery_voltage` and leaves `battery-adc.yaml` out.
 
+**While it charges.** A charging cell reads above what it holds, so a level from the voltage runs ahead on the charger
+(on the reTerminal D1001 15 % after half an hour, docs/RETERMINALD1001.md). `packages/features/battery-settles.yaml`,
+beside the two above, gives no level while the battery charges and measures again two minutes after charging stops; on
+the battery the level then only falls. The board names the charger's status pin in `BATTERY_CHARGING_PIN` (low while
+charging), and the file brings the charging sensor of "Whether it charges" below as well.
+
 **Pins.** On the ESP32 and the ESP32-S3 only an ADC1 pin works while Wi-Fi is on, because ADC2 belongs to the radio. ADC1
 is GPIO32 to GPIO39 on the ESP32, GPIO1 to GPIO10 on the ESP32-S3, GPIO16 to GPIO23 on the ESP32-P4 and GPIO0 to GPIO6
 on the ESP32-C6 ([ESPHome's ADC sensor](https://esphome.io/components/sensor/adc/)). With `attenuation: 12db` a pin
@@ -316,7 +322,8 @@ candidates not yet measured, are in docs/open-issues/reterminal-sticky-at-rest.m
   the word `battery` in Screen features.
 - `packages/core.yaml`: the call at boot, `battery` in the hello, and the charging and alert icons in the status font
   (the level icons are tile icons already).
-- `packages/features/battery-voltage.yaml` and `battery-adc.yaml`: the recipe for a voltage.
+- `packages/features/battery-voltage.yaml` and `battery-adc.yaml`: the recipe for a voltage; `battery-settles.yaml`: no
+  level while it charges.
 - A chip that sleeps at rest: `packages/features/sleeps-at-rest.yaml`, `components/smart_display/chip_sleep.h`,
   `sleepy` and `long_doze` in `screen_power.h` with `tests/test_screen_power.cpp`, and `BOOT_SLEEPS_AT_REST` in
   `packages/core.yaml`.

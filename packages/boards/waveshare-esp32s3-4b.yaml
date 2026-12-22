@@ -15,6 +15,8 @@
 packages:
   # The chip and its memory for an RGB panel, as on the other Waveshare boards.
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  # The GT911, without a reset or interrupt line wired to anything the firmware drives.
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -57,7 +59,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # This board has two USB-C ports: one through a USB-to-UART chip, one on the chip's own USB. The log goes out
   # over the UART one, as on the Guition.
   hardware_uart: UART0
@@ -139,14 +140,6 @@ output:
       pca9554: expander
       number: 2
       allow_other_uses: true
-
-# The GT911 has no reset or interrupt line wired to anything the firmware drives; it reports pixels of the panel.
-touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
 
 # ESPHome's generic ST7701S model brings the panel's init sequence; the pins and timings are this board's. ESPHome's
 # WAVESHARE-4-480X480 model is the older board without the "B" and has other pins. The values are those of the

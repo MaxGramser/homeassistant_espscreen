@@ -18,6 +18,8 @@ packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi, the touch bus and the backlight's pin, shared with the 10.1-inch
   # and the 7-inch Guition.
   hardware: !include ../hardware/guition-esp32p4.yaml
+  # The GT911. The community configurations for this board name no reset or interrupt pin for it.
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -79,14 +81,6 @@ substitutions:
 # No need to edit below this line.
 # ============================================================
 
-esphome:
-  # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
-  # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
-  # A board file's min_version wins over the core's.
-  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
-  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
-  min_version: 2026.9.1
-
 # ESPHome's own mipi_dsi platform knows this panel by name (2026.6.2+): `model: JC4880P443` brings the ST7701's init
 # sequence, its timings and its reset pin. The panel is 480x800; LVGL turns it a quarter (LVGL_ROTATION).
 display:
@@ -95,12 +89,3 @@ display:
     model: JC4880P443
     update_interval: never
     auto_clear_enabled: false
-
-# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's. The
-# community configurations for this board name no reset or interrupt pin for it.
-touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms

@@ -93,7 +93,8 @@ class Overrides(unittest.TestCase):
     def test_the_knobs_a_board_offers_reach_its_hardware(self):
         for board, knobs in KNOBS.items():
             values = profiles.board_values(board)
-            own = profiles.BOARDS[board].read_text()
+            # Its board file or a file that includes (the CYD's knobs are read in hardware/cyd-2432s028.yaml).
+            own = '\n'.join(path.read_text() for path in profiles.chain(profiles.BOARDS[board]))
             for knob in knobs:
                 self.assertIn(knob, values, f'{board} does not offer {knob}')
                 self.assertIn('${' + knob + '}', own, f'{board} offers {knob} but no part of it reads it')

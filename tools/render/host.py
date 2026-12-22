@@ -52,6 +52,8 @@ FUEL_GAUGES = ('bq27220', 'ina226')  # the INA226 measures the M5Stack Tab5's ba
 # interrupt or because the board has none (components/no_touch): the pace every polled panel here is read at. ESPHome's own default (50 ms) is slower than a finger's
 # interrupts, and LVGL's swipe would see reads without movement.
 INTERRUPT_TOUCH_INTERVAL = '20ms'
+# What an `!extend` of the touch panel may say of the hardware, which the SDL touchscreen does not take.
+TOUCH_HARDWARE = ('calibration', 'reset_pin', 'interrupt_pin', 'setup_priority')
 # The screen's audio: ESPHome's speaker, microphone and media player stand on the chip's I2S and codecs, which the host
 # has not. The host build leaves the audio packages out whole (features/audio*.yaml and a board's audio hardware under
 # hardware/, with the settings rows and the boot steps they bring), and these blocks wherever else they live (a board
@@ -324,8 +326,9 @@ def host_file(text, chain, rel):
         ids = re.findall(r'(?m)^    id: (\w+)', block)
         chain.outputs += ids
         chain.notes.append(f'{rel}: dropped output: ({", ".join(ids)})')
-    # A board's or a hardware file's own touch panel (it has a platform) goes; a feature's `!extend` stays, less the
-    # resistive panel's raw range (the SDL touchscreen reports pixels).
+    # A board's or a hardware file's own touch panel (it has a platform) goes; an `!extend` stays, less what is of the
+    # hardware: the panel's range (the SDL touchscreen reports pixels) and the lines a board adds to its touch part
+    # (hardware/parts/gt911.yaml).
     changes = []
     for key, start, end in top_blocks(text):
         if key != 'touchscreen':
@@ -341,8 +344,10 @@ def host_file(text, chain, rel):
                 chain.touch_interval = INTERRUPT_TOUCH_INTERVAL
             changes.append((start, end, ''))
             chain.notes.append(f'{rel}: dropped touchscreen: platform')
-        elif 'calibration:' in block:
-            changes.append((start, end, drop_sub(block, 4, 'calibration')))
+        else:
+            for hardware in TOUCH_HARDWARE:
+                block = drop_sub(block, 4, hardware)
+            changes.append((start, end, block))
     for start, end, new in reversed(changes):
         text = text[:start] + new + text[end:]
     # Boot steps that talk to an I2C expander (a panel's setup lines on some Waveshare boards).
