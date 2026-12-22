@@ -4848,6 +4848,95 @@ class Run:
             self.failures.append('doorbell: a ring closed from elsewhere reported again')
         return 1
 
+    async def zoom_round(self, grid):
+        """A Zoom meeting on the call's view (docs/ZOOM.md, "The panel"): alone in it, with people and the panel shut, the
+        panel as a host sees it with someone waiting outside, as a guest sees it, somebody pinned by a finger, and the
+        panel shut again by its key; then a call an automation made, muted, and a finger's own after it. ZOOM_STILL is a JPEG for the meeting's picture; without it the porch stands there."""
+        import zoom_calls
+        calls = []
+        self.client.subscribe_service_calls(calls.append)
+        # The page has a Call tile for the next meeting and one for the list.
+        from core import state_message
+        ahead = {'call_to': 'zoom'}
+        record = send_layout.migrate_legacy(dict(title='Office', tiles=[
+            dict(entity='screen.call', name='Zoom', options=ahead, slot=0), dict(entity='screen.call', name='Call', options={}, slot=1)]), grid)
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        await self.sender.synchronize(self.inbox.object_id, record, region, [state_message(i, tile, {}) for i, tile in enumerate(tiles)],
+                                      [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        still = os.environ.get('ZOOM_STILL')
+
+        say = self.send
+        await self.page_done(0)
+        await self.call('render_calls')
+        await say({'v': 1, 'op': 'room', 'nx': 'In 12 min \u00b7 Weekly planning', 'go': 1})
+        await asyncio.sleep(2)
+        await self.render('zoom_0_tile')
+
+        async def shot(name):
+            end = time.monotonic() + 3
+            while time.monotonic() < end:
+                for call, read in self.unanswered(calls, 0):
+                    body, _ = painted(read.question, [Path(still).read_bytes() if still else porch(*self.camera)], [{}])
+                    await self.reply(read, self.pictures.url(f'{self.item.key}-zoom-{len(calls)}.bmp', body))
+                    call.data['_answered'] = '1'
+                await asyncio.sleep(0.05)
+            await self.render(name)
+
+        def said():
+            return [line.split('to=[', 1)[1].split(']')[0] for line in self.lines if 'call said action=zoom' in line]
+        people = [dict(id=11, f=32, n='Sam Whitfield'), dict(id=1, f=1 | 2 | 8, n='Eva van den Berg'), dict(id=2, f=2, n='Noah Peters'),
+                  dict(id=3, f=1 | 2 | 4, n='Priya Raman'), dict(id=4, f=0, n='Jonas'), dict(id=5, f=1, n='Meeting room 2')]
+        room = dict(host=True, view='all', list=people)
+        await say({'v': 1, 'op': 'call', 's': 'live', 'k': 'z1', 'n': '14:00 Planning', 'vd': 1, 'pc': 1, 'vs': 0, 'ec': 1, 'zm': 1})
+        await shot('zoom_1_alone')
+        for part in zoom_calls.room_messages('z1', room):
+            await say(part)
+        await shot('zoom_2_people')
+        spots = {}
+        for line in self.lines:
+            for name in ('people', 'row'):
+                if f'zoom {name} at ' in line:
+                    spots[name] = tuple(int(n) for n in line.split(f'zoom {name} at ', 1)[1].split()[0].split(','))
+        await self.tap(*spots['people'])
+        await shot('zoom_3_panel_host')
+        row = [line for line in self.lines if 'zoom row at ' in line][-1]
+        await self.tap(*(int(n) for n in row.split('zoom row at ', 1)[1].split()[0].split(',')))
+        await shot('zoom_4_pinned')
+        small = [line for line in self.lines if 'zoom options at ' in line]
+        if small:  # a small glass: the views, the sound and what mutes everyone are behind a key
+            await self.tap(*(int(n) for n in small[-1].split('zoom options at ', 1)[1].split()[0].split(',')))
+            await shot('zoom_4b_submenu')
+            back = [line for line in self.lines if 'zoom options at ' in line][-1]
+            await self.tap(*(int(n) for n in back.split('zoom options at ', 1)[1].split()[0].split(',')))
+            await asyncio.sleep(1)
+        if said() != ['pin 1']:
+            self.failures.append(f'zoom: a tap on a person asked for {said()}')
+        guest = dict(host=False, view='speaker', list=[{**p, 'f': p['f'] & ~4} for p in people[1:]])
+        for part in zoom_calls.room_messages('z1', guest):
+            await say(part)
+        await shot('zoom_5_panel_guest')
+        await self.tap(*spots['people'])
+        await shot('zoom_6_shut')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z1', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        # One an automation made, without its microphone, sound and camera; the microphone's key turns that one on, and the
+        # meeting said again leaves it so.
+        joined = {'v': 1, 'op': 'call', 'k': 'z2', 'n': '14:00 Planning', 'vd': 1, 'pc': 1, 'vs': 0, 'ec': 1, 'zm': 1, 'mu': 7}
+        await say({**joined, 's': 'out'})
+        await asyncio.sleep(1)
+        await say({**joined, 's': 'live'})
+        await shot('zoom_7_joined_muted')
+        if not any('starts with microphone off, sound off, camera off' in line for line in self.lines):
+            self.failures.append('zoom: a call that starts without its microphone did not say so')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z2', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        await say({**joined, 'k': 'z3', 'mu': 0, 's': 'live'})
+        await shot('zoom_8_as_before')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z3', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        return 8
+
     async def camera_controls_round(self, grid):
         """A camera's controls (module camera_controls, docs/CAMERA.md "Controls"): the full view of a camera whose device
         turns, zooms and switches, as the app finds them on a Reolink (camera_card.py), with its picture in the room beside
@@ -6670,6 +6759,8 @@ class Run:
             return 1, await self.saver_panel()
         if self.only == 'doorbell':
             return 1, await self.doorbell_round()
+        if self.only == 'zoom':
+            return 1, await self.zoom_round(grid)
         if self.only == 'cameracontrols':
             return 1, await self.camera_controls_round(grid)
         if self.only == 'climate':
@@ -6814,7 +6905,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'zoom', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

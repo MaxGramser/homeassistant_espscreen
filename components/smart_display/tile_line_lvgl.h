@@ -94,6 +94,9 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
   // A button says its own second line or none, and "Tap again" while it waits for the second tap (docs/BUTTON.md).
   else if (t.is_button()) line.text = button_view::asking(index) ? std::string(tr(txt::tile_tap_again)) : chosen;
   // Nothing in Home Assistant stands behind a built-in card, so it says its own line with the link down too.
+#ifdef SD_MOD_CALL
+  else if (!by_hand && t.is_call() && t.call_to == zoom_room::NEXT && !zoom_room::next_line().empty()) line.text = zoom_room::next_line();
+#endif
   else if (t.is_settings() || t.is_page() || t.is_call())
     line.text = by_hand ? chosen : t.is_page() ? fill(txt::tile_page, "n", t.page_target()) : std::string(tr(txt::tile_tap_to_open));
   // The two lines that say the screen cannot answer win over the line set by hand (firmware 0.2.90+).

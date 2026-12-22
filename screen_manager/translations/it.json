@@ -779,6 +779,21 @@
       "missed_at": "Chiamata persa",
       "no_screens": "Nessun altro schermo da chiamare"
     },
+    "zoom": {
+      "people": "Nella riunione",
+      "everyone": "Tutti",
+      "speaker": "Relatore",
+      "mute_all": "Silenzia tutti",
+      "waits": "Vuole entrare",
+      "hand": "Alza la mano",
+      "speaks": "Parla",
+      "pinned": "Fissato",
+      "asked": "Invitato a parlare",
+      "host": "Host",
+      "nobody": "Non c'è ancora nessuno",
+      "options": "Opzioni",
+      "sound": "Audio"
+    },
     "clock_page": {
       "title": "Orologio",
       "today": "Oggi",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Adesso",
+        "none": "Nessuna riunione"
+      },
       "builtin": {
         "clock": "Orologio",
         "nightstand": "Orologio da comodino",
@@ -3494,6 +3513,8 @@
         "who": "Chiama",
         "who_hint_all": "Un tocco apre l'elenco degli schermi.",
         "who_hint_one": "Un tocco chiama subito questo schermo.",
+        "who_hint_zoom": "Il riquadro dice quale riunione e quando. Un tocco per partecipare.",
+        "next_zoom": "La prossima riunione Zoom",
         "everyone": "Scegli dall'elenco",
         "kind": "Tipo di chiamata",
         "kind_hint": "Il video richiede il plugin Screen camera con la sua parte Video su entrambi gli schermi, altrimenti è una chiamata con audio.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} è offline",
           "text": "Vedrai cosa c'è sulla sua scheda SD quando lo schermo sarà tornato."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Partecipare da solo a una riunione",
+        "text": "Un'automazione porta uno schermo nella tua riunione Zoom. Microfono, audio e videocamera restano spenti, a meno che tu li accenda.",
+        "create": "Crea un'automazione Zoom"
+      },
+      "title": "Nuova automazione Zoom",
+      "description": "Creata negli eventi di Tessera: uno schermo partecipa a una riunione Zoom.",
+      "steps": {
+        "when": {
+          "title": "Quando?",
+          "help": "Vale per le tue riunioni Zoom. Una che conduci tu spesso inizia solo quando ci sei: scegli allora l'ora prevista."
+        },
+        "only": {
+          "title": "Solo se qualcosa è acceso?",
+          "help": "Per esempio le luci dello studio. Puoi saltarlo o aggiungere altre condizioni più tardi in Home Assistant."
+        },
+        "screen": {
+          "title": "Quale schermo?",
+          "help": "Si riattiva ed entra nella riunione."
+        },
+        "starts": {
+          "title": "Che cosa è acceso all'ingresso?",
+          "help": "Quello che lasci spento si può accendere sullo schermo durante la riunione."
+        }
+      },
+      "moment": {
+        "planned": "All'ora prevista",
+        "planned_detail": "Anche se non c'è ancora nessuno",
+        "started": "Quando inizia davvero",
+        "started_detail": "Circa mezzo minuto dopo che qualcuno è entrato"
+      },
+      "contains": "Solo se il titolo contiene",
+      "contains_hint": "Lascia vuoto per ogni riunione. Le maiuscole non contano.",
+      "pick_only": "Scegli una luce, un interruttore o un sensore",
+      "only": "Solo mentre questo è acceso",
+      "no_screen": "Nessuno schermo può ancora partecipare: serve il firmware più recente e l'app Zoom deve essere collegata.",
+      "with": {
+        "microphone": "Microfono",
+        "speaker": "Audio",
+        "camera": "Videocamera",
+        "nothing": "Niente, solo l'immagine"
       }
     }
   }

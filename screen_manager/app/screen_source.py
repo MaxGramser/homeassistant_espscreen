@@ -12,6 +12,7 @@ import threading
 import time
 
 import camera_source
+from redaction import without_login
 
 LOG = logging.getLogger(__name__)
 
@@ -172,7 +173,7 @@ class ScreenSource(camera_source.Source):
                 try:
                     await loop.run_in_executor(None, self.read, loop)
                 except Exception as err:  # noqa: BLE001 - a screen that went away: try again while it is watched
-                    LOG.warning('Live %s: %s', self.entity, err)
+                    LOG.warning('Live %s: %s', self.entity, without_login(err))
                     await asyncio.sleep(RETRY_SECONDS)
         finally:
             self.stopped.set()

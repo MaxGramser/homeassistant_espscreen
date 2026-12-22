@@ -120,6 +120,8 @@ std::string receive(const std::string &payload) {
       // `nl`: the canceller's level for this measurement (0 normal, 1 aggressive, 2 very aggressive), until a restart.
       if (root["nl"].is<unsigned>() && call::echo_level) call::echo_level(root["nl"].as<unsigned>());
       if (string(root["s"], 8).empty()) { result = "Call bench"; return true; }
+      if (string(root["s"], 8) == "live") zoom_room::begin(string(root["k"], 16), root["zm"].is<unsigned>() && root["zm"].as<unsigned>() == 1);
+      if (root["mu"].is<unsigned>()) call::start_without(string(root["k"], 16), root["mu"].as<unsigned>());
       call::on_call(string(root["s"], 8), string(root["k"], 16), string(root["n"], 60), string(root["i"], 8),
                     root["vd"].is<unsigned>() && root["vd"].as<unsigned>() == 1, string(root["l"], 200), string(root["tk"], 200),
                     !(root["pc"].is<unsigned>() && root["pc"].as<unsigned>() == 0), string(root["w"], 16),
@@ -504,13 +506,35 @@ std::string receive(const std::string &payload) {
       // screen's name, `i` its icon, `vd` video, `l` the stream of the other, `tk` where this screen sends its voice,
       // `ds` the token this screen serves its own camera and voice under in a direct call (call_serve.h; `l` is then the
       // other screen's own address and `tk` is absent), `pc` the other's camera is on, `w` why it ended, `vs` and `ec` the call's voice switching and echo cancelling (docs/CALLS.md, "Echo"; the state `set` brings only these),
-      // `rt` with a ring: the link of the ringtone chosen for this screen (docs/CALLS.md, "Ringtone").
+      // `zm` the other end is a Zoom meeting (docs/ZOOM.md), whose people come with the op `room`,
+      // `mu` what the call starts without (an automation made it), `rt` with a ring: the link of the ringtone chosen for this screen (docs/CALLS.md, "Ringtone").
+      if (string(root["s"], 8) == "live") zoom_room::begin(string(root["k"], 16), root["zm"].is<unsigned>() && root["zm"].as<unsigned>() == 1);
+      if (root["mu"].is<unsigned>()) call::start_without(string(root["k"], 16), root["mu"].as<unsigned>());
       call::on_call(string(root["s"], 8), string(root["k"], 16), string(root["n"], 60), string(root["i"], 8),
                     root["vd"].is<unsigned>() && root["vd"].as<unsigned>() == 1, string(root["l"], 200), string(root["tk"], 200),
                     !(root["pc"].is<unsigned>() && root["pc"].as<unsigned>() == 0), string(root["w"], 16),
                     root["vs"].is<unsigned>() ? static_cast<int>(root["vs"].as<unsigned>() == 1) : -1,
                     root["ec"].is<unsigned>() ? static_cast<int>(root["ec"].as<unsigned>() == 1) : -1, string(root["ds"], 32),
                     string(root["rt"], 200));
+#endif
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+    if (op == "room") return [&]() __attribute__((noinline)) -> bool {
+#ifdef SD_MOD_CALL
+      // Who is in the Zoom meeting of call `k` (docs/ZOOM.md, "The panel"): `h` this screen is a host, `w` the view, `t` how
+      // many there are, `r` the rows {id, f flags, n name}, in parts as `contacts` is.
+      // Without a call, `nx` is what a tile for the next meeting says and `go` that there is one.
+      if (root["nx"].is<const char *>()) {
+        zoom_room::on_next(string(root["nx"], 100), root["go"].is<unsigned>() && root["go"].as<unsigned>() == 1);
+        result = model.ready() ? "Synced" : "Loading tiles";
+        return true;
+      }
+      std::string rows;
+      serializeJson(root["r"], rows);
+      zoom_room::on_room(string(root["k"], 16), root["h"].is<unsigned>() && root["h"].as<unsigned>() == 1, string(root["w"], 8),
+                         root["t"].is<unsigned>() ? static_cast<int>(root["t"].as<unsigned>()) : 0, rows,
+                         root["p"].is<unsigned>() && root["p"].as<unsigned>() > 0, root["more"].is<unsigned>() && root["more"].as<unsigned>() == 1);
 #endif
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;

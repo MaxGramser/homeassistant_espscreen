@@ -8,16 +8,16 @@ import { ref } from "vue";
 import { getJson, send } from "../api";
 import type { Automation } from "../model/automation";
 
-export type AutomationKind = "doorbell" | "alert";
+export type AutomationKind = "doorbell" | "alert" | "zoom";
 export type ListedAutomation = { entity: string; id: string | null; kind: string | null; name: string; on: boolean; last?: string | null };
 export const automationLink = (id: string) => `/config/automation/edit/${encodeURIComponent(id)}`;
 const FRESH_MS = 3000;
 
 export const useAutomationsStore = defineStore("automations", () => {
-  const listed = ref<Record<AutomationKind, ListedAutomation[]>>({ alert: [], doorbell: [] });
+  const listed = ref<Record<AutomationKind, ListedAutomation[]>>({ alert: [], doorbell: [], zoom: [] });
   /** Whether a kind's list was asked for at least once: a count before that is not known. */
-  const known = ref<Record<AutomationKind, boolean>>({ alert: false, doorbell: false });
-  const asked: Record<AutomationKind, number> = { alert: 0, doorbell: 0 };
+  const known = ref<Record<AutomationKind, boolean>>({ alert: false, doorbell: false, zoom: false });
+  const asked: Record<AutomationKind, number> = { alert: 0, doorbell: 0, zoom: 0 };
   const flight: Partial<Record<AutomationKind, Promise<void>>> = {};
 
   function refresh(kind: AutomationKind, force = true) {

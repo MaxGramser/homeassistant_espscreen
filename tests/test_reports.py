@@ -23,6 +23,13 @@ if HAS_AIOHTTP:
     from test_screen_owned_settings import fake_ha
 
 
+class OwnLog(unittest.TestCase):
+    def test_a_camera_s_address_loses_its_login(self):
+        from redaction import without_login
+        self.assertEqual(without_login('[Errno 5] rtsp://admin:p@ss@10.0.0.2:554/x failed'), '[Errno 5] rtsp://***@10.0.0.2:554/x failed')
+        self.assertEqual(without_login(OSError('http://h/a@b')), 'http://h/a@b')
+
+
 class Redaction(unittest.TestCase):
     def test_secrets_addresses_and_names_leave_a_log_line(self):
         text = ('wifi: ssid: MyHome password: hunter2\n[I][api:120] Connected to 192.168.1.23 (fe80::1a2b:3c4d) mac AA:BB:CC:DD:EE:FF\n'

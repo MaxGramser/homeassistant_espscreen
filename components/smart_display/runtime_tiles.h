@@ -131,6 +131,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_doorbell.h"
 #ifdef SD_MOD_CALL
 #include "module_call.h"
+#include "module_zoom_room.h"
 #endif
 #endif
 #include "plugin_api.h"

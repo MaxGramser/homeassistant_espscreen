@@ -779,6 +779,21 @@
       "missed_at": "Nem fogadott hívás",
       "no_screens": "Nincs másik hívható kijelző"
     },
+    "zoom": {
+      "people": "Az értekezleten",
+      "everyone": "Mindenki",
+      "speaker": "Beszélő",
+      "mute_all": "Mindenki némítása",
+      "waits": "Csatlakozna",
+      "hand": "Jelentkezik",
+      "speaks": "Beszél",
+      "pinned": "Kitűzve",
+      "asked": "Felkérve beszédre",
+      "host": "Házigazda",
+      "nobody": "Még nincs itt más",
+      "options": "Beállítások",
+      "sound": "Hang"
+    },
     "clock_page": {
       "title": "Óra",
       "today": "Ma",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Most",
+        "none": "Nincs értekezlet"
+      },
       "builtin": {
         "clock": "Óra",
         "nightstand": "Éjjeliszekrény-óra",
@@ -3494,6 +3513,8 @@
         "who": "Kit hív",
         "who_hint_all": "Egy koppintás megnyitja a kijelzők listáját.",
         "who_hint_one": "Egy koppintás azonnal hívja ezt a kijelzőt.",
+        "who_hint_zoom": "A csempe megmondja, melyik értekezlet és mikor. Egy érintéssel csatlakozol.",
+        "next_zoom": "A következő Zoom-értekezlet",
         "everyone": "Választás a listából",
         "kind": "Hívás típusa",
         "kind_hint": "A videóhoz mindkét kijelzőn a Screen camera bővítmény kell a Video részével, különben hanghívás lesz.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} offline",
           "text": "Látod, mi van az SD-kártyáján, amint a kijelző visszatér."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Magától csatlakozik a megbeszéléshez",
+        "text": "Egy automatizálás beviszi a képernyőt a Zoom-megbeszélésedre. A mikrofon, a hang és a kamera kikapcsolva marad, hacsak be nem kapcsolod.",
+        "create": "Zoom-automatizálás létrehozása"
+      },
+      "title": "Új Zoom-automatizálás",
+      "description": "A Tessera eseményeinél készült: egy képernyő csatlakozik egy Zoom-megbeszéléshez.",
+      "steps": {
+        "when": {
+          "title": "Mikor?",
+          "help": "A saját Zoom-megbeszéléseidre működik. Amit te vezetsz, gyakran csak akkor kezdődik, amikor belépsz: ilyenkor válaszd a tervezett időt."
+        },
+        "only": {
+          "title": "Csak ha valami be van kapcsolva?",
+          "help": "Például a stúdió lámpái. Kihagyhatod, vagy később további feltételeket adhatsz hozzá a Home Assistantban."
+        },
+        "screen": {
+          "title": "Melyik képernyő?",
+          "help": "Felébred, és belép a megbeszélésre."
+        },
+        "starts": {
+          "title": "Mi legyen bekapcsolva belépéskor?",
+          "help": "Amit kikapcsolva hagysz, a megbeszélés közben a képernyőn bekapcsolható."
+        }
+      },
+      "moment": {
+        "planned": "A tervezett időben",
+        "planned_detail": "Akkor is, ha még nincs bent senki",
+        "started": "Amikor valóban elkezdődik",
+        "started_detail": "Nagyjából fél perccel azután, hogy valaki belépett"
+      },
+      "contains": "Csak ha a cím tartalmazza",
+      "contains_hint": "Hagyd üresen minden megbeszéléshez. A nagybetűk nem számítanak.",
+      "pick_only": "Válassz lámpát, kapcsolót vagy érzékelőt",
+      "only": "Csak amíg ez be van kapcsolva",
+      "no_screen": "Még egyik képernyő sem tud csatlakozni: a legújabb firmware kell hozzá, és a Zoom alkalmazásnak kapcsolódnia kell.",
+      "with": {
+        "microphone": "Mikrofon",
+        "speaker": "Hang",
+        "camera": "Kamera",
+        "nothing": "Semmi, csak a kép"
       }
     }
   }

@@ -4,12 +4,14 @@ import asyncio
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import types
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'screen_manager' / 'app'))
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / 'screen_manager' / 'app'), str(ROOT / 'bridges' / 'zoom')]
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 import calls  # noqa: E402
 import screen_source  # noqa: E402
@@ -17,6 +19,7 @@ import zoom_calls  # noqa: E402
 
 if HAS_AIOHTTP:
     import aiohttp
+    import bridge
     from aiohttp import web
     import live_stream
     import picture_links
@@ -33,6 +36,46 @@ class TheList(unittest.TestCase):
         found = zoom_calls.meetings_of(self.rows(NOW + 7200, NOW - 600, NOW + 86400, NOW - 4 * 3600), NOW)
         self.assertEqual(list(found), ['zoom:100000001', 'zoom:100000000'])
         self.assertTrue(found['zoom:100000000'].endswith(' Meeting 0'))
+
+    def test_the_next_meeting_and_what_its_tile_says(self):
+        words = lambda key, **p: {'screen.time.in_minutes': 'In {n} min', 'addon.screen.zoom.now': 'Now', 'addon.screen.zoom.none': 'No meeting'}[key].format(**p)
+        said = lambda *starts: zoom_calls.next_line(zoom_calls.next_of(self.rows(*starts), NOW), NOW, words, lambda start: f'at {start - NOW}')
+        self.assertEqual(said(), 'No meeting')
+        self.assertEqual(said(NOW + 7200, NOW + 700), 'In 12 min \u00b7 Meeting 1')
+        self.assertEqual(said(NOW + 7200), 'at 7200 \u00b7 Meeting 0')
+        self.assertEqual(said(NOW - 600, NOW + 3600), 'Now \u00b7 Meeting 0')       # begun, and still the one to join
+        self.assertEqual(said(NOW - 1500, NOW + 240), 'In 4 min \u00b7 Meeting 1')  # the one after it is about to begin
+        self.assertEqual(said(NOW - 3600), 'No meeting')
+        self.assertIsNone(zoom_calls.next_of([{'id': '../x', 'start': NOW}, {'id': '123456789'}], NOW))
+        self.assertLessEqual(len(zoom_calls.next_line(('zoom:1', 'x' * 300, NOW), NOW, words, str)), 80)
+
+    def test_what_automations_hear_of_a_meeting(self):
+        moments = zoom_calls.Moments(NOW)
+        said = lambda rows, now: [(m['moment'], m['title'], m['meeting']) for m in moments.look(rows, now)]
+        soon = {'id': '123456789', 'name': 'Voice-over  take', 'start': NOW + 60}
+        old = {'id': '223456789', 'name': 'Long', 'start': NOW - 90, 'live': True}
+        self.assertEqual(said([soon, old], NOW), [], 'what ran before this app did is no news')
+        self.assertEqual(said([soon, old], NOW + 61), [('planned', 'Voice-over take', '123456789')])
+        self.assertEqual(said([soon, old], NOW + 63), [])
+        self.assertEqual(said([{**soon, 'live': True}], NOW + 90), [('started', 'Voice-over take', '123456789'), ('ended', 'Long', '223456789')])
+        self.assertEqual(said([{**soon, 'live': True}], NOW + 92), [])
+        self.assertEqual(said([soon], NOW + 1800), [('ended', 'Voice-over take', '123456789')])
+        self.assertEqual(said([{'id': 'x', 'start': NOW + 1800, 'live': True}, {'id': '123456789'}, 5], NOW + 1801), [])
+        moments = zoom_calls.Moments(NOW)
+        self.assertEqual(said([soon], NOW + 900), [], 'long past: the bridge was away')
+        self.assertEqual(zoom_calls.Moments.data('planned', soon, None)['start'], '2027-01-15T08:01:00+00:00')
+
+    def test_a_running_meeting_is_in_the_list_whenever_it_was_planned(self):
+        row = {'id': '123456789', 'name': 'Long', 'start': NOW - 9 * 3600}
+        self.assertEqual(zoom_calls.meetings_of([row], NOW), {})
+        self.assertIn(MEETING, zoom_calls.meetings_of([{**row, 'live': True}], NOW))
+        self.assertEqual(zoom_calls.next_of([{**row, 'live': True}], NOW)[0], MEETING)
+
+    @unittest.skipUnless(HAS_AIOHTTP, 'the bridge needs aiohttp')
+    def test_the_bridge_marks_what_runs(self):
+        up = [{'id': '1', 'name': 'a', 'start': 5}, {'id': '2', 'name': 'b', 'start': 6}]
+        self.assertEqual(bridge.with_running(up, [{'id': '2', 'name': 'b', 'start': 6}, {'id': '3', 'name': 'c', 'start': 1}]),
+                         [up[0], {**up[1], 'live': True}, {'id': '3', 'name': 'c', 'start': 1, 'live': True}])
 
     def test_what_is_no_meeting_is_left_out(self):
         self.assertEqual(zoom_calls.meetings_of([{'id': '../x', 'start': NOW}, {'id': '123456789'}], NOW), {})
@@ -59,7 +102,8 @@ class ACall(unittest.IsolatedAsyncioTestCase):
         app.live, app.calls = self.live, calls.Calls(new_key=lambda: 'k1')
         app.ha = types.SimpleNamespace(call_events=asyncio.Queue(), fire=self.fire)
         app.zoom = zoom_calls.Zoom(self.live, app.ha.call_events.put_nowait, folder=self.folder.name, clock=lambda: NOW)
-        app.call_cameras_off, app.call_relayed, app.call_switches = set(), set(), {}
+        app.call_cameras_off, app.call_relayed, app.call_switches, app.call_without = set(), set(), {}, {}
+        app.screens = lambda: [{'id': 'text.hall', 'node': 'hall', 'name': 'Hall', 'area': 'Ground floor'}]
         app.call_direct, app.call_ready, app.sounds = {}, {}, None
         app.told, app.events = [], []
         app.talks = types.SimpleNamespace(link=lambda name, screen, into: setattr(app, 'hall_speaks', into) or 'talktoken')
@@ -69,9 +113,11 @@ class ACall(unittest.IsolatedAsyncioTestCase):
         app.link_base = self.base
         app.picture_turn_of = lambda inbox: 0
         app.transport = app.page_scope = lambda *a: None
+        app.page_senders = {'text.hall': types.SimpleNamespace(features=['call', zoom_calls.FEATURE])}
         app.send_auxiliary = self.told
-        for name in ('call_ends', 'call_send', 'call_prepare', 'call_switch', 'call_voice_to', 'call_report'):
+        for name in ('call_ends', 'call_send', 'call_prepare', 'call_switch', 'call_voice_to', 'call_report', 'zoom_room', 'zoom_join', 'zoom_leave'):
             setattr(app, name, types.MethodType(getattr(Manager, name), app))
+        app.zoom.room = app.zoom_room
         self.runner = web.AppRunner(picture_links.web_app(picture_links.Links(), self.live, None, zoom=app.zoom), shutdown_timeout=0.1)
         await self.runner.setup()
         site = web.TCPSite(self.runner, '127.0.0.1', 0)
@@ -158,9 +204,88 @@ class ACall(unittest.IsolatedAsyncioTestCase):
         await ws.close()
         await self.until(lambda: not self.app.zoom.ends())
 
+    async def test_a_tile_for_the_next_meeting_dials_it(self):
+        await self.bridge()
+        await self.finger('dial', to='zoom', video='1')
+        self.assertEqual(self.app.calls.of('hall').other('hall'), MEETING)
+
+    async def test_an_automation_brings_a_screen_in_without_its_microphone_sound_and_camera(self):
+        ws = await self.bridge()
+        await self.app.zoom_join({'meeting': '123 456 789', 'screen': 'Hall'})
+        await self.until(lambda: self.got)
+        self.assertEqual(self.got[0], {'op': 'join', 'id': MEETING[5:], 'call': 'k1', 'video': False, 'mic': False})
+        await ws.send_json({'op': 'live', 'call': 'k1'})
+        await self.reported()
+        self.assertEqual([(m['s'], m.get('mu')) for m in self.app.told], [('out', 7), ('live', 7)])
+        await self.until(lambda: {'op': 'camera', 'on': False} in self.got)
+        self.assertNotIn('screen:hall', self.cameras, 'a camera that is off is not read')
+        await self.finger('camera', video='1')                 # and a finger turns it on in the call
+        await self.until(lambda: self.got[-1] == {'op': 'camera', 'on': True})
+        await self.app.zoom_join({'screen': 'hall'})           # already in one: it stays
+        self.assertEqual(len(self.app.calls.calls), 1)
+        await self.app.zoom_leave({'screen': 'ground floor'})
+        self.assertEqual((self.app.calls.calls, self.app.call_without, self.app.call_cameras_off), ({}, {}, set()))
+        # A finger's own call after it starts with everything, as ever.
+        self.app.told.clear()
+        await self.finger('dial', to=MEETING, video='1')
+        self.assertNotIn('mu', self.app.told[0])
+
+    async def test_an_automation_turns_on_what_it_says_and_nothing_by_mistake(self):
+        await self.bridge()
+        await self.app.zoom_join({'meeting': 'next', 'screen': ['hall'], 'speaker': True, 'camera': 'on'})
+        self.assertEqual(self.app.told[0]['mu'], zoom_calls.MIC_OFF)
+        await self.app.zoom_leave({})
+        self.app.told.clear()
+        for wrong in ({'meeting': '123456789'}, {'screen': 'attic'}, {'screen': 'hall', 'meeting': '987654321'},
+                      {'screen': 'hall', 'meeting': 'voice-over'}, {'screen': 'hall', 'microphone': 'maybe'}):
+            await self.app.zoom_join(wrong)
+        self.app.page_senders['text.hall'].features = ['call']  # an older firmware would open its microphone
+        await self.app.zoom_join({'screen': 'hall'})
+        self.assertEqual((self.app.told, self.app.calls.calls), ([], {}))
+
+    async def test_who_is_there_and_what_a_finger_asks(self):
+        ws = await self.answered()
+        self.assertEqual(self.app.told[-1].get('zm'), 1)
+        self.app.told.clear()
+        people = [{'id': n, 'f': 3, 'n': f'Person\n{n} ' + 'x' * 60} for n in range(1, 71)] + [{'id': 'no', 'f': 1, 'n': 'odd'}]
+        await ws.send_json({'op': 'people', 'call': 'k1', 'host': True, 'view': 'speaker', 'list': people})
+        await self.until(lambda: len(self.app.told) == 3)
+        parts = self.app.told
+        self.assertEqual([(m['op'], m['k'], m['h'], m['w'], m['t'], len(m['r']), m['p'], m['more']) for m in parts],
+                         [('room', 'k1', 1, 'speaker', 70, 20, 0, 1), ('room', 'k1', 1, 'speaker', 70, 20, 1, 1), ('room', 'k1', 1, 'speaker', 70, 20, 2, 0)])
+        self.assertTrue(all(len(json.dumps(m).encode()) < 4096 for m in parts))
+        self.assertTrue(parts[0]['r'][0]['n'].startswith('Person 1 x'))
+        # People of a call that is over, and a screen without the panel, get nothing.
+        self.app.told.clear()
+        await ws.send_json({'op': 'people', 'call': 'old', 'host': True, 'view': 'all', 'list': people[:1]})
+        self.app.page_senders['text.hall'].features = ['call']
+        await ws.send_json({'op': 'people', 'call': 'k1', 'host': True, 'view': 'all', 'list': people[:1]})
+        await asyncio.sleep(0.1)
+        self.assertEqual(self.app.told, [])
+
+        self.got.clear()
+        await self.finger('zoom', key='k1', to='mute 7')
+        await self.finger('zoom', key='k1', to='mute_all')
+        await self.finger('zoom', key='k1', to='expel 7')
+        await self.finger('zoom', key='k1', to='mute seven')
+        await self.finger('mic', key='k1', video='0')
+        await self.until(lambda: len(self.got) == 3)
+        self.assertEqual([(m['op'], m['what'], m['who']) for m in self.got], [('do', 'mute', 7), ('do', 'mute_all', 0), ('do', 'mic', 0)])
+
+    def test_the_bridge_the_app_the_engine_and_the_screen_speak_of_the_same(self):
+        engine = (ROOT / 'bridges/zoom/engine.cpp').read_text()
+        screen = (ROOT / 'components/smart_display/zoom_people.h').read_text()
+        self.assertEqual(re.search(r'enum Flag (\{.*?\})', engine)[1], re.search(r'enum Flag : uint8_t (\{.*?\})', screen)[1])
+        self.assertEqual(zoom_calls.DEEDS, bridge.DEEDS)
+        for what in zoom_calls.DEEDS:
+            self.assertIn(f'what == "{what}"', engine)
+        self.assertEqual(bridge.people_of('1 all\n5 3 Eva van den Berg\n6 32 \nodd\n'),
+                         (True, 'all', [{'id': 5, 'f': 3, 'n': 'Eva van den Berg'}, {'id': 6, 'f': 32, 'n': ''}]))
+        self.assertEqual(bridge.people_of(''), (False, '', []))
+
     async def test_a_call_from_the_dial_to_the_end(self):
         ws = await self.answered()
-        self.assertEqual(self.got[0], {'op': 'join', 'id': MEETING[5:], 'call': 'k1', 'video': True})
+        self.assertEqual(self.got[0], {'op': 'join', 'id': MEETING[5:], 'call': 'k1', 'video': True, 'mic': True})
         self.assertEqual([m['s'] for m in self.app.told], ['out', 'live'])
         live = self.app.told[-1]
         self.assertEqual((live['vd'], live['vs'], live['ec']), (1, 0, 1), 'both ends cancel echo: no voice switching')

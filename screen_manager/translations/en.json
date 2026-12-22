@@ -779,6 +779,21 @@
       "missed_at": "Missed call",
       "no_screens": "No other screen can be called"
     },
+    "zoom": {
+      "people": "In the meeting",
+      "everyone": "Everyone",
+      "speaker": "Speaker",
+      "mute_all": "Mute everyone",
+      "waits": "Wants to join",
+      "hand": "Raised a hand",
+      "speaks": "Speaking",
+      "pinned": "Pinned",
+      "asked": "Asked to unmute",
+      "host": "Host",
+      "nobody": "Nobody else is here yet",
+      "options": "Options",
+      "sound": "Sound"
+    },
     "clock_page": {
       "title": "Clock",
       "today": "Today",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Now",
+        "none": "No meeting"
+      },
       "builtin": {
         "clock": "Clock",
         "nightstand": "Bedside clock",
@@ -3025,6 +3044,8 @@
         "who": "Calls",
         "who_hint_all": "A tap opens the list of screens.",
         "who_hint_one": "A tap calls this screen at once.",
+        "who_hint_zoom": "The tile says which meeting and when. A tap joins it.",
+        "next_zoom": "The next Zoom meeting",
         "everyone": "Choose from the list",
         "kind": "Kind of call",
         "kind_hint": "Video needs the Screen camera plugin with its part Video on both screens, otherwise it is a call with sound.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} is offline",
           "text": "You see what is on its SD card once the screen is back."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Join a meeting by itself",
+        "text": "An automation brings a screen into your Zoom meeting. Its microphone, sound and camera stay off unless you turn them on.",
+        "create": "Create a Zoom automation"
+      },
+      "title": "New Zoom automation",
+      "description": "Made in Tessera's Events: a screen joins a Zoom meeting.",
+      "steps": {
+        "when": {
+          "title": "When?",
+          "help": "It works for your own Zoom meetings. One you host often starts only once you are in it: then pick the planned time."
+        },
+        "only": {
+          "title": "Only when something is on?",
+          "help": "For example the lights in the studio. You can leave it out, or add more conditions in Home Assistant later."
+        },
+        "screen": {
+          "title": "Which screen?",
+          "help": "It wakes up and goes into the meeting."
+        },
+        "starts": {
+          "title": "What is on when it joins?",
+          "help": "What you leave off can be turned on at the screen during the meeting."
+        }
+      },
+      "moment": {
+        "planned": "At its planned time",
+        "planned_detail": "Also when nobody is in it yet",
+        "started": "When it really starts",
+        "started_detail": "Within about half a minute after somebody is in it"
+      },
+      "contains": "Only when the title contains",
+      "contains_hint": "Leave it empty for every meeting. Capitals make no difference.",
+      "pick_only": "Pick a light, switch or sensor",
+      "only": "Only while this is on",
+      "no_screen": "No screen can join yet: it needs the newest firmware, and the Zoom app has to be connected.",
+      "with": {
+        "microphone": "Microphone",
+        "speaker": "Sound",
+        "camera": "Camera",
+        "nothing": "Nothing, only the picture"
       }
     }
   }

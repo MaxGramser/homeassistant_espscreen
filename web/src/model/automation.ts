@@ -4,7 +4,7 @@
 // Assistant's list shows which automations came from here. Pure.
 import { yamlString } from "./alert-yaml";
 
-export type Automation = { alias: string; description?: string; triggers: Record<string, unknown>[]; actions: Record<string, unknown>[] };
+export type Automation = { alias: string; description?: string; triggers: Record<string, unknown>[]; conditions?: Record<string, unknown>[]; actions: Record<string, unknown>[] };
 /** How an entity starts an automation: a doorbell Home Assistant knows as one (its trigger doorbell.rang), any other event
  * entity, something that turns on (a sensor, a switch: Reolink's Visitor), or a button. */
 export type TriggerKind = "doorbell" | "event" | "on" | "press";
@@ -40,7 +40,7 @@ const isScalar = (value: unknown) => value === null || typeof value !== "object"
 function lines(value: Record<string, unknown>, indent: string): string[] {
   const out: string[] = [];
   for (const [key, item] of Object.entries(value)) {
-    if (item === undefined || item === "") continue;
+    if (item === undefined || item === "" || (Array.isArray(item) && !item.length)) continue;
     if (Array.isArray(item)) {
       if (item.every(isScalar)) out.push(`${indent}${key}: [${item.map(scalar).join(", ")}]`);
       else {

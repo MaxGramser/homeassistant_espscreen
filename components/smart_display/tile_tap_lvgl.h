@@ -87,7 +87,7 @@ inline void tap_energy(Widgets &w, const Tile &t, bool held) {
 // The Call tile: set to one screen a tap calls it, else it opens the list of the house's screens (docs/CALLS.md).
 inline void tap_call(const Tile &t) {
   ESP_LOGI("call", "the tile: %s", t.call_to.empty() ? "the list" : t.call_to.c_str());
-  if (t.call_to.empty()) call::open_list();
+  if (t.call_to.empty() || (t.call_to == zoom_room::NEXT && !zoom_room::next_any())) call::open_list();
   else call::dial(t.call_to, !t.call_sound_only);
 }
 #endif

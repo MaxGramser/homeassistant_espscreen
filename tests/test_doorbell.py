@@ -351,6 +351,20 @@ class TheAutomations(unittest.TestCase):
             'data': {'entity_id': 'lock.front_door'}, 'button2_text': 'Not now'}}]}
         self.assertEqual(automations.checked('alert', buttons)['actions'], buttons['actions'])
 
+    def test_a_zoom_automation_may_ask_for_a_word_and_for_something_that_is_on(self):
+        zoom = {'alias': 'Zoom', 'triggers': [{'trigger': 'event', 'event_type': 'esp_screens_zoom_meeting', 'event_data': {'moment': 'planned'}}],
+                'conditions': [{'condition': 'template', 'value_template': "{{ 'voice-over' in trigger.event.data.title | lower }}"},
+                               {'condition': 'state', 'entity_id': 'light.studio', 'state': 'on'}],
+                'actions': [{'event': 'esp_screens_zoom_join', 'event_data': {'screen': 'studio-screen', 'microphone': False}}]}
+        self.assertEqual(automations.checked('zoom', zoom)['conditions'], zoom['conditions'])
+        self.assertEqual(automations.kind_of(automations.new_id('zoom')), 'zoom')
+        for wrong in ([{'condition': 'state', 'entity_id': 'light.studio'}], [{'condition': 'or', 'conditions': []}], ['x'], {'condition': 'state'},
+                      [{'condition': 'template', 'value_template': 'x' * 301}]):
+            with self.assertRaises(ValueError):
+                automations.checked('zoom', {**zoom, 'conditions': wrong})
+        with self.assertRaises(ValueError):
+            automations.checked('doorbell', {**self.automation, 'conditions': zoom['conditions']})
+
     def test_the_list_by_id_and_by_name(self):
         states = {'automation.tessera_doorbell': {'state': 'on', 'attributes': {'id': 'tessera_doorbell_0a1b2c3d', 'friendly_name': 'Tessera: Doorbell'}},
                   'automation.by_hand': {'state': 'off', 'attributes': {'id': '1700000000', 'friendly_name': 'Tessera: made by hand'}},
