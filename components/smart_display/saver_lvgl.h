@@ -125,13 +125,7 @@ inline void saver_words() {
     int top = w.first.y;
     for (const auto &r : {keys.plus, keys.minus, keys.play}) if (r.w > 0) top = std::min(top, r.y);
     top = std::max(0, top - margin / 2);
-    saver_band = lv_obj_create(camera_root);
-    lv_obj_remove_style_all(saver_band);
-    lv_obj_remove_flag(saver_band, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-    lv_obj_set_pos(saver_band, 0, top);
-    lv_obj_set_size(saver_band, width, height - top);
-    lv_obj_set_style_bg_color(saver_band, theme::color(theme::CAMERA_PAGE), 0);
-    lv_obj_set_style_bg_opa(saver_band, LV_OPA_COVER, 0);
+    saver_band = kit::box(camera_root, {.at = {0, top, width, height - top}, .ground = theme::CAMERA_PAGE});
   }
   // The words stand on the picture's own dark ground on every glass: its ink, never the media card's.
   const uint32_t words = theme::hex(theme::CAMERA_INK);
@@ -263,23 +257,13 @@ inline void saver_keys_draw() {
   const lv_font_t *small = mini_icon_font ? mini_icon_font : detail_font;
   auto key = [&](int n, const media_card::Rect &r, const char *glyph, const lv_font_t *font, bool primary) {
     if (r.w <= 0) return;
-    auto *o = lv_obj_create(camera_root);
-    lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    auto *o = kit::box(camera_root, {.at = r, .radius = kit::ROUND});
     lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_ext_click_area(o, ui::px(6));
-    lv_obj_set_pos(o, r.x, r.y);
-    lv_obj_set_size(o, r.w, r.h);
-    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
     // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
     theme::wear(o, primary ? theme::Dress{ink, ink} : theme::haze(ink, 56));
     theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);
-    auto *icon = lv_label_create(o);
-    lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
-    if (font) lv_obj_set_style_text_font(icon, font, 0);
-    lv_obj_set_style_text_color(icon, primary ? theme::color(theme::CAMERA_PAGE) : theme::rgb(ink), 0);
-    lv_label_set_text(icon, glyph);
-    lv_obj_center(icon);
+    lv_obj_center(kit::icon(o, glyph, {.font = font, .ink = primary ? kit::Colour(theme::CAMERA_PAGE) : kit::Colour(ink)}));
     // The play key takes a short tap, as every play key; a volume key its release, so a slow press still steps, and
     // volume down also the hold that mutes.
     lv_obj_add_event_cb(o, saver_key_event, n == 2 ? LV_EVENT_SHORT_CLICKED : LV_EVENT_CLICKED, (void *) (intptr_t) n);

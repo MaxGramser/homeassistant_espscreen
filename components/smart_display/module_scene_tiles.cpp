@@ -536,9 +536,8 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   auto *&obj = w.parts[0];
   View *v = nullptr;
   if (!obj) {
-    obj = lv_obj_create(w.extra);
-    lv_obj_remove_style_all(obj);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    obj = kit::room(w.extra);
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
     v = new View();
     v->obj = obj;
     views.push_back(v);
@@ -595,9 +594,7 @@ void saver(lv_obj_t *root, const SaverFace &face) {
   for (auto *known : views) if (known->saver && lv_obj_get_parent(known->obj) == root) v = known;
   const bool made = !v;
   if (made) {
-    auto *obj = lv_obj_create(root);
-    lv_obj_remove_style_all(obj);
-    lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+    auto *obj = kit::room(root);
     lv_obj_move_to_index(obj, 0);
     v = new View();
     v->obj = obj; v->sky = v->saver = v->fed = true;

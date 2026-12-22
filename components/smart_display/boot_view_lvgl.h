@@ -18,10 +18,7 @@ inline lv_obj_t *boot_panel = nullptr, *boot_text = nullptr, *boot_spinner = nul
 // The mark and the name side by side in one box, sized to what they hold. Null where the build has neither.
 inline lv_obj_t *boot_brand_create(lv_obj_t *parent) {
   if (!brand_font && !brand_mark) return nullptr;
-  auto *box = lv_obj_create(parent);
-  lv_obj_remove_style_all(box);
-  lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
+  auto *box = kit::room(parent);
   int width = 0, height = 0, mark = 0;
   lv_obj_t *image = nullptr;
 #if LV_USE_IMAGE
@@ -91,18 +88,10 @@ inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &
   const auto m = steps_measure(steps, font, width);
   const int tile = m.tile, gap = m.gap, row_gap = m.row_gap, widest = m.widest;
   const auto &heights = m.heights;
-  auto *box = lv_obj_create(parent);
-  lv_obj_remove_style_all(box);
-  lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
+  auto *box = kit::room(parent);
   int y = 0;
   for (size_t i = 0; i < steps.size(); ++i) {
-    auto *mark = lv_obj_create(box);
-    lv_obj_remove_style_all(mark);
-    lv_obj_set_size(mark, tile, tile);
-    lv_obj_set_style_radius(mark, tile * 26 / 100, 0);
-    lv_obj_set_style_bg_opa(mark, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(mark, lv_color_hex(theme::mark(theme::hex(marks[i % 4]))), 0);
+    auto *mark = kit::box(box, {.at = {0, 0, tile, tile}, .ground = theme::mark(theme::hex(marks[i % 4])), .radius = tile * 26 / 100});
     // On the middle of the first line.
     lv_obj_set_pos(mark, 0, y + (line - tile) / 2);
     auto *words = lv_label_create(box);
@@ -136,11 +125,7 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
     return label;
   };
   if (!boot_panel) {
-    boot_panel = lv_obj_create(page);
-    lv_obj_remove_style_all(boot_panel);
-    lv_obj_remove_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(boot_panel, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(boot_panel, lv_pct(100), lv_pct(100));
+    boot_panel = kit::room(page, {0, 0, lv_pct(100), lv_pct(100)});
     // The name's place in the drawing order: under the tiles, the cards and an alert.
     lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));
     boot_brand = boot_brand_create(boot_panel);

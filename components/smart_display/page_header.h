@@ -1,5 +1,6 @@
 #pragma once
 #include "header_bar.h"
+#include "kit.h"
 #include "theme.h"
 #include "tile_icon.h"
 #include "esphome/core/time.h"
@@ -180,10 +181,7 @@ public:
     set_visible(time_label, false);
     auto *page = lv_obj_get_parent(room_label);
     if (!header_root) {
-      header_root = lv_obj_create(page);
-      lv_obj_remove_style_all(header_root);
-      lv_obj_remove_flag(header_root, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(header_root, LV_OBJ_FLAG_SCROLLABLE);
+      header_root = kit::room(page);
       // The clock label's place in the drawing order: under the tiles, cards and overlays.
       lv_obj_move_to_index(header_root, lv_obj_get_index(time_label));
       for (auto &slot : header_slots) {
@@ -204,9 +202,7 @@ public:
       // The finger's area, over the glyph and bigger than it: an empty object that only takes taps. It sits on the
       // page itself, one place above the strip that opens the settings page on a long press, so a tap on the house
       // is the house's; the cards and the alert stay above it and keep every tap of their own.
-      header_home_tap = lv_obj_create(page);
-      lv_obj_remove_style_all(header_home_tap);
-      lv_obj_remove_flag(header_home_tap, LV_OBJ_FLAG_SCROLLABLE);
+      header_home_tap = kit::room(page);
       lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_HIDDEN);
       lv_obj_move_to_index(header_home_tap, surface.hold_area && lv_obj_get_parent(surface.hold_area) == page
@@ -229,9 +225,7 @@ public:
         }
       }, LV_EVENT_ALL, this);
       // The same kind of finger's area over the screen's own items, in the same place in the drawing order.
-      status_tap = lv_obj_create(page);
-      lv_obj_remove_style_all(status_tap);
-      lv_obj_remove_flag(status_tap, LV_OBJ_FLAG_SCROLLABLE);
+      status_tap = kit::room(page);
       lv_obj_add_flag(status_tap, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(status_tap, LV_OBJ_FLAG_HIDDEN);
       lv_obj_move_to_index(status_tap, lv_obj_get_index(header_home_tap) + 1);
@@ -241,9 +235,7 @@ public:
       }, LV_EVENT_CLICKED, this);
       // And one over each item, for an entity's that opens a card: the item it covers rides on the area's own user data.
       for (auto *&tap : item_taps) {
-        tap = lv_obj_create(page);
-        lv_obj_remove_style_all(tap);
-        lv_obj_remove_flag(tap, LV_OBJ_FLAG_SCROLLABLE);
+        tap = kit::room(page);
         lv_obj_add_flag(tap, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_flag(tap, LV_OBJ_FLAG_HIDDEN);
         lv_obj_move_to_index(tap, lv_obj_get_index(status_tap) + 1);
@@ -253,11 +245,7 @@ public:
           if (renderer->item_action) renderer->item_action(static_cast<size_t>(item));
         }, LV_EVENT_CLICKED, this);
       }
-      header_ring = lv_obj_create(header_root);
-      lv_obj_remove_style_all(header_ring);
-      lv_obj_remove_flag(header_ring, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(header_ring, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_style_radius(header_ring, LV_RADIUS_CIRCLE, 0);
+      header_ring = kit::box(header_root, {.radius = kit::ROUND});
       lv_obj_add_style(header_ring, theme::style(theme::Paint::slate), 0);
       lv_obj_set_style_border_opa(header_ring, LV_OPA_COVER, 0);
       lv_obj_add_flag(header_ring, LV_OBJ_FLAG_HIDDEN);

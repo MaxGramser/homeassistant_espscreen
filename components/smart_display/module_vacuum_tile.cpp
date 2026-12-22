@@ -411,17 +411,11 @@ static void finger(lv_event_t *e) {
 
 // ---- Drawing the face ----
 static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  if (takes_finger) {
-    lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
-      lv_obj_add_event_cb(o, finger, code, nullptr);
-  } else {
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  }
-  lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, nullptr);
+  auto *o = kit::canvas(parent, draw);
+  if (!takes_finger) return o;
+  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED})
+    lv_obj_add_event_cb(o, finger, code, nullptr);
   return o;
 }
 void release(Widgets &w) {

@@ -1173,16 +1173,10 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   auto *&bars = w.parts[0], *&name = w.parts[1], *&number = w.parts[2], *&unit = w.parts[3];
   auto label = [&](lv_obj_t *&o) {
     if (o) return;
-    o = lv_label_create(w.extra);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_label_set_long_mode(o, LV_LABEL_LONG_DOT);
+    o = kit::words(w.extra, "", {});
   };
   if (!bars) {
-    bars = lv_obj_create(w.extra);
-    lv_obj_remove_style_all(bars);
-    lv_obj_remove_flag(bars, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(bars, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_event_cb(bars, today_draw, LV_EVENT_DRAW_MAIN, nullptr);
+    bars = kit::canvas(w.extra, today_draw);
     lv_obj_add_event_cb(bars, [](lv_event_t *e) { today_of.erase(static_cast<lv_obj_t *>(lv_event_get_current_target(e))); },
                         LV_EVENT_DELETE, nullptr);
   }

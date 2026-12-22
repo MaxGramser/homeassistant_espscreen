@@ -12,8 +12,8 @@ from tests.firmware_sources import ROOT as COMPONENT
 KIT = {'kit.h', 'kit.cpp'}
 # What makes a part without the kit, and in how many places of the component that is still done.
 LEFT = {
-    'lv_obj_create(': 93,
-    'lv_label_create(': 57,
+    'lv_obj_create(': 9,
+    'lv_label_create(': 31,
 }
 
 

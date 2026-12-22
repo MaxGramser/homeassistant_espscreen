@@ -69,15 +69,7 @@ inline int extra = 0;
 inline int row_x = 0, row_w = 0, row_h = 0, row_inset = 0, row_text_y = 0;
 // A row's own white card, as each of the three has one (a change of look builds the card again).
 inline lv_obj_t *row_card(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *box = lv_obj_create(parent);
-  lv_obj_remove_style_all(box);
-  lv_obj_remove_flag(box, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(box, x, y); lv_obj_set_size(box, w, h);
-  lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(box, ui::px(ui::large() ? 18 : 10), 0);
-  lv_obj_set_style_border_width(box, 1, 0);
-  lv_obj_set_style_bg_color(box, theme::color(theme::CARD), 0);
-  lv_obj_set_style_border_color(box, theme::color(theme::LINE), 0);
+  auto *box = kit::box(parent, {.at = {x, y, w, h}, .ground = theme::CARD, .radius = ui::px(ui::large() ? 18 : 10), .line = theme::LINE});
   return box;
 }
 // The picker's own spectrum: the colours a light can take, not a look, so they stay the same in dark.

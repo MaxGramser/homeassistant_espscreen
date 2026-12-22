@@ -18,6 +18,7 @@
 #include <string>
 #include "lvgl.h"
 #include "header_bar.h"
+#include "kit.h"
 #include "overlay_card.h"
 #include "theme.h"
 #include "ui_scale.h"
@@ -101,15 +102,11 @@ inline void patch_event(lv_event_t *e) {
 }
 inline void patch(lv_obj_t *key) {
   if (!key) return;
-  auto *patch = lv_obj_create(key);
-  lv_obj_remove_style_all(patch);
-  lv_obj_remove_flag(patch, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(patch, LV_OBJ_FLAG_SCROLLABLE);
+  auto *patch = kit::box(key, {.radius = kit::ROUND});
+  lv_obj_set_style_bg_opa(patch, LV_OPA_COVER, 0);
   lv_obj_add_flag(patch, LV_OBJ_FLAG_IGNORE_LAYOUT);
   lv_obj_add_flag(patch, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_style(patch, theme::style(theme::Paint::page_pressed), 0);
-  lv_obj_set_style_bg_opa(patch, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(patch, LV_RADIUS_CIRCLE, 0);
   lv_obj_move_to_index(patch, 0);  // behind the chevron
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(key, patch_event, code, patch);
 }
@@ -155,10 +152,7 @@ inline int dots(lv_obj_t *row, int current, int total) {
   }
   const int wanted = words ? 0 : total;
   while (count < wanted) {
-    auto *d = lv_obj_create(row);
-    lv_obj_remove_style_all(d);
-    lv_obj_remove_flag(d, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-    lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+    auto *d = kit::box(row, {.radius = kit::ROUND});
     ++count;
   }
   if (words && !label && words_font) {
@@ -215,11 +209,7 @@ inline void key_event(lv_event_t *e) {
 // One half: the whole half takes touches. CLICKED, not SHORT_CLICKED: LVGL sends no short click after a press of
 // 400 ms, so a firm or slow press did nothing (firmware 0.2.65+); the bar has no hold of its own.
 inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, int inset, Step step) {
-  auto *key = lv_obj_create(parent);
-  lv_obj_remove_style_all(key);
-  lv_obj_set_pos(key, x, y);
-  lv_obj_set_size(key, w, h);
-  lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
+  auto *key = kit::room(parent, {x, y, w, h});
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_user_data(key, (void *) (intptr_t) (left ? -1 : 1));
   auto *chevron = lv_label_create(key);
@@ -239,11 +229,7 @@ inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, i
 inline Bar make_in(lv_obj_t *parent, int x, int y, int w, int h, Step step, int inset) {
   Bar bar;
   bar.prev = half(parent, x, y, w / 2, h, true, inset, step);
-  bar.dots = lv_obj_create(parent);
-  lv_obj_remove_style_all(bar.dots);
-  lv_obj_remove_flag(bar.dots, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(bar.dots, x, y);
-  lv_obj_set_size(bar.dots, w, h);
+  bar.dots = kit::room(parent, {x, y, w, h});
   bar.next = half(parent, x + w - w / 2, y, w / 2, h, false, inset, step);
   return bar;
 }

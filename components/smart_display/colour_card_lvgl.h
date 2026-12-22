@@ -80,10 +80,9 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
   colour_root = kit::page(lv_screen_active(), kit::NONE);
   lv_obj_add_style(colour_root, theme::style(theme::Paint::page_soft), 0);  // it follows the look while it is open
   lv_obj_set_style_bg_opa(colour_root, LV_OPA_COVER, 0);
-  auto *card = light_controls::card = lv_obj_create(colour_root);
-  lv_obj_remove_style_all(card);
+  auto *card = light_controls::card = kit::room(colour_root);
+  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_height(card, lv_pct(100));
-  lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
   overlay_card::frame(card, overlay_card::controls);
   int rows_width = overlay_card::content_width();
 #ifdef SD_MOD_LIGHT_PRESETS

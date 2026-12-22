@@ -25,8 +25,8 @@ inline PanelMetrics panel_metrics_full(bool big) {
   return big ? PanelMetrics{ui::px(120), ui::px(84), ui::px(24), ui::px(16), ui::px(300), ui::px(84), ui::px(400), ui::px(56), ui::px(120), ui::px(60), ui::px(30), ui::px(8), ui::px(4)} : PanelMetrics{ui::px(80), ui::px(44), ui::px(12), ui::px(8), ui::px(200), ui::px(48), ui::px(260), ui::px(34), ui::px(76), ui::px(40), ui::px(18), ui::px(6), ui::px(4)};
 }
 inline lv_obj_t *panel_obj(lv_obj_t *parent,bool clickable) {
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
-  if(clickable)lv_obj_add_flag(o,LV_OBJ_FLAG_CLICKABLE);else lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
+  auto *o=kit::room(parent);
+  if(clickable)lv_obj_add_flag(o,LV_OBJ_FLAG_CLICKABLE);
   return o;
 }
 // Like the custom parts: a card without controls hides the slot's panel and a later card with
@@ -261,9 +261,10 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
 inline void set_busy(Widgets &w,bool busy,bool large){
   if(!busy){if(w.busy)lv_obj_add_flag(w.busy,LV_OBJ_FLAG_HIDDEN);return;}
   if(!w.busy){
-    w.busy=lv_obj_create(w.tile);lv_obj_remove_style_all(w.busy);lv_obj_remove_flag(w.busy,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(w.busy,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_style(w.busy,theme::style(theme::Paint::veil),0);lv_obj_set_style_bg_opa(w.busy,LV_OPA_60,0);
-    lv_obj_set_style_radius(w.busy,lv_obj_get_style_radius(w.tile,LV_PART_MAIN),0);
+    w.busy=kit::box(w.tile,{.radius=lv_obj_get_style_radius(w.tile,LV_PART_MAIN)});
+    lv_obj_add_flag(w.busy,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_style(w.busy,theme::style(theme::Paint::veil),0);
+    lv_obj_set_style_bg_opa(w.busy,LV_OPA_60,0);
     w.spinner=spinner_create(w.busy,ui::px(large?30:20),ui::px(large?4:3));
     if(w.spinner)lv_obj_center(w.spinner);
   }
@@ -433,9 +434,10 @@ inline void climate_mode_key_event(lv_event_t *e){
 inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_tile::Rect r,const tile_controls::Key &k,bool words,
                          const lv_font_t *glyphs,const lv_font_t *text,bool ready,const Tile &t){
   if(!p){
-    p=lv_obj_create(parent);lv_obj_remove_style_all(p);lv_obj_set_style_radius(p,LV_RADIUS_CIRCLE,0);
-    lv_obj_set_style_bg_opa(p,LV_OPA_COVER,LV_STATE_PRESSED);lv_obj_set_style_opa(p,LV_OPA_40,LV_STATE_DISABLED);
-    lv_obj_add_flag(p,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(p,LV_OBJ_FLAG_SCROLLABLE);
+    p=kit::box(parent,{.radius=kit::ROUND});
+    lv_obj_set_style_bg_opa(p,LV_OPA_COVER,LV_STATE_PRESSED);
+    lv_obj_set_style_opa(p,LV_OPA_40,LV_STATE_DISABLED);
+    lv_obj_add_flag(p,LV_OBJ_FLAG_CLICKABLE);
     for(int c=0;c<2;++c){auto *label=lv_label_create(p);lv_obj_remove_flag(label,LV_OBJ_FLAG_CLICKABLE);}
     lv_obj_add_event_cb(p,climate_mode_key_event,LV_EVENT_SHORT_CLICKED,(void*)(uintptr_t)code);
   }
@@ -471,8 +473,8 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
 // beside the icons where every segment has room for its own ("Heat", "Cool", "Auto"). Segments past them hide.
 inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&track,lv_obj_t **segments,climate_tile::Rect bar,
                           int room,const climate_tile::Metrics &cm,bool large){
-  if(!track){track=lv_obj_create(parent);lv_obj_remove_style_all(track);lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);
-    lv_obj_set_style_radius(track,LV_RADIUS_CIRCLE,0);lv_obj_remove_flag(track,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(track,LV_OBJ_FLAG_SCROLLABLE);}
+  if(!track){track=kit::box(parent,{.radius=kit::ROUND});
+  lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);}
   lv_obj_set_pos(track,bar.x,bar.y);lv_obj_set_size(track,bar.w,bar.h);lv_obj_remove_flag(track,LV_OBJ_FLAG_HIDDEN);
   // The rail the modes stand on: on a glass of ink it is paper in a rim, so a mode that is not chosen has a ground to
   // be tapped on (without it the modes were loose glyphs beside the chosen one's pill).

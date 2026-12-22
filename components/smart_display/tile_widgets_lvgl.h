@@ -218,7 +218,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_set_height(title,lv_font_get_line_height(lv_obj_get_style_text_font(title,LV_PART_MAIN)));
   lv_obj_set_height(value,lv_font_get_line_height(w.value_font));
   lv_label_set_long_mode(title,LV_LABEL_LONG_DOT);lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
-  w.progress=lv_obj_create(tile);lv_obj_remove_style_all(w.progress);lv_obj_set_size(w.progress,0,3);lv_obj_align(w.progress,LV_ALIGN_BOTTOM_LEFT,0,0);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+  w.progress=kit::room(tile,{0,0,0,3});lv_obj_align(w.progress,LV_ALIGN_BOTTOM_LEFT,0,0);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
   // The strip along the card's foot. Its track and fill follow the card's palette (render_slot), which is drawn before
   // it shows.
   w.slider=kit::slider(tile,{.at={0,0,width-24,ui::px(ui::large()?28:10)},.on_move=slider_event,.user=(void*)(uintptr_t)index});
@@ -435,8 +435,7 @@ inline void extra_edges(lv_event_t *e) {
 }
 inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   if(!w.extra){
-    w.extra=lv_obj_create(w.tile);lv_obj_remove_style_all(w.extra);lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_event_cb(w.extra,extra_draw,LV_EVENT_DRAW_MAIN,&w);
+    w.extra=kit::canvas(w.tile,extra_draw,{},&w);
     lv_obj_add_event_cb(w.extra,extra_edges,LV_EVENT_DRAW_POST,&w);
     // LVGL draws the children of an object whose overflow is visible only as far as its own extra draw size: a clock
     // face asks for the card's padding, so its dial and a date's descenders show up to the card's edge.
@@ -481,7 +480,7 @@ inline lv_obj_t *part_label(Widgets &w,unsigned i,const lv_font_t *font,int x,in
 }
 inline lv_obj_t *part_dot(Widgets &w,unsigned i,int x,int y,int size) {
   auto *&p=w.parts[i];
-  if(!p){p=lv_obj_create(w.extra);lv_obj_remove_style_all(p);lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);lv_obj_set_style_radius(p,LV_RADIUS_CIRCLE,0);lv_obj_remove_flag(p,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(p,LV_OBJ_FLAG_SCROLLABLE);}
+  if(!p){p=kit::box(w.extra,{.radius=kit::ROUND});lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);}
   lv_obj_set_pos(p,x,y);lv_obj_set_size(p,size,size);return p;
 }
 // Points are relative to (x,y): the line object then covers only its own rectangle.

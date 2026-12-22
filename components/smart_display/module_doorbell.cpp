@@ -240,43 +240,24 @@ Rows two_rows(int key_h) {
 // A key of the view: a pill as wide as its place, its glyph and its word at the left, as the keys of a card are; with
 // `line`, a smaller line under the word (the door's state, Talk's "Coming soon").
 lv_obj_t *pill(lv_obj_t *root, const live_view::Rect &at, lv_obj_t *&icon, lv_obj_t *&text, lv_obj_t **line = nullptr) {
-  auto *key = lv_obj_create(root);
-  lv_obj_remove_style_all(key);
-  lv_obj_set_pos(key, at.x, at.y);
-  lv_obj_set_size(key, at.w, at.h);
-  lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+  auto *key = kit::box(root, {.at = at, .radius = kit::ROUND});
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
+  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
   // The glyph a padding in from the left, the word a quarter of the key's height after it, both on its middle line
   // (this LVGL has no flex layout).
   // The words end a quarter of the key's height before its round end: three keys side by side under the picture of
   // a glass standing up leave each about a fifth of the glass, and "Sound on" broke onto two lines with the glyph's
   // padding on both sides (a render of the reTerminal D1001 standing, 2026-11-11). One line each: a longer word dots.
   const int pad = at.h * 42 / 100, word_x = word_at(at.h), words = std::max(1, at.w - word_x - at.h / 4);
-  icon = lv_label_create(key);
-  if (mini_icon_font) lv_obj_set_style_text_font(icon, mini_icon_font, 0);
+  icon = kit::icon(key, "", {.font = mini_icon_font, .ink = theme::ON_ACCENT});
   lv_obj_align(icon, LV_ALIGN_LEFT_MID, pad, 0);
-  text = lv_label_create(key);
   // The word in the name's font, readable from a step back, as large as the doorbell's name.
-  const lv_font_t *word = title_font();
-  if (word) lv_obj_set_style_text_font(text, word, 0);
-  lv_label_set_long_mode(text, LV_LABEL_LONG_DOT);
-  lv_obj_set_size(text, words, word ? lv_font_get_line_height(word) : LV_SIZE_CONTENT);
+  text = kit::words(key, "", {.w = words, .font = title_font(), .ink = theme::ON_ACCENT});
   lv_obj_align(text, LV_ALIGN_LEFT_MID, word_x, 0);
-  for (auto *part : {icon, text}) {
-    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_text_color(part, theme::color(theme::ON_ACCENT), 0);
-  }
   if (line) {
     // The word and the line together on the key's middle, a sixth of the line's height apart, the line in the card's
     // detail font. Placed from the key's top: offsets from its middle left the line on the word (2026-10-28, a photo).
-    *line = lv_label_create(key);
-    if (detail_font) lv_obj_set_style_text_font(*line, detail_font, 0);
-    lv_label_set_long_mode(*line, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(*line, words, detail_font ? lv_font_get_line_height(detail_font) : LV_SIZE_CONTENT);
-    lv_obj_remove_flag(*line, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_text_color(*line, theme::color(theme::ON_ACCENT), 0);
+    *line = kit::words(key, "", {.w = words, .font = detail_font, .ink = theme::ON_ACCENT});
     const auto rows = two_rows(at.h);
     lv_obj_align(text, LV_ALIGN_TOP_LEFT, word_x, rows.top);
     lv_obj_align(*line, LV_ALIGN_TOP_LEFT, word_x, rows.line);
@@ -399,49 +380,22 @@ void build(lv_obj_t *root, const std::string &name) {
   const auto home = detail_bar::back_slot(root);
   const auto m = detail_bar::metrics();
   // The disc where the back key stands, in the doorbell's amber, with a ring around it while it rings.
-  halo = lv_obj_create(root);
-  lv_obj_remove_style_all(halo);
   const int grow = home.h * 13 / 100;
-  lv_obj_set_pos(halo, home.x - grow, home.y - grow);
-  lv_obj_set_size(halo, home.w + 2 * grow, home.h + 2 * grow);
-  lv_obj_set_style_radius(halo, LV_RADIUS_CIRCLE, 0);
+  halo = kit::box(root, {.at = {home.x - grow, home.y - grow, home.w + 2 * grow, home.h + 2 * grow}, .radius = kit::ROUND});
   // The disc and its ring are a mark on the dark stage (theme::stage_mark), the ring a little fainter (theme::whole).
   lv_obj_set_style_border_color(halo, lv_color_hex(theme::stage_mark(theme::MARK_AMBER)), 0);
   lv_obj_set_style_border_width(halo, std::max(2, ui::px(3)), 0);
   lv_obj_set_style_border_opa(halo, theme::whole(LV_OPA_60), 0);
-  lv_obj_remove_flag(halo, LV_OBJ_FLAG_CLICKABLE);
-  disc = lv_obj_create(root);
-  lv_obj_remove_style_all(disc);
-  lv_obj_set_pos(disc, home.x, home.y);
-  lv_obj_set_size(disc, home.w, home.h);
-  lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(disc, lv_color_hex(theme::stage_mark(theme::MARK_AMBER)), 0);
-  lv_obj_remove_flag(disc, LV_OBJ_FLAG_CLICKABLE);
-  auto *glyph = lv_label_create(disc);
-  if (detail_bar::icon_font) lv_obj_set_style_text_font(glyph, detail_bar::icon_font, 0);
-  lv_obj_set_style_text_color(glyph, theme::color(theme::CAMERA_PAGE), 0);  // black on amber in both looks
-  lv_label_set_text(glyph, DOORBELL);
-  lv_obj_center(glyph);
+  disc = kit::box(root, {.at = home, .ground = theme::stage_mark(theme::MARK_AMBER), .radius = kit::ROUND});
+  lv_obj_center(kit::icon(disc, DOORBELL, {.font = detail_bar::icon_font, .ink = theme::CAMERA_PAGE}));  // black on amber in both looks
   // The name and, under it, how long ago it rang, left of the keys at the right.
   const auto close_at = detail_bar::right_slot(root, 0), spin_at = detail_bar::right_slot(root, 1);
   const int left = home.x + home.w + m.gap * 3 / 2, width = std::max(1, spin_at.x - m.gap - left);
   const lv_font_t *big = title_font();
   const int line = big ? lv_font_get_line_height(big) : home.h / 2, small = detail_font ? lv_font_get_line_height(detail_font) : line / 2;
   const int y = home.y + std::max(0, (home.h - line - small) / 2);
-  camera_title = lv_label_create(root);
-  if (big) lv_obj_set_style_text_font(camera_title, big, 0);
-  lv_obj_set_style_text_color(camera_title, theme::color(theme::CAMERA_INK), 0);
-  lv_label_set_long_mode(camera_title, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(camera_title, left, y);
-  lv_obj_set_size(camera_title, width, line);
-  lv_label_set_text(camera_title, name.c_str());
-  note = lv_label_create(root);
-  if (detail_font) lv_obj_set_style_text_font(note, detail_font, 0);
-  lv_obj_set_style_text_color(note, theme::color(theme::CAMERA_NOTE), 0);
-  lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(note, left, y + line);
-  lv_obj_set_size(note, width, small);
+  camera_title = kit::words(root, name, {.x = left, .y = y, .w = width, .font = big, .ink = theme::CAMERA_INK});
+  note = kit::words(root, "", {.x = left, .y = y + line, .w = width, .font = detail_font, .ink = theme::CAMERA_NOTE});
   note_said.clear();
   // The close key at the right, where a card's key at the right stands.
   kit::key(root, {.at = close_at, .icon = CLOSE, .on_tap = [](lv_event_t *) {
@@ -487,27 +441,17 @@ void build(lv_obj_t *root, const std::string &name) {
     talk_bar_h = at_key.h * 44 / 100;
     const int right = at_key.h * 42 / 100;
     for (int i = 0; i < TALK_BARS; ++i) {
-      auto *bar = lv_obj_create(talk_key);
-      lv_obj_remove_style_all(bar);
-      lv_obj_remove_flag(bar, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_set_size(bar, thin, talk_bar_h / 2);
-      lv_obj_set_style_radius(bar, LV_RADIUS_CIRCLE, 0);
-      lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
-      lv_obj_set_style_bg_color(bar, theme::color(theme::ON_ACCENT), 0);
+      auto *bar = kit::box(talk_key, {.at = {0, 0, thin, talk_bar_h / 2}, .ground = theme::ON_ACCENT, .radius = kit::ROUND});
       lv_obj_align(bar, LV_ALIGN_RIGHT_MID, -(right + (TALK_BARS - 1 - i) * step), 0);
       lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
       talk_bars[i] = bar;
     }
     // The words while it talks, measured as drawn, against the room the bars leave them.
     const int room = at_key.w - word_at(at_key.h) - right - (TALK_BARS - 1) * step - thin - at_key.h / 8;
-    const auto width_of = [&](const char *words, const lv_font_t *font) {
-      auto *probe = lv_label_create(talk_key);
-      if (font) lv_obj_set_style_text_font(probe, font, 0);
-      lv_label_set_text(probe, words);
-      lv_obj_update_layout(probe);
-      const int w = lv_obj_get_width(probe);
-      lv_obj_delete(probe);
-      return w;
+    const auto width_of = [](const char *words, const lv_font_t *font) {
+      lv_point_t size;
+      lv_text_get_size(&size, words, font ? font : lv_font_get_default(), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      return (int) size.x;
     };
     talk_bars_fit = width_of(screen_text::tr(screen_text::txt::doorbell_talking), title_font()) <= room &&
                     width_of(screen_text::tr(screen_text::txt::doorbell_tap_stop), detail_font) <= room;

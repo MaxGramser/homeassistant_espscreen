@@ -31,6 +31,24 @@ lv_obj_t *box(lv_obj_t *parent, const Box &props) {
   return o;
 }
 
+lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, const Rect &at, void *user) {
+  auto *o = room(parent, at);
+  lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, user);
+  return o;
+}
+
+lv_obj_t *scroller(lv_obj_t *parent, const Rect &at) {
+  auto *o = room(parent, at);
+  lv_obj_add_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+  lv_obj_set_scroll_dir(o, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(o, LV_SCROLLBAR_MODE_ACTIVE);
+  lv_obj_set_style_width(o, ui::px(4), LV_PART_SCROLLBAR);
+  lv_obj_set_style_radius(o, ui::px(2), LV_PART_SCROLLBAR);
+  lv_obj_set_style_bg_color(o, theme::color(theme::TICK), LV_PART_SCROLLBAR);
+  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_SCROLLBAR);
+  return o;
+}
+
 lv_obj_t *page(lv_obj_t *parent, Colour ground, lv_opa_t strength) {
   auto *o = box(parent, {.at = {0, 0, lv_pct(100), lv_pct(100)}, .ground = ground});
   if (strength != LV_OPA_COVER) lv_obj_set_style_bg_opa(o, strength, 0);

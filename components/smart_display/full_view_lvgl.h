@@ -313,10 +313,7 @@ inline void map_key_event(lv_event_t *e) {
 inline void map_keys_create() {
   const auto b = view_bar();
   auto group = [](int w, int h) {
-    auto *box = lv_obj_create(camera_root);
-    lv_obj_remove_style_all(box);
-    lv_obj_set_size(box, w, h);
-    lv_obj_remove_flag(box, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));  // a finger beside a key is on the map
+    auto *box = kit::room(camera_root, {0, 0, w, h});  // a finger beside a key is on the map
     return box;
   };
   auto key = [&](lv_obj_t *box, int x, int y, const char *glyph, int k) {
@@ -391,9 +388,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     if (!glass.claim(full_view, full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
       lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
   }
-  camera_note = lv_label_create(camera_root);
-  if (detail_font) lv_obj_set_style_text_font(camera_note, detail_font, 0);
-  lv_obj_set_style_text_color(camera_note, theme::color(on_page ? theme::MUTED : theme::CAMERA_NOTE), 0);
+  camera_note = kit::words(camera_root, "", {.lines = 0, .font = detail_font, .ink = on_page ? theme::MUTED : theme::CAMERA_NOTE});
   lv_obj_center(camera_note);
   camera_note_text("");
   // A screensaver's picture has the glass to itself: no bar, no key, no name. They were made and taken away
@@ -481,13 +476,8 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     else if (!best && !map_focus.empty() && !map_pinned) map_focus_on("");
   }, LV_EVENT_SHORT_CLICKED, nullptr);
   const lv_font_t *title_font = watch_font ? watch_font : detail_font;
-  camera_title = lv_label_create(camera_root);
-  if (title_font) lv_obj_set_style_text_font(camera_title, title_font, 0);
-  lv_obj_set_style_text_color(camera_title, theme::color(theme::CAMERA_INK), 0);
-  lv_obj_set_style_text_align(camera_title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_long_mode(camera_title, LV_LABEL_LONG_DOT);
+  camera_title = kit::words(camera_root, name, {.font = title_font, .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
   detail_bar::place_title(camera_title, camera_root);
-  lv_label_set_text(camera_title, name.c_str());
   camera_name = name;
   // A map (firmware 0.21.0+) is light in the light look, where the camera's white name would vanish: its name is the
   // pill its tile carries, ink on the card's colour, as high as the back key and centred over the map.

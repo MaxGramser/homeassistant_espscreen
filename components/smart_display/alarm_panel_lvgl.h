@@ -419,8 +419,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
   const unsigned send_after=alarm_send_after();
   const auto l=keypad_layout(m,width,top,bottom,dots_shown(send_after,(unsigned)alarm_pad.code.size()));
   alarm_keypad_layout=l;
-  alarm_dots=lv_obj_create(detail_root);lv_obj_remove_style_all(alarm_dots);lv_obj_set_pos(alarm_dots,l.dots.x,l.dots.y);
-  lv_obj_remove_flag(alarm_dots,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(alarm_dots,LV_OBJ_FLAG_SCROLLABLE);
+  alarm_dots=kit::room(detail_root,{l.dots.x,l.dots.y});
   alarm_draw_dots(l);
   if(alarm_pad.shake_at&&esphome::millis()-alarm_pad.shake_at<400){
     alarm_pad.shake_at=0;

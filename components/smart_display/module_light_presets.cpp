@@ -148,10 +148,7 @@ void colour_presets_draw(lv_obj_t *card, bool beside, int top, int bottom, int y
     const char *name = screen_text::tr(screen_text::txt::light_presets);
     const bool named = font && text_width(name, font) <= w - 2 * ui::px(4);
     if (named) {
-      auto *label = lv_label_create(box); lv_label_set_text(label, name);
-      lv_obj_set_style_text_font(label, font, 0); lv_obj_set_style_text_color(label, theme::color(theme::INK), 0);
-      lv_obj_set_width(label, w); lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-      lv_obj_set_pos(label, 0, light_controls::row_text_y);
+      kit::words(box, name, {.y = light_controls::row_text_y, .w = w, .font = font, .align = LV_TEXT_ALIGN_CENTER});
     }
     const int head = named ? light_controls::row_text_y + text_h + under : inset;
     along = bottom - top - head - inset;
@@ -168,16 +165,12 @@ void colour_presets_draw(lv_obj_t *card, bool beside, int top, int bottom, int y
     box = light_controls::row_card(card, light_controls::row_x, y, light_controls::row_w, light_controls::row_h);
     int text_x = inset;
     if (mini_icon_font) {
-      auto *icon = lv_label_create(box); lv_label_set_text(icon, "\U000F02D1");  // heart: Home Assistant's favourites
-      lv_obj_set_style_text_font(icon, mini_icon_font, 0); lv_obj_set_style_text_color(icon, theme::color(theme::MUTED), 0);
       const int icon_h = lv_font_get_line_height(mini_icon_font);
-      lv_obj_set_pos(icon, inset - ui::px(ui::large() ? 2 : 1), light_controls::row_text_y + (text_h - icon_h) / 2);
+      kit::icon(box, "\U000F02D1",  // heart: Home Assistant's favourites
+                {.x = inset - ui::px(ui::large() ? 2 : 1), .y = light_controls::row_text_y + (text_h - icon_h) / 2, .font = mini_icon_font, .ink = theme::MUTED});
       text_x += icon_h + ui::px(ui::large() ? 6 : 4);
     }
-    auto *label = lv_label_create(box); lv_label_set_text(label, screen_text::tr(screen_text::txt::light_presets));
-    if (font) lv_obj_set_style_text_font(label, font, 0);
-    lv_obj_set_style_text_color(label, theme::color(theme::INK), 0);
-    lv_obj_set_pos(label, text_x, light_controls::row_text_y);
+    kit::words(box, screen_text::tr(screen_text::txt::light_presets), {.x = text_x, .y = light_controls::row_text_y, .font = font});
     const int head = light_controls::row_text_y + text_h + under;
     const int room = light_controls::row_h - head - ui::px(ui::large() ? 8 : 4);
     const auto r = light_presets::row(light_controls::row_w - 2 * inset, room, ps->count, size, light_presets::least(), gap);

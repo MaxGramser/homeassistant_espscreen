@@ -104,9 +104,7 @@ inline void alert_pile_place() {
   if (!card || (!alert_pile_root && !alert_behind)) return;
   if (!alert_pile_root) {
     const auto plain = [](lv_obj_t *parent) {
-      auto *o = lv_obj_create(parent);
-      lv_obj_remove_style_all(o);
-      lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+      auto *o = kit::room(parent);
       return o;
     };
     alert_pile_root = plain(lv_obj_get_parent(card));

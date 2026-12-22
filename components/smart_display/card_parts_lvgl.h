@@ -13,11 +13,7 @@
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 inline lv_obj_t *detail_card(int x,int y,int w,int h){
-  auto *card=lv_obj_create(detail_root);lv_obj_remove_style_all(card);lv_obj_remove_flag(card,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(card,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(card,x,y);lv_obj_set_size(card,w,h);
-  lv_obj_set_style_bg_color(card,theme::color(theme::CARD),0);lv_obj_set_style_bg_opa(card,LV_OPA_COVER,0);
-  lv_obj_set_style_radius(card,lv_obj_get_style_radius(widgets[0].tile,LV_PART_MAIN),0);
-  lv_obj_set_style_border_width(card,1,0);lv_obj_set_style_border_color(card,theme::color(theme::LINE),0);
+  auto *card=kit::box(detail_root,{.at={x,y,w,h},.ground=theme::CARD,.radius=lv_obj_get_style_radius(widgets[0].tile,LV_PART_MAIN),.line=theme::LINE});
   return card;
 }
 // A font's line height as an int: LVGL gives an int32_t, which is a long on the ESP32 and std::max wants one type.

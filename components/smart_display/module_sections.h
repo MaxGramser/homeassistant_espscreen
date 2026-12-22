@@ -138,12 +138,7 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
 
 // ---- The decorations ----
 inline lv_obj_t *text(const std::string &value, const lv_font_t *font) {
-  auto *l = lv_label_create(tile_grid);
-  lv_label_set_text(l, value.c_str());
-  lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
-  if (font) lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  return l;
+  return kit::words(tile_grid, value, {.font = font});
 }
 inline void utf8(uint32_t cp, char *out) {
   if (cp < 0x80) { out[0] = char(cp); out[1] = 0; }
@@ -186,12 +181,8 @@ inline void make(int page) {
     d.contrast = s.contrast;
     d.follow = s.follow;
     // The panel behind the cards: exactly the section's cells.
-    d.panel = lv_obj_create(tile_grid);
-    lv_obj_remove_style_all(d.panel);
-    lv_obj_remove_flag(d.panel, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(d.panel, LV_OBJ_FLAG_SCROLLABLE);
+    d.panel = kit::box(tile_grid, {.radius = corner});
     lv_obj_set_style_bg_opa(d.panel, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(d.panel, corner, 0);
     lv_obj_set_grid_cell(d.panel, LV_GRID_ALIGN_STRETCH, s.column, s.columns, LV_GRID_ALIGN_STRETCH, s.row, s.rows);
     lv_obj_move_to_index(d.panel, 0);
     // The icon's ink centred on the middle of the title's capitals, its ink's left edge on the inset.

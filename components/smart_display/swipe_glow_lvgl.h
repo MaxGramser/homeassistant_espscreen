@@ -28,10 +28,7 @@ inline void swipe_glow(Edge edge) {
   const int width = lv_obj_get_width(page), height = lv_obj_get_height(page);
   if (width <= 0 || height <= 0) return;
   if (!swipe_glow_obj) {
-    swipe_glow_obj = lv_obj_create(page);
-    lv_obj_remove_style_all(swipe_glow_obj);
-    lv_obj_remove_flag(swipe_glow_obj, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(swipe_glow_obj, LV_OBJ_FLAG_SCROLLABLE);
+    swipe_glow_obj = kit::room(page);
     lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
     // An oval of white that thins out towards the middle of the glass: the soft edge is the gradient, not a blur,

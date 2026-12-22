@@ -151,11 +151,8 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   const auto bar = detail_bar::make(root, t.name.empty() ? t.entity : t.name, {detail_bar::BACK, [](lv_event_t *) { rt::card_back(); }},
                                     {keyboard::I_CHECK, [](lv_event_t *) { if (tile_open() && rt::allowed(esphome::millis(), 3399, page.entity)) save(); }});
   page.save = bar.right[0];
-  page.area = lv_obj_create(root);
-  lv_obj_remove_style_all(page.area);
-  lv_obj_remove_flag(page.area, LV_OBJ_FLAG_SCROLLABLE);
+  page.area = kit::canvas(root, area_draw);
   lv_obj_add_flag(page.area, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(page.area, area_draw, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_add_event_cb(page.area, area_finger, LV_EVENT_PRESSED, nullptr);
   lv_obj_add_event_cb(page.area, area_finger, LV_EVENT_PRESSING, nullptr);
   auto &k = page.keys.on;

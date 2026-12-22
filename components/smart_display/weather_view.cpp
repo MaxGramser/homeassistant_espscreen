@@ -48,20 +48,14 @@ static int weather_key_h(){const lv_font_t *f=label_font?label_font:detail_font;
 static void weather_key(lv_obj_t *parent,int x,int y,bool hours){
   const lv_font_t *f=label_font?label_font:detail_font;
   const int w=weather_key_w(),h=weather_key_h(),half=w/2,in=ui::px(3);
-  auto *track=lv_obj_create(parent);lv_obj_remove_style_all(track);lv_obj_remove_flag(track,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(track,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(track,x,y);lv_obj_set_size(track,w,h);lv_obj_set_style_radius(track,LV_RADIUS_CIRCLE,0);
+  auto *track=kit::box(parent,{.at={x,y,w,h},.radius=kit::ROUND});
   theme::ground(track,theme::TRACK);lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);
   for(int side=0;side<2;++side){
     const bool chosen=side==(hours?1:0);
-    auto *k=lv_obj_create(track);lv_obj_remove_style_all(k);lv_obj_remove_flag(k,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_pos(k,side?half:in,in);lv_obj_set_size(k,half-in,h-2*in);lv_obj_set_style_radius(k,LV_RADIUS_CIRCLE,0);
-    const theme::Dress side_look=theme::half(chosen);
-    lv_obj_set_style_bg_color(k,lv_color_hex(side_look.ground),0);lv_obj_set_style_bg_opa(k,LV_OPA_COVER,0);
-    lv_obj_set_style_bg_color(k,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
-    auto *word=lv_label_create(k);lv_obj_set_style_text_font(word,f,0);lv_label_set_text(word,tr(side?txt::ha_weather_view_hourly:txt::ha_weather_view_daily));
-    lv_obj_set_style_text_color(word,lv_color_hex(side_look.ink),0);lv_obj_center(word);lv_obj_remove_flag(word,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(k,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(k,weather_key_event,LV_EVENT_CLICKED,(void*)(intptr_t)side);
+    const theme::Dress look=theme::half(chosen);
+    kit::key(track,{.at={side?half:in,in,half-in,h-2*in},.words=tr(side?txt::ha_weather_view_hourly:txt::ha_weather_view_daily),.font=f,
+                    .tone={look.ground,theme::KEY_PRESSED,look.ink,kit::Tone::NEVER},.margin=0,.on_tap=weather_key_event,.user=(void*)(intptr_t)side,
+                    .when=LV_EVENT_CLICKED});
   }
 }
 // A grey tile of one attribute: its icon and value on a line, Home Assistant's name for it under them.
@@ -69,9 +63,7 @@ static int weather_chip_h(){const lv_font_t *f=label_font?label_font:detail_font
 static void weather_chip(lv_obj_t *p,int x,int y,int w,const WeatherAttribute &a){
   const lv_font_t *f=label_font?label_font:detail_font,*s=small_font?small_font:detail_font,*ic=watch_icon_font?watch_icon_font:s;
   const int h=weather_chip_h(),in=ui::px(ui::large()?10:6),v=ui::px(ui::large()?8:5),iw=line_of(ic);
-  auto *t=lv_obj_create(p);lv_obj_remove_style_all(t);lv_obj_remove_flag(t,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(t,LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(t,x,y);lv_obj_set_size(t,w,h);lv_obj_set_style_radius(t,ui::px(ui::large()?12:8),0);
-  lv_obj_set_style_bg_color(t,theme::color(theme::TRACK),0);lv_obj_set_style_bg_opa(t,LV_OPA_COVER,0);
+  auto *t=kit::box(p,{.at={x,y,w,h},.ground=theme::TRACK,.radius=ui::px(ui::large()?12:8)});
   kit::words(t,a.icon,{.x=in,.y=v+(line_of(f)-iw)/2,.w=iw+2,.font=ic,.ink=theme::MUTED});
   kit::words(t,a.value,{.x=in+iw+ui::px(5),.y=v,.w=w-2*in-iw-ui::px(5),.font=f});
   kit::words(t,tr(a.caption),{.x=in,.y=v+line_of(f),.w=w-2*in,.font=s,.ink=theme::MUTED});

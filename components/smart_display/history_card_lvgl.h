@@ -167,9 +167,9 @@ inline void history_scrub(lv_event_t *e){
 }
 // The transparent area a finger scrubs, over the graph and a little around it; it keeps the finger while it drags.
 inline void history_touch(int x,int y,int w,int h){
-  auto *area=lv_obj_create(detail_root);lv_obj_remove_style_all(area);lv_obj_set_pos(area,x,y);lv_obj_set_size(area,w,h);
-  lv_obj_add_flag(area,LV_OBJ_FLAG_CLICKABLE);lv_obj_add_flag(area,LV_OBJ_FLAG_PRESS_LOCK);
-  lv_obj_remove_flag(area,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(area,LV_OBJ_FLAG_GESTURE_BUBBLE);
+  auto *area=kit::room(detail_root,{x,y,w,h});
+  lv_obj_add_flag(area,LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(area,LV_OBJ_FLAG_PRESS_LOCK);lv_obj_remove_flag(area,LV_OBJ_FLAG_GESTURE_BUBBLE);
   lv_obj_add_event_cb(area,history_scrub,LV_EVENT_ALL,nullptr);
 }
 // Times below the graph: round clock times (weekdays for a week) where they fit, and "Now" at the end.
@@ -234,8 +234,7 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
   }
   if(!c.points)c.points=new_points();
   c.count=n>=2?history_view::monotone(xs,ys,n,history_view::curve_steps((c.w-1)/float(history_view::PARTS),ui::px(large?7:5)),c.points,POINT_BUFFER):0;
-  c.area=lv_obj_create(detail_root);lv_obj_remove_style_all(c.area);lv_obj_set_pos(c.area,c.x,c.y);lv_obj_set_size(c.area,c.w,c.h);
-  lv_obj_remove_flag(c.area,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(c.area,LV_OBJ_FLAG_SCROLLABLE);
+  c.area=kit::room(detail_root,{c.x,c.y,c.w,c.h});
   lv_obj_add_event_cb(c.area,history_fill,LV_EVENT_DRAW_MAIN,nullptr);
   if(c.count>=2){
     auto *stroke=lv_line_create(detail_root);lv_obj_remove_flag(stroke,LV_OBJ_FLAG_CLICKABLE);
@@ -288,8 +287,7 @@ inline void render_history_timeline(bool large,int card_x,int card_y,int card_w,
   const int rows=std::max(1,std::min(static_cast<int>((h.states.size()+columns-1)/columns),fits));
   const int block=above+rows*row_h-(row_h-label_h);
   c.y=card_y+std::max(edge,(card_h-block)/2);
-  auto *bar=lv_obj_create(detail_root);lv_obj_remove_style_all(bar);lv_obj_set_pos(bar,c.x,c.y);lv_obj_set_size(bar,c.w,c.h);
-  lv_obj_remove_flag(bar,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(bar,LV_OBJ_FLAG_SCROLLABLE);
+  auto *bar=kit::room(detail_root,{c.x,c.y,c.w,c.h});
   lv_obj_add_event_cb(bar,history_bar,LV_EVENT_DRAW_MAIN,nullptr);
   history_times(c.x,c.w,c.y+c.h+times_gap,small,large);
   // Every state with its colour and its time. The bar is the graph and takes the glass; the

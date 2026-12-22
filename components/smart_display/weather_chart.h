@@ -9,6 +9,7 @@
 
 #include "theme.h"
 #include "draw_text.h"
+#include "kit.h"
 #include "tile_controls.h"
 #include "ui_scale.h"
 #include "layout_memory.h"
@@ -466,12 +467,8 @@ inline void delete_event(lv_event_t *e) {
   lv_obj_set_user_data(obj, nullptr);
 }
 inline lv_obj_t *create(lv_obj_t *parent) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  auto *o = kit::canvas(parent, draw_event);
   lv_obj_set_user_data(o, new (std::nothrow) Holder());
-  lv_obj_add_event_cb(o, draw_event, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_add_event_cb(o, delete_event, LV_EVENT_DELETE, nullptr);
   return o;
 }

@@ -70,7 +70,7 @@ inline bool media_off(const Tile &t){return t.state=="off" || t.state=="standby"
 // A rounded box without a style of its own: the art's placeholder, the bar's track and its fill.
 inline lv_obj_t *media_box(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,uint32_t color,int radius){
   auto *o=existing;
-  if(!o){o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);}
+  if(!o){o=kit::room(parent);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);}
   lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,std::max(1,r.w),std::max(1,r.h));
   set_color(o,LV_STYLE_BG_COLOR,theme::rgb(color));set_number(o,LV_STYLE_RADIUS,radius);
   return o;
@@ -411,9 +411,7 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   answers(pill,{media_open_speakers,0,When::VIEW,false});
   media_pill_obj=pill;
   auto glyph_at=[&](const char *glyph,int gx){
-    auto *icon=lv_label_create(pill);lv_obj_remove_flag(icon,LV_OBJ_FLAG_CLICKABLE);set_font(icon,icons);
-    lv_obj_set_style_text_color(icon,theme::rgb(media_ink()),0);lv_label_set_text(icon,glyph);
-    lv_obj_set_pos(icon,gx,(h-lv_font_get_line_height(icons))/2);
+    kit::icon(pill,glyph,{.x=gx,.y=(h-lv_font_get_line_height(icons))/2,.font=icons,.ink=media_ink()});
   };
   glyph_at("\U000F04C3",inset);
   glyph_at("\U000F0140",w-inset-icon_w);
@@ -632,7 +630,7 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   // has neither (firmware 0.46.0): the layout gives the player that room.
   if(l.art.w){
     auto *frame=card_bind(media_box(detail_root,nullptr,media_art_rect,ink,l.art_radius),t,media_frame_paint);
-    auto *icon=lv_label_create(frame);lv_obj_remove_flag(icon,LV_OBJ_FLAG_CLICKABLE);
+    auto *icon=kit::icon(frame,"",{});
     card_bind(icon,t,media_placeholder_paint,rest?std::string("\U000F04C7"):std::string());
 #if LV_USE_IMAGE
     if(camera_supported()){
@@ -657,9 +655,8 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   if(keyed){
     const bool seek=can(feature::MEDIA_SEEK);
     if(seek){
-      auto *area=lv_obj_create(detail_root);lv_obj_remove_style_all(area);
-      lv_obj_set_pos(area,l.seek.x,l.seek.y+top);lv_obj_set_size(area,l.seek.w,l.seek.h);
-      lv_obj_add_flag(area,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(area,LV_OBJ_FLAG_SCROLLABLE);
+      auto *area=kit::room(detail_root,{l.seek.x,l.seek.y+top,l.seek.w,l.seek.h});
+      lv_obj_add_flag(area,LV_OBJ_FLAG_CLICKABLE);
       lv_obj_remove_flag(area,LV_OBJ_FLAG_GESTURE_BUBBLE);
       overlay_card::touchable(area,l.seek.h);
       lv_obj_add_event_cb(area,media_seek_event,LV_EVENT_ALL,nullptr);

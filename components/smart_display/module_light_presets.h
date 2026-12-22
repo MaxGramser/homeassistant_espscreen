@@ -240,6 +240,7 @@ inline Row row(int length, int across, int count, int wanted, int least, int gap
 
 #if defined(SD_MOD_LIGHT_PRESETS) && !defined(LIGHT_PRESETS_TEST)
 #include "lvgl.h"
+#include "kit.h"
 #include "screen_text.h"
 #include "theme.h"
 #include "ui_scale.h"
@@ -275,13 +276,9 @@ inline void paint(lv_obj_t *k, const Preset &p) {
 // a ring round the preset the light shows now. `font` writes the text.
 inline lv_obj_t *key(lv_obj_t *parent, const Preset &p, int size, const lv_font_t *font, lv_event_cb_t tapped, void *user,
                      const std::string &text) {
-  auto *k = lv_obj_create(parent);
-  lv_obj_remove_style_all(k);
-  lv_obj_remove_flag(k, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(k, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  auto *k = kit::box(parent, {.at = {0, 0, size, size}, .radius = kit::ROUND});
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_size(k, size, size);
-  lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
+  lv_obj_remove_flag(k, LV_OBJ_FLAG_GESTURE_BUBBLE);
   lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(k, pale(p) ? 1 : 0, 0);
   // The one the light shows: Home Assistant's focus ring, 2 px a little way round the disc.

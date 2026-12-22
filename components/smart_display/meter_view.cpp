@@ -100,11 +100,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!w.meter) w.meter = new View();
   auto *&canvas = w.parts[0];
   if (!canvas) {
-    canvas = lv_obj_create(w.extra);
-    lv_obj_remove_style_all(canvas);
-    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);  // the whole card opens the sensor's card
-    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_event_cb(canvas, draw, LV_EVENT_DRAW_MAIN, nullptr);
+    canvas = kit::canvas(w.extra, draw);  // the whole card opens the sensor's card
   }
   lv_obj_set_pos(canvas, 0, 0);
   lv_obj_set_size(canvas, width, height);

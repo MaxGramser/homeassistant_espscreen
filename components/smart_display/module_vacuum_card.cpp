@@ -125,13 +125,7 @@ inline void floor_tap(Tile &, int i) {
 // A card's row that a finger picks, or a tile of one: paper with a card's hairline.
 inline constexpr kit::Tone PAPER_ROW{theme::CARD, theme::CARD_PRESSED, theme::INK, kit::Tone::NEVER, LV_OPA_COVER, theme::LINE};
 inline lv_obj_t *glyph(lv_obj_t *parent, const std::string &g, int x, int y, const lv_font_t *font, uint32_t color) {
-  auto *l = lv_label_create(parent);
-  lv_label_set_text(l, g.c_str());
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
-  lv_obj_set_pos(l, x, y);
-  return l;
+  return kit::icon(parent, g, {.x = x, .y = y, .font = font, .ink = color});
 }
 inline void glyph_centred(lv_obj_t *parent, const std::string &g, int x, int y, int w, int h, const lv_font_t *font, uint32_t color) {
   glyph(parent, g, x + (w - text_width(g, font)) / 2, y + (h - line_of(font)) / 2, font, color);
@@ -292,11 +286,7 @@ inline void hero(const Tile &t, int x, int y, int w, int h, const Metrics &m, bo
   lv_obj_set_pos(map_picture, mx, my);
   lv_obj_add_flag(map_picture, LV_OBJ_FLAG_HIDDEN);
   card_bind(map_picture, t, map_paint);
-  map_robot_canvas = lv_obj_create(card);
-  lv_obj_remove_style_all(map_robot_canvas);
-  lv_obj_remove_flag(map_robot_canvas, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(map_robot_canvas, mx, my);
-  lv_obj_set_size(map_robot_canvas, mw, mh);
+  map_robot_canvas = kit::room(card, {mx, my, mw, mh});
   lv_obj_add_flag(map_robot_canvas, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(map_robot_canvas, draw_map_robot, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_add_event_cb(map_robot_canvas, [](lv_event_t *) { vacuum_floor::release(map_robot_scene); map_robot_canvas = nullptr; }, LV_EVENT_DELETE, nullptr);

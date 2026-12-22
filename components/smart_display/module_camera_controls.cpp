@@ -196,10 +196,8 @@ void build_pad(const camera_controls::Rect &r) {
 int row_h() { return std::max(ui::touch_min(), ui::mm(9)); }
 int row_gap() { return ui::px(ui::large() ? 10 : 6); }
 lv_obj_t *row(int w) {
-  auto *o = lv_obj_create(view.list);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_size(o, w, row_h());
-  lv_obj_set_pos(o, 0, view.next_y);
+  auto *o = kit::room(view.list, {0, view.next_y, w, row_h()});
+  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
   view.next_y += row_h() + row_gap();  // one under the other, paged where they are more (build_list)
   lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
   return o;
@@ -740,11 +738,8 @@ void build(lv_obj_t *root, const std::string &entity) {
   lv_obj_add_flag(view.panel, LV_OBJ_FLAG_CLICKABLE);  // a finger beside a key is no tap on the page
   if (!p.pad.empty()) build_pad(p.pad);
   if (!p.zoom.empty()) zoom_column(p.zoom);
-  view.list = lv_obj_create(root);
-  lv_obj_remove_style_all(view.list);
-  lv_obj_set_pos(view.list, p.list.x, p.list.y);
-  lv_obj_set_size(view.list, p.list.w, p.list.h);
-  lv_obj_remove_flag(view.list, LV_OBJ_FLAG_SCROLLABLE);  // paged, never scrolled
+  view.list = kit::room(root, p.list);
+  lv_obj_add_flag(view.list, LV_OBJ_FLAG_CLICKABLE);  // paged, never scrolled
   view.own.assign(view.data->switches.size(), -1);
   rest_key(root, false);
   // The fullscreen key beside the others: the picture over the whole glass for a good look.

@@ -83,16 +83,11 @@ inline lv_draw_buf_t *live_badge(live_view::Look &look, int card_w, int card_h) 
       !lv_font_get_glyph_dsc(header_status_font, &glyph, SQUEEZED_GLYPH, 0))
     return nullptr;
   lv_obj_t *off = lv_obj_create(nullptr);  // a screen never shown: the chip is drawn for the snapshot alone
-  lv_obj_t *chip = lv_obj_create(off);
-  lv_obj_remove_style_all(chip);
-  lv_obj_set_size(chip, look.loader, look.loader);
-  lv_obj_set_style_radius(chip, LV_RADIUS_CIRCLE, 0);
+  lv_obj_t *chip = kit::box(off, {.at = {0, 0, look.loader, look.loader}, .radius = kit::ROUND});
   lv_obj_set_style_bg_color(chip, lv_color_black(), 0);
   lv_obj_set_style_bg_opa(chip, LV_OPA_60, 0);
-  lv_obj_t *icon = lv_label_create(chip);
-  lv_obj_set_style_text_font(icon, header_status_font, 0);
+  auto *icon = kit::icon(chip, tile_icon::utf8(SQUEEZED_GLYPH), {.font = header_status_font});
   lv_obj_set_style_text_color(icon, lv_color_white(), 0);
-  lv_label_set_text(icon, tile_icon::utf8(SQUEEZED_GLYPH).c_str());
   lv_obj_center(icon);
   lv_obj_update_layout(off);
   lv_draw_buf_t *drawn = lv_snapshot_take(chip, LV_COLOR_FORMAT_ARGB8888);
@@ -125,13 +120,8 @@ inline lv_draw_buf_t *live_name(live_view::Look &look, const Widgets &card, cons
                                          lv_font_get_line_height(card.title_font));
   const int32_t w = box.w, h = box.h;
   lv_obj_t *off = lv_obj_create(nullptr);  // a screen never shown: the name is drawn for the snapshot alone
-  lv_obj_t *label = lv_label_create(off);
-  lv_obj_set_style_text_font(label, card.title_font, 0);
-  lv_obj_set_style_text_color(label, theme::color(theme::CAMERA_INK), 0);
-  lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_LEFT, 0);
-  lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-  lv_obj_set_size(label, w, h);
-  lv_label_set_text(label, text);
+  lv_obj_t *label = kit::words(off, text, {.w = w, .font = card.title_font, .ink = theme::CAMERA_INK});
+  lv_obj_set_height(label, h);
   lv_obj_update_layout(off);
   lv_draw_buf_t *drawn = lv_snapshot_take(label, LV_COLOR_FORMAT_ARGB8888);
   lv_obj_delete(off);

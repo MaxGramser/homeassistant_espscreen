@@ -233,11 +233,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!w.todo) w.todo = new View();
   auto *&canvas = w.parts[0];
   if (!canvas) {
-    canvas = lv_obj_create(w.extra);
-    lv_obj_remove_style_all(canvas);
-    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);  // the card hears the finger; card_tap says what lay under it
-    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_event_cb(canvas, draw, LV_EVENT_DRAW_MAIN, nullptr);
+    canvas = kit::canvas(w.extra, draw);  // the card hears the finger; card_tap says what lay under it
   }
   lv_obj_set_pos(canvas, 0, 0);
   lv_obj_set_size(canvas, width, height);
@@ -495,11 +491,8 @@ static void held_down(lv_event_t *e) {
   apply(true);
 }
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  auto *o = kit::canvas(parent, draw_cb);
   lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(o, draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_add_event_cb(o, tapped, LV_EVENT_SHORT_CLICKED, nullptr);
   lv_obj_add_event_cb(o, held_down, LV_EVENT_LONG_PRESSED, nullptr);
   lv_obj_add_event_cb(o, held_down, LV_EVENT_LONG_PRESSED_REPEAT, nullptr);
@@ -576,14 +569,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
   lv_obj_set_pos(full.fixed, 0, 0);
   lv_obj_set_size(full.fixed, w, h);
   // The list scrolls in a box of its own; the finger that drags it ticks nothing (LVGL sends no click after a scroll).
-  full.scroller = lv_obj_create(root);
-  lv_obj_remove_style_all(full.scroller);
-  lv_obj_set_scroll_dir(full.scroller, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(full.scroller, LV_SCROLLBAR_MODE_ACTIVE);
-  lv_obj_set_style_width(full.scroller, ui::px(4), LV_PART_SCROLLBAR);
-  lv_obj_set_style_radius(full.scroller, ui::px(2), LV_PART_SCROLLBAR);
-  lv_obj_set_style_bg_color(full.scroller, theme::color(theme::TICK), LV_PART_SCROLLBAR);
-  lv_obj_set_style_bg_opa(full.scroller, LV_OPA_COVER, LV_PART_SCROLLBAR);
+  full.scroller = kit::scroller(root);
   full.content = layer(full.scroller, paint_content);
   lv_obj_set_pos(full.content, 0, 0);
   lv_obj_add_event_cb(full.content, list_down, LV_EVENT_PRESSED, nullptr);

@@ -63,10 +63,8 @@ inline void press_shown(lv_event_t *event) {
   lv_obj_get_coords(w.tile, &card);
   area.x1 = std::max(area.x1, card.x1); area.y1 = std::max(area.y1, card.y1);
   area.x2 = std::min(area.x2, card.x2); area.y2 = std::min(area.y2, card.y2);
-  part_shade = lv_obj_create(w.tile);
-  lv_obj_remove_style_all(part_shade);
+  part_shade = kit::room(w.tile);
   lv_obj_add_flag(part_shade, LV_OBJ_FLAG_FLOATING);
-  lv_obj_remove_flag(part_shade, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(part_shade, [](lv_event_t *) { part_shade = nullptr; }, LV_EVENT_DELETE, nullptr);
   lv_area_t room;
   lv_obj_get_content_coords(w.tile, &room);

@@ -46,7 +46,7 @@ inline std::string am_pm(const esphome::ESPTime &now){
 }
 inline lv_obj_t *part_rect(Widgets &w,unsigned i,int x,int y,int width,int height,int radius){
   auto *&p=w.parts[i];
-  if(!p){p=lv_obj_create(w.extra);lv_obj_remove_style_all(p);lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);lv_obj_remove_flag(p,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(p,LV_OBJ_FLAG_SCROLLABLE);}
+  if(!p){p=kit::room(w.extra);lv_obj_set_style_bg_opa(p,LV_OPA_COVER,0);}
   lv_obj_set_style_radius(p,radius,0);lv_obj_set_pos(p,x,y);lv_obj_set_size(p,std::max(1,width),std::max(1,height));return p;
 }
 // A label whose digits start at `digits_top`: its box is moved up by the room the font keeps above them.
@@ -456,7 +456,7 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   const int border=lv_obj_get_style_border_width(w.tile,LV_PART_MAIN);
   const int W=lv_obj_get_width(w.tile)-2*border,H=lv_obj_get_height(w.tile)-2*border;
   auto *&stage=w.parts[0];
-  if(!stage){stage=lv_obj_create(w.extra);lv_obj_remove_style_all(stage);lv_obj_remove_flag(stage,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(stage,LV_OBJ_FLAG_SCROLLABLE);}
+  if(!stage)stage=kit::room(w.extra);
   lv_obj_clean(stage);
   const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
   // `pad` and `top` are LVGL's space, the border with the padding: the room begins inside the border, as W and H say.

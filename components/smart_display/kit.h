@@ -60,7 +60,12 @@ struct Box {
 };
 // A finger on either goes to what it stands in, until it is made to answer one itself.
 lv_obj_t *box(lv_obj_t *parent, const Box &props);
-inline lv_obj_t *room(lv_obj_t *parent, const Rect &at) { return box(parent, {at}); }
+// Without a place, whoever makes the room places it later.
+inline lv_obj_t *room(lv_obj_t *parent, const Rect &at = {}) { return box(parent, {at}); }
+// A room its maker draws itself: `draw` hears LV_EVENT_DRAW_MAIN, with `user` as its data.
+lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, const Rect &at = {}, void *user = nullptr);
+// A room a finger scrolls up and down, with a thin bar at its side while it moves.
+lv_obj_t *scroller(lv_obj_t *parent, const Rect &at = {});
 // What fills the glass: a page's ground, or a dim over what lies under it (`strength`). It takes every press, so
 // nothing leaks through to the tiles and the keys behind it.
 lv_obj_t *page(lv_obj_t *parent, Colour ground, lv_opa_t strength = LV_OPA_COVER);

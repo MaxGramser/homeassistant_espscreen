@@ -73,11 +73,7 @@ inline void paint_draw(lv_event_t *e) {
 inline void paint_free(lv_event_t *e) { delete static_cast<Paint *>(lv_event_get_user_data(e)); }
 // A layer the size of `parent` that draws its marks; the Paint goes with it.
 inline Paint &painter(lv_obj_t *parent, lv_obj_t **made = nullptr) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(o, lv_pct(100), lv_pct(100));
+  auto *o = kit::room(parent, {0, 0, lv_pct(100), lv_pct(100)});
   auto *p = new Paint();
   lv_obj_add_event_cb(o, paint_draw, LV_EVENT_DRAW_MAIN, p);
   lv_obj_add_event_cb(o, paint_free, LV_EVENT_DELETE, p);
@@ -1303,11 +1299,7 @@ void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const 
   const int W = overlay_card::screen_width(), Hh = overlay_card::screen_height();
   const Ink k = ink(f);
   lv_obj_set_style_bg_color(root, theme::rgb(k.face), 0);
-  auto *stage = lv_obj_create(root);
-  lv_obj_remove_style_all(stage);
-  lv_obj_remove_flag(stage, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(stage, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(stage, W, Hh);
+  auto *stage = kit::room(root, {0, 0, W, Hh});
   if (f.kind == SaverFace::BAUHAUS) lv_obj_set_style_bg_opa(stage, LV_OPA_COVER, 0);
   if (f.kind == SaverFace::LIBRARY) {
     // A face of the library over the whole glass, in the face's look; the glass has square corners.

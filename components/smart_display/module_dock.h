@@ -19,6 +19,7 @@
 #if defined(SD_MOD_DOCK) && defined(SMART_DISPLAY_MODULE_SITE) && !defined(SMART_DISPLAY_MODULE_DOCK)
 #define SMART_DISPLAY_MODULE_DOCK
 #include "dock_layout.h"
+#include "kit.h"
 #include "screen_motion.h"
 namespace dock {
 using namespace runtime_tiles;
@@ -283,15 +284,7 @@ inline void leaf(int direction) {
 }
 
 inline lv_obj_t *block(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t colour) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, std::max(1, w), std::max(1, h));
-  lv_obj_set_style_radius(o, radius, 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(o, theme::rgb(colour), 0);
+  auto *o = kit::box(parent, {.at = {x, y, std::max(1, w), std::max(1, h)}, .ground = colour, .radius = radius});
   return o;
 }
 
@@ -335,11 +328,7 @@ inline void icon_picture(lv_obj_t *parent, uint32_t icon, int w, int h, bool her
   theme::rim(glass, true);  // on a glass of ink the page's picture is paper on the drawer's paper
   const lv_font_t *font = tile_icon_font();
   if (!font || lv_font_get_line_height(font) > h * 7 / 10) font = mini_icon_font;
-  auto *glyph = lv_label_create(glass);
-  lv_label_set_text(glyph, tile_icon::utf8(icon).c_str());
-  lv_obj_set_style_text_font(glyph, font, 0);
-  lv_obj_set_style_text_color(glyph, theme::color(here ? theme::ACCENT : theme::SLATE), 0);
-  lv_obj_center(glyph);
+  lv_obj_center(kit::icon(glass, tile_icon::utf8(icon), {.font = font, .ink = here ? theme::ACCENT : theme::SLATE}));
   if (here) {
     auto *ring = block(glass, 0, 0, w, h, std::max(3, w / 14), theme::hex(theme::ACCENT));
     lv_obj_add_flag(ring, LV_OBJ_FLAG_IGNORE_LAYOUT);
@@ -384,12 +373,8 @@ inline bool build(bool finger) {
   below = std::max(ui::mm(5), drawer_h / 8);
   corner = ui::mm(6);
 
-  drawer = lv_obj_create(root);
-  lv_obj_remove_style_all(drawer);
-  lv_obj_remove_flag(drawer, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_pos(drawer, (glass - W) / 2, H - drawer_h);
-  lv_obj_set_size(drawer, W, drawer_h + below);
-  lv_obj_set_style_radius(drawer, corner, 0);
+  drawer = kit::box(root, {.at = {(glass - W) / 2, H - drawer_h, W, drawer_h + below}, .radius = corner});
+  lv_obj_add_flag(drawer, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_opa(drawer, LV_OPA_COVER, 0);
   // On a glass of ink the drawer is paper on a page of paper until the dim stands: a line around it makes it a shape.
   theme::ground(drawer, theme::RAISED);
@@ -400,11 +385,10 @@ inline bool build(bool finger) {
                       theme::hex(theme::TRACK)),
                 theme::TRACK);
 
-  strip = lv_obj_create(drawer);
-  lv_obj_remove_style_all(strip);
+  strip = kit::room(drawer, {0, grab, W, band});
+  lv_obj_add_flag(strip, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(strip, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(strip, LV_OBJ_FLAG_EVENT_BUBBLE);
-  lv_obj_set_pos(strip, 0, grab);
-  lv_obj_set_size(strip, W, band);
   lv_obj_set_scroll_dir(strip, LV_DIR_HOR);
   lv_obj_set_scroll_snap_x(strip, LV_SCROLL_SNAP_START);
   lv_obj_add_flag(strip, LV_OBJ_FLAG_SCROLL_ONE);
@@ -419,53 +403,30 @@ inline bool build(bool finger) {
   const int at = static_cast<int>(std::find(shown.begin(), shown.end(), current) - shown.begin()) % std::max(1, pages);
   // Each view is a drawer's width, so a sideways swipe stops at the next one; its pages fill it row by row.
   for (int v = 0; v < views; ++v) {
-    auto *view = lv_obj_create(strip);
-    lv_obj_remove_style_all(view);
-    lv_obj_remove_flag(view, LV_OBJ_FLAG_SCROLLABLE);
+    auto *view = kit::room(strip, {v * W, 0, W, band});
+    lv_obj_add_flag(view, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(view, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_obj_add_flag(view, LV_OBJ_FLAG_SNAPPABLE);
-    lv_obj_set_pos(view, v * W, 0);
-    lv_obj_set_size(view, W, band);
     for (int k = 0; k < per_view && v * per_view + k < pages; ++k) {
       const int page = shown[v * per_view + k], col = k % cols, row = k / cols;
-      auto *item = lv_obj_create(view);
-      lv_obj_remove_style_all(item);
-      lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
+      auto *item = kit::box(view, {.at = {pad + col * (item_w + gap), row * (item_h + gap), item_w, item_h}, .radius = ui::mm(3)});
+      lv_obj_add_flag(item, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
-      lv_obj_set_pos(item, pad + col * (item_w + gap), row * (item_h + gap));
-      lv_obj_set_size(item, item_w, item_h);
-      lv_obj_set_style_radius(item, ui::mm(3), 0);
       // Under a finger the page dims a little; the page on the glass has its ring and its name in the accent.
       lv_obj_set_style_opa(item, LV_OPA_60, LV_STATE_PRESSED);
       lv_obj_add_event_cb(item, pick, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(page)));
-      auto *pic = lv_obj_create(item);
-      lv_obj_remove_style_all(pic);
-      lv_obj_remove_flag(pic, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(pic, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_pos(pic, inset, inset);
-      lv_obj_set_size(pic, pic_w, pic_h);
+      auto *pic = kit::room(item, {inset, inset, pic_w, pic_h});
       const uint32_t icon = static_cast<size_t>(page) < records.size() ? records[page].icon : 0;
       if (icon) icon_picture(pic, icon, pic_w, pic_h, page == current);
       else picture(pic, page, pic_w, pic_h, placement, page == current);
-      auto *name = lv_label_create(item);
-      lv_label_set_text(name, model.title_of(page).c_str());
-      lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
-      // One line, its end dotted: LVGL dots a label only when its height is fixed.
-      lv_obj_set_size(name, item_w - 2 * inset, line);
-      lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
-      lv_obj_set_style_text_font(name, small_font, 0);
-      lv_obj_set_style_text_color(name, theme::color(page == current ? theme::ACCENT : theme::INK), 0);
-      lv_obj_set_pos(name, inset, inset + pic_h + ui::mm(1));
+      kit::words(item, model.title_of(page), {.x = inset, .y = inset + pic_h + ui::mm(1), .w = item_w - 2 * inset, .font = small_font,
+                                              .ink = page == current ? theme::ACCENT : theme::INK, .align = LV_TEXT_ALIGN_CENTER});
     }
   }
   const int first_view = std::min(at / per_view, std::max(0, views - 1));
   if (views > 1) {
-    dots = lv_obj_create(drawer);
-    lv_obj_remove_style_all(dots);
-    lv_obj_remove_flag(dots, LV_OBJ_FLAG_CLICKABLE);
+    dots = kit::room(drawer, {0, grab + band + (dots_h - ui::mm(1) - ui::mm(1) / 2) / 2, W, dots_h});
     lv_obj_add_flag(dots, LV_OBJ_FLAG_EVENT_BUBBLE);
-    lv_obj_set_size(dots, W, dots_h);
-    lv_obj_set_pos(dots, 0, grab + band + (dots_h - ui::mm(1) - ui::mm(1) / 2) / 2);
     for (int v = 0; v < views; ++v) {
       auto *d = block(dots, 0, 0, ui::mm(1) + ui::mm(1) / 2, ui::mm(1) + ui::mm(1) / 2, LV_RADIUS_CIRCLE, theme::hex(theme::TRACK));
       lv_obj_add_flag(d, LV_OBJ_FLAG_EVENT_BUBBLE);

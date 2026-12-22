@@ -525,18 +525,7 @@ bool covers(const std::string &text, Font f) {
 
 lv_obj_t *label(lv_obj_t *parent, Font f, theme::Role role) {
   theme::LookOf look(parent);  // a role in the look of the card it stands in, from a plugin's own moment too
-  lv_obj_t *l = lv_label_create(parent);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_label_set_text(l, "");
-  if (const lv_font_t *face = font(f)) {
-    lv_obj_set_style_text_font(l, face, 0);
-    // One line high, as the label promises: with LVGL's own height a text too long for its width wraps onto a second
-    // line (outside a tile) instead of ending in dots.
-    lv_obj_set_height(l, lv_font_get_line_height(face));
-  }
-  lv_obj_set_style_text_color(l, theme::color(role), 0);
-  return l;
+  return kit::words(parent, "", {.font = font(f), .ink = role});
 }
 
 void set_text(lv_obj_t *l, const std::string &text) { if (l) rt::label(l, text); }
@@ -580,13 +569,7 @@ void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
 
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   theme::LookOf look(parent);
-  lv_obj_t *b = lv_obj_create(parent);
-  lv_obj_remove_style_all(b);
-  lv_obj_remove_flag(b, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(b, theme::color(fill), 0);
-  lv_obj_set_style_radius(b, ::ui::px(::ui::large() ? 12 : 8), 0);
+  lv_obj_t *b = kit::box(parent, {.ground = fill, .radius = ::ui::px(::ui::large() ? 12 : 8)});
   return b;
 }
 
@@ -1230,9 +1213,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   const bool large = ::ui::large();
   // The page's ground over everything, taking every press so nothing reaches the page under it.
   open->backdrop = kit::page(lv_screen_active(), theme::PAGE);
-  open->root = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(open->root);
-  lv_obj_remove_flag(open->root, LV_OBJ_FLAG_SCROLLABLE);
+  open->root = kit::room(lv_screen_active());
+  lv_obj_add_flag(open->root, LV_OBJ_FLAG_CLICKABLE);
   // The whole glass high, as every card's root (detail_root): overlay_card::frame gives the width only, and a root of
   // LVGL's default height cut off what the card draws under its top bar (GitHub #226).
   lv_obj_set_height(open->root, lv_pct(100));
@@ -1252,11 +1234,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   }});
   // The card's own room, under the bar, with the card's padding at the sides and the foot.
   const int pad = overlay_card::pad(), top = detail_bar::bottom() + ::ui::px(large ? 12 : 6);
-  auto *area = lv_obj_create(open->root);
-  lv_obj_remove_style_all(area);
-  lv_obj_remove_flag(area, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_pos(area, pad, top);
-  lv_obj_set_size(area, std::max(1, width - 2 * pad), std::max(1, height - top - pad));
+  auto *area = kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)});
+  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(area, card_tap, LV_EVENT_SHORT_CLICKED, nullptr);
@@ -1458,12 +1437,10 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
                          ? std::max(0, canvas_w - 2 * edge)
                          : std::min(std::max(l.card_w, canvas_w * 2 / 5), std::max(0, canvas_w - 2 * edge));
   const int tallest = std::max(0, std::min(canvas_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), canvas_h * 3 / 5)));
-  open->card = lv_obj_create(open->scrim);
-  lv_obj_remove_style_all(open->card);
+  open->card = kit::room(open->scrim);
   lv_obj_set_width(open->card, card_w);
   lv_obj_set_height(open->card, LV_SIZE_CONTENT);
   lv_obj_center(open->card);
-  lv_obj_remove_flag(open->card, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(open->card, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->card, LV_STYLE_BG_OPA, LV_OPA_COVER);
   rt::set_number(open->card, LV_STYLE_BORDER_WIDTH, 1);
@@ -1488,10 +1465,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   lv_obj_add_flag(open->close, LV_OBJ_FLAG_FLOATING);
   lv_obj_align(open->close, LV_ALIGN_TOP_RIGHT, 0, 0);
   const int corner = m.key + m.gap;
-  open->room = lv_obj_create(open->card);
-  lv_obj_remove_style_all(open->room);
-  lv_obj_remove_flag(open->room, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(open->room, LV_OBJ_FLAG_CLICKABLE);
+  open->room = kit::room(open->card);
   lv_obj_set_width(open->room, width);
   lv_obj_set_height(open->room, LV_SIZE_CONTENT);
   // A part that moves (a ripple, a turning ring) may reach over the room's edge into the card's: only its layout counts.
@@ -1841,10 +1815,7 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   open->key = key;
   open->step = step;
   open->data = data;
-  open->stage = lv_obj_create(root);
-  lv_obj_remove_style_all(open->stage);
-  lv_obj_remove_flag(open->stage, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(open->stage, LV_OBJ_FLAG_SCROLLABLE);
+  open->stage = kit::room(root);
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   lv_obj_set_size(open->stage, width, height);
   saver_open = open;

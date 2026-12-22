@@ -200,7 +200,7 @@ def pictures(work, builds, screen_list, keys, out):
 
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    options.add_argument('--base', default='origin/dev')
+    options.add_argument('--base', default='origin/dev', help='a commit, or the folder of a build of your own')
     options.add_argument('--quick', action='store_true')
     options.add_argument('--only', help='only the layouts whose name holds this text')
     options.add_argument('--out', type=Path)
@@ -209,7 +209,7 @@ def main():
     chosen = options.parse_args()
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
-        builds = {'before': baseline(chosen.base, work / 'before'), 'after': chosen.build.resolve()}
+        builds = {'before': Path(chosen.base).resolve() if Path(chosen.base).is_dir() else baseline(chosen.base, work / 'before'), 'after': chosen.build.resolve()}
         wanted = screens(chosen.quick)
         if chosen.only:
             for screen in wanted:

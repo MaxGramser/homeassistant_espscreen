@@ -33,7 +33,7 @@ inline void show_detail(unsigned index){
     // LVGL looks on under an overlay that takes no press: a tap in the room a card leaves reached the tiles and the page
     // keys behind it, so a miss beside the range keys turned the page under the open card (firmware 0.2.82).
     detail_backdrop=kit::page(lv_screen_active(),theme::PAGE);
-    detail_root=lv_obj_create(lv_screen_active());lv_obj_remove_style_all(detail_root);lv_obj_set_size(detail_root,lv_pct(100),lv_pct(100));lv_obj_remove_flag(detail_root,LV_OBJ_FLAG_SCROLLABLE);
+    detail_root=kit::room(lv_screen_active(),{0,0,lv_pct(100),lv_pct(100)});lv_obj_add_flag(detail_root, LV_OBJ_FLAG_CLICKABLE);
   }
   lv_obj_set_style_bg_color(detail_backdrop,theme::color(theme::PAGE),0);lv_obj_set_style_bg_opa(detail_backdrop,LV_OPA_COVER,0);
   lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(detail_backdrop);
