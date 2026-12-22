@@ -1,5 +1,13 @@
-# ESP Screens - Elecrow ESP32 Terminal 3.5-inch RGB package.
+# ESP Screens - the package a Elecrow ESP32 Terminal 3.5 RGB builds from over GitHub. Written by tools/generate_entries.py
+# from boards.yaml; do not edit.
+#
+# ESP Screen Manager writes every screen's own YAML with `packages: display: {url: <this repository>, files:
+# [packages/elecrow-terminal-35-rgb.yaml]}` and adds the name, the Wi-Fi reference and the unique keys (docs/EASY_SETUP.md); nothing
+# of that lives here. The screen is two packages: core.yaml, which every board shares, and boards/elecrow-terminal-35-rgb.yaml with this
+# board's hardware and sizes (docs/PROFILES.md). checkout/elecrow-terminal-35-rgb.yaml builds the same two from a checkout.
 substitutions:
+  # The branch the components and the fonts come from: main, or dev for a screen of the app's dev channel, which
+  # writes GITHUB_REF into the screen's own YAML next to the `ref:` of this package (docs/RELEASING.md, "Testing dev").
   GITHUB_REF: "main"
   FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${GITHUB_REF}/fonts"
 
@@ -15,4 +23,4 @@ external_components:
       ref: ${GITHUB_REF}
       path: components
     refresh: 0s
-    components: [smart_display, elecrow_parallel16]
+    components: [elecrow_parallel16, smart_display]

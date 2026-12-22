@@ -24,6 +24,14 @@ SHAPES = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
 
 
 class Catalog(unittest.TestCase):
+    def test_elecrow_terminal_has_pictures_and_large_icons(self):
+        board = 'elecrow-terminal-35-rgb'
+        chain = {path.name for path in profiles.chain(profiles.BOARDS[board])}
+        self.assertTrue({'camera.yaml', 'large-icons.yaml'} <= chain)
+        self.assertTrue(firmware_module.BOARD_CHOICES[board]['camera'])
+        self.assertEqual(SHAPES[board]['camera']['full'], [480, 320])
+        self.assertEqual(SHAPES[board]['orientations']['portrait']['camera']['full'], [320, 480])
+
     def test_every_board_of_the_catalog_has_its_files(self):
         self.assertEqual(list(profiles.CATALOG), list(profiles.BOARDS))
         for board, entry in profiles.CATALOG.items():
