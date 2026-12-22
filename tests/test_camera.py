@@ -552,6 +552,41 @@ class Photos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session.calls[-1], ('http://supervisor/core/api/image/serve/abc/512x512', 'Bearer token', False))
         self.assertEqual(session.options[-1], {})
 
+    async def test_a_picture_of_the_www_folder_comes_from_home_assistant_itself(self):
+        # The Supervisor's proxy passes /api/ alone: a plugin's /local/ picture (logos kept in Home Assistant's www folder)
+        # was refused with a 403. It comes from Home Assistant's internal address, with no token; the rest as before.
+        class Session(RecordingSession):
+            def __init__(self):
+                super().__init__()
+                self.options = []
+
+            def get(self, url, headers=None, timeout=None, allow_redirects=True, **options):
+                self.options.append(options)
+                return super().get(url, headers, timeout, allow_redirects)
+
+        session = Session()
+        ha = HomeAssistant(session, 'http://supervisor/core/api', 'token')
+        ha._internal_url = 'http://192.168.1.10:8123'
+        self.assertEqual(await ha.entity_picture('/local/roku_icons/apple_tv.png'), b'picture')
+        self.assertEqual(session.calls[-1], ('http://192.168.1.10:8123/local/roku_icons/apple_tv.png', None, False))
+        self.assertEqual(session.options[-1], {})
+        ha._internal_url = 'https://homeassistant.local:8123'
+        await ha.entity_picture('/local/roku_icons/apple_tv.png?v=2')
+        self.assertEqual(session.calls[-1], ('https://homeassistant.local:8123/local/roku_icons/apple_tv.png?v=2', None, False))
+        self.assertEqual(session.options[-1], {'ssl': False})
+        # Home Assistant's API still goes through the Supervisor, with the app's token.
+        await ha.entity_picture('/api/image_proxy/image.door')
+        self.assertEqual(session.calls[-1], ('http://supervisor/core/api/image_proxy/image.door', 'Bearer token', False))
+        self.assertEqual(session.options[-1], {})
+        # Without the Supervisor (Docker) Home Assistant's own address serves /local/ as before.
+        session = Session()
+        ha = HomeAssistant(session, 'http://192.168.1.10:8123/api', 'token')
+        await ha.entity_picture('/local/roku_icons/apple_tv.png')
+        self.assertEqual(session.calls[-1], ('http://192.168.1.10:8123/local/roku_icons/apple_tv.png', 'Bearer token', False))
+        # A path out of the folder is still refused.
+        with self.assertRaises(ValueError):
+            await ha.entity_picture('/local/../api/states')
+
     async def test_without_an_internal_address_a_photo_comes_from_the_supervisors_address(self):
         # GitHub #496: a Home Assistant whose Network settings name no internal address passed over every photo of a
         # folder under /media. Its address on the Supervisor's own network serves them, on the port and scheme the
