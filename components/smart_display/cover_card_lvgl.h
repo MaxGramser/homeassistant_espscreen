@@ -92,7 +92,7 @@ inline int cover_need_height(const Tile &t,bool large){
   const int text_h=lv_font_get_line_height(large?detail_font:(control_font?control_font:detail_font));
   const int value_h=lv_font_get_line_height(watch_font?watch_font:detail_font);
   const int box=cover_slider_min(large)+(large?value_h+text_h:0)+2*ui::px(large?16:6);
-  return ui::px(large?108:72)+box+gap+rows*ui::px(large?64:38)+(rows>1?gap:0)+ui::px(large?18:6);
+  return ui::px(large?108:72)+box+gap+rows*kit::main_key()+(rows>1?gap:0)+ui::px(large?18:6);
 }
 inline int cover_columns(const Tile &t,bool large){
   const auto card=tile_controls::cover_card(t);
@@ -143,7 +143,7 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *big=watch_font?watch_font:detail_font;
   cover_values[0]=cover_values[1]=nullptr;
-  int inner=width-2*pad,gap=ui::px(large?12:6),key_h=ui::px(large?64:38),bottom=height-(ui::px(large?18:6));
+  int inner=width-2*pad,gap=ui::px(large?12:6),key_h=kit::main_key(),bottom=height-(ui::px(large?18:6));
   // The tile icons' own size where it fits the keys (42 px on the Guition, 28 on the CYD).
   const lv_font_t *key_icons=widgets[0].icon_font && lv_font_get_line_height(widgets[0].icon_font)<=key_h-6?widgets[0].icon_font:(mini_icon_font?mini_icon_font:detail_font);
   std::array<tile_controls::Key,3> keys,tilt_keys;

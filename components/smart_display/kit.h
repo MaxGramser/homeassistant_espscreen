@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 #include "lvgl.h"
+#include "key_sizes.h"
 #include "rect.h"
 #include "theme.h"
 
@@ -116,8 +117,7 @@ struct Tone {
 inline constexpr Tone GREY{theme::KEY, theme::KEY_PRESSED, theme::INK};                // a page's own keys
 inline constexpr Tone RIMLESS{theme::KEY, theme::KEY_PRESSED, theme::INK, Tone::NEVER};  // the same where a glass of ink needs no rim to show it
 inline constexpr Tone ACCENT{theme::ACCENT, theme::ACCENT_PRESSED, theme::ON_ACCENT};  // the one that matters most
-inline constexpr Tone PLAIN{theme::BUTTON, theme::ACCENT_PRESSED, theme::INK};         // a card's key with words on it
-inline constexpr Tone LINED{theme::CARD, theme::KEY, theme::INK, Tone::NEVER, LV_OPA_COVER, theme::LINE};  // beside a card's PLAIN or ACCENT one
+inline constexpr Tone LINED{theme::CARD, theme::KEY, theme::INK, Tone::NEVER, LV_OPA_COVER, theme::LINE};  // beside an ACCENT one
 inline constexpr Tone PAPER{theme::CARD, theme::CARD_PRESSED, theme::INK, Tone::ALWAYS};  // on the page, beside cards
 // The - and + inside a stepper's pill: the pill has the rim, its keys are its parts.
 inline constexpr Tone STEPPER{theme::STEPPER_KEY, theme::STEPPER_KEY_PRESSED, theme::INK, Tone::NEVER};

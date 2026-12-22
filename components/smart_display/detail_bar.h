@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <string>
 #include "rect.h"
+#include "key_sizes.h"
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
@@ -41,7 +42,7 @@ struct Metrics {
 inline Metrics metrics() {
   const bool large = ui::large();
   const int inset = ui::px(large ? 4 : 3), bar_x = ui::px(large ? 12 : 7), bar_y = ui::px(large ? 8 : 4);
-  const int key = std::max(ui::px(large ? 60 : 40), ui::large_glass() ? ui::mm(11) : 0);
+  const int key = kit::main_key();
   return {key, bar_x + inset, bar_y + inset, ui::px(large ? 10 : 6), bar_x, bar_y, key + 2 * inset, inset};
 }
 // The bar's foot: where a page's own content may start.

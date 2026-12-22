@@ -263,6 +263,23 @@ character outside the set still shows as a box.
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
 
+## Three sizes of key
+
+A key is as high as what it is for (`components/smart_display/key_sizes.h`), whichever card it stands on:
+
+| | standard | compact | for |
+|---|---|---|---|
+| `kit::main_key()` | 60, on large glass 11 mm | 40 | what the card is about: the top bar's round keys, a cover's arrows, play, start, an alarm's modes |
+| `kit::row_key()` | 52 | 36 | one of a list as wide as the card (an option, a routine), and next and previous beside play |
+| `kit::chip()` | 48 | 34 | one of a few beside each other (a room, a page of rooms), and the key on a tile |
+
+They are pixels of the look (`ui::px`), and none is ever lower than a finger (`ui::touch_min`), so on a glass of 143
+dpi the last two are both 7 mm. A row of choices on one track (`kit::choices()`: a period, a suction, a fan mode) is a
+chip that small glass draws at its 34 pixels, because the graph above it needs the height more; it takes the finger past
+its edges. A key with words on it is a pill. A card brings no size of its own: before this there were eleven heights
+between 44 and 64 for the same three things. A key that grows with its room (a lock's, a thermostat's - and +, a
+remote's) starts from one of the three.
+
 ## Keys that grow on large glass
 
 A key keeps its physical size on every glass, except on large glass: a screen of 8 inches and more (`ui::large_glass()`,

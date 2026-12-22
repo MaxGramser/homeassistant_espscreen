@@ -17,6 +17,7 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "key_sizes.h"
 #include "ui_scale.h"
 
 namespace vacuum_tile {
@@ -83,7 +84,7 @@ inline Metrics metrics() {
   m.large = large;
   m.touch = ui::touch_min();
   m.gap = ui::px(large ? 10 : 6);
-  m.key = std::max(m.touch, ui::px(large ? 52 : 40));
+  m.key = kit::row_key();
   m.row = m.touch;
   return m;
 }

@@ -135,8 +135,8 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   // The blocks of the card, and what each of them may give up when the glass is shorter than they ask for
   // (a 800 x 480 panel at 217 dpi asked for 550 px). The portrait is the first to give, the keys the last.
   const bool hero_form=large||small_hero;
-  int hero_h=ui::px(large?108:60),action_h=ui::px(large?54:(small_hero?40:36));
-  int mode_h=ui::px(large?48:34),row_h=ui::px(large?44:32),step=ui::px(large?10:6),edge=ui::px(large?14:0);
+  int hero_h=ui::px(large?108:60),action_h=kit::main_key();
+  int mode_h=kit::choices(),row_h=kit::choices(),step=ui::px(large?10:6),edge=ui::px(large?14:0);
   const int note_h=lv_font_get_line_height(text),line_h=lv_font_get_line_height(text);
   const bool any_row=mode||suction||water;
   auto block_h=[&]{
@@ -192,11 +192,10 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   }
   // Start (or pause, or resume) as the one blue button, dock beside it.
   int start_w=large?(inner-gap)*2/3:(inner-gap)/2;
-  const int key_radius=large?radius:action_h/2;
   const char *start_words=tr(cleaning?(large?txt::vacuum_pause_cleaning:txt::vacuum_pause):paused?txt::vacuum_resume:(large?txt::vacuum_start_cleaning:txt::vacuum_clean));
-  card_key({.at={pad,y,start_w,action_h},.icon=cleaning?"\U000F03E4":"\U000F040A",.words=start_words,.font=text,.icon_font=icons,.tone=kit::ACCENT,.radius=key_radius},
+  card_key({.at={pad,y,start_w,action_h},.icon=cleaning?"\U000F03E4":"\U000F040A",.words=start_words,.font=text,.icon_font=icons,.tone=kit::ACCENT},
            {vacuum_tap,cleaning?VACUUM_PAUSE:VACUUM_START});
-  card_key({.at={pad+start_w+gap,y,inner-start_w-gap,action_h},.icon="\U000F05F8",.words=tr(txt::vacuum_dock),.font=text,.icon_font=icons,.tone=kit::LINED,.radius=key_radius},
+  card_key({.at={pad+start_w+gap,y,inner-start_w-gap,action_h},.icon="\U000F05F8",.words=tr(txt::vacuum_dock),.font=text,.icon_font=icons,.tone=kit::LINED},
            {vacuum_tap,VACUUM_DOCK});
   y+=action_h+gap;
   card_shaped(t,vacuum_card_shape);

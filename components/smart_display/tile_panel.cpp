@@ -20,7 +20,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   // keys. Every board keeps what it had: the CYD's card (at most 51 mm) the small keys, every other the large.
   PanelMetrics m=w.full?panel_metrics_full(std::max(content_w,content_h)>=ui::mm(56)):panel_metrics(large);
   if(taller){
-    m.key_h=std::max(ui::touch_min(),ui::px(large?48:34));m.key_w=m.key_h;
+    m.key_h=kit::chip();m.key_w=m.key_h;
     // On large glass the keys grow with the card, as render_tall's (ui::grown_key, the same room and width).
     m.key_h=ui::grown_key(m.key_h,content_h,std::min(content_w,ui::control_max_width()),true);m.key_w=m.key_h;
     if(t.domain()==Domain::MEDIA_PLAYER){m.key_h=media_tall_key(m.key_h,content_h);m.key_w=m.key_h;}
@@ -178,7 +178,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     std::array<tile_controls::Key,climate_tile::SEGMENTS> modes;
     // A key grown on large glass makes the bar taller, never a mode fewer: its segments are counted at the look's finger.
     auto look_finger=cm;
-    if(!w.full)look_finger.touch=std::min(cm.touch,taller?std::max(ui::touch_min(),ui::px(large?48:34)):panel_metrics(large).key_h);
+    if(!w.full)look_finger.touch=std::min(cm.touch,taller?kit::chip():panel_metrics(large).key_h);
     const int room=climate_tile::bar_room(look_finger,reach,(int)tile_controls::climate_bar_keys(t,modes));
     panel_w=climate_tile::bar_width(look_finger,reach,room,stretches);panel_h=cm.touch;
     if(panel_w)draw_mode_bar(w,t,w.panel,w.pill,w.segments.data(),{0,0,panel_w,panel_h},room,cm,large);

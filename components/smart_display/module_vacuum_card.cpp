@@ -93,10 +93,10 @@ inline Metrics metrics() {
   m.pad = overlay_card::pad();
   m.gap = ui::px(large ? 12 : 6);
   m.in = ui::px(large ? 16 : 10);
-  m.action_h = std::max(ui::touch_min(), ui::px(large ? 54 : 40));
-  m.key_h = std::max(ui::touch_min(), ui::px(large ? 56 : 40));
-  m.chip_h = std::max(ui::touch_min(), ui::px(large ? 48 : 34));
-  m.row_h = std::max(ui::touch_min(), ui::px(large ? 52 : 38));
+  m.action_h = kit::main_key();
+  m.key_h = kit::main_key();
+  m.chip_h = kit::chip();
+  m.row_h = kit::row_key();
   m.radius = lv_obj_get_style_radius(widgets[0].tile, LV_PART_MAIN);
   m.big = watch_font ? watch_font : detail_font;
   m.text = large ? detail_font : (control_font ? control_font : detail_font);
@@ -347,7 +347,6 @@ inline void second_tap(Tile &t, int) {
 }
 inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool counted) {
   const Key first = vacuum_model::first_key(t.state, can_of(t)), second = vacuum_model::second_key(t.state, can_of(t));
-  const int radius = m.large ? m.radius : m.action_h / 2;
   if (locate_in_row(t, w, m, counted)) {
     named("locate", card_key({.at = {x + w - m.action_h, y, m.action_h, m.action_h}, .icon = ICON_LOCATE, .font = m.icons,
                               .tone = {theme::TRACK, theme::KEY_PRESSED, theme::SLATE}}, {vacuum_tap, VACUUM_LOCATE}));
@@ -357,7 +356,7 @@ inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool coun
   auto first_key = [&](int fw) {
     const std::string words = start_words(t, counted);
     auto *k = card_key({.at = {x, y, fw, m.action_h}, .icon = look_of(first).icon, .words = words.c_str(), .font = m.text, .icon_font = m.icons,
-                        .tone = kit::ACCENT, .radius = radius}, {first_tap});
+                        .tone = kit::ACCENT}, {first_tap});
     named("first", card_bind(k, t, start_paint, "", counted));
   };
   if (second == Key::NONE) {
@@ -370,7 +369,7 @@ inline void keys(const Tile &t, int x, int y, int w, const Metrics &m, bool coun
   if (w - fw - m.gap < key_need(b.words, m)) fw = w - m.gap - m.action_h;  // its icon alone
   first_key(fw);
   named("second", card_key({.at = {x + fw + m.gap, y, w - fw - m.gap, m.action_h}, .icon = b.icon, .words = b.words.c_str(), .font = m.text,
-                            .icon_font = m.icons, .tone = kit::LINED, .radius = radius}, {second_tap}));
+                            .icon_font = m.icons, .tone = kit::LINED}, {second_tap}));
 }
 
 // A key that opens a view, as the effects row looks: the icon, the words, a chevron.
@@ -741,7 +740,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
   const int disc = ui::px(m.large ? 52 : 36), tall = ui::px(18) + disc + ui::px(10) + line_of(m.text) + ui::px(18);
   const bool tight = h < ui::mm(40);  // low glass: no hint, and the pager's keys sit either side of Start
   const int hint = tight ? 0 : line_of(m.small) + ui::px(14), below = ui::px(10) + hint + m.action_h;
-  const int pager_h = tight ? 0 : std::max(ui::touch_min(), ui::px(m.large ? 44 : 34));
+  const int pager_h = tight ? 0 : kit::chip();
   struct Grid { bool up; int cols, tw, rows, per; bool paged; };
   auto lay = [&](bool up) {
     Grid gr{up, 1, 0, 1, 1, false};
@@ -808,7 +807,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     bx += m.action_h + g; bw -= 2 * (m.action_h + g);
   }
   auto *start = card_key({.at = {bx, cy, bw, m.action_h}, .icon = ICON_PLAY, .words = tr(txt::vacuum_clean), .font = m.text, .icon_font = m.icons,
-                          .tone = kit::ACCENT, .radius = m.large ? m.radius : m.action_h / 2}, {clean_picked});
+                          .tone = kit::ACCENT}, {clean_picked});
   named("clean rooms", card_bind(start, t, rooms_start_paint));
 }
 // The routines view: every routine of the robot as a row, in two columns where the glass is wide enough for two rows
@@ -823,7 +822,7 @@ inline void routines_view(const Tile &t, const Metrics &m, int x, int y, int w, 
   const int cw = std::min(w, ui::control_max_width() * 4 / 3);
   const int cols = n > 4 && cw >= 2 * std::max(row_need, ui::mm(55)) + m.gap ? 2 : 1;
   const int gw = cols == 2 ? cw : std::min(w, ui::control_max_width());
-  const int note = ui::px(12) + line_of(m.small), pager_h = std::max(ui::touch_min(), ui::px(m.large ? 44 : 34));
+  const int note = ui::px(12) + line_of(m.small), pager_h = kit::chip();
   int rows = std::max(1, (h - note + ui::px(8)) / (m.row_h + ui::px(8)));
   bool paged = rows * cols < n;
   if (paged) rows = std::max(1, (h - note - pager_h - m.gap + ui::px(8)) / (m.row_h + ui::px(8)));

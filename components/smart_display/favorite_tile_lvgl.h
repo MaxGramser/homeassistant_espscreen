@@ -72,7 +72,7 @@ inline bool render_favorite_card(Widgets &w,const Tile &t,int width,int height){
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.circle,LV_OBJ_FLAG_HIDDEN);
   const bool large=ui::large();
   // The key: the size of a playback key, round and white, at the bottom right.
-  const int key=std::min({std::max(ui::touch_min(),ui::px(large?44:32)),width/2,height});
+  const int key=std::min({kit::chip(),width/2,height});
   const media_card::Rect r{width-key,height-key,key,key};
   const bool starting=favorite_starting(w.index,t),playing=t.extra().fav_playing&&t.state=="playing";
   w.parts[0]=media_key(w.extra,w.parts[0],{.at=r,.icon=playing?tile_controls::glyph::PAUSE:tile_controls::glyph::PLAY,.font=mini_icon_font?mini_icon_font:w.icon_font,.tone=kit::RIMLESS,.enabled=t.available(),.on_tap=favorite_key_event,.user=(void*)(uintptr_t)(&w-widgets.data())});

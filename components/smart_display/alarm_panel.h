@@ -197,7 +197,7 @@ struct Metrics {
   int text_h = 25;     // the words on the keys and the line under the dots
   int icon_h = 42;     // the icons on the mode keys
   int side = 20;       // overlay_card::pad()
-  int key_h() const { return ui::px(large ? 64 : 42); }        // a mode key or a keypad key where there is room
+  int key_h() const { return kit::main_key(); }        // a mode key or a keypad key where there is room
   int big_h() const { return ui::px(large ? 72 : 46); }        // the Disarm key of an urgent card
   int gap() const { return ui::px(large ? 12 : 6); }           // between keys and blocks
   int radius() const { return ui::px(large ? 24 : 16); }

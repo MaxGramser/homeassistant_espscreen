@@ -52,7 +52,7 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
   const int n=(int)std::min(values.size(),labels.size());
   if(!n)return false;
   const lv_font_t *text=control_font?control_font:detail_font,*glyphs=mini_icon_font?mini_icon_font:detail_font;
-  const int row_h=std::max(ui::touch_min(),ui::px(large?52:36)),inset=ui::px(large?6:4),gap=ui::px(large?4:2);
+  const int row_h=kit::row_key(),inset=ui::px(large?6:4),gap=ui::px(large?4:2);
   // Paged, the options end above the pager every page shares across the foot of the glass (page_bar.h).
   const int pager_h=page_bar::height(),card_w=std::min(width-2*pad,ui::control_max_width());
   const int room=height-top-pad;

@@ -56,7 +56,7 @@ inline climate_tile::Metrics climate_tile_metrics(const Widgets &w,const Tile &t
 inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int height) {
   selected=selected&&tile_controls::panel_available(t);
   const bool large=ui::large();const int gap=ui::px(large?8:4);
-  const int touch_base=std::max(ui::touch_min(),ui::px(large?48:34));
+  const int touch_base=kit::chip();
   // On large glass the keys grow with the card (ui::grown_key); layout_panel gives a taller card's panel the same key.
   const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),

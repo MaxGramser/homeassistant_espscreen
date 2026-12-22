@@ -402,7 +402,7 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
                              .user=(void*)(uintptr_t)detail_index});
     top+=slider_h+(ui::px(large?22:12));
   }
-  const int range_h=ui::px(large?48:28),bottom=height-(ui::px(large?16:6)),range_y=bottom-range_h,card_h=range_y-(ui::px(large?10:5))-top;
+  const int range_h=kit::choices(),bottom=height-(ui::px(large?16:6)),range_y=bottom-range_h,card_h=range_y-(ui::px(large?10:5))-top;
   detail_card(pad,top,width-2*pad,card_h);
   const bool empty=c.ready&&(line?std::none_of(h.has,h.has+history_view::PARTS,[](bool v){return v;}):h.states.empty());
   if(!c.ready||empty){

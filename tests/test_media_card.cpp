@@ -72,7 +72,7 @@ int main() {
     assert(l.elapsed.cy() == l.bar.cy() && l.total.cy() == l.bar.cy() && l.elapsed.right() <= l.bar.x && l.bar.right() <= l.total.x);
     assert(l.elapsed.x == l.title.x && l.total.right() == l.title.right());
     // The keys are big enough for a thumb.
-    assert(l.play.w >= 64 && l.prev.w >= 52);
+    assert(l.play.w >= 60 && l.prev.w >= 52);
     printf("guition card: art %d at %d,%d keys y=%d volume y=%d\n", l.art.w, l.art.x, l.art.y, l.play.y, l.volume.y);
   }
   // The CYD's card: 320 wide, 192 tall under its bar: the art at the left, the column beside it, times included.

@@ -43,7 +43,7 @@ inline void render_remote_keypad(const Tile &t,bool large,int width,int height,i
     below=under>=beside;
     return std::max(ui::touch_min()*3,below?under:beside);
   };
-  int key=std::max(ui::touch_min(),ui::px(large?60:40)),ring=fit(key);
+  int key=kit::main_key(),ring=fit(key);
   const int grown=std::min(std::max(key,ring/5),ui::mm(14));
   if(grown>key){key=grown;ring=fit(key);}
   const int x=(width-ring)/2,y=top;

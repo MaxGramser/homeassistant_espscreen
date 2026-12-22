@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cstdint>
 #include "rect.h"
+#include "key_sizes.h"
 #include "ui_scale.h"
 
 namespace climate_card {
@@ -51,7 +52,7 @@ struct Metrics {
   int mode_h() const { return ui::px(large ? 72 : 44); }       // a mode key
   int mode_gap() const { return ui::px(large ? 10 : 6); }
   int edge() const { return ui::px(large ? 14 : 8); }          // inside the settings card
-  int row_h() const { return ui::px(large ? 48 : 32); }        // a fan or swing row
+  int row_h() const { return kit::choices(); }      // a fan or swing row
   int row_gap() const { return ui::px(large ? 10 : 6); }
   int row_icon() const { return ui::px(large ? 40 : 26); }     // the icon before a row
   int radius() const { return ui::px(large ? 24 : 16); }       // the white cards' corner
