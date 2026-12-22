@@ -3,14 +3,15 @@
 //
 // The panel is a card on the call's dark page. From the top: how many are in the meeting, the two views as one switch,
 // the people (who waits outside first, each with a key that lets them in), and for a host the key that mutes everyone.
-// A row that changes is painted again in place; the list is made again only when somebody came or went, so it never
-// jumps under a finger. On a small glass the head holds a key to a submenu instead of the switch, and nothing stands
-// under the people.
+// It is built of the kit's parts (kit.h), in the tones below. A row that changes is painted again in place; the list is
+// made again only when somebody came or went, so it never jumps under a finger. On a small glass the head holds a key
+// to a submenu instead of the switch, and nothing stands under the people.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CALL
 #include <algorithm>
 #include "esphome/core/log.h"
+#include "kit.h"
 #include "runtime_tiles.h"
 #include "module_zoom_room.h"
 #include "zoom_people.h"
@@ -32,12 +33,13 @@ zoom_people::Meeting meeting;
 bool asked_open = false, in_options = false;
 struct Row {
   uint32_t id;
-  lv_obj_t *line, *disc, *letter, *name, *note, *mark, *key, *glyph;
+  lv_obj_t *line, *disc, *letter, *name, *note, *mark, *key;
 };
 
 struct {
-  lv_obj_t *panel = nullptr, *title = nullptr, *all = nullptr, *speaker = nullptr, *list = nullptr, *none = nullptr;
+  lv_obj_t *panel = nullptr, *title = nullptr, *list = nullptr, *none = nullptr;
   std::vector<Row> rows;
+  std::vector<lv_obj_t *> views;    // everyone and who speaks, as one switch
   std::vector<lv_obj_t *> options;  // the submenu's checks, one an option
   int width = 0;
   bool small = false, asked_small = false;
@@ -52,39 +54,14 @@ int pad() { return ui::px(ui::large() ? 14 : 8); }
 int key_side() { return std::max(ui::touch_min(), ui::large() ? ui::mm(9) : 0); }  // a row's key, under a thumb
 int row_h() { return std::max(key_side() + ui::px(6), line_of(name_font()) + line_of(note_font()) + ui::px(10)); }
 
-lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, w, h);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  return o;
-}
-
-lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font, theme::Role ink) {
-  auto *l = lv_label_create(parent);
-  if (font) lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, theme::color(ink), 0);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_label_set_text(l, text);
-  return l;
-}
-
-void ground(lv_obj_t *o, theme::Role role, int radius) {
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(o, theme::color(role), 0);
-  lv_obj_set_style_radius(o, radius, 0);
-}
-
-lv_obj_t *key(lv_obj_t *parent, int x, int y, int w, int h, lv_event_cb_t cb, uintptr_t with) {
-  auto *k = plain(parent, x, y, w, h);
-  ground(k, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
-  lv_obj_set_style_bg_color(k, theme::color(theme::ACCENT), LV_STATE_PRESSED);
-  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(k, cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(with));
-  return k;
-}
+// The panel's tones on the call's dark page: a key, a microphone that is off, the key that lets somebody in, the view
+// that is not chosen, and a person's row.
+constexpr kit::Tone DARK{theme::CAMERA_PAGE, theme::ACCENT, theme::CAMERA_INK, kit::Tone::NEVER};
+constexpr kit::Tone MUTED{theme::CAMERA_PAGE, theme::ACCENT, theme::CAMERA_NOTE, kit::Tone::NEVER};
+constexpr kit::Tone ADMIT{theme::ACCENT, theme::ACCENT_PRESSED, theme::ON_ACCENT, kit::Tone::NEVER};
+constexpr kit::Tone UNCHOSEN{theme::ACCENT, theme::ACCENT, theme::CAMERA_NOTE, kit::Tone::NEVER, LV_OPA_TRANSP};
+constexpr kit::Tone ROW{theme::CAMERA_PAGE, theme::CAMERA_PAGE, theme::CAMERA_INK, kit::Tone::NEVER, LV_OPA_TRANSP};
+void *with(uintptr_t what) { return reinterpret_cast<void *>(what); }
 
 void send(const std::string &what) {
   if (ask && !what.empty()) ask(what);
@@ -143,11 +120,6 @@ void say(lv_obj_t *l, const std::string &text) {
   if (text != lv_label_get_text(l)) lv_label_set_text(l, text.c_str());
 }
 
-void paint_switch(lv_obj_t *part, bool on) {
-  lv_obj_set_style_bg_opa(part, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-  lv_obj_set_style_text_color(lv_obj_get_child(part, 0), theme::color(on ? theme::ON_ACCENT : theme::CAMERA_NOTE), 0);
-}
-
 void paint_row(const Row &r, const Person &p) {
   const Note note = zoom_people::note_of(p, meeting.was_asked(p.id));
   const bool waits = p.is(zoom_people::WAITS), pinned = p.is(zoom_people::PINNED), hand = p.is(zoom_people::HAND),
@@ -170,23 +142,10 @@ void paint_row(const Row &r, const Person &p) {
   if (hand || pinned) lv_obj_remove_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
   say(r.mark, hand ? HAND : PIN);
-  if (waits) lv_obj_set_style_bg_color(r.key, theme::color(theme::ACCENT), 0);
-  say(r.glyph, waits ? CHECK : mic ? MIC : MIC_OFF);
-  lv_obj_set_style_text_color(r.glyph,
-                              theme::color(waits ? theme::ON_ACCENT
-                                           : mic ? theme::CAMERA_INK
-                                                 : theme::CAMERA_NOTE),
-                              0);
-}
-
-void mute_all_key(lv_obj_t *parent, int x, int y) {
-  const int k = key_side();
-  auto *all = key(parent, x, y, view.width, k, mute_all_cb, 0);
-  auto *l = label(all, screen_text::tr(screen_text::txt::zoom_mute_all), note_font(), theme::CAMERA_INK);
-  lv_obj_set_width(l, view.width - k);
-  lv_obj_set_height(l, line_of(note_font()));
-  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_center(l);
+  say(kit::face(r.key), waits ? CHECK : mic ? MIC : MIC_OFF);
+  auto tone = waits ? ADMIT : mic ? DARK : MUTED;
+  if (!meeting.host) tone.strength = LV_OPA_TRANSP;
+  kit::wear(r.key, tone);
 }
 
 void make_rows() {
@@ -198,10 +157,9 @@ void make_rows() {
             disc = std::min(h - 2 * in, ui::px(ui::large() ? 44 : 32));
   const int icon = mini_icon_font ? line_of(mini_icon_font) : 24;
   if (meeting.rows.empty()) {
-    view.none = label(view.list, screen_text::tr(screen_text::txt::zoom_nobody), note_font(), theme::CAMERA_NOTE);
-    lv_label_set_long_mode(view.none, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(view.none, w - 2 * in);
-    lv_obj_set_pos(view.none, in, in);
+    view.none =
+        kit::words(view.list, screen_text::tr(screen_text::txt::zoom_nobody),
+                   {.x = in, .y = in, .w = w - 2 * in, .lines = 0, .font = note_font(), .ink = theme::CAMERA_NOTE});
     return;
   }
   // The name goes first: without room for it beside the disc and the mark, those are left out. The note and the rim say
@@ -214,47 +172,35 @@ void make_rows() {
     Row r{};
     r.id = p.id;
     const bool waits = p.is(zoom_people::WAITS);
-    r.line = plain(view.list, 0, y, w, h);
-    y += h + ui::px(2);
-    ground(r.line, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
+    // Who waits cannot be pinned: their row is no key. A row that is pinned shows its ground and its rim.
+    const kit::Rect at{0, y, w, h};
+    r.line = waits ? kit::room(view.list, at)
+                   : kit::key(view.list, {.at = at, .tone = ROW, .row = true, .on_tap = row_cb, .user = with(p.id)});
     lv_obj_set_style_border_color(r.line, theme::color(theme::ACCENT), 0);
     lv_obj_set_style_border_width(r.line, ui::px(2), 0);
-    if (!waits) {
-      lv_obj_add_flag(r.line, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_event_cb(r.line, row_cb, LV_EVENT_SHORT_CLICKED,
-                          reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
-    }
-    r.disc = plain(r.line, in, (h - disc) / 2, disc, disc);
-    ground(r.disc, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
-    r.letter = label(r.disc, "", name_font(), theme::CAMERA_INK);
-    lv_label_set_long_mode(r.letter, LV_LABEL_LONG_CLIP);
+    y += h + ui::px(2);
+    r.disc = kit::disc(r.line, {.at = {in, (h - disc) / 2, disc, disc}, .ground = theme::CAMERA_PAGE});
+    r.letter = kit::icon(r.disc, "", {.font = name_font(), .ink = theme::CAMERA_INK});
     lv_obj_center(r.letter);
     // The microphone: a key for a host, a sign for anyone else. Who waits has the key that lets them in.
-    r.key = plain(r.line, w - k - in / 2, (h - k) / 2, k, k);
-    ground(r.key, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
-    if (meeting.host) {
-      lv_obj_add_flag(r.key, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_set_style_bg_color(r.key, theme::color(theme::ACCENT), LV_STATE_PRESSED);
-      lv_obj_add_event_cb(r.key, key_cb, LV_EVENT_SHORT_CLICKED,
-                          reinterpret_cast<void *>(static_cast<uintptr_t>(p.id)));
-    } else lv_obj_set_style_bg_opa(r.key, LV_OPA_TRANSP, 0);
-    r.glyph = label(r.key, MIC, mini_icon_font, theme::CAMERA_INK);
-    lv_label_set_long_mode(r.glyph, LV_LABEL_LONG_CLIP);
-    lv_obj_center(r.glyph);
-    r.mark = label(r.line, PIN, mini_icon_font, theme::ACCENT);
-    lv_label_set_long_mode(r.mark, LV_LABEL_LONG_CLIP);
-    lv_obj_set_pos(r.mark, w - k - in - icon - ui::px(2), (h - icon) / 2);
+    r.key = kit::key(r.line, {.at = {w - k - in / 2, (h - k) / 2, k, k},
+                              .icon = MIC,
+                              .font = mini_icon_font,
+                              .tone = DARK,
+                              .on_tap = meeting.host ? key_cb : nullptr,
+                              .user = with(p.id)});
+    if (!meeting.host) lv_obj_remove_flag(r.key, LV_OBJ_FLAG_CLICKABLE);  // a finger on it is the row's
+    r.mark = kit::icon(
+        r.line, PIN,
+        {.x = w - k - in - icon - ui::px(2), .y = (h - icon) / 2, .font = mini_icon_font, .ink = theme::ACCENT});
     if (!marked) lv_obj_set_style_opa(r.mark, LV_OPA_TRANSP, 0);
     if (!faced) lv_obj_add_flag(r.disc, LV_OBJ_FLAG_HIDDEN);
     const int x = faced ? in + disc + ui::px(10) : 2 * in + ui::px(6),
               words = std::max(20, w - x - k - in - (marked ? icon + ui::px(6) : ui::px(2)));
     const int nh = line_of(name_font()), sh = line_of(note_font());
-    r.name = label(r.line, "", name_font(), theme::CAMERA_INK);
-    lv_obj_set_size(r.name, words, nh);
-    lv_obj_set_x(r.name, x);
-    r.note = label(r.line, "", note_font(), theme::CAMERA_NOTE);
-    lv_obj_set_size(r.note, words, sh);
-    lv_obj_set_pos(r.note, x, (h - nh - sh) / 2 + nh);
+    r.name = kit::words(r.line, "", {.x = x, .w = words, .font = name_font(), .ink = theme::CAMERA_INK});
+    r.note = kit::words(
+        r.line, "", {.x = x, .y = (h - nh - sh) / 2 + nh, .w = words, .font = note_font(), .ink = theme::CAMERA_NOTE});
     view.rows.push_back(r);
   }
   lv_obj_update_layout(view.list);
@@ -312,10 +258,8 @@ void paint() {
   say(view.title, view.small && in_options ? std::string(screen_text::tr(screen_text::txt::zoom_options))
                                            : std::string(screen_text::tr(screen_text::txt::zoom_people)) + "  " +
                                                  std::to_string(meeting.people()));
-  if (view.all) {
-    paint_switch(view.all, !meeting.speaker && !pinned());
-    paint_switch(view.speaker, meeting.speaker && !pinned());
-  }
+  for (size_t i = 0; i < view.views.size(); ++i)
+    kit::wear(view.views[i], !pinned() && meeting.speaker == (i == 1) ? kit::CHOSEN : UNCHOSEN);
   for (size_t i = 0; i < view.options.size(); ++i) say(view.options[i], option(i).on && option(i).on() ? CHECK : "");
   if (!view.list) return;
   bool same = view.rows.size() == meeting.rows.size() && (view.none != nullptr) == meeting.rows.empty();
@@ -402,80 +346,85 @@ static void say_row() {
   }
 }
 
-void build(lv_obj_t *root, const live_view::Rect &at, bool small) {
-  view = {};
-  const int p = pad(), radius = ui::px(ui::large() ? 24 : 16), k = key_side();
-  view.width = at.w - 2 * p;
-  view.at = at;
-  view.panel = plain(root, at.x, at.y, at.w, at.h);
-  ground(view.panel, theme::CAMERA_TRACK, radius);
-  int y = p;
-  view.title = label(view.panel, "", title_font(), theme::CAMERA_INK);
-  lv_obj_set_size(view.title, view.width, line_of(title_font()));
-  lv_obj_set_pos(view.title, p + ui::px(4), y);
-  view.asked_small = small;
-  view.small = small || at.h - 2 * p - line_of(title_font()) - 2 * k - ui::px(26) < 4 * row_h();
-  if (view.small) {
-    // The head: the submenu's key at the right, or the way back at the left, and the words beside it.
-    auto *turn = key(view.panel, in_options ? p : p + view.width - k, y, k, k, options_cb, 0);
-    auto *g = label(turn, in_options ? BACK : OPTIONS, mini_icon_font, theme::CAMERA_INK);
-    lv_label_set_long_mode(g, LV_LABEL_LONG_CLIP);
-    lv_obj_center(g);
-    if (note_font()) lv_obj_set_style_text_font(view.title, note_font(), 0);
-    lv_obj_set_size(view.title, view.width - k - ui::px(12), line_of(note_font()));
-    lv_obj_set_pos(view.title, in_options ? p + k + ui::px(10) : p + ui::px(4), y + (k - line_of(note_font())) / 2);
-    y += k + ui::px(8);
-    auto *body = plain(view.panel, p, y, view.width, std::max(1, at.h - p - y));
-    lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_scroll_dir(body, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(body, LV_SCROLLBAR_MODE_ACTIVE);
-    lv_area_t r;
-    lv_obj_update_layout(root);
-    lv_obj_get_coords(turn, &r);
-    ESP_LOGI("call", "zoom options at %d,%d", (int) (r.x1 + r.x2) / 2, (int) (r.y1 + r.y2) / 2);
-    if (!in_options) view.list = body;
-    const int icon = mini_icon_font ? line_of(mini_icon_font) : 24;
-    for (size_t i = 0; in_options && i < options_there(); ++i) {
-      auto *o = key(body, 0, i * (k + ui::px(6)), view.width, k, option_cb, i);
-      auto *l = label(o, screen_text::tr(option(i).text), note_font(), theme::CAMERA_INK);
-      lv_obj_set_size(l, view.width - 2 * ui::px(14) - icon, line_of(note_font()));
-      lv_obj_set_pos(l, ui::px(14), (k - line_of(note_font())) / 2);
-      auto *check = label(o, "", mini_icon_font, theme::ACCENT);
-      lv_label_set_long_mode(check, LV_LABEL_LONG_CLIP);
-      lv_obj_set_pos(check, view.width - icon - ui::px(12), (k - icon) / 2);
-      view.options.push_back(check);
-    }
-    paint();
-    say_row();
+// A small glass: the head holds the submenu's key at the right, or the way back at the left, with the words beside it.
+static void build_small() {
+  const int p = pad(), k = key_side(), line = line_of(note_font());
+  view.title = kit::words(view.panel, "",
+                          {.x = in_options ? p + k + ui::px(10) : p + ui::px(4),
+                           .y = p + (k - line) / 2,
+                           .w = view.width - k - ui::px(12),
+                           .font = note_font(),
+                           .ink = theme::CAMERA_INK});
+  auto *turn = kit::key(view.panel, {.at = {in_options ? p : p + view.width - k, p, k, k},
+                                     .icon = in_options ? BACK : OPTIONS,
+                                     .font = mini_icon_font,
+                                     .tone = DARK,
+                                     .on_tap = options_cb});
+  lv_area_t r;
+  lv_obj_update_layout(view.panel);
+  lv_obj_get_coords(turn, &r);
+  ESP_LOGI("call", "zoom options at %d,%d", (int) (r.x1 + r.x2) / 2, (int) (r.y1 + r.y2) / 2);
+  const int y = p + k + ui::px(8);
+  auto *body = kit::scroller(view.panel, {p, y, view.width, std::max(1, view.at.h - p - y)});
+  if (!in_options) {
+    view.list = body;
     return;
   }
-  y += line_of(title_font()) + ui::px(10);
-  // The two views in one bar, the one that shows filled.
-  auto *bar = plain(view.panel, p, y, view.width, k);
-  ground(bar, theme::CAMERA_PAGE, LV_RADIUS_CIRCLE);
-  const auto part = [&](int x, uint16_t text, uintptr_t which) {
-    auto *o = key(bar, x, 0, view.width / 2, k, view_cb, which);
-    lv_obj_set_style_bg_color(o, theme::color(theme::ACCENT), 0);
-    auto *l = label(o, screen_text::tr(text), note_font(), theme::CAMERA_NOTE);
-    lv_obj_set_style_text_color(l, lv_obj_get_style_text_color(o, LV_PART_MAIN), 0);
-    lv_obj_set_width(l, view.width / 2 - ui::px(12));
-    lv_obj_set_height(l, line_of(note_font()));
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l);
-    return o;
-  };
-  view.all = part(0, screen_text::txt::zoom_everyone, 0);
-  view.speaker = part(view.width - view.width / 2, screen_text::txt::zoom_speaker, 1);
+  const int icon = mini_icon_font ? line_of(mini_icon_font) : 24;
+  for (size_t i = 0; i < options_there(); ++i) {
+    auto *o = kit::key(body, {.at = {0, static_cast<int>(i) * (k + ui::px(6)), view.width, k},
+                              .tone = DARK,
+                              .row = true,
+                              .on_tap = option_cb,
+                              .user = with(i)});
+    kit::words(o, screen_text::tr(option(i).text),
+               {.x = ui::px(14),
+                .y = (k - line) / 2,
+                .w = view.width - 2 * ui::px(14) - icon,
+                .font = note_font(),
+                .ink = theme::CAMERA_INK});
+    view.options.push_back(kit::icon(
+        o, "",
+        {.x = view.width - icon - ui::px(12), .y = (k - icon) / 2, .font = mini_icon_font, .ink = theme::ACCENT}));
+  }
+}
+
+static void build_large() {
+  const int p = pad(), k = key_side();
+  view.title = kit::words(
+      view.panel, "", {.x = p + ui::px(4), .y = p, .w = view.width, .font = title_font(), .ink = theme::CAMERA_INK});
+  int y = p + line_of(title_font()) + ui::px(10), bottom = view.at.h - p;
+  view.views = kit::segments(view.panel, {.at = {p, y, view.width, k},
+                                          .labels = {screen_text::tr(screen_text::txt::zoom_everyone),
+                                                     screen_text::tr(screen_text::txt::zoom_speaker)},
+                                          .font = note_font(),
+                                          .track = theme::CAMERA_PAGE,
+                                          .even = true});
+  for (size_t i = 0; i < view.views.size(); ++i)
+    lv_obj_add_event_cb(view.views[i], view_cb, LV_EVENT_SHORT_CLICKED, with(i));
   y += k + ui::px(8);
-  int bottom = at.h - p;
   if (meeting.host) {
-    mute_all_key(view.panel, p, bottom - k);
+    kit::key(view.panel, {.at = {p, bottom - k, view.width, k},
+                          .words = screen_text::tr(screen_text::txt::zoom_mute_all),
+                          .font = note_font(),
+                          .tone = DARK,
+                          .margin = k / 2,
+                          .on_tap = mute_all_cb});
     bottom -= k + ui::px(8);
   }
-  view.list = plain(view.panel, p, y, view.width, std::max(1, bottom - y));
-  lv_obj_add_flag(view.list, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(view.list, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(view.list, LV_SCROLLBAR_MODE_ACTIVE);
+  view.list = kit::scroller(view.panel, {p, y, view.width, std::max(1, bottom - y)});
+}
+
+void build(lv_obj_t *root, const live_view::Rect &at, bool small) {
+  view = {};
+  const int p = pad(), k = key_side();
+  view.width = at.w - 2 * p;
+  view.at = at;
+  view.panel = kit::box(root, {{at.x, at.y, at.w, at.h}, theme::CAMERA_TRACK, ui::px(ui::large() ? 24 : 16)});
+  view.asked_small = small;
+  view.small = small || at.h - 2 * p - line_of(title_font()) - 2 * k - ui::px(26) < 4 * row_h();
+  if (view.small) build_small();
+  else build_large();
   paint();
   say_row();
 }
