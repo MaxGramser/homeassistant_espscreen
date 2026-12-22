@@ -116,7 +116,7 @@ inline int camera_ram_low() {
 // The camera's sound: on, until someone mutes it; muted stays muted for every camera until the screen starts again.
 inline bool camera_muted = false;
 inline lv_obj_t *camera_sound_key = nullptr;
-inline lv_obj_t *view_key(lv_obj_t *parent, int size, const char *glyph, bool over_map);
+inline const char *camera_sound_icon() { return camera_muted ? "\U000F0581" : "\U000F057E"; }  // volume-off, -high
 inline void camera_sound_glyph() {
 #ifdef SD_MOD_DOORBELL
   if (doorbell::shown()) { doorbell::sound_changed(); return; }
@@ -125,7 +125,7 @@ inline void camera_sound_glyph() {
   if (call::shown()) { call::sound_changed(); return; }
 #endif
   if (!camera_sound_key) return;
-  lv_label_set_text(lv_obj_get_child(camera_sound_key, 0), camera_muted ? "\U000F0581" : "\U000F057E");  // volume-off, -high
+  lv_label_set_text(kit::face(camera_sound_key), camera_sound_icon());
 }
 // The key at the right of the view's top bar, once the camera's sound comes (Event::SOUND): a tap mutes it or lets it in.
 inline void camera_sound_show() {
@@ -141,13 +141,11 @@ inline void camera_sound_show() {
 #else
   const auto slot = detail_bar::right_slot(camera_root);
 #endif
-  camera_sound_key = view_key(camera_root, slot.h, camera_muted ? "\U000F0581" : "\U000F057E", false);
-  lv_obj_set_pos(camera_sound_key, slot.x, slot.y);
-  lv_obj_add_event_cb(camera_sound_key, [](lv_event_t *) {
+  camera_sound_key = kit::key(camera_root, {.at = slot, .icon = camera_sound_icon(), .on_tap = [](lv_event_t *) {
     camera_muted = !camera_muted;
     live_view::mute(camera.stream.handle, camera_muted);
     camera_sound_glyph();
-  }, LV_EVENT_SHORT_CLICKED, nullptr);
+  }});
 }
 // Until the camera is live (live_view.h, "Until it is live"): from its first picture, a still, the firmware's spinner
 // turns at the right of the view's top bar, and goes with the first live picture (Event::LIVE). One place for the two:

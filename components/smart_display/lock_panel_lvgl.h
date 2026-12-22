@@ -237,7 +237,7 @@ inline void render_lock_detail(Tile &t,bool large,int width,int height,lv_obj_t 
   else if(lock_panel::moving(t.state))word=lock_state_text(t.state);
   else if(primary==lock_panel::NONE&&guard==lock_panel::Guard::LOCK_ONLY)word=tr(txt::lock_lock_only);
   else if(primary!=lock_panel::NONE)word=lock_action_text(primary);
-  auto *caption=detail_text(detail_root,word,l.hero.x+inner,k.word_y,l.hero.w-2*inner,text,LV_TEXT_ALIGN_CENTER,ink);
+  auto *caption=kit::words(detail_root,word,{.x=l.hero.x+inner,.y=k.word_y,.w=l.hero.w-2*inner,.font=text,.ink=ink,.align=LV_TEXT_ALIGN_CENTER});
   lv_label_set_long_mode(caption,LV_LABEL_LONG_DOT);
   lock_card_ring(t,cx,cy,d+2*(ring_w+ring_gap),ring_w);
   if(awake()&&available){

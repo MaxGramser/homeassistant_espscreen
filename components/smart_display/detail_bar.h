@@ -21,9 +21,11 @@
 // stood as "Air conditioner livi" under a 4.3-inch glass's power key (2026-12-09). On a still glass it ends in dots.
 #include <algorithm>
 #include <string>
+#include "rect.h"
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
+#include "kit.h"
 #include "overlay_card.h"
 #include "rolling_line.h"
 #include "theme.h"
@@ -53,7 +55,7 @@ constexpr uint32_t PINNED = 3;
 inline const lv_font_t *icon_font = nullptr, *title_font = nullptr;
 constexpr const char *BACK = "\U000F004D";  // mdi:arrow-left
 
-struct Rect { int x, y, w, h; };
+using ui::Rect;
 
 using overlay_card::glass_left;
 
@@ -104,27 +106,6 @@ inline void hazy(lv_obj_t *bar, uint32_t words) {
   lv_obj_remove_style(bar, theme::style(theme::Paint::card), 0);
   lv_obj_set_style_border_width(bar, 0, 0);
   theme::wear(bar, theme::haze(words, 22));
-}
-inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_event_cb_t handler, void *user = nullptr) {
-  auto *key = lv_obj_create(parent);
-  lv_obj_remove_style_all(key);
-  lv_obj_set_pos(key, at.x, at.y);
-  lv_obj_set_size(key, at.w, at.h);
-  lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  // On a glass of ink the key's grey is the card's own paper: the rim is what shows where a finger taps.
-  theme::ground(key, theme::KEY);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  auto *label = lv_label_create(key);
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
-  if (icon_font) lv_obj_set_style_text_font(label, icon_font, 0);
-  lv_obj_set_style_text_color(label, theme::color(theme::INK), 0);
-  lv_label_set_text(label, glyph);
-  lv_obj_center(label);
-  if (handler) lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, user);
-  return key;
 }
 
 // The name's room between the back key and `right` keys at the right, on the keys' middle line.
@@ -199,7 +180,7 @@ inline void place(lv_obj_t *parent, const Bar &bar) {
 inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right = {}, Key right2 = {}) {
   Bar bar;
   bar.capsule = capsule(parent);
-  bar.back = key(parent, back_slot(parent), back.glyph ? back.glyph : BACK, back.handler, back.user);
+  bar.back = kit::key(parent, {.at = back_slot(parent), .icon = back.glyph ? back.glyph : BACK, .on_tap = back.handler, .user = back.user});
   bar.title = lv_label_create(parent);
   lv_obj_remove_flag(bar.title, LV_OBJ_FLAG_CLICKABLE);
   if (title_font) lv_obj_set_style_text_font(bar.title, title_font, 0);
@@ -208,7 +189,7 @@ inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right 
   lv_label_set_text(bar.title, title.c_str());
   int count = 0;
   for (const Key &k : {right, right2})
-    if (k.glyph) { bar.right[count] = key(parent, right_slot(parent, count), k.glyph, k.handler, k.user); ++count; }
+    if (k.glyph) { bar.right[count] = kit::key(parent, {.at = right_slot(parent, count), .icon = k.glyph, .on_tap = k.handler, .user = k.user}); ++count; }
   place(parent, bar);
   return bar;
 }

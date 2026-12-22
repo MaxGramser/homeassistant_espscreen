@@ -18,17 +18,11 @@
 // that a finger needs: a thermostat keeps its setpoint, its modes and its rows on every board.
 #include <algorithm>
 #include <cstdint>
+#include "rect.h"
 #include "ui_scale.h"
 
 namespace climate_card {
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-  int cx() const { return x + w / 2; }
-  int cy() const { return y + h / 2; }
-  bool empty() const { return w <= 0 || h <= 0; }
-};
+using ui::Rect;
 
 // What the board brings: its size class, the line heights of the fonts the card writes with, and the width of
 // the setpoint as it is drawn ("21.5°"), which decides how much room the - and + keys have left.

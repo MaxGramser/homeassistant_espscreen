@@ -19,13 +19,7 @@ inline void ota_draw() {
   if (p.phase == ota_status::Phase::none) { ota_forget(); return; }
   if (!ota_panel) {
     if (ota_status::wake) ota_status::wake();
-    ota_panel = lv_obj_create(lv_layer_top());
-    lv_obj_remove_style_all(ota_panel);
-    lv_obj_set_size(ota_panel, lv_pct(100), lv_pct(100));
-    lv_obj_remove_flag(ota_panel, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(ota_panel, LV_OBJ_FLAG_CLICKABLE);  // nothing under it takes a tap meanwhile
-    lv_obj_set_style_bg_color(ota_panel, theme::color(theme::PAGE), 0);
-    lv_obj_set_style_bg_opa(ota_panel, LV_OPA_COVER, 0);
+    ota_panel = kit::page(lv_layer_top(), theme::PAGE);
     ota_label = lv_label_create(ota_panel);
     lv_obj_add_style(ota_label, theme::style(theme::Paint::ink), 0);
     if (watch_font) lv_obj_set_style_text_font(ota_label, watch_font, 0);

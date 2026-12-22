@@ -76,17 +76,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   // 1: the volume over the keys, 2: standing at the card's right, 3: no room for it, the keys alone.
   const uint8_t pair_form=!pair?0:standing>0?2:standing<0?3:1;
   auto make_slider=[&](int width,int h){
-    auto *slider=lv_slider_create(w.panel);w.control_slider=slider;
-    lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(slider,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(slider,width,h);
-    lv_obj_set_style_pad_all(slider,0,LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
-    // The handle is a short white bar inside the fill, like Home Assistant's slider.
-    lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-    slider_handle(slider,width,h);
-    lv_obj_set_style_border_width(slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(slider,0,LV_PART_KNOB);
-    lv_obj_set_ext_click_area(slider,m.ext+2);
-    lv_obj_add_event_cb(slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)w.index);
+    w.control_slider=kit::slider(w.panel,{.at={0,0,width,h},.reach=m.ext+2,.on_move=slider_event,.user=(void*)(uintptr_t)w.index});
   };
   if(!w.panel){w.panel=panel_obj(w.tile,false);}
   if(w.panel_mode!=mode || w.panel_full!=w.full || w.panel_tall!=taller || w.panel_pair!=pair_form){

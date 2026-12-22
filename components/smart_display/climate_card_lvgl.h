@@ -144,7 +144,7 @@ inline void climate_hold(lv_event_t *e){
 // as a picture and not a control (the - and + set it, a finger on a small ring would not): a 270 degree track, the part from the minimum to the target filled
 // at half strength (from the target to the maximum for a dehumidifier), the part still to go from the humidity now to
 // the target in full while the device has work to do, a dot at the humidity now and a white knob at the target.
-inline void humidity_ring(const Tile &t,const climate_card::Rect &card,const climate_card::Rect &minus,const climate_card::Rect &plus,bool large){
+inline void humidity_ring(const Tile &t,const Rect &card,const Rect &minus,const Rect &plus,bool large){
 #if LV_USE_ARC
   // Only on a glass that shades: the ring is a track and a part at half strength, and where those are rasters the
   // number and the line above it say the same.
@@ -168,7 +168,7 @@ inline void humidity_ring(const Tile &t,const climate_card::Rect &card,const cli
   auto point=[&](int a,int size,uint32_t c,lv_opa_t opa,bool knob){
     const int r=d/2-w/2;
     const int x=cx+(int)std::lround(r*std::cos(a*3.14159265f/180)),y=cy+(int)std::lround(r*std::sin(a*3.14159265f/180));
-    auto *o=detail_shape(detail_root,x-size/2,y-size/2,size,size,c,LV_RADIUS_CIRCLE);
+    auto *o=kit::box(detail_root,{{x-size/2,y-size/2,size,size},c,LV_RADIUS_CIRCLE});
     lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);lv_obj_set_style_bg_opa(o,opa,0);
     if(knob){lv_obj_set_style_shadow_width(o,ui::px(6),0);lv_obj_set_style_shadow_opa(o,LV_OPA_30,0);}
   };
@@ -259,7 +259,7 @@ inline void climate_list_paint(lv_obj_t *row,const Tile &t,const CardPart &part)
   if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
   for(const auto &r:rows)if(r.kind==(char)part.arg){choice_row_paint(row,r.current==part.value);return;}
 }
-inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,int place,const climate_card::Rect &r,const lv_font_t *font){
+inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,int place,const Rect &r,const lv_font_t *font){
   auto *key=lv_obj_create(detail_root);lv_obj_remove_style_all(key);
   lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
   lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);
@@ -276,10 +276,10 @@ inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,
   const int value_w=std::min(room,widest+ui::px(2));
   const std::string row_name=tile_controls::climate_row_name(t,row.kind);
   const int name_w=room-value_w-ui::px(8);
-  if(name_w>=(int)text_width(row_name.c_str(),font))detail_text(key,row_name,side,text_y,name_w,font,LV_TEXT_ALIGN_LEFT,theme::INK);
-  auto *value=detail_text(key,row.current_label(),value_right-value_w,text_y,value_w,font,LV_TEXT_ALIGN_RIGHT,theme::INK);
+  if(name_w>=(int)text_width(row_name.c_str(),font))kit::words(key,row_name,{.x=side,.y=text_y,.w=name_w,.font=font});
+  auto *value=kit::words(key,row.current_label(),{.x=value_right-value_w,.y=text_y,.w=value_w,.font=font,.align=LV_TEXT_ALIGN_RIGHT});
   lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
-  detail_text(key,"\U000F0142",value_right,(r.h-chevron)/2,chevron,glyphs,LV_TEXT_ALIGN_RIGHT,theme::CHEVRON);
+  kit::words(key,"\U000F0142",{.x=value_right,.y=(r.h-chevron)/2,.w=chevron,.font=glyphs,.ink=theme::CHEVRON,.align=LV_TEXT_ALIGN_RIGHT});
   for(uint32_t i=0;i<lv_obj_get_child_count(key);++i)lv_obj_remove_flag(lv_obj_get_child(key,i),LV_OBJ_FLAG_CLICKABLE);
   overlay_card::touchable(key,r.h);
   lv_obj_add_event_cb(key,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
@@ -363,7 +363,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   if(detail_bar_state){
     detail_status=card_bind(detail_bar_state,t,card_status_paint);  // the state in the top bar's capsule
   }else if(!l.status.empty()){
-    detail_status=card_bind(detail_text(detail_root,"",l.status.x,l.status.y,l.status.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,card_status_paint);
+    detail_status=card_bind(kit::words(detail_root,"",{.x=l.status.x,.y=l.status.y,.w=l.status.w,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER}),t,card_status_paint);
   }
   if(box&&!l.setpoint.empty()){
   // The setpoint: the number between the two keys, the word under it while there is room.
@@ -379,7 +379,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   const lv_font_t *face=l.small_number?(watch_font?watch_font:number_font):number_font;
   if(range){
     // One number, the end last chosen; under it the band (see climate_paint_ends above).
-    climate_number=detail_text(detail_root,"",l.number.x,l.number.y,l.number.w,face,LV_TEXT_ALIGN_CENTER,off?theme::OFF:theme::INK);
+    climate_number=kit::words(detail_root,"",{.x=l.number.x,.y=l.number.y,.w=l.number.w,.font=face,.ink=off?theme::OFF:theme::INK,.align=LV_TEXT_ALIGN_CENTER});
     climate_keys[0]=down;climate_keys[1]=up;
     const auto &sw=l.caption;
     const float step=tile_controls::edit_step(t);
@@ -439,7 +439,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     // A section's line has square ends (the scale reads only its width, colour and opacity): the band's two round
     // ends are two discs, opaque in the half-mixed colour, so where they overlap the section's end nothing darkens.
     for(int i=0;i<2;++i){
-      auto *cap=detail_shape(detail_root,(i?climate_track_x+climate_track_w:climate_track_x)-track_h/2,climate_track_y-track_h/2,track_h,track_h,theme::mix(tile_controls::mode_color(sides[i]),theme::hex(theme::CARD),128),LV_RADIUS_CIRCLE);
+      auto *cap=kit::box(detail_root,{{(i?climate_track_x+climate_track_w:climate_track_x)-track_h/2,climate_track_y-track_h/2,track_h,track_h},theme::mix(tile_controls::mode_color(sides[i]),theme::hex(theme::CARD),128),LV_RADIUS_CIRCLE});
       lv_obj_remove_flag(cap,LV_OBJ_FLAG_CLICKABLE);
     }
     for(uint8_t i=0;i<2;++i){
@@ -454,18 +454,17 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     }
     // The room's mark: a line a little taller than the band, only while the device has work to do. Home Assistant
     // cuts a gap in its arc of 24 px; in a band this thin a gap reads as a stain, a line reads.
-    climate_now_mark=detail_shape(detail_root,0,climate_track_y-track_h/2-ui::px(2),ui::px(2),track_h+ui::px(4),theme::hex(theme::INK),ui::px(1));
+    climate_now_mark=kit::box(detail_root,{{0,climate_track_y-track_h/2-ui::px(2),ui::px(2),track_h+ui::px(4)},theme::hex(theme::INK),ui::px(1)});
     lv_obj_remove_flag(climate_now_mark,LV_OBJ_FLAG_CLICKABLE);
     if(!cold&&!hot)lv_obj_add_flag(climate_now_mark,LV_OBJ_FLAG_HIDDEN);
     climate_paint_ends(t);
   }else{
     if(tile_controls::humidifier(t))humidity_ring(t,l.setpoint,l.minus,l.plus,large);
-    climate_number=card_bind(detail_text(detail_root,"",l.number.x,l.number.y,l.number.w,face,LV_TEXT_ALIGN_CENTER,off?theme::OFF:theme::INK),t,climate_number_paint);
+    climate_number=card_bind(kit::words(detail_root,"",{.x=l.number.x,.y=l.number.y,.w=l.number.w,.font=face,.ink=off?theme::OFF:theme::INK,.align=LV_TEXT_ALIGN_CENTER}),t,climate_number_paint);
   }
   // The word under the number, or what the thermostat is doing when the glass had no room for a line of its own.
   if(!range&&!l.caption.empty()){
-    auto *caption=detail_text(detail_root,l.caption_is_status?std::string():std::string(tr(txt::climate_target)),
-                              l.caption.x,l.caption.y,l.caption.w,small,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);
+    auto *caption=kit::words(detail_root,l.caption_is_status?std::string():std::string(tr(txt::climate_target)),{.x=l.caption.x,.y=l.caption.y,.w=l.caption.w,.font=small,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});
     if(l.caption_is_status){detail_status=card_bind(caption,t,card_status_paint,"",1);detail_status_brief=true;}
   }
   }
@@ -498,7 +497,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     for(int i=0;i<l.row_count&&i<(int)rows.size();++i){
       const auto &row=rows[i];
       const int icon_h=mini?lv_font_get_line_height(mini):m.text_h;
-      detail_text(detail_root,row.icon,l.row_icons[i].x,l.row_icons[i].y+(l.row_icons[i].h-icon_h)/2,l.row_icons[i].w,mini,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+      kit::words(detail_root,row.icon,{.x=l.row_icons[i].x,.y=l.row_icons[i].y+(l.row_icons[i].h-icon_h)/2,.w=l.row_icons[i].w,.font=mini,.ink=theme::SUBTLE});
       if(row.listed()){climate_list_key(t,row,i,l.row_tracks[i],text);continue;}
       int chosen=-1;
       for(size_t v=0;v<row.values.size();++v)if(row.values[v]==row.current)chosen=(int)v;

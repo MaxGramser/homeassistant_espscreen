@@ -42,7 +42,7 @@ class Wiring(unittest.TestCase):
     def test_nothing_else_fills_the_top_layer(self):
         # An object on LVGL's top layer lies over the page and every card. Each file that makes one is a view of
         # glass_owner.h, or named here with why it is none.
-        makes = {name for name, text in SOURCES.items() if re.search(r'(?:create|plain)\(lv_layer_top\(\)\)', code(text))}
+        makes = {name for name, text in SOURCES.items() if re.search(r'(?:create|page)\(lv_layer_top\(\)', code(text))}
         views = {'full_view_lvgl.h', 'module_call.cpp', 'plugin_host.cpp'}
         others = {'module_dock.h': 'the drawer a finger pulls up, closed when a view comes',
                   'ota_view_lvgl.h': 'the progress of an update, over everything',

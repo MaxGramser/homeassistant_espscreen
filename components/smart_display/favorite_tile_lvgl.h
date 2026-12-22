@@ -75,7 +75,7 @@ inline bool render_favorite_card(Widgets &w,const Tile &t,int width,int height){
   const int key=std::min({std::max(ui::touch_min(),ui::px(large?44:32)),width/2,height});
   const media_card::Rect r{width-key,height-key,key,key};
   const bool starting=favorite_starting(w.index,t),playing=t.extra().fav_playing&&t.state=="playing";
-  w.parts[0]=media_key(w.extra,w.parts[0],r,playing?tile_controls::glyph::PAUSE:tile_controls::glyph::PLAY,mini_icon_font?mini_icon_font:w.icon_font,false,false,t.available(),favorite_key_event,(void*)(uintptr_t)(&w-widgets.data()));
+  w.parts[0]=media_key(w.extra,w.parts[0],{.at=r,.icon=playing?tile_controls::glyph::PAUSE:tile_controls::glyph::PLAY,.font=mini_icon_font?mini_icon_font:w.icon_font,.tone=MEDIA_KEY,.enabled=t.available(),.on_tap=favorite_key_event,.user=(void*)(uintptr_t)(&w-widgets.data())});
   set_number(w.parts[0],LV_STYLE_BG_OPA,starting?LV_OPA_60:LV_OPA_COVER);
   lv_obj_remove_flag(w.parts[0],LV_OBJ_FLAG_HIDDEN);
   // While a tap starts it, a ring turns round the key.

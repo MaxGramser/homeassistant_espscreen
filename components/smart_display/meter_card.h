@@ -15,6 +15,7 @@
 //         rest a dim tint of it; a standing card stands the bar up beside its words.
 // Every decision follows from the room, the board's faces and its scale (ui::px), never from a board's name.
 // Its test: tests/test_meter_card.cpp.
+#include "rect.h"
 #include "ui_scale.h"
 #include <algorithm>
 #include <array>
@@ -50,13 +51,7 @@ struct Data {
   bool percent = false;   // the unit is %: the tape names no ends
   bool graph = false;     // 24 samples of the last day to draw beside a long ring
 };
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-  int cx() const { return x + w / 2; }
-  int cy() const { return y + h / 2; }
-};
+using ui::Rect;
 enum Role : uint8_t { INK, MUTED };
 enum Align : uint8_t { LEFT, CENTRE, RIGHT };
 struct Text { int x = 0, y = 0, w = 0; Face face = LABEL; Role role = INK; Align align = LEFT; std::string s; };

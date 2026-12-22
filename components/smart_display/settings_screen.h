@@ -784,6 +784,7 @@ inline Facts summary(uint8_t index) {
 
 #ifndef SETTINGS_SCREEN_TEST
 #include "lvgl.h"
+#include "kit.h"
 #include "detail_bar.h"
 #include "page_bar.h"
 #include "theme.h"
@@ -893,26 +894,6 @@ inline Room room_of(const Metrics &m, int row) {
   return r;
 }
 
-inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *obj = lv_obj_create(parent);
-  lv_obj_remove_style_all(obj);
-  lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(obj, x, y);
-  lv_obj_set_size(obj, w, h);
-  return obj;
-}
-inline lv_obj_t *text(lv_obj_t *parent, const std::string &value, const lv_font_t *font, theme::Role color,
-                      lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
-  auto *label = lv_label_create(parent);
-  lv_label_set_text(label, value.c_str());
-  lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_text_font(label, font, 0);
-  lv_obj_set_style_text_color(label, theme::color(color), 0);
-  lv_obj_set_style_text_align(label, align, 0);
-  lv_obj_set_height(label, lv_font_get_line_height(font));
-  return label;
-}
 inline int text_width(const std::string &value, const lv_font_t *font) {
   if (!font || value.empty()) return 0;
   lv_point_t size;
@@ -923,46 +904,27 @@ inline const lv_font_t *glyphs() { return icon_font ? icon_font : row_font; }
 inline const lv_font_t *small_font() { return sub_font ? sub_font : row_font; }
 // A glyph of the icon font, its label as wide as the glyph.
 inline lv_obj_t *glyph(lv_obj_t *parent, const char *codepoint, theme::Role color, int x, int h) {
-  auto *g = text(parent, codepoint, glyphs(), color);
-  lv_obj_set_width(g, LV_SIZE_CONTENT);
-  lv_obj_set_pos(g, x, (h - lv_font_get_line_height(glyphs())) / 2);
+  auto *g = kit::icon(parent, codepoint, {.x = x, .y = (h - lv_font_get_line_height(glyphs())) / 2, .font = glyphs(), .ink = color});
   return g;
 }
 inline int glyph_w() { return lv_font_get_line_height(glyphs()); }
 void draw();  // settings_screen.cpp
 
 // ---- the controls on a row ----
-// A round key in the grey stepper, as the - and + of a number's card: the finger sees the press in the same frame,
-// and it takes touches over the whole height of its row.
-inline lv_obj_t *key(lv_obj_t *parent, const char *codepoint, int x, int y, int size, int reach, lv_event_cb_t handler,
-                     void *data) {
-  auto *button = plain(parent, x, y, size, size);
-  lv_obj_add_flag(button, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(button, theme::color(theme::STEPPER_KEY), 0);
-  lv_obj_set_style_bg_color(button, theme::color(theme::STEPPER_KEY_PRESSED), LV_STATE_PRESSED);
-  // As a tile's stepper (tile_controls_lvgl.h, style_panel): on paper the pill has the rim and its keys are its own
-  // parts, so no line of a key runs into the pill's.
-  theme::rim(button, false);
-  lv_obj_set_style_radius(button, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_ext_click_area(button, reach);
-  // A key that does nothing now is faint where the glass shows that (theme::gone).
-  lv_obj_set_style_opa(button, theme::gone(LV_OPA_40), LV_STATE_DISABLED);
-  auto *label = text(button, codepoint, glyphs(), theme::INK);
-  lv_obj_set_width(label, LV_SIZE_CONTENT);
-  lv_obj_center(label);
-  lv_obj_add_event_cb(button, handler, LV_EVENT_SHORT_CLICKED, data);
-  lv_obj_add_event_cb(button, handler, LV_EVENT_LONG_PRESSED_REPEAT, data);
-  return button;
+// The - or the + in the grey stepper of a row, as a number's card has them: held it goes on, it takes a finger over the
+// whole height of its row (`reach`), and one that does nothing now is faint where the glass shows that (theme::gone).
+inline lv_obj_t *step_key(lv_obj_t *capsule, const char *icon, const kit::Rect &at, int reach, lv_event_cb_t handler, void *data) {
+  return kit::key(capsule, {.at = at, .icon = icon, .font = glyphs(), .tone = kit::STEPPER, .reach = reach,
+                            .faded = theme::gone(LV_OPA_40), .on_tap = handler, .user = data, .repeats = true});
 }
 // Not an lv_switch: the row itself is the target, so the pill only has to show the state and can
 // never swallow half the taps that land next to it.
 inline lv_obj_t *pill(lv_obj_t *parent, int x, int y, int w, int h, bool on) {
-  auto *track = plain(parent, x, y, w, h);
+  auto *track = kit::room(parent, {x, y, w, h});
   lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(track, LV_RADIUS_CIRCLE, 0);
   int inset = std::max(2, h / 10), size = h - 2 * inset;
-  auto *knob = plain(track, knob_x(w, h, on), inset, size, size);
+  auto *knob = kit::room(track, {knob_x(w, h, on), inset, size, size});
   lv_obj_set_style_bg_opa(knob, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(knob, LV_RADIUS_CIRCLE, 0);
   theme::toggle(track, knob, on, theme::hex(theme::ACCENT));
@@ -1236,15 +1198,7 @@ inline void open(uint8_t page = 0) {
   choosing = -1;
   forget_confirm();
   if (before_open) before_open();
-  if (!root) {
-    root = lv_obj_create(lv_screen_active());
-    lv_obj_remove_style_all(root);
-    lv_obj_set_size(root, lv_pct(100), lv_pct(100));
-    lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);  // nothing leaks through to the tiles below
-    lv_obj_set_style_bg_color(root, theme::color(theme::PAGE), 0);
-    lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-  }
+  if (!root) root = kit::page(lv_screen_active(), theme::PAGE);
   lv_obj_move_foreground(root);
   draw();
 }
@@ -1309,14 +1263,14 @@ inline void hold_event(lv_event_t *event) {
 // (firmware 0.2.44-0.2.47 created the strip last, on top of every card).
 inline void attach_hold(lv_obj_t *page, int x, int y, int width, int height, lv_obj_t *below = nullptr) {
   const bool large = ui::large();
-  hold_area = plain(page, x, y, width, height);
+  hold_area = kit::room(page, {x, y, width, height});
   lv_obj_add_flag(hold_area, LV_OBJ_FLAG_CLICKABLE);
   // No pressed style at all: a repaint of a strip this wide costs a frame that the touch polling on a
   // resistive panel needs (the lesson of firmware 0.2.35).
   lv_obj_add_event_cb(hold_area, hold_event, LV_EVENT_PRESSED, nullptr);
   lv_obj_add_event_cb(hold_area, hold_event, LV_EVENT_RELEASED, nullptr);
   lv_obj_add_event_cb(hold_area, hold_event, LV_EVENT_PRESS_LOST, nullptr);
-  hold_bar = plain(page, 0, 0, 1, ui::px(large ? 5 : 3));
+  hold_bar = kit::room(page, {0, 0, 1, ui::px(large ? 5 : 3)});
   lv_obj_set_style_bg_opa(hold_bar, LV_OPA_COVER, 0);
   lv_obj_add_flag(hold_bar, LV_OBJ_FLAG_HIDDEN);
   lv_obj_move_foreground(hold_bar);

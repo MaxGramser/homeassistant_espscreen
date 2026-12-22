@@ -24,6 +24,7 @@
 // under it too, inside a refresh when something covers it (live_stop_covered, on REFR_START).
 //
 // What a PC can check is pure: a rectangle of the screen on a turned panel (on_panel, tests/test_live_view.cpp).
+#include "rect.h"
 #include <cstdint>
 #include <string>
 // GLASS_DSI and GLASS_RGB come with ESPHome's defines (engine_build.py); a PC test has neither and builds without them.
@@ -38,11 +39,7 @@ class LvglComponent;
 namespace glass {
 
 // A rectangle of the screen as LVGL lays it out.
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  bool empty() const { return w <= 0 || h <= 0; }
-  bool operator==(const Rect &o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
-};
+using ui::Rect;
 // Where a rectangle of the screen as LVGL lays it out lies on a panel of pw x ph, LVGL turned `turn` degrees clockwise:
 // exactly ESPHome's own sums for a flushed area (LvglComponent::draw_buffer_), so a picture lands where LVGL would
 // have drawn it.

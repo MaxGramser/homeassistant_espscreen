@@ -230,26 +230,20 @@ inline void map_sheet_draw() {
   // As many rows as the lower half of the glass holds, which the app left free under the one picked.
   const int rows = std::max(1, std::min<int>(map_sheet.rows.size(), (overlay_card::screen_height() / 2 - m.pad) / m.row_h));
   const int h = rows * m.row_h;
-  map_card_obj = effects_page::card(camera_root, side + m.pad, overlay_card::screen_height() - m.pad - h, w, h, m.radius);
+  map_card_obj = kit::card(camera_root, {side + m.pad, overlay_card::screen_height() - m.pad - h, w, h}, m.radius);
   lv_obj_add_flag(map_card_obj, LV_OBJ_FLAG_CLICKABLE);  // a finger on the card is no finger on the map
   const int text_h = lv_font_get_line_height(effects_page::row_font);
   const int icon_h = effects_page::icon_font ? lv_font_get_line_height(effects_page::icon_font) : 0;
   for (int n = 0; n < rows; ++n) {
     const auto &row = map_sheet.rows[n];
-    auto *line = effects_page::plain(map_card_obj, 0, n * m.row_h, w, m.row_h);
+    auto *line = kit::room(map_card_obj,{0,n * m.row_h,w,m.row_h});
     int x = m.inset;
     if (effects_page::icon_font) {
-      auto *icon = effects_page::text(line, effects_page::glyph(row.icon, "\U000F034E"), effects_page::icon_font, theme::MUTED);
-      lv_obj_set_width(icon, LV_SIZE_CONTENT);
-      lv_obj_set_pos(icon, m.inset - 2, (m.row_h - icon_h) / 2);
+      auto *icon = kit::words(line,effects_page::glyph(row.icon, "\U000F034E"),{.x=m.inset - 2,.y=(m.row_h - icon_h) / 2,.font=effects_page::icon_font,.ink=theme::MUTED});
       x += m.icon + 6;
     }
-    auto *name = effects_page::text(line, row.name, effects_page::row_font, theme::INK);
-    lv_obj_set_pos(name, x, (m.row_h - text_h) / 2);
-    lv_obj_set_width(name, std::max(20, w * 3 / 5 - x));
-    auto *value = effects_page::text(line, row.value, effects_page::row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_set_width(value, w * 2 / 5 - m.inset);
-    lv_obj_set_pos(value, w * 3 / 5, (m.row_h - text_h) / 2);
+    auto *name = kit::words(line,row.name,{.x=x,.y=(m.row_h - text_h) / 2,.w=std::max(20, w * 3 / 5 - x),.font=effects_page::row_font});
+    auto *value = kit::words(line,row.value,{.x=w * 3 / 5,.y=(m.row_h - text_h) / 2,.w=w * 2 / 5 - m.inset,.font=effects_page::row_font,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_RIGHT});
   }
   map_keys_place();
 }
@@ -289,35 +283,11 @@ inline void map_focus_on(const std::string &entity) {
   pictures_round();
 }
 
-// A round key of the full view: the back key, and a map's zoom and arrows (dev). On a map (`over_map`) the keys turn
-// the look round for contrast, the ink as their fill and the card's colour as their glyph (dark keys in the light look,
-// light ones in the dark), and let the map show through a little until a finger is on them.
-inline lv_obj_t *view_key(lv_obj_t *parent, int size, const char *glyph, bool over_map = false) {
-  auto *key = lv_obj_create(parent);
-  lv_obj_remove_style_all(key);
-  lv_obj_set_size(key, size, size);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  if (over_map) {
-    lv_obj_set_style_bg_color(key, theme::color(theme::INK), 0);
-    lv_obj_set_style_bg_opa(key, LV_OPA_70, 0);
-    lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
-  } else {
-    lv_obj_set_style_bg_color(key, theme::color(theme::KEY), 0);
-    lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  }
-  auto *label = lv_label_create(key);
-  if (mini_icon_font) lv_obj_set_style_text_font(label, mini_icon_font, 0);
-  lv_obj_set_style_text_color(label, theme::color(over_map ? theme::CARD : theme::INK), 0);
-  lv_label_set_text(label, glyph);
-  lv_obj_center(label);
-  return key;
-}
 // The sizes of the full view's top bar, every page's (detail_bar), which the map's keys share.
 using ViewBar = detail_bar::Metrics;
 inline ViewBar view_bar() { return detail_bar::metrics(); }
+// Dark keys stand clear of any map.
+inline constexpr kit::Tone OVER_MAP{theme::INK, theme::INK, theme::CARD, kit::Tone::NEVER, LV_OPA_70};
 // A map's own keys on its full view (dev): + and - at the bottom right, as the volume keys stand, and four arrows at
 // the bottom left that move the map a centimetre of glass each. Each tap asks for the picture of the new view at once.
 enum MapKey : int { MK_IN, MK_OUT, MK_UP, MK_DOWN, MK_LEFT, MK_RIGHT };
@@ -350,9 +320,7 @@ inline void map_keys_create() {
     return box;
   };
   auto key = [&](lv_obj_t *box, int x, int y, const char *glyph, int k) {
-    auto *obj = view_key(box, b.key, glyph, true);
-    lv_obj_set_pos(obj, x, y);
-    lv_obj_add_event_cb(obj, map_key_event, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) k);
+    kit::key(box, {.at = {x, y, b.key, b.key}, .icon = glyph, .tone = OVER_MAP, .on_tap = map_key_event, .user = (void *) (intptr_t) k});
   };
   map_zoom_keys = group(b.key, 2 * b.key + b.gap);
   key(map_zoom_keys, 0, 0, tile_controls::glyph::PLUS, MK_IN);
@@ -412,11 +380,10 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   const int width = lv_display_get_horizontal_resolution(lv_display_get_default());
   const bool large = ui::large();
   // On the top layer: above the tiles, every card and an alert, which is there again after Back.
-  camera_root = lv_obj_create(lv_layer_top());
-  lv_obj_remove_style_all(camera_root);
-  lv_obj_set_size(camera_root, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);  // nothing reaches the tiles below
+  // A map stands on the page behind the tiles (dev): light grey in the light look, black in the dark, so the edge a
+  // moved map leaves until its next picture comes is the page and not a black band. A camera stays on black.
+  const bool on_page = map_index >= 0;
+  camera_root = kit::page(lv_layer_top(), on_page ? theme::PAGE : theme::CAMERA_PAGE);
   // The glass is its owner's to give (glass_owner.h): under something higher the view stands hidden until that goes.
   if (!saver_camera) {
     full_view = full_view_asked();
@@ -424,11 +391,6 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
     if (!glass.claim(full_view, full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
       lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
   }
-  // A map stands on the page behind the tiles (dev): light grey in the light look, black in the dark, so the edge a
-  // moved map leaves until its next picture comes is the page and not a black band. A camera stays on black.
-  const bool on_page = map_index >= 0;
-  lv_obj_set_style_bg_color(camera_root, theme::color(on_page ? theme::PAGE : theme::CAMERA_PAGE), 0);
-  lv_obj_set_style_bg_opa(camera_root, LV_OPA_COVER, 0);
   camera_note = lv_label_create(camera_root);
   if (detail_font) lv_obj_set_style_text_font(camera_note, detail_font, 0);
   lv_obj_set_style_text_color(camera_note, theme::color(on_page ? theme::MUTED : theme::CAMERA_NOTE), 0);
@@ -488,9 +450,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   if (map_index < 0) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(camera_root);
   const int bar = home.h, bar_y = home.y;
-  camera_back = view_key(camera_root, bar, detail_bar::BACK, map_index >= 0);
-  lv_obj_set_pos(camera_back, home.x, home.y);
-  lv_obj_add_event_cb(camera_back, [](lv_event_t *) {
+  camera_back = kit::key(camera_root, {.at = home, .icon = detail_bar::BACK, .tone = map_index >= 0 ? OVER_MAP : kit::GREY, .on_tap = [](lv_event_t *) {
     // A map focused on someone goes back to everyone first (firmware 0.21.0+); then the key closes the view.
     if (!map_focus.empty() && !map_pinned) { map_focus_on(""); return; }
 #ifdef SD_MOD_CAMERA_CONTROLS
@@ -499,7 +459,7 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
 #endif
     // Closed after this event: the key that sends it goes with the view.
     lv_async_call([](void *) { camera_close(); }, nullptr);
-  }, LV_EVENT_SHORT_CLICKED, nullptr);
+  }});
   // A finger on a map's marker focuses that person or tracker, on the map beside it everyone again (firmware 0.21.0+).
   if (map_index >= 0) lv_obj_add_event_cb(camera_root, [](lv_event_t *) {
     lv_point_t point;

@@ -85,20 +85,8 @@ static Tones tones() {
 }
 
 // ---- drawing helpers
-static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int radius = 0) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, std::max(1, w), std::max(1, h));
-  lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(o, radius, 0);
-  return o;
-}
 static lv_obj_t *room(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *o = box(parent, x, y, w, h, 0);
+  auto *o = kit::box(parent, {{x, y, w, h}, 0});
   lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, 0);
   return o;
 }
@@ -113,24 +101,11 @@ static lv_obj_t *card(lv_obj_t *parent, int x, int y, int w, int h) {
   lv_obj_set_style_radius(o, ui::px(ui::large() ? 18 : 12), 0);
   return o;
 }
-static lv_obj_t *text(lv_obj_t *p, const std::string &s, int x, int y, int w, const lv_font_t *f, uint32_t color,
-                      lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
-  auto *o = lv_label_create(p);
-  lv_obj_remove_style_all(o);
-  lv_label_set_text(o, s.c_str());
-  if (f) lv_obj_set_style_text_font(o, f, 0);
-  lv_obj_set_style_text_color(o, lv_color_hex(color), 0);
-  lv_label_set_long_mode(o, LV_LABEL_LONG_DOT);
-  lv_obj_set_style_text_align(o, align, 0);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, std::max(1, w), line(f));
-  return o;
-}
 // Digits whose visible top is at y.
 static lv_obj_t *digits(lv_obj_t *p, const std::string &s, int x, int y, int w, const lv_font_t *f, uint32_t color) {
   int t, h;
   digit_box(f, t, h);
-  return text(p, s, x, y - t, w, f, color);
+  return kit::words(p, s, {.x = x, .y = y - t, .w = w, .font = f, .ink = color});
 }
 
 // A layer painted in its draw event: lines and dots, as the clock faces paint.
@@ -212,14 +187,14 @@ static int hero(lv_obj_t *p, const Fonts &f, const Tones &k, const Clock &c, int
   const int used = date_y + line(f.headline) + line(f.note_big) - y;
   if (measure) return used;
   digits(p, c.time, x0, y, tw + 2, big, k.ink);
-  if (!c.ampm.empty()) text(p, c.ampm, x0 + tw + gap, y, sw + 2, f.note, k.soft);
+  if (!c.ampm.empty()) kit::words(p, c.ampm, {.x = x0 + tw + gap, .y = y, .w = sw + 2, .font = f.note, .ink = k.soft});
   seconds = digits(p, c.secs, x0 + tw + gap, y + dh - digit_height(sec), sw + 2, sec, k.accent);
   scale_look = {std::max(2, (tw + gap + sw) / 150), th, tw + gap + sw, k.accent, k.ink, k.tick};
   scale = room(p, x0, yy, tw + gap + sw, th + 1);
   lv_obj_add_event_cb(scale, scale_draw, LV_EVENT_DRAW_MAIN, nullptr);
   const auto align = centred ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
-  text(p, c.day, centred ? x : x0, date_y, centred ? w : w - (x0 - x), f.headline, k.ink, align);
-  text(p, c.zone, centred ? x : x0, date_y + line(f.headline), centred ? w : w - (x0 - x), f.note_big, k.soft, align);
+  kit::words(p, c.day, {.x = centred ? x : x0, .y = date_y, .w = centred ? w : w - (x0 - x), .font = f.headline, .ink = k.ink, .align = align});
+  kit::words(p, c.zone, {.x = centred ? x : x0, .y = date_y + line(f.headline), .w = centred ? w : w - (x0 - x), .font = f.note_big, .ink = k.soft, .align = align});
   return used;
 }
 
@@ -242,11 +217,11 @@ static int progress(lv_obj_t *p, const Fonts &f, const Tones &k, const Part (&pa
     const int ry = pad + i * (row + gap);
     const std::string right = r.left + "  ·  " + screen_text::percent((int) std::lround(r.done * 100));
     const int rw = std::min(iw / 2 + iw / 4, width(right, f.note) + 2);
-    text(c, r.label, pad, ry, iw - rw - ui::px(6), f.label, k.ink);
-    text(c, right, pad + iw - rw, ry + line(f.label) - line(f.note), rw, f.note, k.soft, LV_TEXT_ALIGN_RIGHT);
+    kit::words(c, r.label, {.x = pad, .y = ry, .w = iw - rw - ui::px(6), .font = f.label, .ink = k.ink});
+    kit::words(c, right, {.x = pad + iw - rw, .y = ry + line(f.label) - line(f.note), .w = rw, .font = f.note, .ink = k.soft, .align = LV_TEXT_ALIGN_RIGHT});
     const int by = ry + line(f.label) + ui::px(6);
-    box(c, pad, by, iw, bar_height(), k.track, LV_RADIUS_CIRCLE);
-    box(c, pad, by, std::max(bar_height(), (int) (iw * std::clamp(r.done, 0.f, 1.f))), bar_height(), k.accent, LV_RADIUS_CIRCLE);
+    kit::box(c, {{pad, by, iw, bar_height()}, k.track, LV_RADIUS_CIRCLE});
+    kit::box(c, {{pad, by, std::max(bar_height(), (int) (iw * std::clamp(r.done, 0.f, 1.f))), bar_height()}, k.accent, LV_RADIUS_CIRCLE});
   }
   return need;
 }
@@ -285,7 +260,7 @@ static void fact(lv_obj_t *p, const Fonts &f, const Tones &k, const Fact &x, con
   const int pad = pad_of();
   auto *c = card(p, cx, cy, cw, ch);
   const int iw = cw - 2 * pad - 2;
-  text(c, x.label, pad, pad, iw, f.label, k.soft);
+  kit::words(c, x.label, {.x = pad, .y = pad, .w = iw, .font = f.label, .ink = k.soft});
   const int y0 = ch - pad - line(f.value) - line(f.note);  // the value and its line stand at the card's foot
   int vx = pad;
   const lv_font_t *vf = width(x.value, f.value) > iw ? f.headline : f.value;
@@ -294,8 +269,8 @@ static void fact(lv_obj_t *p, const Fonts &f, const Tones &k, const Fact &x, con
     painter(room(c, pad, y0, 2 * d + 2, line(f.value))).dot(d + 1, line(f.value) / 2.f, d, k.green);
     vx += 2 * d + ui::px(6);
   }
-  text(c, x.value, vx, y0 + (line(f.value) - line(vf)) / 2, iw - (vx - pad), vf, k.ink);
-  text(c, x.note, pad, y0 + line(f.value), iw, f.note, k.soft);
+  kit::words(c, x.value, {.x = vx, .y = y0 + (line(f.value) - line(vf)) / 2, .w = iw - (vx - pad), .font = vf, .ink = k.ink});
+  kit::words(c, x.note, {.x = pad, .y = y0 + line(f.value), .w = iw, .font = f.note, .ink = k.soft});
   // a card with room between its name and its value shows the fact as a picture there
   const int top = pad + line(f.label), space = y0 - top;
   const auto &a = g.f;
@@ -310,11 +285,11 @@ static void fact(lv_obj_t *p, const Fonts &f, const Tones &k, const Fact &x, con
       }
     } else if (x.mark == MONTHS) {
       const int gap = ui::px(4), sw = (iw - 11 * gap) / 12;
-      for (int i = 0; i < 12; ++i) box(band, i * (sw + gap), (int) (mid - th / 2), sw, (int) th, i + 1 < a.month ? k.soft : i + 1 == a.month ? k.accent : k.tick, ui::px(3));
+      for (int i = 0; i < 12; ++i) kit::box(band, {{i * (sw + gap), (int) (mid - th / 2), sw, (int) th}, i + 1 < a.month ? k.soft : i + 1 == a.month ? k.accent : k.tick, ui::px(3)});
     } else if (x.mark == DAYS) {
       const int bh = bar_height();
-      box(band, 0, (int) mid - bh / 2, iw, bh, k.track, LV_RADIUS_CIRCLE);
-      box(band, 0, (int) mid - bh / 2, std::max(bh, iw * a.yday / a.ydays), bh, k.accent, LV_RADIUS_CIRCLE);
+      kit::box(band, {{0, (int) mid - bh / 2, iw, bh}, k.track, LV_RADIUS_CIRCLE});
+      kit::box(band, {{0, (int) mid - bh / 2, std::max(bh, iw * a.yday / a.ydays), bh}, k.accent, LV_RADIUS_CIRCLE});
     } else if (x.mark == LEAP) {
       // the four years of the cycle the year stands in, the leap year in the accent
       const int first = a.year - ((a.year % 4) + 3) % 4, cw4 = iw / 4, r = std::max(ui::px(5), (int) th / 2);
@@ -323,7 +298,7 @@ static void fact(lv_obj_t *p, const Fonts &f, const Tones &k, const Fact &x, con
       for (int i = 0; i < 4; ++i) {
         const int year = first + i;
         pa.dot(cw4 * i + cw4 / 2.f, yy, r, cp::leap(year) ? k.accent : year == a.year ? k.ink : k.tick);
-        text(band, std::to_string(year), cw4 * i, yy + r + ui::px(4), cw4, f.note, year == a.year ? k.ink : k.soft, LV_TEXT_ALIGN_CENTER);
+        kit::words(band, std::to_string(year), {.x = cw4 * i, .y = yy + r + ui::px(4), .w = cw4, .font = f.note, .ink = year == a.year ? k.ink : k.soft, .align = LV_TEXT_ALIGN_CENTER});
       }
     }
   }

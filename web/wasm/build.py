@@ -52,7 +52,7 @@ def sources(tier):
     units = [unit for name in toolchain.preview_modules(tier) for unit in toolchain.modules().units_of(name)]
     return [ROOT / 'web/wasm/firmware_preview.cpp', GENERATED / 'font.cpp',
             GENERATED / 'image/bmp_decoder.cpp', GENERATED / 'image/image_decoder.cpp',
-            *[COMPONENT / f'{name}.cpp' for name in ('page_receiver', 'picture_loader', 'media_library', 'tile_panel', 'energy_view',
+            *[COMPONENT / f'{name}.cpp' for name in ('kit', 'page_receiver', 'picture_loader', 'media_library', 'tile_panel', 'energy_view',
                                                      'calendar_view', 'meter_view', 'button_view', 'weather_view', 'cover_view',
                                                      'settings_screen', 'plugin_host', 'dissolve', 'screen_hooks')],
             *[path for unit in units for path in [COMPONENT / f'module_{unit}.cpp'] if path.is_file()]]

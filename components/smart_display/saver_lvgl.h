@@ -348,13 +348,8 @@ inline void saver_hide() {
 // The glass the screensaver draws on itself (the clock, a plugin's saver): black, the whole of it, on the top layer under
 // an alert, with nothing that takes a tap (a plugin's parts that do take theirs, ui::takes_taps).
 inline lv_obj_t *saver_glass() {
-  auto *root = lv_obj_create(lv_layer_top());
-  lv_obj_remove_style_all(root);
+  auto *root = kit::page(lv_layer_top(), theme::CAMERA_PAGE);
   lv_obj_remove_flag(root, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(root, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(root, theme::color(theme::CAMERA_PAGE), 0);
   lv_obj_move_to_index(root, 0);
   return root;
 }

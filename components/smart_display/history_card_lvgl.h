@@ -177,7 +177,7 @@ inline void history_times(int x,int w,int y,const lv_font_t *font,bool large){
   const auto &h=history;
   const lv_font_t *bold=detail_font?detail_font:font;
   const int now_w=text_width(tr(txt::history_now),bold),gap=ui::px(large?10:6);
-  detail_text(detail_root,tr(txt::history_now),x+w-now_w,y,now_w+2,bold,LV_TEXT_ALIGN_LEFT,theme::INK);
+  kit::words(detail_root,tr(txt::history_now),{.x=x+w-now_w,.y=y,.w=now_w+2,.font=bold});
   int last=x-1000;
   for(uint32_t at:h.times){
     if(at<=h.start||at>=h.end)continue;
@@ -186,8 +186,8 @@ inline void history_times(int x,int w,int y,const lv_font_t *font,bool large){
     const int tw=text_width(words,font),cx=x+static_cast<int>(std::lround(float(at-h.start)/float(h.end-h.start)*w));
     const int left=std::max(x-(ui::px(large?8:4)),cx-tw/2);
     if(left<=last+gap||left+tw>x+w-now_w-gap)continue;
-    detail_shape(detail_root,cx,y-(ui::px(large?7:4)),1,ui::px(large?5:3),theme::TICK,0);
-    detail_text(detail_root,words,left,y,tw+2,font,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+    kit::box(detail_root,{{cx,y-(ui::px(large?7:4)),1,ui::px(large?5:3)},theme::TICK});
+    kit::words(detail_root,words,{.x=left,.y=y,.w=tw+2,.font=font,.ink=theme::SUBTLE});
     last=left+tw;
   }
 }
@@ -206,8 +206,8 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
   if(c.w<40||c.h<24)return;
   for(const auto &tick:h.ticks){
     const int ty=static_cast<int>(std::lround(history_y(tick.first)));
-    detail_shape(detail_root,c.x,ty,c.w,1,theme::GRID,0);
-    detail_text(detail_root,tick.second,card_x+edge,ty-label_h/2,label_w+2,small,LV_TEXT_ALIGN_RIGHT,theme::SUBTLE);
+    kit::box(detail_root,{{c.x,ty,c.w,1},theme::GRID});
+    kit::words(detail_root,tick.second,{.x=card_x+edge,.y=ty-label_h/2,.w=label_w+2,.font=small,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_RIGHT});
   }
   // Through the middle of each part, from the left edge when the range begins with a value, to "Now" at the right
   // (the value now); a curve that never overshoots them, so the axis and the highest and lowest moment stay true.
@@ -248,7 +248,7 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
   auto marker=[&](float value,float at_x,bool high){
     const int mx=c.x+static_cast<int>(std::lround(at_x));
     const int my=static_cast<int>(std::lround(history_y(value)));
-    auto *o=detail_shape(detail_root,mx-ring/2,my-ring/2,ring,ring,theme::CARD,ring/2);
+    auto *o=kit::box(detail_root,{{mx-ring/2,my-ring/2,ring,ring},theme::CARD,ring/2});
     lv_obj_set_style_border_width(o,ui::px(large?3:2),0);lv_obj_set_style_border_color(o,lv_color_hex(c.accent),0);
     if(!large)return;
     const std::string words=history_view::number(value,h.decimals,"");
@@ -257,13 +257,13 @@ inline void render_history_line(bool large,int card_x,int card_y,int card_w,int 
     if(ly<card_y+4)ly=my+ring/2+2;
     if(ly+lh>c.y+c.h+6)ly=my-ring/2-lh-2;
     const int lx=std::max(c.x,std::min(mx-tw/2,c.x+c.w-tw));
-    detail_text(detail_root,words,lx,ly,tw,detail_font,LV_TEXT_ALIGN_CENTER,theme::INK);
+    kit::words(detail_root,words,{.x=lx,.y=ly,.w=tw,.font=detail_font,.align=LV_TEXT_ALIGN_CENTER});
   };
   if(std::isfinite(c.high))marker(c.high,high_x,true);
   if(std::isfinite(c.low)&&c.low!=c.high)marker(c.low,low_x,false);
   if(std::isfinite(current)){
     const int size=ui::px(large?12:8);
-    auto *o=detail_shape(detail_root,c.x+c.w-1-size/2,static_cast<int>(std::lround(history_y(current)))-size/2,size,size,c.accent,size/2);
+    auto *o=kit::box(detail_root,{{c.x+c.w-1-size/2,static_cast<int>(std::lround(history_y(current)))-size/2,size,size},c.accent,size/2});
     lv_obj_set_style_border_width(o,2,0);lv_obj_set_style_border_color(o,theme::color(theme::CARD),0);
   }
   history_times(c.x,c.w,c.y+c.h+(ui::px(large?8:4)),small,large);
@@ -298,11 +298,11 @@ inline void render_history_timeline(bool large,int card_x,int card_y,int card_w,
   const size_t shown=std::min<size_t>(h.states.size(),static_cast<size_t>(rows)*columns);
   for(size_t i=0;i<shown;++i){
     const int lx=list_x+static_cast<int>(i%columns)*col_w,ly=top+static_cast<int>(i/columns)*row_h;
-    detail_shape(detail_root,lx,ly+(label_h-square)/2,square,square,theme::state(h.states[i].color),ui::px(large?4:2));
+    kit::box(detail_root,{{lx,ly+(label_h-square)/2,square,square},theme::state(h.states[i].color),ui::px(large?4:2)});
     const std::string time=history_view::duration(h.states[i].seconds);
     const int tw=text_width(time,small)+2,words_x=lx+words_at,time_x=lx+col_w-after-tw;
-    detail_text(detail_root,h.states[i].label,words_x,ly,std::max(8,time_x-words_x-6),small,LV_TEXT_ALIGN_LEFT,theme::INK);
-    detail_text(detail_root,time,time_x,ly,tw,small,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+    kit::words(detail_root,h.states[i].label,{.x=words_x,.y=ly,.w=std::max(8,time_x-words_x-6),.font=small});
+    kit::words(detail_root,time,{.x=time_x,.y=ly,.w=tw,.font=small,.ink=theme::SUBTLE});
   }
   history_touch(c.x-(ui::px(large?14:8)),card_y,c.w+(ui::px(large?28:16)),c.y+c.h+(ui::px(large?24:12))-card_y);
 }
@@ -314,8 +314,7 @@ inline void history_ranges(int x,int y,int w,int h,int bottom){
   static const uint32_t hours[]={1,24,168};
   const char *const words[]={tr(txt::history_range_hour),tr(txt::history_range_day),tr(txt::history_range_week)};
   const lv_font_t *font=control_font?control_font:detail_font;
-  auto *track=detail_shape(detail_root,x,y,w,h,theme::CARD,h/2);
-  lv_obj_set_style_border_width(track,1,0);lv_obj_set_style_border_color(track,theme::color(theme::LINE),0);
+  auto *track=kit::box(detail_root,{.at={x,y,w,h},.ground=theme::CARD,.radius=h/2,.line=theme::LINE});
   const int inset=std::max(3,h/10),sw=(w-2*inset)/3;
   for(int i=0;i<3;++i){
     const bool selected=history_hours==hours[i];
@@ -400,26 +399,25 @@ inline void render_history_detail(const Tile &t,bool large,int width,int height,
     right-=sw+(ui::px(large?14:8));
   }
   c.head_x=pad+(ui::px(large?8:4));c.head_w=std::max(40,right-c.head_x);c.head_y=row+row_h/2;
-  c.value=detail_text(detail_root,c.value_text,c.head_x,row,c.head_w,big,LV_TEXT_ALIGN_LEFT,theme::INK);
-  c.first=detail_text(detail_root,c.first_text,c.head_x,c.head_y-text_h,c.head_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
-  c.second=detail_text(detail_root,c.second_text,c.head_x,c.head_y,c.head_w,text,LV_TEXT_ALIGN_RIGHT,theme::MUTED);
+  c.value=kit::words(detail_root,c.value_text,{.x=c.head_x,.y=row,.w=c.head_w,.font=big});
+  c.first=kit::words(detail_root,c.first_text,{.x=c.head_x,.y=c.head_y-text_h,.w=c.head_w,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_RIGHT});
+  c.second=kit::words(detail_root,c.second_text,{.x=c.head_x,.y=c.head_y,.w=c.head_w,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_RIGHT});
   history_head();
   int top=row+std::max(row_h,2*text_h)+(ui::px(large?10:4));
   if(d==Domain::NUMBER||d==Domain::INPUT_NUMBER){
     const int slider_h=ui::px(large?24:14);
     // A slider is dragged, so it keeps a hand's width however wide the card's graph is.
     const auto bar=overlay_card::reach(width,width-2*pad-(ui::px(large?28:20)));
-    auto *slider=lv_slider_create(detail_root);lv_obj_set_pos(slider,bar.x,top+(ui::px(large?10:5)));
-    lv_obj_set_size(slider,bar.w,slider_h);lv_slider_set_range(slider,0,1000);
-    lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);lv_obj_set_style_bg_color(slider,theme::color(theme::SLIDER_KNOB),LV_PART_KNOB);
-    lv_obj_add_event_cb(slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)detail_index);
+    kit::slider(detail_root,{.at={bar.x,top+ui::px(large?10:5),bar.w,slider_h},.grip=kit::Grip::ROUND,.track=theme::tint(theme::ha::LIGHT_BLUE,64),.fill=theme::ACCENT,
+                             .knob=theme::SLIDER_KNOB,.value=slider_value(t),.handle=ui::px(6),.on_move=slider_event,
+                             .user=(void*)(uintptr_t)detail_index});
     top+=slider_h+(ui::px(large?22:12));
   }
   const int range_h=ui::px(large?48:28),bottom=height-(ui::px(large?16:6)),range_y=bottom-range_h,card_h=range_y-(ui::px(large?10:5))-top;
   detail_card(pad,top,width-2*pad,card_h);
   const bool empty=c.ready&&(line?std::none_of(h.has,h.has+history_view::PARTS,[](bool v){return v;}):h.states.empty());
   if(!c.ready||empty){
-    c.status=detail_text(detail_root,tr(!c.ready?txt::history_loading:txt::history_empty),pad,top+(card_h-text_h)/2,width-2*pad,text,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);
+    c.status=kit::words(detail_root,tr(!c.ready?txt::history_loading:txt::history_empty),{.x=pad,.y=top+(card_h-text_h)/2,.w=width-2*pad,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});
   }else if(line){
     render_history_line(large,pad,top,width-2*pad,card_h,small,current);
   }else{

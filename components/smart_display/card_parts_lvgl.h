@@ -12,13 +12,6 @@
 // preview's card tests (web/wasm/test_*.mjs), and the builds of tools/profiles.py SAMPLE.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
-inline lv_obj_t *detail_text(lv_obj_t *parent,const std::string &text,int x,int y,int width,const lv_font_t *font,lv_text_align_t align,uint32_t color){
-  auto *l=detail_label(parent,text,x,y,std::max(1,width));lv_obj_set_style_text_font(l,font,0);lv_obj_set_height(l,lv_font_get_line_height(font));
-  lv_obj_set_style_text_align(l,align,0);lv_obj_set_style_text_color(l,lv_color_hex(color),0);return l;
-}
-inline lv_obj_t *detail_text(lv_obj_t *parent,const std::string &text,int x,int y,int width,const lv_font_t *font,lv_text_align_t align,theme::Role role){
-  return detail_text(parent,text,x,y,width,font,align,theme::hex(role));
-}
 inline lv_obj_t *detail_card(int x,int y,int w,int h){
   auto *card=lv_obj_create(detail_root);lv_obj_remove_style_all(card);lv_obj_remove_flag(card,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(card,LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_pos(card,x,y);lv_obj_set_size(card,w,h);
@@ -29,14 +22,6 @@ inline lv_obj_t *detail_card(int x,int y,int w,int h){
 }
 // A font's line height as an int: LVGL gives an int32_t, which is a long on the ESP32 and std::max wants one type.
 inline int line_of(const lv_font_t *f){return f?(int)lv_font_get_line_height(f):0;}
-inline lv_obj_t *detail_shape(lv_obj_t *parent,int x,int y,int w,int h,uint32_t color,int radius){
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);
-  lv_obj_set_style_radius(o,radius,0);lv_obj_set_style_bg_color(o,lv_color_hex(color),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);
-  lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);return o;
-}
-inline lv_obj_t *detail_shape(lv_obj_t *parent,int x,int y,int w,int h,theme::Role role,int radius){
-  return detail_shape(parent,x,y,w,h,theme::hex(role),radius);
-}
 // The status line under a tile's name, once its room is known. LVGL cuts the end of a line that doesn't fit, which
 // is where this line carries its news, so (firmware 0.2.76+):
 //   `shorter`  another wording of the whole line, taken when the full one doesn't fit ("Yest. 9:15 PM");
@@ -112,7 +97,7 @@ inline void paint_state(lv_obj_t *obj,lv_state_t state,bool on){
 inline std::vector<lv_obj_t *> segments(int x,int y,int w,int h,const std::vector<std::string> &labels,int chosen,int first,uint32_t track,bool border,const lv_font_t *font,const lv_font_t *smaller=nullptr){
   std::vector<lv_obj_t *> made;
   int n=std::min<int>((int)labels.size(),6);if(n<=0||w<=0||h<=0)return made;
-  auto *bar=detail_shape(detail_root,x,y,w,h,track,h/2);
+  auto *bar=kit::box(detail_root,{{x,y,w,h},track,h/2});
   if(border){lv_obj_set_style_border_width(bar,1,0);lv_obj_set_style_border_color(bar,theme::color(theme::LINE),0);}
   int inset=std::max(3,h/12),room=w-2*inset,words=0;int widths[6];
   for(int i=0;i<n;++i)words+=text_width(labels[i],font);
@@ -160,7 +145,7 @@ inline bool detail_status_brief=false;
 // script, a scene, a button, an automation). `words_h`: the height of those lines; `ring`: the room kept round the key
 // for a ring (the lock's own, while it waits), 0 for none. The key grows with its card, to four times its icon.
 struct HeroKey{int d,cx,cy,word_y;};
-inline HeroKey hero_key(const climate_card::Rect &card,int words_h,int ring){
+inline HeroKey hero_key(const Rect &card,int words_h,int ring){
   const bool large=ui::large();
   const int icon_h=line_of(tile_icon_font()),inner=ui::px(large?10:6),gap=ui::px(large?8:4);
   const int least=std::max(ui::touch_min(),line_of(large?detail_font:(control_font?control_font:detail_font))+ui::px(8));
@@ -183,9 +168,9 @@ inline void hero_key_face(lv_obj_t *key,const char *glyph,uint32_t ink){
   lv_obj_set_size(face,LV_SIZE_CONTENT,LV_SIZE_CONTENT);lv_obj_center(face);
 }
 // A round key of a card: the - and the + beside a thermostat's setpoint, and the power key in the top bar
-// of the thermostat and of a light or fan. It takes a climate_card::Rect because that card asked first;
+// of the thermostat and of a light or fan. It takes a Rect because that card asked first;
 // every card's rectangle is the same four numbers.
-inline lv_obj_t *climate_round_key(const climate_card::Rect &r,const char *icon,const lv_font_t *font,theme::Role fill,theme::Role ink,int command){
+inline lv_obj_t *climate_round_key(const Rect &r,const char *icon,const lv_font_t *font,theme::Role fill,theme::Role ink,int command){
   auto *key=detail_button("",r.x,r.y,r.w,r.h,command);
   lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
   theme::ground(key,fill);

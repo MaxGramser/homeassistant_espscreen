@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include "rect.h"
 
 namespace camera_controls {
 
@@ -76,10 +77,7 @@ inline std::string number_text(float value, float step) {
   return out;
 }
 
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  bool empty() const { return w <= 0 || h <= 0; }
-};
+using ui::Rect;
 // The sizes the plan works with, from ui_scale.h and detail_bar.h at run time (and fixed numbers in the test).
 struct Metrics {
   int width, height;  // the glass

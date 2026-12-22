@@ -28,17 +28,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include "rect.h"
 #include "screen_text.h"
 #include "ui_scale.h"
 
 namespace media_card {
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int cx() const { return x + w / 2; }
-  int cy() const { return y + h / 2; }
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-};
+using ui::Rect;
 // What the board brings: its size class and the line heights of the fonts the card writes with.
 struct Metrics {
   bool large = true;   // the Guition: big keys and a big cover; the CYD gets the small numbers

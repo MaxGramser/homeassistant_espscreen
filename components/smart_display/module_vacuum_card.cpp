@@ -199,10 +199,9 @@ inline void header(lv_obj_t *parent, const Tile &t, int x, int y, int w, const M
   const int dot = ui::px(m.large ? 10 : 8), battery = has_battery(t) ? vacuum_power(nullptr, t, 0, 0, m.text, m.large) : 0;
   // The state's colour, as Home Assistant colours a vacuum: red on an error, grey while it is not there.
   const uint32_t colour = theme::mark(t.state == "error" ? theme::foreground(theme::ha::RED) : !t.available() ? theme::hex(theme::OFF) : look.accent);
-  detail_shape(parent, x, y + (line_of(m.big) - dot) / 2, dot, dot, colour, dot / 2);
+  kit::box(parent, {{x, y + (line_of(m.big) - dot) / 2, dot, dot}, colour, dot / 2});
   const int tx = x + dot + ui::px(10), tw = x + w - tx;
-  detail_badge_status = card_bind(detail_text(parent, headline(t), tx, y, stacked || !battery ? tw : tw - battery - ui::px(12), m.big,
-                                              LV_TEXT_ALIGN_LEFT, theme::INK), t, headline_paint);
+  detail_badge_status = card_bind(kit::words(parent, headline(t), {.x = tx, .y = y, .w = stacked || !battery ? tw : tw - battery - ui::px(12), .font = m.big}), t, headline_paint);
   int ly = y + line_of(m.big);
   if (battery) {
     if (stacked) { ly += ui::px(4); vacuum_power(parent, t, tx, ly, m.text, m.large); ly += line_of(m.text); }
@@ -210,14 +209,14 @@ inline void header(lv_obj_t *parent, const Tile &t, int x, int y, int w, const M
   }
   if (has_line(t)) {
     ly += ui::px(4);
-    card_bind(detail_text(parent, "", tx, ly, tw, m.text, LV_TEXT_ALIGN_LEFT, theme::MUTED), t, line_paint, "", tw);
+    card_bind(kit::words(parent, "", {.x = tx, .y = ly, .w = tw, .font = m.text, .ink = theme::MUTED}), t, line_paint, "", tw);
     ly += line_of(m.text);
   }
   if (has_bar(t)) {
     ly += ui::px(8);
     const int bar = ui::px(4);
-    detail_shape(parent, tx, ly, tw, bar, theme::TRACK, bar / 2);
-    card_bind(detail_shape(parent, tx, ly, bar, bar, theme::foreground(theme::ha::TEAL), bar / 2), t, bar_paint, "", tw);
+    kit::box(parent, {{tx, ly, tw, bar}, theme::TRACK, bar / 2});
+    card_bind(kit::box(parent, {{tx, ly, bar, bar}, theme::foreground(theme::ha::TEAL), bar / 2}), t, bar_paint, "", tw);
   }
 }
 
@@ -401,7 +400,7 @@ inline void page_key(int x, int y, int w, int h, const char *icon, const std::st
   lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   const int e = ui::px(16), iw = line_of(m.icons), cw = text_width(ICON_CHEVRON, m.icons);
   glyph(k, icon, e, (h - iw) / 2, m.icons, theme::hex(theme::ROW_ICON));
-  detail_text(k, words, e + iw + ui::px(12), (h - line_of(m.text)) / 2, w - 2 * e - iw - ui::px(12) - cw - ui::px(10), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
+  kit::words(k, words, {.x = e + iw + ui::px(12), .y = (h - line_of(m.text)) / 2, .w = w - 2 * e - iw - ui::px(12) - cw - ui::px(10), .font = m.text});
   glyph(k, ICON_CHEVRON, w - e - cw, (h - iw) / 2, m.icons, theme::hex(theme::CHEVRON));
 }
 
@@ -444,7 +443,7 @@ inline void how(const Tile &t, int x, int y, int w, const Metrics &m) {
   int cx = x + e, cw = w - 2 * e, cy = y + e;
   if (r.mode) { vacuum_segments(t, *r.mode, 50, cx, cy, cw, m.chip_h, track, false, m.text); cy += m.chip_h + step; }
   auto level = [&](const Choice &row, int first, const char *icon) {
-    detail_text(detail_root, icon, cx, cy + (lh - line_of(m.icons)) / 2, icon_w, m.icons, LV_TEXT_ALIGN_LEFT, theme::SUBTLE);
+    kit::words(detail_root, icon, {.x = cx, .y = cy + (lh - line_of(m.icons)) / 2, .w = icon_w, .font = m.icons, .ink = theme::SUBTLE});
     vacuum_segments(t, row, first, cx + icon_w, cy, cw - icon_w, lh, track, false, m.text);
     cy += lh + step;
   };
@@ -452,7 +451,7 @@ inline void how(const Tile &t, int x, int y, int w, const Metrics &m) {
   if (r.water) level(*r.water, 60, "\U000F058C");
   if (r.automatic) {
     const bool smart = tile_controls::shown_value(t, *r.mode, esphome::millis()).find("smart") != std::string::npos;
-    detail_text(detail_root, tr(smart ? txt::vacuum_robot_chooses : txt::vacuum_per_room), cx, cy, cw, m.text, LV_TEXT_ALIGN_CENTER, theme::SUBTLE);
+    kit::words(detail_root, tr(smart ? txt::vacuum_robot_chooses : txt::vacuum_per_room), {.x = cx, .y = cy, .w = cw, .font = m.text, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
   }
 }
 
@@ -485,9 +484,9 @@ inline void chips(const Tile &t, const Data &d, int x, int y, int w, const Metri
     lv_obj_set_style_bg_color(o, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
     const int iw = line_of(m.icons), ix = ui::px(14);
     glyph(o, room_glyph(d.rooms[i].icon, m.icons), ix, (m.chip_h - iw) / 2, m.icons, theme::hex(theme::MUTED));
-    auto *disc = detail_shape(o, ix, (m.chip_h - iw) / 2, iw, iw, theme::ON_ACCENT, iw / 2);
-    detail_text(disc, "", 0, (iw - line_of(m.small)) / 2, iw, m.small, LV_TEXT_ALIGN_CENTER, theme::ACCENT);
-    detail_text(o, d.rooms[i].name, ix + iw + ui::px(8), (m.chip_h - line_of(m.text)) / 2, cw - ix - iw - ui::px(8) - ui::px(10), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
+    auto *disc = kit::box(o, {{ix, (m.chip_h - iw) / 2, iw, iw}, theme::ON_ACCENT, iw / 2});
+    kit::words(disc, "", {.y = (iw - line_of(m.small)) / 2, .w = iw, .font = m.small, .ink = theme::ACCENT, .align = LV_TEXT_ALIGN_CENTER});
+    kit::words(o, d.rooms[i].name, {.x = ix + iw + ui::px(8), .y = (m.chip_h - line_of(m.text)) / 2, .w = cw - ix - iw - ui::px(8) - ui::px(10), .font = m.text});
     card_bind(o, t, chip_paint, "", static_cast<intptr_t>(i));
   }
 }
@@ -507,9 +506,9 @@ inline void routines(const Data &d, int x, int y, int w, const Metrics &m, size_
     lv_obj_set_style_border_width(k, 1, 0); lv_obj_set_style_border_color(k, theme::color(theme::LINE), 0);
     lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
     const int disc = ui::px(m.large ? 36 : 28), e = ui::px(12);
-    auto *circle = detail_shape(k, e, (m.row_h - disc) / 2, disc, disc, theme::field(theme::ha::TEAL, 36), disc / 2);
+    auto *circle = kit::box(k, {{e, (m.row_h - disc) / 2, disc, disc}, theme::field(theme::ha::TEAL, 36), disc / 2});
     glyph_centred(circle, ICON_PLAY, 0, 0, disc, disc, m.small_icons, theme::foreground(theme::ha::TEAL));
-    detail_text(k, d.routines[i].name, e + disc + ui::px(12), (m.row_h - line_of(m.text)) / 2, cw - 2 * e - disc - ui::px(12), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
+    kit::words(k, d.routines[i].name, {.x = e + disc + ui::px(12), .y = (m.row_h - line_of(m.text)) / 2, .w = cw - 2 * e - disc - ui::px(12), .font = m.text});
   }
 }
 // The media library's pager: a round key either side, a dot per page between them.
@@ -528,13 +527,13 @@ inline void pager(int x, int y, int w, int k, int page_now, int pages, const Met
   for (int i = 0, left = x + w / 2 - dw / 2; i < pages; ++i) {
     const theme::Dress look = theme::pager_dot(i == page_now, theme::TICK);
     const int span = i == page_now ? wide : dot;
-    theme::rim(detail_shape(detail_root, left, y + (k - dot) / 2, span, dot, look.ground, dot / 2), look.rim > 0);
+    theme::rim(kit::box(detail_root, {{left, y + (k - dot) / 2, span, dot}, look.ground, dot / 2}), look.rim > 0);
     left += span + dg;
   }
 }
 inline int heading_h(const Metrics &m) { return line_of(m.small) + ui::px(8); }
 inline void heading(int x, int y, int w, const std::string &words, const Metrics &m) {
-  detail_text(detail_root, words, x + ui::px(4), y, w - ui::px(8), m.small, LV_TEXT_ALIGN_LEFT, theme::MUTED);
+  kit::words(detail_root, words, {.x = x + ui::px(4), .y = y, .w = w - ui::px(8), .font = m.small, .ink = theme::MUTED});
 }
 
 // ---- The plan: the blocks under the hero, in order of importance, each on the card or as a key ----
@@ -645,7 +644,7 @@ inline BarKeys low_glass(const Tile &t, const Metrics &m, int x, int y, int w, i
     const uint32_t c = theme::hex(ks[i].primary ? theme::ON_ACCENT : theme::INK);
     const int top = (kh - line_of(m.icons) - ui::px(2) - line_of(m.small)) / 2;
     glyph_centred(k, ks[i].icon, 0, top, kw, line_of(m.icons), m.icons, c);
-    detail_text(k, ks[i].words, ui::px(4), top + line_of(m.icons) + ui::px(2), kw - ui::px(8), m.small, LV_TEXT_ALIGN_CENTER, c);
+    kit::words(k, ks[i].words, {.x = ui::px(4), .y = top + line_of(m.icons) + ui::px(2), .w = kw - ui::px(8), .font = m.small, .ink = c, .align = LV_TEXT_ALIGN_CENTER});
     kx += kw + m.gap;
   }
   return {can_of(t).locate, has_how(t)};
@@ -731,12 +730,12 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     const int disc = ui::px(m.large ? 64 : 44), cw = std::min(w, ui::control_max_width());
     const int total = disc + ui::px(16) + line_of(m.big) + ui::px(10) + 2 * line_of(m.text);
     int cy = y + std::max(0, (h - total) / 2);
-    auto *c = detail_shape(detail_root, x + (w - disc) / 2, cy, disc, disc, theme::TRACK, disc / 2);
+    auto *c = kit::box(detail_root, {{x + (w - disc) / 2, cy, disc, disc}, theme::TRACK, disc / 2});
     glyph_centred(c, ICON_ROOMS, 0, 0, disc, disc, m.icons, theme::hex(theme::SLATE));
     cy += disc + ui::px(16);
-    detail_text(detail_root, tr(txt::vacuum_no_rooms), x + (w - cw) / 2, cy, cw, m.big, LV_TEXT_ALIGN_CENTER, theme::INK);
+    kit::words(detail_root, tr(txt::vacuum_no_rooms), {.x = x + (w - cw) / 2, .y = cy, .w = cw, .font = m.big, .align = LV_TEXT_ALIGN_CENTER});
     cy += line_of(m.big) + ui::px(10);
-    auto *note = detail_text(detail_root, tr(txt::vacuum_no_rooms_how), x + (w - cw) / 2, cy, cw, m.text, LV_TEXT_ALIGN_CENTER, theme::MUTED);
+    auto *note = kit::words(detail_root, tr(txt::vacuum_no_rooms_how), {.x = x + (w - cw) / 2, .y = cy, .w = cw, .font = m.text, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
     lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
     lv_obj_set_height(note, 2 * line_of(m.text));
     return;
@@ -791,14 +790,14 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
     lv_obj_set_style_bg_color(o, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
     const int dd = gr.up ? disc : ui::px(m.large ? 36 : 28);
     const int dx = gr.up ? (gr.tw - dd) / 2 : ui::px(12), dy = gr.up ? ui::px(18) : (th - dd) / 2;
-    auto *c = detail_shape(o, dx, dy, dd, dd, theme::TRACK, dd / 2);
+    auto *c = kit::box(o, {{dx, dy, dd, dd}, theme::TRACK, dd / 2});
     const lv_font_t *icon_font = gr.up ? m.icons : m.small_icons, *number_font = gr.up ? m.big : m.small;
     auto *g1 = glyph(c, room_glyph(d->rooms[i].icon, icon_font), 0, 0, icon_font, theme::hex(theme::SLATE));
     lv_obj_align(g1, LV_ALIGN_CENTER, 0, 0);
-    auto *num = detail_text(c, "", 0, (dd - line_of(number_font)) / 2, dd, number_font, LV_TEXT_ALIGN_CENTER, theme::ON_ACCENT);
+    auto *num = kit::words(c, "", {.y = (dd - line_of(number_font)) / 2, .w = dd, .font = number_font, .ink = theme::ON_ACCENT, .align = LV_TEXT_ALIGN_CENTER});
     (void) num;
-    if (gr.up) detail_text(o, d->rooms[i].name, ui::px(6), dy + dd + ui::px(10), gr.tw - ui::px(12), m.text, LV_TEXT_ALIGN_CENTER, theme::INK);
-    else detail_text(o, d->rooms[i].name, dx + dd + ui::px(10), (th - line_of(m.text)) / 2, gr.tw - dx - dd - ui::px(20), m.text, LV_TEXT_ALIGN_LEFT, theme::INK);
+    if (gr.up) kit::words(o, d->rooms[i].name, {.x = ui::px(6), .y = dy + dd + ui::px(10), .w = gr.tw - ui::px(12), .font = m.text, .align = LV_TEXT_ALIGN_CENTER});
+    else kit::words(o, d->rooms[i].name, {.x = dx + dd + ui::px(10), .y = (th - line_of(m.text)) / 2, .w = gr.tw - dx - dd - ui::px(20), .font = m.text});
     card_bind(o, t, tile_paint, "", i);
   }
   cy += gh;
@@ -811,7 +810,7 @@ inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int
   }
   cy += ui::px(10);
   if (!tight) {
-    card_bind(detail_text(detail_root, "", bx, cy, bw, m.small, LV_TEXT_ALIGN_CENTER, theme::SUBTLE), t, hint_paint);
+    card_bind(kit::words(detail_root, "", {.x = bx, .y = cy, .w = bw, .font = m.small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER}), t, hint_paint);
     cy += hint;
   }
   if (gr.paged && tight) {
@@ -848,7 +847,7 @@ inline void routines_view(const Tile &t, const Metrics &m, int x, int y, int w, 
   routines(*d, cx, cy, gw, m, static_cast<size_t>(page * per), static_cast<size_t>(per), cols);
   cy += list_h;
   if (paged) { cy += m.gap; pager(cx, cy, gw, pager_h, page, pages, m); cy += pager_h; }
-  detail_text(detail_root, tr(txt::vacuum_routines_note), cx, cy + ui::px(12), gw, m.small, LV_TEXT_ALIGN_CENTER, theme::SUBTLE);
+  kit::words(detail_root, tr(txt::vacuum_routines_note), {.x = cx, .y = cy + ui::px(12), .w = gw, .font = m.small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
 }
 inline void how_view(const Tile &t, const Metrics &m, int x, int y, int w, int h) {
   const int cw = std::min(w, ui::control_max_width());
@@ -907,9 +906,7 @@ void render(Tile &t, lv_obj_t *heading_obj, int width, int height) {
   keys_bar.title = heading_obj;
   int count = 0;
   auto add_key = [&](const char *g, int cmd) {
-    auto *k = detail_bar::key(detail_root, detail_bar::right_slot(detail_root, count), g,
-                              [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); },
-                              reinterpret_cast<void *>(static_cast<intptr_t>(cmd)));
+    auto *k = kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, count), .icon = g, .on_tap = [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); }, .user = reinterpret_cast<void *>(static_cast<intptr_t>(cmd))});
     keys_bar.right[count++] = k;
     hits.push_back({cmd, k});
   };

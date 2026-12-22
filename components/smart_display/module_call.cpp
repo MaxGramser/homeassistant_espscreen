@@ -164,48 +164,22 @@ void claim_audio() {
 }
 void release_audio() { audio_owner::the().release(audio_owner::Side::BOTH, audio_owner::Role::CALL, CLAIM_ID); }
 
-lv_obj_t *plain(lv_obj_t *parent) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  return o;
+
+const char *disc_glyph() { return peer_icon.empty() ? PHONE : peer_icon.c_str(); }
+// A key of a call: white on its own colour, darker under a finger.
+lv_obj_t *call_key(lv_obj_t *parent, const kit::Rect &at, uint32_t fill, const char *icon, lv_event_cb_t cb) {
+  return kit::key(parent, {.at = at, .icon = icon, .tone = {fill, theme::key_pressed(fill), theme::ON_ACCENT}, .on_tap = cb});
+}
+// Who it is, on the dark page.
+lv_obj_t *who_disc(lv_obj_t *parent, const kit::Rect &at) {
+  return kit::disc(parent, {.at = at, .icon = disc_glyph(), .font = big_icon_font ? big_icon_font : mini_icon_font,
+                            .ground = theme::CAMERA_TRACK, .ink = theme::ON_ACCENT});
 }
 
-// A disc with a glyph on its middle.
-lv_obj_t *disc(lv_obj_t *parent, int x, int y, int d, uint32_t fill, const char *glyph, const lv_font_t *font, uint32_t ink, lv_obj_t **label = nullptr) {
-  auto *o = plain(parent);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, d, d);
-  lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(o, lv_color_hex(fill), 0);
-  auto *g = lv_label_create(o);
-  if (font) lv_obj_set_style_text_font(g, font, 0);
-  lv_obj_set_style_text_color(g, lv_color_hex(ink), 0);
-  lv_label_set_text(g, glyph);
-  lv_obj_center(g);
-  if (label) *label = g;
-  return o;
-}
-
-lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int d, uint32_t fill, const char *glyph, lv_event_cb_t cb, lv_obj_t **label = nullptr) {
-  auto *o = disc(parent, x, y, d, fill, glyph, mini_icon_font, theme::hex(theme::ON_ACCENT), label);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_color(o, lv_color_hex(theme::key_pressed(fill)), LV_STATE_PRESSED);
-  lv_obj_add_event_cb(o, cb, LV_EVENT_SHORT_CLICKED, nullptr);
-  return o;
-}
-
-lv_obj_t *text(lv_obj_t *parent, const std::string &words, const lv_font_t *font, uint32_t ink, int y) {
-  auto *l = lv_label_create(parent);
-  if (font) lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, lv_color_hex(ink), 0);
-  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(l, overlay_card::screen_width() - 2 * detail_bar::metrics().x);
-  lv_label_set_text(l, words.c_str());
-  lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
-  return l;
+lv_obj_t *text(lv_obj_t *parent, const std::string &words, const lv_font_t *font, theme::Role ink, int y) {
+  const int edge = detail_bar::metrics().x;
+  return kit::words(parent, words, {.x = edge, .y = y, .w = overlay_card::screen_width() - 2 * edge, .lines = 0, .font = font,
+                                    .ink = ink, .align = LV_TEXT_ALIGN_CENTER});
 }
 
 void free_card() {
@@ -221,17 +195,12 @@ void leave_glass() {
 
 lv_obj_t *new_card() {
   free_card();
-  card = plain(lv_layer_top());
-  lv_obj_set_size(card, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(card, theme::color(theme::CAMERA_PAGE), 0);
-  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);  // nothing reaches the tiles below
+  card = kit::page(lv_layer_top(), theme::CAMERA_PAGE);
   // Under a ring or the alarm's keypad the card waits hidden; its sound and its end go on (glass_owner.h).
   if (!glass_owner::the().claim(glass_owner::View::CALL)) lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
   return card;
 }
 
-const char *disc_glyph() { return peer_icon.empty() ? PHONE : peer_icon.c_str(); }
 
 // The disc, the name and a line, on the middle of the upper part of the glass.
 void who(lv_obj_t *root, const std::string &line, bool rings) {
@@ -240,19 +209,14 @@ void who(lv_obj_t *root, const std::string &line, bool rings) {
   if (rings) {
     for (int i = 2; i >= 1; --i) {
       const int r = d + i * d * 2 / 5;
-      auto *ring = plain(root);
-      lv_obj_set_pos(ring, w / 2 - r / 2, cy - r / 2);
-      lv_obj_set_size(ring, r, r);
-      lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
-      lv_obj_set_style_bg_opa(ring, i == 2 ? 28 : 56, 0);
-      lv_obj_set_style_bg_color(ring, lv_color_hex(green()), 0);
+      kit::disc(root, {.at = {w / 2 - r / 2, cy - r / 2, r, r}, .ground = green(), .strength = static_cast<lv_opa_t>(i == 2 ? 28 : 56)});
     }
   }
-  disc(root, w / 2 - d / 2, cy - d / 2, d, theme::hex(theme::CAMERA_TRACK), disc_glyph(), big_icon_font ? big_icon_font : mini_icon_font, theme::hex(theme::ON_ACCENT));
+  who_disc(root, {w / 2 - d / 2, cy - d / 2, d, d});
   const lv_font_t *big = title_font();
   const int y = cy + d / 2 + d / 4 + (rings ? d / 3 : 0);
-  text(root, peer_name, big, theme::hex(theme::CAMERA_INK), y);
-  text(root, line, detail_font, theme::hex(theme::CAMERA_NOTE), y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
+  text(root, peer_name, big, theme::CAMERA_INK, y);
+  text(root, line, detail_font, theme::CAMERA_NOTE, y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
 }
 
 // ---- Going out, coming in, how it ended ----
@@ -270,16 +234,12 @@ void show_out() {
   auto *root = new_card();
   who(root, screen_text::tr(with_video ? screen_text::txt::call_calling_video : screen_text::txt::call_calling), false);
   const int d = key_d() * 4 / 3, w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  round_key(root, w / 2 - d / 2, h - d - detail_bar::metrics().y * 2, d, red(), HANGUP, hang_up_cb);
+  call_key(root, {w / 2 - d / 2, h - d - detail_bar::metrics().y * 2, d, d}, red(), HANGUP, hang_up_cb);
 }
 
 void labelled_key(lv_obj_t *root, int cx, int cy, int d, uint32_t fill, const char *glyph, const char *word, lv_event_cb_t cb) {
-  round_key(root, cx - d / 2, cy - d / 2, d, fill, glyph, cb);
-  auto *l = lv_label_create(root);
-  if (detail_font) lv_obj_set_style_text_font(l, detail_font, 0);
-  lv_obj_set_style_text_color(l, theme::color(theme::CAMERA_INK), 0);
-  lv_label_set_text(l, word);
-  lv_obj_align(l, LV_ALIGN_TOP_LEFT, 0, cy + d / 2 + ui::px(6));
+  call_key(root, {cx - d / 2, cy - d / 2, d, d}, fill, glyph, cb);
+  auto *l = kit::words(root, word, {.y = cy + d / 2 + ui::px(6), .font = detail_font, .ink = theme::CAMERA_INK});
   lv_obj_update_layout(l);
   lv_obj_set_x(l, cx - lv_obj_get_width(l) / 2);
 }
@@ -392,7 +352,8 @@ struct KeySpots { int x, y, dx, dy; };
 void lay_keys(lv_obj_t *root, const KeySpots &at, int d) {
   int i = 0;
   const auto place = [&](lv_event_cb_t cb, const char *glyph, uint32_t fill, lv_obj_t **glyph_out) {
-    auto *k = round_key(root, at.x + i * at.dx, at.y + i * at.dy, d, fill, glyph, cb, glyph_out);
+    auto *k = call_key(root, {at.x + i * at.dx, at.y + i * at.dy, d, d}, fill, glyph, cb);
+    if (glyph_out) *glyph_out = kit::face(k);
     ++i;
     return k;
   };
@@ -538,50 +499,35 @@ void fill_list() {
   int y = 0;
   if (rows.empty()) {
     // No other screen can be called: the card says so, it never stands empty.
-    auto *none = lv_label_create(body);
-    if (detail_font) lv_obj_set_style_text_font(none, detail_font, 0);
-    lv_obj_set_style_text_color(none, theme::color(theme::OFF), 0);
-    lv_label_set_long_mode(none, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(none, width);
-    lv_label_set_text(none, screen_text::tr(screen_text::txt::call_no_screens));
+    auto *none = kit::words(body, screen_text::tr(screen_text::txt::call_no_screens), {.w = width, .lines = 0, .font = detail_font, .ink = theme::OFF});
     lv_obj_update_layout(none);
     y = lv_obj_get_height(none) + ui::px(8);
   }
   for (size_t index = 0; index < rows.size(); ++index) {
     const auto &row = rows[index];
-    auto *line = plain(body);
-    lv_obj_set_pos(line, 0, y);
-    lv_obj_set_size(line, width, row_h);
+    auto *line = kit::room(body, {0, y, width, row_h});
     const bool off = row.state == "offline";
-    disc(line, 0, (row_h - d) / 2, d, off ? theme::hex(theme::TRACK) : theme::hex(theme::KEY), row.icon.empty() ? PHONE : row.icon.c_str(), mini_icon_font, off ? theme::hex(theme::OFF) : theme::hex(theme::INK));
+    kit::disc(line, {.at = {0, (row_h - d) / 2, d, d}, .icon = row.icon.empty() ? PHONE : row.icon.c_str(), .font = mini_icon_font,
+                     .ground = off ? theme::TRACK : theme::KEY, .ink = off ? theme::OFF : theme::INK});
     int right = width;
     const auto key = [&](bool video) {
       right -= d;
-      auto *k = disc(line, right, (row_h - d) / 2, d, theme::field(green(), 40), video ? VIDEO : PHONE, mini_icon_font, theme::icon(green()));
-      lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
+      const uint32_t ground = theme::field(green(), 40);
+      auto *k = kit::key(line, {.at = {right, (row_h - d) / 2, d, d}, .icon = video ? VIDEO : PHONE,
+                                .tone = {ground, theme::key_pressed(ground), theme::icon(green())}, .on_tap = dial_cb,
+                                .user = reinterpret_cast<void *>(static_cast<intptr_t>(index))});
       if (video) lv_obj_add_flag(k, LV_OBJ_FLAG_USER_1);
-      lv_obj_add_event_cb(k, dial_cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
       right -= ui::px(10);
     };
     if (row.sound) key(false);
     if (row.video) key(true);
     const int left = d + ui::px(12), words = std::max(ui::px(40), right - left);
     const lv_font_t *big = title_font();
-    auto *name = lv_label_create(line);
-    if (big) lv_obj_set_style_text_font(name, big, 0);
-    lv_obj_set_style_text_color(name, theme::color(off ? theme::OFF : theme::INK), 0);
-    lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(name, words);
-    lv_label_set_text(name, row.name.c_str());
     const int nh = big ? lv_font_get_line_height(big) : 24, lh = detail_font ? lv_font_get_line_height(detail_font) : 16;
-    lv_obj_set_pos(name, left, (row_h - nh - lh) / 2);
-    auto *note = lv_label_create(line);
-    if (detail_font) lv_obj_set_style_text_font(note, detail_font, 0);
-    lv_obj_set_style_text_color(note, row.missed ? lv_color_hex(theme::state(theme::ha::RED)) : theme::color(theme::OFF), 0);
-    lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(note, words);
-    lv_label_set_text(note, row_line(row));
-    lv_obj_set_pos(note, left, (row_h - nh - lh) / 2 + nh);
+    const int top = (row_h - nh - lh) / 2;
+    const kit::Colour note = row.missed ? kit::Colour(theme::state(theme::ha::RED)) : kit::Colour(theme::OFF);
+    kit::words(line, row.name, {.x = left, .y = top, .w = words, .font = big, .ink = off ? theme::OFF : theme::INK});
+    kit::words(line, row_line(row), {.x = left, .y = top + nh, .w = words, .font = detail_font, .ink = note});
     y += row_h;
   }
   // The card as tall as its rows, up to the glass's own limit; more rows than that scroll.
@@ -605,30 +551,15 @@ void bind_speaker(esphome::speaker::Speaker *s) {
 void open_list() {
   close_list();
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
-  list = plain(lv_layer_top());
-  lv_obj_set_size(list, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_opa(list, LV_OPA_50, 0);
-  lv_obj_set_style_bg_color(list, theme::color(theme::CAMERA_PAGE), 0);
-  lv_obj_add_flag(list, LV_OBJ_FLAG_CLICKABLE);
+  list = kit::page(lv_layer_top(), theme::CAMERA_PAGE, LV_OPA_50);
   if (!glass_owner::the().claim(glass_owner::View::LIST)) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
   const int panel_w = std::min(w - ui::px(40), ui::px(ui::large() ? 640 : 460)), panel_h = std::min(h - ui::px(40), h * 86 / 100);
-  auto *panel = plain(list);
-  lv_obj_set_size(panel, panel_w, panel_h);
-  lv_obj_center(panel);
-  lv_obj_set_style_radius(panel, ui::px(ui::large() ? 28 : 18), 0);
-  lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(panel, theme::color(theme::CARD), 0);
+  auto *panel = kit::box(list, {{(w - panel_w) / 2, (h - panel_h) / 2, panel_w, panel_h}, theme::CARD, ui::px(ui::large() ? 28 : 18)});
   const int pad = ui::px(ui::large() ? 24 : 14), d = key_d();
-  auto *title = lv_label_create(panel);
-  if (title_font()) lv_obj_set_style_text_font(title, title_font(), 0);
-  lv_obj_set_style_text_color(title, theme::color(theme::INK), 0);
-  lv_label_set_text(title, screen_text::tr(screen_text::txt::call_title));
-  lv_obj_align(title, LV_ALIGN_TOP_LEFT, pad, pad + (d - (title_font() ? lv_font_get_line_height(title_font()) : 24)) / 2);
-  auto *x = round_key(panel, panel_w - pad - d, pad, d, theme::hex(theme::KEY), CLOSE, [](lv_event_t *) { lv_async_call([](void *) { close_list(); }, nullptr); });
-  lv_obj_set_style_text_color(lv_obj_get_child(x, 0), theme::color(theme::INK), 0);
-  auto *body = plain(panel);
-  lv_obj_set_pos(body, pad, pad + d + pad / 2);
-  lv_obj_set_size(body, panel_w - 2 * pad, panel_h - pad - d - pad);
+  const int title_h = title_font() ? lv_font_get_line_height(title_font()) : 24;
+  kit::words(panel, screen_text::tr(screen_text::txt::call_title), {.x = pad, .y = pad + (d - title_h) / 2, .font = title_font()});
+  kit::key(panel, {.at = {panel_w - pad - d, pad, d, d}, .icon = CLOSE, .on_tap = [](lv_event_t *) { lv_async_call([](void *) { close_list(); }, nullptr); }});
+  auto *body = kit::room(panel, {pad, pad + d + pad / 2, panel_w - 2 * pad, panel_h - pad - d - pad});
   // Thirty screens do not fit a card: the rows scroll under the title, whose close key stays.
   lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_scroll_dir(body, LV_DIR_VER);
@@ -794,10 +725,7 @@ void build(lv_obj_t *root, const std::string &name) {
       const int top = std::max<int>(m.y, camera_dot::bottom());
       room = {m.x, top, w - 2 * m.x, h - top - 2 * m.y - d};
     }
-    timer_label = lv_label_create(root);
-    if (detail_font) lv_obj_set_style_text_font(timer_label, detail_font, 0);
-    lv_obj_set_style_text_color(timer_label, theme::color(theme::CAMERA_NOTE), 0);
-    lv_label_set_text(timer_label, "0:00");
+    timer_label = kit::words(root, "0:00", {.font = detail_font, .ink = theme::CAMERA_NOTE});
     KeySpots at = lying ? KeySpots{w - m.x - d, h - m.y - keys * d - (keys - 1) * gap, 0, d + gap}
                         : KeySpots{(w - keys * d - (keys - 1) * gap) / 2, h - m.y - d, d + gap, 0};
     lay_keys(root, at, d);
@@ -807,11 +735,11 @@ void build(lv_obj_t *root, const std::string &name) {
     // A call with sound alone: its stream brings no pictures, and the app asks a room of at least 64 pixels a side.
     room = {w - 64, h - 64, 64, 64};
     const int dd = ui::px(ui::large() ? 150 : 84), cy = h * 40 / 100;
-    disc(root, w / 2 - dd / 2, cy - dd / 2, dd, theme::hex(theme::CAMERA_TRACK), disc_glyph(), big_icon_font ? big_icon_font : mini_icon_font, theme::hex(theme::ON_ACCENT));
+    who_disc(root, {w / 2 - dd / 2, cy - dd / 2, dd, dd});
     const lv_font_t *big = title_font();
     const int y = cy + dd / 2 + dd / 4;
-    text(root, name, big, theme::hex(theme::CAMERA_INK), y);
-    timer_label = text(root, "0:00", detail_font, theme::hex(theme::CAMERA_NOTE), y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
+    text(root, name, big, theme::CAMERA_INK, y);
+    timer_label = text(root, "0:00", detail_font, theme::CAMERA_NOTE, y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
     const KeySpots at{(w - keys * d - (keys - 1) * gap) / 2, h - 2 * m.y - d, d + gap, 0};
     lay_keys(root, at, d);
   }
@@ -825,7 +753,8 @@ void build(lv_obj_t *root, const std::string &name) {
     const int line = detail_font ? lv_font_get_line_height(detail_font) : 20;
     const int x = column ? w - m.x - d + (d - s) / 2 : w - m.x - s - at * (s + between);
     const int y = column ? m.y + line + between + at * (s + between) : m.y;
-    *key = round_key(root, x, y, s, theme::hex(theme::CAMERA_TRACK), TURNS, cb, glyph);
+    *key = call_key(root, {x, y, s, s}, theme::hex(theme::CAMERA_TRACK), TURNS, cb);
+    *glyph = kit::face(*key);
     ++at;
   };
   small_key(can_switch, turns_cb, &turns_key, &turns_glyph);

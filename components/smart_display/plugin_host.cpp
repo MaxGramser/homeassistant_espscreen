@@ -1229,13 +1229,7 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   open->dark = theme::dark;
   const bool large = ::ui::large();
   // The page's ground over everything, taking every press so nothing reaches the page under it.
-  open->backdrop = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(open->backdrop);
-  lv_obj_set_size(open->backdrop, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(open->backdrop, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(open->backdrop, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_color(open->backdrop, theme::color(theme::PAGE), 0);
-  lv_obj_set_style_bg_opa(open->backdrop, LV_OPA_COVER, 0);
+  open->backdrop = kit::page(lv_screen_active(), theme::PAGE);
   open->root = lv_obj_create(lv_screen_active());
   lv_obj_remove_style_all(open->root);
   lv_obj_remove_flag(open->root, LV_OBJ_FLAG_SCROLLABLE);
@@ -1447,13 +1441,9 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   open->key = popup_key;
   open->tile = from;
   const bool large = ::ui::large();
-  open->scrim = lv_obj_create(lv_layer_top());
+  open->scrim = kit::page(lv_layer_top(), kit::NONE);
   // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
   lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_style_all(open->scrim);
-  lv_obj_set_size(open->scrim, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(open->scrim, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
   lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
   // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
@@ -1494,7 +1484,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   // in the room's top right corner, as far from the card's top and side as the room is, so a part of the popup's own of
   // the key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
   const auto m = detail_bar::metrics();
-  open->close = detail_bar::key(open->card, {0, 0, m.key, m.key}, CLOSE_GLYPH, popup_close_key);
+  open->close = kit::key(open->card, {.at = {0, 0, m.key, m.key}, .icon = CLOSE_GLYPH, .on_tap = popup_close_key});
   lv_obj_add_flag(open->close, LV_OBJ_FLAG_FLOATING);
   lv_obj_align(open->close, LV_ALIGN_TOP_RIGHT, 0, 0);
   const int corner = m.key + m.gap;

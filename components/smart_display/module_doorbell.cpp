@@ -444,11 +444,11 @@ void build(lv_obj_t *root, const std::string &name) {
   lv_obj_set_size(note, width, small);
   note_said.clear();
   // The close key at the right, where a card's key at the right stands.
-  detail_bar::key(root, close_at, CLOSE, [](lv_event_t *) {
+  kit::key(root, {.at = close_at, .icon = CLOSE, .on_tap = [](lv_event_t *) {
     // Closed by a finger is answered too: ESP Screens closes it on the other screens.
     if (active && !ended) { touched = ended = true; say("closed"); }
     lv_async_call([](void *) { camera_close(); }, nullptr);
-  });
+  }});
   // The keys: Door when the ring has one, Talk where the screen hears, Sound where it plays; a key it cannot use is not
   // there at all (doorbell_ring::keys).
   const auto have = doorbell_ring::keys(door.kind != doorbell_door::Kind::NONE, hw::caps().microphone, talk_uplink::available(),

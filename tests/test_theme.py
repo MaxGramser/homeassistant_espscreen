@@ -50,8 +50,7 @@ ALLOWED_IN_FIRMWARE = {
 WHITE_OR_BLACK = re.compile(r'\blv_color_(?:white|black)\s*\(')
 LVGL_WHITE_AND_BLACK = {
     'keyboard_lvgl.h': (1, 'the key under a finger: black at a tenth (a third in dark) over the key, darker by the same share on any key'),
-    'group_page.h': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
-    'light_controls.h': (1, 'the same faint edge of the knob, on the light card\'s colour sliders'),
+    'kit.cpp': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
     'module_light_presets.h': (1, 'a preset under a finger: its own colour an eighth of the way to black, as a tile is'),
     'live_spots_lvgl.h': (2, 'the chip on a live picture left out: black at 60 % over the picture with a white glyph, as on the camera\'s own dark page'),
     'swipe_glow_lvgl.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
@@ -160,8 +159,9 @@ class Paints(unittest.TestCase):
     def test_the_firmware_draws_long_lived_parts_with_paints(self):
         # Rule: a part that lives across a change of look wears a paint, which theme.h fills again, never a colour.
         tiles = runtime_source()
-        for needle in ('lv_obj_add_style(w.slider,theme::style(theme::Paint::knob),LV_PART_KNOB);',
-                       'lv_obj_add_style(w.busy,theme::style(theme::Paint::veil),0);',
+        self.assertIn('lv_obj_add_style(s, theme::style(theme::Paint::knob), LV_PART_KNOB);', (COMPONENT / 'kit.cpp').read_text(),
+                      "a slider's handle wears its paint")
+        for needle in ('lv_obj_add_style(w.busy,theme::style(theme::Paint::veil),0);',
                        'lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);'):
             self.assertIn(needle, tiles, f'a long-lived part wears its paint: {needle}')
         self.assertIn('lv_obj_add_style(part, theme::style(theme::Paint::slate), 0);',

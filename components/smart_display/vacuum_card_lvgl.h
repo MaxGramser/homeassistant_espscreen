@@ -25,25 +25,25 @@ inline VacuumLook vacuum_look(const std::string &state){
 }
 // A robot seen from above on a halo: a white body with a rim, the laser turret, a light bar in the state colour.
 inline void vacuum_robot(lv_obj_t *parent,int x,int y,int size,const VacuumLook &look){
-  auto *halo=detail_shape(parent,x,y,size,size,look.tint,size/2);
+  auto *halo=kit::box(parent,{{x,y,size,size},look.tint,size/2});
   int r=size*72/100,rim=std::max(1,size/44);
-  auto *body=detail_shape(halo,(size-r)/2,(size-r)/2,r,r,theme::ROBOT_BODY,r/2);
+  auto *body=kit::box(halo,{{(size-r)/2,(size-r)/2,r,r},theme::ROBOT_BODY,r/2});
   // Where a ground needs a line to be a shape (theme::shape_rim) the robot is a drawing in lines.
   rim=std::max<int>(rim,theme::shape_rim());
   lv_obj_set_style_border_width(body,rim,0);lv_obj_set_style_border_color(body,theme::color(theme::ROBOT_RIM),0);
   int c=r-2*rim;auto s=[&](int v){return std::max(1,v*c/100);};
-  theme::rim(detail_shape(body,s(32),s(10),s(36),s(36),theme::ROBOT_TOP,s(18)),true);
-  detail_shape(body,s(41),s(19),s(18),s(18),theme::ROBOT_LENS,s(9));
-  detail_shape(body,s(31),s(70),s(38),std::max(3,s(7)),look.accent,s(4));
+  theme::rim(kit::box(body,{{s(32),s(10),s(36),s(36)},theme::ROBOT_TOP,s(18)}),true);
+  kit::box(body,{{s(41),s(19),s(18),s(18)},theme::ROBOT_LENS,s(9)});
+  kit::box(body,{{s(31),s(70),s(38),std::max(3,s(7))},look.accent,s(4)});
 }
 // A battery like a phone's: outline, level fill (red below 20 %) and a small cap.
 inline void vacuum_battery(lv_obj_t *parent,int x,int y,int w,int h,float level){
   int line=std::max(1,h/7),fill_w=w-4*line,fill=std::clamp((int)std::lround(fill_w*level/100.0f),0,fill_w);
-  auto *shell=detail_shape(parent,x,y,w,h,theme::CARD,std::max(2,h/4));
+  auto *shell=kit::box(parent,{{x,y,w,h},theme::CARD,std::max(2,h/4)});
   lv_obj_set_style_bg_opa(shell,LV_OPA_TRANSP,0);
   lv_obj_set_style_border_width(shell,line,0);lv_obj_set_style_border_color(shell,theme::color(theme::BATTERY),0);
-  if(fill)detail_shape(shell,line,line,fill,h-4*line,level<20?theme::foreground(theme::ha::ALARM):theme::hex(theme::SLATE),std::max(1,h/9));
-  detail_shape(parent,x+w,y+h*3/10,std::max(2,line+1),h-2*(h*3/10),theme::BATTERY,1);
+  if(fill)kit::box(shell,{{line,line,fill,h-4*line},level<20?theme::foreground(theme::ha::ALARM):theme::hex(theme::SLATE),std::max(1,h/9)});
+  kit::box(parent,{{x+w,y+h*3/10,std::max(2,line+1),h-2*(h*3/10)},theme::BATTERY,1});
 }
 // Battery meter, level and a green bolt while charging, in one row from `x`; returns the row's width.
 // Without a parent it only measures.
@@ -56,8 +56,8 @@ inline int vacuum_power(lv_obj_t *parent,const Tile &t,int x,int y,const lv_font
   if(!parent)return width;
   vacuum_battery(parent,x,y+(h-meter_h)/2,meter_w,meter_h,t.battery);
   int px=x+meter_w+3+gap;
-  detail_text(parent,percent,px,y,words+2,font,LV_TEXT_ALIGN_LEFT,theme::MUTED);
-  if(bolt_w)detail_text(parent,"\U000F0241",px+words+gap/2,y+(h-lv_font_get_line_height(bolt_font))/2,bolt_w+2,bolt_font,LV_TEXT_ALIGN_LEFT,theme::foreground(theme::ha::CHARGING));
+  kit::words(parent,percent,{.x=px,.y=y,.w=words+2,.font=font,.ink=theme::MUTED});
+  if(bolt_w)kit::words(parent,"\U000F0241",{.x=px+words+gap/2,.y=y+(h-lv_font_get_line_height(bolt_font))/2,.w=bolt_w+2,.font=bolt_font,.ink=theme::foreground(theme::ha::CHARGING)});
   return width;
 }
 // A command button with its icon before the words, the two centred as one group.
@@ -172,9 +172,9 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
     int line=lv_font_get_line_height(big),text_h=lv_font_get_line_height(text),space=ui::px(large?6:3);
     bool room=on_the_way && !t.extra().room.empty();
     int block=line+(room?space+text_h:0)+(battery?space+text_h:0),ty=(hero_h-block)/2;
-    detail_badge_status=card_bind(detail_text(hero,state,text_x,ty,text_w,big,LV_TEXT_ALIGN_LEFT,theme::INK),t,vacuum_badge_paint);
+    detail_badge_status=card_bind(kit::words(hero,state,{.x=text_x,.y=ty,.w=text_w,.font=big}),t,vacuum_badge_paint);
     ty+=line;
-    if(room){ty+=space;detail_text(hero,t.extra().room,text_x,ty,text_w,text,LV_TEXT_ALIGN_LEFT,theme::MUTED);ty+=text_h;}
+    if(room){ty+=space;kit::words(hero,t.extra().room,{.x=text_x,.y=ty,.w=text_w,.font=text,.ink=theme::MUTED});ty+=text_h;}
     if(battery){ty+=space;vacuum_power(hero,t,text_x,ty,text,large);}
     if(locate){
       auto *find=detail_button("",pad+inner-edge_hero-key-6,y+(hero_h-key)/2,key,key,3);
@@ -187,11 +187,11 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   }else{
     // Status row: a dot in the state colour, the state (and the room on the way), the battery at the right.
     int line=lv_font_get_line_height(text),dot=8,power_w=battery?vacuum_power(nullptr,t,0,0,text,false):0;
-    detail_shape(detail_root,pad+2,y+(line-dot)/2,dot,dot,look.accent,dot/2);
+    kit::box(detail_root,{{pad+2,y+(line-dot)/2,dot,dot},look.accent,dot/2});
     int words=inner-dot-10-power_w-12,state_w=std::min(words,text_width(state,text)+2);
-    detail_badge_status=card_bind(detail_text(detail_root,state,pad+dot+10,y,state_w,text,LV_TEXT_ALIGN_LEFT,theme::INK),t,vacuum_badge_paint);
+    detail_badge_status=card_bind(kit::words(detail_root,state,{.x=pad+dot+10,.y=y,.w=state_w,.font=text}),t,vacuum_badge_paint);
     if(on_the_way && !t.extra().room.empty() && words-state_w>24)
-      detail_text(detail_root," · "+t.extra().room,pad+dot+10+state_w,y,words-state_w,text,LV_TEXT_ALIGN_LEFT,theme::MUTED);
+      kit::words(detail_root," · "+t.extra().room,{.x=pad+dot+10+state_w,.y=y,.w=words-state_w,.font=text,.ink=theme::MUTED});
     if(battery)vacuum_power(detail_root,t,pad+inner-power_w,y,text,false);
     y+=line+(gap+4);
   }
@@ -203,7 +203,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   y+=action_h+gap;
   card_shaped(t,vacuum_card_shape);
   if(!mode && !suction && !water){
-    auto *note=detail_text(detail_root,tr(txt::vacuum_auto_suction),pad,y+gap,inner,text,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);(void)note;
+    auto *note=kit::words(detail_root,tr(txt::vacuum_auto_suction),{.x=pad,.y=y+gap,.w=inner,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});(void)note;
     return;
   }
   // How it cleans. The Guition groups the rows on one white card; the small screen has no room for a card.
@@ -215,7 +215,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   y+=edge;
   if(mode){vacuum_segments(t,*mode,50,x,y,w,mode_h,track,!large,text);y+=mode_h+step;}
   auto level=[&](const Choice &row,int first,const char *icon){
-    detail_text(detail_root,icon,x,y+(row_h-lv_font_get_line_height(icons))/2,icon_w,icons,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+    kit::words(detail_root,icon,{.x=x,.y=y+(row_h-lv_font_get_line_height(icons))/2,.w=icon_w,.font=icons,.ink=theme::SUBTLE});
     vacuum_segments(t,row,first,x+icon_w,y,w-icon_w,row_h,track,!large,text);
     y+=row_h+step;
   };
@@ -223,7 +223,7 @@ inline void render_vacuum_detail(Tile &t,bool large,int width,int height,int pad
   if(water)level(*water,60,"\U000F058C");
   if(automatic){
     bool smart=tile_controls::shown_value(t,*mode,now).find("smart")!=std::string::npos;
-    detail_text(detail_root,tr(smart?txt::vacuum_robot_chooses:txt::vacuum_per_room),x,y,w,text,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);
+    kit::words(detail_root,tr(smart?txt::vacuum_robot_chooses:txt::vacuum_per_room),{.x=x,.y=y,.w=w,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});
   }
 }
 }  // namespace runtime_tiles

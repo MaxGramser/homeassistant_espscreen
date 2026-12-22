@@ -53,7 +53,7 @@ inline std::string light_value_text(const Tile &t) {
 inline void light_slider_event(lv_event_t *e) {
   auto *slider=lv_event_get_target_obj(e);const auto code=lv_event_get_code(e);
   if(code==LV_EVENT_VALUE_CHANGED){
-    // The range reaches past its ends only to keep the handle inside the track (slider_handle).
+    // The range reaches past its ends only to keep the handle inside the track (kit.cpp, BarGrip).
     int raw=lv_slider_get_value(slider);
     if(raw<0||raw>1000){raw=std::clamp(raw,0,1000);lv_slider_set_value(slider,raw,LV_ANIM_OFF);}
     if(light_value)label(light_value,screen_text::percent((int)std::lround(raw/10.0f)));
@@ -61,37 +61,6 @@ inline void light_slider_event(lv_event_t *e) {
   }
   // The send is the tile slider's own: the 1 % floor, the value held while the light fades, the touch guard.
   if(code==LV_EVENT_RELEASED&&screen_input::touch_guard.accept_slider(esphome::millis(),380))commit_slider(detail_index,lv_slider_get_value(slider));
-}
-// The standing slider of the card, drawn like the blind's: one radius on the track and the fill (a fill rounded
-// less than its track costs a layer of tens of kilobytes on every redraw), a handle bar inside the fill.
-inline lv_obj_t *light_slider(int x,int y,int w,int h,int raw,uint32_t accent,bool enabled,bool amber) {
-  const int radius=std::max(8,w/7),handle_h=std::max(4,w/18),handle_w=w*2/5,inset=std::max(6,w/9);
-  auto *slider=lv_slider_create(detail_root);lv_obj_remove_style_all(slider);
-  lv_obj_set_pos(slider,x,y);lv_obj_set_size(slider,w,h);lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_VERTICAL);
-  lv_obj_set_style_radius(slider,radius,LV_PART_MAIN);lv_obj_set_style_radius(slider,radius,LV_PART_INDICATOR);
-  // A light's track is the pale amber Home Assistant gives it; a fan's is the neutral one, so the track
-  // never fights the fill's own colour.
-  lv_obj_set_style_bg_color(slider,theme::color(amber&&raw>0?theme::AMBER_TRACK:theme::TRACK),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);
-  lv_obj_set_style_bg_color(slider,lv_color_hex(accent),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
-  lv_obj_set_style_bg_color(slider,theme::color(theme::KNOB),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-  lv_obj_set_style_radius(slider,LV_RADIUS_CIRCLE,LV_PART_KNOB);
-  lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
-  // LVGL centres the knob on the end of the fill in a square as wide as the slider; the pads shrink that square
-  // to a handle bar and drop it an inset inside the fill, the way the blind's handle sits inside the blind.
-  const int side=-(w-handle_w)/2;
-  lv_obj_set_style_pad_left(slider,side,LV_PART_KNOB);lv_obj_set_style_pad_right(slider,side,LV_PART_KNOB);
-  lv_obj_set_style_pad_top(slider,-(w-handle_h)/2-inset,LV_PART_KNOB);
-  lv_obj_set_style_pad_bottom(slider,-(w-handle_h)/2+inset,LV_PART_KNOB);
-  // Room past the bottom end only, so the handle still sits on the track at 0 (the event snaps the value back).
-  // Not past the top: the fill is what the value is, and a slider that reached 1000 of a range that ran to
-  // 1000 + margin stopped a handle's width short of the top at 100 % - which is exactly what it looked like.
-  const int below=1000*(inset+handle_h)/std::max(1,h-(inset+handle_h));
-  lv_slider_set_range(slider,-below,1000);
-  lv_slider_set_value(slider,std::clamp(raw,0,1000),LV_ANIM_OFF);
-  if(!enabled)lv_obj_add_state(slider,LV_STATE_DISABLED);
-  lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);
-  lv_obj_add_event_cb(slider,light_slider_event,LV_EVENT_ALL,nullptr);
-  return slider;
 }
 // ---- The light and fan card's parts (docs/CARD_PARTS.md) ----
 // The standing slider: where the tile's strip stands (slider_value), in the light's own colour, on the pale amber
@@ -169,16 +138,19 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   // opens never disagree - including the value held in front while a light fades towards it.
   const int raw=on?slider_value(t):0;
   if(dims){
-    auto *slider=light_slider(l.slider.x,l.slider.y,l.slider.w,l.slider.h,raw,accent,t.available(),t.domain()==Domain::LIGHT);
-    overlay_card::touchable(slider,l.slider.w);
+    // Standing, with the blind's handle. A light's track is the pale amber Home Assistant gives it; a fan's is the neutral
+    // one, so the track never fights the fill's own colour.
+    const bool amber=t.domain()==Domain::LIGHT&&raw>0;
+    auto *slider=kit::slider(detail_root,{.at=l.slider,.grip=kit::Grip::LEVER,.standing=true,.track=amber?theme::AMBER_TRACK:theme::TRACK,
+                                          .fill=accent,.value=raw,.reach=overlay_card::grown(l.slider.w),.faded=LV_OPA_50,
+                                          .enabled=t.available(),.on_move=light_slider_event});
     card_bind(slider,t,light_slider_paint,"",t.domain()==Domain::LIGHT);
   }else if(!l.halo.empty()){
     // A light that only switches: its icon on a round field where the slider would be, lit while it is on, the
     // way the blind's card shows a door that only opens and closes. The power key in the bar does the work.
     // The same two colours the slider's track has, so a light that dims and one that only switches are the
     // same card with the same palette: the light's own pale amber while it is on, the neutral track while off.
-    card_bind(detail_shape(detail_root,l.halo.x,l.halo.y,l.halo.w,l.halo.h,
-                           theme::hex(on?theme::AMBER_TRACK:theme::TRACK),l.halo.w/2),t,light_halo_paint);
+    card_bind(kit::box(detail_root,{{l.halo.x,l.halo.y,l.halo.w,l.halo.h},theme::hex(on?theme::AMBER_TRACK:theme::TRACK),l.halo.w/2}),t,light_halo_paint);
   }
   // The entity's icon rides on the foot of the slider, or in the middle of the round field, where the fill is
   // and a finger is not, as it did on the overlay before it and as Home Assistant draws it.
@@ -186,17 +158,15 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   if(!l.icon.empty()&&icons&&lv_font_get_line_height(icons)<=l.icon.h+ui::px(4)&&!(dims&&screen_motion::still())){
     const uint32_t ink=dims?(raw>0?theme::hex(theme::ON_ACCENT):theme::hex(theme::ICON_OFF))
                            :(on?accent:theme::hex(theme::ICON_OFF));
-    auto *glyph=detail_text(detail_root,icon_for(t),l.icon.x,l.icon.y,l.icon.w,icons,LV_TEXT_ALIGN_CENTER,ink);
+    auto *glyph=kit::words(detail_root,icon_for(t),{.x=l.icon.x,.y=l.icon.y,.w=l.icon.w,.font=icons,.ink=ink,.align=LV_TEXT_ALIGN_CENTER});
     lv_obj_remove_flag(glyph,LV_OBJ_FLAG_CLICKABLE);
     card_bind(glyph,t,light_icon_paint,"",dims);
   }
-  light_value=card_bind(detail_text(detail_root,light_value_text(t),l.value.x,l.value.y,l.value.w,big,
-                                    l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER,theme::hex(theme::INK)),t,light_value_paint);
+  light_value=card_bind(kit::words(detail_root,light_value_text(t),{.x=l.value.x,.y=l.value.y,.w=l.value.w,.font=big,.ink=theme::hex(theme::INK),.align=l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER}),t,light_value_paint);
   // The caption only where the words exist: a light says what the slider is, a fan's speed has no word of its
   // own in the screen's languages and does without (the name at the top says which fan it is).
   if(!l.caption.empty()&&dims&&t.domain()==Domain::LIGHT)
-    detail_text(detail_root,tr(txt::light_brightness),l.caption.x,l.caption.y,l.caption.w,text,
-                l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER,theme::hex(theme::SUBTLE));
+    kit::words(detail_root,tr(txt::light_brightness),{.x=l.caption.x,.y=l.caption.y,.w=l.caption.w,.font=text,.ink=theme::hex(theme::SUBTLE),.align=l.columns==2?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER});
 #ifdef SD_MOD_LIGHT_PRESETS
   if(presets&&!l.presets.empty())light_card_presets(t,l.presets.x,l.presets.y,l.presets.w,l.presets.h,l.columns==2);
 #endif

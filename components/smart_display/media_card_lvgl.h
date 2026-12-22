@@ -70,43 +70,27 @@ inline lv_obj_t *media_box(lv_obj_t *parent,lv_obj_t *existing,const media_card:
   set_color(o,LV_STYLE_BG_COLOR,theme::rgb(color));set_number(o,LV_STYLE_RADIUS,radius);
   return o;
 }
-// A round key: a glyph on a grey circle, the play key on the accent, the mute key bare beside the slider. Faded while
-// it cannot be used. `existing` keeps a tile's key across redraws; the card builds its keys anew each time.
-inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,const char *glyph,const lv_font_t *font,bool accent,bool bare,bool enabled,lv_event_cb_t cb,void *user,
-                           lv_event_code_t code=LV_EVENT_SHORT_CLICKED){
+// A player's key: a glyph on a grey circle, the play key on the accent, shuffle and repeat bare. Faded while it cannot
+// be used. `existing` keeps a tile's key across redraws; the card builds its keys anew each time.
+inline constexpr kit::Tone MEDIA_KEY{theme::KEY,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER};
+inline constexpr kit::Tone MEDIA_BARE{theme::KEY,theme::KEY_PRESSED,theme::INK,kit::Tone::NEVER,LV_OPA_TRANSP};
+inline lv_obj_t *media_key(lv_obj_t *parent,lv_obj_t *existing,kit::Key look){
+  look.faded=LV_OPA_40;look.reach=look.tone.strength==LV_OPA_TRANSP?10:6;
   auto *key=existing;
-  if(!key){
-    key=lv_obj_create(parent);lv_obj_remove_style_all(key);
-    lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);lv_obj_set_style_bg_opa(key,bare?LV_OPA_TRANSP:LV_OPA_COVER,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,LV_STATE_PRESSED);
-    lv_obj_set_style_opa(key,LV_OPA_40,LV_STATE_DISABLED);
-    lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_ext_click_area(key,bare?10:6);
-    auto *icon=lv_label_create(key);lv_obj_remove_flag(icon,LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(key,cb,code,user);
-  }
-  lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
-  set_color(key,LV_STYLE_BG_COLOR,theme::color(accent?theme::ACCENT:theme::KEY));
-  set_color(key,LV_STYLE_BG_COLOR,theme::color(accent?theme::ACCENT_PRESSED:theme::KEY_PRESSED),LV_STATE_PRESSED);
-  auto *icon=lv_obj_get_child(key,0);
-  if(font)set_font(icon,font);
-  set_color(icon,LV_STYLE_TEXT_COLOR,theme::color(accent?theme::ON_ACCENT:theme::INK));
-  label(icon,glyph);center_icon(icon);
-  if(enabled)lv_obj_remove_state(key,LV_STATE_DISABLED);else lv_obj_add_state(key,LV_STATE_DISABLED);
+  if(key)kit::again(key,look);else key=kit::key(parent,look);
+  center_icon(kit::face(key));
   return key;
 }
 // The volume slider: the media colour on a pale track, a round white knob, the range every card slider has.
 inline lv_obj_t *media_slider(lv_obj_t *parent,lv_obj_t *existing,const media_card::Rect &r,const Tile &t,bool large,bool enabled,void *user){
   auto *s=existing;
-  if(!s){
-    s=lv_slider_create(parent);lv_obj_remove_style_all(s);lv_slider_set_range(s,0,1000);
-    lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_INDICATOR);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_KNOB);
-    lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_MAIN);lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_INDICATOR);lv_obj_set_style_radius(s,LV_RADIUS_CIRCLE,LV_PART_KNOB);
-    lv_obj_set_style_pad_all(s,ui::px(large?4:3),LV_PART_KNOB);lv_obj_set_style_bg_opa(s,LV_OPA_80,(lv_style_selector_t)LV_PART_KNOB|(lv_style_selector_t)LV_STATE_PRESSED);
-    lv_obj_set_style_opa(s,LV_OPA_40,LV_STATE_DISABLED);
-    lv_obj_set_ext_click_area(s,ui::px(large?12:8));
-    lv_obj_add_event_cb(s,slider_event,LV_EVENT_ALL,user);
+  const kit::Slider look{.at={r.x,r.y,std::max(1,r.w),r.h},.grip=kit::Grip::ROUND,.knob=theme::SLIDER_KNOB,.handle=ui::px(large?4:3),
+                         .reach=ui::px(large?12:8),.faded=LV_OPA_40,.on_move=slider_event,.user=user};
+  if(s)kit::shape(s,look);
+  else{
+    s=kit::slider(parent,look);
+    lv_obj_set_style_bg_opa(s,LV_OPA_80,(lv_style_selector_t)LV_PART_KNOB|(lv_style_selector_t)LV_STATE_PRESSED);
   }
-  lv_obj_set_pos(s,r.x,r.y);lv_obj_set_size(s,std::max(1,r.w),r.h);
   set_color(s,LV_STYLE_BG_COLOR,theme::rgb(theme::tint(theme::ha::LIGHT_BLUE,64)),LV_PART_MAIN);
   set_color(s,LV_STYLE_BG_COLOR,theme::rgb(t.muted?theme::hex(theme::OFF):media_accent()),LV_PART_INDICATOR);
   set_color(s,LV_STYLE_BG_COLOR,theme::color(theme::SLIDER_KNOB),LV_PART_KNOB);
@@ -286,12 +270,12 @@ inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,
   using namespace tile_controls;
   const intptr_t tag=card?2:0;
   const bool fresh_minus=!minus;
-  minus=media_key(parent,minus,minus_at,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
+  minus=media_key(parent,minus,{.at=minus_at,.icon=t.muted?glyph::MUTED:glyph::MINUS,.font=font,.tone=MEDIA_KEY,.enabled=step,.on_tap=media_volume_event,.user=(void*)tag,.when=LV_EVENT_CLICKED});
   if(fresh_minus){
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
     lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
   }
-  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
+  plus=media_key(parent,plus,{.at=plus_at,.icon=glyph::PLUS,.font=font,.tone=MEDIA_KEY,.enabled=step,.on_tap=media_volume_event,.user=(void*)(tag|1),.when=LV_EVENT_CLICKED});
 }
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.
@@ -396,7 +380,7 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   for(int cmd:{30,24}){
     if(cmd==30?!power_off:!power_on)continue;
     const auto slot=detail_bar::right_slot(detail_root,right++);
-    auto *key=media_key(detail_root,nullptr,{slot.x,slot.y,slot.w,slot.h},glyph::STANDBY,icons,false,false,true,cb,(void*)(intptr_t)cmd);
+    auto *key=media_key(detail_root,nullptr,{.at={slot.x,slot.y,slot.w,slot.h},.icon=glyph::STANDBY,.font=icons,.tone=MEDIA_KEY,.on_tap=cb,.user=(void*)(intptr_t)cmd});
     media_dark_key(key,false,false,g);
   }
   media_pill_obj=nullptr;
@@ -431,7 +415,7 @@ inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_
   };
   glyph_at("\U000F04C3",inset);
   glyph_at("\U000F0140",w-inset-icon_w);
-  auto *words=detail_text(pill,name,inset+icon_w+gap,(h-lv_font_get_line_height(font))/2,std::max(1,w-2*(inset+icon_w+gap)),font,LV_TEXT_ALIGN_CENTER,media_ink());
+  auto *words=kit::words(pill,name,{.x=inset+icon_w+gap,.y=(h-lv_font_get_line_height(font))/2,.w=std::max(1,w-2*(inset+icon_w+gap)),.font=font,.ink=media_ink(),.align=LV_TEXT_ALIGN_CENTER});
   lv_obj_remove_flag(words,LV_OBJ_FLAG_CLICKABLE);
 }
 // The card: everything under the top bar, from `top` down.
@@ -660,8 +644,8 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   const lv_font_t *title_font=watch_font?watch_font:detail_font,*artist_font=control_font?control_font:detail_font,*small=small_font?small_font:detail_font;
   const lv_text_align_t align=l.wide?LV_TEXT_ALIGN_LEFT:LV_TEXT_ALIGN_CENTER;
   // A title or artist line wider than the card rolls by, round and round (firmware 0.2.77+); a shorter one stands still.
-  marquee(card_bind(detail_text(detail_root,"",l.title.x,l.title.y+top,l.title.w,title_font,align,ink),t,media_title_paint));
-  if(l.artist)marquee(card_bind(detail_text(detail_root,"",l.artist_line.x,l.artist_line.y+top,l.artist_line.w,artist_font,align,soft),t,media_artist_paint));
+  marquee(card_bind(kit::words(detail_root,"",{.x=l.title.x,.y=l.title.y+top,.w=l.title.w,.font=title_font,.ink=ink,.align=align}),t,media_title_paint));
+  if(l.artist)marquee(card_bind(kit::words(detail_root,"",{.x=l.artist_line.x,.y=l.artist_line.y+top,.w=l.artist_line.w,.font=artist_font,.ink=soft,.align=align}),t,media_artist_paint));
   // The progress bar, under the words wherever the keys are: at nought with 0:00 at both ends without a track or a
   // length (a stream, the moment between two tracks), so the card keeps its shape while a player changes tracks
   // (firmware 0.52.0; it went and came back before, GitHub #177). The fill runs while the track plays. Where the player
@@ -686,8 +670,8 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
       media_knob=media_box(detail_root,nullptr,Rect{fill.right()-media_knob_size/2,fill.cy()-media_knob_size/2,media_knob_size,media_knob_size},ink,LV_RADIUS_CIRCLE);
     }
     if(l.times){
-      media_elapsed_label=detail_text(detail_root,"",l.elapsed.x,l.elapsed.y+top,l.elapsed.w,small,LV_TEXT_ALIGN_LEFT,soft);
-      media_total_label=detail_text(detail_root,"",l.total.x,l.total.y+top,l.total.w,small,LV_TEXT_ALIGN_RIGHT,soft);
+      media_elapsed_label=kit::words(detail_root,"",{.x=l.elapsed.x,.y=l.elapsed.y+top,.w=l.elapsed.w,.font=small,.ink=soft});
+      media_total_label=kit::words(detail_root,"",{.x=l.total.x,.y=l.total.y+top,.w=l.total.w,.font=small,.ink=soft,.align=LV_TEXT_ALIGN_RIGHT});
     }
     // The fill, the knob and both times paint as one (media_bar_now), here and from the second's tick.
     card_bind(media_progress_fill,t,media_bar_paint);
@@ -711,23 +695,23 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
     }
     card_bind(start,t,media_start_paint);
   }else if(usable && media_off(t)){
-    if(can(feature::MEDIA_TURN_ON)){keys.push_back(media_key(detail_root,nullptr,at(l.play),glyph::STANDBY,tile_icon_font(),true,false,true,cb,(void*)(intptr_t)24));card_bind(keys.back(),t,media_primary_paint);}
+    if(can(feature::MEDIA_TURN_ON)){keys.push_back(media_key(detail_root,nullptr,{.at=at(l.play),.icon=glyph::STANDBY,.font=tile_icon_font(),.tone=kit::ACCENT,.on_tap=cb,.user=(void*)(intptr_t)24}));card_bind(keys.back(),t,media_primary_paint);}
   }else{
-    keys={media_key(detail_root,nullptr,at(l.prev),glyph::PREVIOUS,key_font,false,false,can(feature::MEDIA_PREVIOUS),cb,(void*)(intptr_t)21),
-          media_key(detail_root,nullptr,at(l.play),media_card::playing(t.state)?glyph::PAUSE:glyph::PLAY,tile_icon_font(),true,false,can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),cb,(void*)(intptr_t)20),
-          media_key(detail_root,nullptr,at(l.next),glyph::NEXT,key_font,false,false,can(feature::MEDIA_NEXT),cb,(void*)(intptr_t)22)};
+    keys={media_key(detail_root,nullptr,{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=cb,.user=(void*)(intptr_t)21}),
+          media_key(detail_root,nullptr,{.at=at(l.play),.icon=media_card::playing(t.state)?glyph::PAUSE:glyph::PLAY,.font=tile_icon_font(),.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=cb,.user=(void*)(intptr_t)20}),
+          media_key(detail_root,nullptr,{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_NEXT),.on_tap=cb,.user=(void*)(intptr_t)22})};
     media_dark_key(keys[0],false,false,g);media_dark_key(keys[2],false,false,g);
     card_bind(keys[1],t,media_play_paint);
     // Shuffle on is the accent with a dot under it, as on a phone; repeat all and one the accent, off a faded white.
     if(l.sides && x.media_shuffle>=0 && (had&feature::MEDIA_SHUFFLE)){
-      keys.push_back(media_key(detail_root,nullptr,at(l.shuffle),"\U000F049F",key_font,false,true,can(feature::MEDIA_SHUFFLE),cb,(void*)(intptr_t)25));
+      keys.push_back(media_key(detail_root,nullptr,{.at=at(l.shuffle),.icon="\U000F049F",.font=key_font,.tone=MEDIA_BARE,.enabled=can(feature::MEDIA_SHUFFLE),.on_tap=cb,.user=(void*)(intptr_t)25}));
       media_dark_key(keys.back(),false,true,g,soft);
       card_bind(keys.back(),t,media_shuffle_paint);
       const int d=ui::px(large?5:4);
       card_bind(media_box(detail_root,nullptr,Rect{at(l.shuffle).cx()-d/2,at(l.shuffle).bottom()+ui::px(2),d,d},media_accent(),LV_RADIUS_CIRCLE),t,media_shuffle_dot_paint);
     }
     if(l.sides && !x.media_repeat.empty() && (had&feature::MEDIA_REPEAT)){
-      keys.push_back(media_key(detail_root,nullptr,at(l.repeat),x.media_repeat=="one"?"\U000F0458":"\U000F0456",key_font,false,true,can(feature::MEDIA_REPEAT),cb,(void*)(intptr_t)26));
+      keys.push_back(media_key(detail_root,nullptr,{.at=at(l.repeat),.icon=x.media_repeat=="one"?"\U000F0458":"\U000F0456",.font=key_font,.tone=MEDIA_BARE,.enabled=can(feature::MEDIA_REPEAT),.on_tap=cb,.user=(void*)(intptr_t)26}));
       media_dark_key(keys.back(),false,true,g,soft);
       card_bind(keys.back(),t,media_repeat_paint);
     }
@@ -740,7 +724,7 @@ inline void render_media_detail(Tile &t,unsigned index,bool large,int width,int 
   int end=0;
   for(int cmd:{27,29}){
     if(cmd==27?!library:!inputs)continue;
-    auto *key=media_key(detail_root,nullptr,at(l.ends[end++]),cmd==27?"\U000F0CB8":"\U000F0206",key_font,false,false,true,cb,(void*)(intptr_t)cmd);
+    auto *key=media_key(detail_root,nullptr,{.at=at(l.ends[end++]),.icon=cmd==27?"\U000F0CB8":"\U000F0206",.font=key_font,.tone=MEDIA_KEY,.on_tap=cb,.user=(void*)(intptr_t)cmd});
     media_dark_key(key,false,false,g);
     (cmd==27?media_library_key:media_input_key)=key;
   }

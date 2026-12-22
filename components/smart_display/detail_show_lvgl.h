@@ -30,12 +30,9 @@ inline void show_detail(unsigned index){
   if(!detail_font)detail_font=widgets[0].title_font?widgets[0].title_font:lv_obj_get_style_text_font(widgets[0].title,LV_PART_MAIN);
   if(!detail_root){
     // The backdrop covers the page; the card itself is only as wide as a hand spans (overlay_card).
-    detail_backdrop=lv_obj_create(lv_screen_active());lv_obj_remove_style_all(detail_backdrop);
-    lv_obj_set_size(detail_backdrop,lv_pct(100),lv_pct(100));lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_SCROLLABLE);
-    // Nothing leaks through to what lies under it, the same rule the effects page keeps. LVGL looks on
-    // under an overlay that takes no press: a tap in the room a card leaves reached the tiles and the page
+    // LVGL looks on under an overlay that takes no press: a tap in the room a card leaves reached the tiles and the page
     // keys behind it, so a miss beside the range keys turned the page under the open card (firmware 0.2.82).
-    lv_obj_add_flag(detail_backdrop,LV_OBJ_FLAG_CLICKABLE);
+    detail_backdrop=kit::page(lv_screen_active(),theme::PAGE);
     detail_root=lv_obj_create(lv_screen_active());lv_obj_remove_style_all(detail_root);lv_obj_set_size(detail_root,lv_pct(100),lv_pct(100));lv_obj_remove_flag(detail_root,LV_OBJ_FLAG_SCROLLABLE);
   }
   lv_obj_set_style_bg_color(detail_backdrop,theme::color(theme::PAGE),0);lv_obj_set_style_bg_opa(detail_backdrop,LV_OPA_COVER,0);
@@ -106,7 +103,7 @@ inline void show_detail(unsigned index){
   // line, or a thermostat's, which climate_card then leaves out of its stack.
   if(says||(tile_controls::thermostat(t)&&!listing))detail_bar_state=detail_bar::state_line(detail_root,top_bar,detail_font);
   if(says&&detail_bar_state){detail_status=detail_bar_state;label(detail_status,screen_text::with_unit(state,t.unit));card_bind(detail_status,t,detail_status_paint);}
-  else if(says){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
+  else if(says){detail_status=kit::words(detail_root,screen_text::with_unit(state,t.unit),{.x=pad,.y=ui::px(large?80:50),.w=width-2*pad,.font=detail_font,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER});card_bind(detail_status,t,detail_status_paint);}
   if(with_history){
     render_history_detail(t,large,width,height,pad);
   }else if(d==Domain::VACUUM){
@@ -149,16 +146,16 @@ inline void show_detail(unsigned index){
     render_run_detail(t,large,width,height);
   }else if(d==Domain::TIMER){
     // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
-    card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
+    card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
       label(o,tr(t.state=="active"?txt::timer_running:t.state=="paused"?txt::timer_paused:txt::timer_stopped));});
     auto *start=detail_button(tr(t.state=="active"?txt::timer_pause:txt::timer_start),pad,top+(ui::px(large?50:30)),cw,bh,40);
     card_bind(lv_obj_get_child(start,0),t,[](lv_obj_t *o,const Tile &t,const CardPart &){label(o,tr(t.state=="active"?txt::timer_pause:txt::timer_start));});
     detail_button(tr(txt::timer_cancel),pad+cw+gap,top+(ui::px(large?50:30)),cw,bh,41);
     card_shaped(t,entity_shape);
   }else if(d==Domain::SUN){
-    card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
+    card_bind(kit::words(detail_root,"",{.x=pad,.y=top,.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
       label(o,fill(txt::sun_sunrise,"time",screen_text::clock_text(t.extra().sunrise,screen_settings::current.clock_24h!=0)));});
-    card_bind(detail_label(detail_root,"",pad,top+lv_font_get_line_height(detail_font)+(ui::px(large?10:4)),width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
+    card_bind(kit::words(detail_root,"",{.x=pad,.y=top+lv_font_get_line_height(detail_font)+(ui::px(large?10:4)),.w=width-2*pad,.font=detail_font}),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
       label(o,fill(txt::sun_sunset,"time",screen_text::clock_text(t.extra().sunset,screen_settings::current.clock_24h!=0)));});
     card_shaped(t,entity_shape);
   }

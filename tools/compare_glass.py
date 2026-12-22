@@ -23,6 +23,7 @@ Build the preview first (sh web/wasm/build.sh). Exits non-zero when anything dif
 looked at in the pictures and named in the commit.
 """
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -236,6 +237,9 @@ def main():
                 if before.get(key) != after.get(key):
                     different.append((path, key, before.get(key), after.get(key)))
         print(f'{moments} moments on {len(wanted)} glasses, {refused} refused in both, {len(different)} differ')
+        # Every picture that differs, with how often: the moments below are only the first of them.
+        for picture, count in Counter(key.split(' | ')[-1].split(':')[0] for _, key, _, _ in different).most_common():
+            print(f'  {count:5} {picture}')
         for path, key, before, after in different[:60]:
             what = 'only one build has it' if not before or not after else 'pixels' if before.get('glass') != after.get('glass') else \
                 f"actions {before.get('actions')} -> {after.get('actions')}" if 'error' not in before and 'error' not in after else f'{before} -> {after}'

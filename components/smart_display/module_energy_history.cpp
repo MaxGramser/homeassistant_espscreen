@@ -494,45 +494,12 @@ static void show_finger(int finger) {
 // A font's line height as an int: LVGL gives an int32_t, which is a long on the ESP32's Xtensa and an int on a PC, and
 // std::min and std::max take one type.
 static int line_h(const lv_font_t *font) { return int(lv_font_get_line_height(font)); }
-static lv_obj_t *text(lv_obj_t *parent, const std::string &s, int x, int y, int w, const lv_font_t *font, theme::Role role,
-                      lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
-  auto *l = lv_label_create(parent);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  lv_label_set_text(l, s.c_str());
-  lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, theme::color(role), 0);
-  lv_obj_set_style_text_align(l, align, 0);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(l, x, y);
-  lv_obj_set_size(l, std::max(1, w), line_h(font));
-  return l;
-}
-static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, theme::Role role, int radius) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, std::max(1, w), std::max(1, h));
-  lv_obj_set_style_bg_color(o, theme::color(role), 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(o, radius, 0);
-  return o;
-}
-static lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char *glyph, bool on, lv_event_cb_t cb, uintptr_t user) {
-  auto *k = box(parent, x, y, size, size, theme::CARD, LV_RADIUS_CIRCLE);
-  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-  theme::rim(k, true);
-  auto *l = lv_label_create(k);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  if (detail_bar::icon_font) lv_obj_set_style_text_font(l, detail_bar::icon_font, 0);
-  lv_obj_set_style_text_color(l, theme::color(on ? theme::INK : theme::CHEVRON), 0);
-  lv_label_set_text(l, glyph);
-  lv_obj_center(l);
-  if (on) lv_obj_add_event_cb(k, cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(user));
-  overlay_card::touchable(k, size);
-  return k;
+// A key to what is next (a period, a page of devices), on the page itself; faint and still where there is nothing more.
+static lv_obj_t *step_to(lv_obj_t *parent, const kit::Rect &at, const char *icon, bool more, lv_event_cb_t cb, uintptr_t user) {
+  kit::Tone tone = kit::PAPER;
+  if (!more) tone.ink = theme::CHEVRON;
+  return kit::key(parent, {.at = at, .icon = icon, .tone = tone, .reach = overlay_card::grown(at.h), .enabled = more,
+                           .on_tap = cb, .user = reinterpret_cast<void *>(user)});
 }
 static int width_of(const std::string &s, const lv_font_t *font) { return rt::text_width(s, font); }
 
@@ -566,7 +533,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
   for (size_t i = 0; i < d.rows.size() && int(i) < count; ++i) {
     const eh::Row &r = d.rows[i];
     const int ry = y + int(i) * row_h;
-    auto *hit = box(root, x, ry, w, row_h, theme::CARD, ui::px(8));
+    auto *hit = kit::box(root, {{x, ry, w, row_h}, theme::CARD, ui::px(8)});
     lv_obj_set_style_bg_opa(hit, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(hit, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_bg_color(hit, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
@@ -576,7 +543,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     int tx = x;
     const lv_color_t color = row_color(r);
     if (with_icons) {
-      auto *disc = box(root, x, ry + (row_h - icon) / 2, icon, icon, theme::CARD, LV_RADIUS_CIRCLE);
+      auto *disc = kit::box(root, {{x, ry + (row_h - icon) / 2, icon, icon}, theme::CARD, LV_RADIUS_CIRCLE});
       lv_obj_set_style_bg_color(disc, color, 0);
       lv_obj_set_style_bg_opa(disc, LV_OPA_20, 0);
       const std::string glyph = tile_icon::utf8(r.icon ? r.icon : 0xF140B);  // mdi:flash
@@ -594,16 +561,16 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     const int vw = width_of(value, value_font) + 2;
     const int line = line_h(name_font);
     const int ty = ry + (row_h - line - bar_h - ui::px(6)) / 2;
-    text(root, value, x + w - vw, ty + line - line_h(value_font), vw, value_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+    kit::words(root, value, {.x = x + w - vw, .y = ty + line - line_h(value_font), .w = vw, .font = value_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
     const int nw = std::min(width_of(r.name, name_font) + 2, tw - vw - ui::px(8));
-    text(root, r.name, tx, ty, nw, name_font, theme::INK);
+    kit::words(root, r.name, {.x = tx, .y = ty, .w = nw, .font = name_font});
     if (r.inside) {
       const std::string inside = units ? screen_text::plural(screen_text::txt::energy_history_inside, r.inside) : std::to_string(r.inside);
       const int cx = tx + nw + ui::px(8), cw = x + w - vw - ui::px(8) - cx;
-      if (cw > 0) text(root, inside, cx, ty + line - line_h(small), cw, small, theme::SUBTLE);
+      if (cw > 0) kit::words(root, inside, {.x = cx, .y = ty + line - line_h(small), .w = cw, .font = small, .ink = theme::SUBTLE});
     }
     const int bw = std::max(bar_h, int((tw) * std::min(1.0f, r.value / biggest)));
-    auto *bar = box(root, tx, ty + line + ui::px(6), bw, bar_h, theme::CARD, bar_h / 2);
+    auto *bar = kit::box(root, {{tx, ty + line + ui::px(6), bw, bar_h}, theme::CARD, bar_h / 2});
     lv_obj_set_style_bg_color(bar, color, 0);
   }
 }
@@ -619,24 +586,22 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
   const bool h24 = screen_settings::current.clock_24h != 0;
   const int ip = ui::px(18), word_h = line_h(word_font);
   int y = py + ip;
-  text(root, tr(txt::energy_history_storage), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+  kit::words(root, tr(txt::energy_history_storage), {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
   y += line_h(tab_font) + ui::px(14);
   auto pct = [](float v) { return history_view::number(std::round(v), 0, "") + percent_sign(); };
   if (eh::today(d) && std::isfinite(d.soc_now)) {
     const int bw = pw - 2 * ip - ui::px(10), bh = std::max(line_h(big) + ui::px(16), ui::px(56));
-    auto *shell = box(root, px + ip, y, bw, bh, theme::CARD, ui::px(14));
+    auto *shell = kit::box(root, {{px + ip, y, bw, bh}, theme::CARD, ui::px(14)});
     lv_obj_set_style_border_width(shell, std::max(2, ui::px(2)), 0);
     lv_obj_set_style_border_color(shell, theme::color(theme::INK), 0);
-    box(root, px + ip + bw + ui::px(2), y + bh / 2 - ui::px(11), ui::px(6), ui::px(22), theme::INK, ui::px(3));
+    kit::box(root, {{px + ip + bw + ui::px(2), y + bh / 2 - ui::px(11), ui::px(6), ui::px(22)}, theme::INK, ui::px(3)});
     const int inner = bw - ui::px(10), fill_w = std::max(ui::px(12), int(inner * std::clamp(d.soc_now, 0.0f, 100.0f) / 100.0f));
-    auto *level = box(root, px + ip + ui::px(5), y + ui::px(5), fill_w, bh - ui::px(10), theme::CARD, ui::px(10));
-    lv_obj_set_style_bg_color(level, theme::color(theme::ENERGY_BATTERY_OUT), 0);
+    auto *level = kit::box(root, {{px + ip + ui::px(5), y + ui::px(5), fill_w, bh - ui::px(10)}, theme::ENERGY_BATTERY_OUT, ui::px(10)});
     const std::string soc = pct(d.soc_now);
     const int sw = width_of(soc, big) + 2;
     // On the fill where it is wide enough to hold the number, after it where it is not.
     const bool inside = fill_w >= sw + ui::px(24);
-    text(root, soc, inside ? px + ip + ui::px(16) : px + ip + ui::px(5) + fill_w + ui::px(12), y + (bh - line_h(big)) / 2, sw, big,
-         inside ? theme::ON_ACCENT : theme::INK);
+    kit::words(root, soc, {.x = inside ? px + ip + ui::px(16) : px + ip + ui::px(5) + fill_w + ui::px(12), .y = y + (bh - line_h(big)) / 2, .w = sw, .font = big, .ink = inside ? theme::ON_ACCENT : theme::INK});
     y += bh + ui::px(12);
     std::string held;
     if (std::isfinite(d.capacity))
@@ -648,12 +613,12 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
       if (std::isfinite(d.power)) now_line += " " + history_view::number(std::fabs(d.power) / 1000.0f, 1, "kW");
     }
     if (!now_line.empty()) {
-      text(root, now_line, px + ip, y, pw - 2 * ip, word_font, theme::MUTED);
+      kit::words(root, now_line, {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = word_font, .ink = theme::MUTED});
       y += word_h + ui::px(4);
     }
     const std::string until = eh::storage_until(d, h24);
     if (!until.empty()) {
-      text(root, until, px + ip, y, pw - 2 * ip, word_font, theme::INK);
+      kit::words(root, until, {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = word_font});
       y += word_h;
     }
     y += ui::px(20);
@@ -662,31 +627,30 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
   struct Part { uint16_t name; float value; theme::Role role; };
   auto section = [&](size_t item, const Part (&parts)[2]) {
     if (item >= items.size()) return;
-    text(root, items[item].name, px + ip, y, pw / 2, word_font, theme::INK);
-    shown.legend_values.push_back(text(root, items[item].value, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT));
+    kit::words(root, items[item].name, {.x = px + ip, .y = y, .w = pw / 2, .font = word_font});
+    shown.legend_values.push_back(kit::words(root, items[item].value, {.x = px + pw / 2, .y = y, .w = pw / 2 - ip, .font = word_font, .align = LV_TEXT_ALIGN_RIGHT}));
     y += word_h + ui::px(8);
     float total = 0;
     for (const auto &p : parts) total += std::isfinite(p.value) ? std::max(0.0f, p.value) : 0.0f;
     const int bar_w = pw - 2 * ip, bar_h = ui::px(10);
     int bx = px + ip;
     // Nothing went in (or out): the empty track, as a battery's own bar shows it, so the section keeps its shape.
-    if (total <= 0) shown.period_only.push_back(box(root, bx, y, bar_w, bar_h, theme::GRID, bar_h / 2));
+    if (total <= 0) shown.period_only.push_back(kit::box(root, {{bx, y, bar_w, bar_h}, theme::GRID, bar_h / 2}));
     for (const auto &p : parts) {
       const int w = total > 0 && std::isfinite(p.value) ? int(bar_w * std::max(0.0f, p.value) / total) : 0;
-      if (w > 2) shown.period_only.push_back(box(root, bx, y, w - 2, bar_h, p.role, bar_h / 2));
+      if (w > 2) shown.period_only.push_back(kit::box(root, {{bx, y, w - 2, bar_h}, p.role, bar_h / 2}));
       bx += w;
     }
     y += bar_h + ui::px(10);
     for (const auto &p : parts) {
       if (!std::isfinite(p.value)) continue;
       const int dot = std::max(6, ui::px(10));
-      auto *disc = box(root, px + ip, y + (word_h - dot) / 2, dot, dot, p.role, LV_RADIUS_CIRCLE);
+      auto *disc = kit::box(root, {{px + ip, y + (word_h - dot) / 2, dot, dot}, p.role, LV_RADIUS_CIRCLE});
       theme::rim(disc, true);
       shown.period_only.push_back(disc);
-      shown.period_only.push_back(text(root, tr(p.name), px + ip + dot * 2, y, pw / 2, word_font, theme::MUTED));
+      shown.period_only.push_back(kit::words(root, tr(p.name), {.x = px + ip + dot * 2, .y = y, .w = pw / 2, .font = word_font, .ink = theme::MUTED}));
       const std::string share = total > 0 ? " · " + pct(100.0f * std::max(0.0f, p.value) / total) : "";
-      shown.period_only.push_back(text(root, eh::kwh(p.value) + share, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK,
-                                       LV_TEXT_ALIGN_RIGHT));
+      shown.period_only.push_back(kit::words(root, eh::kwh(p.value) + share, {.x = px + pw / 2, .y = y, .w = pw / 2 - ip, .font = word_font, .align = LV_TEXT_ALIGN_RIGHT}));
       y += word_h + ui::px(5);
     }
     y += ui::px(16);
@@ -694,8 +658,7 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
   section(0, {{txt::energy_history_from_sun, d.split[0], theme::ENERGY_SOLAR}, {txt::energy_history_from_grid, d.split[1], theme::ENERGY_GRID}});
   section(1, {{txt::energy_history_to_home, d.split[2], theme::ACCENT}, {txt::energy_history_to_grid, d.split[3], theme::ENERGY_RETURN}});
   if (d.coverage >= 0 && y + word_h < py + ph - ip) {
-    shown.period_only.push_back(text(root, fill(txt::energy_history_covered, "percent", pct(d.coverage)), px + ip, y, pw - 2 * ip,
-                                     word_font, theme::INK));
+    shown.period_only.push_back(kit::words(root, fill(txt::energy_history_covered, "percent", pct(d.coverage)), {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = word_font}));
     y += word_h + ui::px(5);
   }
   std::string facts;
@@ -703,23 +666,22 @@ static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int
   if (d.efficiency >= 0)
     facts += std::string(facts.empty() ? "" : " · ") + tr(txt::energy_history_efficiency) + " " + pct(d.efficiency);
   if (!facts.empty() && y + word_h < py + ph - ip) {
-    shown.period_only.push_back(text(root, facts, px + ip, y, pw - 2 * ip, word_font, theme::MUTED));
+    shown.period_only.push_back(kit::words(root, facts, {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = word_font, .ink = theme::MUTED}));
     y += word_h + ui::px(16);
   }
   if (d.batteries.size() > 1 && y + line_h(tab_font) < py + ph - ip) {
-    text(root, tr(txt::energy_history_batteries), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+    kit::words(root, tr(txt::energy_history_batteries), {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
     y += line_h(tab_font) + ui::px(10);
     for (const auto &b : d.batteries) {
       if (y + word_h + ui::px(14) > py + ph - ip) break;
-      text(root, b.name, px + ip, y, pw / 2, word_font, theme::INK);
+      kit::words(root, b.name, {.x = px + ip, .y = y, .w = pw / 2, .font = word_font});
       std::string right = std::isfinite(b.soc) ? pct(b.soc) : "--";
       if (std::isfinite(b.capacity)) right += " · " + eh::kwh(b.capacity);
-      text(root, right, px + pw / 2, y, pw / 2 - ip, word_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+      kit::words(root, right, {.x = px + pw / 2, .y = y, .w = pw / 2 - ip, .font = word_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       y += word_h + ui::px(4);
       const int bar_w = pw - 2 * ip, bar_h = ui::px(8);
-      box(root, px + ip, y, bar_w, bar_h, theme::GRID, bar_h / 2);
-      if (std::isfinite(b.soc)) box(root, px + ip, y, std::max(bar_h, int(bar_w * std::clamp(b.soc, 0.0f, 100.0f) / 100.0f)), bar_h,
-                                     theme::ENERGY_BATTERY_OUT, bar_h / 2);
+      kit::box(root, {{px + ip, y, bar_w, bar_h}, theme::GRID, bar_h / 2});
+      if (std::isfinite(b.soc)) kit::box(root, {{px + ip, y, std::max(bar_h, int(bar_w * std::clamp(b.soc, 0.0f, 100.0f) / 100.0f)), bar_h}, theme::ENERGY_BATTERY_OUT, bar_h / 2});
       y += bar_h + ui::px(14);
     }
   }
@@ -815,7 +777,7 @@ void open(lv_obj_t *root) {
       const eh::What w = whats[i];
       const bool on = ask.what == w;
       // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
-      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::KEY, tab_h / 2);
+      auto *tab = kit::box(root, {{tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h}, theme::KEY, tab_h / 2});
       lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
       lv_obj_set_style_bg_color(tab, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
@@ -828,10 +790,10 @@ void open(lv_obj_t *root) {
       if (icons) {
         const int gw = line_h(glyphs), word_w = on && chosen_word ? ui::px(6) + width_of(word_of(w), words_font) : 0;
         const int gx = (widths[i] - gw - word_w) / 2;
-        text(tab, tile_icon::utf8(icon_of(w)), gx, (tab_h - line_h(glyphs)) / 2, gw, glyphs, role, LV_TEXT_ALIGN_CENTER);
-        if (word_w) text(tab, word_of(w), gx + gw + ui::px(6), (tab_h - line_h(words_font)) / 2, word_w - ui::px(6), words_font, role);
+        kit::words(tab, tile_icon::utf8(icon_of(w)), {.x = gx, .y = (tab_h - line_h(glyphs)) / 2, .w = gw, .font = glyphs, .ink = role, .align = LV_TEXT_ALIGN_CENTER});
+        if (word_w) kit::words(tab, word_of(w), {.x = gx + gw + ui::px(6), .y = (tab_h - line_h(words_font)) / 2, .w = word_w - ui::px(6), .font = words_font, .ink = role});
       } else {
-        auto *l = text(tab, word_of(w), 0, 0, widths[i], words_font, role, LV_TEXT_ALIGN_CENTER);
+        auto *l = kit::words(tab, word_of(w), {.w = widths[i], .font = words_font, .ink = role, .align = LV_TEXT_ALIGN_CENTER});
         lv_obj_center(l);
       }
       overlay_card::touchable(tab, tab_h);
@@ -845,9 +807,9 @@ void open(lv_obj_t *root) {
   {
     const auto reach = overlay_card::reach(W, W - 2 * pad);
     const int seg_x = reach.x + key + gap, seg_w = reach.w - 2 * (key + gap);
-    tell("earlier", round_key(root, reach.x, keys_y, key, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
-    tell("later", round_key(root, reach.x + reach.w - key, keys_y, key, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
-    auto *track = box(root, seg_x, keys_y, seg_w, key, theme::CARD, key / 2);
+    tell("earlier", step_to(root, {reach.x, keys_y, key, key}, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
+    tell("later", step_to(root, {reach.x + reach.w - key, keys_y, key, key}, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
+    auto *track = kit::box(root, {{seg_x, keys_y, seg_w, key}, theme::CARD, key / 2});
     theme::rim(track, true);
     const uint16_t ids[] = {screen_text::txt::energy_history_day, screen_text::txt::energy_history_week,
                             screen_text::txt::energy_history_month, screen_text::txt::energy_history_year};
@@ -863,7 +825,7 @@ void open(lv_obj_t *root) {
     for (int i = 0; i < 4; ++i) {
       const bool on = int(ask.span) == i;
       const int this_w = i == 3 ? seg_w - 2 * inset - 3 * sw : sw;
-      auto *seg = box(root, seg_x + inset + i * sw, keys_y + inset, this_w, key - 2 * inset, theme::ACCENT, (key - 2 * inset) / 2);
+      auto *seg = kit::box(root, {{seg_x + inset + i * sw, keys_y + inset, this_w, key - 2 * inset}, theme::ACCENT, (key - 2 * inset) / 2});
       lv_obj_set_style_bg_opa(seg, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(seg, LV_OPA_COVER, LV_STATE_PRESSED);
       if (!on) lv_obj_set_style_bg_color(seg, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
@@ -873,7 +835,7 @@ void open(lv_obj_t *root) {
       std::string word = screen_text::tr(ids[i]);
       if (letters) word = word.substr(0, (static_cast<unsigned char>(word[0]) & 0x80) ? 2 : 1);
       // The key's width as it was asked for: LVGL lays the key out only after this, so it would read 0 here.
-      auto *l = text(seg, word, 0, 0, this_w, seg_font, on ? theme::ON_ACCENT : theme::INK, LV_TEXT_ALIGN_CENTER);
+      auto *l = kit::words(seg, word, {.w = this_w, .font = seg_font, .ink = on ? theme::ON_ACCENT : theme::INK, .align = LV_TEXT_ALIGN_CENTER});
       lv_obj_center(l);
       overlay_card::touchable(seg, key - 2 * inset);
     }
@@ -918,15 +880,14 @@ void open(lv_obj_t *root) {
       for (const auto &c : choices)
         if (width_of(c, word_font) + 2 <= room) { shown.label_words = c; break; }
     }
-    shown.label = text(root, shown.label_words, x, y, std::max(1, room), word_font, theme::MUTED);
+    shown.label = kit::words(root, shown.label_words, {.x = x, .y = y, .w = std::max(1, room), .font = word_font, .ink = theme::MUTED});
     // The number, and its unit after it, moved along when a finger changes the number (place_unit).
-    shown.number = text(root, number, x, y + word_h, width_of(number, big) + 2, big, theme::INK);
+    shown.number = kit::words(root, number, {.x = x, .y = y + word_h, .w = width_of(number, big) + 2, .font = big});
     lv_label_set_long_mode(shown.number, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(shown.number, LV_SIZE_CONTENT);
     // Roboto's digits stand on the baseline a fifth of the line above the foot of the line: the unit stands there too.
     // As wide as its widest form: a finger on Storage changes "%" to "kWh" and back.
-    shown.unit = text(root, unit, x, y + word_h + big_h - word_h - (big_h - word_h) / 5,
-                      std::max(width_of(unit, word_font), width_of("kWh", word_font)) + 2, word_font, theme::MUTED);
+    shown.unit = kit::words(root, unit, {.x = x, .y = y + word_h + big_h - word_h - (big_h - word_h) / 5, .w = std::max(width_of(unit, word_font), width_of("kWh", word_font)) + 2, .font = word_font, .ink = theme::MUTED});
     place_unit();
   };
   const int dot = std::max(6, ui::px(10)), column_gap = ui::px(16);
@@ -954,15 +915,15 @@ void open(lv_obj_t *root) {
       if (column == 0 && i > 0) ly += stacked ? line + word_h + ui::px(6) : line + ui::px(2);
       const int lx = right ? cx + column_w - std::min(total, column_w) : cx;
       if (has_dot) {
-        auto *d = box(root, lx, ly + (line - dot) / 2, dot, dot, theme::CARD, LV_RADIUS_CIRCLE);
+        auto *d = kit::box(root, {{lx, ly + (line - dot) / 2, dot, dot}, theme::CARD, LV_RADIUS_CIRCLE});
         lv_obj_set_style_bg_color(d, c, 0);
         // A light tone on paper (the sun's) would vanish on the page: a ring keeps the dot a shape.
         theme::rim(d, true);
       }
       // The words take the column less the dot, so a long line ends in dots before the graph, never under it.
-      auto *l = text(root, full, lx + lead, ly, std::max(1, std::min(tw, column_w - lead)), font, theme::MUTED);
+      auto *l = kit::words(root, full, {.x = lx + lead, .y = ly, .w = std::max(1, std::min(tw, column_w - lead)), .font = font, .ink = theme::MUTED});
       if (stacked) {
-        auto *v = text(root, value, lx + lead, ly + line, column_w - lead, word_font, theme::INK);
+        auto *v = kit::words(root, value, {.x = lx + lead, .y = ly + line, .w = column_w - lead, .font = word_font});
         shown.legend_values.push_back(v);
       } else {
         // At the left a finger's value, longer than the period's, may take the rest of the column.
@@ -1013,13 +974,13 @@ void open(lv_obj_t *root) {
     card_h = main_h - (card_y - body_y);
   }
   const int card_pad = ui::px(12);
-  auto *card = box(root, card_x, card_y, card_w, card_h, theme::CARD, ui::px(22));
+  auto *card = kit::box(root, {{card_x, card_y, card_w, card_h}, theme::CARD, ui::px(22)});
   theme::rim(card, true);
   lv_obj_set_style_border_width(card, 1, 0);
   lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
 
   auto status = [&](uint16_t id) {
-    text(root, screen_text::tr(id), card_x, card_y + (card_h - word_h) / 2, card_w, word_font, theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
+    kit::words(root, screen_text::tr(id), {.x = card_x, .y = card_y + (card_h - word_h) / 2, .w = card_w, .font = word_font, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
   };
   if (!data) {
     status(screen_text::txt::history_loading);
@@ -1043,11 +1004,10 @@ void open(lv_obj_t *root) {
       const int rx = card_x + card_w - card_pad - rail;
       const int drawn = std::max(ui::px(24), std::min(rail, (inner_h - line_h(small) - ui::px(4)) / 2));
       const int kx = rx + (rail - drawn) / 2;
-      tell("page-up", round_key(root, kx, card_y + card_pad, drawn, CHEVRON_UP, data->page > 0, page_key, 0));
-      tell("page-down", round_key(root, kx, card_y + card_h - card_pad - drawn, drawn, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
+      tell("page-up", step_to(root, {kx, card_y + card_pad, drawn, drawn}, CHEVRON_UP, data->page > 0, page_key, 0));
+      tell("page-down", step_to(root, {kx, card_y + card_h - card_pad - drawn, drawn, drawn}, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
       const std::string where = std::to_string(data->page + 1) + "/" + std::to_string(data->pages);
-      text(root, where, rx - ui::px(8), card_y + card_h / 2 - line_h(small) / 2, rail + ui::px(16), small,
-           theme::MUTED, LV_TEXT_ALIGN_CENTER);
+      kit::words(root, where, {.x = rx - ui::px(8), .y = card_y + card_h / 2 - line_h(small) / 2, .w = rail + ui::px(16), .font = small, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
     }
   } else if (data->n == 0 || !std::any_of(data->series.begin(), data->series.end(), [](const std::vector<float> &s) {
                return std::any_of(s.begin(), s.end(), [](float v) { return std::isfinite(v); });
@@ -1058,7 +1018,7 @@ void open(lv_obj_t *root) {
     shown.scale = eh::scale(*data);
     const std::string line_text = eh::kwh(shown.scale.line, true);
     const int gutter = width_of(line_text, small) + ui::px(10), axis_h = line_h(small) + ui::px(6);
-    shown.chart = box(root, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad, card_h - 2 * card_pad - axis_h, theme::CARD, 0);
+    shown.chart = kit::box(root, {{card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad, card_h - 2 * card_pad - axis_h}, theme::CARD});
     lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
     lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
     shown.plot_x = gutter;
@@ -1081,17 +1041,15 @@ void open(lv_obj_t *root) {
     const int plot_top = card_y + card_pad, base_y = plot_top + shown.zero;
     const int line_y = base_y - int(std::lround(shown.scale.line * per_kwh));
     if (shown.scale.line > 0)
-      text(root, line_text, card_x + card_pad, line_y - line_h(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
-           LV_TEXT_ALIGN_RIGHT);
+      kit::words(root, line_text, {.x = card_x + card_pad, .y = line_y - line_h(small) / 2, .w = gutter - ui::px(6), .font = small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_RIGHT});
     if (shown.scale.line_below > 0) {
       const int below_y = base_y + int(std::lround(shown.scale.line_below * per_kwh));
       if (below_y + line_h(small) / 2 < plot_top + shown.plot_h)
-        text(root, eh::kwh(shown.scale.line_below, true), card_x + card_pad, below_y - line_h(small) / 2, gutter - ui::px(6),
-             small, theme::SUBTLE, LV_TEXT_ALIGN_RIGHT);
+        kit::words(root, eh::kwh(shown.scale.line_below, true), {.x = card_x + card_pad, .y = below_y - line_h(small) / 2, .w = gutter - ui::px(6), .font = small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_RIGHT});
     }
     if (charge_margin) {
       const int cx = card_x + card_pad + gutter + shown.plot_w + ui::px(6);
-      text(root, full_word, cx, plot_top - line_h(small) / 2 + 1, charge_margin - ui::px(6), small, theme::SUBTLE);
+      kit::words(root, full_word, {.x = cx, .y = plot_top - line_h(small) / 2 + 1, .w = charge_margin - ui::px(6), .font = small, .ink = theme::SUBTLE});
     }
     const int plot_left = card_x + card_pad + gutter;
     const float slot = float(shown.plot_w) / data->n;
@@ -1100,8 +1058,7 @@ void open(lv_obj_t *root) {
     auto fits = [&](int n) { return n * (widest + ui::px(10)) <= shown.plot_w; };
     for (const auto &l : eh::axis(*data, h24, fits)) {
       const int cx = plot_left + int(slot * (l.first + 0.5f)), lw = width_of(l.second, small) + 2;
-      text(root, l.second, cx - lw / 2, card_y + card_h - card_pad - line_h(small), lw, small, theme::SUBTLE,
-           LV_TEXT_ALIGN_CENTER);
+      kit::words(root, l.second, {.x = cx - lw / 2, .y = card_y + card_h - card_pad - line_h(small), .w = lw, .font = small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER});
     }
   }
 
@@ -1109,17 +1066,14 @@ void open(lv_obj_t *root) {
   if (panel_w || panel_h) {
     const int px = panel_w ? pad + main_w + gap : pad, py = panel_w ? body_y : body_y + main_h + gap;
     const int pw = panel_w ? panel_w : W - 2 * pad, ph = panel_w ? body_h : panel_h;
-    auto *panel = box(root, px, py, pw, ph, theme::CARD, ui::px(22));
-    lv_obj_set_style_border_width(panel, 1, 0);
-    lv_obj_set_style_border_color(panel, theme::color(theme::LINE), 0);
+    auto *panel = kit::box(root, {.at = {px, py, pw, ph}, .ground = theme::CARD, .radius = ui::px(22), .line = theme::LINE});
     theme::rim(panel, true);
     const int ip = ui::px(18), title_h = line_h(tab_font);
     int y = py + ip;
     if (data && ask.what == eh::STORAGE) {
       storage_panel(root, *data, px, py, pw, ph, tab_font, word_font, big);
     } else if (data && !data->totals.empty()) {
-      text(root, screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage),
-           px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+      kit::words(root, screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage), {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
       y += title_h + ui::px(10);
       float sum = 0;
       for (float t : data->totals) sum += std::max(0.0f, t);
@@ -1128,7 +1082,7 @@ void open(lv_obj_t *root) {
       for (size_t l = 0; l < data->totals.size(); ++l) {
         const int w = sum > 0 ? int(bar_w * std::max(0.0f, data->totals[l]) / sum) : 0;
         if (w > 2) {
-          auto *seg = box(root, bx, y, w - 2, bar_h, theme::CARD, bar_h / 2);
+          auto *seg = kit::box(root, {{bx, y, w - 2, bar_h}, theme::CARD, bar_h / 2});
           lv_obj_set_style_bg_color(seg, paint(data->layers[l]), 0);
         }
         bx += w;
@@ -1136,15 +1090,15 @@ void open(lv_obj_t *root) {
       y += bar_h + ui::px(10);
       for (const auto &item : items) {
         const int line = line_h(word_font);
-        text(root, item.name, px + ip, y, pw / 2, word_font, theme::MUTED);
-        auto *v = text(root, share_line(*data, item, -1), px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT);
+        kit::words(root, item.name, {.x = px + ip, .y = y, .w = pw / 2, .font = word_font, .ink = theme::MUTED});
+        auto *v = kit::words(root, share_line(*data, item, -1), {.x = px + pw / 2, .y = y, .w = pw / 2 - ip, .font = word_font, .align = LV_TEXT_ALIGN_RIGHT});
         if (shown.panel_legend) shown.legend_values.push_back(v);
         y += line + ui::px(4);
       }
       y += ui::px(14);
     }
     if (ask.what != eh::STORAGE) {
-    text(root, screen_text::tr(screen_text::txt::energy_history_devices), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+    kit::words(root, screen_text::tr(screen_text::txt::energy_history_devices), {.x = px + ip, .y = y, .w = pw - 2 * ip, .font = tab_font});
     y += title_h + ui::px(8);
     const int row_h = std::max(ui::touch_min(), title_h + ui::px(24));
     const int room = py + ph - ip - y, count = std::clamp(room / row_h, 0, int(eh::MAX_ROWS));

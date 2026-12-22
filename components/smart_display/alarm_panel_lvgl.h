@@ -346,7 +346,7 @@ inline void alarm_draw_dots(const alarm_panel::KeypadLayout &l){
     // On red the dots are white: filled for a digit, a ring for one still to come.
     const uint32_t empty=alarm_red?theme::state(alarm_panel::RED):theme::hex(theme::CARD);
     const uint32_t full=alarm_red?theme::hex(theme::ON_ACCENT):bad?theme::state(alarm_panel::RED):theme::hex(theme::INK);
-    auto *dot=detail_shape(alarm_dots,(std::max(row,l.dots.w)-row)/2+(int)i*(l.dot+gap),0,l.dot,l.dot,i<n?full:empty,l.dot/2);
+    auto *dot=kit::box(alarm_dots,{{(std::max(row,l.dots.w)-row)/2+(int)i*(l.dot+gap),0,l.dot,l.dot},i<n?full:empty,l.dot/2});
     if(i>=n){lv_obj_set_style_border_width(dot,std::max(1,l.dot/7),0);lv_obj_set_style_border_color(dot,theme::color(alarm_red?theme::ON_ACCENT:theme::TICK),0);}
   }
 }
@@ -426,7 +426,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
     lv_anim_t a;lv_anim_init(&a);lv_anim_set_var(&a,alarm_dots);lv_anim_set_values(&a,0,320);lv_anim_set_duration(&a,320);
     lv_anim_set_exec_cb(&a,alarm_shake_exec);screen_motion::start(&a);
   }
-  alarm_line=detail_text(detail_root,alarm_line_text(),l.line.x,l.line.y,l.line.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED);
+  alarm_line=kit::words(detail_root,alarm_line_text(),{.x=l.line.x,.y=l.line.y,.w=l.line.w,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER});
   // The words wrap within their room instead of ending in dots after the first one (keypad_layout gives it the lines).
   lv_label_set_long_mode(alarm_line,LV_LABEL_LONG_WRAP);lv_obj_set_height(alarm_line,l.line.h);
   // The digits take the largest digit step that fits a key (looks/shared/digits.yaml), else the card's own.
@@ -505,11 +505,10 @@ inline void render_alarm_detail(Tile &t,bool large,int width,int height,lv_obj_t
   const int cx=l.hero.cx(),cy=l.hero.cy();
   // The disc that says the state (theme::state_disc): armed is the one it stands for.
   const theme::Dress hero=theme::state_disc(colour,available,colour!=theme::STATE_OFF);
-  auto *circle=detail_shape(detail_root,cx-d/2,cy-d/2,d,d,hero.ground,d/2);
+  auto *circle=kit::box(detail_root,{{cx-d/2,cy-d/2,d,d},hero.ground,d/2});
   theme::rim(circle,hero.rim>0);
   if(icons){
-    auto *icon=detail_text(circle,t.icon.empty()?alarm_panel::icon(t.state):t.icon.c_str(),0,(d-icon_h)/2,d,icons,LV_TEXT_ALIGN_CENTER,
-                           hero.ink);
+    auto *icon=kit::words(circle,t.icon.empty()?alarm_panel::icon(t.state):t.icon.c_str(),{.y=(d-icon_h)/2,.w=d,.font=icons,.ink=hero.ink,.align=LV_TEXT_ALIGN_CENTER});
     if(t.state=="triggered"&&awake()){
       lv_anim_t a;lv_anim_init(&a);lv_anim_set_var(&a,icon);lv_anim_set_values(&a,0,1000);lv_anim_set_duration(&a,1000);
       lv_anim_set_custom_exec_cb(&a,alarm_swing_exec);lv_anim_set_user_data(&a,(void *)(intptr_t)std::max(2,icon_h/10));

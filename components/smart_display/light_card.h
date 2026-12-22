@@ -22,18 +22,12 @@
 // as the light answered without a brightness, and every drag would send one the light throws away.
 #include <algorithm>
 
+#include "rect.h"
 #include "ui_scale.h"
 
 namespace light_card {
 
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-  int cx() const { return x + w / 2; }
-  int cy() const { return y + h / 2; }
-  bool empty() const { return w <= 0 || h <= 0; }
-};
+using ui::Rect;
 
 // What the board brings: its size class, the line heights of the fonts the card writes with, and its top bar.
 struct Metrics {

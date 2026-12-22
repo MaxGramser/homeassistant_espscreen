@@ -72,9 +72,9 @@ static void weather_chip(lv_obj_t *p,int x,int y,int w,const WeatherAttribute &a
   auto *t=lv_obj_create(p);lv_obj_remove_style_all(t);lv_obj_remove_flag(t,LV_OBJ_FLAG_SCROLLABLE);lv_obj_remove_flag(t,LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_pos(t,x,y);lv_obj_set_size(t,w,h);lv_obj_set_style_radius(t,ui::px(ui::large()?12:8),0);
   lv_obj_set_style_bg_color(t,theme::color(theme::TRACK),0);lv_obj_set_style_bg_opa(t,LV_OPA_COVER,0);
-  detail_text(t,a.icon,in,v+(line_of(f)-iw)/2,iw+2,ic,LV_TEXT_ALIGN_LEFT,theme::MUTED);
-  detail_text(t,a.value,in+iw+ui::px(5),v,w-2*in-iw-ui::px(5),f,LV_TEXT_ALIGN_LEFT,theme::INK);
-  detail_text(t,tr(a.caption),in,v+line_of(f),w-2*in,s,LV_TEXT_ALIGN_LEFT,theme::MUTED);
+  kit::words(t,a.icon,{.x=in,.y=v+(line_of(f)-iw)/2,.w=iw+2,.font=ic,.ink=theme::MUTED});
+  kit::words(t,a.value,{.x=in+iw+ui::px(5),.y=v,.w=w-2*in-iw-ui::px(5),.font=f});
+  kit::words(t,tr(a.caption),{.x=in,.y=v+line_of(f),.w=w-2*in,.font=s,.ink=theme::MUTED});
 }
 void render_weather_detail(const Tile &t,bool large,int width,int height,int){
   const Extra &x=t.extra();
@@ -157,7 +157,7 @@ void render_weather_detail(const Tile &t,bool large,int width,int height,int){
     xx+=ih+gi;
   }
   const int tw=text_width(now,tf);
-  detail_text(card,now,xx,card_pad+hero_y+(hero-line_of(tf))/2,tw+2,tf,LV_TEXT_ALIGN_LEFT,theme::INK);xx+=tw+gi;
+  kit::words(card,now,{.x=xx,.y=card_pad+hero_y+(hero-line_of(tf))/2,.w=tw+2,.font=tf});xx+=tw+gi;
   const int rw=best.beside?std::max(0,card_pad+hero_w-xx):right-xx;
   const lv_font_t *wf=text_width(cond,words_font)<=rw?words_font:bold;
   // Feels like once: in the line of attributes where the card has it, else as the top card's third line where it fits.
@@ -167,23 +167,23 @@ void render_weather_detail(const Tile &t,bool large,int width,int height,int){
   const bool show_hl=!hl_line.empty()&&text_width(hl_line,line_font)<=rw;
   const int lines=line_of(wf)+(show_hl?line_of(line_font):0)+(show_feels?line_of(line_font):0);
   int ty=card_pad+hero_y+(hero-lines)/2;
-  detail_text(card,cond,xx,ty,std::max(1,rw),wf,LV_TEXT_ALIGN_LEFT,theme::INK);ty+=line_of(wf);
-  if(show_hl){detail_text(card,hl_line,xx,ty,rw,line_font,LV_TEXT_ALIGN_LEFT,theme::MUTED);ty+=line_of(line_font);}
-  if(show_feels)detail_text(card,feels,xx,ty,rw,line_font,LV_TEXT_ALIGN_LEFT,theme::MUTED);
+  kit::words(card,cond,{.x=xx,.y=ty,.w=std::max(1,rw),.font=wf});ty+=line_of(wf);
+  if(show_hl){kit::words(card,hl_line,{.x=xx,.y=ty,.w=rw,.font=line_font,.ink=theme::MUTED});ty+=line_of(line_font);}
+  if(show_feels)kit::words(card,feels,{.x=xx,.y=ty,.w=rw,.font=line_font,.ink=theme::MUTED});
   if(best.beside){
     const int cw=std::min(ui::px(150),(inner-hero_w-(n-1)*ui::px(6))/n),x2=card_pad+inner-(n*cw+(n-1)*ui::px(6));
     for(int i=0;i<n;++i)weather_chip(card,x2+i*(cw+ui::px(6)),(now_h-weather_chip_h())/2,cw,attrs[i]);
   }else if(best.extra==gi+tiles_h&&n){
     const int cw=(inner-(per_row-1)*ui::px(6))/per_row;
     for(int i=0;i<n;++i)weather_chip(card,card_pad+(i%per_row)*(cw+ui::px(6)),card_pad+hero+gi+(i/per_row)*(weather_chip_h()+ui::px(6)),cw,attrs[i]);
-  }else if(best.extra>0)detail_text(card,line,card_pad,card_pad+hero+ui::px(4),inner,small,LV_TEXT_ALIGN_LEFT,theme::MUTED);
+  }else if(best.extra>0)kit::words(card,line,{.x=card_pad,.y=card_pad+hero+ui::px(4),.w=inner,.font=small,.ink=theme::MUTED});
   // The forecast.
   const int fy=top+now_h+gap,fh=area_h-now_h-gap;
   auto *days=detail_card(pad,fy,area_w,fh);
   int cy=card_pad;
   // The switch stands over the middle of the columns it changes.
   if(best.title){weather_key(days,card_pad+std::max(0,(inner-weather_key_w())/2),card_pad,weather_view==1);cy+=weather_key_h()+gi;}
-  if(!x.forecast.size()&&!weather_view){detail_text(days,tr(txt::weather_no_forecast),card_pad,cy,inner,small,LV_TEXT_ALIGN_LEFT,theme::MUTED);}
+  if(!x.forecast.size()&&!weather_view){kit::words(days,tr(txt::weather_no_forecast),{.x=card_pad,.y=cy,.w=inner,.font=small,.ink=theme::MUTED});}
   else weather_chart_object(days,card_pad,cy,inner,fh-cy-card_pad,weather_chart_of(t,weather_view==1));
   card_shaped(t,picture_card_shape);
 }

@@ -29,45 +29,9 @@ inline void set_number(lv_obj_t *obj, lv_style_prop_t prop, int32_t number, lv_s
   lv_style_value_t value{}; value.num = number;
   lv_obj_set_local_style_prop(obj, prop, value, selector);
 }
-// Card sliders follow Home Assistant's control slider (a 42 px track there): corners of 12 and
-// 8 px on track and fill, a white handle 4 px wide and half the height, an eighth of the height in
-// from the end of the fill, and a fill that never gets shorter than a third of the height. LVGL
-// centres the knob on the end of the fill, so the knob is narrowed and moved back; the range starts
-// below zero, so at 0 the fill is still that short stub holding the handle. Values below zero never
-// leave the slider (see slider_event). Small strips keep round ends: the corners would not show.
-inline int slider_handle_width(int height) { return height > 20 ? 4 : 2; }
-inline int slider_stub(int height) { return std::max(height / 3, 2 * std::max(1, height / 8) + slider_handle_width(height)); }
-inline void slider_handle(lv_obj_t *slider, int width, int height) {
-  int handle = slider_handle_width(height), inset = std::max(1, height / 8) + handle / 2, half = height >> 1;
-  // Track and fill share one radius: a fill rounded less than its track makes LVGL draw the fill into
-  // a buffer of its own size on every redraw (15 KB on a CYD card), which the CYD's heap can't spare.
-  int corner = height > 20 ? height * 12 / 42 : LV_RADIUS_CIRCLE;
-  set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_MAIN);
-  set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_INDICATOR);
-  set_number(slider, LV_STYLE_PAD_LEFT, inset + handle / 2 - half, LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_RIGHT, handle / 2 - inset - (height - half), LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_TOP, -(height / 4), LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_BOTTOM, -(height / 4), LV_PART_KNOB);
-  int stub = slider_stub(height), below = width > stub ? 1000 * stub / (width - stub) : 0;
-  if (lv_slider_get_min_value(slider) != -below || lv_slider_get_max_value(slider) != 1000) lv_slider_set_range(slider, -below, 1000);
-}
 // A player's keys and volume on a taller card grow with it, up to half again the look's finger key, so a player that
 // takes a large card's height reads and plays from across the room (the same key on a 4-inch cell and a 10-inch column).
 inline int media_tall_key(int base,int height){return std::clamp(height/6,base,base*3/2);}
-// The same handle on a standing slider (a player's volume at the right of its card): the fill rises from the bottom,
-// the white bar lies across it an eighth of the slider's width under the end of the fill.
-inline void slider_handle_standing(lv_obj_t *slider, int width, int height) {
-  int handle = slider_handle_width(width), inset = std::max(1, width / 8) + handle / 2, half = width >> 1;
-  int corner = width > 20 ? width * 12 / 42 : LV_RADIUS_CIRCLE;
-  set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_MAIN);
-  set_number(slider, LV_STYLE_RADIUS, corner, LV_PART_INDICATOR);
-  set_number(slider, LV_STYLE_PAD_TOP, handle / 2 - inset - half, LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_BOTTOM, inset + handle / 2 - (width - half), LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_LEFT, -(width / 4), LV_PART_KNOB);
-  set_number(slider, LV_STYLE_PAD_RIGHT, -(width / 4), LV_PART_KNOB);
-  int stub = slider_stub(width), below = height > stub ? 1000 * stub / (height - stub) : 0;
-  if (lv_slider_get_min_value(slider) != -below || lv_slider_get_max_value(slider) != 1000) lv_slider_set_range(slider, -below, 1000);
-}
 // An off light or fan shows only the grey track, as in Home Assistant: no fill, no handle.
 inline void slider_bar(lv_obj_t *slider, bool shown) {
   set_number(slider, LV_STYLE_BG_OPA, shown ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
@@ -255,17 +219,10 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_set_height(value,lv_font_get_line_height(w.value_font));
   lv_label_set_long_mode(title,LV_LABEL_LONG_DOT);lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
   w.progress=lv_obj_create(tile);lv_obj_remove_style_all(w.progress);lv_obj_set_size(w.progress,0,3);lv_obj_align(w.progress,LV_ALIGN_BOTTOM_LEFT,0,0);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
-  w.slider=lv_slider_create(tile);lv_obj_set_size(w.slider,width-24,ui::px(ui::large()?28:10));lv_obj_align(w.slider,LV_ALIGN_BOTTOM_MID,0,0);lv_slider_set_range(w.slider,0,1000);
-  // A short white bar inside the fill as handle, like the control sliders (invisible before 0.2.20).
-  int strip=ui::px(ui::large()?28:10);
-  lv_obj_add_style(w.slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(w.slider,LV_OPA_COVER,LV_PART_KNOB);
-  slider_handle(w.slider,width-24,strip);
-  lv_obj_set_style_border_width(w.slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(w.slider,0,LV_PART_KNOB);
-  // Track and fill follow the card's palette (render_slot), which is drawn before the slider shows.
-  lv_obj_set_style_radius(w.slider,2,LV_PART_KNOB);
-  lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(w.slider,LV_OBJ_FLAG_GESTURE_BUBBLE);
-  lv_obj_add_event_cb(w.slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)index);
+  // The strip along the card's foot. Its track and fill follow the card's palette (render_slot), which is drawn before
+  // it shows.
+  w.slider=kit::slider(tile,{.at={0,0,width-24,ui::px(ui::large()?28:10)},.on_move=slider_event,.user=(void*)(uintptr_t)index});
+  lv_obj_set_align(w.slider,LV_ALIGN_BOTTOM_MID);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(tile, event, LV_EVENT_SHORT_CLICKED, &widgets[index]);
   lv_obj_add_event_cb(tile, event, LV_EVENT_LONG_PRESSED, &widgets[index]);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);

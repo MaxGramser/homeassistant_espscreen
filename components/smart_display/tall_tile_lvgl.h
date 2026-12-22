@@ -9,22 +9,13 @@
 namespace runtime_tiles {
 // A player's volume standing at the right of its taller card (volume_playback on a card wider than high), beside its
 // playback keys: one of the card's own parts, so it stays inside the card's content however the keys stand, with the
-// tile slider's look (slider_handle_standing) and colours (style_panel's: the fill in the accent over 20 % of it).
+// tile slider's look (kit::slider) and colours (style_panel's: the fill in the accent over 20 % of it).
 constexpr unsigned MEDIA_STANDING_PART=34;
 inline void media_standing(Widgets &w,const Tile &t,int x,int y,int width,int height){
   auto *&s=w.parts[MEDIA_STANDING_PART];
   if(s&&!lv_obj_check_type(s,&lv_slider_class)){lv_obj_delete(s);s=nullptr;}
-  if(!s){
-    s=lv_slider_create(w.extra);
-    lv_obj_remove_flag(s,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(s,LV_OBJ_FLAG_SCROLLABLE);
-    lv_slider_set_orientation(s,LV_SLIDER_ORIENTATION_VERTICAL);
-    lv_obj_set_style_pad_all(s,0,LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_INDICATOR);
-    lv_obj_set_style_radius(s,2,LV_PART_KNOB);lv_obj_add_style(s,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,LV_PART_KNOB);
-    lv_obj_set_style_border_width(s,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(s,0,LV_PART_KNOB);
-    lv_obj_add_event_cb(s,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)w.index);
-  }
-  lv_obj_set_pos(s,x,y);lv_obj_set_size(s,width,height);slider_handle_standing(s,width,height);
+  const kit::Slider look{.at={x,y,width,height},.standing=true,.on_move=slider_event,.user=(void*)(uintptr_t)w.index};
+  if(!s)s=kit::slider(w.extra,look);else kit::shape(s,look);
   const lv_color_t fill=t.muted?theme::color(theme::OFF):w.panel_accent,card=lv_color_hex(card_surface(w));
   set_color(s,LV_STYLE_BG_COLOR,lv_color_mix(fill,card,51),LV_PART_MAIN);set_color(s,LV_STYLE_BG_COLOR,fill,LV_PART_INDICATOR);
   if(!lv_obj_has_state(s,LV_STATE_PRESSED) && !(t.pending && !t.confirmed))lv_slider_set_value(s,slider_value(t),LV_ANIM_OFF);

@@ -110,6 +110,8 @@
 - **Large icons on a button.** A button has a new setting, Icon size: Normal or Large. Any icon can be large, your own icons too, where the key has room for it. A card that fills a page now shows the icon you chose for it large as well. For every screen with more than 4 MB of flash, so not the CYD and the Hosyond 4.0. Needs a firmware update.
 - **More commands for a Kaleidescape remote.** Send command suggests the ten commands Home Assistant 2026.12 added for it, such as play, pause and stop. On an older Home Assistant these ten are refused; everything else works as before.
 - **A water heater with one mode can be turned on from the screen.** A water heater that knows only off and one mode, such as an electric one made with ESPHome, could be turned off but not on again: its power button was gone while it was off. The button now stays and starts it in that mode, on its tile and on its card. The same goes for a thermostat with one mode that has no on action of its own. Needs a firmware update.
+- **The slats keys of a blind in a group do one thing each.** On the page of a group of blinds, the keys that turn a blind's slats all pressed the first of them as well, so closing the slats also asked to open them. Each key now does only its own.
+- The slider on the card of a number (a number or an input number) now has the screen's own blue, as every other slider.
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

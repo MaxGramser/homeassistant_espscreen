@@ -19,16 +19,12 @@
 #include <algorithm>
 #include <array>
 
+#include "rect.h"
 #include "ui_scale.h"
 
 namespace forecast_tile {
 
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-  bool empty() const { return w <= 0 || h <= 0; }
-};
+using ui::Rect;
 
 enum class Form : unsigned char { side, stacked, rows };
 

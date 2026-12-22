@@ -87,6 +87,7 @@ inline Layout layout(int count, const Room &r) {
 #include <cstdio>
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "kit.h"
 #include "cover_paint.h"
 #include "effects_page.h"
 #include "light_controls.h"
@@ -198,49 +199,6 @@ inline void panel_event(lv_event_t *e) {
     else want(optimistic::Field::LAMP_KELVIN, lamp, std::to_string(kelvin_of(*l, v)), "light.turn_on", "color_temp_kelvin", std::to_string(kelvin_of(*l, v)));
   }
 }
-inline lv_obj_t *round_end(lv_obj_t *parent, int x, int y, int size, uint32_t color) {
-  auto *end = effects_page::plain(parent, x, y, size, size);
-  lv_obj_set_style_radius(end, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(end, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(end, lv_color_hex(color), 0);
-  return end;
-}
-// The colour card's colour and white-shade sliders (light_controls::setup, rows 0 and 1): a gradient pill with a round
-// knob in the chosen colour.
-inline lv_obj_t *gradient_slider(lv_obj_t *box, int x, int y, int w, int h, bool hue, const Lamp &l) {
-  const bool large = ui::large();
-  const uint32_t *rainbow = light_controls::RAINBOW;
-  round_end(box, x, y, h, hue ? rainbow[0] : light_controls::WARM);
-  round_end(box, x + w - h, y, h, hue ? rainbow[6] : light_controls::COOL);
-  const int radius = h / 2, span = w - h;
-  const unsigned segments = hue ? 6 : 1;
-  for (unsigned n = 0; n < segments; ++n) {
-    const int a = n * span / segments, b = (n + 1) * span / segments;
-    auto *stripe = effects_page::plain(box, x + radius + a, y, b - a, h);
-    lv_obj_set_style_bg_opa(stripe, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(stripe, lv_color_hex(hue ? rainbow[n] : light_controls::WARM), 0);
-    lv_obj_set_style_bg_grad_color(stripe, lv_color_hex(hue ? rainbow[n + 1] : light_controls::COOL), 0);
-    lv_obj_set_style_bg_grad_dir(stripe, LV_GRAD_DIR_HOR, 0);
-  }
-  auto *s = lv_slider_create(box);
-  lv_obj_remove_style_all(s);
-  lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_ext_click_area(s, ui::px(large ? 12 : 8));
-  lv_obj_set_pos(s, x + radius, y);
-  lv_obj_set_size(s, span, h);
-  lv_obj_set_style_bg_opa(s, LV_OPA_TRANSP, LV_PART_MAIN);
-  lv_obj_set_style_bg_opa(s, LV_OPA_TRANSP, LV_PART_INDICATOR);
-  lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_KNOB);
-  lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, LV_PART_KNOB);
-  lv_obj_set_style_pad_all(s, ui::px(large ? 4 : 3), LV_PART_KNOB);
-  lv_obj_set_style_border_width(s, ui::px(large ? 4 : 3), LV_PART_KNOB);
-  lv_obj_set_style_border_color(s, theme::color(theme::KNOB), LV_PART_KNOB);
-  lv_obj_set_style_outline_width(s, 1, LV_PART_KNOB);
-  lv_obj_set_style_outline_color(s, lv_color_black(), LV_PART_KNOB);
-  lv_obj_set_style_outline_opa(s, LV_OPA_20, LV_PART_KNOB);
-  lv_slider_set_range(s, hue ? 0 : kelvin_low(l), hue ? 360 : kelvin_high(l));
-  return s;
-}
 inline void open_panel(int index);
 #ifdef SD_MOD_COVER_GROUPS
 inline void open_cover_panel(int index);  // module cover_groups
@@ -263,12 +221,12 @@ inline void make_panel(int index, int w, int h) {
   // A finger that comes down anywhere beside the panel closes it at once, on the touch and not on the release: a
   // finger that drags a slider out over the panel's edge was pressed inside it, so the panel stays.
   const int side = (overlay_card::screen_width() - em.width) / 2;
-  catcher = effects_page::plain(root, -side, 0, overlay_card::screen_width(), em.height);
+  catcher = kit::room(root, {-side, 0, overlay_card::screen_width(), em.height});
   lv_obj_add_flag(catcher, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(catcher, [](lv_event_t *) { lv_async_call([](void *) { close_panel(); }, nullptr); }, LV_EVENT_PRESSED, nullptr);
   // The key of the member the panel belongs to stays dark while it is open.
   lv_obj_set_style_bg_color(cards[index].key, theme::color(theme::KEY_PRESSED), 0);
-  panel = effects_page::card(root, x, y, w, h, ui::px(large ? 18 : 10));
+  panel = kit::card(root, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_set_style_shadow_width(panel, ui::px(large ? 24 : 14), 0);
   lv_obj_set_style_shadow_opa(panel, LV_OPA_20, 0);
   lv_obj_set_style_shadow_offset_y(panel, ui::px(large ? 4 : 2), 0);
@@ -301,56 +259,32 @@ inline void open_panel(int index) {
     const int top = pad + row++ * row_h;
     int tx = inset;
     if (effects_page::icon_font) {
-      auto *ic = effects_page::text(panel, hue ? "\U000F03D8" : "\U000F050F", effects_page::icon_font, theme::MUTED);
-      lv_obj_set_width(ic, LV_SIZE_CONTENT);
+      auto *ic = kit::icon(panel, hue ? "\U000F03D8" : "\U000F050F", {.font = effects_page::icon_font, .ink = theme::MUTED});
       const int ih = lv_font_get_line_height(effects_page::icon_font);
       lv_obj_set_pos(ic, inset - ui::px(large ? 2 : 1), top + text_y + (text_h - ih) / 2);
       tx += ih + ui::px(large ? 6 : 4);
     }
     const int value_w = ui::px(large ? 80 : 50);
     PanelSlider p; p.hue = hue;
-    p.value = effects_page::text(panel, "", font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_set_width(p.value, value_w);
-    lv_obj_set_pos(p.value, w - inset - value_w, top + text_y);
-    auto *label = effects_page::text(panel, screen_text::tr(hue ? screen_text::txt::light_color : screen_text::txt::light_color_temperature), font, theme::INK);
-    lv_obj_set_width(label, w - inset - value_w - ui::px(4) - tx);
-    lv_obj_set_pos(label, tx, top + text_y);
-    p.slider = gradient_slider(panel, inset, top + row_h - foot - track_h, w - 2 * inset, track_h, hue, *l);
+    p.value = kit::words(panel, "", {.x = w - inset - value_w, .y = top + text_y, .w = value_w, .font = font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
+    auto *label = kit::words(panel, screen_text::tr(hue ? screen_text::txt::light_color : screen_text::txt::light_color_temperature), {.x = tx, .y = top + text_y, .w = w - inset - value_w - ui::px(4) - tx, .font = font});
+    p.slider = light_controls::gradient_slider(panel, {inset, top + row_h - foot - track_h, w - 2 * inset, track_h}, hue,
+                                               hue ? 0 : kelvin_low(*l), hue ? 360 : kelvin_high(*l), panel_event,
+                                               reinterpret_cast<void *>(static_cast<intptr_t>(panel_sliders.size())));
     lv_slider_set_value(p.slider, hue ? l->hue : kelvin_of(*l, l->kelvin ? l->kelvin : (kelvin_low(*l) + kelvin_high(*l)) / 2), LV_ANIM_OFF);
     panel_value_text(p);
     knob_color(p, *l);
-    lv_obj_add_event_cb(p.slider, panel_event, LV_EVENT_ALL, reinterpret_cast<void *>(static_cast<intptr_t>(panel_sliders.size())));
     panel_sliders.push_back(p);
   }
   ESP_LOGI("group", "Panel of %s: %d sliders", l->entity.c_str(), rows);
 }
 
 // ---- the cards ----
-// The colour card's brightness slider (light_controls::setup, row 2), at the size of a card in this list.
-inline lv_obj_t *brightness_slider(lv_obj_t *parent, int x, int y, int w, int h) {
+// The brightness slider of the colour card, at the size of a card in this list. A lamp's track follows its light (paint).
+inline lv_obj_t *lamp_slider(lv_obj_t *parent, const kit::Rect &at, kit::Colour track, kit::Colour fill, lv_event_cb_t moved, void *user) {
   const bool large = ui::large();
-  auto *s = lv_slider_create(parent);
-  lv_obj_remove_style_all(s);
-  lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_ext_click_area(s, ui::px(large ? 12 : 8));
-  lv_obj_set_pos(s, x, y);
-  lv_obj_set_size(s, w, h);
-  const int corner = h * 12 / 42;
-  lv_obj_set_style_radius(s, corner, LV_PART_MAIN);
-  lv_obj_set_style_radius(s, corner, LV_PART_INDICATOR);
-  lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(s, lv_color_hex(theme::ha::AMBER), LV_PART_INDICATOR);
-  const int handle = ui::px(large ? 4 : 3), back = std::max(1, h / 8) + handle / 2, half = h >> 1;
-  lv_obj_set_style_bg_color(s, theme::color(theme::KNOB), LV_PART_KNOB);
-  lv_obj_set_style_radius(s, 2, LV_PART_KNOB);
-  lv_obj_set_style_pad_left(s, back + handle / 2 - half, LV_PART_KNOB);
-  lv_obj_set_style_pad_right(s, handle / 2 - back - (h - half), LV_PART_KNOB);
-  lv_obj_set_style_pad_top(s, -(h / 4), LV_PART_KNOB);
-  lv_obj_set_style_pad_bottom(s, -(h / 4), LV_PART_KNOB);
-  // 1 % still shows a stub a third of the height wide: the range starts that far below 1.
-  const int stub = std::max(h / 3, 2 * std::max(1, h / 8) + handle), below = w > stub ? 99 * stub / (w - stub) : 0;
-  lv_slider_set_range(s, 1 - below, 100);
-  return s;
+  return kit::slider(parent, {.at = at, .track = track, .fill = fill, .low = 1, .high = 100, .handle = ui::px(large ? 4 : 3),
+                              .corner = at.h * 12 / 42, .reach = ui::px(large ? 12 : 8), .on_move = moved, .user = user});
 }
 // A card as the lamp is now: its icon, the fill of its slider (an off lamp shows only the track, as on the colour card,
 // until a finger moves it), or the word of a lamp that cannot be dimmed. A slider under a finger is left alone.
@@ -419,7 +353,7 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   const bool large = ui::large();
   const auto user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
   Card c; c.entity = l.entity;
-  c.box = effects_page::card(parent, x, y, w, h, ui::px(large ? 18 : 10));
+  c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_obj_add_event_cb(c.box, card_event, LV_EVENT_SHORT_CLICKED, user);
@@ -428,8 +362,7 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   int right = w;
   if (has_panel(l)) {
     const int key = std::min(ui::touch_min(), h - 2 * ui::px(large ? 8 : 4));
-    c.key = effects_page::round_key(c.box, w - inset - key, (h - key) / 2 - 1, key, "\U000F01D8", [](lv_event_t *) {});
-    lv_obj_add_event_cb(c.key, key_event, LV_EVENT_SHORT_CLICKED, user);
+    c.key = kit::key(c.box, {.at = {w - inset - key, (h - key) / 2 - 1, key, key}, .icon = "\U000F01D8", .on_tap = key_event, .user = user});
     right = w - key - ui::px(large ? 10 : 5);
   }
   // A lamp that cannot be dimmed has a switch at the right instead of a slider, its name in the middle of the card;
@@ -438,8 +371,7 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   const int line_y = slider ? text_y : (h - text_h) / 2 - 1;
   int text_x = inset;
   if (effects_page::icon_font) {
-    c.icon = effects_page::text(c.box, "", effects_page::icon_font, theme::MUTED);
-    lv_obj_set_width(c.icon, LV_SIZE_CONTENT);
+    c.icon = kit::words(c.box, "", {.font = effects_page::icon_font, .ink = theme::MUTED});
     const int icon_h = lv_font_get_line_height(effects_page::icon_font);
     lv_obj_set_pos(c.icon, inset - ui::px(large ? 2 : 1), line_y + (text_h - icon_h) / 2);
     text_x += icon_h + ui::px(large ? 6 : 4);
@@ -450,13 +382,10 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
     c.knob = settings_screen::pill(c.box, right - inset - sm.switch_w, (h - sm.switch_h) / 2 - 1, sm.switch_w, sm.switch_h, l.on);
     name_right -= sm.switch_w + ui::px(large ? 10 : 5);
   }
-  auto *name = effects_page::text(c.box, l.name.empty() ? l.entity : l.name, font, theme::INK);
-  lv_obj_set_width(name, std::max(ui::px(20), name_right - text_x));
-  lv_obj_set_pos(name, text_x, line_y);
+  auto *name = kit::words(c.box, l.name.empty() ? l.entity : l.name, {.x = text_x, .y = line_y, .w = std::max(ui::px(20), name_right - text_x), .font = font});
   if (slider) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
-    c.slider = brightness_slider(c.box, inset, h - foot - track_h - 2, right - 2 * inset, track_h);
-    lv_obj_add_event_cb(c.slider, slider_event, LV_EVENT_ALL, user);
+    c.slider = lamp_slider(c.box, {inset, h - foot - track_h - 2, right - 2 * inset, track_h}, kit::NONE, theme::ha::AMBER, slider_event, user);
   }
   cards.push_back(std::move(c));
   paint(cards.back(), l, true);

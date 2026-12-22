@@ -84,18 +84,6 @@ inline Paint &painter(lv_obj_t *parent, lv_obj_t **made = nullptr) {
   if (made) *made = o;
   return *p;
 }
-inline lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color, int radius = 0) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, std::max(1, w), std::max(1, h));
-  lv_obj_set_style_bg_color(o, theme::rgb(color), 0);
-  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(o, radius, 0);
-  return o;
-}
 inline int line_h(const lv_font_t *f) { return f ? lv_font_get_line_height(f) : 0; }
 inline int digits_h(const lv_font_t *f) { int t = 0, h = 0; if (f) digit_box(f, t, h); return h; }
 // Digits centred on (cx, y) with their visible top at y.
@@ -302,7 +290,7 @@ inline void glass(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, int 
 // stands in a window at 3, as on a watch.
 inline void dial(lv_obj_t *stage, const SaverFace &f, const Ink &k, float cx, float cy, float R, bool window, const esphome::ESPTime &now) {
   // The dial: a raised disc on a lit glass, and on paper, where it has the page's own tone, a rim of ink.
-  theme::rim(box(stage, (int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R), k.raised, LV_RADIUS_CIRCLE), true);
+  theme::rim(kit::box(stage, {{(int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R)}, k.raised, LV_RADIUS_CIRCLE}), true);
   auto &p = painter(stage);
   const float ro = R * 0.94f, major = R * 0.09f, minor = R * 0.045f;
   const int wmaj = std::max(3, (int) std::lround(R * 0.022f)) | 1, wmin = std::max(1, (int) std::lround(R * 0.008f));
@@ -327,7 +315,7 @@ inline void dial(lv_obj_t *stage, const SaverFace &f, const Ink &k, float cx, fl
     const int pad = ui::mm(1) + 2, space = text_width(" ", label_font);
     const int dw = text_width(day, label_font), nw = text_width(number, label_font);
     const int ww = dw + space + nw + 2 * pad + 4, wh = line_h(label_font) + pad;
-    auto *o = box(stage, (int) (cx + inset) - ww, (int) cy - wh / 2, ww, wh, k.face, ui::mm(1));
+    auto *o = kit::box(stage, {{(int) (cx + inset) - ww, (int) cy - wh / 2, ww, wh}, k.face, ui::mm(1)});
     lv_obj_set_style_border_width(o, std::max(1, wmin), 0);
     lv_obj_set_style_border_color(o, theme::rgb(k.minor), 0);
     saver_text(o, label_font, k.soft, {pad, (wh - line_h(label_font)) / 2 - 1, dw + 2, line_h(label_font)}, day, LV_TEXT_ALIGN_LEFT);
@@ -485,18 +473,18 @@ inline void bauhaus(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, in
     const uint32_t ground = colours[next() % 5];
     uint32_t fig = colours[next() % 5];
     if (fig == ground) fig = ground == cream ? black : cream;
-    auto *square = box(stage, x, y, w, h, ground);
+    auto *square = kit::box(stage, {{x, y, w, h}, ground});
     switch (next() % 5) {
-      case 0: box(square, (w - e) / 2 + e / 8, (h - e) / 2 + e / 8, e * 3 / 4, e * 3 / 4, fig, LV_RADIUS_CIRCLE); break;  // a circle
-      case 1: { const int q = next() % 4; box(square, q & 1 ? w - e : -e, q & 2 ? h - e : -e, 2 * e, 2 * e, fig, LV_RADIUS_CIRCLE); } break;  // a quarter
-      case 2: { const bool up = next() & 1; box(square, (w - e) / 2, up ? -e / 2 : h - e / 2, e, e, fig, LV_RADIUS_CIRCLE); } break;  // a half
-      case 3: box(square, 0, 0, w / 2, h, fig); break;  // half the square
-      default: for (int i = 0; i < 3; ++i) box(square, 0, i * h / 3 + h / 12, w, std::max(2, h / 6), fig); break;  // stripes
+      case 0: kit::box(square, {{(w - e) / 2 + e / 8, (h - e) / 2 + e / 8, e * 3 / 4, e * 3 / 4}, fig, LV_RADIUS_CIRCLE}); break;  // a circle
+      case 1: { const int q = next() % 4; kit::box(square, {{q & 1 ? w - e : -e, q & 2 ? h - e : -e, 2 * e, 2 * e}, fig, LV_RADIUS_CIRCLE}); } break;  // a quarter
+      case 2: { const bool up = next() & 1; kit::box(square, {{(w - e) / 2, up ? -e / 2 : h - e / 2, e, e}, fig, LV_RADIUS_CIRCLE}); } break;  // a half
+      case 3: kit::box(square, {{0, 0, w / 2, h}, fig}); break;  // half the square
+      default: for (int i = 0; i < 3; ++i) kit::box(square, {{0, i * h / 3 + h / 12, w, std::max(2, h / 6)}, fig}); break;  // stripes
     }
   }
   const float cx = W / 2.f, cy = Hh / 2.f, R = S * 0.36f;  // the clock in the middle; the squares change around it
   // A ring in the hands' colour keeps the clock its own object, also where a shape of its colour touches it.
-  auto *face = box(stage, (int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R), tones.face, LV_RADIUS_CIRCLE);
+  auto *face = kit::box(stage, {{(int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R)}, tones.face, LV_RADIUS_CIRCLE});
   lv_obj_set_style_border_width(face, std::max(2, (int) (R * 0.035f)), 0);
   lv_obj_set_style_border_color(face, theme::rgb(hand), 0);
   auto &p = painter(stage);
@@ -690,7 +678,7 @@ inline void face_rim(lv_obj_t *s, const Room &room, const Tones &k, const esphom
     const std::string d = day_short(now);
     const int pw = text_width(d, label_font) + ui::px(14), ph = line_h(label_font) + ui::px(4), y = (int) (o.cy + inner * 0.42f);
     if (y + ph < o.cy + inner - major) {
-      auto *w = box(s, (int) o.cx - pw / 2, y, pw, ph, k.track, ph / 2);
+      auto *w = kit::box(s, {{(int) o.cx - pw / 2, y, pw, ph}, k.track, ph / 2});
       words_at(w, d, 0, ui::px(2), pw, label_font, k.soft, LV_TEXT_ALIGN_CENTER);
     }
   }
@@ -731,7 +719,7 @@ inline void face_round(lv_obj_t *s, const Room &room, const Tones &k, const esph
     words_at(s, day_line(now), x0, (int) (cy + D / 2.f) + ui::px(10), W, control_font, k.soft, LV_TEXT_ALIGN_CENTER);
   }
   const float R = D / 2.f - 1;
-  box(s, (int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R), k.track, LV_RADIUS_CIRCLE);
+  kit::box(s, {{(int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R)}, k.track, LV_RADIUS_CIRCLE});
   auto &p = painter(s);
   const bool small = R < ui::mm(10);
   const lv_font_t *nf = nullptr;
@@ -1233,7 +1221,7 @@ inline void face_pride(lv_obj_t *s, const Room &room, const Tones &k, const esph
   static const theme::Role STRIPES[] = {theme::PRIDE_RED, theme::PRIDE_ORANGE, theme::PRIDE_YELLOW, theme::PRIDE_GREEN, theme::PRIDE_BLUE, theme::PRIDE_VIOLET};
   for (int i = 0; i < 6; ++i) {
     const int y0 = (int) std::lround(H * i / 6.f), y1 = (int) std::lround(H * (i + 1) / 6.f);
-    box(s, 0, y0, (int) W, y1 - y0 + (i < 5 ? 1 : 0), theme::hex(STRIPES[i]));
+    kit::box(s, {{0, y0, (int) W, y1 - y0 + (i < 5 ? 1 : 0)}, theme::hex(STRIPES[i])});
   }
   // The chevron's bands as the flag paints them, the outer first: each a wedge from the hoist with its tip on the middle
   // line, `top` where its edges cross the hoist (above and below the room for the outer two) and `tip` how far it reaches.

@@ -108,38 +108,6 @@ std::shared_ptr<const Data> data_for(const std::string &entity) {
   return nullptr;
 }
 
-lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_pos(o, x, y);
-  lv_obj_set_size(o, w, h);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  return o;
-}
-lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font, theme::Role color, lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
-  auto *l = lv_label_create(parent);
-  if (font) lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, theme::color(color), 0);
-  lv_obj_set_style_text_align(l, align, 0);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_label_set_text(l, text);
-  return l;
-}
-// A key on the dark page: the camera's track as its ground, darker under a finger, the accent while it is on.
-lv_obj_t *key(lv_obj_t *parent, int x, int y, int w, int h, const char *glyph) {
-  auto *k = plain(parent, x, y, w, h);
-  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(k, theme::color(theme::CAMERA_TRACK), 0);
-  lv_obj_set_style_bg_color(k, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  if (glyph) {
-    auto *g = label(k, glyph, icon_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER);
-    lv_obj_center(g);
-  }
-  return k;
-}
 void paint_on(lv_obj_t *disc, bool on) {
   if (!disc) return;
   lv_obj_set_style_bg_color(disc, theme::color(on ? theme::ACCENT : theme::CAMERA_TRACK), 0);
@@ -201,7 +169,7 @@ void pad_event(lv_event_t *e) {
 void build_pad(const camera_controls::Rect &r) {
   const auto &d = *view.data;
   const int side = r.w;
-  view.pad = plain(view.root, r.x, r.y, side, side);
+  view.pad = kit::room(view.root, {r.x, r.y, side, side});
   lv_obj_add_flag(view.pad, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_radius(view.pad, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(view.pad, LV_OPA_COVER, 0);
@@ -214,21 +182,14 @@ void build_pad(const camera_controls::Rect &r) {
   for (int i = 0; i < 4; ++i) {
     const int cx = side / 2 + dx[i] * ring, cy = side / 2 + dy[i] * ring;
     // The quarter a finger holds: a disc of the accent behind its arrow.
-    view.petals[i] = plain(view.pad, cx - petal / 2, cy - petal / 2, petal, petal);
-    lv_obj_set_style_radius(view.petals[i], LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_opa(view.petals[i], LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(view.petals[i], theme::color(theme::ACCENT), 0);
+    view.petals[i] = kit::box(view.pad, {{cx - petal / 2, cy - petal / 2, petal, petal}, theme::ACCENT, LV_RADIUS_CIRCLE});
     lv_obj_add_flag(view.petals[i], LV_OBJ_FLAG_HIDDEN);
     if (d.move[i].empty()) continue;
-    view.arrows[i] = label(view.pad, GLYPH[i], icon_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER);
+    view.arrows[i] = kit::words(view.pad, GLYPH[i], {.font = icon_font(), .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
     lv_obj_align(view.arrows[i], LV_ALIGN_CENTER, dx[i] * ring, dy[i] * ring);
   }
-  view.middle = plain(view.pad, (side - inner) / 2, (side - inner) / 2, inner, inner);
-  lv_obj_set_style_radius(view.middle, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(view.middle, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(view.middle, theme::color(theme::CAMERA_PAGE), 0);
-  lv_obj_set_style_bg_opa(view.middle, home ? LV_OPA_40 : LV_OPA_60, 0);
-  if (home) lv_obj_center(label(view.middle, HOME, icon_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER));
+  view.middle = kit::disc(view.pad, {.at = {(side - inner) / 2, (side - inner) / 2, inner, inner}, .icon = home ? HOME : nullptr, .font = icon_font(),
+                                     .ground = theme::CAMERA_PAGE, .ink = theme::CAMERA_INK, .strength = static_cast<lv_opa_t>(home ? LV_OPA_40 : LV_OPA_60)});
 }
 
 // ---- the list
@@ -253,16 +214,11 @@ lv_obj_t *button_row(int w, const char *glyph, const std::string &name, const ch
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(o, theme::color(theme::CAMERA_TRACK), 0);
   lv_obj_set_style_bg_color(o, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  auto *d = plain(o, in, in, disc, disc);
-  lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(d, theme::color(theme::CAMERA_PAGE), 0);
-  lv_obj_set_style_bg_opa(d, LV_OPA_40, 0);
-  lv_obj_center(label(d, glyph, icon_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER));
+  kit::disc(o, {.at = {in, in, disc, disc}, .icon = glyph, .font = icon_font(), .ground = theme::CAMERA_PAGE, .ink = theme::CAMERA_INK, .strength = LV_OPA_40});
   const int tx = in + disc + ui::px(10), tw = std::max(10, w - tx - in - (more ? line_of(icon_font()) : ui::px(6)));
   const int nh = line_of(name_font()), sh = line_of(note_font());
-  auto *n = label(o, name.c_str(), name_font(), theme::CAMERA_INK);
-  auto *s = label(o, state, note_font(), theme::CAMERA_NOTE);
+  auto *n = kit::words(o, name, {.font = name_font(), .ink = theme::CAMERA_INK});
+  auto *s = kit::words(o, state, {.font = note_font(), .ink = theme::CAMERA_NOTE});
   // One line each: a long name ends in dots, never runs into its state.
   lv_obj_set_height(n, nh);
   lv_obj_set_height(s, sh);
@@ -277,7 +233,7 @@ lv_obj_t *button_row(int w, const char *glyph, const std::string &name, const ch
     lv_obj_set_style_text_align(s, LV_TEXT_ALIGN_RIGHT, 0);
   }
   if (more) {
-    auto *m = label(o, MORE, icon_font(), theme::CAMERA_NOTE, LV_TEXT_ALIGN_CENTER);
+    auto *m = kit::words(o, MORE, {.font = icon_font(), .ink = theme::CAMERA_NOTE, .align = LV_TEXT_ALIGN_CENTER});
     lv_obj_align(m, LV_ALIGN_RIGHT_MID, -in, 0);
   }
   return o;
@@ -325,45 +281,36 @@ void zoom_row(int w) {
   const auto &d = *view.data;
   auto *o = row(w);
   const int h = row_h(), k = h;
-  auto *minus = key(o, 0, 0, k, k, MINUS);
-  auto *plus = key(o, w - k, 0, k, k, PLUS);
+  auto *minus = kit::key(o, {.at = {0, 0, k, k}, .icon = MINUS, .font = icon_font(), .tone = kit::CAMERA});
+  auto *plus = kit::key(o, {.at = {w - k, 0, k, k}, .icon = PLUS, .font = icon_font(), .tone = kit::CAMERA});
   zoom_keys(minus, plus);
   if (!d.zoom.empty()) {
     const int gap = ui::px(10), bw = w - 2 * k - 2 * gap, th = std::max(4, ui::px(8));
-    view.zoom_slider = lv_slider_create(o);
-    lv_obj_set_pos(view.zoom_slider, k + gap, (h - th) / 2);
-    lv_obj_set_size(view.zoom_slider, bw, th);
-    lv_slider_set_range(view.zoom_slider, 0, 1000);
-    lv_obj_set_ext_click_area(view.zoom_slider, (h - th) / 2);
-    lv_obj_set_style_bg_color(view.zoom_slider, theme::color(theme::CAMERA_TRACK), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(view.zoom_slider, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(view.zoom_slider, theme::color(theme::ACCENT), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(view.zoom_slider, theme::color(theme::CAMERA_INK), LV_PART_KNOB);
-    lv_obj_set_style_pad_all(view.zoom_slider, ui::px(6), LV_PART_KNOB);
+    view.zoom_slider = kit::slider(o, {.at = {k + gap, (h - th) / 2, bw, th}, .grip = kit::Grip::ROUND, .track = theme::CAMERA_TRACK,
+                                       .fill = theme::ACCENT, .knob = theme::CAMERA_INK, .handle = ui::px(6), .reach = (h - th) / 2});
     lv_obj_add_event_cb(view.zoom_slider, [](lv_event_t *e) {
       if (!view.data) return;
       const int at = lv_slider_get_value(static_cast<lv_obj_t *>(lv_event_get_target(e)));
       zoom_set(camera_controls::zoom_at(*view.data, at));
     }, LV_EVENT_RELEASED, nullptr);
     // What it stands at, over the bar.
-    view.zoom_value = label(o, "", note_font(), theme::CAMERA_NOTE, LV_TEXT_ALIGN_CENTER);
+    view.zoom_value = kit::words(o, "", {.font = note_font(), .ink = theme::CAMERA_NOTE, .align = LV_TEXT_ALIGN_CENTER});
     lv_obj_set_pos(view.zoom_value, k + gap, 0);
     lv_obj_set_width(view.zoom_value, bw);
     return;
   }
-  auto *z = label(o, screen_text::tr(screen_text::txt::camera_zoom), name_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER);
+  auto *z = kit::words(o, screen_text::tr(screen_text::txt::camera_zoom), {.font = name_font(), .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_set_width(z, w - 2 * k);
   lv_obj_align(z, LV_ALIGN_CENTER, 0, 0);
 }
 // The zoom standing beside the pad where the panel is too low for its row: + over -, what it stands at between.
 void zoom_column(const camera_controls::Rect &r) {
   const int k = r.w;
-  view.zoom_keys = plain(view.root, r.x, r.y, r.w, r.h);
-  auto *plus = key(view.zoom_keys, 0, 0, k, k, PLUS);
-  auto *minus = key(view.zoom_keys, 0, r.h - k, k, k, MINUS);
+  view.zoom_keys = kit::room(view.root, {r.x, r.y, r.w, r.h});
+  auto *plus = kit::key(view.zoom_keys, {.at = {0, 0, k, k}, .icon = PLUS, .font = icon_font(), .tone = kit::CAMERA});
+  auto *minus = kit::key(view.zoom_keys, {.at = {0, r.h - k, k, k}, .icon = MINUS, .font = icon_font(), .tone = kit::CAMERA});
   zoom_keys(minus, plus);
-  view.zoom_value = label(view.zoom_keys, view.data->zoom.empty() ? screen_text::tr(screen_text::txt::camera_zoom) : "", note_font(),
-                          theme::CAMERA_NOTE, LV_TEXT_ALIGN_CENTER);
+  view.zoom_value = kit::words(view.zoom_keys, view.data->zoom.empty() ? screen_text::tr(screen_text::txt::camera_zoom) : "", {.font = note_font(), .ink = theme::CAMERA_NOTE, .align = LV_TEXT_ALIGN_CENTER});
   lv_label_set_long_mode(view.zoom_value, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(view.zoom_value, k);
   lv_obj_align(view.zoom_value, LV_ALIGN_CENTER, 0, 0);
@@ -418,7 +365,7 @@ void privacy_room(bool on) {
   }
   if (view.privacy) return;
   const auto &r = view.plan.picture;
-  view.privacy = plain(view.root, r.x, r.y, r.w, r.h);
+  view.privacy = kit::room(view.root, {r.x, r.y, r.w, r.h});
   lv_obj_add_flag(view.privacy, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_radius(view.privacy, ui::px(ui::large() ? 16 : 10), 0);
   lv_obj_set_style_bg_opa(view.privacy, LV_OPA_COVER, 0);
@@ -427,21 +374,17 @@ void privacy_room(bool on) {
   const int key_h = std::max(ui::touch_min(), ui::mm(9));
   const int block = line_of(big) + ui::px(10) + line_of(name_font()) + ui::px(4) + line_of(note_font()) + ui::px(16) + key_h;
   int y = std::max(0, (r.h - block) / 2);
-  auto *g = label(view.privacy, EYE_OFF, big, theme::CAMERA_NOTE, LV_TEXT_ALIGN_CENTER);
+  auto *g = kit::words(view.privacy, EYE_OFF, {.font = big, .ink = theme::CAMERA_NOTE, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_set_width(g, r.w); lv_obj_set_pos(g, 0, y); y += line_of(big) + ui::px(10);
-  auto *t = label(view.privacy, screen_text::tr(screen_text::txt::camera_privacy_on), name_font(), theme::CAMERA_INK, LV_TEXT_ALIGN_CENTER);
+  auto *t = kit::words(view.privacy, screen_text::tr(screen_text::txt::camera_privacy_on), {.font = name_font(), .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_set_width(t, r.w - ui::px(24)); lv_obj_set_pos(t, ui::px(12), y); y += line_of(name_font()) + ui::px(4);
-  auto *h = label(view.privacy, screen_text::tr(screen_text::txt::camera_privacy_hint), note_font(), theme::CAMERA_NOTE, LV_TEXT_ALIGN_CENTER);
+  auto *h = kit::words(view.privacy, screen_text::tr(screen_text::txt::camera_privacy_hint), {.font = note_font(), .ink = theme::CAMERA_NOTE, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_set_width(h, r.w - ui::px(24)); lv_obj_set_pos(h, ui::px(12), y); y += line_of(note_font()) + ui::px(16);
   const char *end = screen_text::tr(screen_text::txt::camera_privacy_end);
   lv_point_t size;
   lv_text_get_size(&size, end, name_font(), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
   const int kw = std::min(r.w - ui::px(24), static_cast<int>(size.x) + 2 * ui::px(24));
-  auto *k = key(view.privacy, (r.w - kw) / 2, y, kw, key_h, nullptr);
-  paint_on(k, true);
-  auto *kl = label(k, end, name_font(), theme::ON_ACCENT, LV_TEXT_ALIGN_CENTER);
-  lv_obj_center(kl);
-  lv_obj_add_event_cb(k, [](lv_event_t *) {
+  kit::key(view.privacy, {.at = {(r.w - kw) / 2, y, kw, key_h}, .words = end, .font = name_font(), .tone = kit::ACCENT, .on_tap = [](lv_event_t *) {
     if (!view.data) return;
     for (size_t i = 0; i < view.data->switches.size(); ++i)
       if (view.data->switches[i].kind == Kind::PRIVACY) {
@@ -452,7 +395,7 @@ void privacy_room(bool on) {
     view.privacy_set = true;
     view.privacy_own = false;
     paint();
-  }, LV_EVENT_SHORT_CLICKED, nullptr);
+  }});
 }
 
 // The states on the panel, as the app last said or a finger since set them.
@@ -569,20 +512,14 @@ void page_switch(lv_event_t *e) {
 lv_obj_t *page_row(int x, int y, int w, int h, const char *glyph, const std::string &name, const char *state, bool more, lv_obj_t **disc_out,
                    lv_obj_t **state_out) {
   const auto em = effects_page::screen_metrics();
-  auto *c = effects_page::card(pg.root, x, y, w, h, em.radius);
+  auto *c = kit::card(pg.root, {x, y, w, h}, em.radius);
   lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   const int d = std::min(h - 2 * em.gap, ui::px(ui::large() ? 52 : 34));
-  auto *disc = plain(c, em.inset, (h - d) / 2, d, d);
-  lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
-  theme::ground(disc, theme::KEY);
-  auto *g = label(disc, glyph, effects_page::icon_font ? effects_page::icon_font : icon_font(), theme::INK, LV_TEXT_ALIGN_CENTER);
-  lv_obj_center(g);
+  auto *disc = kit::disc(c, {.at = {em.inset, (h - d) / 2, d, d}, .icon = glyph, .font = effects_page::icon_font ? effects_page::icon_font : icon_font(), .stands = true});
   const lv_font_t *font = effects_page::row_font ? effects_page::row_font : name_font();
   const int tx = em.inset + d + em.gap, right = more ? line_of(icon_font()) + em.inset : em.inset;
-  auto *st = effects_page::text(c, state, font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-  lv_obj_set_width(st, LV_SIZE_CONTENT);
+  auto *st = kit::words(c, state, {.font = font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
   lv_obj_update_layout(st);
   // A switch's state comes later (page_paint): its room is kept for the longest of its words.
   int least = 0;
@@ -595,11 +532,10 @@ lv_obj_t *page_row(int x, int y, int w, int h, const char *glyph, const std::str
   const int sw = std::min(std::max(least, static_cast<int>(lv_obj_get_width(st))), (w - tx - right) / 2);
   lv_obj_set_width(st, sw);
   lv_obj_align(st, LV_ALIGN_RIGHT_MID, -right, 0);
-  auto *n = effects_page::text(c, name, font, theme::INK);
-  lv_obj_set_width(n, std::max(10, w - tx - right - sw - em.gap));
+  auto *n = kit::words(c, name, {.w = std::max(10, w - tx - right - sw - em.gap), .font = font});
   lv_obj_align(n, LV_ALIGN_LEFT_MID, tx, 0);
   if (more) {
-    auto *m = label(c, MORE, icon_font(), theme::MUTED, LV_TEXT_ALIGN_CENTER);
+    auto *m = kit::words(c, MORE, {.font = icon_font(), .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
     lv_obj_align(m, LV_ALIGN_RIGHT_MID, -em.inset, 0);
   }
   if (disc_out) *disc_out = disc;
@@ -720,18 +656,14 @@ void reopen(const std::string &entity, bool bare) {
 }
 void full_key(lv_obj_t *root, bool exit) {
   const auto slot = detail_bar::right_slot(root, bar_count++);
-  auto *k = view_key(root, slot.h, exit ? FULL_EXIT : FULL, false);
-  lv_obj_set_pos(k, slot.x, slot.y);
-  lv_obj_add_event_cb(k, exit ? +[](lv_event_t *) { reopen(bare_now, false); } : +[](lv_event_t *) { reopen(view.entity, true); },
-                      LV_EVENT_SHORT_CLICKED, nullptr);
+  const lv_event_cb_t in = [](lv_event_t *) { reopen(view.entity, true); }, out = [](lv_event_t *) { reopen(bare_now, false); };
+  kit::key(root, {.at = slot, .icon = exit ? FULL_EXIT : FULL, .on_tap = exit ? out : in});
 }
 void rest_key(lv_obj_t *root, bool all) {
   view.all_on_page = all;
   if (!(all ? view.data->any() : rest_count(*view.data) > 0)) return;
   const auto slot = detail_bar::right_slot(root, bar_count++);
-  view.rest_key = view_key(root, slot.h, TUNE, false);
-  lv_obj_set_pos(view.rest_key, slot.x, slot.y);
-  lv_obj_add_event_cb(view.rest_key, [](lv_event_t *) { page_open(view.entity, view.all_on_page); }, LV_EVENT_SHORT_CLICKED, nullptr);
+  view.rest_key = kit::key(root, {.at = slot, .icon = TUNE, .on_tap = [](lv_event_t *) { page_open(view.entity, view.all_on_page); }});
   if (camera_title) detail_bar::place_title(camera_title, root, bar_count + 1);
 }
 }  // namespace
@@ -803,8 +735,7 @@ void build(lv_obj_t *root, const std::string &entity) {
     return;
   }
   const auto &p = view.plan;
-  view.panel = plain(root, p.panel.x, p.panel.y, p.panel.w, p.panel.h);
-  lv_obj_set_style_radius(view.panel, ui::px(large ? 16 : 10), 0);
+  view.panel = kit::box(root, {.at = {p.panel.x, p.panel.y, p.panel.w, p.panel.h}, .radius = ui::px(large ? 16 : 10)});
   detail_bar::hazy(view.panel, theme::hex(theme::CAMERA_INK));
   lv_obj_add_flag(view.panel, LV_OBJ_FLAG_CLICKABLE);  // a finger beside a key is no tap on the page
   if (!p.pad.empty()) build_pad(p.pad);

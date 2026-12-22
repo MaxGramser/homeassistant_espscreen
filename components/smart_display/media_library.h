@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include "rect.h"
 #include "picture_loader.h"
 
 namespace media_library {
@@ -86,11 +87,7 @@ struct Folder {
 };
 
 // ---- the page ----
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-};
+using ui::Rect;
 // What the glass and the look bring: the page's width and height, its edge, where the content starts under the top
 // bar, the gaps, the line height of a cover's title, the pager's row and the least a folder's card may be.
 struct Shape {

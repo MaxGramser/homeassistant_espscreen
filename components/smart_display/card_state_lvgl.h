@@ -21,7 +21,7 @@ inline int detail_screen_x(int in_card){
 }
 // The place of the `i`-th key from the right in an open card's top bar (detail_bar), in the card's own coordinates: the
 // one way a card puts a key there, so the name and its state make room for it (detail_bar::make_room).
-inline climate_card::Rect bar_key(int i=0){
+inline Rect bar_key(int i=0){
   detail_bar::make_room(detail_root,detail_heading,detail_bar_state,i+1);
   const auto r=detail_bar::right_slot(detail_root,i);return {r.x,r.y,r.w,r.h};
 }

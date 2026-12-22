@@ -29,7 +29,7 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     d->row = index;
     d->lit = lit;
   }
-  auto *box = plain(card, 0, y, w, h);
+  auto *box = kit::room(card, {0, y, w, h});
   if (d) d->box = box;
   if (round) lv_obj_set_style_radius(box, std::max(0, m.radius - theme::hairline()), 0);
   const Kind kind = rowp ? rowp->kind : Kind::choice;
@@ -42,10 +42,7 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     // The part on the glass beside the list: a rounded mark inside its row, as Home Assistant's sidebar marks the page
     // it shows; in the pale accent, or on paper a rim of ink (theme::ground).
     const int inset = ui::px(m.large ? 4 : 3);
-    auto *mark = plain(box, inset, inset, w - 2 * inset, h - 2 * inset);
-    lv_obj_set_style_bg_opa(mark, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(mark, std::max(0, m.radius - inset), 0);
-    theme::ground(mark, theme::ACCENT_TINT);
+    auto *mark = kit::box(box, {.at = {inset, inset, w - 2 * inset, h - 2 * inset}, .ground = theme::ACCENT_TINT, .radius = std::max(0, m.radius - inset), .stands = true});
   }
   if (tappable) {
     lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
@@ -61,12 +58,8 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
   // The start: a part's disc in its colour, or a page row's glyph.
   if (rowp && kind == Kind::page && *rowp->icon) {
     if (rowp->tone != Tone::none) {
-      auto *disc = plain(box, left, (h - m.disc) / 2, m.disc, m.disc);
-      lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
-      theme::ground(disc, disc_role(rowp->tone));
-      auto *g = text(disc, rowp->icon, glyphs(), theme::ON_ACCENT);
-      lv_obj_set_width(g, LV_SIZE_CONTENT);
+      auto *disc = kit::box(box, {.at = {left, (h - m.disc) / 2, m.disc, m.disc}, .ground = disc_role(rowp->tone), .radius = LV_RADIUS_CIRCLE, .stands = true});
+      auto *g = kit::words(disc, rowp->icon, {.font = glyphs(), .ink = theme::ON_ACCENT});
       lv_obj_center(g);
       left += m.disc + between;
     } else {
@@ -92,34 +85,23 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     const int inset = ui::px(3) + theme::shape_rim(), size = m.step_h - 2 * inset;
     const int value_w = std::max(m.step_v, widest_value(*rowp) + ui::px(8));
     const int width = 2 * size + value_w + 2 * inset, x = right - width, y0 = (h - m.step_h) / 2;
-    auto *capsule = plain(box, x, y0, width, m.step_h);
-    lv_obj_set_style_bg_opa(capsule, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(capsule, LV_RADIUS_CIRCLE, 0);
-    theme::ground(capsule, theme::TRACK);
+    auto *capsule = kit::box(box, {.at = {x, y0, width, m.step_h}, .ground = theme::TRACK, .radius = LV_RADIUS_CIRCLE, .stands = true});
     const int reach = std::max(0, (h - size) / 2 - inset);
-    d->minus = key(capsule, "\U000F0374", inset, inset, size, reach, step_event, (void *) (intptr_t) (index * 2));
-    d->plus = key(capsule, "\U000F0415", width - inset - size, inset, size, reach, step_event,
+    d->minus = step_key(capsule, "\U000F0374", {inset, inset, size, size}, reach, step_event, (void *) (intptr_t) (index * 2));
+    d->plus = step_key(capsule, "\U000F0415", {width - inset - size, inset, size, size}, reach, step_event,
                   (void *) (intptr_t) (index * 2 + 1));
-    d->value = text(capsule, value_text(*rowp), row_font, theme::INK, LV_TEXT_ALIGN_CENTER);
-    lv_obj_set_width(d->value, value_w);
-    lv_obj_set_pos(d->value, inset + size, (m.step_h - label_h) / 2);
+    d->value = kit::words(capsule, value_text(*rowp), {.x = inset + size, .y = (m.step_h - label_h) / 2, .w = value_w, .font = row_font, .align = LV_TEXT_ALIGN_CENTER});
     right -= width + between;
   } else if (kind == Kind::choice) {
     const int seg = segment_width(m, *rowp, w - 2 * m.pad);
     if (seg) {
       const int inset = ui::px(3) + theme::shape_rim(), width = seg * rowp->option_count + 2 * inset, y0 = (h - m.step_h) / 2;
-      auto *track = plain(box, right - width, y0, width, m.step_h);
-      lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(track, LV_RADIUS_CIRCLE, 0);
-      theme::ground(track, theme::TRACK);
+      auto *track = kit::box(box, {.at = {right - width, y0, width, m.step_h}, .ground = theme::TRACK, .radius = LV_RADIUS_CIRCLE, .stands = true});
       for (int i = 0; i < rowp->option_count && i < (int) d->segs.size(); ++i) {
-        auto *s = plain(track, inset + i * seg, inset, seg, m.step_h - 2 * inset);
-        lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, 0);
+        auto *s = kit::box(track, {.at = {inset + i * seg, inset, seg, m.step_h - 2 * inset}, .radius = LV_RADIUS_CIRCLE});
         lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_ext_click_area(s, std::max(0, (h - m.step_h) / 2));
-        auto *word = text(s, option_text(*rowp, i), row_font, theme::INK, LV_TEXT_ALIGN_CENTER);
-        lv_obj_set_width(word, seg);
-        lv_obj_set_pos(word, 0, (m.step_h - 2 * inset - label_h) / 2);
+        auto *word = kit::words(s, option_text(*rowp, i), {.y = (m.step_h - 2 * inset - label_h) / 2, .w = seg, .font = row_font, .align = LV_TEXT_ALIGN_CENTER});
         lv_obj_add_event_cb(s, segment_event, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) (index * 8 + i));
         d->segs[i] = s;
       }
@@ -129,9 +111,7 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
       right -= glyph_w() + between;
       const std::string value = value_text(*rowp);
       const int value_w = std::min(text_width(value, row_font), (right - left) / 2);
-      d->value = text(box, value, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, value_w);
-      lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
+      d->value = kit::words(box, value, {.x = right - value_w, .y = (h - label_h) / 2, .w = value_w, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       right -= value_w + between;
     }
   } else if (kind == Kind::action) {
@@ -143,17 +123,13 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     }
     if (rowp->own && rowp->own->text) {
       const int value_w = (right - left) / 2;
-      d->value = text(box, value_text(*rowp), row_font, lit ? theme::ON_ACCENT : theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, value_w);
-      lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
+      d->value = kit::words(box, value_text(*rowp), {.x = right - value_w, .y = (h - label_h) / 2, .w = value_w, .font = row_font, .ink = lit ? theme::ON_ACCENT : theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       right -= value_w + between;
     }
   } else if (kind == Kind::info) {
     const std::string value = value_text(*rowp);
     const int value_w = std::min(std::max(text_width(value, row_font), (right - left) / 3), (right - left) * 3 / 5);
-    d->value = text(box, value, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_set_width(d->value, value_w);
-    lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
+    d->value = kit::words(box, value, {.x = right - value_w, .y = (h - label_h) / 2, .w = value_w, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
     right -= value_w + between;
   }
 
@@ -167,28 +143,20 @@ void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_i
     if (brief) {
       const std::string brief = facts.empty() ? std::string() : facts.front().brief;
       const int brief_w = std::min(text_width(brief, row_font), (right - left) / 2);
-      d->value = text(box, brief, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, brief_w);
-      lv_obj_set_pos(d->value, right - brief_w, (h - label_h) / 2);
+      d->value = kit::words(box, brief, {.x = right - brief_w, .y = (h - label_h) / 2, .w = brief_w, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       if (brief_w) right -= brief_w + between;
     } else {
       const int sub_h = lv_font_get_line_height(small_font()), top = (h - label_h - sub_h) / 2;
       d->room = right - left;
       auto measure = [](const std::string &s) { return text_width(s, small_font()); };
-      d->sub = text(box, summary_line(facts, d->room, measure), small_font(), theme::MUTED);
-      lv_obj_set_width(d->sub, d->room);
-      lv_obj_set_pos(d->sub, left, top + label_h);
-      d->label = text(box, name, row_font, name_ink);
-      lv_obj_set_width(d->label, right - left);
-      lv_obj_set_pos(d->label, left, top);
+      d->sub = kit::words(box, summary_line(facts, d->room, measure), {.x = left, .y = top + label_h, .w = d->room, .font = small_font(), .ink = theme::MUTED});
+      d->label = kit::words(box, name, {.x = left, .y = top, .w = right - left, .font = row_font, .ink = name_ink});
       if (lv_label_get_text(d->sub)[0]) return;
       lv_obj_set_y(d->label, (h - label_h) / 2);   // nothing to say: the name alone, in the middle
       return;
     }
   }
-  auto *label = text(box, name, row_font, name_ink);
-  lv_obj_set_width(label, std::max(0, right - left));
-  lv_obj_set_pos(label, left, (h - label_h) / 2);
+  auto *label = kit::words(box, name, {.x = left, .y = (h - label_h) / 2, .w = std::max(0, right - left), .font = row_font, .ink = name_ink});
   if (d) d->label = label;
 }
 
@@ -199,18 +167,13 @@ void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Vi
   const lv_font_t *words = m.one_line ? row_font : small_font();
   for (const Piece &piece : cards) {
     if (piece.head >= 0) {
-      auto *title = text(root, label_text(page.rows[piece.head]), words, theme::MUTED);
-      lv_obj_set_width(title, w - 2 * m.pad);
-      lv_obj_set_pos(title, x + m.pad, y + m.title_h - lv_font_get_line_height(words) - ui::px(m.large ? 4 : 2));
+      auto *title = kit::words(root, label_text(page.rows[piece.head]), {.x = x + m.pad, .y = y + m.title_h - lv_font_get_line_height(words) - ui::px(m.large ? 4 : 2), .w = w - 2 * m.pad, .font = words, .ink = theme::MUTED});
       y += m.title_h;
     }
     // The card's hairline is the glass's (theme::hairline: one pixel lit, a line of ink on paper), and its rows lie
     // inside it.
     const int line = theme::hairline(), h = piece.count * row_h + 2 * line;
-    auto *card = plain(root, x, y, w, h);
-    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(card, theme::color(theme::CARD), 0);
-    lv_obj_set_style_radius(card, m.radius, 0);
+    auto *card = kit::box(root, {{x, y, w, h}, theme::CARD, m.radius});
     lv_obj_set_style_border_width(card, line, 0);
     lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
     for (uint8_t i = 0; i < piece.count; ++i) {

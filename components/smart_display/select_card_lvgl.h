@@ -93,11 +93,10 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
     lv_obj_set_style_bg_color(row,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);
     lv_obj_set_style_opa(row,LV_OPA_50,LV_STATE_DISABLED);
     const int side=ui::px(large?16:10),check=lv_font_get_line_height(glyphs);
-    auto *name=detail_text(row,labels[i],side,(row_h-lv_font_get_line_height(text))/2,col_w-2*side-(chosen?check+side/2:0),text,
-                           LV_TEXT_ALIGN_LEFT,theme::INK);
+    auto *name=kit::words(row,labels[i],{.x=side,.y=(row_h-lv_font_get_line_height(text))/2,.w=col_w-2*side-(chosen?check+side/2:0),.font=text});
     lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);lv_obj_remove_flag(name,LV_OBJ_FLAG_CLICKABLE);
     // Every row has its tick, shown on the chosen one, so choosing another is a paint and not a new card.
-    auto *mark=detail_text(row,"\U000F012C",col_w-side-check,(row_h-check)/2,check,glyphs,LV_TEXT_ALIGN_RIGHT,theme::ACCENT_ICON);
+    auto *mark=kit::words(row,"\U000F012C",{.x=col_w-side-check,.y=(row_h-check)/2,.w=check,.font=glyphs,.ink=theme::ACCENT_ICON,.align=LV_TEXT_ALIGN_RIGHT});
     lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
     card_bind(row,t,paint,values[i],arg);
     lv_obj_add_event_cb(row,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,

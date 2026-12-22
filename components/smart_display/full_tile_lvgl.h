@@ -68,8 +68,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
     // The small slider becomes a strip a thumb finds at the bottom; the room above it is the button.
     hide_extra(w);hide_panel(w);
     int strip=ui::px(big?64:40);
-    lv_obj_set_size(w.slider,content_w,strip);lv_obj_set_ext_click_area(w.slider,slider_zone(w,strip));
-    slider_handle(w.slider,content_w,strip);
+    kit::shape(w.slider,{.at={0,0,content_w,strip}});lv_obj_set_ext_click_area(w.slider,slider_zone(w,strip));
     lv_obj_remove_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
     travel_look(w.slider,t,false,true);
     if(!lv_obj_has_state(w.slider,LV_STATE_PRESSED) && lv_slider_get_value(w.slider)!=slider_value(t))lv_slider_set_value(w.slider,slider_value(t),LV_ANIM_OFF);

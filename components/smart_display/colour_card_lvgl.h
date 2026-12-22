@@ -77,12 +77,8 @@ inline std::array<lv_obj_t *, light_presets::MAX> colour_dots{};
 // stands in the middle, like every other card.
 inline void colour_draw(const std::string &title, const light_controls::Values &v) {
   if (colour_root) { lv_obj_delete(colour_root); light_controls::forget(); }
-  colour_root = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(colour_root);
-  lv_obj_set_size(colour_root, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(colour_root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(colour_root, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_style(colour_root, theme::style(theme::Paint::page_soft), 0);
+  colour_root = kit::page(lv_screen_active(), kit::NONE);
+  lv_obj_add_style(colour_root, theme::style(theme::Paint::page_soft), 0);  // it follows the look while it is open
   lv_obj_set_style_bg_opa(colour_root, LV_OPA_COVER, 0);
   auto *card = light_controls::card = lv_obj_create(colour_root);
   lv_obj_remove_style_all(card);

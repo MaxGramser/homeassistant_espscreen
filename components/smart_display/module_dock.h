@@ -351,11 +351,7 @@ inline void icon_picture(lv_obj_t *parent, uint32_t icon, int w, int h, bool her
 
 inline bool build(bool finger) {
   drop_leaving();
-  root = lv_obj_create(lv_layer_top());
-  lv_obj_remove_style_all(root);
-  lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(root, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_color(root, theme::rgb(theme::scrim()), 0);
+  root = kit::page(lv_layer_top(), theme::scrim(), LV_OPA_TRANSP);
   lv_obj_add_event_cb(root, backdrop, LV_EVENT_CLICKED, nullptr);
 
   const int glass = overlay_card::screen_width(), H = overlay_card::screen_height();

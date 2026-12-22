@@ -37,7 +37,7 @@ inline void render_run_detail(Tile &t,bool large,int width,int height){
   // Below the bar, or below the line under it where the bar has no room for the state.
   const int top=(detail_bar_state?detail_bar::bottom():ui::px(large?80:50)+line_of(detail_font))+gap,bottom=height-ui::px(large?18:8);
   const int room=width-2*pad,w=std::min(room,ui::px(large?440:300)),h=std::min(bottom-top,ui::px(large?300:190));
-  const climate_card::Rect card{(width-w)/2,top+(bottom-top-h)/2,w,h};
+  const Rect card{(width-w)/2,top+(bottom-top-h)/2,w,h};
   detail_card(card.x,card.y,card.w,card.h);
   // The top bar says when a script, a scene or a button last ran. An automation says there whether it is on, so the last
   // time stands under its key, where the card has the height for it.
@@ -48,8 +48,8 @@ inline void render_run_detail(Tile &t,bool large,int width,int height){
   lv_obj_add_event_cb(key,[](lv_event_t *){if(const Tile *t=detail_tile())run_key_stops=tile_controls::run_stops(*t);},LV_EVENT_PRESSED,nullptr);
   card_bind(key,t,run_key_paint);
   const int inner=ui::px(large?10:6);
-  card_bind(detail_text(detail_root,"",card.x+inner,k.word_y,card.w-2*inner,text,LV_TEXT_ALIGN_CENTER,theme::INK),t,run_word_paint);
-  if(last)card_bind(detail_text(detail_root,"",card.x+inner,k.word_y+word_h,card.w-2*inner,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,run_last_paint);
+  card_bind(kit::words(detail_root,"",{.x=card.x+inner,.y=k.word_y,.w=card.w-2*inner,.font=text,.align=LV_TEXT_ALIGN_CENTER}),t,run_word_paint);
+  if(last)card_bind(kit::words(detail_root,"",{.x=card.x+inner,.y=k.word_y+word_h,.w=card.w-2*inner,.font=text,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER}),t,run_last_paint);
   if(automation){
     const bool on=t.state=="on";
     card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini_icon_font?mini_icon_font:detail_font,

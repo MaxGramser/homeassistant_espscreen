@@ -37,6 +37,7 @@ struct Values {
 #ifndef LIGHT_CONTROLS_TEST
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "kit.h"
 #include "esphome/core/hal.h"
 #include "light_choices.h"
 #include "screen_input.h"
@@ -176,20 +177,6 @@ inline void event(lv_event_t *e) {
     if (!demo && commits[row.index]) commits[row.index](value);
   }
 }
-inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *obj = lv_obj_create(parent);
-  lv_obj_remove_style_all(obj);
-  lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(obj, x, y); lv_obj_set_size(obj, w, h);
-  return obj;
-}
-inline lv_obj_t *round_end(lv_obj_t *parent, int x, int y, int size, uint32_t color) {
-  auto *end = plain(parent, x, y, size, size);
-  lv_obj_set_style_radius(end, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(end, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(end, lv_color_hex(color), 0);
-  return end;
-}
 // The colours of a row's card, set when it is built (a change of look builds the card again).
 inline void colours(Row &row) {
   lv_obj_set_style_bg_color(row.box, theme::color(theme::CARD), 0);
@@ -200,6 +187,15 @@ inline void colours(Row &row) {
   if (!row.slider) return;
   if (row.index < 2) lv_obj_set_style_border_color(row.slider, theme::color(theme::KNOB), LV_PART_KNOB);
   else lv_obj_set_style_bg_color(row.slider, theme::color(theme::KNOB), LV_PART_KNOB);
+}
+// A hue or a white shade: a gradient pill with a round knob in the chosen colour, on the colour card and in a group's
+// panel of one lamp.
+inline lv_obj_t *gradient_slider(lv_obj_t *parent, const kit::Rect &at, bool hue, int low, int high, lv_event_cb_t moved, void *user) {
+  static constexpr uint32_t SHADES[] = {WARM, COOL};
+  const bool large = ui::large();
+  return kit::slider(parent, {.at = at, .grip = kit::Grip::RING, .colours = hue ? RAINBOW : SHADES, .colour_count = hue ? 7 : 2,
+                              .low = low, .high = high, .handle = ui::px(large ? 4 : 3), .reach = ui::px(large ? 12 : 8),
+                              .on_move = moved, .user = user});
 }
 // Three white cards like the tiles: an icon, the name and the value, then a pill-shaped track.
 // Colour and temperature are gradient pills with a round knob in the chosen colour; brightness
@@ -264,10 +260,10 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
   const int radius = track_h / 2;
   const char *names[] = {screen_text::tr(screen_text::txt::light_color), screen_text::tr(screen_text::txt::light_color_temperature), screen_text::tr(screen_text::txt::light_brightness)};
   const char *icons[] = {"\U000F03D8", "\U000F050F", "\U000F0335"};
-  for (unsigned i = 0; i < 3; ++i) {
+  for (int i = 0; i < 3; ++i) {
     auto &row = rows[i]; row.index = i;
     row.h = !still ? card_h : head + under + (i < 2 ? grids[i].rows * key_h + (grids[i].rows - 1) * key_gap : level_h);
-    row.box = plain(parent, margin, top + i * spacing, w, row.h);
+    row.box = kit::room(parent, {margin, top + i * spacing, w, row.h});
     lv_obj_set_style_bg_opa(row.box, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(row.box, ui::px(large ? 18 : 10), 0);
     lv_obj_set_style_border_width(row.box, 1, 0);
@@ -289,7 +285,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       row.count = i == 0 ? light_choices::COLOURS : light_choices::SHADES;
       const int key_w = (track_w - (g.columns - 1) * key_gap) / g.columns;
       for (int n = 0; n < row.count; ++n) {
-        auto *key = row.keys[n] = plain(row.box, track_x + (n % g.columns) * (key_w + key_gap), head + (n / g.columns) * (key_h + key_gap), key_w, key_h);
+        auto *key = row.keys[n] = kit::room(row.box, {track_x + (n % g.columns) * (key_w + key_gap), head + (n / g.columns) * (key_h + key_gap), key_w, key_h});
         lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
@@ -308,62 +304,17 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       track_h = level_h;
       track_y = head;
     }
-    row.slider = lv_slider_create(row.box);
-    lv_obj_remove_style_all(row.slider);
-    lv_obj_remove_flag(row.slider, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_ext_click_area(row.slider, ui::px(large ? 12 : 8));
+    const kit::Rect track{track_x, track_y, track_w, track_h};
+    const int reach = ui::px(large ? 12 : 8), handle = ui::px(large ? 4 : 3);
     if (i < 2) {
-      // The knob travels between the centres of the two round ends.
-      round_end(row.box, track_x, track_y, track_h, i == 0 ? RAINBOW[0] : WARM);
-      round_end(row.box, track_x + track_w - track_h, track_y, track_h, i == 0 ? RAINBOW[6] : COOL);
-      unsigned segments = i == 0 ? 6 : 1;
-      int span = track_w - track_h;
-      for (unsigned n = 0; n < segments; ++n) {
-        int start = n * span / segments, end = (n + 1) * span / segments;
-        auto *stripe = plain(row.box, track_x + radius + start, track_y, end - start, track_h);
-        lv_obj_set_style_bg_opa(stripe, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(stripe, lv_color_hex(i == 0 ? RAINBOW[n] : WARM), 0);
-        lv_obj_set_style_bg_grad_color(stripe, lv_color_hex(i == 0 ? RAINBOW[n + 1] : COOL), 0);
-        lv_obj_set_style_bg_grad_dir(stripe, LV_GRAD_DIR_HOR, 0);
-      }
-      lv_obj_move_foreground(row.slider);
-      lv_obj_set_pos(row.slider, track_x + radius, track_y); lv_obj_set_size(row.slider, span, track_h);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
-      lv_obj_set_style_pad_all(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
-      lv_obj_set_style_border_width(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
-      lv_obj_set_style_outline_width(row.slider, 1, LV_PART_KNOB);
-      // A faint dark edge that lifts the white ring off a pale end of the track.
-      lv_obj_set_style_outline_color(row.slider, lv_color_black(), LV_PART_KNOB);
-      lv_obj_set_style_outline_opa(row.slider, LV_OPA_20, LV_PART_KNOB);
-      lv_slider_set_range(row.slider, i == 0 ? 0 : 2000, i == 0 ? 360 : 6500);
+      row.slider = gradient_slider(row.box, track, i == 0, i == 0 ? 0 : 2000, i == 0 ? 360 : 6500, event, &row);
     } else {
-      // Corners, handle and shortest fill as in Home Assistant's 42 px control slider. The fill keeps
-      // the track's radius: a smaller one makes LVGL draw the fill into its own full-size buffer on
-      // every redraw (20 KB on the CYD) and clip it to the track.
-      lv_obj_set_pos(row.slider, track_x, track_y); lv_obj_set_size(row.slider, track_w, track_h);
-      int corner = track_h * 12 / 42;
-      lv_obj_set_style_radius(row.slider, corner, LV_PART_MAIN);
-      lv_obj_set_style_radius(row.slider, corner, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_INDICATOR);
-      // Its fill and its track take the lamp's colour as the light is painted (preview), not here.
-      // White handle inside the end of the fill, as on the tiles (runtime_tiles::slider_handle).
-      int handle = ui::px(large ? 4 : 3), back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, 2, LV_PART_KNOB);
-      lv_obj_set_style_pad_left(row.slider, back + handle / 2 - half, LV_PART_KNOB);
-      lv_obj_set_style_pad_right(row.slider, handle / 2 - back - (track_h - half), LV_PART_KNOB);
-      lv_obj_set_style_pad_top(row.slider, -(track_h / 4), LV_PART_KNOB);
-      lv_obj_set_style_pad_bottom(row.slider, -(track_h / 4), LV_PART_KNOB);
-      // 1 % still shows a stub a third of the height wide: the range starts that far below 1.
-      int stub = std::max(track_h / 3, 2 * std::max(1, track_h / 8) + handle), below = track_w > stub ? 99 * stub / (track_w - stub) : 0;
-      // A level has no stub to hold: it counts from nothing in whole tenths.
-      lv_slider_set_range(row.slider, still ? 0 : 1 - below, 100);
+      // Corners, handle and shortest fill as in Home Assistant's 42 px control slider. Its fill and its track take the
+      // lamp's colour as the light is painted (preview), not here. A level has no stub to hold: it counts from nothing
+      // in whole tenths.
+      row.slider = kit::slider(row.box, {.at = track, .low = still ? 0 : 1, .high = 100, .stub = !still, .handle = handle,
+                                         .corner = track_h * 12 / 42, .reach = reach, .on_move = event, .user = &row});
     }
-    lv_obj_add_event_cb(row.slider, event, LV_EVENT_ALL, &row);
     colours(row);
     preview(row);
   }

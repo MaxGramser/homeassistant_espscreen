@@ -5,14 +5,10 @@
 // Its test: tests/test_tall_tile.cpp.
 #include <algorithm>
 #include <array>
+#include "rect.h"
 
 namespace tall_tile {
-struct Rect {
-  int x=0,y=0,w=0,h=0;
-  int right() const {return x+w;}
-  int bottom() const {return y+h;}
-  bool empty() const {return w<=0||h<=0;}
-};
+using ui::Rect;
 struct Metrics {
   int width=0,height=0;
   int name_h=0,state_h=0,icon=0,gap=0,touch=0,reach=0;

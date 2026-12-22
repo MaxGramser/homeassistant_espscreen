@@ -188,6 +188,7 @@ inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
 #ifndef EFFECTS_PAGE_TEST
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "kit.h"
 #include "overlay_card.h"
 #include "theme.h"
 #include "tile_icon.h"
@@ -229,68 +230,16 @@ inline const Tile *tile() { return tile_of ? tile_of(entity) : nullptr; }
 // Whether the colour card of this light shows the sparkles key.
 inline bool offered(const std::string &light) { const Tile *t = tile_of ? tile_of(light) : nullptr; return t && available(*t); }
 
-inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *obj = lv_obj_create(parent);
-  lv_obj_remove_style_all(obj);
-  lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(obj, x, y);
-  lv_obj_set_size(obj, w, h);
-  return obj;
-}
-inline lv_obj_t *text(lv_obj_t *parent, const std::string &value, const lv_font_t *font, theme::Role color,
-                      lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
-  auto *label = lv_label_create(parent);
-  lv_label_set_text(label, value.c_str());
-  lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_text_font(label, font, 0);
-  lv_obj_set_style_text_color(label, theme::color(color), 0);
-  lv_obj_set_style_text_align(label, align, 0);
-  lv_obj_set_height(label, lv_font_get_line_height(font));
-  return label;
-}
-inline lv_obj_t *card(lv_obj_t *parent, int x, int y, int w, int h, int radius) {
-  auto *obj = plain(parent, x, y, w, h);
-  lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(obj, theme::color(theme::CARD), 0);
-  lv_obj_set_style_border_width(obj, 1, 0);
-  lv_obj_set_style_border_color(obj, theme::color(theme::LINE), 0);
-  lv_obj_set_style_radius(obj, radius, 0);
-  return obj;
-}
 // The glyph a row shows: Home Assistant's icon when these fonts carry it, else one of the page's own.
-inline std::string glyph(uint32_t icon, const char *fallback) {
-  if (icon && icon_font) { lv_font_glyph_dsc_t dsc; if (lv_font_get_glyph_dsc(icon_font, &dsc, icon, 0)) return tile_icon::utf8(icon); }
-  return fallback;
-}
-// A round key like the back key of every card, with a glyph in the middle.
-inline lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char *glyph, lv_event_cb_t handler) {
-  auto *key = plain(parent, x, y, size, size);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  theme::ground(key, theme::KEY);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-  auto *label = text(key, glyph, icon_font ? icon_font : row_font, theme::INK);
-  lv_obj_set_width(label, LV_SIZE_CONTENT);
-  lv_obj_center(label);
-  lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, nullptr);
-  return key;
-}
+inline std::string glyph(uint32_t icon, const char *fallback) { return kit::glyph_in(icon_font, icon, fallback); }
 inline lv_obj_t *page_root() {
-  auto *obj = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(obj);
-  lv_obj_set_size(obj, lv_pct(100), lv_pct(100));
+  auto *obj = kit::page(lv_screen_active(), theme::PAGE_SOFT);
   // The page covers the glass, but its rows and sliders are worked with a finger, so they keep a hand's width
   // and stand in the middle: the padding makes the page's own room that card (overlay_card::content_width).
   // On a CYD and a Guition the glass is narrower than a hand already, so the padding is nought there.
   const int side = (overlay_card::screen_width() - overlay_card::content_width()) / 2;
   lv_obj_set_style_pad_left(obj, side, 0);
   lv_obj_set_style_pad_right(obj, side, 0);
-  lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);  // nothing leaks through to what lies under it
-  lv_obj_set_style_bg_color(obj, theme::color(theme::PAGE_SOFT), 0);
-  lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
   lv_obj_move_foreground(obj);
   return obj;
 }
@@ -394,9 +343,8 @@ inline void open_picker(int index) {
   // The picker stands where the page's own block stands: what is left over goes half above and half below,
   // and only when more than a finger is left (place(), overlay_card::centre).
   const int spare = m.height - m.pad - m.rows_y - h;
-  auto *holder = card(picker, m.pad, spare > ui::touch_min() ? m.rows_y + spare / 2 : m.rows_y, w, h, m.radius);
-  roller_note = text(holder, screen_text::tr(screen_text::txt::effects_loading), row_font, theme::MUTED, LV_TEXT_ALIGN_CENTER);
-  lv_obj_set_width(roller_note, w - 2 * m.inset);
+  auto *holder = kit::card(picker, {m.pad, spare > ui::touch_min() ? m.rows_y + spare / 2 : m.rows_y, w, h}, m.radius);
+  roller_note = kit::words(holder, screen_text::tr(screen_text::txt::effects_loading), {.w = w - 2 * m.inset, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
   lv_obj_center(roller_note);
   // The names of the same entity from a moment ago serve again; anything else is asked for afresh.
   if (options.entity == row.entity && options.complete && !options.names.empty()) { show_roller(); return; }
@@ -447,7 +395,7 @@ inline void draw() {
   const Placed at = place(m, static_cast<int>(specs.size()), static_cast<int>(number_count), row_text_h);
   const int row_h = at.row_h, w_rows = at.rows_w;
   if (!specs.empty()) {
-    auto *holder = card(root, at.rows_x, at.rows_y, w_rows, at.rows_h, m.radius);
+    auto *holder = kit::card(root, {at.rows_x, at.rows_y, w_rows, at.rows_h}, m.radius);
     // More rows than the glass holds: the card keeps LVGL's scrolling instead of drawing past the bottom edge.
     if (at.scrolls) {
       lv_obj_add_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
@@ -456,7 +404,7 @@ inline void draw() {
     }
     for (size_t i = 0; i < specs.size(); ++i) {
       auto &spec = specs[i];
-      auto *row = plain(holder, 0, static_cast<int>(i) * row_h, w_rows, row_h);
+      auto *row = kit::room(holder, {0, static_cast<int>(i) * row_h, w_rows, row_h});
       lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
       lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
@@ -465,21 +413,16 @@ inline void draw() {
       const int icon_h = icon_font ? lv_font_get_line_height(icon_font) : 0, text_h = row_text_h;
       int x = m.inset;
       if (icon_font) {
-        auto *icon = text(row, glyph(spec.icon, spec.fallback.c_str()), icon_font, theme::MUTED);
-        lv_obj_set_width(icon, LV_SIZE_CONTENT);
-        lv_obj_set_pos(icon, m.inset - 2, (row_h - icon_h) / 2);
+        auto *icon = kit::icon(row, glyph(spec.icon, spec.fallback.c_str()), {.x = m.inset - 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::MUTED});
         x += m.icon + 6;
       }
-      auto *name = text(row, spec.name, row_font, theme::INK);
-      lv_obj_set_pos(name, x, (row_h - text_h) / 2);
+      auto *name = kit::words(row, spec.name, {.x = x, .y = (row_h - text_h) / 2, .font = row_font});
       const int chevron_w = icon_font ? m.icon : 0;
       lv_obj_set_width(name, std::max(20, w_rows / 2 - x));
       if (icon_font) {
-        auto *chevron = text(row, "\U000F0142", icon_font, theme::CHEVRON);
-        lv_obj_set_width(chevron, LV_SIZE_CONTENT);
-        lv_obj_set_pos(chevron, w_rows - m.inset - chevron_w + 2, (row_h - icon_h) / 2);
+        auto *chevron = kit::icon(row, "\U000F0142", {.x = w_rows - m.inset - chevron_w + 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::CHEVRON});
       }
-      auto *value = text(row, row_text(spec.current), row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+      auto *value = kit::words(row, row_text(spec.current), {.font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
       const int value_x = w_rows / 2 + 4;
       lv_obj_set_pos(value, value_x, (row_h - text_h) / 2);
       lv_obj_set_width(value, std::max(20, w_rows - m.inset - chevron_w - 4 - value_x));
@@ -493,50 +436,24 @@ inline void draw() {
     const int card_w = at.number_w;
     for (size_t i = 0; i < count; ++i) {
       const auto &n = t->extra().number_rows[i];
-      auto *holder = card(root, at.number_x[i], at.number_y[i], card_w, at.number_h, m.radius);
+      auto *holder = kit::card(root, {at.number_x[i], at.number_y[i], card_w, at.number_h}, m.radius);
       const int text_h = row_text_h, text_y = m.number_inset * 3 / 4;
       int tx = m.number_inset;
       if (icon_font) {
-        auto *icon = text(holder, glyph(n.icon, "\U000F00DF"), icon_font, theme::MUTED);
-        lv_obj_set_width(icon, LV_SIZE_CONTENT);
+        auto *icon = kit::icon(holder, glyph(n.icon, "\U000F00DF"), {.font = icon_font, .ink = theme::MUTED});
         const int icon_h = lv_font_get_line_height(icon_font);
         lv_obj_set_pos(icon, m.number_inset - 2, text_y + (text_h - icon_h) / 2);
         tx += m.icon - 2 + 5;
       }
-      auto *name = text(holder, n.name, row_font, theme::INK);
-      lv_obj_set_pos(name, tx, text_y);
-      lv_obj_set_width(name, std::max(20, card_w - tx - m.number_inset - 52));
-      auto *value = text(holder, percent_text(percent_of(n.value, n.low, n.high)), row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(value, 50);
-      lv_obj_set_pos(value, card_w - m.number_inset - 50, text_y);
-      // Corners, handle and shortest fill as the colour card's brightness slider: the fill keeps the track's radius
-      // (a smaller one makes LVGL draw it into a buffer of its own on every redraw).
-      const int track_x = m.number_inset, track_w = card_w - 2 * m.number_inset, track_h = m.track_h, track_y = at.number_h - m.number_inset - track_h + 2;
-      auto *slider = lv_slider_create(holder);
-      lv_obj_remove_style_all(slider);
-      lv_obj_remove_flag(slider, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_pos(slider, track_x, track_y); lv_obj_set_size(slider, track_w, track_h);
-      lv_obj_set_ext_click_area(slider, ui::px(ui::large() ? 12 : 8));
-      const int corner = track_h * 12 / 42;
-      lv_obj_set_style_radius(slider, corner, LV_PART_MAIN);
-      lv_obj_set_style_radius(slider, corner, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
-      lv_obj_set_style_bg_color(slider, theme::color(theme::ACCENT_TINT), LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_color(slider, theme::color(theme::ACCENT_BRIGHT), LV_PART_INDICATOR);
-      const int handle = m.knob, back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
-      lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_bg_color(slider, theme::color(theme::KNOB), LV_PART_KNOB);
-      lv_obj_set_style_radius(slider, 2, LV_PART_KNOB);
-      lv_obj_set_style_pad_left(slider, back + handle / 2 - half, LV_PART_KNOB);
-      lv_obj_set_style_pad_right(slider, handle / 2 - back - (track_h - half), LV_PART_KNOB);
-      lv_obj_set_style_pad_top(slider, -(track_h / 4), LV_PART_KNOB);
-      lv_obj_set_style_pad_bottom(slider, -(track_h / 4), LV_PART_KNOB);
-      lv_slider_set_range(slider, 0, 100);
-      lv_slider_set_value(slider, percent_of(n.value, n.low, n.high), LV_ANIM_OFF);
+      auto *name = kit::words(holder, n.name, {.x = tx, .y = text_y, .w = std::max(20, card_w - tx - m.number_inset - 52), .font = row_font});
+      auto *value = kit::words(holder, percent_text(percent_of(n.value, n.low, n.high)), {.x = card_w - m.number_inset - 50, .y = text_y, .w = 50, .font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
+      const kit::Rect track{m.number_inset, at.number_h - m.number_inset - m.track_h + 2, card_w - 2 * m.number_inset, m.track_h};
+      auto *slider = kit::slider(holder, {.at = track, .track = theme::ACCENT_TINT, .fill = theme::ACCENT_BRIGHT,
+                                          .high = 100, .value = percent_of(n.value, n.low, n.high), .stub = false,
+                                          .handle = m.knob, .corner = m.track_h * 12 / 42, .reach = ui::px(ui::large() ? 12 : 8),
+                                          .on_move = slider_event, .user = reinterpret_cast<void *>(static_cast<intptr_t>(i))});
       NumberDrawn drawn; drawn.slider = slider; drawn.value = value; drawn.entity = n.entity; drawn.low = n.low; drawn.high = n.high; drawn.step = n.step;
       numbers.push_back(std::move(drawn));
-      lv_obj_add_event_cb(slider, slider_event, LV_EVENT_ALL, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
     }
   }
 }

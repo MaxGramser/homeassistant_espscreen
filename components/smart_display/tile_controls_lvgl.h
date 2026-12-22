@@ -392,12 +392,12 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   auto show=[&](unsigned i,bool on){if(w.parts[i]){if(on)lv_obj_remove_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);}};
   const bool off=usable && media_off(t), volume=!off && std::isfinite(t.volume);
   if(off){
-    w.parts[9]=media_key(w.extra,w.parts[9],at(l.play),glyph::STANDBY,w.icon_font,true,false,can(feature::MEDIA_TURN_ON),media_tile_key_event,user(1));
+    w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=glyph::STANDBY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_TURN_ON),.on_tap=media_tile_key_event,.user=user(1)});
     show(9,can(feature::MEDIA_TURN_ON));
   }else{
-    w.parts[8]=media_key(w.extra,w.parts[8],at(l.prev),glyph::PREVIOUS,key_font,false,false,can(feature::MEDIA_PREVIOUS),media_tile_key_event,user(0));
-    w.parts[9]=media_key(w.extra,w.parts[9],at(l.play),play?glyph::PAUSE:glyph::PLAY,w.icon_font,true,false,can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),media_tile_key_event,user(1));
-    w.parts[10]=media_key(w.extra,w.parts[10],at(l.next),glyph::NEXT,key_font,false,false,can(feature::MEDIA_NEXT),media_tile_key_event,user(2));
+    w.parts[8]=media_key(w.extra,w.parts[8],{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=media_tile_key_event,.user=user(0)});
+    w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=play?glyph::PAUSE:glyph::PLAY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=media_tile_key_event,.user=user(1)});
+    w.parts[10]=media_key(w.extra,w.parts[10],{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=MEDIA_KEY,.enabled=can(feature::MEDIA_NEXT),.on_tap=media_tile_key_event,.user=user(2)});
     show(9,true);
   }
   show(8,!off);show(10,!off);
@@ -618,7 +618,7 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
   const bool ready=fresh()&&t.available()&&!t.waiting(esphome::millis());
   const lv_font_t *icons=mini_icon_font?mini_icon_font:w.icon_font;
   auto key=[&](int part,const tall_tile::Rect &r,const char *glyph,bool on){
-    w.parts[part]=media_key(w.extra,w.parts[part],{r.x,r.y,r.w,r.h},glyph,icons,false,false,on,cover_tile_key_event,(void*)(uintptr_t)(slot*16+(part==13?15:part-4)));
+    w.parts[part]=media_key(w.extra,w.parts[part],{.at={r.x,r.y,r.w,r.h},.icon=glyph,.font=icons,.tone=MEDIA_KEY,.enabled=on,.on_tap=cover_tile_key_event,.user=(void*)(uintptr_t)(slot*16+(part==13?15:part-4))});
     lv_obj_set_ext_click_area(w.parts[part],0);
     set_color(w.parts[part],LV_STYLE_BG_COLOR,lv_color_hex(cover_track()));
     theme::rim(w.parts[part],true);
@@ -644,8 +644,11 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
       if(auto *v=cover_view::of(part)){v->tag=(int)w.index;cover_view::feed(*v,t);}
     }else if(g.slider){
       auto *&slider=w.parts[2+i];
-      if(!slider)slider=g.lying?cover_bar(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle)
-                               :cover_slider(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle);
+      if(!slider){
+        auto look=cover_paint::look(g.control,!g.lying,i==1,value);
+        look.on_move=slider_event;
+        slider=cover_paint::slider(w.extra,look,t.tilt_middle);
+      }
       if(captured_slider!=slider)lv_slider_set_value(slider,std::isfinite(value)?(int)std::lround((i?value:100-value)*10):(i?500:0),LV_ANIM_OFF);
       if(ready)lv_obj_remove_state(slider,LV_STATE_DISABLED);else lv_obj_add_state(slider,LV_STATE_DISABLED);
       travel_look(slider,t,i==1,i!=1);

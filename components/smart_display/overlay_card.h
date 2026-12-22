@@ -128,10 +128,9 @@ inline Reach reach(int card_width, int room) {
 }
 
 // Anything a finger must hit: the drawn size may be thinner than a finger, the touch area may not.
+inline int grown(int drawn_thickness) { return std::max(0, (ui::touch_min() - drawn_thickness) / 2); }
 inline void touchable(lv_obj_t *object, int drawn_thickness) {
-  if (!object) return;
-  const int grow = std::max(0, (ui::touch_min() - drawn_thickness) / 2);
-  lv_obj_set_ext_click_area(object, grow);
+  if (object) lv_obj_set_ext_click_area(object, grown(drawn_thickness));
 }
 
 }  // namespace overlay_card

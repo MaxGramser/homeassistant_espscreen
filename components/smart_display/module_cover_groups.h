@@ -149,36 +149,29 @@ inline void open_cover_panel(int index) {
   make_panel(index, w, h);
   int tx = inset;
   if (effects_page::icon_font) {
-    auto *ic = effects_page::text(panel, tile_controls::glyph::SLATS, effects_page::icon_font, theme::MUTED);
-    lv_obj_set_width(ic, LV_SIZE_CONTENT);
+    auto *ic = kit::words(panel, tile_controls::glyph::SLATS, {.font = effects_page::icon_font, .ink = theme::MUTED});
     const int ih = lv_font_get_line_height(effects_page::icon_font);
     lv_obj_set_pos(ic, inset - ui::px(large ? 2 : 1), pad + text_y + (text_h - ih) / 2);
     tx += ih + ui::px(large ? 6 : 4);
   }
   const int value_w = ui::px(large ? 80 : 50);
   PanelSlider p;
-  p.value = effects_page::text(panel, card.tilt && std::isfinite(b->tilt) ? screen_text::percent((int) std::lround(b->tilt)) : "", font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-  lv_obj_set_width(p.value, value_w);
-  lv_obj_set_pos(p.value, w - inset - value_w, pad + text_y);
-  auto *label = effects_page::text(panel, screen_text::tr(screen_text::txt::cover_tilt), font, theme::INK);
-  lv_obj_set_width(label, w - inset - value_w - ui::px(4) - tx);
-  lv_obj_set_pos(label, tx, pad + text_y);
+  p.value = kit::words(panel, card.tilt && std::isfinite(b->tilt) ? screen_text::percent((int) std::lround(b->tilt)) : "", {.x = w - inset - value_w, .y = pad + text_y, .w = value_w, .font = font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
+  auto *label = kit::words(panel, screen_text::tr(screen_text::txt::cover_tilt), {.x = tx, .y = pad + text_y, .w = w - inset - value_w - ui::px(4) - tx, .font = font});
   const int y = h - pad - foot - track_h;
   if (card.tilt) {
-    p.slider = cover_paint::tilt_bar(panel, inset, y, w - 2 * inset, track_h, b->tilt, t.tilt_middle);
-    lv_obj_set_ext_click_area(p.slider, ui::px(large ? 12 : 8));
-    lv_obj_add_event_cb(p.slider, blind_tilt_event, LV_EVENT_ALL, nullptr);
+    auto look = cover_paint::tilt_look({inset, y, w - 2 * inset, track_h}, false, b->tilt);
+    look.reach = ui::px(large ? 12 : 8);
+    look.on_move = blind_tilt_event;
+    p.slider = cover_paint::slider(panel, look, t.tilt_middle);
   } else {
     std::array<tile_controls::Key, 3> keys;
     const unsigned count = tile_controls::cover_tilt_keys(t, keys);
     const int gap = ui::px(large ? 8 : 4), key_w = (w - 2 * inset - (int) (count - 1) * gap) / (int) std::max(1u, count);
     for (unsigned n = 0; n < count; ++n) {
-      auto *k = effects_page::round_key(panel, inset + n * (key_w + gap), y, track_h, keys[n].icon, blind_tilt_key_event);
-      lv_obj_set_width(k, key_w);
-      lv_obj_set_style_radius(k, track_h / 2, 0);
-      lv_obj_add_event_cb(k, blind_tilt_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
-      if (lv_obj_t *g = lv_obj_get_child(k, 0)) lv_obj_center(g);
-      if (keys[n].disabled) lv_obj_set_style_opa(k, LV_OPA_40, 0);
+      const int x = inset + static_cast<int>(n) * (key_w + gap);
+      kit::key(panel, {.at = {x, y, key_w, track_h}, .icon = keys[n].icon, .faded = LV_OPA_40, .enabled = !keys[n].disabled,
+                       .on_tap = blind_tilt_key_event, .user = reinterpret_cast<void *>(static_cast<intptr_t>(n))});
     }
   }
   panel_sliders.push_back(p);
@@ -191,7 +184,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   const bool large = ui::large();
   const auto user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
   Card c; c.entity = b.entity; c.cover = true;
-  c.box = effects_page::card(parent, x, y, w, h, ui::px(large ? 18 : 10));
+  c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_obj_add_event_cb(c.box, blind_card_event, LV_EVENT_SHORT_CLICKED, user);
@@ -200,8 +193,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   const int key = std::min(ui::touch_min(), h - 2 * ui::px(large ? 8 : 4));
   int right = w;
   if (blind_panel(b)) {
-    c.key = effects_page::round_key(c.box, w - inset - key, (h - key) / 2 - 1, key, "\U000F01D8", [](lv_event_t *) {});
-    lv_obj_add_event_cb(c.key, key_event, LV_EVENT_SHORT_CLICKED, user);
+    c.key = kit::key(c.box, {.at = {w - inset - key, (h - key) / 2 - 1, key, key}, .icon = "\U000F01D8", .on_tap = key_event, .user = user});
     right = w - key - ui::px(large ? 10 : 5);
   }
   const bool bar = blind_bar(b);
@@ -210,8 +202,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   const int line_y = bar ? text_y : (h - text_h) / 2 - 1;
   int text_x = inset, name_right = right - inset;
   if (effects_page::icon_font) {
-    c.icon = effects_page::text(c.box, "", effects_page::icon_font, theme::MUTED);
-    lv_obj_set_width(c.icon, LV_SIZE_CONTENT);
+    c.icon = kit::words(c.box, "", {.font = effects_page::icon_font, .ink = theme::MUTED});
     const int icon_h = lv_font_get_line_height(effects_page::icon_font);
     lv_obj_set_pos(c.icon, inset - ui::px(large ? 2 : 1), line_y + (text_h - icon_h) / 2);
     text_x += icon_h + ui::px(large ? 6 : 4);
@@ -219,26 +210,19 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   if (count) {
     const int gap = ui::px(large ? 6 : 4);
     for (unsigned n = 0; n < count; ++n) {
-      auto *k = effects_page::round_key(c.box, right - inset - (int) (count - n) * key - (int) (count - 1 - n) * gap, (h - key) / 2 - 1, key,
-                                        keys[n].icon, [](lv_event_t *) {});
-      lv_obj_add_event_cb(k, blind_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(index * 4 + (int) n)));
-      c.keys[n] = k;
+      const int left = right - inset - (int) (count - n) * key - (int) (count - 1 - n) * gap;
+      c.keys[n] = kit::key(c.box, {.at = {left, (h - key) / 2 - 1, key, key}, .icon = keys[n].icon, .on_tap = blind_key_event,
+                                   .user = reinterpret_cast<void *>(static_cast<intptr_t>(index * 4 + (int) n))});
     }
     name_right -= (int) count * key + (int) (count - 1) * gap + ui::px(large ? 10 : 5);
   }
-  auto *name = effects_page::text(c.box, b.name.empty() ? b.entity : b.name, font, theme::INK);
-  lv_obj_set_width(name, std::max(ui::px(20), name_right - text_x));
-  lv_obj_set_pos(name, text_x, line_y);
+  auto *name = kit::words(c.box, b.name.empty() ? b.entity : b.name, {.x = text_x, .y = line_y, .w = std::max(ui::px(20), name_right - text_x), .font = font});
   if (bar) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
-    c.slider = brightness_slider(c.box, inset, h - foot - track_h - 2, right - 2 * inset, track_h);
-    still_glass::counts_down(c.slider, true);
     // The lamp's slider in the cover's colours, its fill the share the cover is closed (Home Assistant's cover-position).
-    lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::track()), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::ACCENT), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_KNOB);
-    lv_obj_add_event_cb(c.slider, blind_slider_event, LV_EVENT_ALL, user);
+    c.slider = lamp_slider(c.box, {inset, h - foot - track_h - 2, right - 2 * inset, track_h}, cover_paint::track(), cover_paint::ACCENT,
+                           blind_slider_event, user);
+    still_glass::counts_down(c.slider, true);
   }
   cards.push_back(std::move(c));
   paint_blind(cards.back(), b, true);

@@ -36,70 +36,13 @@ inline void cover_slider_event(lv_event_t *e){
   const float percent=std::lround(std::clamp(raw,0,1000)/10.0f);
   cover_go(t,call,tilt?percent:100-percent,0,tilt);
 }
-// One slider. The position fills from the top by how far the cover is closed; the tilt has no fill and its
-// handle moves over the slats, drawn at their angle (firmware 0.57.0).
-inline lv_obj_t *cover_slider(lv_obj_t *parent,int x,int y,int w,int h,float value,bool tilt,lv_event_cb_t callback=nullptr,void *user=nullptr,bool middle=false){
-  int radius=std::max(8,w/7),handle_h=std::max(4,w/18),handle_w=tilt?w*3/5:w*2/5,inset=std::max(6,w/9);
-  if(tilt)detail_shape(parent,x,y,w,h,cover_track(),radius);
-  auto *slider=lv_slider_create(parent);lv_obj_remove_style_all(slider);
-  lv_obj_set_pos(slider,x,y);lv_obj_set_size(slider,w,h);lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_VERTICAL);
-  lv_obj_set_style_radius(slider,radius,LV_PART_MAIN);lv_obj_set_style_radius(slider,radius,LV_PART_INDICATOR);
-  lv_obj_set_style_bg_color(slider,lv_color_hex(cover_track()),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,tilt?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_MAIN);
-  lv_obj_set_style_bg_color(slider,lv_color_hex(COVER_ACCENT),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,tilt?LV_OPA_TRANSP:LV_OPA_COVER,LV_PART_INDICATOR);
-  lv_obj_set_style_bg_color(slider,tilt?lv_color_hex(COVER_ACCENT):theme::color(theme::KNOB),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-  lv_obj_set_style_radius(slider,LV_RADIUS_CIRCLE,LV_PART_KNOB);
-  lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
-  // LVGL centres the knob on the end of the fill in a square as wide as the slider; the pads shrink it to a
-  // handle bar. The position's handle sits inside the blind, an inset above its edge; the tilt's is centred.
-  int side=-(w-handle_w)/2;
-  lv_obj_set_style_pad_left(slider,side,LV_PART_KNOB);lv_obj_set_style_pad_right(slider,side,LV_PART_KNOB);
-  if(tilt){
-    int squeeze=-(w-2*handle_h)/2;
-    lv_obj_set_style_pad_top(slider,squeeze,LV_PART_KNOB);lv_obj_set_style_pad_bottom(slider,squeeze,LV_PART_KNOB);
-    // A margin past both ends keeps the handle on the track at 0 and 100 %.
-    int margin=1000*(inset+handle_h)/std::max(1,h-2*(inset+handle_h));
-    lv_slider_set_range(slider,-margin,1000+margin);
-    lv_slider_set_value(slider,std::isfinite(value)?(int)std::lround(std::clamp(value,0.0f,100.0f)*10):500,LV_ANIM_OFF);
-    lv_obj_add_event_cb(slider,cover_paint::slats_draw,LV_EVENT_DRAW_MAIN_BEGIN,(void*)(uintptr_t)(middle?1:0));
-  }else{
-    lv_obj_set_style_pad_top(slider,inset+handle_h-w/2,LV_PART_KNOB);lv_obj_set_style_pad_bottom(slider,1-inset-w/2,LV_PART_KNOB);
-    // Reversed, the fill hangs from the top; the stub past 0 holds the handle of a cover that is fully open.
-    int stub=inset+handle_h+inset,below=1000*stub/std::max(1,h-stub);
-    lv_slider_set_range(slider,1000,-below);
-    lv_slider_set_value(slider,std::isfinite(value)?(int)std::lround((100.0f-std::clamp(value,0.0f,100.0f))*10):0,LV_ANIM_OFF);
-  }
-  // A thin track is fine to look at, not to hit: the touch area is grown to a finger's size.
-  overlay_card::touchable(slider,w);
-  if(callback){lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_set_ext_click_area(slider,0);lv_obj_add_event_cb(slider,callback,LV_EVENT_ALL,user);}
-  else {
-  lv_obj_add_event_cb(slider,cover_slider_event,LV_EVENT_VALUE_CHANGED,(void*)(uintptr_t)(tilt?1:0));
-  lv_obj_add_event_cb(slider,cover_slider_event,LV_EVENT_RELEASED,(void*)(uintptr_t)(tilt?1:0));
+// One slider of the card. A thin track is fine to look at, not to hit: it takes a finger a finger wide.
+inline lv_obj_t *cover_slider(const kit::Rect &at,const Tile &t,bool tilt,float percent){
+  auto look=cover_paint::look(at,true,tilt,percent);
+  look.reach=overlay_card::grown(at.w);
+  look.on_move=cover_slider_event;look.user=(void*)(uintptr_t)(tilt?1:0);
+  auto *slider=cover_paint::slider(detail_root,look,t.tilt_middle);
   if(detail_action_count<32)detail_actions[detail_action_count++]=slider;
-  }
-  return slider;
-}
-inline void slider_handle(lv_obj_t *slider,int width,int height);
-// The same two lying across a card one bar high (firmware 0.57.0), as Home Assistant's cover-position and
-// cover-tilt-position tile features: the position fills from the left by how far the cover is closed (Home Assistant's
-// slider is `inverted`), so a closed cover is a full bar, as the standing slider and the tile's strip are; the white
-// handle of every tile bar (slider_handle); the tilt keeps its slats and its accent handle.
-inline lv_obj_t *cover_bar(lv_obj_t *parent,int x,int y,int w,int h,float value,bool tilt,lv_event_cb_t callback,void *user,bool middle=false){
-  lv_obj_t *slider=nullptr;
-  if(tilt)slider=cover_paint::tilt_bar(parent,x,y,w,h,value,middle);
-  else{
-    slider=lv_slider_create(parent);lv_obj_remove_style_all(slider);
-    lv_obj_set_pos(slider,x,y);lv_obj_set_size(slider,w,h);lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_HORIZONTAL);
-    lv_obj_set_style_bg_color(slider,lv_color_hex(cover_track()),LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);
-    lv_obj_set_style_bg_color(slider,lv_color_hex(COVER_ACCENT),LV_PART_INDICATOR);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
-    lv_obj_set_style_opa(slider,LV_OPA_50,LV_STATE_DISABLED);
-    lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);
-    lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-    slider_handle(slider,w,h);
-    lv_slider_set_value(slider,std::isfinite(value)?(int)std::lround((100.0f-std::clamp(value,0.0f,100.0f))*10):0,LV_ANIM_OFF);
-  }
-  overlay_card::touchable(slider,h);
-  lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_set_ext_click_area(slider,0);
-  lv_obj_add_event_cb(slider,callback,LV_EVENT_ALL,user);
   return slider;
 }
 // A row of pill keys with an icon each, as the climate card's modes. A key that cannot move the cover further
@@ -142,7 +85,7 @@ inline void cover_battery(const Tile &t,bool large,int width){
   int level=(int)std::lround(std::clamp(t.battery,0.0f,100.0f));
   int line=lv_font_get_line_height(font),block=meter_h+gap+line,cx=slot.x+bar/2,y=bar_y+(bar-block)/2;
   vacuum_battery(detail_root,cx-meter_w/2-1,y,meter_w,meter_h,t.battery);
-  detail_text(detail_root,screen_text::percent(level),cx-bar/2-8,y+meter_h+gap,bar+16,font,LV_TEXT_ALIGN_CENTER,theme::MUTED);
+  kit::words(detail_root,screen_text::percent(level),{.x=cx-bar/2-8,.y=y+meter_h+gap,.w=bar+16,.font=font,.ink=theme::MUTED,.align=LV_TEXT_ALIGN_CENTER});
 }
 // A blind's slider is dragged, so it needs millimetres of glass, not a share of it: a panel that is wide and
 // short (800 x 480 at 217 dpi, a 480 x 272 strip) cannot give a stack of slider, value and keys that height
@@ -291,8 +234,8 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
       // No wider than its words: a number as wide as the window is one area with it to LVGL, which then draws the card
       // under both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
       if(below){const int own=std::min(width,ui::mm(32));at+=(width-own)/2;width=own;}
-      cover_values[tilt?1:0]=card_bind(detail_text(detail_root,"",at,ty,width,big,align,theme::INK),t,cover_value_paint,"",tilt);
-      if((below&&card.tilt)||alone)detail_text(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),at,ty+value_h-ui::px(4),width,text,align,theme::SUBTLE);
+      cover_values[tilt?1:0]=card_bind(kit::words(detail_root,"",{.x=at,.y=ty,.w=width,.font=big,.align=align}),t,cover_value_paint,"",tilt);
+      if((below&&card.tilt)||alone)kit::words(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),{.x=at,.y=ty+value_h-ui::px(4),.w=width,.font=text,.ink=theme::SUBTLE,.align=align});
     };
     hold(x,w,alone);
     if(below)number(alone,x,w,y+h+2,LV_TEXT_ALIGN_CENTER);
@@ -315,20 +258,20 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
       int slider_h=box_h-2*edge-value_h-caption_h+4;
       int x=pad+(box_w-(count*slider_w+(count-1)*slider_gap))/2;
       for(int i=0;i<count;++i,x+=slider_w+slider_gap){
-        card_bind(cover_slider(detail_root,x,top+edge,slider_w,slider_h,parts[i].value,parts[i].tilt,nullptr,nullptr,t.tilt_middle),t,cover_slider_paint,"",parts[i].tilt);
+        card_bind(cover_slider({x,top+edge,slider_w,slider_h},t,parts[i].tilt,parts[i].value),t,cover_slider_paint,"",parts[i].tilt);
         int ty=top+edge+slider_h+2,room=slider_w+slider_gap-4;
-        cover_values[parts[i].tilt?1:0]=card_bind(detail_text(detail_root,percent(parts[i].value),x-(room-slider_w)/2,ty,room,big,LV_TEXT_ALIGN_CENTER,theme::INK),t,cover_value_paint,"",parts[i].tilt);
-        detail_text(detail_root,parts[i].caption,x-(room-slider_w)/2,ty+value_h,room,text,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);
+        cover_values[parts[i].tilt?1:0]=card_bind(kit::words(detail_root,percent(parts[i].value),{.x=x-(room-slider_w)/2,.y=ty,.w=room,.font=big,.align=LV_TEXT_ALIGN_CENTER}),t,cover_value_paint,"",parts[i].tilt);
+        kit::words(detail_root,parts[i].caption,{.x=x-(room-slider_w)/2,.y=ty+value_h,.w=room,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});
       }
     }else{
       // The small screen puts the value and name beside each slider.
       int slider_h=box_h-2*edge,label_w=side_label;
       int column=slider_w+8+label_w,x=pad+(box_w-(count*column+(count-1)*slider_gap))/2;
       for(int i=0;i<count;++i,x+=column+slider_gap){
-        card_bind(cover_slider(detail_root,x,top+edge,slider_w,slider_h,parts[i].value,parts[i].tilt,nullptr,nullptr,t.tilt_middle),t,cover_slider_paint,"",parts[i].tilt);
+        card_bind(cover_slider({x,top+edge,slider_w,slider_h},t,parts[i].tilt,parts[i].value),t,cover_slider_paint,"",parts[i].tilt);
         int ty=top+(box_h-value_h-caption_h)/2;
-        cover_values[parts[i].tilt?1:0]=card_bind(detail_text(detail_root,percent(parts[i].value),x+slider_w+8,ty,label_w,big,LV_TEXT_ALIGN_LEFT,theme::INK),t,cover_value_paint,"",parts[i].tilt);
-        detail_text(detail_root,parts[i].caption,x+slider_w+8,ty+value_h,label_w,text,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+        cover_values[parts[i].tilt?1:0]=card_bind(kit::words(detail_root,percent(parts[i].value),{.x=x+slider_w+8,.y=ty,.w=label_w,.font=big}),t,cover_value_paint,"",parts[i].tilt);
+        kit::words(detail_root,parts[i].caption,{.x=x+slider_w+8,.y=ty+value_h,.w=label_w,.font=text,.ink=theme::SUBTLE});
       }
     }
   }else{
@@ -336,8 +279,8 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
     detail_card(pad,top,box_w,box_h);
     const lv_font_t *icon_font=widgets[0].icon_font?widgets[0].icon_font:mini_icon_font;
     int halo=std::min(box_h-24,ui::px(large?120:72));
-    auto *ring=detail_shape(detail_root,pad+(box_w-halo)/2,top+(box_h-halo)/2,halo,halo,cover_track(),halo/2);
-    if(icon_font)card_bind(detail_text(ring,icon_for(t),0,(halo-lv_font_get_line_height(icon_font))/2,halo,icon_font,LV_TEXT_ALIGN_CENTER,theme::foreground(COVER_ACCENT)),t,cover_icon_paint);
+    auto *ring=kit::box(detail_root,{{pad+(box_w-halo)/2,top+(box_h-halo)/2,halo,halo},cover_track(),halo/2});
+    if(icon_font)card_bind(kit::words(ring,icon_for(t),{.y=(halo-lv_font_get_line_height(icon_font))/2,.w=halo,.font=icon_font,.ink=theme::foreground(COVER_ACCENT),.align=LV_TEXT_ALIGN_CENTER}),t,cover_icon_paint);
   }
   // Beside the sliders the keys stand under each other, like the switch on the wall next to a blind; under
   // them they keep their rows. Where a stack of whole keys does not fit they get lower, or two stacks, before they get narrow

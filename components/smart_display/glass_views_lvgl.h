@@ -22,13 +22,7 @@ inline void glass_rest(uint32_t ms) {
   screen_input::touch_guard.consume();
   screen_input::edge_swipe.end();
   glass_fingers_let_go();
-  if (!glass_rest_sheet) {
-    glass_rest_sheet = lv_obj_create(lv_layer_sys());
-    lv_obj_remove_style_all(glass_rest_sheet);
-    lv_obj_set_size(glass_rest_sheet, lv_pct(100), lv_pct(100));
-    lv_obj_remove_flag(glass_rest_sheet, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(glass_rest_sheet, LV_OBJ_FLAG_CLICKABLE);
-  }
+  if (!glass_rest_sheet) glass_rest_sheet = kit::page(lv_layer_sys(), kit::NONE);
   if (glass_rest_timer) lv_timer_delete(glass_rest_timer);
   glass_rest_timer = lv_timer_create([](lv_timer_t *timer) {
     glass_fingers_let_go();

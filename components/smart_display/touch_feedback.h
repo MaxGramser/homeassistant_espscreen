@@ -34,7 +34,7 @@ struct Step {
 constexpr int STEPS = 20;
 constexpr int MOST_AT_ONCE = 2;
 
-// The step a value is on. A range that reaches below zero only to draw a round end at 0 (runtime_tiles' slider_handle)
+// The step a value is on. A range that reaches below zero only to draw a round end at 0 (kit.cpp, BarGrip)
 // counts from 0, and a reversed one (a cover's, whose fill hangs from the top) the same way round.
 inline int step_of(int value, int low, int high) {
   if (low > high) std::swap(low, high);
