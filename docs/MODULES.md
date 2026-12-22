@@ -115,7 +115,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   `weather_sky` in their hello; any other gets the standard tile.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
-  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
+  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`, drawn by `clock_tile.cpp`). Its screens say `clock_faces` and
   `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
   The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
   and the four faces of `clock_tile.cpp` on its tiles.

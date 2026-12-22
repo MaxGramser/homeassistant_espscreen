@@ -51,7 +51,7 @@ leaves them out.
   a screen without it, and the add-on asks for firmware 0.8.0 first.
 - **On the screen** a key is a `Tile` with `parent` and `key` (`runtime_model.h`). `place()` gives it its clock's page
   and no cell. `place_page` lends it the card of a cell the full-page clock covers, takes that card out of the grid
-  (`key_shape`) and puts it where `bedside_layout` says. The card is drawn round (`render_slot`, `w.key`), so its
+  (`key_shape`) and puts it where `bedside_layout` says. The card is drawn round (`tile_paint_lvgl.h`, `w.key`), so its
   colours, icon, busy sheet, tap, hold and animations are the tile's own code. The clock draws the digits and the
   key names (`render_bedside`).
 - **The editor** lists a key as a tile with `in` and `key` and a slot of -1 (`model/pages.ts`). The grid shows only

@@ -188,7 +188,7 @@ screen with older firmware gets the keys too until it is updated.
   (`tests/test_vacuum_model.cpp`).
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
-  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what runtime_tiles.h reaches of it.
+  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with

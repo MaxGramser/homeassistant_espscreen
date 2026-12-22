@@ -682,7 +682,7 @@ struct SceneMaker {
   const float spacing = 0.175f * d, device_spacing = 0.11f * d, turn = 0.55f * d;
   const Steps st = faces();
   const int name_w = name_width(ft, w), gap = ui::px(2);
-  P grid, solar, battery, home, slot[4];
+  P grid{}, solar{}, battery{}, home{}, slot[4]{};
 
   Steps faces() const {
     Steps s = ft.steps();

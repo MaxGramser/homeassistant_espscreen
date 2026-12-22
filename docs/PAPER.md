@@ -206,7 +206,7 @@ What the table says, and why:
   was no switch at all.
 - **Colour carries no state; a shape does.** A state's colour is ink for any state and the tone of what is not there
   for "off" (`theme::state`). A tile that is on is a disc of ink with its glyph left open in it; a tile that is off
-  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `render_slot`). The same pair
+  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `tile_paint_lvgl.h`). The same pair
   says it wherever a disc carries a state: a key tile, the alarm's and the lock's big disc (armed and locked are the
   disc of ink), the thermostat's mode in use, a round key that is on (`KEY_ON`, `KEY_ON_ICON`). A chosen segment of
   a row, a chosen name and the alarm's chosen mode are ink with their words left open; what is not chosen is its

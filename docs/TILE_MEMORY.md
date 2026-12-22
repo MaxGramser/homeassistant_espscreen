@@ -197,7 +197,7 @@ entities are thin and price a type up to ten times too low.
 **Estimate it.** `python tools/estimate_tile_memory.py <type>` builds the tile's state message with the add-on's own code
 from an example state (`tools/tile_memory_examples.json`, or `--state` with an entity of your own) and prices what the
 screen keeps of it. It reads what to price from the firmware's own source: the attributes and extras
-`page_receiver.cpp` takes, the longest text it keeps of each, and the lists it keeps as one text. Its constants (a heap
+the `receive_*.h` readers take, the longest text they keep of each, and the lists they keep as one text. Its constants (a heap
 block's overhead, the size of a list's slots, a std::vector doubling its room as it grows) come from the bench, and it
 comes within about 15 bytes of the measured prices on average. `tests/test_tile_memory.py` holds every catalogue price
 within 15 % (or 48 bytes) of its estimate, so a firmware that starts keeping more cannot leave a price behind.
@@ -245,7 +245,7 @@ least of it there has been since the screen started, and `room`, the room the ed
   in `module_sections.h`.
 - The screen: `components/smart_display/page_protocol.h` (the ceilings), `layout_memory_lvgl.h` (`layout_cost`,
   `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
-  `page_receiver.cpp` (the lean
+  `receive_tile.h` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
 - The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`), `server.py`
   (`ceilings`, `memory`), `page_capabilities.py` (kept for offline editing).

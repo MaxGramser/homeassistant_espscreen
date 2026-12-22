@@ -59,7 +59,7 @@ Rules:
 | [lvgl-replace-style-selector.md](lvgl-replace-style-selector.md) | LVGL 9.5's lv_obj_replace_style with LV_PART_ANY \| LV_STATE_ANY overwrites each replaced style's selector; the report LVGL could get, not sent | 2026-11-16 |
 | [card-look-on-glass.md](card-look-on-glass.md) | A card's look (sections whose tiles follow the contrast) is proven on the host and in the preview, not yet seen on glass; the file holds what to look at | 2026-11-15 |
 | [render-swipe-past-excluded-pages.md](render-swipe-past-excluded-pages.md) | Host render checks that failed on dev: the swipe past excluded pages, automation, remote and bars. Solved 2026-11-16 | 2026-11-15 |
-| [binder-still-large.md](binder-still-large.md) | runtime_tiles.h went from 14,333 lines to 4,550 in thirty-three parts; what is left in it, and server.py, still want cutting | 2026-11-16 |
+| [binder-still-large.md](binder-still-large.md) | runtime_tiles.h went from 14,333 lines to a list of its parts; what is left are some twenty functions of 125 to 170 lines, and server.py and plugins.py | 2026-12-22 |
 | [sections-left-open.md](sections-left-open.md) | What sections leave open: their price in the memory budget and the receiver untested on its own (the header height: solved) | 2026-11-15 |
 | [slow-single-cards.md](slow-single-cards.md) | A scene card draws in 17 to 18 ms and a light card once in 44 ms, where most cards take 2 to 8; a 2 x 2 player's 33 ms went with the page built from the loop, its paint still sets every value again | 2026-11-17 |
 | [camera-tile-picture-left-on-the-next-page.md](camera-tile-picture-left-on-the-next-page.md) | A camera tile's last picture stayed on the next page where that page drew nothing; a redraw at the stream's end is in, not yet proven | 2026-11-15 |

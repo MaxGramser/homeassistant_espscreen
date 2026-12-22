@@ -181,7 +181,7 @@ settings, so a new setting never travels in the layout message.
   off, and after how many seconds), dark mode (`0x44524B31`), page buttons (`0x50474231`), loop pages (`0x4C4F5031`),
   the home button (`0x48425431`, firmware 0.60.0: before it the button was back after every restart, GitHub #319),
   debug mode (`0x44424731`), number format (`0x4E554D31`) and rotation (`0x524F5431`); beside the settings, the grids
-  ESP Screens gave the screen (`0x47524431`), the alarm lock (`runtime_tiles.h`) and the CYD's calibration
+  ESP Screens gave the screen (`0x47524431`), the alarm lock (`stored_settings_lvgl.h`) and the CYD's calibration
   (`0x43594403`, `cyd_calibration.h`). Never reuse, renumber or reshape an existing key's record without a migration;
   a new value gets a new key.
 

@@ -277,7 +277,7 @@ Every step is additive. The hello's record and feature are new keys that an olde
 | `components/smart_display/storage_volume.h`, `sd_files.h` | The seam: `Volume`, and what `Slot` gains for it |
 | `components/sd_card/sd_card.cpp`, `.h` | `Volume` on FatFs, `with`, `look`, the free room, the count |
 | `components/smart_display/http_get.h` | A POST with a chunked body, which a screen's voice uses too |
-| `components/smart_display/page_receiver.cpp`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
+| `components/smart_display/receive_answers.h`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
 | `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
 
 A board without a slot compiles none of it. The boards with a slot are ESP32-P4 and, with the Guition 4848S040,

@@ -175,7 +175,7 @@ Editor ── template ──> add-on ── render_template (one per template) 
 | Part | Files |
 |---|---|
 | Add-on | `text_tile.py` (rows, limits, entity facts), `template_service.py` (subscriptions), `server.py` (`subscribe_template`, `text_message`, `/api/text/preview`, `/api/text/entity`, the `text_tiles` flag), `core.py` (`screen.text`, its option), `page_layout.py` (`textTemplate`), `page_delivery.py` (`text_tiles`, `text_bytes` in caps) |
-| Firmware | `modules.py`, `module_text_card.h` (data and plan), `module_text_card.cpp` and `_view.h` (paint), `runtime_model.h`, `page_receiver.cpp` (`x.md`), `runtime_tiles.h` (render, release, empty card), `hw.cpp` (caps), `packages/core.yaml` (hello `text_card`) |
+| Firmware | `modules.py`, `module_text_card.h` (data and plan), `module_text_card.cpp` and `_view.h` (paint), `runtime_model.h`, `receive_types.h` (`x.md`), `tile_faces_lvgl.h` (its row: render, release, empty card), `hw.cpp` (caps), `packages/core.yaml` (hello `text_card`) |
 | Catalogue | `catalogue/screen.yaml` `cards.text` (its price, docs/TILE_MEMORY.md) |
 | Editor | `TextSection.vue`, `TemplateEditor.vue` (CodeMirror), `model/template-complete.ts`, `model/library.ts`, `tile-options.ts`, `page-validation.ts`, `pages.ts`, `types.ts` |
 | Tests | `tests/test_text_tile.py`, `tests/test_text_card.cpp`, `web/tests/template-complete.spec.ts` |

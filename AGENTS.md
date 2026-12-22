@@ -25,6 +25,10 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 |---|---|---|
 | understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h`, `glass_owner.h` |
 | support a new entity type, or a new control on a tile | docs/CATALOGUE.md | `catalogue/<type>.yaml`, `catalogue/_ha.json` |
+| add a key, words, a slider or a box to a page, or give all of them a new property | docs/ARCHITECTURE.md, "The binder and its parts"; docs/RESPONSIVE.md, "Three sizes of key" | `kit.h`, `kit.cpp`, `key_sizes.h`, `card_keys_lvgl.h`, `tests/test_kit.py` |
+| add a tile that draws itself, or a card a tap opens | docs/ARCHITECTURE.md, "The binder and its parts" | its row in `FACES` (`tile_faces_lvgl.h`) or in `CARD_KINDS` (`card_kinds_lvgl.h`) |
+| have a screen read a new message, or a new field of one | docs/ARCHITECTURE.md, "The binder and its parts" | `READERS` in `page_receiver.cpp`, `receive_*.h` |
+| change how the firmware's code is built, without changing what a screen shows | docs/TESTING.md, "Two builds held against each other" | `tools/compare_glass.py`, `tools/format_cpp.py` |
 | add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core.py` |
 | give a board a setting of its own (Extras: on the screen, in the app, in Home Assistant) | docs/SETTINGS.md, "A board's own settings" | `boards.yaml` `settings`, the board's `BOOT_BOARD_SETTINGS`, `entity_settings.py` |
 | add a board | docs/ADDING_A_BOARD.md, then docs/BOARD_RELEASES.md | `boards.yaml`, `packages/boards/<file>.yaml` |
@@ -70,7 +74,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | make something move, dim the page behind an overlay, or change the whole glass at once | docs/MOTION.md | `screen_motion.h`, `glass::veil`, `sheet_motion.h`, `hw::Caps::motion` |
 | change what differs between a glass that is lit and a glass of ink, or add a part a card asks for (a disc that says a state, a mark, a part that waits) | docs/GLASS_KINDS.md | `glass_kind.h`, `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_glass_kinds.py` |
 | give a board a glass of e-paper, or change how one prints, its inks or a slider on it | docs/PAPER.md | `components/paper_glass/`, `still_glass_lvgl.h`, `level_bar.h`, the ink table in `theme.h` |
-| make a card follow a change without being built again | docs/CARD_PARTS.md | `card_bind()`, `card_shaped()` in `runtime_tiles.h` |
+| make a card follow a change without being built again | docs/CARD_PARTS.md | `card_bind()`, `card_shaped()` in `card_bind_lvgl.h` |
 | suggest a plugin for hardware a board has (New screen's Plugins step, the card above a screen) | docs/PLUGINS.md, "Plugins a board starts with" | `RULES` in `screen_manager/app/plugin_defaults.py` |
 | change how a plugin's own tile is shown in the editor, or how its code reaches the preview | docs/EMULATOR_ARCHITECTURE.md, "Plugins" | `web/wasm/build_plugin.py`, `web/wasm/toolchain.py`, `screen_manager/app/plugin_module.py`, `web/src/components/GlassFaces.vue` |
 | give a board's SD slot to plugins, or change what a plugin reads of a card | docs/SD_CARD.md | `components/sd_card/`, `sd_files.h`, `tests/test_sd_files.cpp`, `tests/test_photo_fit.cpp` |
@@ -114,6 +118,10 @@ Most of these are guarded by a test; the test names the doc to read when it fail
 - **Behaviour lives once.** Shared UI in `packages/core.yaml` and `components/smart_display`; a board file holds
   hardware and sizes only. A size decision in C++ goes through `ui::px()`/`ui::mm()` and the class through
   `ui::large()`, never through a pixel count of the glass or a board's name.
+- **A page is put together from the kit.** Boxes, words, keys, rows of choices and sliders come from `kit.h`, with their
+  properties by name; a key has one of three heights. What a card draws is a plan (a struct with what it knows and where
+  things stand) and a short function for each part of it. The C++ is laid out by `tools/format_cpp.py` alone, with
+  `.clang-format`: run it before a commit, `tools/check.sh` fails on a line it would change.
 - **A fixed set of fonts.** Every board has the same font ids, sized by its look (docs/RESPONSIVE.md, "Fonts"). A new
   card takes the largest step that fits instead of bringing a size of its own: every font costs flash, and the 4 MB
   boards (the CYD first) are close to their budget.

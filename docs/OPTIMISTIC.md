@@ -79,7 +79,7 @@ sheet (`Tile::begin`).
 
 ## Using it
 
-In `runtime_tiles.h`, a control that changes a value calls one function:
+A control that changes a value calls one function (`optimistic_lvgl.h`):
 
 ```cpp
 wish(t, optimistic::Field::OPTION, option, t.service("select_option"), "option", option);

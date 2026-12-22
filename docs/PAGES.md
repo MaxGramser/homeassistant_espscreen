@@ -613,7 +613,7 @@ one. So the add-on keeps what it sends small and rare, in two ways.
   come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
   state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
   (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
-  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `receive_layout.h`.
 
 ## Storage and recovery
 
@@ -673,7 +673,7 @@ Keep the pre-upgrade backup if an older add-on must be restored. Older add-ons c
 | Editor history, workspace persistence and conflict recovery | `web/src/model/draft-history.ts`, `page-workspace.ts`, `page-conflict.ts` |
 | Editor page operations and preview navigation | `web/src/model/pages.ts` |
 | Firmware page metadata, navigation history and transfer guards | `components/smart_display/page_protocol.h` |
-| Firmware transaction and appearance receiver | `components/smart_display/page_receiver.h` |
+| Firmware transaction and appearance receiver | `components/smart_display/page_receiver.cpp` (the messages and their readers), `receive_layout.h` |
 | Header widgets with explicit view data and a guarded action callback | `components/smart_display/page_header.h` |
 
 The firmware keeps one active configuration. A structural replacement checks its required record reservations before releasing old storage; equal-size replacements reuse it. A failed reservation leaves the old model usable. A replacement becomes usable only when complete. Acknowledged sessions and revisions reject stale values and delayed responses. Pages and tiles share the existing PSRAM-first allocator; boards without PSRAM use their internal heap. The small Back history holds IDs only.

@@ -53,7 +53,11 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   ink, and on a handful of glasses every key and slider of a tile, of its card and of what the card opens, pressed by a
   finger (`web/wasm/glass_walk.mjs`): how it looks under the finger, what stands on the glass after it, and which
   actions went to Home Assistant. `--quick` is three minutes of it; `--out <folder>` makes pictures of what differs.
-  A refactoring ends with "0 differ", or with each difference named in its commit.
+  A refactoring ends with "0 differ", or with each difference named in its commit. It does not look at the starting
+  screen, the settings or the energy history: hold those against each other by hand, or with tools/render.
+- **How the firmware's code is written** (`tests/test_firmware_rules.py`, `tests/test_kit.py`, `tools/format_cpp.py
+  --check`): one layout for every C++ file, no key, slider or row of choices made outside the kit (what is still made by
+  hand is counted, and the count only goes down), and the rules the compiler does not know.
 - **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
   inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
   draw there (docs/PAPER.md).

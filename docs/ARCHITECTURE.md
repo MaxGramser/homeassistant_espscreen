@@ -273,7 +273,7 @@ in the order they are read, under a heading for each subject, so it is the table
 |---|---|
 | What the screen is and knows | its state (`screen_state_lvgl.h`), its fonts, its stored settings, a card's bound parts, and what a part needs of one that stands after it (`promises_lvgl.h`) |
 | A card on the glass | a card's widgets (`widgets_lvgl.h`), the grid of cells, an icon on its centre |
-| What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, a message's reader (`page_receiver.h`) |
+| What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, the readers of the app's messages (`page_receiver.h`) |
 | The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the list of all of them (`card_kinds_lvgl.h`), and how one opens, is painted, goes back and closes (`detail_show_lvgl.h`) |
 | A tile | its words, its tap, its widgets, the tiles that draw themselves (`tile_faces_lvgl.h`), the forms a size takes (`tile_layout_lvgl.h`), its colours (`tile_paint_lvgl.h`), and one tile drawn (`render_tile_lvgl.h`) |
 | The page around the tiles | the start, an update, a redraw, the top bar, where each card stands |
@@ -296,6 +296,25 @@ fields in `card_kind.h`): when it stands, how it is built, how much of the glass
 itself, and what it does as it opens, four times a second, on the back key and when it is gone. A card keeps the
 objects it needs later in a small struct of its own (`ClimateWidgets`, `MediaWidgets`) that its `forget` empties. To add
 one: a `render_<name>_detail(const CardPage &page)` in a part of its own and its row (tests/test_card_kinds.py).
+
+**What every card is built of.** A box, words, a glyph, a key, a row of choices, a slider: each is one function of the
+kit (`kit.h`) that takes its properties by name, as a component is given its props. A card names what differs from most
+and nothing else; how a key looks and how it looks under a finger is the kit's. A key has one of three heights
+(`key_sizes.h`, docs/RESPONSIVE.md "Three sizes of key"): what a card is about (`kit::main_key`), one of a list
+(`kit::row_key`), one of a few beside each other (`kit::chip`). `kit::place` puts a part at a rectangle. A key whose tap means something for the tile (it waits,
+it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. `tests/test_kit.py`
+counts what is still made by hand and lets that number only go down.
+
+**How a tall tile divides its room.** `tall_tile.h` works out where the head, the keys, a dial and the picture of a tile
+of two rows or more stand, from sizes alone, and `tall_tile_lvgl.h` puts them there. The direct controls of a tile
+(`tile_panel.cpp`) and the larger cards work the same way: a struct with what the card knows, a `plan_...` that makes it
+fit, and one short function for each part that is drawn. A card that grows gets another function, not a longer one.
+
+**How a message is read.** `page_receiver.cpp` is one table, `READERS`: every message the app can send, when it may come
+(always, in a session, in a layout, only when it is whole) and the function that reads it. The functions stand by
+subject in `receive_layout.h`, `receive_tile.h`, `receive_options.h`, `receive_types.h`, `receive_answers.h` and
+`receive_events.h`; how a field is read, and what a missing one means, is `receive_message.h`. To add a message: its
+function and its row.
 
 A part is named after the plain rules it draws from: `media_card.h` holds what a media card is and is tested on a PC
 (`tests/test_media_card.cpp`), `media_card_lvgl.h` draws it. Each opens with what it is, what it knows nothing of and
@@ -468,7 +487,7 @@ when a card came or went. No file is ever whole in memory, and no file's name go
   On a Guition 10.1 with a large layout a layout's commit left 40 bytes, and a page of live tiles then overflowed it
   (2026-11-16): the parser was one function of 9,456 bytes for every message (a tile's Extra alone is 1,284), and the
   commit built the page and its cards on top of it, inside the API's call. Now each message type is its own function
-  (`noinline`, page_receiver.cpp), a tile's Extra lives on the heap while its tile is redrawn, and a page asked for by the
+  (`noinline`, the table `READERS` in page_receiver.cpp), a tile's Extra lives on the heap while its tile is redrawn, and a page asked for by the
   app or Home Assistant (a layout's commit, `show_page`, `open_settings`, Sleep with Back to page 1 on standby) is built
   on the loop's next pass (`show_tile_page_soon` and `open_page` start with `delay: 0ms`; the way home and a standby
   wait their pass in `screen_standby.h`). `tools/stack_chains.py <board>` builds a board

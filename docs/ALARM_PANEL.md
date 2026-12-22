@@ -97,6 +97,6 @@ layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the de
 - the drawing: `render_code_pad`, `render_alarm_detail` and what its keys do (`alarm_digit_tap`, `alarm_ok_tap`, `alarm_mode_tap`) in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
 - the choices per alarm: `alarm_screens.py` (with `alarm_tiles` in `page_service.py`), the lengths in
   `catalogue/alarm_control_panel.yaml`, the tab `web/src/components/AlarmView.vue` and its words under `editor.alarm` in
-  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `page_receiver.cpp`;
+  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `receive_options.h`;
 - the card read from the real firmware: `web/wasm/test_alarm_card.mjs`;
 - the walk through the card on every board: the alarm round of `tools/render/run.py`.
