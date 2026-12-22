@@ -22,7 +22,6 @@ substitutions:
   PANEL_W: "480"
   PANEL_H: "320"
   DISPLAY_DPI: "164.825"
-  ROTATION_LANDSCAPE: "0"
   TOUCH_SWAP_XY: "true"
   TOUCH_MIRROR_X: "true"
   GRID_COLS: "2"
