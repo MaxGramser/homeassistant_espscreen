@@ -376,6 +376,142 @@ void talk_off() {
   talk_stop_timer();
   talk_said = talk_uplink::State::OFF;
 }
+
+// ---- The view, built part by part ----
+// The disc where the back key stands, in the doorbell's amber, with a ring around it while it rings. Both are a mark on
+// the dark stage (theme::stage_mark), the ring a little fainter (theme::whole).
+void build_disc(lv_obj_t *root, const kit::Rect &at) {
+  const int grow = at.h * 13 / 100;
+  halo = kit::box(root, {.at = {at.x - grow, at.y - grow, at.w + 2 * grow, at.h + 2 * grow}, .radius = kit::ROUND});
+  lv_obj_set_style_border_color(halo, lv_color_hex(theme::stage_mark(theme::MARK_AMBER)), 0);
+  lv_obj_set_style_border_width(halo, std::max(2, ui::px(3)), 0);
+  lv_obj_set_style_border_opa(halo, theme::whole(LV_OPA_60), 0);
+  disc = kit::box(root, {.at = at, .ground = theme::stage_mark(theme::MARK_AMBER), .radius = kit::ROUND});
+  lv_obj_center(kit::icon(disc, DOORBELL,
+                          {.font = detail_bar::icon_font, .ink = theme::CAMERA_PAGE}));  // black on amber in both looks
+}
+
+// The name and, under it, how long ago it rang, between the disc and the keys at the right.
+void build_name(lv_obj_t *root, const std::string &name, const kit::Rect &home) {
+  const int gap = detail_bar::metrics().gap, left = home.x + home.w + gap * 3 / 2;
+  const int width = std::max(1, detail_bar::right_slot(root, 1).x - gap - left);
+  const lv_font_t *big = title_font();
+  const int line = big ? lv_font_get_line_height(big) : home.h / 2,
+            small = detail_font ? lv_font_get_line_height(detail_font) : line / 2;
+  const int y = home.y + std::max(0, (home.h - line - small) / 2);
+  camera_title = kit::words(root, name, {.x = left, .y = y, .w = width, .font = big, .ink = theme::CAMERA_INK});
+  note = kit::words(root, "", {.x = left, .y = y + line, .w = width, .font = detail_font, .ink = theme::CAMERA_NOTE});
+  note_said.clear();
+}
+
+// Closed by a finger is answered too: ESP Screens closes it on the other screens.
+void close_tapped(lv_event_t *) {
+  if (active && !ended) {
+    touched = ended = true;
+    say("closed");
+  }
+  lv_async_call([](void *) { camera_close(); }, nullptr);
+}
+
+// Two taps open the door (doorbell_door.h); the second says "door", and ESP Screens performs it.
+void door_tapped(lv_event_t *) {
+  touch();
+  const uint32_t now = esphome::millis();
+  if (door.tap(now)) say("door");
+  paint_door(now);
+}
+
+void build_door(lv_obj_t *root, const live_view::Rect &at) {
+  door_shown = {};
+  door_line_said = "-";
+  door_key = pill(root, at, door_icon, door_text, &door_line);
+  door_word_x = word_at(at.h);
+  door_word_top = two_rows(at.h).top;
+  door_word_alone = two_rows(at.h).alone;
+  lv_label_set_text(door_text, screen_text::tr(screen_text::txt::doorbell_door));
+  lv_obj_add_event_cb(door_key, door_tapped, LV_EVENT_SHORT_CLICKED, nullptr);
+  paint_door(esphome::millis());
+}
+
+int width_of(const char *words, const lv_font_t *font) {
+  lv_point_t size;
+  lv_text_get_size(&size, words, font ? font : lv_font_get_default(), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  return static_cast<int>(size.x);
+}
+
+// The voice's bars at the end of the Talk key, `key_h` high: each a small pill, thin as a tenth of the key's height.
+// Returns the room they take from the key's end.
+int build_talk_bars(int key_h) {
+  const int thin = std::max(2, key_h / 18), step = thin * 2, right = key_h * 42 / 100;
+  talk_bar_h = key_h * 44 / 100;
+  for (int i = 0; i < TALK_BARS; ++i) {
+    auto *bar = talk_bars[i] =
+        kit::box(talk_key, {.at = {0, 0, thin, talk_bar_h / 2}, .ground = theme::ON_ACCENT, .radius = kit::ROUND});
+    lv_obj_align(bar, LV_ALIGN_RIGHT_MID, -(right + (TALK_BARS - 1 - i) * step), 0);
+    lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+  }
+  return right + (TALK_BARS - 1) * step + thin;
+}
+
+// Talk: a tap turns it on, a tap off (a held finger would cover the key, and a wall screen is tiring to hold). Blue
+// while it talks, with the level of one's own voice at its end, as the render shows (docs/DOORBELL.md, "Talk").
+void build_talk(lv_obj_t *root, const live_view::Rect &at) {
+  talk_key = pill(root, at, talk_icon, talk_text, &talk_line);
+  lv_label_set_text(talk_icon, MICROPHONE);
+  talk_shown = talk_uplink::State::CONNECTING;  // anything else than OFF, so the first paint paints
+  talk_said = talk_uplink::State::OFF;
+  // The words while it talks, measured as drawn, against the room the bars leave them.
+  const int words_w = at.w - word_at(at.h) - build_talk_bars(at.h) - at.h / 8;
+  talk_bars_fit = width_of(screen_text::tr(screen_text::txt::doorbell_talking), title_font()) <= words_w &&
+                  width_of(screen_text::tr(screen_text::txt::doorbell_tap_stop), detail_font) <= words_w;
+  lv_obj_add_event_cb(
+      talk_key,
+      [](lv_event_t *) {
+        touch();
+        talk_tap();
+      },
+      LV_EVENT_SHORT_CLICKED, nullptr);
+  paint_talk(talk_uplink::State::OFF);
+}
+
+// Sound, on at a ring unless its automation says it opens quiet: a tap turns it on or off, as the sound key of the
+// camera's view does.
+void build_sound(lv_obj_t *root, const live_view::Rect &at) {
+  sound_key = pill(root, at, sound_icon, sound_text);
+  lv_obj_add_event_cb(
+      sound_key,
+      [](lv_event_t *) {
+        touch();
+        camera_muted = !camera_muted;
+        live_view::mute(camera.stream.handle, camera_muted);
+        paint_sound();
+      },
+      LV_EVENT_SHORT_CLICKED, nullptr);
+  paint_sound();
+}
+
+// The keys: Door when the ring has one, Talk where the screen hears, Sound where it plays; a key it cannot use is not
+// there at all (doorbell_ring::keys).
+void build_keys(lv_obj_t *root, const Plan &p) {
+  const auto have = doorbell_ring::keys(door.kind != doorbell_door::Kind::NONE, hw::caps().microphone,
+                                        talk_uplink::available(), !now_ring.talk.empty(), hw::caps().speaker);
+  int i = 0;
+  const auto next = [&] { return slot(p, i++, have.count()); };
+  if (have.door) build_door(root, next());
+  if (have.talk) build_talk(root, next());
+  if (have.sound) build_sound(root, next());
+}
+
+// The camera's note and its first spinner in the middle of the picture's room, not of the glass.
+void centre_waiting() {
+  if (camera_note)
+    lv_obj_align(camera_note, LV_ALIGN_TOP_LEFT, room.x + room.w / 2 - lv_obj_get_width(camera_note) / 2,
+                 room.y + room.h / 2);
+  if (!camera_spinner) return;
+  lv_obj_update_layout(camera_spinner);
+  const int s = lv_obj_get_width(camera_spinner);
+  lv_obj_align(camera_spinner, LV_ALIGN_TOP_LEFT, room.x + (room.w - s) / 2, room.y + (room.h - s) / 2);
+}
 }  // namespace
 
 void bind_speaker(esphome::speaker::Speaker *s) {
@@ -401,128 +537,13 @@ void build(lv_obj_t *root, const std::string &name) {
   // The top bar's capsule under everything of it, a haze of the camera's ink over the dark stage.
   detail_bar::hazy(detail_bar::capsule(root), theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(root);
-  const auto m = detail_bar::metrics();
-  // The disc where the back key stands, in the doorbell's amber, with a ring around it while it rings.
-  const int grow = home.h * 13 / 100;
-  halo = kit::box(root,
-                  {.at = {home.x - grow, home.y - grow, home.w + 2 * grow, home.h + 2 * grow}, .radius = kit::ROUND});
-  // The disc and its ring are a mark on the dark stage (theme::stage_mark), the ring a little fainter (theme::whole).
-  lv_obj_set_style_border_color(halo, lv_color_hex(theme::stage_mark(theme::MARK_AMBER)), 0);
-  lv_obj_set_style_border_width(halo, std::max(2, ui::px(3)), 0);
-  lv_obj_set_style_border_opa(halo, theme::whole(LV_OPA_60), 0);
-  disc = kit::box(root, {.at = home, .ground = theme::stage_mark(theme::MARK_AMBER), .radius = kit::ROUND});
-  lv_obj_center(kit::icon(disc, DOORBELL,
-                          {.font = detail_bar::icon_font, .ink = theme::CAMERA_PAGE}));  // black on amber in both looks
-  // The name and, under it, how long ago it rang, left of the keys at the right.
-  const auto close_at = detail_bar::right_slot(root, 0), spin_at = detail_bar::right_slot(root, 1);
-  const int left = home.x + home.w + m.gap * 3 / 2, width = std::max(1, spin_at.x - m.gap - left);
-  const lv_font_t *big = title_font();
-  const int line = big ? lv_font_get_line_height(big) : home.h / 2,
-            small = detail_font ? lv_font_get_line_height(detail_font) : line / 2;
-  const int y = home.y + std::max(0, (home.h - line - small) / 2);
-  camera_title = kit::words(root, name, {.x = left, .y = y, .w = width, .font = big, .ink = theme::CAMERA_INK});
-  note = kit::words(root, "", {.x = left, .y = y + line, .w = width, .font = detail_font, .ink = theme::CAMERA_NOTE});
-  note_said.clear();
-  // The close key at the right, where a card's key at the right stands.
-  kit::key(root, {.at = close_at, .icon = CLOSE, .on_tap = [](lv_event_t *) {
-                    // Closed by a finger is answered too: ESP Screens closes it on the other screens.
-                    if (active && !ended) {
-                      touched = ended = true;
-                      say("closed");
-                    }
-                    lv_async_call([](void *) { camera_close(); }, nullptr);
-                  }});
-  // The keys: Door when the ring has one, Talk where the screen hears, Sound where it plays; a key it cannot use is not
-  // there at all (doorbell_ring::keys).
-  const auto have = doorbell_ring::keys(door.kind != doorbell_door::Kind::NONE, hw::caps().microphone,
-                                        talk_uplink::available(), !now_ring.talk.empty(), hw::caps().speaker);
-  const bool has_door = have.door, hears = have.talk, plays = have.sound;
-  const int keys = have.count();
-  int at = 0;
-  if (has_door) {
-    // Two taps open the door (doorbell_door.h); the second says "door", and ESP Screens performs it.
-    door_shown = {};
-    door_line_said = "-";
-    const auto door_at = slot(p, at++, keys);
-    door_key = pill(root, door_at, door_icon, door_text, &door_line);
-    door_word_x = word_at(door_at.h);
-    door_word_top = two_rows(door_at.h).top;
-    door_word_alone = two_rows(door_at.h).alone;
-    lv_label_set_text(door_text, screen_text::tr(screen_text::txt::doorbell_door));
-    lv_obj_add_event_cb(
-        door_key,
-        [](lv_event_t *) {
-          touch();
-          const uint32_t now = esphome::millis();
-          if (door.tap(now)) say("door");
-          paint_door(now);
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
-    paint_door(esphome::millis());
-  }
-  if (hears) {
-    // Talk: a tap turns it on, a tap off (a held finger would cover the key, and a wall screen is tiring to hold). Blue
-    // while it talks, with the level of one's own voice at its end, as the render shows (docs/DOORBELL.md, "Talk").
-    const auto at_key = slot(p, at++, keys);
-    talk_key = pill(root, at_key, talk_icon, talk_text, &talk_line);
-    lv_label_set_text(talk_icon, MICROPHONE);
-    talk_shown = talk_uplink::State::CONNECTING;  // anything else than OFF, so the first paint paints
-    talk_said = talk_uplink::State::OFF;
-    // The bars at the key's end: each a small pill, thin as a tenth of the key's height.
-    const int thin = std::max(2, at_key.h / 18), step = thin * 2;
-    talk_bar_h = at_key.h * 44 / 100;
-    const int right = at_key.h * 42 / 100;
-    for (int i = 0; i < TALK_BARS; ++i) {
-      auto *bar =
-          kit::box(talk_key, {.at = {0, 0, thin, talk_bar_h / 2}, .ground = theme::ON_ACCENT, .radius = kit::ROUND});
-      lv_obj_align(bar, LV_ALIGN_RIGHT_MID, -(right + (TALK_BARS - 1 - i) * step), 0);
-      lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
-      talk_bars[i] = bar;
-    }
-    // The words while it talks, measured as drawn, against the room the bars leave them.
-    const int room = at_key.w - word_at(at_key.h) - right - (TALK_BARS - 1) * step - thin - at_key.h / 8;
-    const auto width_of = [](const char *words, const lv_font_t *font) {
-      lv_point_t size;
-      lv_text_get_size(&size, words, font ? font : lv_font_get_default(), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-      return (int) size.x;
-    };
-    talk_bars_fit = width_of(screen_text::tr(screen_text::txt::doorbell_talking), title_font()) <= room &&
-                    width_of(screen_text::tr(screen_text::txt::doorbell_tap_stop), detail_font) <= room;
-    lv_obj_add_event_cb(
-        talk_key,
-        [](lv_event_t *) {
-          touch();
-          talk_tap();
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
-    paint_talk(talk_uplink::State::OFF);
-  }
-  if (plays) {
-    // Sound, on at a ring unless its automation says it opens quiet: a tap turns it on or off, as the sound key of the
-    // camera's view does.
-    sound_key = pill(root, slot(p, at, keys), sound_icon, sound_text);
-    lv_obj_add_event_cb(
-        sound_key,
-        [](lv_event_t *) {
-          touch();
-          camera_muted = !camera_muted;
-          live_view::mute(camera.stream.handle, camera_muted);
-          paint_sound();
-        },
-        LV_EVENT_SHORT_CLICKED, nullptr);
-    paint_sound();
-  }
+  build_disc(root, home);
+  build_name(root, name, home);
+  kit::key(root, {.at = detail_bar::right_slot(root, 0), .icon = CLOSE, .on_tap = close_tapped});
+  build_keys(root, p);
   // A finger anywhere on the view keeps it open and answers it.
   lv_obj_add_event_cb(root, [](lv_event_t *) { touch(); }, LV_EVENT_PRESSED, nullptr);
-  // The camera's note and its first spinner in the middle of the picture's room, not of the glass.
-  if (camera_note)
-    lv_obj_align(camera_note, LV_ALIGN_TOP_LEFT, room.x + room.w / 2 - lv_obj_get_width(camera_note) / 2,
-                 room.y + room.h / 2);
-  if (camera_spinner) {
-    lv_obj_update_layout(camera_spinner);
-    const int s = lv_obj_get_width(camera_spinner);
-    lv_obj_align(camera_spinner, LV_ALIGN_TOP_LEFT, room.x + (room.w - s) / 2, room.y + (room.h - s) / 2);
-  }
+  centre_waiting();
   tick(esphome::millis());
 }
 

@@ -1002,146 +1002,172 @@ inline void hint_paint(lv_obj_t *o, const Tile &, const CardPart &) {
   label(o, tr(picks.empty() ? txt::vacuum_pick_rooms : txt::vacuum_order_hint));
 }
 
-inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int h) {
-  const Data *d = data_of(t);
-  if (!d || d->rooms.empty()) {
-    // Home Assistant's own words when nothing is linked yet.
-    const int disc = ui::px(m.large ? 64 : 44), cw = std::min(w, ui::control_max_width());
-    const int total = disc + ui::px(16) + line_of(m.big) + ui::px(10) + 2 * line_of(m.text);
-    int cy = y + std::max(0, (h - total) / 2);
-    auto *c = kit::box(detail_root, {{x + (w - disc) / 2, cy, disc, disc}, theme::TRACK, disc / 2});
-    glyph_centred(c, ICON_ROOMS, 0, 0, disc, disc, m.icons, theme::hex(theme::SLATE));
-    cy += disc + ui::px(16);
-    kit::words(detail_root, tr(txt::vacuum_no_rooms),
-               {.x = x + (w - cw) / 2, .y = cy, .w = cw, .font = m.big, .align = LV_TEXT_ALIGN_CENTER});
-    cy += line_of(m.big) + ui::px(10);
-    auto *note = kit::words(
-        detail_root, tr(txt::vacuum_no_rooms_how),
-        {.x = x + (w - cw) / 2, .y = cy, .w = cw, .font = m.text, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
-    lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
-    lv_obj_set_height(note, 2 * line_of(m.text));
-    return;
-  }
-  const int g = m.gap, cw = std::min(w, ui::control_max_width() * 4 / 3);
-  const bool floors = d->floors.size() > 1;
-  floor = std::clamp(floor, 0, std::max(0, static_cast<int>(d->floors.size()) - 1));
-  const auto list = vacuum_model::on_floor(*d, floor);
-  const int n = static_cast<int>(list.size()), fh = floors ? m.chip_h + g : 0;
-  int widest = 0;
-  for (uint8_t i : list) widest = std::max(widest, text_width(d->rooms[i].name, m.text));
-  const int disc = ui::px(m.large ? 52 : 36), tall = ui::px(18) + disc + ui::px(10) + line_of(m.text) + ui::px(18);
-  const bool tight = h < ui::mm(40);  // low glass: no hint, and the pager's keys sit either side of Start
-  const int hint = tight ? 0 : line_of(m.small) + ui::px(14), below = ui::px(10) + hint + m.action_h;
-  const int pager_h = tight ? 0 : kit::chip();
-  struct Grid {
-    bool up;
-    int cols, tw, rows, per;
-    bool paged;
-  };
-  auto lay = [&](bool up) {
-    Grid gr{up, 1, 0, 1, 1, false};
-    const int th = up ? tall : m.key_h;
-    const int fit = up ? std::min(4, (cw + g) / (std::max(widest + ui::px(24), ui::px(120)) + g))
-                       : std::min(3, (cw + g) / (widest + ui::px(84) + g));
-    gr.cols = vacuum_model::even_columns(n, std::max(1, fit));
-    gr.tw = std::min(up ? ui::px(200) : ui::px(300), (cw - (gr.cols - 1) * g) / gr.cols);
-    int room = h - fh - below;
-    gr.rows = std::max(1, (room + g) / (th + g));
-    if (gr.rows * gr.cols < n) {
-      gr.paged = true;
-      room -= pager_h + (tight ? 0 : g);
-      gr.rows = std::max(1, (room + g) / (th + g));
-    }
-    gr.rows = std::min(gr.rows, (n + gr.cols - 1) / gr.cols);
-    gr.per = gr.rows * gr.cols;
-    return gr;
-  };
-  Grid gr = lay(true);
-  if (gr.paged || gr.per < std::min(n, 4)) gr = lay(false);
-  const int th = gr.up ? tall : m.key_h, gw = gr.cols * gr.tw + (gr.cols - 1) * g,
-            gh = gr.rows * th + (gr.rows - 1) * g;
-  const int total = fh + gh + (gr.paged && !tight ? g + pager_h : 0) + below;
+// Home Assistant's own words when no area is linked yet.
+inline void no_rooms_view(const Metrics &m, int x, int y, int w, int h) {
+  const int disc = ui::px(m.large ? 64 : 44), words_w = std::min(w, ui::control_max_width());
+  const int words_x = x + (w - words_w) / 2;
+  const int total = disc + ui::px(16) + line_of(m.big) + ui::px(10) + 2 * line_of(m.text);
   int cy = y + std::max(0, (h - total) / 2);
-  const int x0 = x + (w - gw) / 2;
-  if (floors) {
-    const int fw = std::max(gw, std::min(cw, ui::px(420)));
-    // The floors as the lite card's chips: one track, the chosen one blue.
+  auto *c = kit::box(detail_root, {{x + (w - disc) / 2, cy, disc, disc}, theme::TRACK, disc / 2});
+  glyph_centred(c, ICON_ROOMS, 0, 0, disc, disc, m.icons, theme::hex(theme::SLATE));
+  cy += disc + ui::px(16);
+  kit::words(detail_root, tr(txt::vacuum_no_rooms),
+             {.x = words_x, .y = cy, .w = words_w, .font = m.big, .align = LV_TEXT_ALIGN_CENTER});
+  cy += line_of(m.big) + ui::px(10);
+  auto *note = kit::words(
+      detail_root, tr(txt::vacuum_no_rooms_how),
+      {.x = words_x, .y = cy, .w = words_w, .font = m.text, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
+  lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
+  lv_obj_set_height(note, 2 * line_of(m.text));
+}
+
+// The rooms view, planned: the rooms as tiles in a grid, over it the floors, under it the pager, the hint and Start.
+struct RoomsView {
+  const Tile &t;
+  const Metrics &m;
+  const Data &d;
+  const int x, y, w, h;
+  const std::vector<uint8_t> list = vacuum_model::on_floor(d, floor);  // the floor's rooms
+  const int n = static_cast<int>(list.size()), g = m.gap;
+  const int most_w = std::min(w, ui::control_max_width() * 4 / 3);
+  const int disc = ui::px(m.large ? 52 : 36),
+            standing_h = ui::px(18) + disc + ui::px(10) + line_of(m.text) + ui::px(18);
+  const int floors_h = d.floors.size() > 1 ? m.chip_h + g : 0;
+  const bool tight = h < ui::mm(40);  // low glass: no hint, and the pager's keys sit either side of Start
+  const int hint_h = tight ? 0 : line_of(m.small) + ui::px(14), foot_h = ui::px(10) + hint_h + m.action_h;
+  const int pager_h = tight ? 0 : kit::chip();
+
+  struct Grid {
+    bool standing;  // the disc over the name, or beside it
+    int tile_h, columns = 1, tile_w = 0, rows = 1;
+    bool paged = false;
+    int per() const { return rows * columns; }
+  };
+  Grid grid = choose_grid();
+  const int grid_w = grid.columns * (grid.tile_w + g) - g, grid_h = grid.rows * (grid.tile_h + g) - g;
+  const int grid_x = x + (w - grid_w) / 2;
+
+  Grid lay(bool standing) const {
+    Grid gr{standing, standing ? standing_h : m.key_h};
+    int widest = 0;
+    for (uint8_t i : list) widest = std::max(widest, text_width(d.rooms[i].name, m.text));
+    const int fit = standing ? std::min(4, (most_w + g) / (std::max(widest + ui::px(24), ui::px(120)) + g))
+                             : std::min(3, (most_w + g) / (widest + ui::px(84) + g));
+    gr.columns = vacuum_model::even_columns(n, std::max(1, fit));
+    gr.tile_w = std::min(ui::px(standing ? 200 : 300), (most_w - (gr.columns - 1) * g) / gr.columns);
+    const auto rows_in = [&](int room) { return std::max(1, (room + g) / (gr.tile_h + g)); };
+    const int room = h - floors_h - foot_h;
+    gr.rows = rows_in(room);
+    gr.paged = gr.per() < n;
+    if (gr.paged) gr.rows = rows_in(room - pager_h - (tight ? 0 : g));
+    gr.rows = std::min(gr.rows, (n + gr.columns - 1) / gr.columns);
+    return gr;
+  }
+  // Standing where every room fits, or four of them do; else lying, which takes less height.
+  Grid choose_grid() const {
+    const Grid gr = lay(true);
+    return gr.paged || gr.per() < std::min(n, 4) ? lay(false) : gr;
+  }
+
+  // The floors as the lite card's chips: one track, the chosen one blue.
+  void floors(int at) const {
+    const int fw = std::max(grid_w, std::min(most_w, ui::px(420)));
     std::vector<std::string> names;
-    for (const auto &name : d->floors) names.push_back(name.empty() ? "?" : name);
-    card_segments({.at = {x + (w - fw) / 2, cy, fw, m.chip_h},
+    for (const auto &name : d.floors) names.push_back(name.empty() ? "?" : name);
+    card_segments({.at = {x + (w - fw) / 2, at, fw, m.chip_h},
                    .labels = names,
                    .chosen = floor,
                    .font = m.text,
                    .smaller = small_font},
                   shows_part(floor_tap));
-    cy += fh;
   }
-  const int pages = vacuum_model::pages(n, gr.per);
-  page = std::clamp(page, 0, pages - 1);
-  const int first = page * gr.per;
-  for (int k = first; k < std::min(n, first + gr.per); ++k) {
-    const uint8_t i = list[k];
-    const int slot = k - first, tx = x0 + (slot % gr.cols) * (gr.tw + g), ty = cy + (slot / gr.cols) * (th + g);
-    auto *o = named("room", card_row(detail_root, {.at = {tx, ty, gr.tw, th}, .tone = PAPER_ROW, .radius = m.radius},
+
+  // A room: its disc with its icon, or its place in the order once it is picked (tile_paint), and its name.
+  void room(uint8_t i, int tx, int ty) const {
+    const vacuum_model::Room &r = d.rooms[i];
+    const bool up = grid.standing;
+    const int tw = grid.tile_w, th = grid.tile_h;
+    auto *o = named("room", card_row(detail_root, {.at = {tx, ty, tw, th}, .tone = PAPER_ROW, .radius = m.radius},
                                      shows_part(pick_tap, i)));
-    const int dd = gr.up ? disc : ui::px(m.large ? 36 : 28);
-    const int dx = gr.up ? (gr.tw - dd) / 2 : ui::px(12), dy = gr.up ? ui::px(18) : (th - dd) / 2;
-    auto *c = kit::box(o, {{dx, dy, dd, dd}, theme::TRACK, dd / 2});
-    const lv_font_t *icon_font = gr.up ? m.icons : m.small_icons, *number_font = gr.up ? m.big : m.small;
-    auto *g1 = glyph(c, room_glyph(d->rooms[i].icon, icon_font), 0, 0, icon_font, theme::hex(theme::SLATE));
-    lv_obj_align(g1, LV_ALIGN_CENTER, 0, 0);
-    auto *num = kit::words(c, "",
-                           {.y = (dd - line_of(number_font)) / 2,
-                            .w = dd,
-                            .font = number_font,
-                            .ink = theme::ON_ACCENT,
-                            .align = LV_TEXT_ALIGN_CENTER});
-    (void) num;
-    if (gr.up)
-      kit::words(o, d->rooms[i].name,
+    const int size = up ? disc : ui::px(m.large ? 36 : 28);
+    const int dx = up ? (tw - size) / 2 : ui::px(12), dy = up ? ui::px(18) : (th - size) / 2;
+    auto *c = kit::box(o, {{dx, dy, size, size}, theme::TRACK, size / 2});
+    const lv_font_t *icon_font = up ? m.icons : m.small_icons, *number_font = up ? m.big : m.small;
+    lv_obj_center(glyph(c, room_glyph(r.icon, icon_font), 0, 0, icon_font, theme::hex(theme::SLATE)));
+    kit::words(c, "",
+               {.y = (size - line_of(number_font)) / 2,
+                .w = size,
+                .font = number_font,
+                .ink = theme::ON_ACCENT,
+                .align = LV_TEXT_ALIGN_CENTER});
+    if (up)
+      kit::words(o, r.name,
                  {.x = ui::px(6),
-                  .y = dy + dd + ui::px(10),
-                  .w = gr.tw - ui::px(12),
+                  .y = dy + size + ui::px(10),
+                  .w = tw - ui::px(12),
                   .font = m.text,
                   .align = LV_TEXT_ALIGN_CENTER});
     else
-      kit::words(o, d->rooms[i].name,
-                 {.x = dx + dd + ui::px(10),
+      kit::words(o, r.name,
+                 {.x = dx + size + ui::px(10),
                   .y = (th - line_of(m.text)) / 2,
-                  .w = gr.tw - dx - dd - ui::px(20),
+                  .w = tw - dx - size - ui::px(20),
                   .font = m.text});
     card_bind(o, t, tile_paint, "", i);
   }
-  cy += gh;
-  int bw = std::min(std::max(gw, ui::px(300)), std::min(w, ui::control_max_width()));
-  int bx = x + (w - bw) / 2;
-  if (gr.paged && !tight) {
-    cy += g;
-    pager(x0, cy, gw, pager_h, page, pages, m);
-    cy += pager_h;
+  void rooms(int top) const {
+    for (int slot = 0, k = page * grid.per(); slot < grid.per() && k < n; ++slot, ++k)
+      room(list[k], grid_x + slot % grid.columns * (grid.tile_w + g), top + slot / grid.columns * (grid.tile_h + g));
   }
-  cy += ui::px(10);
-  if (!tight) {
-    card_bind(
-        kit::words(detail_root, "",
-                   {.x = bx, .y = cy, .w = bw, .font = m.small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER}),
-        t, hint_paint);
-    cy += hint;
+
+  void draw() const {
+    const bool pager_row = grid.paged && !tight;
+    const int total = floors_h + grid_h + (pager_row ? g + pager_h : 0) + foot_h;
+    int cy = y + std::max(0, (h - total) / 2);
+    if (floors_h) floors(cy);
+    cy += floors_h;
+    const int pages = vacuum_model::pages(n, grid.per());
+    page = std::clamp(page, 0, pages - 1);
+    rooms(cy);
+    cy += grid_h;
+    if (pager_row) {
+      pager(grid_x, cy + g, grid_w, pager_h, page, pages, m);
+      cy += g + pager_h;
+    }
+    foot(cy + ui::px(10), pages);
   }
-  if (gr.paged && tight) {
-    pager_key(bx, cy, m.action_h, false, page == 0, m);
-    pager_key(bx + bw - m.action_h, cy, m.action_h, true, page >= pages - 1, m);
-    bx += m.action_h + g;
-    bw -= 2 * (m.action_h + g);
+
+  // The hint, and Start: between the pager's keys on low glass.
+  void foot(int cy, int pages) const {
+    int bw = std::min(std::max(grid_w, ui::px(300)), std::min(w, ui::control_max_width())), bx = x + (w - bw) / 2;
+    if (!tight)
+      card_bind(
+          kit::words(detail_root, "",
+                     {.x = bx, .y = cy, .w = bw, .font = m.small, .ink = theme::SUBTLE, .align = LV_TEXT_ALIGN_CENTER}),
+          t, hint_paint);
+    cy += hint_h;
+    if (grid.paged && tight) {
+      pager_key(bx, cy, m.action_h, false, page == 0, m);
+      pager_key(bx + bw - m.action_h, cy, m.action_h, true, page >= pages - 1, m);
+      bx += m.action_h + g;
+      bw -= 2 * (m.action_h + g);
+    }
+    auto *start = card_key({.at = {bx, cy, bw, m.action_h},
+                            .icon = ICON_PLAY,
+                            .words = tr(txt::vacuum_clean),
+                            .font = m.text,
+                            .icon_font = m.icons,
+                            .tone = kit::ACCENT},
+                           {clean_picked});
+    named("clean rooms", card_bind(start, t, rooms_start_paint));
   }
-  auto *start = card_key({.at = {bx, cy, bw, m.action_h},
-                          .icon = ICON_PLAY,
-                          .words = tr(txt::vacuum_clean),
-                          .font = m.text,
-                          .icon_font = m.icons,
-                          .tone = kit::ACCENT},
-                         {clean_picked});
-  named("clean rooms", card_bind(start, t, rooms_start_paint));
+};
+
+inline void rooms_view(const Tile &t, const Metrics &m, int x, int y, int w, int h) {
+  const Data *d = data_of(t);
+  if (!d || d->rooms.empty()) return no_rooms_view(m, x, y, w, h);
+  floor = std::clamp(floor, 0, std::max(0, static_cast<int>(d->floors.size()) - 1));
+  RoomsView{t, m, *d, x, y, w, h}.draw();
 }
 
 // The routines view: every routine of the robot as a row, in two columns where the glass is wide enough for two rows

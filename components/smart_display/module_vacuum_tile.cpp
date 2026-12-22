@@ -220,161 +220,204 @@ static void draw_under(lv_event_t *e) {
   pen.box({h.x, h.y + r, h.w, h.h - r}, track, 0);
 }
 
-// Over the map: everything else.
-static void draw_over(lv_event_t *e) {
-  auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  runtime_tiles::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
-  View *v = view_of(canvas);
-  const Tile *tp = tile_of(canvas);
-  if (!v || !tp) return;
-  const Tile &t = *tp;
-  const vt::Layout &l = v->plan;
-  const Pen pen = pen_of(e, canvas, *v);
+// Over the map: everything else, a function for each part of the plan.
+struct TilePainter {
+  const Pen pen;
+  const Tile &t;
+  const View &v;
+  const vt::Layout &l = v.plan;
+  const vacuum_model::Data *d = v.data.get();
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED), card = theme::hex(theme::CARD),
                  track = theme::hex(theme::TRACK), slate = theme::hex(theme::SLATE), accent = theme::hex(theme::ACCENT),
                  on_accent = theme::hex(theme::ON_ACCENT), off = theme::hex(theme::OFF);
-  const bool live = fresh() && t.available();
-  const int lh = lv_font_get_line_height(face(vt::LABEL)), sh = lv_font_get_line_height(face(vt::SMALL));
-  const auto *d = v->data.get();
+  const int label_h = lv_font_get_line_height(face(vt::LABEL)), small_h = lv_font_get_line_height(face(vt::SMALL));
+  const int gap = ui::px(3);  // between a room's disc and its name
 
-  // ---- The ground: one thing ----
+  bool down(vt::HitKind kind, int arg = 0) const { return v.pressed.kind == kind && v.pressed.arg == arg; }
+  bool shows(const char *a, const char *b) const { return v.input.face == a || v.input.face == b; }
+  static int middle(const vt::Box &b, int h) { return b.y + (b.h - h) / 2; }
+  // Small words on the middle line of a box, cut to it.
+  void line(const vt::Box &b, int x, int w, const std::string &words, uint32_t colour,
+            lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
+    pen.text(vt::SMALL, fit(vt::SMALL, words, w), x, middle(b, small_h), w, colour, align);
+  }
+  // A number on a disc of its own: a room's place in the order, how many rooms are picked.
+  void number(const vt::Box &b, size_t n, bool filled) const {
+    if (filled) pen.box(b, accent, b.w / 2);
+    else pen.box(b, card, b.w / 2, 2, accent);
+    pen.text(vt::SMALL, std::to_string(n), b.x, middle(b, small_h), b.w, filled ? on_accent : accent,
+             LV_TEXT_ALIGN_CENTER);
+  }
+
   // The map is the picture's own; a robot without its map shows itself. Nothing is written over the map: the room the
   // robot is in stands in the state.
-  if ((v->input.face == "map" || v->input.face == "map_rooms") && l.map.empty() && l.rooms.empty() && l.more.empty())
-    pen.glyph(vt::ICON, ROBOT, l.inner, slate);
+  void no_map() const {
+    if (shows("map", "map_rooms") && l.map.empty() && l.rooms.empty() && l.more.empty())
+      pen.glyph(vt::ICON, ROBOT, l.inner, slate);
+  }
+
   // The rooms: a disc with its icon over its name, or its name alone beside a map; picked in blue with its place in
   // the order.
-  const vt::Face room_icon = l.big_icons ? vt::ICON : vt::MINI;
-  const int n = sh + ui::px(2);
-  for (const auto &p : l.rooms) {
-    if (!d || p.index >= static_cast<int>(d->rooms.size())) continue;
-    const int at = vacuum_model::place(v->picks, static_cast<uint8_t>(p.index));
-    const bool down = v->pressed.kind == vt::HIT_ROOM && v->pressed.arg == p.index;
-    const std::string order = std::to_string(at);
-    if (l.words) {
-      if (down) pen.box(p, theme::pressed(track), p.h / 2);
-      int x = p.x + ui::px(6);
-      if (at) {
-        const vt::Box disc{x, p.y + (p.h - n) / 2, n, n};
-        pen.box(disc, accent, n / 2);
-        pen.text(vt::SMALL, order, disc.x, disc.y + (n - sh) / 2, n, on_accent, LV_TEXT_ALIGN_CENTER);
-        x += n + ui::px(5);
-      }
-      const int room = p.x + p.w - ui::px(6) - x;
-      pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, room), x, p.y + (p.h - sh) / 2, room, ink);
-      continue;
-    }
-    const int c = l.room_circle, top = p.y + (p.h - c - ui::px(3) - sh) / 2;
-    const vt::Box disc{p.x + (p.w - c) / 2, top, c, c};
-    pen.key(disc, pressed(at ? accent : card, down), c / 2);
-    pen.glyph(room_icon, room_glyph(d->rooms[p.index].icon), disc, at ? on_accent : slate);
-    pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, p.w - ui::px(4)), p.x + ui::px(2), top + c + ui::px(3),
-             p.w - ui::px(4), ink, LV_TEXT_ALIGN_CENTER);
-    if (at) {
-      const vt::Box badge{disc.x + c - n * 3 / 4, disc.y - n / 4, n, n};
-      pen.box(badge, card, n / 2, 2, accent);
-      pen.text(vt::SMALL, order, badge.x, badge.y + (n - sh) / 2, n, accent, LV_TEXT_ALIGN_CENTER);
+  vt::Face room_icon() const { return l.big_icons ? vt::ICON : vt::MINI; }
+  int badge() const { return small_h + ui::px(2); }
+  vt::Box disc_of(const vt::Box &p) const {
+    const int c = l.room_circle;
+    return {p.x + (p.w - c) / 2, p.y + (p.h - c - gap - small_h) / 2, c, c};
+  }
+  void rooms() const {
+    if (!d) return;
+    for (const auto &p : l.rooms) {
+      if (p.index >= static_cast<int>(d->rooms.size())) continue;
+      const int place = vacuum_model::place(v.picks, static_cast<uint8_t>(p.index));
+      if (l.words) room_name(p, d->rooms[p.index].name, place, down(vt::HIT_ROOM, p.index));
+      else room_disc(p, d->rooms[p.index], place, down(vt::HIT_ROOM, p.index));
     }
   }
-  if (!l.more.empty()) {
-    // The rest are on the card: a pick among them says so in blue.
-    bool hides = false;
-    for (uint8_t k : v->picks) hides = hides || k >= l.rooms.size();
-    const bool down = v->pressed.kind == vt::HIT_MORE && v->pressed.arg == 0;
+  void room_name(const vt::Box &p, const std::string &name, int place, bool held) const {
+    if (held) pen.box(p, theme::pressed(track), p.h / 2);
+    int x = p.x + ui::px(6);
+    if (place) {
+      number({x, middle(p, badge()), badge(), badge()}, place, true);
+      x += badge() + ui::px(5);
+    }
+    line(p, x, p.x + p.w - ui::px(6) - x, name, ink);
+  }
+  void room_disc(const vt::Box &p, const vacuum_model::Room &room, int place, bool held) const {
+    const vt::Box disc = disc_of(p);
+    pen.key(disc, pressed(place ? accent : card, held), disc.w / 2);
+    pen.glyph(room_icon(), room_glyph(room.icon), disc, place ? on_accent : slate);
+    const int w = p.w - ui::px(4);
+    pen.text(vt::SMALL, fit(vt::SMALL, room.name, w), p.x + ui::px(2), disc.y + disc.h + gap, w, ink,
+             LV_TEXT_ALIGN_CENTER);
+    const int n = badge();
+    if (place) number({disc.x + disc.w - n * 3 / 4, disc.y - n / 4, n, n}, place, false);
+  }
+  // The rest of the rooms are on the card: a pick among them says so in blue.
+  void more_rooms() const {
+    if (l.more.empty()) return;
+    const bool hides = std::any_of(v.picks.begin(), v.picks.end(), [&](uint8_t k) { return k >= l.rooms.size(); });
+    const bool held = down(vt::HIT_MORE, 0);
     const std::string words = "+" + std::to_string(l.more.count);
     if (l.words) {
-      if (down) pen.box(l.more, theme::pressed(track), l.more.h / 2);
-      pen.text(vt::SMALL, words, l.more.x + ui::px(6), l.more.y + (l.more.h - sh) / 2, l.more.w - ui::px(12),
+      if (held) pen.box(l.more, theme::pressed(track), l.more.h / 2);
+      pen.text(vt::SMALL, words, l.more.x + ui::px(6), middle(l.more, small_h), l.more.w - ui::px(12),
                hides ? accent : muted);
-    } else {
-      const int c = l.room_circle, top = l.more.y + (l.more.h - c - ui::px(3) - sh) / 2;
-      const vt::Box disc{l.more.x + (l.more.w - c) / 2, top, c, c};
-      pen.box(disc, pressed(card, down), c / 2, hides ? 2 : theme::shape_rim(), hides ? accent : ink);
-      pen.glyph(room_icon, MORE, disc, hides ? accent : slate);
-      pen.text(vt::SMALL, words, l.more.x, top + c + ui::px(3), l.more.w, hides ? accent : muted, LV_TEXT_ALIGN_CENTER);
+      return;
     }
+    const vt::Box disc = disc_of(l.more);
+    pen.box(disc, pressed(card, held), disc.w / 2, hides ? 2 : theme::shape_rim(), hides ? accent : ink);
+    pen.glyph(room_icon(), MORE, disc, hides ? accent : slate);
+    pen.text(vt::SMALL, words, l.more.x, disc.y + disc.h + gap, l.more.w, hides ? accent : muted, LV_TEXT_ALIGN_CENTER);
   }
   // A robot that cleans by area with no room linked yet: Home Assistant's own words, which the card explains.
-  if (v->input.face == "rooms" && d && d->rooms.empty() && !l.inner.empty())
-    pen.text(vt::SMALL, fit(vt::SMALL, tr(txt::vacuum_no_rooms), l.inner.w), l.inner.x,
-             l.inner.y + (l.inner.h - sh) / 2, l.inner.w, muted, LV_TEXT_ALIGN_CENTER);
+  void no_rooms() const {
+    if (v.input.face == "rooms" && d && d->rooms.empty() && !l.inner.empty())
+      line(l.inner, l.inner.x, l.inner.w, tr(txt::vacuum_no_rooms), muted, LV_TEXT_ALIGN_CENTER);
+  }
+
   // The routines: a play mark and the name; a tap runs one.
-  const int mark = text_width(PLAY, face(vt::MINI));
-  for (const auto &p : l.routines) {
-    if (!d || p.index >= static_cast<int>(d->routines.size())) continue;
-    if (v->pressed.kind == vt::HIT_ROUTINE && v->pressed.arg == p.index) pen.box(p, theme::pressed(track), p.h / 2);
-    const int tx = p.x + ui::px(4) + mark + ui::px(8), room = p.x + p.w - ui::px(6) - tx;
-    pen.glyph(vt::MINI, PLAY, {p.x + ui::px(4), p.y, mark, p.h}, slate);
-    pen.text(vt::SMALL, fit(vt::SMALL, d->routines[p.index].name, room), tx, p.y + (p.h - sh) / 2, room, ink);
-  }
-  if (!l.routines_more.empty()) {
+  void routines() const {
+    const int mark = text_width(PLAY, face(vt::MINI));
+    for (const auto &p : l.routines) {
+      if (!d || p.index >= static_cast<int>(d->routines.size())) continue;
+      if (down(vt::HIT_ROUTINE, p.index)) pen.box(p, theme::pressed(track), p.h / 2);
+      pen.glyph(vt::MINI, PLAY, {p.x + ui::px(4), p.y, mark, p.h}, slate);
+      const int x = p.x + ui::px(4) + mark + ui::px(8);
+      line(p, x, p.x + p.w - ui::px(6) - x, d->routines[p.index].name, ink);
+    }
     const auto &p = l.routines_more;
-    if (v->pressed.kind == vt::HIT_MORE && v->pressed.arg == 1) pen.box(p, theme::pressed(track), p.h / 2);
-    pen.text(vt::SMALL, "+" + std::to_string(p.count), p.x + ui::px(6), p.y + (p.h - sh) / 2, p.w - ui::px(12), muted);
+    if (p.empty()) return;
+    if (down(vt::HIT_MORE, 1)) pen.box(p, theme::pressed(track), p.h / 2);
+    pen.text(vt::SMALL, "+" + std::to_string(p.count), p.x + ui::px(6), middle(p, small_h), p.w - ui::px(12), muted);
   }
+
   // How far the run is, on the seam: the way still to go a hairline, the way done the thick part, so a glass of ink,
   // where both are ink, says it too. Blue while it cleans and grey while it waits.
-  if (!l.seam.empty()) {
+  void progress() const {
+    if (l.seam.empty()) return;
     const int hair = std::min(theme::hairline(), l.seam.h - 2);
     pen.box({l.seam.x, l.seam.y + l.seam.h - hair, l.seam.w, hair}, theme::hex(theme::LINE), 0);
     pen.box({l.seam.x, l.seam.y, l.seam_fill, l.seam.h}, t.state == "cleaning" ? accent : off, 0);
   }
 
-  // ---- The line: the circle as every tile has it, the name with the battery, the state, the keys ----
-  const bool error = t.state == "error";
-  const uint32_t state_colour = error ? theme::ha::RED : t.active() ? tile_controls::accent(t) : theme::STATE_OFF;
-  if (!l.circle.empty()) {
-    pen.box(l.circle, t.available() ? theme::field(state_colour, 38) : track, l.circle.w / 2);
-    pen.glyph(vt::ICON, icon_for(t), l.circle, t.available() ? theme::icon(state_colour) : off);
+  // The line under it all: the circle as every tile has it, the name with the battery, the state.
+  bool error() const { return t.state == "error"; }
+  int name_y() const { return l.text.y + (l.text.h - label_h - ui::px(2) - small_h) / 2; }
+  void circle() const {
+    if (l.circle.empty()) return;
+    const uint32_t colour = error() ? theme::ha::RED : t.active() ? tile_controls::accent(t) : theme::STATE_OFF;
+    pen.box(l.circle, t.available() ? theme::field(colour, 38) : track, l.circle.w / 2);
+    pen.glyph(vt::ICON, icon_for(t), l.circle, t.available() ? theme::icon(colour) : off);
   }
-  const int ty = l.text.y + (l.text.h - lh - ui::px(2) - sh) / 2;
-  int name_w = l.text.w;
-  std::string level;
-  if (l.battery && std::isfinite(t.battery)) {
-    level = screen_text::percent(static_cast<int>(std::lround(t.battery)));
-    name_w -= ui::px(8) + text_width("M", face(vt::WATCH_ICON)) + ui::px(3) + text_width(level, face(vt::SMALL));
+  void name_and_battery() const {
+    std::string level;
+    int room = l.text.w;
+    if (l.battery && std::isfinite(t.battery)) {
+      level = screen_text::percent(static_cast<int>(std::lround(t.battery)));
+      room -= ui::px(8) + text_width("M", face(vt::WATCH_ICON)) + ui::px(3) + text_width(level, face(vt::SMALL));
+    }
+    const std::string name = fit(vt::LABEL, t.name.empty() ? t.entity : t.name, std::max(room, 0));
+    pen.text(vt::LABEL, name, l.text.x, name_y(), l.text.w, ink);
+    if (!level.empty() && room > 0) battery(l.text.x + text_width(name, face(vt::LABEL)) + ui::px(8), level);
   }
-  const std::string name = fit(vt::LABEL, t.name.empty() ? t.entity : t.name, std::max(name_w, 0));
-  pen.text(vt::LABEL, name, l.text.x, ty, l.text.w, ink);
-  if (!level.empty() && name_w > 0) {
-    const std::string icon = t.extra().charging ? CHARGING : battery_glyph(t.battery);
-    const uint32_t colour = t.extra().charging ? theme::foreground(theme::ha::CHARGING)
-                            : t.battery <= 20  ? theme::foreground(theme::ha::RED)
-                                               : slate;
-    const int x = l.text.x + text_width(name, face(vt::LABEL)) + ui::px(8), iw = text_width(icon, face(vt::WATCH_ICON));
-    pen.glyph(vt::WATCH_ICON, icon, {x, ty, iw, lh}, colour);
-    pen.text(vt::SMALL, level, x + iw + ui::px(3), ty + (lh - sh) / 2, l.text.x + l.text.w - x - iw, muted);
+  void battery(int x, const std::string &level) const {
+    const bool charging = t.extra().charging;
+    const std::string icon = charging ? CHARGING : battery_glyph(t.battery);
+    const uint32_t colour = charging          ? theme::foreground(theme::ha::CHARGING)
+                            : t.battery <= 20 ? theme::foreground(theme::ha::RED)
+                                              : slate;
+    const int w = text_width(icon, face(vt::WATCH_ICON)), y = name_y();
+    pen.glyph(vt::WATCH_ICON, icon, {x, y, w, label_h}, colour);
+    pen.text(vt::SMALL, level, x + w + ui::px(3), y + (label_h - small_h) / 2, l.text.x + l.text.w - x - w, muted);
   }
-  std::string words = state_words(t, *v);
-  if (error && text_width(words, face(vt::SMALL)) > l.text.w) words = tr(txt::ha_vacuum_error);
-  pen.text(vt::SMALL, fit(vt::SMALL, words, l.text.w), l.text.x, ty + lh + ui::px(2), l.text.w,
-           error ? theme::foreground(theme::ha::RED) : muted);
+  void state() const {
+    std::string words = state_words(t, v);
+    if (error() && text_width(words, face(vt::SMALL)) > l.text.w) words = tr(txt::ha_vacuum_error);
+    pen.text(vt::SMALL, fit(vt::SMALL, words, l.text.w), l.text.x, name_y() + label_h + ui::px(2), l.text.w,
+             error() ? theme::foreground(theme::ha::RED) : muted);
+  }
+
   // The keys: a robot that is not there has none. The word that opens the rooms and the second key stand quiet on
   // grey, the first in blue, with the rooms picked on it.
-  if (!t.available()) return;
-  const auto can = can_of(t);
-  const Key first = vacuum_model::first_key(t.state, can), second = second_of(t);
-  const bool wait = t.loading(esphome::millis()) || !live, begins = starting(t);
-  if (!l.pill.empty()) {
-    pen.key(l.pill, pressed(track, v->pressed.kind == vt::HIT_PILL), l.pill.h / 2);
-    pen.text(vt::LABEL, v->input.pill, l.pill.x, l.pill.y + (l.pill.h - lh) / 2, l.pill.w, ink, LV_TEXT_ALIGN_CENTER);
-  }
-  if (!l.second.empty() && second != Key::NONE) {
-    pen.key(l.second, pressed(track, v->pressed.kind == vt::HIT_SECOND), l.second.h / 2);
-    pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : ink);
-  }
-  if (first != Key::NONE) {
-    if (begins) pen.key(l.first, track, l.first.h / 2);  // it was pressed: nothing to press until the robot answers
-    else pen.box(l.first, wait ? off : pressed(accent, v->pressed.kind == vt::HIT_FIRST), l.first.h / 2);
-    pen.glyph(vt::MINI, key_icon(first), l.first, begins ? muted : on_accent);
-    if (first == Key::START && !v->picks.empty() && (v->input.face == "rooms" || v->input.face == "map_rooms")) {
-      const int b = std::max(sh, l.first.h * 2 / 5);
-      const vt::Box badge{l.first.x + l.first.w - b, l.first.y, b, b};
-      pen.box(badge, card, b / 2, 2, accent);
-      pen.text(vt::SMALL, std::to_string(v->picks.size()), badge.x, badge.y + (b - sh) / 2, b, accent,
-               LV_TEXT_ALIGN_CENTER);
+  void keys() const {
+    if (!t.available()) return;
+    const bool wait = t.loading(esphome::millis()) || !fresh(), begins = starting(t);
+    if (!l.pill.empty()) {
+      pen.key(l.pill, pressed(track, v.pressed.kind == vt::HIT_PILL), l.pill.h / 2);
+      pen.text(vt::LABEL, v.input.pill, l.pill.x, middle(l.pill, label_h), l.pill.w, ink, LV_TEXT_ALIGN_CENTER);
     }
+    const Key second = second_of(t), first = vacuum_model::first_key(t.state, can_of(t));
+    if (!l.second.empty() && second != Key::NONE) {
+      pen.key(l.second, pressed(track, v.pressed.kind == vt::HIT_SECOND), l.second.h / 2);
+      pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : ink);
+    }
+    if (first == Key::NONE) return;
+    if (begins) pen.key(l.first, track, l.first.h / 2);  // it was pressed: nothing to press until the robot answers
+    else pen.box(l.first, wait ? off : pressed(accent, v.pressed.kind == vt::HIT_FIRST), l.first.h / 2);
+    pen.glyph(vt::MINI, key_icon(first), l.first, begins ? muted : on_accent);
+    if (first != Key::START || v.picks.empty() || !shows("rooms", "map_rooms")) return;
+    const int n = std::max(small_h, l.first.h * 2 / 5);
+    number({l.first.x + l.first.w - n, l.first.y, n, n}, v.picks.size(), false);
   }
+};
+
+static void draw_over(lv_event_t *e) {
+  auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  runtime_tiles::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
+  const View *v = view_of(canvas);
+  const Tile *t = tile_of(canvas);
+  if (!v || !t) return;
+  const TilePainter p{pen_of(e, canvas, *v), *t, *v};
+  p.no_map();
+  p.rooms();
+  p.more_rooms();
+  p.no_rooms();
+  p.routines();
+  p.progress();
+  p.circle();
+  p.name_and_battery();
+  p.state();
+  p.keys();
 }
 
 static void draw_scene(lv_event_t *e) {

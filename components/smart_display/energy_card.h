@@ -242,6 +242,47 @@ struct Scene {
   std::vector<Text> texts;
 };
 
+inline bool same(const P &a, const P &b) { return std::fabs(a.x - b.x) < 0.5f && std::fabs(a.y - b.y) < 0.5f; }
+inline bool same(const Arc &a, const Arc &b) {
+  return same(a.c, b.c) && a.radius == b.radius && a.width == b.width && a.a0 == b.a0 && a.a1 == b.a1 &&
+         a.paint == b.paint;
+}
+
+inline bool same(const Arrow &a, const Arrow &b) {
+  return same(a.tip, b.tip) && same(a.left, b.left) && same(a.right, b.right) && a.paint == b.paint;
+}
+
+inline bool same(const Circle &a, const Circle &b) {
+  return same(a.c, b.c) && a.d == b.d && a.border == b.border && a.paint == b.paint;
+}
+
+inline bool same(const Line &a, const Line &b) {
+  return same(a.a, b.a) && same(a.b, b.b) && a.width == b.width && a.paint == b.paint;
+}
+
+// Two lines a dot runs along from the same place to the same place, whatever their pace.
+inline bool same_way(const Path &a, const Path &b) {
+  return !a.empty() && !b.empty() && same(a.front().at(0), b.front().at(0)) && same(a.back().at(1), b.back().at(1));
+}
+
+inline bool same(const Flow &a, const Flow &b) { return a.paint == b.paint && same_way(a.path, b.path); }
+// The place of a word, whatever it says.
+inline bool same(const Text &a, const Text &b) {
+  return a.face == b.face && a.x == b.x && a.y == b.y && a.w == b.w && a.centre == b.centre;
+}
+
+template <typename T>
+bool same(const std::vector<T> &a, const std::vector<T> &b) {
+  return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const T &x, const T &y) { return same(x, y); });
+}
+
+// Two moments of one drawing: every circle, line and turn stands where it was, and only words and the house's ring say
+// something else.
+inline bool same_drawing(const Scene &a, const Scene &b) {
+  return a.ok && b.ok && a.dot_r == b.dot_r && same(a.arcs, b.arcs) && same(a.arrows, b.arrows) &&
+         same(a.circles, b.circles) && same(a.lines, b.lines) && same(a.flows, b.flows) && same(a.texts, b.texts);
+}
+
 // How the card shows power going along a line: power-flow-card-plus's running dots (the default), or a calm card whose
 // lines grow thicker with the power and carry an arrow the way it goes (the tile's `flow`, catalogue/screen.yaml).
 enum class Style : uint8_t { DOTS, LINES };
