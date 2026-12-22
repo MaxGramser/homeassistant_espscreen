@@ -442,7 +442,7 @@ void lay_keys(lv_obj_t *root, const KeySpots &at, int d, bool sound_away = false
   if (zoom_room::here()) {
     zoom_room::changed = []() { paint_keys(); };
     people_key = place(people_cb, PEOPLE, on_off(false), &people_glyph);
-    const int b = std::max(d * 2 / 5, small_font ? lv_font_get_line_height(small_font) + ui::px(2) : 18);
+    const int b = std::max<int>(d * 2 / 5, small_font ? lv_font_get_line_height(small_font) + ui::px(2) : 18);
     people_badge = plain(people_key);
     lv_obj_remove_flag(people_badge, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(people_badge, b, b);
