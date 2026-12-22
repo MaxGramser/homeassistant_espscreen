@@ -17,12 +17,8 @@ namespace runtime_tiles {
 
 static esphome::ESPTime now() { return now_time ? now_time() : esphome::ESPTime{}; }
 
-static void hide_part(Widgets &w, unsigned i) {
-  if (w.parts[i]) set_hidden(w.parts[i], true);
-}
-
 static void hide_face_text(Widgets &w) {
-  for (unsigned q = clock_part::TIME; q <= clock_part::AM_PM; ++q) hide_part(w, q);
+  for (unsigned q = clock_part::TIME; q <= clock_part::AM_PM; ++q) show_part(w, q, false);
 }
 
 // ---- The time with its date
@@ -247,7 +243,7 @@ static void calendar_block(const Dial &d) {
   const int top = std::max(0, int(d.height - week_h - lv_font_get_line_height(font)) / 2);
   if (weekday)
     part_label(w, clock_part::WEEKDAY, w.value_font, x, top, room, LV_TEXT_ALIGN_CENTER, weekday_text(d.now));
-  else hide_part(w, clock_part::WEEKDAY);
+  else show_part(w, clock_part::WEEKDAY, false);
   const std::string day = d.day(), month = month_short(d.now);
   const int gap = 6, day_w = text_width(day, font);
   const int day_x = x + std::max(0, (room - (day_w + gap + text_width(month, d.small))) / 2), day_y = top + week_h;
@@ -490,8 +486,8 @@ static void flip_large(const Flip &f) {
   digit_label(w, clock_part::FLIP_AM_PM, f.small, f.width - f.ampm_w - 2, line_y, f.ampm_w + 2, LV_TEXT_ALIGN_RIGHT,
               f.ampm);
   set_hidden(w.parts[clock_part::FLIP_AM_PM], f.ampm.empty());
-  hide_part(w, clock_part::TIME);
-  hide_part(w, clock_part::AM_PM);
+  show_part(w, clock_part::TIME, false);
+  show_part(w, clock_part::AM_PM, false);
 }
 
 // The largest digits whose flaps fit, side by side or one over the other. A flap is as tall as the room allows and a
@@ -550,8 +546,8 @@ static void flip_small(const Flip &f, const Tile &t) {
     if (under) {
       digit_label(w, clock_part::DATE, f.small, 0, y + flaps_h + gap, f.width, LV_TEXT_ALIGN_CENTER, date);
       set_hidden(w.parts[clock_part::DATE], false);
-    } else hide_part(w, clock_part::DATE);
-    hide_part(w, clock_part::TIME);
+    } else show_part(w, clock_part::DATE, false);
+    show_part(w, clock_part::TIME, false);
   }
   for (unsigned i = 0; i < 2; ++i)
     flap(f, flaps, i, stacked ? x : x + i * (flaps.w + flaps.gap), stacked ? y + i * (flaps.h + flaps.gap) : y,
@@ -561,7 +557,7 @@ static void flip_small(const Flip &f, const Tile &t) {
               y + (flaps.h - flaps.digits_h) / 2 + flaps.digits_h - f.small_h, std::max(1, f.ampm_w),
               LV_TEXT_ALIGN_LEFT, f.ampm);
   set_hidden(w.parts[clock_part::FLIP_AM_PM], f.ampm.empty());
-  hide_part(w, clock_part::AM_PM);
+  show_part(w, clock_part::AM_PM, false);
 }
 
 static void render_flip(Widgets &w, const Tile &t, int width, int height) {

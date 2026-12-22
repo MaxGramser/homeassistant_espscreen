@@ -115,191 +115,214 @@ inline lv_obj_t *steps_create(lv_obj_t *parent, const std::vector<std::string> &
   return box;
 }
 
-inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, bool cover = false,
-                        const std::string &facts = std::string(), const std::string &hint = std::string(),
-                        const std::string &qr = std::string(), const std::vector<std::string> &steps = {}) {
-  const int width = lv_display_get_horizontal_resolution(lv_obj_get_display(page));
-  const bool large = ui::large();
-  const int ring = ui::px(large ? 48 : 32), gap = ui::px(large ? 24 : 16),
-            text_width = width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
-  const int line_gap = ui::px(large ? 8 : 4);
-  const lv_font_t *font = watch_font ? watch_font : lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
-  const lv_font_t *note_font = small_font ? small_font : font;
-  auto note = [&](theme::Paint paint) {
-    auto *label = lv_label_create(boot_panel);
-    lv_obj_add_style(label, theme::style(paint), 0);
-    lv_obj_set_style_text_font(label, note_font, 0);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(label, text_width);
-    return label;
-  };
-  if (!boot_panel) {
-    boot_panel = kit::room(page, {0, 0, lv_pct(100), lv_pct(100)});
-    // The name's place in the drawing order: under the tiles, the cards and an alert.
-    lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));
-    boot_brand = boot_brand_create(boot_panel);
-    boot_text = lv_label_create(boot_panel);
-    lv_obj_add_style(boot_text, theme::style(theme::Paint::ink), 0);
-    lv_obj_set_style_text_font(boot_text, font, 0);
-    lv_obj_set_style_text_align(boot_text, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_long_mode(boot_text, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(boot_text, text_width);
-    boot_facts = note(theme::Paint::muted);
-    boot_hint = note(theme::Paint::ink_soft);
-    boot_spinner = spinner_create(boot_panel, ring, ui::px(large ? 5 : 4));
-    if (firmware_version) {
-      boot_version = lv_label_create(boot_panel);
-      lv_obj_add_style(boot_version, theme::style(theme::Paint::subtle), 0);
-      if (small_font) lv_obj_set_style_text_font(boot_version, small_font, 0);
-      lv_label_set_text_fmt(boot_version, "v%s", firmware_version);
-      lv_obj_align(boot_version, LV_ALIGN_BOTTOM_MID, 0, -ui::px(large ? 16 : 8));
-    }
+// The sizes the starting screen is laid out with on this glass.
+struct BootLook {
+  int width, height;  // of the glass
+  int ring, gap, line_gap, foot;
+  int text_width;
+  const lv_font_t *font, *note_font;
+
+  int text_height(const std::string &words, const lv_font_t *f) const {
+    lv_point_t size;
+    lv_text_get_size(&size, words.c_str(), f, 0, 0, text_width, LV_TEXT_FLAG_NONE);
+    return size.y;
   }
-  // A protocol mismatch is a clear, blocking message, also when an older
-  // sender connects after a valid layout. Do not leave stale tiles underneath
-  // the text or let an invisible control take the user's tap.
-  if (!waiting || cover) {
+};
+
+inline BootLook boot_look(lv_obj_t *page) {
+  const bool large = ui::large();
+  auto *display = lv_obj_get_display(page);
+  BootLook k;
+  k.width = lv_display_get_horizontal_resolution(display);
+  k.height = lv_display_get_vertical_resolution(display);
+  k.ring = ui::px(large ? 48 : 32);
+  k.gap = ui::px(large ? 24 : 16);
+  k.line_gap = ui::px(large ? 8 : 4);
+  k.foot = ui::px(large ? 16 : 8);
+  k.text_width = k.width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
+  k.font = watch_font ? watch_font : lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
+  k.note_font = small_font ? small_font : k.font;
+  return k;
+}
+
+inline lv_obj_t *boot_words(const BootLook &k, const lv_font_t *font, theme::Paint paint) {
+  auto *label = lv_label_create(boot_panel);
+  lv_obj_add_style(label, theme::style(paint), 0);
+  lv_obj_set_style_text_font(label, font, 0);
+  lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(label, k.text_width);
+  return label;
+}
+
+// Its parts, once.
+inline void boot_make(lv_obj_t *page, const BootLook &k) {
+  if (boot_panel) return;
+  boot_panel = kit::room(page, {0, 0, lv_pct(100), lv_pct(100)});
+  // The name's place in the drawing order: under the tiles, the cards and an alert.
+  lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));
+  boot_brand = boot_brand_create(boot_panel);
+  boot_text = boot_words(k, k.font, theme::Paint::ink);
+  boot_facts = boot_words(k, k.note_font, theme::Paint::muted);
+  boot_hint = boot_words(k, k.note_font, theme::Paint::ink_soft);
+  boot_spinner = spinner_create(boot_panel, k.ring, ui::px(ui::large() ? 5 : 4));
+  if (!firmware_version) return;
+  boot_version = lv_label_create(boot_panel);
+  lv_obj_add_style(boot_version, theme::style(theme::Paint::subtle), 0);
+  if (small_font) lv_obj_set_style_text_font(boot_version, small_font, 0);
+  lv_label_set_text_fmt(boot_version, "v%s", firmware_version);
+  lv_obj_align(boot_version, LV_ALIGN_BOTTOM_MID, 0, -k.foot);
+}
+
+// A protocol mismatch is a clear, blocking message, also when an older sender connects after a valid layout. Do not
+// leave stale tiles underneath the text or let an invisible control take the user's tap.
+inline void boot_cover(bool covers) {
+  if (covers) {
     lv_obj_add_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_color(boot_panel, theme::color(theme::PAGE), 0);
     lv_obj_set_style_bg_opa(boot_panel, LV_OPA_COVER, 0);
     lv_obj_move_foreground(boot_panel);
-  } else {
-    lv_obj_remove_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_bg_opa(boot_panel, LV_OPA_TRANSP, 0);
-    // Back under the tiles after a cover (a layout that stopped on its way): a see-through panel over them would lay
-    // its words across the cards.
-    if (room_label && lv_obj_get_index(boot_panel) > lv_obj_get_index(room_label))
-      lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));
+    return;
   }
-  if (boot_spinner) set_hidden(boot_spinner, !waiting);
-  if (strcmp(lv_label_get_text(boot_text), text) != 0) lv_label_set_text(boot_text, text);
-  if (facts != lv_label_get_text(boot_facts)) lv_label_set_text(boot_facts, facts.c_str());
-  if (hint != lv_label_get_text(boot_hint)) lv_label_set_text(boot_hint, hint.c_str());
-  set_hidden(boot_facts, facts.empty());
-  set_hidden(boot_hint, hint.empty());
-  // The lockup, the text and the spinner as one block in the middle of the page, the lockup a wider step away: it
-  // names the screen, the text and the spinner say what it waits for. The facts sit close under the text they belong
-  // to, the hint a step further.
-  auto height = [&](const char *words, const lv_font_t *f) {
-    lv_point_t size;
-    lv_text_get_size(&size, words, f, 0, 0, text_width, LV_TEXT_FLAG_NONE);
-    return (int) size.y;
-  };
-  // The steps a person takes next (firmware 0.45.0) and the text over them in the largest faces that leave the block
-  // air on this glass, the lockup over them where there is room for it too: words to act on come before the name, so
-  // the 2.8-inch shows them large without the lockup and the 10.1-inch large with it.
-  const lv_font_t *title_font = font, *steps_font = control_font ? control_font : note_font;
-  bool lockup_shown = true;
-  if (!steps.empty()) {
-    const int glass_h = lv_display_get_vertical_resolution(lv_obj_get_display(page));
-    const int lockup = boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) + 2 * gap : 0;
-    struct Step {
-      const lv_font_t *title, *steps;
-      bool lockup;
-    };
-    const Step ladder[] = {{watch_value_font, font, true},
-                           {watch_value_font, font, false},
-                           {font, steps_font, true},
-                           {font, steps_font, false}};
-    for (const auto &step : ladder) {
-      if (!step.title || !step.steps) continue;
-      const auto m = steps_measure(steps, step.steps, text_width);
-      const int block_h = (step.lockup ? lockup : 0) + height(text, step.title) + 2 * gap + m.height;
-      if (block_h <= glass_h * 3 / 5 && m.width <= text_width) {
-        title_font = step.title;
-        steps_font = step.steps;
-        lockup_shown = step.lockup;
-        break;
-      }
-    }
+  lv_obj_remove_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_opa(boot_panel, LV_OPA_TRANSP, 0);
+  // Back under the tiles after a cover (a layout that stopped on its way): a see-through panel over them would lay its
+  // words across the cards.
+  if (room_label && lv_obj_get_index(boot_panel) > lv_obj_get_index(room_label))
+    lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));
+}
+
+inline int boot_brand_height() { return boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) : 0; }
+
+// The faces of the text and the steps, and whether the lockup stands over them.
+struct BootFaces {
+  const lv_font_t *title, *steps;
+  bool lockup = true;
+};
+
+// The steps a person takes next (firmware 0.45.0) and the text over them in the largest faces that leave the block air
+// on this glass, the lockup over them where there is room for it too: words to act on come before the name, so
+// the 2.8-inch shows them large without the lockup and the 10.1-inch large with it.
+inline BootFaces boot_faces(const BootLook &k, const char *text, const std::vector<std::string> &steps) {
+  const lv_font_t *steps_font = control_font ? control_font : k.note_font;
+  const BootFaces plain{k.font, steps_font};
+  if (steps.empty()) return plain;
+  const int lockup = boot_brand ? boot_brand_height() + 2 * k.gap : 0;
+  for (const auto &faces : {BootFaces{watch_value_font, k.font, true}, BootFaces{watch_value_font, k.font, false},
+                            BootFaces{k.font, steps_font, true}, BootFaces{k.font, steps_font, false}}) {
+    if (!faces.title || !faces.steps) continue;
+    const auto m = steps_measure(steps, faces.steps, k.text_width);
+    const int block = (faces.lockup ? lockup : 0) + k.text_height(text, faces.title) + 2 * k.gap + m.height;
+    if (block <= k.height * 3 / 5 && m.width <= k.text_width) return faces;
   }
-  if (lv_obj_get_style_text_font(boot_text, LV_PART_MAIN) != title_font)
-    lv_obj_set_style_text_font(boot_text, title_font, 0);
-  const int text_h = height(text, title_font);
-  const int facts_h = facts.empty() ? 0 : line_gap + height(facts.c_str(), note_font);
-  const int hint_h = hint.empty() ? 0 : gap + height(hint.c_str(), note_font);
-  int brand = boot_brand ? (int) lv_obj_get_style_height(boot_brand, LV_PART_MAIN) : 0,
-      brand_gap = boot_brand ? 2 * gap : 0;
-  int qr_h = 0;
+  return plain;
+}
+
 #if LV_USE_QRCODE
-  if (!qr.empty()) {
-    // As large as the room leaves, at most half the glass's width, with a quiet zone of a tenth on every side. Where
-    // that leaves too small a code, the lockup goes first.
-    const int height = lv_display_get_vertical_resolution(lv_obj_get_display(page));
-    const int foot = boot_version ? 2 * ui::px(large ? 16 : 8) + lv_obj_get_height(boot_version) : gap;
-    auto room = [&]() { return height - foot - gap - (brand + brand_gap + text_h + facts_h + hint_h) - gap; };
-    if (room() < ui::px(120) && boot_brand) {
-      set_hidden(boot_brand, true);
-      brand = brand_gap = 0;
-    }
-    const int side = std::max(ui::px(60), std::min(width / 2, room()));
-    const int zone = std::max(4, side / 10), code = side - 2 * zone;
-    if (!boot_qr) {
-      boot_qr = lv_qrcode_create(boot_panel);
-      lv_qrcode_set_dark_color(boot_qr, theme::color(theme::QR_DARK));
-      lv_qrcode_set_light_color(boot_qr, theme::color(theme::QR_LIGHT));
-      lv_obj_set_style_border_color(boot_qr, theme::color(theme::QR_LIGHT), 0);
-    }
-    if (lv_obj_get_style_border_width(boot_qr, LV_PART_MAIN) != zone) lv_obj_set_style_border_width(boot_qr, zone, 0);
-    lv_qrcode_set_size(boot_qr, code);
-    lv_qrcode_update(boot_qr, qr.data(), qr.size());
-    set_hidden(boot_qr, false);
-    qr_h = gap + side;
-  } else if (boot_qr) {
-    set_hidden(boot_qr, true);
+// The code to scan, `side` large with a quiet zone of a tenth on every side.
+inline void boot_code(const std::string &qr, int side) {
+  const int zone = std::max(4, side / 10);
+  if (!boot_qr) {
+    boot_qr = lv_qrcode_create(boot_panel);
+    lv_qrcode_set_dark_color(boot_qr, theme::color(theme::QR_DARK));
+    lv_qrcode_set_light_color(boot_qr, theme::color(theme::QR_LIGHT));
+    lv_obj_set_style_border_color(boot_qr, theme::color(theme::QR_LIGHT), 0);
   }
-  if (qr.empty() && boot_brand) set_hidden(boot_brand, false);
+  if (lv_obj_get_style_border_width(boot_qr, LV_PART_MAIN) != zone) lv_obj_set_style_border_width(boot_qr, zone, 0);
+  lv_qrcode_set_size(boot_qr, side - 2 * zone);
+  lv_qrcode_update(boot_qr, qr.data(), qr.size());
+}
 #endif
-  // The steps a person takes next, under the text (firmware 0.45.0): made again when they change, gone without.
-  static std::vector<std::string> shown_steps;
+
+// The steps under the text: made again when they change, gone without.
+inline void boot_list(const BootLook &k, const std::vector<std::string> &steps, const lv_font_t *font) {
+  static std::vector<std::string> shown;
   static const lv_font_t *shown_font = nullptr;
-  if (boot_steps && (steps != shown_steps || steps_font != shown_font)) {
+  if (boot_steps && (steps != shown || font != shown_font)) {
     lv_obj_delete(boot_steps);
     boot_steps = nullptr;
   }
-  if (!steps.empty() && !boot_steps) boot_steps = steps_create(boot_panel, steps, steps_font, text_width);
-  shown_steps = steps;
-  shown_font = steps_font;
-  const int steps_h = boot_steps ? 2 * gap + (int) lv_obj_get_style_height(boot_steps, LV_PART_MAIN) : 0;
-  if (boot_steps && !lockup_shown && boot_brand) {
-    set_hidden(boot_brand, true);
-    brand = brand_gap = 0;
+  if (!steps.empty() && !boot_steps) boot_steps = steps_create(boot_panel, steps, font, k.text_width);
+  shown = steps;
+  shown_font = font;
+}
+
+// Parts one under the other, in the middle of the page as one block: each as high as it says, `before` under the last.
+struct BootStack {
+  struct Row {
+    lv_obj_t *part;
+    int before, height;
+  };
+  std::array<Row, 7> rows{};
+  unsigned count = 0;
+  int height = 0;
+
+  void add(lv_obj_t *part, int before, int own) {
+    rows[count++] = {part, before, own};
+    height += before + own;
   }
-  const int block = brand + brand_gap + text_h + facts_h + hint_h + qr_h + steps_h + (waiting ? gap + ring : 0);
-  int top = -block / 2;
-  if (boot_brand && brand) {
-    lv_obj_align(boot_brand, LV_ALIGN_CENTER, 0, top + brand / 2);
-    top += brand + brand_gap;
+  // `head`: a part over them all, `after` above the first.
+  void place(lv_obj_t *head, int own, int after) const {
+    int top = -(height + (head ? own + after : 0)) / 2;
+    if (head) {
+      lv_obj_align(head, LV_ALIGN_CENTER, 0, top + own / 2);
+      top += own + after;
+    }
+    for (unsigned i = 0; i < count; ++i) {
+      top += rows[i].before;
+      lv_obj_align(rows[i].part, LV_ALIGN_CENTER, 0, top + rows[i].height / 2);
+      top += rows[i].height;
+    }
   }
-  lv_obj_align(boot_text, LV_ALIGN_CENTER, 0, top + text_h / 2);
-  top += text_h;
-  if (facts_h) {
-    lv_obj_align(boot_facts, LV_ALIGN_CENTER, 0, top + line_gap + (facts_h - line_gap) / 2);
-    top += facts_h;
-  }
-  if (hint_h) {
-    lv_obj_align(boot_hint, LV_ALIGN_CENTER, 0, top + gap + (hint_h - gap) / 2);
-    top += hint_h;
-  }
+};
+
+inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, bool cover = false,
+                        const std::string &facts = std::string(), const std::string &hint = std::string(),
+                        const std::string &qr = std::string(), const std::vector<std::string> &steps = {}) {
+  const BootLook k = boot_look(page);
+  boot_make(page, k);
+  boot_cover(!waiting || cover);
+  if (strcmp(lv_label_get_text(boot_text), text) != 0) lv_label_set_text(boot_text, text);
+  if (facts != lv_label_get_text(boot_facts)) lv_label_set_text(boot_facts, facts.c_str());
+  if (hint != lv_label_get_text(boot_hint)) lv_label_set_text(boot_hint, hint.c_str());
+  if (boot_spinner) set_hidden(boot_spinner, !waiting);
+  set_hidden(boot_facts, facts.empty());
+  set_hidden(boot_hint, hint.empty());
+  const BootFaces faces = boot_faces(k, text, steps);
+  if (lv_obj_get_style_text_font(boot_text, LV_PART_MAIN) != faces.title)
+    lv_obj_set_style_text_font(boot_text, faces.title, 0);
+  boot_list(k, steps, faces.steps);
+
+  // The facts sit close under the text they belong to, the hint a step further. The lockup stands a wider step above:
+  // it names the screen, the text and the spinner say what it waits for.
+  BootStack stack;
+  stack.add(boot_text, 0, k.text_height(text, faces.title));
+  if (!facts.empty()) stack.add(boot_facts, k.line_gap, k.text_height(facts, k.note_font));
+  if (!hint.empty()) stack.add(boot_hint, k.gap, k.text_height(hint, k.note_font));
+  bool lockup = boot_brand && (!boot_steps || faces.lockup);
 #if LV_USE_QRCODE
-  if (qr_h && boot_qr) {
-    lv_obj_align(boot_qr, LV_ALIGN_CENTER, 0, top + gap + (qr_h - gap) / 2);
-    top += qr_h;
+  // As large as the room leaves, at most half the glass's width. Where that leaves too small a code, the lockup goes
+  // first.
+  if (!qr.empty()) {
+    const int foot = boot_version ? 2 * k.foot + lv_obj_get_height(boot_version) : k.gap;
+    const int free = k.height - foot - 2 * k.gap - stack.height, brand = boot_brand_height() + 2 * k.gap;
+    if (boot_brand && free - brand < ui::px(120)) lockup = false;
+    const int side = std::max(ui::px(60), std::min(k.width / 2, free - (boot_brand && lockup ? brand : 0)));
+    boot_code(qr, side);
+    stack.add(boot_qr, k.gap, side);
   }
+  if (boot_qr) set_hidden(boot_qr, qr.empty());
 #endif
-  if (steps_h) {
-    lv_obj_align(boot_steps, LV_ALIGN_CENTER, 0, top + 2 * gap + (steps_h - 2 * gap) / 2);
-    top += steps_h;
-  }
-  top += gap;
-  if (boot_spinner) lv_obj_align(boot_spinner, LV_ALIGN_CENTER, 0, top + ring / 2);
-  // The version under the block, where the block leaves it room (firmware 0.45.0): a long hint with its spinner on
-  // the smallest glass reached into it.
+  if (boot_steps) stack.add(boot_steps, 2 * k.gap, lv_obj_get_style_height(boot_steps, LV_PART_MAIN));
+  if (boot_spinner && waiting) stack.add(boot_spinner, k.gap, k.ring);
+  if (boot_brand) set_hidden(boot_brand, !lockup);
+  stack.place(lockup ? boot_brand : nullptr, lockup ? boot_brand_height() : 0, 2 * k.gap);
+  // The version under the block, where the block leaves it room (firmware 0.45.0): a long hint with its spinner on the
+  // smallest glass reached into it.
   if (boot_version) {
-    const int height = lv_display_get_vertical_resolution(lv_obj_get_display(page));
-    const int foot = 2 * ui::px(large ? 16 : 8) + lv_font_get_line_height(small_font ? small_font : font) + gap;
-    set_hidden(boot_version, block / 2 > height / 2 - foot);
+    const int foot = 2 * k.foot + lv_font_get_line_height(small_font ? small_font : k.font) + k.gap;
+    const int block = stack.height + (lockup ? boot_brand_height() + 2 * k.gap : 0);
+    set_hidden(boot_version, block / 2 > k.height / 2 - foot);
   }
 }
 

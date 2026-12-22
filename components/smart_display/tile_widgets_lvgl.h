@@ -634,6 +634,11 @@ inline int face_reach(const Widgets &w, const Tile &t) {
   return std::max(0, pad - ui::px(6));
 }
 
+// Shows or hides a part of a card where it was made.
+inline void show_part(Widgets &w, unsigned i, bool shown) {
+  if (w.parts[i]) set_hidden(w.parts[i], !shown);
+}
+
 inline lv_obj_t *part_label(Widgets &w, unsigned i, const lv_font_t *font, int x, int y, int width,
                             lv_text_align_t align, const std::string &text) {
   auto *&p = w.parts[i];

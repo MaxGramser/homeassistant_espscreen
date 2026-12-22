@@ -419,7 +419,7 @@ class ParityTests(unittest.TestCase):
         self.assertIn('const auto view = boot_view(now);', TILES.split('inline void tick_start(', 1)[1].split('\n}', 1)[0])
         self.assertIn('  tick_start(now);', TILES.split('inline void tick() {', 1)[1])
         self.assertIn(tight('label(room, !model.configured ? std::string() :'), tight(render))
-        boot = TILES.split('inline void boot_status(', 1)[1].split('\n}', 1)[0]
+        boot = TILES.split('inline void boot_make(', 1)[1].split('\n}', 1)[0]
         self.assertIn('boot_spinner = spinner_create(boot_panel,', boot)
         # Under the tiles, the cards and an alert, in the name's place.
         self.assertIn('lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));', boot)

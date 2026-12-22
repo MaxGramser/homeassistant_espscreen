@@ -424,63 +424,69 @@ inline void media_tile_key_event(lv_event_t *e) {
   (n == 0 ? media_previous : n == 2 ? media_next : media_off(t) ? media_turn_on : media_play)(t, 0);
 }
 
-inline void render_media_full(Widgets &w, const Tile &t, int content_w, int content_h, int head_h) {
-  const bool big = ui::large();
-  using namespace media_card;
-  using namespace tile_controls;
-  const auto &x = t.extra();
-  const Metrics m = media_metrics(big, x.media_duration);
-  const int top = head_h + (ui::px(big ? 8 : 4));
-  const Layout l = layout(m, content_w, std::max(40, content_h - top - (ui::px(big ? 4 : 2))));
-  begin_extra(w, Drawn::MEDIA, content_w, content_h);
-  auto at = [&](Rect r) {
+// ---- A player over the whole page: its cover, its words, its bar and its keys
+struct FullPlayer {
+  Widgets &w;
+  const Tile &t;
+  media_card::Metrics m;
+  media_card::Layout l;
+  int top;                      // where the card's head ends
+  bool usable, track, playing;  // `track`: it has one, playing or paused
+  const lv_font_t *key_font = mini_icon_font ? mini_icon_font : w.icon_font;
+
+  media_card::Rect at(media_card::Rect r) const {
     r.y += top;
     return r;
-  };
-  const bool usable = fresh() && t.available(), track = usable && has_track(t.state),
-             play = media_card::playing(t.state);
-  const uint32_t f = t.supported;
-  auto can = [&](uint32_t bit) { return usable && (!f || (f & bit)); };
-  const size_t slot = &w - widgets.data();
-  // The placeholder and the player's icon; the cover comes over them once the app served it. A board that draws no
-  // pictures has neither (firmware 0.46.0): the player stands in the middle of the room instead.
-  if (l.art.w) {
-    w.parts[media_part::ART] =
-        media_box(w.extra, w.parts[media_part::ART], at(l.art), theme::field(theme::ha::LIGHT_BLUE, 51), l.art_radius);
-    theme::rim(w.parts[media_part::ART], true);
-    lv_obj_remove_flag(w.parts[media_part::ART], LV_OBJ_FLAG_HIDDEN);
-    const std::string glyph = icon_for(t);
-    // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
-    const lv_font_t *placeholder_font =
-        big_icon_font && font_has(big_icon_font, glyph) && lv_font_get_line_height(big_icon_font) <= l.art.h
-            ? big_icon_font
-            : w.icon_font;
-    if (!w.parts[media_part::GLYPH]) {
-      w.parts[media_part::GLYPH] = lv_label_create(w.parts[media_part::ART]);
-      lv_obj_remove_flag(w.parts[media_part::GLYPH], LV_OBJ_FLAG_CLICKABLE);
-    }
-    set_font(w.parts[media_part::GLYPH], placeholder_font);
-    set_color(w.parts[media_part::GLYPH], LV_STYLE_TEXT_COLOR, theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));
-    label(w.parts[media_part::GLYPH], glyph);
-    lv_obj_center(w.parts[media_part::GLYPH]);
-  } else if (w.parts[media_part::ART]) lv_obj_add_flag(w.parts[media_part::ART], LV_OBJ_FLAG_HIDDEN);
+  }
+  bool can(uint32_t bit) const { return usable && (!t.supported || (t.supported & bit)); }
+  bool off() const { return usable && media_off(t); }
+};
+
+// The square the cover comes in, with the player's icon until the app served it. A board that draws no pictures has
+// none (firmware 0.46.0): the player stands in the middle of the room instead.
+inline void full_player_square(const FullPlayer &p) {
+  Widgets &w = p.w;
+  show_part(w, media_part::ART, p.l.art.w);
+  if (!p.l.art.w) return;
+  auto *&square = w.parts[media_part::ART];
+  square = media_box(w.extra, square, p.at(p.l.art), theme::field(theme::ha::LIGHT_BLUE, 51), p.l.art_radius);
+  theme::rim(square, true);
+  auto *&icon = w.parts[media_part::GLYPH];
+  if (!icon) {
+    icon = lv_label_create(square);
+    lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
+  }
+  const std::string glyph = icon_for(p.t);
+  // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
+  const bool big =
+      big_icon_font && font_has(big_icon_font, glyph) && lv_font_get_line_height(big_icon_font) <= p.l.art.h;
+  set_font(icon, big ? big_icon_font : w.icon_font);
+  set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));
+  label(icon, glyph);
+  lv_obj_center(icon);
+}
+
+// The cover over it, from the store or on its way.
+inline void full_player_cover(const FullPlayer &p) {
+  Widgets &w = p.w;
+  const Tile &t = p.t;
+  const auto &x = t.extra();
   // The colour behind the cover's rounded corners: the card's own, as the palette below will paint it (firmware 0.3.2).
   // Read from the card, it was the colour of whatever the card showed before, so a new card asked for a cover with the
   // wrong corners first and for the right one after its first drawing.
   const uint32_t ground = t.transparent ? card_ground(w) : card_surface(w);
-  const bool pictured = camera_supported() && track && !x.media_picture.empty();
+  const bool pictured = camera_supported() && p.track && !x.media_picture.empty();
   w.cover_entity = pictured ? t.entity : std::string();
   w.cover_mark = pictured ? x.media_picture : std::string();
-  w.cover_size = l.art.w;
+  w.cover_size = p.l.art.w;
   w.cover_ground = ground;
-  w.cover_rect = at(l.art);
+  w.cover_rect = p.at(p.l.art);
   // What the store has of its cover is drawn at once; the loader fetches it otherwise (card_picture_wants), on the
   // glass and ahead for a kept page, and the card draws itself again when it is here.
-  lv_image_dsc_t *src =
-      pictured ? picture_of(album_key(w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground)) : nullptr;
+  const std::string key = pictured ? album_key(w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground) : "";
+  lv_image_dsc_t *src = pictured ? picture_of(key) : nullptr;
   if (src) {
-    const std::string key = album_key(w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground);
-    w.parts[media_part::PICTURE] = media_picture_show(w.extra, w.parts[media_part::PICTURE], at(l.art), src);
+    w.parts[media_part::PICTURE] = media_picture_show(w.extra, w.parts[media_part::PICTURE], p.at(p.l.art), src);
     w.cover_shown = key;
     w.cover_hold = 0;
   } else if (w.parts[media_part::PICTURE]) {
@@ -496,120 +502,127 @@ inline void render_media_full(Widgets &w, const Tile &t, int content_w, int cont
       w.cover_hold = 0;
     }
   }
-  // Title, artist · album, left-aligned beside the cover, in the middle without one.
-  const lv_font_t *title_font = watch_font ? watch_font : w.title_font,
-                  *artist_font = control_font ? control_font : w.title_font,
-                  *small = small_font ? small_font : w.title_font;
-  const lv_text_align_t words_align = m.art ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
-  auto text = [&](unsigned i, const lv_font_t *font, const Rect &r, lv_text_align_t align, const std::string &value,
-                  theme::Role role) {
-    auto *p = part_label(w, i, font, r.x, r.y + top, r.w, align, value);
-    lv_label_set_long_mode(p, LV_LABEL_LONG_DOT);
-    set_color(p, LV_STYLE_TEXT_COLOR, theme::color(role));
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_HIDDEN);
-    return p;
-  };
-  // The title and the artist line roll by when they are too long (firmware 0.2.77+), as on the card.
-  marquee(
-      text(media_part::TITLE, title_font, l.title, words_align,
-           track && !x.media_title.empty() ? x.media_title : std::string(idle_text(usable ? t.state : "unavailable")),
-           theme::INK));
-  if (l.artist)
-    marquee(text(media_part::ARTIST, artist_font, l.artist_line, words_align,
-                 track ? subtitle(x.media_artist, x.media_album) : std::string(), theme::MUTED));
-  else if (w.parts[media_part::ARTIST]) lv_obj_add_flag(w.parts[media_part::ARTIST], LV_OBJ_FLAG_HIDDEN);
-  // The progress bar and its times, wherever the keys are: at nought with 0:00 at both ends without a track or a length
-  // (a stream, the moment between two tracks), as on the card (firmware 0.52.0; it went and came back before).
-  // A stream keeps the bar empty, with "Live" where the time stands (media_live).
-  w.media_bar_w = l.bar.w;
-  const bool barred = !(usable && media_off(t)), timed = track && x.media_duration, live = media_live(t);
+}
+
+inline lv_obj_t *full_player_words(const FullPlayer &p, unsigned part, const lv_font_t *font, const media_card::Rect &r,
+                                   lv_text_align_t align, const std::string &words, theme::Role ink) {
+  auto *label = part_label(p.w, part, font, r.x, r.y + p.top, r.w, align, words);
+  lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+  set_color(label, LV_STYLE_TEXT_COLOR, theme::color(ink));
+  lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+  return label;
+}
+
+// Title, artist · album, left-aligned beside the cover, in the middle without one. Both roll by when they are too long
+// (firmware 0.2.77+), as on the card.
+inline void full_player_title(const FullPlayer &p) {
+  const auto &x = p.t.extra();
+  const lv_font_t *title = watch_font ? watch_font : p.w.title_font,
+                  *artist = control_font ? control_font : p.w.title_font;
+  const lv_text_align_t align = p.m.art ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
+  const std::string idle = media_card::idle_text(p.usable ? p.t.state : "unavailable");
+  marquee(full_player_words(p, media_part::TITLE, title, p.l.title, align,
+                            p.track && !x.media_title.empty() ? x.media_title : idle, theme::INK));
+  if (!p.l.artist) return show_part(p.w, media_part::ARTIST, false);
+  marquee(full_player_words(p, media_part::ARTIST, artist, p.l.artist_line, align,
+                            p.track ? media_card::subtitle(x.media_artist, x.media_album) : std::string(),
+                            theme::MUTED));
+}
+
+// The progress bar and its times, wherever the keys are: at nought with 0:00 at both ends without a track or a length
+// (a stream, the moment between two tracks), as on the card (firmware 0.52.0; it went and came back before). A stream
+// keeps the bar empty, with "Live" where the time stands (media_live).
+inline void full_player_bar(const FullPlayer &p) {
+  using namespace media_card;
+  Widgets &w = p.w;
+  const auto &x = p.t.extra();
+  const bool barred = !p.off(), times = barred && p.l.times, live = media_live(p.t),
+             timed = p.track && x.media_duration;
+  w.media_bar_w = p.l.bar.w;
   w.media_live = live;
   if (barred) {
-    w.parts[media_part::BAR] =
-        media_box(w.extra, w.parts[media_part::BAR], at(l.bar), theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
-    lv_obj_remove_flag(w.parts[media_part::BAR], LV_OBJ_FLAG_HIDDEN);
-    theme::rim(w.parts[media_part::BAR],
-               true);  // on paper the track is paper: without its rim the bar was a loose dash
-    Rect fill = at(l.bar);
-    fill.w = std::max(l.bar.h, timed ? l.bar.w *
-                                           std::max(0, progress(x.media_position, x.media_position_at, now_epoch(),
-                                                                play, x.media_duration)) /
-                                           1000
-                                     : 0);
-    w.parts[media_part::FILL] = media_box(w.extra, w.parts[media_part::FILL], fill, media_accent(), LV_RADIUS_CIRCLE);
-    if (live) lv_obj_add_flag(w.parts[media_part::FILL], LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_remove_flag(w.parts[media_part::FILL], LV_OBJ_FLAG_HIDDEN);
-  } else
-    for (unsigned i : {media_part::BAR, media_part::FILL})
-      if (w.parts[i]) lv_obj_add_flag(w.parts[i], LV_OBJ_FLAG_HIDDEN);
-  if (barred && l.times) {
-    if (live) text(media_part::ELAPSED, small, l.elapsed, LV_TEXT_ALIGN_LEFT, tr(txt::camera_live), theme::INK);
-    else
-      text(media_part::ELAPSED, small, l.elapsed, LV_TEXT_ALIGN_LEFT,
-           clock_text(
-               timed ? elapsed_seconds(x.media_position, x.media_position_at, now_epoch(), play, x.media_duration) : 0),
-           theme::SUBTLE);
-    text(media_part::TOTAL, small, l.total, LV_TEXT_ALIGN_RIGHT,
-         live ? std::string() : clock_text(timed ? x.media_duration : 0), theme::SUBTLE);
-  } else
-    for (unsigned i : {media_part::ELAPSED, media_part::TOTAL})
-      if (w.parts[i]) lv_obj_add_flag(w.parts[i], LV_OBJ_FLAG_HIDDEN);
-  // The keys and the volume row. Their events carry the slot: the tile in it may change with the page. An off player
-  // shows one power key and no volume row.
-  const lv_font_t *key_font = mini_icon_font ? mini_icon_font : w.icon_font;
-  auto user = [&](unsigned n) { return (void *) (uintptr_t) (slot * 16 + n); };
-  auto show = [&](unsigned i, bool on) {
-    if (w.parts[i]) {
-      if (on) lv_obj_remove_flag(w.parts[i], LV_OBJ_FLAG_HIDDEN);
-      else lv_obj_add_flag(w.parts[i], LV_OBJ_FLAG_HIDDEN);
-    }
-  };
-  const bool off = usable && media_off(t), volume = !off && std::isfinite(t.volume);
-  if (off) {
-    w.parts[media_part::PLAY] = media_key(w.extra, w.parts[media_part::PLAY],
-                                          {.at = at(l.play),
-                                           .icon = glyph::STANDBY,
-                                           .font = w.icon_font,
-                                           .tone = kit::ACCENT,
-                                           .enabled = can(feature::MEDIA_TURN_ON),
-                                           .on_tap = media_tile_key_event,
-                                           .user = user(1)});
-    show(media_part::PLAY, can(feature::MEDIA_TURN_ON));
-  } else {
-    w.parts[media_part::PREVIOUS] = media_key(w.extra, w.parts[media_part::PREVIOUS],
-                                              {.at = at(l.prev),
-                                               .icon = glyph::PREVIOUS,
-                                               .font = key_font,
-                                               .tone = kit::RIMLESS,
-                                               .enabled = can(feature::MEDIA_PREVIOUS),
-                                               .on_tap = media_tile_key_event,
-                                               .user = user(0)});
-    w.parts[media_part::PLAY] = media_key(w.extra, w.parts[media_part::PLAY],
-                                          {.at = at(l.play),
-                                           .icon = play ? glyph::PAUSE : glyph::PLAY,
-                                           .font = w.icon_font,
-                                           .tone = kit::ACCENT,
-                                           .enabled = can(feature::MEDIA_PLAY | feature::MEDIA_PAUSE),
-                                           .on_tap = media_tile_key_event,
-                                           .user = user(1)});
-    w.parts[media_part::NEXT] = media_key(w.extra, w.parts[media_part::NEXT],
-                                          {.at = at(l.next),
-                                           .icon = glyph::NEXT,
-                                           .font = key_font,
-                                           .tone = kit::RIMLESS,
-                                           .enabled = can(feature::MEDIA_NEXT),
-                                           .on_tap = media_tile_key_event,
-                                           .user = user(2)});
-    show(media_part::PLAY, true);
+    auto *&bar = w.parts[media_part::BAR], *&played = w.parts[media_part::FILL];
+    bar = media_box(w.extra, bar, p.at(p.l.bar), theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
+    theme::rim(bar, true);  // on paper the track is paper: without its rim the bar was a loose dash
+    const int part =
+        timed ? progress(x.media_position, x.media_position_at, now_epoch(), p.playing, x.media_duration) : 0;
+    Rect fill = p.at(p.l.bar);
+    fill.w = std::max(p.l.bar.h, p.l.bar.w * std::max(0, part) / 1000);
+    played = media_box(w.extra, played, fill, media_accent(), LV_RADIUS_CIRCLE);
   }
-  show(media_part::PREVIOUS, !off);
-  show(media_part::NEXT, !off);
+  show_part(w, media_part::BAR, barred);
+  show_part(w, media_part::FILL, barred && !live);
+  if (times) {
+    const lv_font_t *small = small_font ? small_font : w.title_font;
+    const int elapsed =
+        timed ? elapsed_seconds(x.media_position, x.media_position_at, now_epoch(), p.playing, x.media_duration) : 0;
+    full_player_words(p, media_part::ELAPSED, small, p.l.elapsed, LV_TEXT_ALIGN_LEFT,
+                      live ? std::string(tr(txt::camera_live)) : clock_text(elapsed),
+                      live ? theme::INK : theme::SUBTLE);
+    full_player_words(p, media_part::TOTAL, small, p.l.total, LV_TEXT_ALIGN_RIGHT,
+                      live ? std::string() : clock_text(timed ? x.media_duration : 0), theme::SUBTLE);
+  }
+  show_part(w, media_part::ELAPSED, times);
+  show_part(w, media_part::TOTAL, times);
+}
+
+// One of the three keys. Its event carries the slot: the tile in it may change with the page.
+inline void full_player_key(const FullPlayer &p, unsigned part, unsigned n, const media_card::Rect &at,
+                            const char *icon, const lv_font_t *font, const kit::Tone &tone, bool enabled) {
+  const size_t slot = &p.w - widgets.data();
+  p.w.parts[part] = media_key(p.w.extra, p.w.parts[part],
+                              {.at = p.at(at),
+                               .icon = icon,
+                               .font = font,
+                               .tone = tone,
+                               .enabled = enabled,
+                               .on_tap = media_tile_key_event,
+                               .user = (void *) (uintptr_t) (slot * 16 + n)});
+}
+
+// The keys and the volume row. An off player shows one power key and no volume row.
+inline void full_player_keys(const FullPlayer &p) {
+  using namespace tile_controls;
+  Widgets &w = p.w;
+  const auto &l = p.l;
+  const bool off = p.off(), volume = !off && std::isfinite(p.t.volume);
+  if (off)
+    full_player_key(p, media_part::PLAY, 1, l.play, glyph::STANDBY, w.icon_font, kit::ACCENT,
+                    p.can(feature::MEDIA_TURN_ON));
+  else {
+    full_player_key(p, media_part::PREVIOUS, 0, l.prev, glyph::PREVIOUS, p.key_font, kit::RIMLESS,
+                    p.can(feature::MEDIA_PREVIOUS));
+    full_player_key(p, media_part::PLAY, 1, l.play, p.playing ? glyph::PAUSE : glyph::PLAY, w.icon_font, kit::ACCENT,
+                    p.can(feature::MEDIA_PLAY | feature::MEDIA_PAUSE));
+    full_player_key(p, media_part::NEXT, 2, l.next, glyph::NEXT, p.key_font, kit::RIMLESS, p.can(feature::MEDIA_NEXT));
+  }
+  show_part(w, media_part::PLAY, !off || p.can(feature::MEDIA_TURN_ON));
+  show_part(w, media_part::PREVIOUS, !off);
+  show_part(w, media_part::NEXT, !off);
   if (volume)
-    media_volume_row(w.extra, &w.parts[media_part::DOWN], at(l.minus), at(l.volume), at(l.plus), t, big, usable,
-                     (void *) (uintptr_t) w.index, false, key_font);
-  show(media_part::DOWN, volume);
-  show(media_part::VOLUME, volume);
-  show(media_part::UP, volume);
+    media_volume_row(w.extra, &w.parts[media_part::DOWN], p.at(l.minus), p.at(l.volume), p.at(l.plus), p.t, ui::large(),
+                     p.usable, (void *) (uintptr_t) w.index, false, p.key_font);
+  for (unsigned part : {media_part::DOWN, media_part::VOLUME, media_part::UP}) show_part(w, part, volume);
+}
+
+inline void render_media_full(Widgets &w, const Tile &t, int content_w, int content_h, int head_h) {
+  const bool big = ui::large(), usable = fresh() && t.available();
+  const auto m = media_metrics(big, t.extra().media_duration);
+  const int top = head_h + ui::px(big ? 8 : 4), room = std::max(40, content_h - top - ui::px(big ? 4 : 2));
+  begin_extra(w, Drawn::MEDIA, content_w, content_h);
+  const FullPlayer p{w,
+                     t,
+                     m,
+                     media_card::layout(m, content_w, room),
+                     top,
+                     usable,
+                     usable && media_card::has_track(t.state),
+                     media_card::playing(t.state)};
+  full_player_square(p);
+  full_player_cover(p);
+  full_player_title(p);
+  full_player_bar(p);
+  full_player_keys(p);
 }
 
 // A thermostat's mode bar (firmware 0.3.3): under its -/+ on a card of "Temperature and mode" (the tall card's parts

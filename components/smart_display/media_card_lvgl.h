@@ -838,182 +838,213 @@ inline uint32_t media_card_shape(const Tile &t) {
   return f.value;
 }
 
+// ---- The card, part by part
+struct MediaCard {
+  const CardPage &page;
+  Tile &t;
+  media_card::Metrics m;
+  media_card::Layout l;
+  int top;            // where the top bar ends
+  bool usable, rest;  // `rest`: at rest with a library to start from (media_at_rest)
+  // The card's colour and what stands on it, known once its ground is painted (media_face_follow).
+  uint32_t ink = 0, soft = 0;
+  const lv_font_t *key_font = mini_icon_font ? mini_icon_font : detail_font;
+
+  media_card::Rect at(media_card::Rect r) const {
+    r.y += top;
+    return r;
+  }
+  bool can(uint32_t bit) const { return usable && (!t.supported || (t.supported & bit)); }
+  bool off() const { return usable && media_off(t); }
+
+  lv_obj_t *words(const media_card::Rect &r, const lv_font_t *font, uint32_t color,
+                  lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
+    return kit::words(detail_root, "",
+                      {.x = r.x, .y = r.y + top, .w = r.w, .font = font, .ink = color, .align = align});
+  }
+  lv_obj_t *key(const media_card::Rect &r, const char *icon, const lv_font_t *font, const kit::Tone &tone, bool enabled,
+                const Does &does) const {
+    return answers(
+        media_key(detail_root, nullptr, {.at = at(r), .icon = icon, .font = font, .tone = tone, .enabled = enabled}),
+        does);
+  }
+};
+
+// The cover's square with the player's icon, and the cover over it once it is here. A board that draws no pictures
+// has neither (firmware 0.46.0): the layout gives the player that room.
+inline void media_card_square(const MediaCard &c) {
+  if (!c.l.art.w) return;
+  auto *frame =
+      card_bind(media_box(detail_root, nullptr, media_art_rect, c.ink, c.l.art_radius), c.t, media_frame_paint);
+  auto *icon = kit::icon(frame, "", {});
+  card_bind(icon, c.t, media_placeholder_paint, c.rest ? std::string("\U000F04C7") : std::string());
+#if LV_USE_IMAGE
+  if (camera_supported()) {
+    media_widgets.picture = lv_image_create(detail_root);
+    lv_obj_remove_flag(media_widgets.picture, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(media_widgets.picture, LV_OBJ_FLAG_HIDDEN);
+    card_bind(media_widgets.picture, c.t, media_picture_paint);
+  }
+#endif
+}
+
+// Title, artist · album. A line wider than the card rolls by, round and round (firmware 0.2.77+); a shorter one stands
+// still.
+inline void media_card_title(const MediaCard &c) {
+  const lv_text_align_t align = c.l.wide ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
+  marquee(card_bind(c.words(c.l.title, watch_font ? watch_font : detail_font, c.ink, align), c.t, media_title_paint));
+  if (c.l.artist)
+    marquee(card_bind(c.words(c.l.artist_line, control_font ? control_font : detail_font, c.soft, align), c.t,
+                      media_artist_paint));
+}
+
+// The room a finger moves the track in, over the bar and around it.
+inline void media_card_seek(const MediaCard &c) {
+  auto *area = kit::room(detail_root, {c.l.seek.x, c.l.seek.y + c.top, c.l.seek.w, c.l.seek.h});
+  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(area, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  overlay_card::touchable(area, c.l.seek.h);
+  lv_obj_add_event_cb(area, media_seek_event, LV_EVENT_ALL, nullptr);
+}
+
+// The progress bar, under the words wherever the keys are: at nought with 0:00 at both ends without a track or a length
+// (a stream, the moment between two tracks), so the card keeps its shape while a player changes tracks (firmware
+// 0.52.0; it went and came back before, GitHub #177). The fill runs while the track plays. Where the player seeks
+// (firmware 0.24.0+) the bar has a knob, and a finger on it moves the track.
+inline void media_card_bar(const MediaCard &c) {
+  media_widgets.fill = media_widgets.elapsed = media_widgets.total = media_widgets.knob = nullptr;
+  media_bar_width = c.l.bar.w;
+  media_bar_x = c.l.bar.x;
+  if (c.rest || c.off()) return;
+  const bool seek = c.can(tile_controls::feature::MEDIA_SEEK);
+  if (seek) media_card_seek(c);
+  card_bind(media_box(detail_root, nullptr, c.at(c.l.bar), c.ink, LV_RADIUS_CIRCLE), c.t, media_bar_track_paint);
+  media_card::Rect fill = c.at(c.l.bar);
+  fill.w = c.l.bar.h;
+  media_widgets.fill = media_box(detail_root, nullptr, fill, c.ink, LV_RADIUS_CIRCLE);
+  if (seek) {
+    const int knob = media_knob_size = c.m.seek_knob_h();
+    media_widgets.knob = media_box(detail_root, nullptr, {fill.right() - knob / 2, fill.cy() - knob / 2, knob, knob},
+                                   c.ink, LV_RADIUS_CIRCLE);
+  }
+  if (c.l.times) {
+    const lv_font_t *small = small_font ? small_font : detail_font;
+    media_widgets.elapsed = c.words(c.l.elapsed, small, c.soft);
+    media_widgets.total = c.words(c.l.total, small, c.soft, LV_TEXT_ALIGN_RIGHT);
+  }
+  // The fill, the knob and both times paint as one (media_bar_now), here and from the second's tick.
+  card_bind(media_widgets.fill, c.t, media_bar_paint);
+}
+
+// The one key of a player at rest with a library: where the keys would be, under the words on a tall card, in the
+// column beside the cover on a wide one.
+inline void media_card_start(const MediaCard &c) {
+  const auto &l = c.l;
+  const int w = std::min(std::max(l.next.right() - l.prev.x, ui::px(ui::large() ? 200 : 120)), l.title.w);
+  auto *start = card_key({.at = {l.play.cx() - w / 2, l.play.y + c.top, w, l.play.h},
+                          .words = tr(txt::media_library),
+                          .font = control_font,
+                          .tone = {c.ink, theme::ACCENT_PRESSED, theme::INK, kit::Tone::ALWAYS}},
+                         {media_open_library, 0, When::VIEW});
+  card_bind(start, c.t, media_start_paint);
+}
+
+// Shuffle and repeat, at the ends of the keys where the row has room. Shuffle on is the accent with a dot under it, as
+// on a phone; repeat all and one the accent, off a faded white.
+inline void media_card_sides(const MediaCard &c) {
+  using namespace tile_controls;
+  const auto &x = c.t.extra();
+  const uint32_t had = c.t.supported | x.media_features, ground = media_face.ground;
+  if (!c.l.sides) return;
+  if (x.media_shuffle >= 0 && (had & feature::MEDIA_SHUFFLE)) {
+    auto *key = c.key(c.l.shuffle, "\U000F049F", c.key_font, MEDIA_BARE, c.can(feature::MEDIA_SHUFFLE),
+                      {media_shuffle, 0, When::WISH});
+    media_dark_key(key, false, true, ground, c.soft);
+    card_bind(key, c.t, media_shuffle_paint);
+    const auto at = c.at(c.l.shuffle);
+    const int dot = ui::px(ui::large() ? 5 : 4);
+    card_bind(media_box(detail_root, nullptr, {at.cx() - dot / 2, at.bottom() + ui::px(2), dot, dot}, media_accent(),
+                        LV_RADIUS_CIRCLE),
+              c.t, media_shuffle_dot_paint);
+  }
+  if (!x.media_repeat.empty() && (had & feature::MEDIA_REPEAT)) {
+    auto *key = c.key(c.l.repeat, x.media_repeat == "one" ? "\U000F0458" : "\U000F0456", c.key_font, MEDIA_BARE,
+                      c.can(feature::MEDIA_REPEAT), {media_repeat, 0, When::WISH});
+    media_dark_key(key, false, true, ground, c.soft);
+    card_bind(key, c.t, media_repeat_paint);
+  }
+}
+
+// The keys: previous, play or pause in white, next, with shuffle and repeat at the ends; under them the volume row. An
+// off player shows one power key instead, and no volume: it reports none. A player at rest with a library shows its
+// key.
+inline void media_card_keys(const MediaCard &c) {
+  using namespace tile_controls;
+  if (c.rest) return media_card_start(c);
+  if (c.off()) {
+    if (c.can(feature::MEDIA_TURN_ON))
+      card_bind(c.key(c.l.play, glyph::STANDBY, tile_icon_font(), kit::ACCENT, true, {media_turn_on}), c.t,
+                media_primary_paint);
+    return;
+  }
+  const uint32_t ground = media_face.ground;
+  media_dark_key(
+      c.key(c.l.prev, glyph::PREVIOUS, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_PREVIOUS), {media_previous}),
+      false, false, ground);
+  card_bind(c.key(c.l.play, media_card::playing(c.t.state) ? glyph::PAUSE : glyph::PLAY, tile_icon_font(), kit::ACCENT,
+                  c.can(feature::MEDIA_PLAY | feature::MEDIA_PAUSE), {media_play, 0, When::WISH}),
+            c.t, media_play_paint);
+  media_dark_key(c.key(c.l.next, glyph::NEXT, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_NEXT), {media_next}),
+                 false, false, ground);
+  media_card_sides(c);
+  if (std::isfinite(c.t.volume))
+    media_volume_row(detail_root, nullptr, c.at(c.l.minus), c.at(c.l.volume), c.at(c.l.plus), c.t, ui::large(),
+                     c.usable, (void *) (uintptr_t) c.page.index, true, c.key_font);
+}
+
+// The volume row ends with the keys of what the player has besides, whatever it plays: its inputs (firmware 0.26.0+,
+// Home Assistant's source of a player whose sources are inputs, a Sonos's TV input or a TV's ports, with its icon) and
+// its library outermost (firmware 0.24.0+).
+inline bool media_has_library(const Tile &t) { return t.extra().media_library && media_library::available(); }
+inline bool media_has_inputs(const Tile &t) { return !t.extra().media_inputs.empty(); }
+
+inline void media_card_ends(const MediaCard &c) {
+  int end = 0;
+  const auto key = [&](const char *icon, CardTap opens) {
+    auto *made = c.key(c.l.ends[end++], icon, c.key_font, kit::RIMLESS, true, {opens, 0, When::VIEW, false});
+    media_dark_key(made, false, false, media_face.ground);
+    return made;
+  };
+  if (media_has_library(c.t)) media_widgets.library_key = key("\U000F0CB8", media_open_library);
+  if (media_has_inputs(c.t)) media_widgets.input_key = key("\U000F0206", media_open_inputs);
+}
+
 inline void render_media_detail(const CardPage &page) {
   auto &t = page.t;
   const bool large = ui::large();
-  const int width = page.width, height = page.height;
   const auto bar = detail_bar::metrics();
-  const int top = bar.y + bar.key + ui::px(large ? 8 : 4);
-  using namespace media_card;
-  using namespace tile_controls;
-  const auto &x = t.extra();
-  const Metrics m = media_metrics(large, x.media_duration);
-  // The volume row ends with the keys of what the player has besides: its inputs, and its library outermost.
-  const bool library = x.media_library && media_library::available(), inputs = !x.media_inputs.empty();
-  const Layout l = layout(m, width, std::max(60, height - top - (ui::px(large ? 12 : 6))), library + inputs);
-  auto at = [&](Rect r) {
-    r.y += top;
-    return r;
-  };
-  const bool usable = fresh() && t.available();
-  const uint32_t f = t.supported, had = f | x.media_features;
-  auto can = [&](uint32_t bit) { return usable && (!f || (f & bit)); };
-  // A player at rest whose library opens, with nothing to play or pause (Spotify playing nowhere): the card says how
-  // to start it, and its one key is the library.
-  const bool rest = media_at_rest(t);
+  const int top = bar.y + bar.key + ui::px(large ? 8 : 4), room = page.height - top - ui::px(large ? 12 : 6);
+  const auto m = media_metrics(large, t.extra().media_duration);
+  MediaCard c{page,
+              t,
+              m,
+              media_card::layout(m, page.width, std::max(60, room), media_has_library(t) + media_has_inputs(t)),
+              top,
+              fresh() && t.available(),
+              media_at_rest(t)};
   // The card's colour and what it shows of its cover, worked out first in every paint (media_face_follow).
-  media_art_rect = l.art.w ? at(l.art) : Rect{};
-  media_art_size = l.art.w;
+  media_art_rect = c.l.art.w ? c.at(c.l.art) : media_card::Rect{};
+  media_art_size = c.l.art.w;
   media_widgets.picture = nullptr;
   card_bind(detail_root, t, media_root_paint);
   card_bind(detail_backdrop, t, media_backdrop_paint);
-  const uint32_t ink = media_ink(), soft = media_soft(media_face.ground);
-  // The cover's square with the player's icon, and the cover over it once it is here. A board that draws no pictures
-  // has neither (firmware 0.46.0): the layout gives the player that room.
-  if (l.art.w) {
-    auto *frame = card_bind(media_box(detail_root, nullptr, media_art_rect, ink, l.art_radius), t, media_frame_paint);
-    auto *icon = kit::icon(frame, "", {});
-    card_bind(icon, t, media_placeholder_paint, rest ? std::string("\U000F04C7") : std::string());
-#if LV_USE_IMAGE
-    if (camera_supported()) {
-      media_widgets.picture = lv_image_create(detail_root);
-      lv_obj_remove_flag(media_widgets.picture, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_flag(media_widgets.picture, LV_OBJ_FLAG_HIDDEN);
-      card_bind(media_widgets.picture, t, media_picture_paint);
-    }
-#endif
-  }
-  // Title, artist · album.
-  const lv_font_t *title_font = watch_font ? watch_font : detail_font,
-                  *artist_font = control_font ? control_font : detail_font,
-                  *small = small_font ? small_font : detail_font;
-  const lv_text_align_t align = l.wide ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
-  // A title or artist line wider than the card rolls by, round and round (firmware 0.2.77+); a shorter one stands
-  // still.
-  marquee(card_bind(
-      kit::words(
-          detail_root, "",
-          {.x = l.title.x, .y = l.title.y + top, .w = l.title.w, .font = title_font, .ink = ink, .align = align}),
-      t, media_title_paint));
-  if (l.artist)
-    marquee(card_bind(kit::words(detail_root, "",
-                                 {.x = l.artist_line.x,
-                                  .y = l.artist_line.y + top,
-                                  .w = l.artist_line.w,
-                                  .font = artist_font,
-                                  .ink = soft,
-                                  .align = align}),
-                      t, media_artist_paint));
-  // The progress bar, under the words wherever the keys are: at nought with 0:00 at both ends without a track or a
-  // length (a stream, the moment between two tracks), so the card keeps its shape while a player changes tracks
-  // (firmware 0.52.0; it went and came back before, GitHub #177). The fill runs while the track plays. Where the player
-  // seeks (firmware 0.24.0+) the bar has a knob, and a finger on it moves the track.
-  const bool keyed = !rest && !(usable && media_off(t));
-  media_widgets.fill = nullptr;
-  media_widgets.elapsed = nullptr;
-  media_widgets.total = nullptr;
-  media_widgets.knob = nullptr;
-  media_bar_width = l.bar.w;
-  media_bar_x = l.bar.x;
-  if (keyed) {
-    const bool seek = can(feature::MEDIA_SEEK);
-    if (seek) {
-      auto *area = kit::room(detail_root, {l.seek.x, l.seek.y + top, l.seek.w, l.seek.h});
-      lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(area, LV_OBJ_FLAG_GESTURE_BUBBLE);
-      overlay_card::touchable(area, l.seek.h);
-      lv_obj_add_event_cb(area, media_seek_event, LV_EVENT_ALL, nullptr);
-    }
-    card_bind(media_box(detail_root, nullptr, at(l.bar), ink, LV_RADIUS_CIRCLE), t, media_bar_track_paint);
-    Rect fill = at(l.bar);
-    fill.w = l.bar.h;
-    media_widgets.fill = media_box(detail_root, nullptr, fill, ink, LV_RADIUS_CIRCLE);
-    if (seek) {
-      media_knob_size = m.seek_knob_h();
-      media_widgets.knob = media_box(
-          detail_root, nullptr,
-          Rect{fill.right() - media_knob_size / 2, fill.cy() - media_knob_size / 2, media_knob_size, media_knob_size},
-          ink, LV_RADIUS_CIRCLE);
-    }
-    if (l.times) {
-      media_widgets.elapsed = kit::words(
-          detail_root, "", {.x = l.elapsed.x, .y = l.elapsed.y + top, .w = l.elapsed.w, .font = small, .ink = soft});
-      media_widgets.total = kit::words(detail_root, "",
-                                       {.x = l.total.x,
-                                        .y = l.total.y + top,
-                                        .w = l.total.w,
-                                        .font = small,
-                                        .ink = soft,
-                                        .align = LV_TEXT_ALIGN_RIGHT});
-    }
-    // The fill, the knob and both times paint as one (media_bar_now), here and from the second's tick.
-    card_bind(media_widgets.fill, t, media_bar_paint);
-  }
-  // The keys: previous, play or pause in white, next; shuffle and repeat at the ends where the row has room; under them
-  // the volume row. An off player shows one power key instead, and no volume: it reports none. A player at rest with a
-  // library shows the Library key.
-  const lv_font_t *key_font = mini_icon_font ? mini_icon_font : detail_font;
-  const uint32_t g = media_face.ground;
-  auto media = [&](const Rect &r, const char *icon, const lv_font_t *font, const kit::Tone &tone, bool enabled,
-                   const Does &does) {
-    return answers(
-        media_key(detail_root, nullptr, {.at = r, .icon = icon, .font = font, .tone = tone, .enabled = enabled}), does);
-  };
-  if (rest) {
-    // Where the keys would be: under the words on a tall card, in the column beside the cover on a wide one.
-    const int w = std::min(std::max(l.next.right() - l.prev.x, ui::px(large ? 200 : 120)), l.title.w);
-    auto *start = card_key({.at = {l.play.cx() - w / 2, l.play.y + top, w, l.play.h},
-                            .words = tr(txt::media_library),
-                            .font = control_font,
-                            .tone = {ink, theme::ACCENT_PRESSED, theme::INK, kit::Tone::ALWAYS}},
-                           {media_open_library, 0, When::VIEW});
-    card_bind(start, t, media_start_paint);
-  } else if (usable && media_off(t)) {
-    if (can(feature::MEDIA_TURN_ON))
-      card_bind(media(at(l.play), glyph::STANDBY, tile_icon_font(), kit::ACCENT, true, {media_turn_on}), t,
-                media_primary_paint);
-  } else {
-    media_dark_key(
-        media(at(l.prev), glyph::PREVIOUS, key_font, kit::RIMLESS, can(feature::MEDIA_PREVIOUS), {media_previous}),
-        false, false, g);
-    card_bind(media(at(l.play), media_card::playing(t.state) ? glyph::PAUSE : glyph::PLAY, tile_icon_font(),
-                    kit::ACCENT, can(feature::MEDIA_PLAY | feature::MEDIA_PAUSE), {media_play, 0, When::WISH}),
-              t, media_play_paint);
-    media_dark_key(media(at(l.next), glyph::NEXT, key_font, kit::RIMLESS, can(feature::MEDIA_NEXT), {media_next}),
-                   false, false, g);
-    // Shuffle on is the accent with a dot under it, as on a phone; repeat all and one the accent, off a faded white.
-    if (l.sides && x.media_shuffle >= 0 && (had & feature::MEDIA_SHUFFLE)) {
-      auto *key = media(at(l.shuffle), "\U000F049F", key_font, MEDIA_BARE, can(feature::MEDIA_SHUFFLE),
-                        {media_shuffle, 0, When::WISH});
-      media_dark_key(key, false, true, g, soft);
-      card_bind(key, t, media_shuffle_paint);
-      const int d = ui::px(large ? 5 : 4);
-      card_bind(
-          media_box(detail_root, nullptr, Rect{at(l.shuffle).cx() - d / 2, at(l.shuffle).bottom() + ui::px(2), d, d},
-                    media_accent(), LV_RADIUS_CIRCLE),
-          t, media_shuffle_dot_paint);
-    }
-    if (l.sides && !x.media_repeat.empty() && (had & feature::MEDIA_REPEAT)) {
-      auto *key = media(at(l.repeat), x.media_repeat == "one" ? "\U000F0458" : "\U000F0456", key_font, MEDIA_BARE,
-                        can(feature::MEDIA_REPEAT), {media_repeat, 0, When::WISH});
-      media_dark_key(key, false, true, g, soft);
-      card_bind(key, t, media_repeat_paint);
-    }
-    if (std::isfinite(t.volume))
-      media_volume_row(detail_root, nullptr, at(l.minus), at(l.volume), at(l.plus), t, large, usable,
-                       (void *) (uintptr_t) page.index, true, key_font);
-  }
-  // The player's own keys at the right end of the volume row, whatever it plays: the inputs (firmware 0.26.0+, Home
-  // Assistant's source of a player whose sources are inputs, a Sonos's TV input or a TV's ports, with its icon) and the
-  // library (firmware 0.24.0+).
-  int end = 0;
-  auto end_key = [&](const char *icon, CardTap opens) {
-    auto *key = media(at(l.ends[end++]), icon, key_font, kit::RIMLESS, true, {opens, 0, When::VIEW, false});
-    media_dark_key(key, false, false, g);
-    return key;
-  };
-  if (library) media_widgets.library_key = end_key("\U000F0CB8", media_open_library);
-  if (inputs) media_widgets.input_key = end_key("\U000F0206", media_open_inputs);
+  c.ink = media_ink();
+  c.soft = media_soft(media_face.ground);
+  media_card_square(c);
+  media_card_title(c);
+  media_card_bar(c);
+  media_card_keys(c);
+  media_card_ends(c);
   // The top bar's keys stand on the card's colour too.
   media_top_bar(t, page.bar.capsule, page.bar.back, page.bar.title);
   // From here on the card paints itself: a new track, its cover and its colour too.
