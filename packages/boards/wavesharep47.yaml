@@ -23,6 +23,7 @@
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
   hardware: !include ../hardware/esp32p4-c6.yaml
+  flash: !include ../hardware/flash-32mb.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
@@ -76,13 +77,6 @@ esphome:
   # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
   # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
   min_version: 2026.9.1
-
-esp32:
-  flash_size: 32MB
-  framework:
-    advanced:
-      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
-      enable_idf_experimental_features: true
 
 # ESPHome's own gt911 platform; Waveshare names the chip a GT9271. Its reset and interrupt as on the board this file was
 # run on.

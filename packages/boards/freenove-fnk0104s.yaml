@@ -10,7 +10,7 @@
 # checkout/freenovefnk0104s.yaml (a build on this computer) and packages/freenovefnk0104s.yaml (the package a screen
 # builds from over GitHub).
 packages:
-  build: !include ../hardware/esp-idf.yaml
+  chip: !include ../hardware/esp32s3.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -53,14 +53,7 @@ substitutions:
 # ============================================================
 
 esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
   flash_size: 16MB
-  cpu_frequency: 240MHz
-
-psram:
-  mode: octal
-  speed: 80MHz
 
 # The panel's bus.
 spi:

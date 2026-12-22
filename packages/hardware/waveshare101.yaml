@@ -7,13 +7,7 @@
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
   hardware: !include esp32p4-c6.yaml
-
-esp32:
-  flash_size: 32MB
-  framework:
-    advanced:
-      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
-      enable_idf_experimental_features: true
+  flash: !include flash-32mb.yaml
 
 # The touch panel's interrupt and reset are not wired to the P4, so it is read by polling, without a reset pin. LVGL
 # turns the touch with the picture (LVGL_ROTATION): the panel reports its own pixels.

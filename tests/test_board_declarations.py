@@ -30,10 +30,9 @@ STILL_HELD = {
     'binary_sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
     'esp32': (
         'crowpanel101', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i',
-        'hosyond40', 'reterminald1001', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070',
-        'waveshare-esp32s3-35', 'waveshare-esp32s3-43', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4',
-        'waveshare-esp32s3-7', 'waveshare-esp32s3-7b', 'waveshare43c', 'wavesharep4', 'wavesharep47', 'wavesharep47b',
-        'wt32sc01plus',
+        'hosyond40', 'reterminald1001', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
+        'waveshare-esp32s3-43', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'waveshare-esp32s3-7',
+        'waveshare-esp32s3-7b', 'waveshare43c', 'wt32sc01plus',
     ),
     'esp_ldo': ('crowpanel101',),
     'esphome': (
@@ -66,9 +65,6 @@ STILL_HELD = {
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wavesharep4', 'wavesharep47', 'wavesharep47b', 'wt32sc01plus',
     ),
     'pca9554': ('seeed-sensecap-indicator-d1', 'waveshare-esp32s3-35', 'waveshare-esp32s3-4b',),
-    'psram': (
-        'freenove-fnk0104s', 'guition-jc3248w535', 'seeed-reterminal-sticky', 'waveshare-esp32s3-35', 'wt32sc01plus',
-    ),
     'script': ('reterminald1001',),
     'sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
     'speaker': ('crowpanel101',),

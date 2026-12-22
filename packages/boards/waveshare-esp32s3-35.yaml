@@ -3,7 +3,7 @@
 # 80MHz as confirmed on real hardware (GitHub #127). A TCA9554 I2C expander drives the display's reset (EXIO1) and
 # CS (EXIO2) lines; no other on-board chips (RTC, IMU) are used.
 packages:
-  build: !include ../hardware/esp-idf.yaml
+  chip: !include ../hardware/esp32s3.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -53,15 +53,7 @@ substitutions:
 # ============================================================
 
 esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
   flash_size: 16MB
-  cpu_frequency: 240MHz
-
-# The 8 MB of PSRAM in the module (GitHub #127).
-psram:
-  mode: octal
-  speed: 80MHz
 
 # One SPI bus (display only), one I2C bus (touch + the LCD reset/CS GPIO expander). No relay outputs.
 spi:
