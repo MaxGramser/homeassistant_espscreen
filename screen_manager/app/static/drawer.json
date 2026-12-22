@@ -1,12 +1,12 @@
 {
  "firmware": {
   "full": {
-   "binary": "assets/firmware_preview-LozzimYI.bin",
-   "script": "assets/firmware_preview-script-mZlxC_Sw.bin"
+   "binary": "assets/firmware_preview-C1yPqwQL.bin",
+   "script": "assets/firmware_preview-script-BGEowL2i.bin"
   },
   "lite": {
-   "binary": "assets/firmware_preview_lite-DUka6hhY.bin",
-   "script": "assets/firmware_preview_lite-script-BDoXmWXJ.bin"
+   "binary": "assets/firmware_preview_lite-D6ZAnMNb.bin",
+   "script": "assets/firmware_preview_lite-script-B9RuVEz1.bin"
   }
  },
  "fonts": {
@@ -123,5 +123,5 @@
    "tier": "full"
   }
  ],
- "plugin_abi": "c87834f79b687dcb"
+ "plugin_abi": "48e102cad6fda960"
 }
