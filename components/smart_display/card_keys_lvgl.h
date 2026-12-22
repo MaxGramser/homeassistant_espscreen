@@ -72,18 +72,19 @@ inline lv_obj_t *answers(lv_obj_t *obj, Does does) {
   return obj;
 }
 
-// A key of the card, which sinks a little under a finger.
-inline lv_obj_t *card_key(kit::Key look, const Does &does) {
-  look.sinks = true;
+// A key of the card, or of a part of it.
+inline lv_obj_t *card_key(lv_obj_t *parent, kit::Key look, const Does &does) {
   look.faded = LV_OPA_50;
   if (look.words && !look.font) look.font = detail_font;
-  return answers(kit::key(detail_root, look), does);
+  return answers(kit::key(parent, look), does);
 }
 
-// A row of a list, a chip, an arrow: it answers as a key and stays where it is under a finger.
+inline lv_obj_t *card_key(const kit::Key &look, const Does &does) { return card_key(detail_root, look, does); }
+
+// A row of a list: it answers as a key and keeps its size under a finger, as the rows above and under it do.
 inline lv_obj_t *card_row(lv_obj_t *parent, kit::Key look, const Does &does) {
-  look.faded = LV_OPA_50;
-  return answers(kit::key(parent, look), does);
+  look.row = true;
+  return card_key(parent, look, does);
 }
 
 // A row of choices, one chosen: choice `i` answers with `first` + i.

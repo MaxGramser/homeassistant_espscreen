@@ -37,6 +37,16 @@ class Kit(unittest.TestCase):
         for name, text in sources().items():
             self.assertNotRegex(text, r'\bdetail_command\b|\bCMD_[A-Z]', f'{name}: a key of a card answers with a function (card_key)')
 
+    def test_every_key_answers_a_finger_the_same_way(self):
+        # A key is darker and a little smaller under a finger, and the kit alone says how much (kit::gives). A cover of
+        # the media library is a picture, no key, and an alarm's shield grows by itself.
+        for name, text in sources().items():
+            if name not in ('media_library.cpp', 'alarm_panel_lvgl.h'):
+                self.assertNotIn('transform_width(', text, f'{name}: a key that gives under a finger calls kit::gives')
+        kit = (COMPONENT / 'kit.cpp').read_text()
+        self.assertIn('if (!props.row) gives(k);', kit)
+        self.assertIn('if (screen_motion::still()) return;', kit)
+
     def test_parts_made_by_hand_only_go_down(self):
         texts = sources()
         for call, most in LEFT.items():

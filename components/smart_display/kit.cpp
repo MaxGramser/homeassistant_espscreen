@@ -8,6 +8,7 @@
 #include <cstring>
 #include "detail_bar.h"
 #include "overlay_card.h"
+#include "screen_motion.h"
 #include "tile_icon.h"
 
 namespace kit {
@@ -101,14 +102,25 @@ std::string glyph_in(const lv_font_t *font, uint32_t icon, const char *otherwise
   return icon && font && lv_font_get_glyph_dsc(font, &dsc, icon, 0) ? tile_icon::utf8(icon) : otherwise;
 }
 
+// One style for all of them: a style of its own on every key would cost each its own memory (docs/TILE_MEMORY.md).
+void gives(lv_obj_t *key) {
+  if (screen_motion::still()) return;
+  static lv_style_t held;
+  static bool made = false;
+  if (!made) {
+    made = true;
+    lv_style_init(&held);
+    lv_style_set_transform_width(&held, -2);
+    lv_style_set_transform_height(&held, -2);
+  }
+  lv_obj_add_style(key, &held, LV_STATE_PRESSED);
+}
+
 lv_obj_t *key(lv_obj_t *parent, const Key &props) {
   auto *k = room(parent, props.at);
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_radius(k, props.radius, 0);
-  if (props.sinks) {
-    lv_obj_set_style_transform_width(k, -2, LV_STATE_PRESSED);
-    lv_obj_set_style_transform_height(k, -2, LV_STATE_PRESSED);
-  }
+  if (!props.row) gives(k);
   if (props.reach) lv_obj_set_ext_click_area(k, props.reach);
   if (props.faded != LV_OPA_COVER) lv_obj_set_style_opa(k, props.faded, LV_STATE_DISABLED);
   if (props.words && props.icon) {
@@ -206,7 +218,6 @@ std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props) {
                                 .tone = i == props.chosen ? CHOSEN : UNCHOSEN,
                                 .radius = h / 2,
                                 .margin = 3,
-                                .sinks = true,
                                 .reach = overlay_card::grown(h),
                                 .faded = LV_OPA_50}));
     x += w;

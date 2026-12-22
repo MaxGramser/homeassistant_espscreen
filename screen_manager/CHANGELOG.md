@@ -1,5 +1,6 @@
 ## Unreleased
 - **Keys of one size.** The keys on the cards a tap opens were a little different on every card. They now have three sizes that mean the same everywhere, and are larger on an 8-inch screen and up. A timer's Start and Cancel look like the keys of every other card.
+- **Every key gives under your finger.** Some keys became darker when you held them, others also a little smaller. Now every key does both: on a tile, on a card, in the top bar, at the door and on an alert. On e-paper, where nothing moves, a key stays as large as it is.
 - **A weather tile that says what is wrong.** A weather tile whose forecast is unavailable now says Unavailable instead of an old temperature, and a second line you typed for it yourself stays.
 - **A tile with keys tells you too when Home Assistant refused.** A tile with a slider or keys on it showed its state as if nothing had happened; it now says it as every other tile does.
 - **Who is in your Zoom meeting, beside its picture** (an experiment, docs/ZOOM.md). A call to a Zoom meeting has a new key: the people. Tap a name to pin them, choose everyone or only who speaks, and as the host mute someone, let in who waits, or mute everyone at once. Your own microphone key now shows in Zoom too. On a small screen the views and the rarer keys are behind one key in the panel, so the names keep their room.

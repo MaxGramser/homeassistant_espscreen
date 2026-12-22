@@ -261,6 +261,7 @@ lv_obj_t *pill(lv_obj_t *root, const live_view::Rect &at, lv_obj_t *&icon, lv_ob
   auto *key = kit::box(root, {.at = at, .radius = kit::ROUND});
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  kit::gives(key);
   // The glyph a padding in from the left, the word a quarter of the key's height after it, both on its middle line
   // (this LVGL has no flex layout).
   // The words end a quarter of the key's height before its round end: three keys side by side under the picture of

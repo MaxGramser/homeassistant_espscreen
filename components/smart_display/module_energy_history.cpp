@@ -973,6 +973,7 @@ static void tab(const Sheet &s, const TabRow &row, size_t i, const kit::Rect &at
   lv_obj_set_style_bg_opa(key, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
+  kit::gives(key);
   // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
   theme::rim(key, on);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
@@ -1037,6 +1038,7 @@ static void span_keys(const Sheet &s, const kit::Rect &at) {
     auto *key = kit::box(s.root, {{at.x + inset + i * w, at.y + inset, own_w, h}, theme::ACCENT, h / 2});
     lv_obj_set_style_bg_opa(key, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
+    kit::gives(key);
     lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
     if (!on) {
       lv_obj_set_style_bg_color(key, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);

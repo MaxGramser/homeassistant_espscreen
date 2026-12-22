@@ -317,6 +317,7 @@ inline void saver_keys_draw() {
     auto *o = kit::box(camera_root, {.at = r, .radius = kit::ROUND});
     lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_ext_click_area(o, ui::px(6));
+    kit::gives(o);
     // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
     theme::wear(o, primary ? theme::Dress{ink, ink} : theme::haze(ink, 56));
     theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);

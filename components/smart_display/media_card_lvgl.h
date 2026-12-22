@@ -544,6 +544,7 @@ inline void media_top_bar(const Tile &t, lv_obj_t *capsule, lv_obj_t *back, lv_o
   theme::wear(pill, theme::haze(media_ink(), 40));
   theme::wear(pill, theme::haze(media_ink(), 90), LV_STATE_PRESSED);
   lv_obj_set_ext_click_area(pill, (bar - h) / 2);
+  kit::gives(pill);
   answers(pill, {media_open_speakers, 0, When::VIEW, false});
   media_widgets.pill = pill;
   auto glyph_at = [&](const char *glyph, int gx) {

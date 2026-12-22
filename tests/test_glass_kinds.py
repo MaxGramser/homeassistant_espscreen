@@ -52,6 +52,7 @@ SHADES = {
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
 # stands still there, so a new one is a decision someone made.
 MOVES = {
+    'kit.cpp': 'a key that gives under a finger',
     'cover_view_lvgl.h': 'a cover that glides to where it is, and its chevrons (a still glass has no views at all)',
     'screen_state_lvgl.h': 'what counts each second: a time left (shown_left) and a picture\'s pace (picture_pace)',
     'tick_lvgl.h': 'the second hand of a clock, and how often an open settings page tells the network again',

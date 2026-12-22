@@ -661,8 +661,7 @@ inline void chips(const Tile &t, const Data &d, int x, int y, int w, const Metri
   for (size_t i = 0; i < d.rooms.size(); ++i) {
     const int cx = x + static_cast<int>(i % c) * (cw + g), cy = y + static_cast<int>(i / c) * (m.chip_h + g);
     auto *o =
-        named("room", card_row(detail_root,
-                               {.at = {cx, cy, cw, m.chip_h}, .tone = {theme::TRACK, theme::ACCENT_TINT, theme::INK}},
+        named("room", card_key({.at = {cx, cy, cw, m.chip_h}, .tone = {theme::TRACK, theme::ACCENT_TINT, theme::INK}},
                                shows_part(pick_tap, static_cast<int>(i))));
     const int iw = line_of(m.icons), ix = ui::px(14);
     glyph(o, room_glyph(d.rooms[i].icon, m.icons), ix, (m.chip_h - iw) / 2, m.icons, theme::hex(theme::MUTED));
@@ -885,8 +884,7 @@ inline BarKeys low_glass(const Tile &t, const Metrics &m, int x, int y, int w, i
     const int kw = i == n - 1 ? x + w - kx : ws[i] + extra;
     auto *k = named(
         ks[i].name,
-        card_row(detail_root,
-                 {.at = {kx, y + h - kh, kw, kh}, .tone = ks[i].primary ? kit::ACCENT : kit::LINED, .radius = m.radius},
+        card_key({.at = {kx, y + h - kh, kw, kh}, .tone = ks[i].primary ? kit::ACCENT : kit::LINED, .radius = m.radius},
                  ks[i].does));
     const uint32_t c = theme::hex(ks[i].primary ? theme::ON_ACCENT : theme::INK);
     const int top = (kh - line_of(m.icons) - ui::px(2) - line_of(m.small)) / 2;

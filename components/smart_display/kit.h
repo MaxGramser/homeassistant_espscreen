@@ -151,7 +151,7 @@ struct Key {
   Tone tone = GREY;
   int radius = ROUND;
   int margin = 6;                 // what its words keep free at either side
-  bool sinks = false;             // a little smaller under a finger
+  bool row = false;               // a row of a list: it answers as a key and keeps its size under a finger
   int reach = 0;                  // how far past its edge it takes a finger
   lv_opa_t faded = LV_OPA_COVER;  // its strength while it is not enabled
   bool enabled = true;
@@ -162,6 +162,9 @@ struct Key {
 };
 
 lv_obj_t *key(lv_obj_t *parent, const Key &props);
+// How every key answers a finger besides its colour: it is 2 px smaller while it is held, on a glass where things move.
+// kit::key does this itself; whoever makes a key of other parts calls it once.
+void gives(lv_obj_t *key);
 // A key that is there already, as `props` say now: its place, its tone, what stands on it and whether it is enabled.
 // Only what differs is set. What its tap does stays.
 void again(lv_obj_t *key, const Key &props);

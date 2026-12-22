@@ -401,8 +401,7 @@ inline void climate_end_tap(Tile &t, int end) {
 
 inline void climate_list_key(const Tile &t, const tile_controls::ClimateRow &row, const Rect &r,
                              const lv_font_t *font) {
-  auto *key = card_row(detail_root,
-                       {.at = r,
+  auto *key = card_key({.at = r,
                         .tone = {theme::TRACK, theme::KEY_PRESSED, theme::INK},
                         .radius = r.h / 2,
                         .reach = overlay_card::grown(r.h)},

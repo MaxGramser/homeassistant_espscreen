@@ -302,7 +302,10 @@ kit (`kit.h`) that takes its properties by name, as a component is given its pro
 and nothing else; how a key looks and how it looks under a finger is the kit's. A key has one of three heights
 (`key_sizes.h`, docs/RESPONSIVE.md "Three sizes of key"): what a card is about (`kit::main_key`), one of a list
 (`kit::row_key`), one of a few beside each other (`kit::chip`). `kit::place` puts a part at a rectangle. A key whose tap means something for the tile (it waits,
-it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. `tests/test_kit.py`
+it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. Every key answers a
+finger the same way: it is darker and 2 px smaller while it is held (`kit::gives`, one style for all of them), and on a
+glass of ink, where nothing moves, darker alone. A row of a list keeps its size (`card_row`), as the rows around it do.
+A key made of other parts, on a tile or by a plugin (`ui::takes_taps`), calls `kit::gives` once. `tests/test_kit.py`
 counts what is still made by hand and lets that number only go down.
 
 **How a tall tile divides its room.** `tall_tile.h` works out where the head, the keys, a dial and the picture of a tile

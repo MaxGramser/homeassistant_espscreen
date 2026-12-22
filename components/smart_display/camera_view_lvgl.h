@@ -86,6 +86,12 @@ struct AlertParts {
 };
 
 inline AlertParts alert_parts;
+inline void alert_bind(const AlertParts &parts) {
+  alert_parts = parts;
+  for (auto *key : {parts.button, parts.button2})
+    if (key) kit::gives(key);
+}
+
 // Whether the alert on screen has a second button (show_alert_choice, firmware 0.3.3+); alert_show sets it.
 inline bool alert_two_buttons = false;
 // A button in a key colour of its own (theme::KEY_SWATCHES), or back to its paint for 0.

@@ -334,6 +334,7 @@ inline lv_obj_t *key(lv_obj_t *parent, const Preset &p, int size, const lv_font_
   auto *k = kit::box(parent, {.at = {0, 0, size, size}, .radius = kit::ROUND});
   lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_remove_flag(k, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  kit::gives(k);
   lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(k, pale(p) ? 1 : 0, 0);
   // The one the light shows: Home Assistant's focus ring, 2 px a little way round the disc.

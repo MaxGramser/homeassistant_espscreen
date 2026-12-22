@@ -87,6 +87,7 @@ inline lv_obj_t *panel_key(Widgets &w, unsigned n, lv_obj_t *parent, const Panel
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_CHECKED);
   lv_obj_set_style_opa(key, LV_OPA_40, LV_STATE_DISABLED);
+  kit::gives(key);
   lv_obj_set_ext_click_area(key, m.ext);
   size_t slot = &w - widgets.data();
   lv_obj_add_event_cb(key, control_event, LV_EVENT_SHORT_CLICKED, (void *) (uintptr_t) (slot * 16 + n));
@@ -669,6 +670,7 @@ inline void mode_segment(lv_obj_t *&p, lv_obj_t *parent, unsigned code, climate_
     p = kit::box(parent, {.radius = kit::ROUND});
     lv_obj_set_style_bg_opa(p, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_opa(p, LV_OPA_40, LV_STATE_DISABLED);
+    kit::gives(p);
     lv_obj_add_flag(p, LV_OBJ_FLAG_CLICKABLE);
     for (int c = 0; c < 2; ++c) {
       auto *label = lv_label_create(p);

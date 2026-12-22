@@ -259,6 +259,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   into = {tile, title, value, circle, icon, index};
   lv_obj_add_event_cb(circle, climate_circle_event, LV_EVENT_SHORT_CLICKED, (void *) (uintptr_t) index);
   lv_obj_set_style_opa(circle, LV_OPA_60, LV_STATE_PRESSED);
+  kit::gives(circle);
   auto &w = into;
   w.value_font = lv_obj_get_style_text_font(value, LV_PART_MAIN);
   w.base_width = width;

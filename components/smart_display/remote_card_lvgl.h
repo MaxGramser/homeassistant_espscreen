@@ -86,13 +86,13 @@ inline void render_remote_keypad(const Tile &t, bool large, int width, int heigh
                         {RK_RIGHT, ring - deep, third, deep, third, "\U000F0142"}};
   for (const auto &z : zones) {
     const kit::Tone tone{theme::KEY, theme::KEY_PRESSED, theme::INK, kit::Tone::NEVER, LV_OPA_TRANSP};
-    card_row(
+    card_key(
         disc,
         {.at = {z.x, z.y, z.w, z.h}, .icon = z.glyph, .font = arrows, .tone = tone, .radius = ui::px(large ? 18 : 12)},
         {remote_tap, z.k, When::SERIES});
   }
   // OK in the middle: the card's own white, as the key a thumb rests on.
-  card_row(disc, {.at = {(ring - ok) / 2, (ring - ok) / 2, ok, ok}, .words = "OK", .font = text, .tone = kit::PAPER},
+  card_key(disc, {.at = {(ring - ok) / 2, (ring - ok) / 2, ok, ok}, .words = "OK", .font = text, .tone = kit::PAPER},
            {remote_tap, RK_OK, When::SERIES});
   // The round keys: the remote's own, Back, Home and Play/Pause first, then the volume.
   auto glyph_of = [](int k) {

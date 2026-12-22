@@ -2785,6 +2785,7 @@ void takes_taps(lv_obj_t *part) {
     }
     lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    kit::gives(part);
     lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
     lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
     return;
