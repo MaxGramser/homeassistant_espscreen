@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -405,6 +406,7 @@ class TheManager(unittest.TestCase):
         manager.doorbells = doorbell.Doorbells()
         manager.sent_messages, manager.broadcasts = [], []
         manager.calls = calls.Calls()  # no call up: a ring holds none (tests/test_call_door.py)
+        manager.zoom = types.SimpleNamespace(ends=dict)  # no Zoom bridge (docs/ZOOM.md)
 
         async def send_auxiliary(inbox, message, action, request):
             manager.sent_messages.append((inbox, message))

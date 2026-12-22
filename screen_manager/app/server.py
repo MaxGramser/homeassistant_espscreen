@@ -53,6 +53,7 @@ import faces_ahead
 import board_steps
 import screen_files
 import screen_source
+import zoom_calls
 import claude_skill
 import layoutbot
 import screen_video
@@ -1511,6 +1512,8 @@ class Manager:
         self.call_relayed = set()      # keys of calls a screen could not reach the other for: through this app from then on
         self.call_ready = {}           # the cameras kept running while a video call rings, by its key (call_prepare)
         screen_source.provider = self.call_rtsp
+        self.zoom = zoom_calls.Zoom(self.live, lambda said: self.ha.call_events.put_nowait(said),
+                                    zone=lambda: self.ha.time_zone)  # docs/ZOOM.md
         self.store = LayoutStore(self.path, self.record_grid)
         # An app from before Language & region (app 0.2.90): its screens keep the 24 hours they show, until Home Assistant
         # says every screen's own clock setting was 12 hours (resolve_clock_pin). A new install starts on Automatic, and
@@ -5637,6 +5640,10 @@ class Manager:
                          'ip': screen.get('ip') or ''}
         return out
 
+    def call_ends(self):
+        """Everything a call can be with: the screens, and the Zoom meetings while a bridge is connected (docs/ZOOM.md)."""
+        return {**self.call_screens(), **self.zoom.ends()}
+
     def steps_of_screen(self, screen):
         """The own steps of a screen's board (docs/BOARD_STEPS.md, boards.yaml `steps`), each with its state for this
         screen: what its hello says it sees done, and what a person said. Empty for a board without steps."""
@@ -5764,7 +5771,7 @@ class Manager:
 
     async def call_send(self, outs):
         """What calls.py said: each state to its screen with what it needs, each event into Home Assistant."""
-        known = self.call_screens()
+        known = self.call_ends()
         for out in outs:
             if isinstance(out, calls.Fire):
                 await self.ha.fire(out.event, out.data)
@@ -5775,6 +5782,10 @@ class Manager:
                 self.call_relayed.discard(out.key)
             self.call_prepare(out, known)
             mine = known.get(out.node)
+            if out.node.startswith(zoom_calls.PREFIX):
+                await self.zoom.say(out, self.call_voice_to(out.node, out.key, known) if out.state == calls.LIVE else None,
+                                    camera=out.peer not in self.call_cameras_off and bool((known.get(out.peer) or {}).get('films')))
+                continue
             if not mine:
                 continue
             peer = known.get(out.peer) or {}
@@ -5837,7 +5848,7 @@ class Manager:
         """The voice switch of the call `key`, made when its first end goes live; None once the call is gone."""
         call = self.calls.calls.get(key)
         if key not in self.call_switches and call:
-            cancels = [each for each in (call.caller, call.callee) if ((self.caps_of_screen(known[each]['screen']) or {}).get('echo_cancel') if each in known else False)]
+            cancels = [each for each in (call.caller, call.callee) if each in known and (known[each].get('guest') or (self.caps_of_screen(known[each]['screen']) or {}).get('echo_cancel'))]
             self.call_switches[key] = calls.VoiceSwitch(call.caller, call.callee, cancels)
         return self.call_switches.get(key)
 
@@ -5857,7 +5868,7 @@ class Manager:
         """esphome.screen_call: what a finger did on a screen."""
         node, action, key = str(data.get('screen') or '').replace('_', '-'), data.get('action'), data.get('key') or ''
         to, video, now = str(data.get('to') or ''), str(data.get('video')) == '1', time.monotonic()
-        known = self.call_screens()
+        known = self.call_ends()
         if action == 'list':
             rows = self.calls.contacts(node, known)
             self.calls.seen(node)
@@ -5890,7 +5901,7 @@ class Manager:
                 switch.turn(action, video)
                 for each in (call.caller, call.callee):
                     mine = known.get(each)
-                    if mine:
+                    if mine and not mine.get('guest'):
                         await self.send_auxiliary(mine['screen']['id'], calls.choices_message(call.key, switch.keys()),
                                                   self.transport(mine['screen']['id'], mine['screen']), self.page_scope(mine['screen']['id']))
         elif action == 'direct' and not video:
@@ -5902,6 +5913,11 @@ class Manager:
                 self.call_direct.pop(call.key, None)
                 await self.call_send([calls.Say(call.caller, call.key, calls.LIVE, call.callee, call.video),
                                       calls.Say(call.callee, call.key, calls.LIVE, call.caller, call.video)])
+        elif action == 'tap':
+            # A finger on the other's picture: a Zoom meeting pins who stands there; another screen has nothing to pin.
+            call = self.calls.of(node)
+            if call and call.other(node).startswith(zoom_calls.PREFIX):
+                await self.zoom.tap(call.key, to)
         elif action == 'camera':
             call = self.calls.of(node)
             if call:
@@ -5922,7 +5938,7 @@ class Manager:
                 if not self.calls.calls:
                     continue
                 await self.call_send(self.calls.tick(now))
-                online = {node for node, facts in self.call_screens().items() if facts['online']}
+                online = {node for node, facts in self.call_ends().items() if facts['online']}
                 for call in list(self.calls.calls.values()):
                     for node in (call.caller, call.callee):
                         if node not in online:
@@ -8174,7 +8190,7 @@ async def main():
         await runner.setup()
         await web.TCPSite(runner, '127.0.0.1' if development else '0.0.0.0', 8099).start()
         # Camera images for the screens: their own port on the LAN, not the ingress page (docs/CAMERA.md).
-        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage), access_log=None)
+        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage, manager.zoom), access_log=None)
         await cameras.setup()
         # A port another program holds turns camera images off, and nothing else.
         await picture_links.open_port(cameras)
