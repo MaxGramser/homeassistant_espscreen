@@ -24,7 +24,7 @@ describe("an automation of a source of signals", () => {
     expect(automationYaml(made)).not.toContain("conditions");
   });
   it("holds the words of a text and what must be on as conditions", () => {
-    const made = signalAutomation(meeting, { ...noChoice(meeting), contains: { title: " Max's Voice-Over " }, only: "light.studio", screen: "a", values: { camera: true } }, null);
+    const made = signalAutomation(meeting, { ...noChoice(meeting), contains: { title: " Alex's Voice-Over " }, only: "light.studio", screen: "a", values: { camera: true } }, null);
     expect(made.conditions).toEqual([
       { condition: "template", value_template: "{{ 'max\\'s voice-over' in trigger.event.data.title | lower }}" },
       { condition: "state", entity_id: "light.studio", state: "on" },

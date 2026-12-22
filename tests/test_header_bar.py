@@ -96,7 +96,7 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=data):
                 validate_header(data)
         # The same entity twice is fine when it shows something else.
-        validate_header({'items': [entity('person.max'), entity('person.max', content='last_changed')]})
+        validate_header({'items': [entity('person.alex'), entity('person.alex', content='last_changed')]})
 
     def test_layout_keeps_header_and_old_layouts_keep_their_clock(self):
         layout = validate_layout({'title': 'Living room', 'tiles': [], 'header': {'items': [{'type': 'date'}]}})
@@ -142,8 +142,8 @@ class TextTests(unittest.TestCase):
             ('alarm_control_panel.house', state('disarmed'), ('Disarmed', None)),
             ('alarm_control_panel.house', state('triggered'), ('Triggered', None)),
             ('lock.front_door', state('locked'), ('Locked', None)),
-            ('person.max', state('not_home'), ('Away', None)),
-            ('person.max', state('Office'), ('Office', None)),
+            ('person.alex', state('not_home'), ('Away', None)),
+            ('person.alex', state('Office'), ('Office', None)),
             ('zone.home', state('4'), ('4', None)),
             ('weather.home', state('rainy', temperature=17.6, temperature_unit='°C'), ('18 °C', None)),
             ('climate.living_room', state('heat', current_temperature=20.46), ('20.5 °C', None)),
@@ -185,8 +185,8 @@ class TextTests(unittest.TestCase):
         self.assertFalse(header_bar.active('binary_sensor.door', door_closed))
         self.assertFalse(header_bar.active('sensor.p', state('0.0')))
         self.assertTrue(header_bar.active('sensor.p', state('12')))
-        self.assertTrue(header_bar.active('person.max', state('home')))
-        self.assertFalse(header_bar.active('person.max', state('Office')))
+        self.assertTrue(header_bar.active('person.alex', state('home')))
+        self.assertFalse(header_bar.active('person.alex', state('Office')))
         self.assertFalse(header_bar.active('lock.front_door', state('locked')))
         self.assertFalse(header_bar.active('sensor.x', state('unavailable')))
         self.assertEqual(header_bar.accent('binary_sensor.door', door_open), header_bar.AMBER)
@@ -197,7 +197,7 @@ class TextTests(unittest.TestCase):
         self.assertEqual(header_bar.accent('alarm_control_panel.house', state('triggered')), header_bar.RED)
         self.assertIsNone(header_bar.accent('alarm_control_panel.house', state('disarmed')))
         self.assertEqual(header_bar.accent('lock.front_door', state('unlocked')), header_bar.RED)
-        self.assertEqual(header_bar.accent('person.max', state('home')), header_bar.GREEN)
+        self.assertEqual(header_bar.accent('person.alex', state('home')), header_bar.GREEN)
         glyph = tile_icons.GLYPHS
         self.assertEqual(header_bar.auto_icon('binary_sensor.door', door_open), glyph['door-open'])
         self.assertEqual(header_bar.auto_icon('binary_sensor.door', door_closed), glyph['door-closed'])
@@ -216,10 +216,10 @@ class TextTests(unittest.TestCase):
 
 class MessageTests(unittest.TestCase):
     def test_message_leaves_hidden_items_out_and_keeps_builtins(self):
-        states = {'binary_sensor.door': state('off', device_class='door'), 'person.max': state('home', last_changed='2026-09-14T15:00:00+00:00'),
+        states = {'binary_sensor.door': state('off', device_class='door'), 'person.alex': state('home', last_changed='2026-09-14T15:00:00+00:00'),
                   'sensor.t': state('21.3', unit_of_measurement='°C', device_class='temperature')}
         layout = {'title': 'Hallway', 'tiles': [], 'header': {'items': [
-            entity('binary_sensor.door', show='active'), entity('person.max', content='last_changed'),
+            entity('binary_sensor.door', show='active'), entity('person.alex', content='last_changed'),
             entity('sensor.t', icon='none'), {'type': 'analog'}, {'type': 'clock'}]}}
         message = header_bar.message(layout, states)
         self.assertEqual(message['op'], 'header')

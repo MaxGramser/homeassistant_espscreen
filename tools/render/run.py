@@ -766,7 +766,7 @@ class Run:
         await self.finger(up)
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(1.2)  # the Dock's way down and the page's way in
         if (await self.render('_dock-home', keep=False)).tobytes() != before.tobytes():
             self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
 

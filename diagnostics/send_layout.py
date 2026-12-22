@@ -26,7 +26,7 @@ def demo_layout():
         {'entity': 'screen.clock', 'name': '', 'options': {'display': 'analog', 'background': 'none'}},
         {'entity': 'weather.demo', 'name': 'Outside', 'options': {'display': 'forecast'}},
         {'entity': 'sensor.demo_temperature', 'name': 'Living room', 'options': {'display': 'graph', 'icon': 'thermometer'}},
-        {'entity': 'person.demo', 'name': 'Max', 'options': {}},
+        {'entity': 'person.demo', 'name': 'Alex', 'options': {}},
         {'entity': 'timer.demo', 'name': 'Eggs', 'options': {'icon': 'chef-hat'}},
         {'entity': 'sun.sun', 'name': 'Sun', 'options': {'display': 'sunpath'}},
         {'entity': 'sensor.demo_energy', 'name': 'Usage today', 'options': {'display': 'graph', 'size': 'wide'}},
