@@ -34,11 +34,45 @@ class Refused(Exception):
     """Zoom answered no. Holds the status and the path alone, never a token."""
 
 
+def write_private(path, what):
+    part = path.with_suffix('.part')
+    part.unlink(missing_ok=True)
+    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
+        json.dump(what, out, indent=1)
+    part.replace(path)
+
+
+def basic(have):
+    return 'Basic ' + base64.b64encode(f"{have['client_id']}:{have['client_secret']}".encode()).decode()
+
+
 class Account:
     """The Zoom account: its tokens, renewed in secrets.json, its upcoming meetings and what the SDK needs to start one."""
 
     def __init__(self, folder, session):
         self.path, self.session = folder / 'secrets.json', session
+
+    def have(self):
+        """What is known of it, {} before it is set up."""
+        try:
+            return json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def took(self, have, new):
+        have = {**have, 'access_token': new['access_token'], 'refresh_token': new['refresh_token'],
+                'expires_at': int(time.time()) + int(new['expires_in']) - 60}
+        write_private(self.path, have)
+        return have
+
+    async def said(self, method, url, have, **more):
+        """(status, answer) of Zoom to the app itself, an answer of no included."""
+        async with self.session.request(method, url, headers={'Authorization': basic(have)}, timeout=aiohttp.ClientTimeout(total=20), **more) as answer:
+            try:
+                said = await answer.json(content_type=None)
+            except ValueError:
+                said = {}
+            return answer.status, said if isinstance(said, dict) else {}
 
     async def ask(self, method, url, headers, form=None):
         async with self.session.request(method, url, headers=headers, data=form, timeout=aiohttp.ClientTimeout(total=20)) as answer:
@@ -51,16 +85,8 @@ class Account:
             fcntl.flock(lock, fcntl.LOCK_EX)
             have = json.loads(self.path.read_text())
             if time.time() > have['expires_at']:
-                basic = base64.b64encode(f"{have['client_id']}:{have['client_secret']}".encode()).decode()
-                new = await self.ask('POST', 'https://zoom.us/oauth/token', {'Authorization': f'Basic {basic}'},
-                                     {'grant_type': 'refresh_token', 'refresh_token': have['refresh_token']})
-                have.update(access_token=new['access_token'], refresh_token=new['refresh_token'],
-                            expires_at=int(time.time()) + int(new['expires_in']) - 60)
-                part = self.path.with_suffix('.part')
-                part.unlink(missing_ok=True)
-                with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
-                    json.dump(have, out, indent=1)
-                part.replace(self.path)
+                have = self.took(have, await self.ask('POST', 'https://zoom.us/oauth/token', {'Authorization': basic(have)},
+                                                      {'grant_type': 'refresh_token', 'refresh_token': have['refresh_token']}))
             return have
 
     async def get(self, path):
@@ -133,8 +159,10 @@ class Engine:
 
 
 class Bridge:
-    def __init__(self, account, command, only=()):
-        self.account, self.command, self.only = account, command, set(only)
+    def __init__(self, account, command, only=None):
+        """`only`: the numbers of the meetings that may show and open, None for all of the account's."""
+        self.account, self.command, self.only = account, command, None if only is None else set(only)
+        self.rows, self.problem, self.look = [], None, asyncio.Event()
         self.ws = self.engine = self.call = self.task = None
         self.camera, self.counts = False, {}
 
@@ -144,12 +172,18 @@ class Bridge:
 
     async def listing(self):
         while True:
+            self.look.clear()
             try:
-                rows = await self.account.meetings()
-                await self.tell(op='meetings', list=[row for row in rows if not self.only or row['id'] in self.only])
+                self.rows = await self.account.meetings() if self.account.have().get('refresh_token') else []
+                self.problem = None
+                await self.tell(op='meetings', list=[row for row in self.rows if self.only is None or row['id'] in self.only])
             except (Refused, aiohttp.ClientError, asyncio.TimeoutError, OSError, KeyError, ValueError) as err:
+                self.problem = 'account_refused' if isinstance(err, Refused) else 'zoom_away'
                 LOG.warning('The meetings could not be read: %s', err if isinstance(err, Refused) else type(err).__name__)
-            await asyncio.sleep(LIST_EVERY)
+            try:
+                await asyncio.wait_for(self.look.wait(), LIST_EVERY)   # sooner when the setup page changed something
+            except asyncio.TimeoutError:
+                pass
 
     async def join(self, number, call):
         why = 'the engine stopped'
@@ -169,11 +203,11 @@ class Bridge:
         engine = self.engine = Engine(self.command, said)
         began, self.counts = time.monotonic(), {}
         try:
-            if self.only and number not in self.only:
+            if self.only is not None and number not in self.only:
                 why = 'not a meeting this bridge may open'
                 return
             await engine.run(await self.account.start_of(number), self.camera)
-        except (Refused, aiohttp.ClientError, asyncio.TimeoutError, OSError) as err:
+        except (Refused, aiohttp.ClientError, asyncio.TimeoutError, OSError, KeyError, ValueError) as err:
             why = str(err) if isinstance(err, Refused) else type(err).__name__
         finally:
             seconds = max(1, time.monotonic() - began)
@@ -218,26 +252,43 @@ class Bridge:
             self.engine.send(PICTURE if picture else VOICE, data[1:])
 
     async def run(self, session, app, key):
+        listing, away = asyncio.create_task(self.listing()), None
         while True:
-            listing = None
             try:
                 async with session.ws_connect(app.rstrip('/') + '/zoom/bridge', headers={'X-Tessera-Key': key}, heartbeat=10,
                                               max_msg_size=1024 * 1024) as self.ws:
                     LOG.info('Connected to the app')
-                    listing = asyncio.create_task(self.listing())
+                    away = None
+                    self.look.set()
                     async for message in self.ws:
                         if message.type == aiohttp.WSMsgType.BINARY:
                             await self.binary(message.data)
                         elif message.type == aiohttp.WSMsgType.TEXT:
                             await self.text(json.loads(message.data))
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as err:
-                LOG.info('The app is not there: %s', getattr(err, 'status', None) or type(err).__name__)
+                now = getattr(err, 'status', None) or type(err).__name__
+                if now != away:                   # once, not at every try
+                    LOG.info('The app is not there: %s', 'another bridge is connected' if now == 409 else now)
+                away = now
             finally:
-                if listing is not None:
-                    listing.cancel()
+                if listing.done():
+                    listing = asyncio.create_task(self.listing())
                 await self.leave()        # nobody watches any more: out of the meeting
                 self.ws = None
             await asyncio.sleep(AGAIN)
+
+
+async def at_home(app, command, data=pathlib.Path('/data')):
+    """As a Home Assistant app: with its own page (setup.py), which makes everything it needs."""
+    from setup import Setup, pairing_key
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+    async with aiohttp.ClientSession() as session:
+        bridge = Bridge(Account(data, session), command)
+        setup = Setup(data, bridge, session)
+        only = setup.kept().get('only')
+        bridge.only = None if only is None else set(only)
+        await setup.serve(8099)
+        await bridge.run(session, app, pairing_key(pathlib.Path('/homeassistant/tessera_zoom_key')))
 
 
 async def main():
@@ -249,15 +300,13 @@ async def main():
     parser.add_argument('--options', type=pathlib.Path, help='as a Home Assistant app: its options, instead of the ones above')
     given = parser.parse_args()
     if given.options:
-        options = json.loads(given.options.read_text())
-        given.app, given.only, given.keys = options['app'], options.get('only') or [], pathlib.Path('/config')
-    elif not given.app or not given.keys:
+        return await at_home(json.loads(given.options.read_text())['app'], shlex.split(given.engine))
+    if not given.app or not given.keys:
         parser.error('--app and --keys are needed')
-    key = pathlib.Path('/homeassistant/tessera_zoom_key') if given.options else given.keys / 'bridge_key'
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     async with aiohttp.ClientSession() as session:
-        bridge = Bridge(Account(given.keys, session), shlex.split(given.engine), given.only)
-        await bridge.run(session, given.app, key.read_text().strip())
+        bridge = Bridge(Account(given.keys, session), shlex.split(given.engine), given.only or None)
+        await bridge.run(session, given.app, (given.keys / 'bridge_key').read_text().strip())
 
 
 if __name__ == '__main__':

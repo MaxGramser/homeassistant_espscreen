@@ -102,6 +102,7 @@ struct Slot : IZoomSDKRendererDelegate {
   unsigned int user = 0;
   int size = 0;
   bool share = false;                        // a shared screen: every frame of it, the last one may stand for minutes
+  void onShareCursorDataReceived(ZoomSDKShareCursorData) override {}  // from SDK 7.2 on
   void onRendererBeDestroyed() override { renderer = nullptr; user = 0; }
   void onRawDataStatusChanged(RawDataStatus) override {}
   void onRawDataFrameReceived(YUVRawDataI420 *d) override {
@@ -421,6 +422,7 @@ struct Meeting : IMeetingServiceEvent {
 struct Auth : IAuthServiceEvent {
   void onAuthenticationReturn(AuthResult r) override {
     if (r != AUTHRET_SUCCESS) return finish("not signed in " + std::to_string((int) r));
+    if (number.empty()) return finish("signed in");   // only asked whether it can (setup.py)
     if (CreateMeetingService(&meeting) != SDKERR_SUCCESS) return finish("no meeting service");
     meeting->SetEvent(&events);
     if (auto *c = meeting->GetMeetingReminderController()) c->SetEvent(&reminders);
@@ -473,7 +475,7 @@ static void reader() {
     if (head[0] == 'S') {
       std::istringstream lines(std::string(data.begin(), data.end()));
       std::getline(lines, jwt); std::getline(lines, zak); std::getline(lines, number); std::getline(lines, passcode);
-      if (number.empty() || number.size() > 12 || number.find_first_not_of("0123456789") != std::string::npos) break;
+      if (number.size() > 12 || number.find_first_not_of("0123456789") != std::string::npos) break;
       g_idle_add(begin, nullptr);
     } else if (head[0] == 'C') {
       g_idle_add([](gpointer on) -> gboolean { want_camera = on != nullptr; settle(nullptr); return FALSE; }, n && data[0] == '1' ? GINT_TO_POINTER(1) : nullptr);
