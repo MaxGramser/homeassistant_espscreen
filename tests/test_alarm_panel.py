@@ -6,7 +6,7 @@ web/wasm/test_alarm_card.mjs reads the real card (the modes, the keypad, the cod
 event without it, arming at once); web/tests/layout.spec.ts the editor's colours. Here: the app's side, the top bar,
 and the rules that keep a code private.
 """
-from firmware_sources import firmware_domains, runtime_source, tight
+from firmware_sources import firmware_domains, receiver_source, runtime_source, tight
 import json
 import tempfile
 import sys
@@ -91,7 +91,7 @@ class TheApp(unittest.TestCase):
         self.assertFalse(alarm_screens.asks_code({'state': 'armed_away', 'attributes': {}}))
 
     def test_memory_never_costs_a_screen_the_keypad(self):
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        receiver = receiver_source()
         self.assertIn('const bool lean = short_now && !tile.coded();', receiver)
         self.assertIn('model.tiles[i].extra_ptr() && !model.tiles[i].coded()', TILES)
 

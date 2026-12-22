@@ -38,10 +38,10 @@ ALLOWED_IN_FIRMWARE = {
     # colours of a media card's palette and of a detail's keys come as numbers from the app.
     'module_energy_flow.h': ('for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;',
                              'view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;'),
-    'page_receiver.cpp': ('m->colors[i++] = (c | 0u) & 0xFFFFFF;',
-                          'd->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);',
+    'receive_options.h': ('m->colors[i++] = (c | 0u) & 0xFFFFFF;',
                           # A button's colour (docs/BUTTON.md), a number from the app; theme_lit.h's cap paints it.
                           'b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;'),
+    'receive_types.h': ('d->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);',),
 }
 # LVGL's own white and black are colours written outside theme.h as much as a number is. What may still use them, and
 # how often: a shade laid over what is under it (black at a part strength, the same share on any ground), the light

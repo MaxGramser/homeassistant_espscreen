@@ -14,6 +14,8 @@ import tempfile
 import types
 import unittest
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import package_yaml  # noqa: E402
@@ -218,11 +220,11 @@ def cxx(source):
         return subprocess.run([str(Path(tmp) / 'probe')], check=True, capture_output=True, text=True).stdout
 
 
-def receiver_branch(op):
-    """The part of the page receiver (page_receiver.cpp) that reads op `op`, up to the next op it reads."""
-    receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-    start = receiver.index(f'if (op == "{op}")')
-    return receiver[start:receiver.index('if (op == ', start + 1)]
+def reader_of(op):
+    """The function of the page receiver (receive_*.h) that reads op `op`."""
+    receiver = receiver_source()
+    start = receiver.index(f'bool on_{op}(Message &msg) {{')
+    return receiver[start:receiver.index('\n}\n', start)]
 
 
 class TheFirmwareReadsTheSame(unittest.TestCase):
@@ -238,7 +240,7 @@ class TheFirmwareReadsTheSame(unittest.TestCase):
         sent |= set(rings.message(key, close=True)) | set(rings.door_message(key, 'unlocked'))
         # The chime chosen for the screen (docs/SOUNDS.md), on a ring that chimes.
         sent |= set(rings.message(rings.start('camera.porch', 'Porch', 60, ['a']), chime='http://x/files/a.wav'))
-        read = set(re.findall(r'root\["(\w+)"\]', receiver_branch('doorbell')))
+        read = set(re.findall(r'msg\["(\w+)"\]', reader_of('doorbell')))
         self.assertEqual(sent - {'v', 'op'}, read,
                          'the op "doorbell" the app sends (doorbell.Doorbells.message, door_message) and the one '
                          'page_receiver.cpp reads must name the same fields: change both, and docs/DOORBELL.md')
@@ -247,7 +249,7 @@ class TheFirmwareReadsTheSame(unittest.TestCase):
         rings = doorbell.Doorbells()
         rings.unanswered(rings.start('camera.porch', 'Porch', 60, ['a']))
         self.assertEqual(rings.bar_item()['b'], 1)
-        self.assertIn('value["b"]', (ROOT / 'components/smart_display/page_receiver.cpp').read_text(),
+        self.assertIn('value["b"]', receiver_source(),
                       'the top bar\'s item of a missed ring says so with `b` (doorbell.Doorbells.bar_item), which the '
                       'receiver reads to open that ring again: change both')
 

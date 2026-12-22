@@ -27,6 +27,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 sys.path.insert(0, str(ROOT / 'tests'))
+from core import TEXT_DOMAINS  # noqa: E402
+from firmware_sources import receiver_source  # noqa: E402
+
 EXAMPLES = ROOT / 'tools/tile_memory_examples.json'
 
 # The firmware's storage, as the bench measured it (2026-10-03, docs/TILE_MEMORY.md "Measuring a price"): std::string keeps
@@ -38,20 +41,17 @@ MODEL = {'inline': 15, 'block': 10, 'slot': 24, 'number': 4, 'record': 64, 'choi
 # What the firmware reads of a state message, read from its own source, so the estimate follows the firmware: the
 # attributes (`a`) and extras (`x`) it takes, the longest text it keeps of each (string(..., N)), and the lists it keeps as
 # one text (list(...): a thermostat's modes). Anything else in a message reaches the screen and is gone with the message.
-RECEIVER = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-READS = {'a': set(re.findall(r'\ba\["(\w+)"\]', RECEIVER)),
-         # A vacuum's rows are read by name through choice("mode", ...), the rest of the extras by extra["name"].
-         'x': set(re.findall(r'\bextra\["(\w+)"\]', RECEIVER)) | set(re.findall(r'\bchoice\("(\w+)"', RECEIVER))}
+RECEIVER = receiver_source()
 # A vacuum's rows, each a Choice in a list of its own (runtime_model.h).
-CHOICES = set(re.findall(r'\bchoice\("(\w+)"', RECEIVER))
+CHOICES = set(re.findall(r'\bread_choice\(next, extra\["(\w+)"\]', RECEIVER))
+READS = {'a': set(re.findall(r'\ba\["(\w+)"\]', RECEIVER)),
+         'x': set(re.findall(r'\bextra\["(\w+)"\]', RECEIVER))}
 CAPS = {key: int(n) for key, n in re.findall(r'string\((?:a|extra)\["(\w+)"\],\s*(\d+)\)', RECEIVER)}
 JOINED = set(re.findall(r'list\(a\["(\w+)"\]\)', RECEIVER))
 # The longest text and the most items the firmware keeps where its source names no number of its own.
 TEXT_MOST, LIST_MOST = 160, 16
 # A text's state (text, input_text) is kept whole on a board with its field (tile_controls.h TEXT_BYTES, module text_edit).
 TEXT_STATE_MOST = int(re.search(r'TEXT_BYTES = (\d+);', (ROOT / 'components/smart_display/tile_controls.h').read_text())[1])
-# The types whose state is a text sent whole, as the add-on names them.
-from core import TEXT_DOMAINS  # noqa: E402
 
 
 def text(value, model=MODEL, most=TEXT_MOST):

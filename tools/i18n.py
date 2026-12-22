@@ -203,6 +203,7 @@ LINT_KEEP = {
     'Configuration problem. Update add-on.', 'Session:', 'Error: obsolete message',
     'Error: layout', 'Error: invalid layout', 'Error: incomplete layout', 'Error: insufficient layout memory',
     'Error: outdated tile or configuration in state',
+    'Error: grid', 'Error: sections', 'Restarting', 'Call bench', 'layout applied, ',  # the last a log line
     # Only a log line or the rate limiter's reason shows these.
     # The live view's log of what lies over a live tile (runtime_tiles.h, drawn_over).
     'the top layer', 'the system layer', 'something on the page', 'another screen',

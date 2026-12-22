@@ -12,6 +12,8 @@ import unittest
 import wave
 from pathlib import Path
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import calls  # noqa: E402
@@ -311,8 +313,8 @@ class TheMessages(unittest.TestCase):
         server = (ROOT / 'screen_manager/app/server.py').read_text()
         self.assertIn("if out.state == calls.RING:", server)
         self.assertIn("message['rt'] = self.sounds.link('call', base, mine['screen']['id'])", server)
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-        for field in ('string(root["rt"], 200)', 'string(root["ch"], 200)', 'kept_sound::play(string(root["u"], 200))'):
+        receiver = receiver_source()
+        for field in ('string(msg["rt"], 200)', 'string(msg["ch"], 200)', 'kept_sound::play(string(msg["u"], 200))'):
             self.assertIn(field, receiver)
         self.assertEqual(sounds.sound_message('http://h/files/a.wav'), {'v': 1, 'op': 'sound', 'u': 'http://h/files/a.wav'})
         # The screen says `sounds` where it plays them, and the app sends a chime or an alert's tone only there.

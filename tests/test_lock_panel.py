@@ -5,7 +5,7 @@ when a lock is active; web/wasm/test_lock_card.mjs reads the real cards (icons a
 asks per tile, lock only, the keypad and a refused code); the editor's colours and guards are in web/tests (layout.spec,
 pages.spec). Here: the app's side, and the rules that keep a code private.
 """
-from firmware_sources import firmware_domains, runtime_source
+from firmware_sources import firmware_domains, receiver_source, runtime_source
 import json
 import sys
 import unittest
@@ -17,7 +17,7 @@ import core  # noqa: E402
 import page_layout  # noqa: E402
 
 COMPONENT = ROOT / 'components/smart_display'
-RECEIVER = (COMPONENT / 'page_receiver.cpp').read_text()
+RECEIVER = receiver_source()
 TILES = runtime_source()
 
 
