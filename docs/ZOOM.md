@@ -18,7 +18,7 @@ own camera and microphone. It works for meetings of one Zoom account alone, the 
 Always one picture goes to the screen, 640 x 360: one other person fills it, two to nine stand in a grid with their names and a
 rim around who speaks, and someone without a camera has a plain place with the name. With more than nine, who speaks takes the
 last place. A screen that somebody shares goes before all that: 1280 x 720, at most four a second, with up to four people in a strip
-beside it, so nothing of it is covered and its text can be read. Zoom cancels the echo of its side, so voice switching starts only for a screen without a canceller.
+beside it, so nothing of it is covered and its text can be read. Only on x86_64: see "A shared screen on ARM". Zoom cancels the echo of its side, so voice switching starts only for a screen without a canceller.
 
 ## Who may connect
 
@@ -116,7 +116,27 @@ What it taught: the SDK's microphone never starts when `setExternalAudioSource` 
 may take a pure tone away, so test with a voice. Zoom says that a meeting is transcribed when a participant's own notes run.
 
 A Guition 10.1 in a call of 140 seconds: 8.2 pictures a second to the screen and 7.9 from its camera. Not measured yet: the delay,
-the echo, a real meeting in the grid and a Raspberry Pi.
+the echo.
+
+A full meeting on a Home Assistant Yellow (arm64, four cores, 8 GB): eleven played participants, each a Zoom client with a moving
+camera, taking turns to speak, and a Guition 10.1 watching with its own microphone and camera off. Percentages are of the whole Yellow.
+
+| What | One other person | Eleven others, nine in the grid |
+|---|---|---|
+| The Zoom app | 9 to 16 %, 211 MB | 19 to 27 %, 272 MB |
+| The Tessera app | at most 32 % | 18 to 28 % |
+| Pictures on the glass | 9 to 10 a second | 9.5 to 9.9 a second, none skipped |
+
+So the most in one picture is nine (`mosaic::MOST`), and only those nine cameras are asked of Zoom, at 180p: more people in the meeting
+cost no more pictures. A larger grid would not read on the glass either.
+
+## A shared screen on ARM
+
+Zoom's arm64 SDK tells nothing of a shared screen (7.2.6, measured 2026-12-22 on a Yellow): `onSharingStatus` never comes,
+`GetViewableSharingUserList` stays empty and `GetSharingSourceInfoList` gives nothing for anyone, while x86_64 clients in the same
+meeting saw it and the same engine on x86_64 showed it. Zoom's staff [confirmed that for 7.0.5](https://devforum.zoom.us/t/screenshare-issues-on-7-0-5/144540).
+On a Raspberry Pi or a Yellow the picture therefore stays the people, and the setup page says so. A bridge on an x86_64 computer does show it. Try
+again with every new SDK.
 
 ## In an automation
 
