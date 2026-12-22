@@ -63,6 +63,12 @@ named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operati
 whole, up to the 64 choices a row reads (`CLIMATE_ROW_MOST`) and the 512 bytes a screen keeps of one list
 (`ROW_LISTS` in `core.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
 
+A select's card lists its options in Home Assistant's words, as its dialog does, and a tap still sends the option
+itself. The add-on sends the words beside the options as
+`x.ol`, one per option in their order (`option_words` in `ha_catalogue.py`), only when at least one option has a word
+of its own; a screen without them, or with a list of another length, lists the options (`render_select_detail`).
+`tests/test_state_words.py` holds the case.
+
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
 (`tile_controls::list_supported`, asked where the attributes arrive in `page_receiver.cpp`), so no tile, row or card
 offers it: a humidifier's `available_modes` with `MODES`, a water heater's `operation_list` with `OPERATION_MODE`, a vacuum's `fan_speed_list` with `FAN_SPEED` (the add-on's

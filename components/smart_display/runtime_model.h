@@ -353,6 +353,9 @@ struct Extra {
   float target_low = NAN, target_high = NAN;
   // A select's options, sixteen at most; a remote's activities (activity_list, firmware 0.22.0+) are these too.
   std::vector<std::string> options;
+  // Home Assistant's word for each of a select's options (`ol`), in their order; empty where the app sends none and
+  // the card lists the options themselves.
+  std::vector<std::string> option_labels;
   // The activity a remote runs (current_activity, firmware 0.22.0+): Harmony's and Android TV Remote's.
   std::string activity;
   // A remote's keypad (firmware 0.22.0+): the command of each key in the order of catalogue/remote.yaml's keypad (up, down,
@@ -466,7 +469,7 @@ struct Extra {
   Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && option_labels.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
            pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
            remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&

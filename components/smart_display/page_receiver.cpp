@@ -1386,6 +1386,10 @@ std::string receive(const std::string &payload) {
     // Sixteen options at most (firmware 0.3.3, eight before): the select card pages through what it cannot show at once.
     if (a["options"].is<JsonArray>()) for(JsonVariant option:a["options"].as<JsonArray>()) {
       if(next.options.size()==16)break;next.options.push_back(string(option,48)); }
+    // The words the select card lists for those options (`ol`), one per option or none at all.
+    if (extra["ol"].is<JsonArray>()) for(JsonVariant label:extra["ol"].as<JsonArray>()) {
+      if(next.option_labels.size()==next.options.size())break;next.option_labels.push_back(string(label,48)); }
+    if (next.option_labels.size()!=next.options.size()) next.option_labels.clear();
     // A remote's activities and the one it runs (firmware 0.22.0+): Home Assistant names them only where the remote
     // supports ACTIVITY, and the card lists them as a select's options.
     const uint32_t listed_features = a["supported_features"].as<uint32_t>();

@@ -4048,6 +4048,11 @@ class Manager:
         word=ha_catalogue.screen_word(tile['entity'],message['state'],state.get('attributes'),entry,getattr(self.ha,'state_words',None))
         if word:
             message.setdefault('x',{})['w']=word
+        # A select's options in Home Assistant's words for its card (`ol`): the card lists them and still sends the
+        # values; a screen from before lists the values.
+        labels=ha_catalogue.option_words(tile['entity'],(message.get('a') or {}).get('options'),state.get('attributes'),entry,getattr(self.ha,'state_words',None))
+        if labels:
+            message.setdefault('x',{})['ol']=labels
         # A light group's lamps for its lamp page (app 0.3.16), to a screen that takes them.
         if lamps and light:
             members=light_groups.lamps(tile['entity'],self.ha.states)

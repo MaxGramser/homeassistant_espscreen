@@ -46,6 +46,7 @@ inline uint32_t select_card_shape(const Tile &t){
   Fingerprint f;auto add=[&](const std::string &text){f.add(text);f.write('|');};
   add(t.entity);add(std::to_string(select_page));
   for(const auto &o:t.extra().options)add(o);
+  for(const auto &o:t.extra().option_labels)add(o);
   if(t.domain()=="remote")f.write(t.extra().keypad.empty());
   return f.value;
 }
@@ -109,8 +110,9 @@ inline bool render_choice_list(const Tile &t,const std::vector<std::string> &val
   return true;
 }
 inline void render_select_detail(const Tile &t,bool large,int width,int height,int pad,int top,const std::string &current){
-  const auto &options=t.extra().options;
-  if(render_choice_list(t,options,options,current,SELECT_OPTION_FIRST,select_row_paint,0,large,width,height,pad,top))
+  // Home Assistant's words on the rows where the app sent them (`ol`), the options themselves where not; a tap sends the option.
+  const auto &options=t.extra().options,&labels=t.extra().option_labels.size()==options.size()?t.extra().option_labels:options;
+  if(render_choice_list(t,options,labels,current,SELECT_OPTION_FIRST,select_row_paint,0,large,width,height,pad,top))
     card_shaped(t,select_card_shape);
 }
 }  // namespace runtime_tiles
