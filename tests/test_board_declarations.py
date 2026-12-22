@@ -27,7 +27,7 @@ BOARDS = ROOT / 'packages' / 'boards'
 DECLARATIONS = {'packages', 'substitutions'}
 # Per top-level key, the board files (their names without .yaml) that still hold it, panels and touch last.
 STILL_HELD = {
-    'binary_sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
+    'binary_sensor': ('seeed-reterminal-sticky',),
     'esp32': (
         'crowpanel101', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i',
         'hosyond40', 'reterminald1001', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
@@ -39,14 +39,12 @@ STILL_HELD = {
         'cyd-2432s028', 'cyd-2432s028-ili9342', 'hosyond40', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1',
         'waveshare-esp32s3-4v4',
     ),
-    'globals': ('reterminald1001',),
     'i2c': (
         'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i', 'reterminald1001',
         'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus',
     ),
     'i2s_audio': ('crowpanel101',),
-    'interval': ('reterminald1001',),
     'light': ('guition-jc8048w550c-i', 'waveshare-esp32s3-4b',),
     'logger': (
         'guition-4848s040', 'guition-jc8048w550c-i', 'reterminald1001', 'seeed-reterminal-sticky',
@@ -62,7 +60,6 @@ STILL_HELD = {
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wavesharep4', 'wavesharep47', 'wavesharep47b', 'wt32sc01plus',
     ),
     'pca9554': ('seeed-sensecap-indicator-d1', 'waveshare-esp32s3-35', 'waveshare-esp32s3-4b',),
-    'script': ('reterminald1001',),
     'sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
     'speaker': ('crowpanel101',),
     'spi': (
@@ -74,7 +71,6 @@ STILL_HELD = {
         'waveshare-esp32s3-4v4', 'wavesharep4',
     ),
     'text_sensor': ('guition-4848s040', 'guition-jc8012p4a1',),
-    'time': ('reterminald1001',),
     'waveshare_io_ch32v003': ('waveshare-esp32s3-4v4',),
     'xl9535': ('reterminald1001',),
     'display': (
