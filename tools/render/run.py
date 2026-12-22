@@ -3272,7 +3272,7 @@ class Run:
         await asyncio.sleep(0.6)
         await self.render('lock-card-open')
         since = len(calls)
-        card = await card_until(lambda c: c['open'], 'the card closed')
+        card = await card_until(lambda c: c['open'] and c['modes'], 'the open back door never showed its key')
         await self.tap(*card['modes'][0][:2])
         sent = await call_for('lock.lock', since)
         answer(sent)
