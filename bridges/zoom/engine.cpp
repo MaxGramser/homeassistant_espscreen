@@ -1,5 +1,5 @@
 // One Zoom meeting for one screen (docs/ZOOM.md): Zoom's Meeting SDK on one side, pipes to bridge.py on the other. It goes
-// into the meeting as its host, hands on the picture of who speaks (a JPEG, at most ten a second, the newest) and the mix
+// into the meeting as its host, hands on one picture of who is in it (mosaic.h; a JPEG, at most ten a second, the newest) and the mix
 // of the voices (16 kHz), and sends the screen's camera and voice. It keeps nothing and writes no file.
 //
 // A message on either pipe: one byte of kind, four bytes of length (big end first), the data.
@@ -22,6 +22,7 @@
 #include <glib.h>
 #include <turbojpeg.h>
 #include <unistd.h>
+#include "words.h"
 #include "zoom_sdk.h"
 #include "zoom_sdk_raw_data_def.h"
 #include "auth_service_interface.h"
@@ -40,7 +41,7 @@ using Clock = std::chrono::steady_clock;
 using Bytes = std::vector<uint8_t>;
 #define SAY(...) do { fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } while (0)
 
-constexpr int W = 640, H = 360;             // the picture that goes up, black beside a camera of another shape
+using mosaic::W, mosaic::H;                 // the picture that goes up too, black beside a camera of another shape
 constexpr size_t VOICE_MOST = 50, RUN_UP = 3;  // parts of 20 ms that may wait for the pipe or for Zoom; what a voice starts with
 constexpr int PART = 320;                   // samples of 20 ms at 16 kHz
 
@@ -90,53 +91,84 @@ static void finish(const std::string &why) {
   g_main_loop_quit(loop);
 }
 
-// ---- From the meeting ----
-struct Picture : IZoomSDKRendererDelegate {
+// ---- From the meeting: a slot for each person in the picture, and who has which place ----
+struct Slot : IZoomSDKRendererDelegate {
   std::mutex lock;
-  std::condition_variable ready;
-  Bytes yuv;
-  int w = 0, h = 0;
-  bool there = false;
+  mosaic::Frame frame;
+  uint32_t number = 0;                       // counts its frames
   Clock::time_point last{};
-  void onRendererBeDestroyed() override {}
+  IZoomSDKRenderer *renderer = nullptr;      // these two on the main thread only
+  unsigned int user = 0;
+  bool wide = false;
+  void onRendererBeDestroyed() override { renderer = nullptr; user = 0; }
   void onRawDataStatusChanged(RawDataStatus) override {}
   void onRawDataFrameReceived(YUVRawDataI420 *d) override {
     auto now = Clock::now();
     std::lock_guard<std::mutex> hold(lock);
-    if (now - last < std::chrono::milliseconds(95)) return;
-    int fw = d->GetStreamWidth(), fh = d->GetStreamHeight();
-    if (fw < 16 || fh < 16 || fw % 2 || fh % 2) return;
-    last = now; w = fw; h = fh;
+    if (now - last < std::chrono::milliseconds(80)) return;
+    int w = d->GetStreamWidth(), h = d->GetStreamHeight();
+    if (w < 16 || h < 16 || w % 2 || h % 2) return;
+    last = now;
+    frame.w = w; frame.h = h;
+    auto &yuv = frame.yuv;
     yuv.resize(w * h * 3 / 2);
     memcpy(yuv.data(), d->GetYBuffer(), w * h);
     memcpy(yuv.data() + w * h, d->GetUBuffer(), w * h / 4);
     memcpy(yuv.data() + w * h * 5 / 4, d->GetVBuffer(), w * h / 4);
-    if (d->IsLimitedI420()) {              // a JPEG has the full range
+    if (d->IsLimitedI420()) {                // a JPEG has the full range
       for (int i = 0; i < w * h; i++) yuv[i] = std::clamp((yuv[i] - 16) * 255 / 219, 0, 255);
       for (size_t i = w * h; i < yuv.size(); i++) yuv[i] = std::clamp((yuv[i] - 128) * 255 / 224 + 128, 0, 255);
     }
-    there = true;
-    ready.notify_one();
+    number++;
   }
-} picture;
+  void see(unsigned int who, bool large) {   // whose camera; 0 for nobody's
+    if (who == user && (!who || large == wide)) return;
+    if (user && renderer) renderer->unSubscribe();
+    user = 0;
+    { std::lock_guard<std::mutex> hold(lock); frame = {}; number++; }
+    if (!who || (!renderer && createRenderer(&renderer, this) != SDKERR_SUCCESS)) return;
+    renderer->setRawDataResolution(large ? ZoomSDKResolution_360P : ZoomSDKResolution_180P);
+    if (renderer->subscribe(who, RAW_DATA_TYPE_VIDEO) == SDKERR_SUCCESS) { user = who; wide = large; }
+  }
+} slots[mosaic::MOST];
+
+struct Seat { int slot; bool filmed, speaks; mosaic::Mask name, large; };
+static std::mutex seats_lock;
+static std::vector<Seat> seats;              // the picture's places, in order
+static uint32_t seating = 0;                 // counts its changes
 
 static void encoder() {
   tjhandle maker = tjInitCompress();
-  Bytes yuv;
+  mosaic::Canvas canvas;
+  mosaic::Frame frames[mosaic::MOST];
+  uint32_t drawn[mosaic::MOST] = {}, sat = 0;
+  auto next = Clock::now(), sent = next;
   while (!stop) {
-    int w, h;
-    {
-      std::unique_lock<std::mutex> hold(picture.lock);
-      if (!picture.ready.wait_for(hold, std::chrono::milliseconds(200), [] { return picture.there; })) continue;
-      yuv.swap(picture.yuv); w = picture.w; h = picture.h; picture.there = false;
+    next = std::max(next + std::chrono::milliseconds(100), Clock::now());
+    std::this_thread::sleep_until(next);
+    std::vector<Seat> now;
+    uint32_t change;
+    { std::lock_guard<std::mutex> hold(seats_lock); now = seats; change = seating; }
+    if (now.empty()) continue;
+    bool fresh = change != sat;
+    std::vector<mosaic::Person> people;
+    for (auto &seat : now) {
+      auto &slot = slots[seat.slot];
+      {
+        std::lock_guard<std::mutex> hold(slot.lock);
+        if (slot.number != drawn[seat.slot]) { frames[seat.slot] = slot.frame; drawn[seat.slot] = slot.number; fresh = true; }
+      }
+      people.push_back({seat.filmed ? &frames[seat.slot] : nullptr, &seat.name, &seat.large, seat.speaks});
     }
-    // The screen's decoder takes sizes whose product is a multiple of 8 and blocks of 16 without a remainder best.
-    int cw = w / 16 * 16, ch = h / 8 * 8;
-    const uint8_t *planes[3] = {yuv.data(), yuv.data() + w * h, yuv.data() + w * h * 5 / 4};
-    int strides[3] = {w, w / 2, w / 2};
+    if (!fresh && Clock::now() - sent < std::chrono::seconds(2)) continue;  // a still picture now and then: the screen's stream stays alive
+    sat = change;
+    sent = Clock::now();
+    canvas.draw(people);
+    const uint8_t *planes[3] = {canvas.y(), canvas.u(), canvas.v()};
+    int strides[3] = {W, W / 2, W / 2};
     unsigned char *jpeg = nullptr;
     unsigned long size = 0;
-    if (tjCompressFromYUVPlanes(maker, planes, cw, strides, ch, TJSAMP_420, &jpeg, &size, 78, 0) == 0) {
+    if (tjCompressFromYUVPlanes(maker, planes, W, strides, H, TJSAMP_420, &jpeg, &size, 80, 0) == 0) {
       { std::lock_guard<std::mutex> hold(out_lock); newest.assign(jpeg, jpeg + size); newest_there = true; }
       out_ready.notify_one();
     }
@@ -239,43 +271,55 @@ static void speaker() {  // Zoom gets a part every 20 ms: the screen's, or silen
   }
 }
 
-// ---- Who is shown: the one who speaks and has a camera on, else whoever stays (main thread) ----
-static IZoomSDKRenderer *renderer;
-static unsigned int watching = 0, talking = 0;
-static std::string named;
+// ---- Who is shown (main thread): everyone but this screen, up to nine; with more, who speaks takes the last place ----
+static unsigned int talking = 0;
+static std::string named, seated;
 
 static IUserInfo *user_of(unsigned int id) {
   auto *people = meeting ? meeting->GetMeetingParticipantsController() : nullptr;
   return people && id ? people->GetUserByUserID(id) : nullptr;
 }
-static void watch(unsigned int user) {
-  if (user == watching) return;
-  if (!renderer && createRenderer(&renderer, &picture) != SDKERR_SUCCESS) { renderer = nullptr; return; }
-  if (watching) renderer->unSubscribe();
-  watching = 0;
-  if (!user) return;
-  renderer->setRawDataResolution(ZoomSDKResolution_360P);
-  if (renderer->subscribe(user, RAW_DATA_TYPE_VIDEO) == SDKERR_SUCCESS) watching = user;
-}
 static void choose() {
   if (!in_meeting || !listening) return;
   auto *people = meeting->GetMeetingParticipantsController();
   auto *list = people ? people->GetParticipantsList() : nullptr;
-  unsigned int first = 0, other = 0;
-  bool stays = false;
-  for (int i = 0; list && i < list->GetCount(); i++) {
+  if (!list) return;
+  struct Who { unsigned int id; std::string name; bool filmed; };
+  std::vector<Who> all;
+  for (int i = 0; i < list->GetCount(); i++) {
     auto *u = people->GetUserByUserID(list->GetItem(i));
-    if (!u || u->IsMySelf() || u->IsInWaitingRoom()) continue;
-    if (!other) other = u->GetUserID();
-    if (!u->IsVideoOn()) continue;
-    if (!first) first = u->GetUserID();
-    stays |= u->GetUserID() == watching;
+    if (u && !u->IsMySelf() && !u->IsInWaitingRoom()) all.push_back({u->GetUserID(), u->GetUserName() ? u->GetUserName() : "", u->IsVideoOn()});
   }
+  auto speaks = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == talking; });
+  if (speaks - all.begin() >= mosaic::MOST && speaks != all.end()) std::iter_swap(speaks, all.begin() + mosaic::MOST - 1);
+  if (all.size() > mosaic::MOST) all.resize(mosaic::MOST);
+  const bool alone = all.size() == 1;
+  std::string now;
+  for (auto &w : all) now += std::to_string(w.id) + (w.filmed ? "f" : "-") + (w.id == talking ? "s" : "-") + w.name + "\n";
+  if (now == seated && !seats.empty()) return;
+  seated = now;
+
+  // Who had a slot keeps it, so a picture does not start again because somebody else came or went.
+  std::vector<Seat> made(all.size());
+  bool taken[mosaic::MOST] = {};
+  for (size_t i = 0; i < all.size(); i++) {
+    made[i].slot = -1;
+    for (int k = 0; k < mosaic::MOST; k++) if (all[i].filmed && slots[k].user == all[i].id) { made[i].slot = k; taken[k] = true; }
+  }
+  for (auto &seat : made) for (int k = 0; seat.slot < 0; k++) if (!taken[k]) { seat.slot = k; taken[k] = true; }
+  for (int k = 0; k < mosaic::MOST; k++) if (!taken[k]) slots[k].see(0, false);
+  const int room = mosaic::places(all.size())[0].w;
+  for (size_t i = 0; i < all.size(); i++) {
+    slots[made[i].slot].see(all[i].filmed ? all[i].id : 0, alone);
+    made[i].filmed = all[i].filmed;
+    made[i].speaks = all[i].id == talking;
+    made[i].name = lettering(all[i].name, all.size() > 4 ? 12 : 14, room - 16);
+    made[i].large = lettering(all[i].name, alone ? 34 : all.size() > 4 ? 16 : 20, room - 24);
+  }
+  if (all.empty()) made.push_back({0, false, false, {}, lettering("Zoom", 34, W)});  // nobody else yet
+  { std::lock_guard<std::mutex> hold(seats_lock); seats = std::move(made); seating++; }
   auto *who = user_of(talking);
-  bool there = who && !who->IsMySelf();
-  watch(there && who->IsVideoOn() ? talking : stays ? watching : first);
-  auto *shown = user_of(watching ? watching : there ? talking : other);
-  std::string name = shown && shown->GetUserName() ? shown->GetUserName() : "Zoom";
+  const std::string name = who && who->GetUserName() ? who->GetUserName() : all.empty() ? "Zoom" : all[0].name;
   if (name != named) word('N', named = name);
 }
 

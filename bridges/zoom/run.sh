@@ -7,8 +7,8 @@ printf '[General]\nsystem.audio.type=default\n' > $HOME/.config/zoomus.conf
 export LD_LIBRARY_PATH=/tmp/lib:/sdk:/sdk/qt_libs/Qt/lib QT_QPA_PLATFORM=offscreen
 mkdir -p /tmp/lib; ln -sf /sdk/libmeetingsdk.so /tmp/lib/libmeetingsdk.so.1
 if [ "$1" = build ]; then
-  g++ -std=c++17 -O2 -Wall -I/sdk/h -I/sdk/h/meeting_service_components -I/sdk/h/rawdata $(pkg-config --cflags glib-2.0) \
-    /src/engine.cpp -o /out/engine -L/sdk -lmeetingsdk -Wl,--allow-shlib-undefined $(pkg-config --libs glib-2.0) -lturbojpeg -lpthread
+  g++ -std=c++17 -O2 -Wall -I/sdk/h -I/sdk/h/meeting_service_components -I/sdk/h/rawdata $(pkg-config --cflags glib-2.0 cairo) \
+    /src/engine.cpp -o /out/engine -L/sdk -lmeetingsdk -Wl,--allow-shlib-undefined $(pkg-config --libs glib-2.0 cairo) -lturbojpeg -lpthread
   ! ldd /out/engine | grep 'not found'
   exit
 fi

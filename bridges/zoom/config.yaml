@@ -1,0 +1,20 @@
+# The bridge as a Home Assistant app of one's own (docs/ZOOM.md): never in a store, since Zoom's SDK may not be shipped.
+name: Tessera Zoom
+version: "0.1.0"
+slug: tessera_zoom
+description: Your own Zoom meetings on a Tessera screen
+arch: [aarch64, amd64]
+init: false
+boot: manual
+startup: application
+map:
+  - type: addon_config
+    read_only: false
+  - type: homeassistant_config
+    read_only: true
+options:
+  app: http://172.30.32.1:8098
+  only: []
+schema:
+  app: url
+  only: ["match(^[0-9]{9,12}$)"]

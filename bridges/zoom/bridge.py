@@ -242,15 +242,22 @@ class Bridge:
 
 async def main():
     parser = argparse.ArgumentParser(description='Zoom meetings for Tessera screens')
-    parser.add_argument('--app', required=True)
-    parser.add_argument('--keys', required=True, type=pathlib.Path)
+    parser.add_argument('--app')
+    parser.add_argument('--keys', type=pathlib.Path)
     parser.add_argument('--only', nargs='*', default=[])
     parser.add_argument('--engine', default='bash /src/run.sh')
+    parser.add_argument('--options', type=pathlib.Path, help='as a Home Assistant app: its options, instead of the ones above')
     given = parser.parse_args()
+    if given.options:
+        options = json.loads(given.options.read_text())
+        given.app, given.only, given.keys = options['app'], options.get('only') or [], pathlib.Path('/config')
+    elif not given.app or not given.keys:
+        parser.error('--app and --keys are needed')
+    key = pathlib.Path('/homeassistant/tessera_zoom_key') if given.options else given.keys / 'bridge_key'
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     async with aiohttp.ClientSession() as session:
         bridge = Bridge(Account(given.keys, session), shlex.split(given.engine), given.only)
-        await bridge.run(session, given.app, (given.keys / 'bridge_key').read_text().strip())
+        await bridge.run(session, given.app, key.read_text().strip())
 
 
 if __name__ == '__main__':
