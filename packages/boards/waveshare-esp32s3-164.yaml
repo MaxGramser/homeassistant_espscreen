@@ -1,0 +1,127 @@
+# ESP Screens - Waveshare ESP32-S3-Touch-AMOLED-1.64: a 1.64-inch 456 x 280 AMOLED (CO5300 over QSPI, ESPHome's mipi_spi
+# model WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.64) with FT3168 capacitive touch over I2C, on an ESP32-S3R8 with 16MB flash
+# and 8MB octal PSRAM, a QMI8658 motion sensor on the touch bus and a connector for a lithium cell.
+#
+# Far smaller than any other glass here (22 x 36 mm), so its density is stated lower than it is: see DISPLAY_DPI.
+#
+# A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
+# features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
+# is added. Two entry files include this one: checkout/waveshare164.yaml (a build on this computer) and
+# packages/waveshare164.yaml (the package a screen builds from over GitHub). docs/WAVESHARE164.md says what was tried.
+packages:
+  build: !include ../hardware/esp-idf.yaml
+  look: !include ../looks/compact.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+  # A screen small enough to hold: picking it up wakes it (the QMI8658, `motion:` below).
+  wake_when_moved: !include ../features/wake-when-moved.yaml
+  # The cell on the board's connector, read through its divider (docs/BATTERY.md).
+  battery_voltage: !include ../features/battery-voltage.yaml
+  battery_adc: !include ../features/battery-adc.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "waveshare164"
+  DEVICE_NAME: "waveshare164-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare 1.64"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
+  WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_ON
+
+  # An AMOLED wears where it stays lit: a screen that has stored no settings of its own goes to standby after a minute,
+  # and the standby is dark, by day and at night.
+  AUTO_DIM_TIMEOUT: "60"
+  DIM_BRIGHTNESS: "0"
+  NIGHT_DIM_BRIGHTNESS: "0"
+
+  # GPIO4 behind a 1:3 divider, as Waveshare's ADC example reads it.
+  BATTERY_PIN: GPIO4
+  BATTERY_DIVIDER: "3.0"
+
+  # The glass: the panel's own pixels. It has 535 diagonal pixels over 1.64 inches, 326 dpi, but the sizes of a look are
+  # in millimetres and at 326 dpi hardly a word fits on 22 mm: labels were cut to a few letters. 230 draws everything at
+  # about 70 % of its size on other boards, tried on the glass.
+  PANEL_W: "280"
+  PANEL_H: "456"
+  DISPLAY_DPI: "230"
+  # The touch chip, whose driver in ESPHome is ft63x6.
+  TOUCH_CONTROLLER: "FT3168"
+  # The LVGL angle that lays this panel out lying down (456 x 280). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "1"
+  GRID_ROWS: "1"
+  GRID_ROWS_PORTRAIT: "2"
+  # More tiles and pages than the 64 and eight of a board without PSRAM.
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"                    # the top bar's items, as on every board with PSRAM
+  LVGL_BUFFER_SIZE: "12%"                       # LVGL's draw buffer as a share of the screen
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# The panel's bus: four data lines.
+spi:
+  id: lcd
+  type: quad
+  clk_pin: GPIO10
+  data_pins: [GPIO11, GPIO12, GPIO13, GPIO14]
+
+# The touch panel (0x38) and the motion sensor (0x6B).
+i2c:
+  id: touch_bus
+  sda: GPIO47
+  scl: GPIO48
+
+# The motion sensor, read ten times a second for Wake when moved (features/wake-when-moved.yaml).
+motion:
+  - platform: qmi8658
+    id: board_motion
+    i2c_id: touch_bus
+    update_interval: 100ms
+    accelerometer_odr: 125HZ
+    gyroscope_odr: 125HZ
+    gyroscope_range: 256DPS
+
+# An AMOLED has no backlight: the brightness is a command to the panel.
+output:
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: 'id(my_display).set_brightness((uint8_t) (state * 255.0f));'
+
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+
+# ESPHome's model carries the init sequence, the size, the offset, reset and enable.
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.64
+    spi_id: lcd
+    # Chip select: GPIO46 on the V1.1 PCB (tried), GPIO9 on the first one (docs/WAVESHARE164.md).
+    cs_pin:
+      number: GPIO46
+      ignore_strapping_warning: true
+    update_interval: never
+    auto_clear_enabled: false
