@@ -1,5 +1,5 @@
 """Regression checks for the page geometry (the board's grid) and the event guards."""
-from firmware_sources import runtime_source
+from firmware_sources import runtime_source, tight
 from pathlib import Path
 import re
 import sys
@@ -122,7 +122,7 @@ class LayoutTests(unittest.TestCase):
     def test_page_key_press_shows_around_the_chevron(self):
         # Rule: a pressed page key paints around its chevron's ink (page_bar.h), not the half of the glass it takes.
         PAGE_BAR = (ROOT / 'components' / 'smart_display' / 'page_bar.h').read_text()
-        self.assertIn('if(!nav_prev){page_bar::patch(previous);page_bar::patch(next);}', runtime_source(), 'the page keys are patched once')
+        self.assertIn(tight('if (!nav_prev) { page_bar::patch(previous); page_bar::patch(next); }'), tight(runtime_source()), 'the page keys are patched once')
         self.assertIn('theme::style(theme::Paint::page_pressed)', PAGE_BAR, 'with the pressed paint')
         self.assertIn('inline lv_area_t ink_area(lv_obj_t *o)', PAGE_BAR, "round the chevron's ink")
 
@@ -133,7 +133,7 @@ class LayoutTests(unittest.TestCase):
         smart = ROOT / 'components' / 'smart_display'
         for name, made in (('settings_screen.cpp', 'page_bar::make(root, pager_step)'), ('group_page.h', 'page_bar::make(root, pager_step)'),
                            ('media_library.cpp', 'page_bar::make(root, pager_step)'), ('media_library.cpp', 'page_bar::make(menu_root, menu_pager_step)'),
-                           ('runtime_tiles.h', 'page_bar::make(detail_root,select_pager_step)')):
+                           ('runtime_tiles.h', 'page_bar::make(detail_root, select_pager_step)')):
             self.assertIn(made, runtime_source() if name == 'runtime_tiles.h' else (smart / name).read_text(), name)
         for path in smart.glob('*.[hc]*'):
             if path.name == 'page_bar.h':

@@ -94,11 +94,11 @@ class TheFirmware(unittest.TestCase):
         # A kept page's cards leave the glass and come back by swapping places (keep_page). The heartbeat of a lock or an
         # alarm panel belongs to the card, so a card whose lock settled while it was away does not keep beating (firmware
         # 0.16.0; a lock on several pages showed it). Rule: the look lives on the card's widgets, never in a table of tiles.
-        self.assertIn('uint8_t alarm_look=0; uint32_t alarm_mark=0;', TILES, "the heartbeat's look and mark are the card's widgets'")
+        self.assertIn('uint8_t alarm_look = 0;\n  uint32_t alarm_mark = 0;', TILES, "the heartbeat's look and mark are the card's widgets'")
         for table in ('alarm_tile_looks', 'alarm_tile_marks'):
             self.assertNotIn(table, TILES, f'{table}: a table per tile would stay behind when the card moves')
         look = TILES.split('inline void alarm_tile_look(', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('if(want==w.alarm_look)return;', look, "the look is read from the card it is on")
+        self.assertIn('if (want == w.alarm_look) return;', look, "the look is read from the card it is on")
         self.assertIn('std::swap(widgets[i], (*set)[i]);', TILES, 'a kept page swaps whole widgets, the look with them')
 
 

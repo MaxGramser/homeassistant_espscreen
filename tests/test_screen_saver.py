@@ -744,7 +744,7 @@ class TheGlassToItself(unittest.TestCase):
         view = (Path(__file__).resolve().parents[1] / 'components/smart_display/full_view_lvgl.h').read_text()
         opening = view[view.index('camera_note_text("");'):]
         ready = opening.index('if (saver_camera) {')
-        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title = '):
+        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title ='):
             self.assertLess(ready, opening.index(part), part)
 
 

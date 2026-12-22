@@ -4,6 +4,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / 'components/smart_display'
 
+
+
+def tight(code):
+    """C++ without the white space that says nothing, so a contract on a statement holds however it is laid out over the
+    lines (tools/format_cpp.py): compare tight('f(a, b);') with tight(source)."""
+    return re.sub(r'(?<!\w)\s+|\s+(?!\w)', '', code)
+
+
 PART = re.compile(r'^\}  // namespace runtime_tiles\n#include "(\w+_lvgl\.h)"\nnamespace runtime_tiles \{$', re.M)
 MORE = re.compile(r'^#include "(\w+_lvgl\.h)"$', re.M)
 

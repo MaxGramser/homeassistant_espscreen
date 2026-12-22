@@ -651,7 +651,7 @@ class Api029(unittest.TestCase):
     def test_the_clocks_digits_are_fonts_every_build_has(self):
         # No font of a plugin's own (docs/PLUGINS.md): the two steps the core's clocks draw with, so a 4 MB board pays nothing.
         self.assertIn('case Font::DIGITS_LARGE: face = rt::display_font', self.host)
-        self.assertIn('case Font::DIGITS_PAGE: face = rt::bedside_digits();', self.host,
+        self.assertRegex(self.host, r'case Font::DIGITS_PAGE:\s+face = rt::bedside_digits\(\);',
                       'DIGITS_PAGE is the bedside clock\'s step where a board has one, else the display step, never the 8 px place holder')
 
     def test_a_raised_volume_goes_through_the_one_set_of_lifts(self):

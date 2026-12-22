@@ -174,6 +174,8 @@ cpp_tests() {
   ((total > 0 && good == total))
 }
 
+# The firmware's C++ is laid out by .clang-format; python3 tools/format_cpp.py does it.
+cpp_laid_out() { cd "$ROOT" && "$PYTHON" tools/format_cpp.py --check; }
 packages_current() { cd "$ROOT" && "$PYTHON" tools/check_packages.py; }
 icons_current() { cd "$ROOT" && "$PYTHON" tools/generate_icons.py --check; }
 # The tile catalogue (docs/CATALOGUE.md): what each entity type can do, from catalogue/*.yaml to what the add-on, the
@@ -528,6 +530,7 @@ if ((want_fast)); then
   run "Python tests" python_tests
   run "C++ tests" cpp_tests
   run "Packages fit together" packages_current
+  run "C++ laid out" cpp_laid_out
   run "Board shapes for the manager" shapes_current
   run "Entry files of every board" entries_current
   run "Issue template boards" issue_templates_current

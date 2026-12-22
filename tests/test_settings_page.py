@@ -189,7 +189,7 @@ class Firmware(unittest.TestCase):
                 self.assertIn(f'{preference}_preference.load(&', load)
                 self.assertIn(f'{preference}_preference.save(&', save)
         self.assertIn('make_preference<uint32_t>(0x48425431)', load)
-        self.assertRegex(load, r'if\(home_button_preference\.load\(&house_saved\)\)settings_screen::home_button=house_saved!=0;')
+        self.assertRegex(load, r'if \(home_button_preference\.load\(&house_saved\)\) settings_screen::home_button = house_saved != 0;')
 
     def test_the_hold_strip_covers_the_top_bar_and_no_more(self):
         """The strip is as wide as the glass less the band it starts in on each side, measured on the live canvas

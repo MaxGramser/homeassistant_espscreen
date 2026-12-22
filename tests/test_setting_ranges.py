@@ -47,13 +47,13 @@ def page_rows():
     """{key: 'bool' | 'moment' | (low, high, step)} from the settings page's rows, and the rotations it offers."""
     out = {}
     for kind, key, low, high, step in re.findall(
-            r'(number|duration)\(screen_text::txt::\w+, \[\]\(\) -> int32_t \{[^}]*\},\s*'
+            r'(number|duration)\(\s*screen_text::txt::\w+,\s*\[\]\(\) -> int32_t \{[^}]*\},\s*'
             r'\[\]\(int32_t value\) \{ set\("(\w+)", value\); \}, (\d+), (\d+)(?:, (\d+))?', SCREEN):
         out[key] = (int(low), int(high), int(step) if step else None)
-    for key in re.findall(r'toggle\(screen_text::txt::\w+, \[\]\(\) -> int32_t \{[^}]*\},\s*'
+    for key in re.findall(r'toggle\(\s*screen_text::txt::\w+,\s*\[\]\(\) -> int32_t \{[^}]*\},\s*'
                           r'\[\]\(int32_t value\) \{ set\("(\w+)", value\); \}', SCREEN):
         out[key] = 'bool'
-    for key in re.findall(r'moment\(screen_text::txt::\w+, \[\]\(\) -> int32_t \{[^}]*\},\s*'
+    for key in re.findall(r'moment\(\s*screen_text::txt::\w+,\s*\[\]\(\) -> int32_t \{[^}]*\},\s*'
                           r'\[\]\(int32_t value\) \{ set\("(\w+)", value\); \}', SCREEN):
         out[key] = 'moment'
     turns = set()

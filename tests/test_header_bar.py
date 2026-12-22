@@ -1,5 +1,5 @@
 """Top bar (app 0.2.38 / firmware 0.2.32): validation, text, icons, visibility and delivery."""
-from firmware_sources import runtime_source
+from firmware_sources import runtime_source, tight
 from manager_fixtures import with_screen_grid
 import asyncio
 import importlib.util
@@ -408,7 +408,7 @@ class ParityTests(unittest.TestCase):
         self.assertIn('const auto view = boot_view(esphome::millis());', render)
         # Firmware 0.45.0: no spinner while it waits for a person to choose its first tiles, the steps instead.
         # Firmware 0.53.0: a layout on its way covers the glass whole, so its cards never show one by one over the words.
-        self.assertIn('boot_status(lv_obj_get_parent(room), view.title.c_str(), view.steps.empty(), transfer.begun, view.facts, view.hint, std::string(), view.steps);', render)
+        self.assertIn(tight('boot_status(lv_obj_get_parent(room), view.title.c_str(), view.steps.empty(), transfer.begun, view.facts, view.hint, std::string(), view.steps);'), tight(render))
         self.assertIn('else if (boot_panel) boot_forget();', render)
         view = TILES.split('inline BootView boot_view(uint32_t now) {', 1)[1].split('\n}', 1)[0]
         for step in ('txt::status_wifi_connecting', 'txt::status_wifi_address', 'txt::status_connecting',
@@ -418,7 +418,7 @@ class ParityTests(unittest.TestCase):
         # tick() draws it again whenever what it says changes, so a step shows the moment it happens.
         self.assertIn('const auto view = boot_view(now);', TILES.split('inline void tick_start(', 1)[1].split('\n}', 1)[0])
         self.assertIn('  tick_start(now);', TILES.split('inline void tick() {', 1)[1])
-        self.assertIn('label(room, !model.configured ? std::string() :', render)
+        self.assertIn(tight('label(room, !model.configured ? std::string() :'), tight(render))
         boot = TILES.split('inline void boot_status(', 1)[1].split('\n}', 1)[0]
         self.assertIn('boot_spinner = spinner_create(boot_panel,', boot)
         # Under the tiles, the cards and an alert, in the name's place.
@@ -439,8 +439,8 @@ class ParityTests(unittest.TestCase):
         self.assertIn('inline bool awake() { return !screen_awake || screen_awake(); }', TILES)
         second_hand = TILES.split('inline void second_hand(', 1)[1].split('\n}', 1)[0]
         # And never on a still glass (paper, docs/PAPER.md): a hand that steps each second would be a print each second.
-        self.assertIn('set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
-        self.assertIn('part_line(w,clock_part::SECOND_HAND,w.points+28,2,w.hand_width)', second_hand)
+        self.assertIn('set_hidden(p, !(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
+        self.assertIn('part_line(w, clock_part::SECOND_HAND, w.points + 28, 2, w.hand_width)', second_hand)
         # The classic dial and the calm dial (firmware 0.3.6+) both move their hand; a digital or flip clock has none.
         beat = TILES.split('inline void tick_second_hand(', 1)[1].split('\n}', 1)[0]
         self.assertIn('if (beat.still || !t.is_clock() || !w.points) return;', beat)

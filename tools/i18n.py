@@ -248,6 +248,7 @@ LINT_KEEP = {
     'Error', 'Starting', 'Enabled', 'Bypass',
     # Home Assistant's own values and units the code compares with, not words it shows.
     'None', 'Auto', 'Wh',
+    'card key ',  # what the touch guard calls a key of a card in the log
     # Placeholders of the YAML tree that the runtime tiles replace before a screen shows them, and profile defaults.
     'Lamp', 'Plug', 'Evening', 'All off', 'AC', 'Vacuum', 'Tile 7', 'Tile 8', 'Tile 9', 'Tile 10', 'Light', 'Light Color',
     'Climate', 'Example lamp',
@@ -282,8 +283,13 @@ def lint():
     keep = LINT_KEEP | board_names()
     found = []
     for path in linted_files():
+        logs = False  # inside a log statement or a static_assert, which goes on over more lines
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
             stripped = line.strip()
+            logs = logs or path.suffix != '.yaml' and ('ESP_LOG' in line or 'static_assert' in line)
+            if logs:
+                logs = not stripped.split('  //')[0].endswith((';', '\\'))
+                continue
             # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
             if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
                 continue

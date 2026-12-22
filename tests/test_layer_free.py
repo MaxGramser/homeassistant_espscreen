@@ -27,7 +27,7 @@ C_LAYER_STYLES = re.compile(r'lv_obj_set_style_(opa_layered|transform_rotation|t
 
 # The corners clipped on purpose, each a layer of LVGL's while it draws: the clock library's Pride face fills its card to
 # the edges with its stripes and chevron, once a minute, on the boards of the module clock_faces, which all have PSRAM.
-CLIPPED = {('clock_tile_lvgl.h', 'stage,face==clock_faces::PRIDE,0')}
+CLIPPED = {('clock_tile_lvgl.h', 'stage, face == clock_faces::PRIDE, 0')}
 
 
 class LayerFreeTests(unittest.TestCase):
