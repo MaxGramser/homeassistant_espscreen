@@ -16,7 +16,6 @@ enum class Why : uint8_t {
   unnamed,        // a caller that gave no reason
   nothing_named,  // a refresh that marked nothing draws everything
   clock_format,   // the clock went to 12 or to 24 hours
-  standby,        // standby began or ended: only what is on the glass (dirty_glass)
   page_placed,
   layout_dropped_for_memory,
   wifi,                // Wi-Fi gone or back
@@ -36,7 +35,6 @@ constexpr const char *WORDS[] = {
     "unnamed",
     "a refresh that named nothing",
     "12 or 24 hours",
-    "standby began or ended (dirty_glass)",
     "a page placed",
     "the layout dropped for memory",
     "Wi-Fi gone or back",

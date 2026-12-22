@@ -11,9 +11,6 @@ namespace runtime_tiles {
 // message or a tick named, or every card. A refresh that names nothing draws every card.
 inline TileSet dirty_tiles;
 inline bool dirty_all = false, dirty_header = false;
-// The screen went to standby or woke (mark_settings): every card on the glass is drawn, and a kept page's only where it
-// shows the time.
-inline bool dirty_glass = false;
 // How many cards render() drew since the start, for the preview's tests: a card drawn again the same shows nowhere
 // else.
 inline uint32_t cards_drawn = 0;
@@ -73,22 +70,17 @@ inline void mark_minute() {
       mark_tile(i, redraw_log::TileWhy::minute);
 }
 
-// The settings were applied (apply_screen_settings in packages/core.yaml): what they change of the drawing. The top bar
-// always, for its clock and its house. A card reads one setting only, the clock's 12 or 24 hours, and besides that
-// whether anybody looks (awake(): a waiting picture's spinner, a second hand); every other setting leaves the cards as
-// they stand. Dark mode, the page buttons and paper's page at rest draw their own change (restyle,
-// page_buttons_changed, calm). Every step of the brightness drew every card until 2026-12-22: 0.7 s a step on a 10.1
-// inch, so a held key crawled. A setting that a card starts to read gets its line here.
+// The settings were applied, as they are after a change and as standby begins (apply_screen_settings in
+// packages/core.yaml): what they change of the drawing. The top bar always, for its clock and its house. A card reads
+// one setting only, the clock's 12 or 24 hours; every other one leaves the cards as they stand. Dark mode, the page
+// buttons and paper's page at rest draw their own change (restyle, page_buttons_changed, calm), and what a card does
+// only while somebody looks follows the tick. Every step of the brightness drew every card until 2026-12-22: 0.7 s a
+// step on a 10.1 inch, so a held key crawled. A setting that a card starts to read gets its line here.
 inline void mark_settings() {
-  static int clock_drawn = -1, awake_drawn = -1;
+  static int clock_drawn = -1;
   dirty_header = true;
   if (const int clock = screen_settings::current.clock_24h; std::exchange(clock_drawn, clock) != clock)
     mark_all(redraw_log::Why::clock_format);
-  if (const int looked_at = awake(); std::exchange(awake_drawn, looked_at) != looked_at) {
-    dirty_glass = true;
-    for (size_t i = 0; i < model.count; ++i)
-      if (shows_time(model.tiles[i])) changes.mark_tile(i);
-  }
 }
 
 inline void refresh_all(redraw_log::Why why) {
@@ -163,16 +155,14 @@ inline void render(lv_obj_t *room) {
                                      : model.title_of(applied_page));
   render_header();
   lap(swipe_profile::HEADER);
-  // A refresh that names nothing draws every card (and counts as a change of everything); a screen that woke says it is
-  // only what is on the glass (dirty_glass), the minute marks its own cards (mark_minute).
-  if (!dirty_all && dirty_tiles.none() && !dirty_header && !dirty_glass) mark_all(redraw_log::Why::nothing_named);
-  const bool all = dirty_all || dirty_glass;
-  const char *why = dirty_all ? (all_why ? all_why : redraw_log::words(redraw_log::Why::unnamed))
-                              : redraw_log::words(redraw_log::Why::standby);
+  // A refresh that names nothing draws every card (and counts as a change of everything).
+  if (!dirty_all && dirty_tiles.none() && !dirty_header) mark_all(redraw_log::Why::nothing_named);
+  const bool all = dirty_all;
+  const char *why = all_why ? all_why : redraw_log::words(redraw_log::Why::unnamed);
   all_why = nullptr;
   const uint32_t upto = changes.last;  // every change asked for so far is drawn below, for the cards on the glass
   const TileSet tiles = dirty_tiles;
-  dirty_all = dirty_header = dirty_glass = false;
+  dirty_all = dirty_header = false;
   dirty_tiles.reset();
   // What was drawn and how long it took, said when it was every card or a slow pass: a page that seems to load again
   // is a pass over every card (its reason) or one card built anew (the slowest slot).
