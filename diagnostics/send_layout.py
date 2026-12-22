@@ -145,7 +145,7 @@ def configuration(grid, rotate=0, digital=False, wide=False, controls=False, now
         forecast = demo_forecast(now) if tile['entity'].startswith('weather.') else None
         hourly = demo_hourly(now) if tile['entity'].startswith('weather.') else None
         # The firmware this fixture renders draws the weather card's week (hello weather_week).
-        message = state_message(i, tile, states, extras(tile, states, forecast, None, hourly, now, week=True), week=True)
+        message = state_message(i, tile, states, extras(tile, states, forecast, None, hourly, now=now, week=True), week=True)
         if tile['entity'].startswith('sensor.'):
             message['history'] = {'hours': 24, 'values': [round(18 + 4 * ((k * 7) % 11) / 10, 2) if k % 5 else None for k in range(24)]}
         values.append(message)

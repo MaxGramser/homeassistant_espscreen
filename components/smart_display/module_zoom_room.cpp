@@ -386,14 +386,18 @@ void on_room(const std::string &call, bool host, const std::string &shown, int t
   if (changed) changed();
 }
 
-// For the host render (tools/render/run.py): where its finger finds the first person.
+// For the host render (tools/render/run.py): where its finger finds the first person, on the part of the row that
+// shows.
 static void say_row() {
   for (size_t i = 0; i < view.rows.size(); ++i) {
     if (meeting.rows[i].is(zoom_people::WAITS)) continue;
     lv_obj_update_layout(view.panel);
-    lv_area_t r;
-    lv_obj_get_coords(view.rows[i].name, &r);
-    ESP_LOGI("call", "zoom row at %d,%d", (int) r.x1 + 8, (int) (r.y1 + r.y2) / 2);
+    lv_area_t name, row, list;
+    lv_obj_get_coords(view.rows[i].name, &name);
+    lv_obj_get_coords(view.rows[i].line, &row);
+    lv_obj_get_coords(view.list, &list);
+    const int top = std::max<int>(row.y1, list.y1), bottom = std::min<int>(row.y2, list.y2);
+    ESP_LOGI("call", "zoom row at %d,%d", (int) name.x1 + 8, (top + bottom) / 2);
     break;
   }
 }

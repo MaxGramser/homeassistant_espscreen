@@ -41,6 +41,8 @@ jobs), `build_server/` and `reports/`. The head of each `__init__.py` says which
 - **A table before a row of ifs.** What differs per kind is a row: a setting (`SETTING_RULES`), a calendar's choices
   (`CHOICES`), an option of a tile (`core/option_rules.py`), a type's abilities (the generated catalogue).
 - **No function over a hundred lines**, here and in the firmware: `tests/test_function_length.py`.
+- **What runs by hand fits the app too**: `tests/test_tools_fit_the_app.py` reads every tool and diagnostic and holds its
+  imports and calls against the functions as they are, so a renamed argument is found without a render.
 - **Files go through `atomic.py`**, and a text a person reads through `i18n.py`.
 
 ## Where to start

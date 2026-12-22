@@ -3393,7 +3393,7 @@ class Run:
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
             values = [state_message(i, t, states, extras(t, states, forecast if t['entity'].startswith('weather.') else None, None,
-                                                         hourly if t['entity'].startswith('weather.') else None, now, week=True), week=True)
+                                                         hourly if t['entity'].startswith('weather.') else None, now=now, week=True), week=True)
                       for i, t in enumerate(tiles)]
             await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             await self.call('render_page', page=0)
@@ -3547,7 +3547,7 @@ class Run:
             refresh_states()
             values = []
             for i, t in enumerate(shown['tiles']):
-                extra = extras(t, states, None, None, None, MOMENT) or {}
+                extra = extras(t, states, now=MOMENT) or {}
                 if t['entity'].startswith('todo.'):
                     extra = {**extra, 'todo': todo_feed.card(t, lists[t['entity']], numbers.of(t['entity']), 127, tz, MOMENT)}
                 values.append(state_message(i, t, states, extra))
@@ -3775,7 +3775,7 @@ class Run:
         shown = {}
 
         async def send():
-            values = [state_message(i, t, states, extras(t, states, None, None, None, MOMENT) or None) for i, t in enumerate(shown['tiles'])]
+            values = [state_message(i, t, states, extras(t, states, now=MOMENT) or None) for i, t in enumerate(shown['tiles'])]
             await self.sender.synchronize(self.inbox.object_id, shown['record'], region, values, shown['bars'])
 
         async def both(name, light=True):
@@ -4019,7 +4019,7 @@ class Run:
             # The render's firmware is this tree's: it draws an icon that stands in a text (drawn_text.py).
             with drawn_text.drawing({}, True):
                 for i, t in enumerate(tiles):
-                    extra = extras(t, states, None, None, None, MOMENT) or {}
+                    extra = extras(t, states, now=MOMENT) or {}
                     if t['entity'].startswith('calendar.'):
                         extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
                     values.append(state_message(i, t, states, extra))
@@ -5927,7 +5927,7 @@ class Run:
         values = []
         for index, tile in enumerate(tiles):
             weather = tile['entity'] == WEATHER
-            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, None, None, MOMENT))
+            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, now=MOMENT))
             group = light_groups.lamps(tile['entity'], states)
             if group:
                 value.setdefault('x', {})['lamps'] = group
