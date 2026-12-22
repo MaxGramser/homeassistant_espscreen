@@ -65,8 +65,10 @@ for (const screen of JSON.parse(readFileSync(list, 'utf8'))) {
     const at = m._preview_frame(), pixels = m.HEAPU8.subarray(at, at + screen.width * screen.height * 4);
     const name = `${screen.key} | ${key}`;
     if (pictures) {
-      if (wanted.includes(name)) writeFileSync(join(pictures, `${wanted.indexOf(name)}.raw`), pixels),
-        writeFileSync(join(pictures, `${wanted.indexOf(name)}.json`), JSON.stringify({ key: name, width: screen.width, height: screen.height }));
+      const row = wanted.indexOf(name);
+      if (row < 0) return;
+      writeFileSync(join(pictures, `${row}.raw`), pixels);
+      writeFileSync(join(pictures, `${row}.json`), JSON.stringify({ key: name, width: screen.width, height: screen.height }));
       return;
     }
     say({ key: name, glass: createHash('md5').update(pixels).digest('hex').slice(0, 16), ...(actions?.length ? { actions } : {}) });
