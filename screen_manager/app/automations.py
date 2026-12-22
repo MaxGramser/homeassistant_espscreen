@@ -11,11 +11,13 @@ import re
 import secrets
 
 # The events an automation of this app may fire, by the wizard's kind.
-KINDS = {'doorbell': ('esp_screens_doorbell',), 'alert': ('esp_screens_show_alert',)}
+KINDS = {'doorbell': ('esp_screens_doorbell',), 'alert': ('esp_screens_show_alert',), 'zoom': ('esp_screens_zoom_join',)}
+# What a Zoom automation may ask before it acts (the wizard's words in the title, and something that must be on).
+CONDITIONS = {'template': {'condition', 'value_template'}, 'state': {'condition', 'entity_id', 'state'}}
 PREFIX = 'tessera_'
 # Every automation of this app is called "Tessera: <name>" in Home Assistant, so its list shows which ones came from here.
 TITLE = 'Tessera: '
-ID = re.compile(r'^tessera_(doorbell|alert)_[a-z0-9]{8}$')
+ID = re.compile(r'^tessera_(doorbell|alert|zoom)_[a-z0-9]{8}$')
 MAX_TRIGGERS = 8
 
 
@@ -42,6 +44,11 @@ def checked(kind, config):
         raise ValueError('triggers')
     if not isinstance(actions, list) or not actions:
         raise ValueError('actions')
+    conditions = config.get('conditions') or []
+    if not isinstance(conditions, list) or (conditions and kind != 'zoom') or len(conditions) > MAX_TRIGGERS or not all(
+            isinstance(c, dict) and set(c) == CONDITIONS.get(c.get('condition')) and all(isinstance(v, str) and 0 < len(v) <= 300 for v in c.values())
+            for c in conditions):
+        raise ValueError('conditions')
     for action in actions:
         if not isinstance(action, dict) or set(action) - {'event', 'event_data'} or action.get('event') not in KINDS[kind]:
             raise ValueError('actions')
@@ -50,7 +57,7 @@ def checked(kind, config):
     name = alias.strip()
     name = name[len(TITLE):].strip() if name.lower().startswith(TITLE.lower()) else name
     out = {'alias': TITLE + name, 'description': str(config.get('description') or '')[:400], 'triggers': triggers,
-           'conditions': [], 'actions': actions, 'mode': 'single'}
+           'conditions': conditions, 'actions': actions, 'mode': 'single'}
     return out
 
 

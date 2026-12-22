@@ -779,6 +779,21 @@
       "missed_at": "Llamada perdida",
       "no_screens": "No hay otra pantalla a la que llamar"
     },
+    "zoom": {
+      "people": "En la reunión",
+      "everyone": "Todos",
+      "speaker": "Orador",
+      "mute_all": "Silenciar a todos",
+      "waits": "Quiere entrar",
+      "hand": "Levanta la mano",
+      "speaks": "Habla",
+      "pinned": "Fijado",
+      "asked": "Se le pidió hablar",
+      "host": "Anfitrión",
+      "nobody": "Aún no hay nadie más",
+      "options": "Opciones",
+      "sound": "Sonido"
+    },
     "clock_page": {
       "title": "Reloj",
       "today": "Hoy",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Ahora",
+        "none": "Sin reunión"
+      },
       "builtin": {
         "clock": "Reloj",
         "nightstand": "Reloj de mesita",
@@ -3494,6 +3513,8 @@
         "who": "Llama a",
         "who_hint_all": "Un toque abre la lista de pantallas.",
         "who_hint_one": "Un toque llama a esta pantalla al instante.",
+        "who_hint_zoom": "La tarjeta dice qué reunión y cuándo. Un toque para entrar.",
+        "next_zoom": "La próxima reunión de Zoom",
         "everyone": "Elegir de la lista",
         "kind": "Tipo de llamada",
         "kind_hint": "El vídeo necesita el plugin Screen camera con su parte Video en ambas pantallas; si no, es una llamada con sonido.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} no tiene conexión",
           "text": "Verás lo que hay en su tarjeta SD cuando la pantalla vuelva."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Unirse solo a una reunión",
+        "text": "Una automatización mete una pantalla en tu reunión de Zoom. El micrófono, el sonido y la cámara siguen apagados salvo que los actives.",
+        "create": "Crear una automatización de Zoom"
+      },
+      "title": "Nueva automatización de Zoom",
+      "description": "Creada en los eventos de Tessera: una pantalla se une a una reunión de Zoom.",
+      "steps": {
+        "when": {
+          "title": "¿Cuándo?",
+          "help": "Funciona con tus propias reuniones de Zoom. Una que diriges tú suele empezar cuando entras: elige entonces la hora prevista."
+        },
+        "only": {
+          "title": "¿Solo si algo está encendido?",
+          "help": "Por ejemplo, las luces del estudio. Puedes omitirlo o añadir más condiciones después en Home Assistant."
+        },
+        "screen": {
+          "title": "¿Qué pantalla?",
+          "help": "Se despierta y entra en la reunión."
+        },
+        "starts": {
+          "title": "¿Qué está encendido al entrar?",
+          "help": "Lo que dejes apagado se puede encender en la pantalla durante la reunión."
+        }
+      },
+      "moment": {
+        "planned": "A la hora prevista",
+        "planned_detail": "Aunque todavía no haya nadie",
+        "started": "Cuando empieza de verdad",
+        "started_detail": "Alrededor de medio minuto después de que entre alguien"
+      },
+      "contains": "Solo si el título contiene",
+      "contains_hint": "Déjalo vacío para todas las reuniones. Las mayúsculas no importan.",
+      "pick_only": "Elige una luz, un interruptor o un sensor",
+      "only": "Solo mientras esto esté encendido",
+      "no_screen": "Todavía no puede unirse ninguna pantalla: necesita el firmware más reciente y la aplicación de Zoom conectada.",
+      "with": {
+        "microphone": "Micrófono",
+        "speaker": "Sonido",
+        "camera": "Cámara",
+        "nothing": "Nada, solo la imagen"
       }
     }
   }

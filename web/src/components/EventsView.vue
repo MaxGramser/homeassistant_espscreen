@@ -9,7 +9,8 @@ import { t } from "../i18n";
 import type { PartRow } from "../model/parts";
 import { PART_LOOK, type EventPart } from "../model/settings-parts";
 import { useAlarmsStore } from "../stores/alarms";
-import { useAutomationsStore } from "../stores/automations";
+import { useAutomationsStore, type AutomationKind } from "../stores/automations";
+import { useInventoryStore } from "../stores/inventory";
 import { useSoundsStore } from "../stores/sounds";
 import { useUiStore } from "../stores/ui";
 import AlarmView from "./AlarmView.vue";
@@ -17,9 +18,11 @@ import AlertsView from "./AlertsView.vue";
 import CallsView from "./CallsView.vue";
 import DoorbellView from "./DoorbellView.vue";
 import PartsPage from "./parts/PartsPage.vue";
+import ZoomView from "./ZoomView.vue";
 
 const ui = useUiStore();
 const sounds = useSoundsStore();
+const inv = useInventoryStore();
 
 // What the list says of each part, from the stores every part reads too: the automations of Tessera in Home Assistant
 // (stores/automations.ts), the alarm panels (stores/alarms.ts), the ring of a call (stores/sounds.ts). A change in a part
@@ -29,10 +32,11 @@ const alarms = useAlarmsStore();
 onMounted(() => {
   void automations.refresh("alert", false);
   void automations.refresh("doorbell", false);
+  void automations.refresh("zoom", false);
   void alarms.load().catch(() => undefined);
   void sounds.load().catch(() => undefined);
 });
-const automationsLine = (kind: "alert" | "doorbell") => {
+const automationsLine = (kind: AutomationKind) => {
   if (!automations.known[kind]) return "";
   const n = automations.listed[kind].length;
   return n ? t("editor.events.parts.automations", { n }, n) : t("editor.events.parts.no_automation");
@@ -49,6 +53,7 @@ const callLine = computed(() => {
 const rows = computed<PartRow<EventPart>[]>(() => [
   { id: "alerts", title: t("editor.events.alerts"), summary: automationsLine("alert") },
   { id: "doorbell", title: t("editor.events.doorbell"), summary: automationsLine("doorbell") },
+  ...(inv.inventory.zoom ? [{ id: "zoom", title: "Zoom", summary: automationsLine("zoom") }] : []),
   { id: "alarm", title: t("editor.events.alarm"), summary: alarmLine.value },
   { id: "calls", title: t("editor.events.calls"), summary: callLine.value },
 ].map((row) => ({ ...row, id: row.id as EventPart, ...PART_LOOK[row.id as EventPart] })));
@@ -60,6 +65,7 @@ const rows = computed<PartRow<EventPart>[]>(() => [
     :rows="rows" :open="ui.eventsKind" @open="ui.openEvents" @close="ui.go('')">
     <AlertsView v-if="ui.eventsKind === 'alerts'" />
     <DoorbellView v-else-if="ui.eventsKind === 'doorbell'" />
+    <ZoomView v-else-if="ui.eventsKind === 'zoom'" />
     <AlarmView v-else-if="ui.eventsKind === 'alarm'" />
     <CallsView v-else />
   </PartsPage>

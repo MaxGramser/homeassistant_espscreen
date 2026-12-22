@@ -1037,6 +1037,7 @@ api:
                       // call_direct: this screen serves its own camera and voice to the other screen of a call
                       // (call_serve.h), so ESP Screens only signals where both screens say so.
                       if (runtime_tiles::call::direct()) features.add("call_direct");
+                      features.add("call_room");  // who is in a Zoom meeting (module_zoom_room.h)
                     }
                     #endif
                     #ifdef SD_MOD_VACUUM_CARD

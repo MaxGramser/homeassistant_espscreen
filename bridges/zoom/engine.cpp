@@ -4,8 +4,8 @@
 //
 // A message on either pipe: one byte of kind, four bytes of length (big end first), the data.
 //   in:  S start (lines: SDK token, ZAK, number, passcode), C camera ('1' or '0'), T a tap ("x y", thousandths of the
-//        picture), Q leave, 1 a JPEG, 2 voice (PCM 16 kHz)
-//   out: L in the meeting, N the name of who is shown or speaks, E over (why), 1 a JPEG, 2 voice (PCM 16 kHz)
+//        picture), D something to do ("what who", see deed()), Q leave, 1 a JPEG, 2 voice (PCM 16 kHz)
+//   out: L in the meeting, N the name of who is shown or speaks, P who is there (see who_is_there()), E over (why), 1 a JPEG, 2 voice (PCM 16 kHz)
 // Every call of the SDK is made on the main thread (GLib's loop); the SDK's raw data comes on threads of its own.
 #include <algorithm>
 #include <atomic>
@@ -34,6 +34,7 @@
 #include "meeting_reminder_ctrl_interface.h"
 #include "meeting_sharing_interface.h"
 #include "meeting_participants_ctrl_interface.h"
+#include "meeting_waiting_room_interface.h"
 #include "rawdata/zoom_rawdata_api.h"
 #include "rawdata/rawdata_renderer_interface.h"
 #include "rawdata/rawdata_audio_helper_interface.h"
@@ -83,6 +84,7 @@ static void writer() {
 
 static GMainLoop *loop;
 static IMeetingService *meeting;
+static bool mic_on = true;                  // the screen's own microphone key: Zoom shows the others the same
 static bool told_live = false, in_meeting = false, listening = false, unmuted = false, want_camera = false, camera_on = false, over = false;
 static std::string jwt, zak, number, passcode;
 
@@ -290,7 +292,8 @@ static unsigned int talking = 0;
 static unsigned int pinned_user = 0, pinned_share = 0;
 static std::vector<unsigned int> placed;     // who has which place now, and the share before them (0: none)
 static unsigned int placed_share = 0;
-static std::string named, seated;
+static std::string named, seated, told_people;
+static bool speaker_view = false;            // only who speaks, large, instead of everyone
 
 static unsigned int share_of(IMeetingParticipantsController *people) {  // the share to show, 0 without one
   auto *control = meeting->GetMeetingShareController();
@@ -308,6 +311,40 @@ static IUserInfo *user_of(unsigned int id) {
   auto *people = meeting ? meeting->GetMeetingParticipantsController() : nullptr;
   return people && id ? people->GetUserByUserID(id) : nullptr;
 }
+// Who is there, for the screen's list: a line with whether this screen is a host and the view, then a line a person ("id
+// flags name"), who waits outside first. Said when it changed; settle() asks every second, the SDK's events sooner.
+enum Flag { MIC = 1, FILMS = 2, HAND = 4, TALKS = 8, HOST = 16, WAITS = 32, PINNED = 64 };
+static void who_is_there() {
+  auto *all = in_meeting ? meeting->GetMeetingParticipantsController() : nullptr;
+  auto *list = all ? all->GetParticipantsList() : nullptr;
+  if (!list) return;
+  auto *self = all->GetMySelfUser();
+  const bool host = self && (self->GetUserRole() == USERROLE_HOST || self->GetUserRole() == USERROLE_COHOST);
+  std::string now = std::string(host ? "1" : "0") + (pinned_share ? " share\n" : speaker_view ? " speaker\n" : " all\n");
+  auto line = [&](IUserInfo *u, bool waits) {
+    int flags = waits ? WAITS : 0;
+    if (!waits) {
+      if (u->GetAudioJoinType() != AUDIOTYPE_NONE && !u->IsAudioMuted()) flags |= MIC;
+      if (u->IsVideoOn()) flags |= FILMS;
+      if (u->IsRaiseHand()) flags |= HAND;
+      if (u->GetUserID() == talking && (flags & MIC)) flags |= TALKS;
+      if (u->GetUserRole() == USERROLE_HOST) flags |= HOST;
+      if (u->GetUserID() == pinned_user) flags |= PINNED;
+    }
+    std::string name = u->GetUserName() ? u->GetUserName() : "";
+    for (auto &c : name) if ((unsigned char) c < 32) c = ' ';
+    now += std::to_string(u->GetUserID()) + " " + std::to_string(flags) + " " + name + "\n";
+  };
+  auto *room = meeting->GetMeetingWaitingRoomController();
+  auto *outside = host && room ? room->GetWaitingRoomLst() : nullptr;
+  for (int i = 0; outside && i < outside->GetCount(); i++) if (auto *u = room->GetWaitingRoomUserInfoByID(outside->GetItem(i))) line(u, true);
+  for (int i = 0; i < list->GetCount(); i++) {
+    auto *u = all->GetUserByUserID(list->GetItem(i));
+    if (u && !u->IsMySelf() && !u->IsInWaitingRoom()) line(u, false);
+  }
+  if (now != told_people) word('P', told_people = now);
+}
+
 static void choose() {
   if (!in_meeting || !listening) return;
   auto *people = meeting->GetMeetingParticipantsController();
@@ -325,12 +362,16 @@ static void choose() {
   if (pinned_user && pin == all.end()) pinned_user = 0;
   if (pinned_user) { all = {Who(*pin)}; share = 0; }
   if (pinned_share) all.clear();
+  if (speaker_view && !pinned_user && !pinned_share && all.size() > 1) {  // beside a shared screen too: only who speaks
+    auto one = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == talking; });
+    all = {Who(one == all.end() ? all[0] : *one)};
+  }
   auto speaks = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == talking; });
   const int most = share ? mosaic::BESIDE : mosaic::MOST;
   if (speaks - all.begin() >= most && speaks != all.end()) std::iter_swap(speaks, all.begin() + most - 1);
   if ((int) all.size() > most) all.resize(most);
   const bool alone = !share && all.size() == 1;
-  std::string now = std::to_string(share) + (pinned_user ? "p" : "") + "\n";
+  std::string now = std::to_string(share) + (pinned_user ? "p" : speaker_view ? "v" : "") + "\n";
   for (auto &w : all) now += std::to_string(w.id) + (w.filmed ? "f" : "-") + (w.id == talking ? "s" : "-") + w.name + "\n";
   if (now == seated) return;
   seated = now;
@@ -355,7 +396,7 @@ static void choose() {
     slots[made[i].slot].see(all[i].filmed ? all[i].id : 0, alone ? ZoomSDKResolution_360P : ZoomSDKResolution_180P);
     made[i].filmed = all[i].filmed;
     made[i].speaks = all[i].id == talking;
-    made[i].pinned = pinned_user != 0;
+    made[i].pinned = pinned_user != 0 || speaker_view;
     made[i].name = lettering(all[i].name, all.size() > 4 ? 12 : 14, room - 16);
     made[i].large = lettering(all[i].name, alone ? 34 : all.size() > 4 ? 16 : 20, room - 24);
   }
@@ -375,6 +416,33 @@ static void tapped(int x, int y) {
     else if (person < (int) placed.size() && (placed_share || placed.size() > 1)) pinned_user = placed[person];
   }
   choose();
+  who_is_there();
+}
+
+// What a key of the screen asks. Zoom itself refuses what this screen may not do, and the list says what came of it.
+static void deed(const std::string &what, unsigned int who) {
+  if (what == "mic") mic_on = who != 0;  // before the meeting too: it is entered as the screen's key stands
+  if (!in_meeting) return;
+  auto *audio = meeting->GetMeetingAudioController();
+  auto *room = meeting->GetMeetingWaitingRoomController();
+  auto *all = meeting->GetMeetingParticipantsController();
+  if (!audio || !all) return;
+  int got = 0;
+  if (what == "pin") { pinned_share = 0; pinned_user = pinned_user == who ? 0 : who; }
+  else if (what == "all" || what == "speaker") { pinned_user = pinned_share = 0; speaker_view = what == "speaker"; }
+  else if (what == "share") { pinned_user = 0; pinned_share = share_of(all); }
+  else if (what == "mute" && who) got = audio->MuteAudio(who);           // 0 is everyone to the SDK: only by its own name
+  else if (what == "unmute" && who) got = audio->UnMuteAudio(who);       // Zoom asks them
+  else if (what == "mute_all") got = audio->MuteAudio(0);
+  else if (what == "admit" && room) got = who ? room->AdmitToMeeting(who) : room->AdmitAllToMeeting();
+  else if (what == "lower" && who) got = all->LowerHand(who);
+  else if (what == "mic") {
+    if (auto *self = all->GetMySelfUser()) got = mic_on ? audio->UnMuteAudio(self->GetUserID()) : audio->MuteAudio(self->GetUserID());
+    unmuted = !mic_on || got == SDKERR_SUCCESS;                          // not yet: settle() tries again
+  }
+  if (got) SAY("%s was refused: %d", what.c_str(), got);
+  choose();
+  who_is_there();
 }
 
 struct VideoEvents : IMeetingVideoCtrlEvent {
@@ -390,7 +458,7 @@ struct VideoEvents : IMeetingVideoCtrlEvent {
   void onVideoAlphaChannelStatusChanged(bool) override {}
   void onCameraControlRequestReceived(unsigned int, CameraControlRequestType, ICameraControlRequestHandler *) override {}
   void onCameraControlRequestResult(unsigned int, CameraControlRequestResult) override {}
-  void take(unsigned int user) { auto *u = user_of(user); if (u && !u->IsMySelf()) { talking = user; choose(); } }
+  void take(unsigned int user) { auto *u = user_of(user); if (u && !u->IsMySelf()) { talking = user; choose(); who_is_there(); } }
 } video_events;
 
 struct Reminders : IMeetingReminderEvent {  // only said: agreeing to anything is the person's
@@ -426,12 +494,13 @@ static gboolean settle(gpointer) {  // once a second: what the meeting did not a
       }
     }
   }
-  if (!unmuted) unmuted = meeting->GetMeetingAudioController()->UnMuteAudio(self) == SDKERR_SUCCESS;
+  if (!unmuted && mic_on) unmuted = meeting->GetMeetingAudioController()->UnMuteAudio(self) == SDKERR_SUCCESS;
   if (want_camera != camera_on) {
     auto *video = meeting->GetMeetingVideoController();
     if ((want_camera ? video->UnmuteVideo() : video->MuteVideo()) == SDKERR_SUCCESS) camera_on = want_camera;
   }
   choose();
+  who_is_there();
   return TRUE;
 }
 
@@ -521,6 +590,11 @@ static void reader() {
       int x = 0, y = 0;
       if (sscanf(std::string(data.begin(), data.end()).c_str(), "%d %d", &x, &y) == 2 && x >= 0 && y >= 0 && x < 1000 && y < 1000)
         g_idle_add([](gpointer at) -> gboolean { const int n = GPOINTER_TO_INT(at); tapped(n / 1000, n % 1000); return FALSE; }, GINT_TO_POINTER(x * 1000 + y));
+    } else if (head[0] == 'D') {
+      struct Deed { std::string what; unsigned int who = 0; };
+      auto *asked = new Deed;
+      std::istringstream(std::string(data.begin(), data.end())) >> asked->what >> asked->who;
+      g_idle_add([](gpointer d) -> gboolean { auto *it = (Deed *) d; deed(it->what, it->who); delete it; return FALSE; }, asked);
     } else if (head[0] == 'Q') {
       break;
     } else if (head[0] == '1') {

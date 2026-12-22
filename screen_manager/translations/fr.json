@@ -779,6 +779,21 @@
       "missed_at": "Appel manqué",
       "no_screens": "Aucun autre écran à appeler"
     },
+    "zoom": {
+      "people": "Dans la réunion",
+      "everyone": "Tous",
+      "speaker": "Intervenant",
+      "mute_all": "Couper tous les micros",
+      "waits": "Veut participer",
+      "hand": "Lève la main",
+      "speaks": "Parle",
+      "pinned": "Épinglé",
+      "asked": "Micro demandé",
+      "host": "Hôte",
+      "nobody": "Personne d'autre pour l'instant",
+      "options": "Options",
+      "sound": "Son"
+    },
     "clock_page": {
       "title": "Horloge",
       "today": "Aujourd'hui",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Maintenant",
+        "none": "Aucune réunion"
+      },
       "builtin": {
         "clock": "Horloge",
         "nightstand": "Horloge de chevet",
@@ -3494,6 +3513,8 @@
         "who": "Appelle",
         "who_hint_all": "Un appui ouvre la liste des écrans.",
         "who_hint_one": "Un appui appelle cet écran aussitôt.",
+        "who_hint_zoom": "La tuile dit quelle réunion et quand. Un toucher pour la rejoindre.",
+        "next_zoom": "La prochaine réunion Zoom",
         "everyone": "Choisir dans la liste",
         "kind": "Type d'appel",
         "kind_hint": "La vidéo demande le plugin Screen camera avec sa partie Video sur les deux écrans, sinon c'est un appel avec le son.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} est hors ligne",
           "text": "Vous verrez le contenu de sa carte SD dès que l'écran sera revenu."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Rejoindre une réunion tout seul",
+        "text": "Une automatisation fait entrer un écran dans votre réunion Zoom. Le micro, le son et la caméra restent coupés, sauf si vous les activez.",
+        "create": "Créer une automatisation Zoom"
+      },
+      "title": "Nouvelle automatisation Zoom",
+      "description": "Créée dans les événements de Tessera : un écran rejoint une réunion Zoom.",
+      "steps": {
+        "when": {
+          "title": "Quand ?",
+          "help": "Cela vaut pour vos propres réunions Zoom. Une réunion que vous animez ne commence souvent qu'à votre arrivée : choisissez alors l'heure prévue."
+        },
+        "only": {
+          "title": "Seulement si quelque chose est allumé ?",
+          "help": "Par exemple les lumières du studio. Vous pouvez passer cette étape, ou ajouter d'autres conditions plus tard dans Home Assistant."
+        },
+        "screen": {
+          "title": "Quel écran ?",
+          "help": "Il se réveille et entre dans la réunion."
+        },
+        "starts": {
+          "title": "Qu'est-ce qui est activé à l'entrée ?",
+          "help": "Ce que vous laissez coupé peut être activé sur l'écran pendant la réunion."
+        }
+      },
+      "moment": {
+        "planned": "À l'heure prévue",
+        "planned_detail": "Même si personne n'est encore là",
+        "started": "Quand elle commence vraiment",
+        "started_detail": "Environ une demi-minute après l'arrivée de quelqu'un"
+      },
+      "contains": "Seulement si le titre contient",
+      "contains_hint": "Laissez vide pour toutes les réunions. Les majuscules ne comptent pas.",
+      "pick_only": "Choisir une lumière, un interrupteur ou un capteur",
+      "only": "Seulement si ceci est allumé",
+      "no_screen": "Aucun écran ne peut encore participer : il lui faut le dernier firmware, et l'application Zoom doit être connectée.",
+      "with": {
+        "microphone": "Micro",
+        "speaker": "Son",
+        "camera": "Caméra",
+        "nothing": "Rien, seulement l'image"
       }
     }
   }

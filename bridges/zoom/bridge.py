@@ -25,9 +25,11 @@ import aiohttp
 
 LOG = logging.getLogger('zoom')
 LIST_EVERY = 60          # seconds between two looks at the upcoming meetings
+LIVE_EVERY = 15          # and at the ones that run now
 AGAIN = 5                # seconds until the app is tried again
 LEAVE = 8                # seconds an engine gets to leave the meeting by itself
 PICTURE, VOICE = b'1', b'2'
+DEEDS = ('pin', 'all', 'speaker', 'share', 'mute', 'unmute', 'mute_all', 'admit', 'lower', 'mic')   # engine.cpp, deed()
 
 
 class Refused(Exception):
@@ -94,15 +96,30 @@ class Account:
         return await self.ask('GET', 'https://api.zoom.us/v2' + path, {'Authorization': f"Bearer {have['access_token']}"})
 
     async def meetings(self):
-        rows = (await self.get('/users/me/meetings?type=upcoming&page_size=100')).get('meetings', [])
-        return [{'id': str(row['id']), 'name': row.get('topic') or 'Zoom',
-                 'start': datetime.fromisoformat(row['start_time'].replace('Z', '+00:00')).timestamp()}
-                for row in rows if row.get('start_time')]
+        return meetings_in(await self.get('/users/me/meetings?type=upcoming&page_size=100'))
+
+    async def running(self):
+        """The account's meetings somebody is in now."""
+        return meetings_in(await self.get('/users/me/meetings?type=live&page_size=100'))
 
     async def start_of(self, number):
         """The engine's start message for one meeting."""
         zak, have = (await self.get('/users/me/zak'))['token'], await self.tokens()
         return '\n'.join([sdk_token(have, time.time()), zak, number, '', '']).encode()
+
+
+def meetings_in(answer):
+    return [{'id': str(row['id']), 'name': row.get('topic') or 'Zoom',
+             'start': datetime.fromisoformat(row['start_time'].replace('Z', '+00:00')).timestamp()}
+            for row in answer.get('meetings', []) if row.get('start_time')]
+
+
+def with_running(rows, running):
+    """The upcoming meetings with the running ones marked `live`; one that runs and is no longer upcoming is added."""
+    live = {row['id']: row for row in running}
+    marked = [{**row, 'live': True} if row['id'] in live else row for row in rows]
+    known = {row['id'] for row in rows}
+    return marked + [{**row, 'live': True} for number, row in live.items() if number not in known]
 
 
 def sdk_token(have, now):
@@ -117,19 +134,32 @@ def packed(kind, data=b''):
     return kind + len(data).to_bytes(4, 'big') + data
 
 
+def people_of(text):
+    """The engine's list of who is there: whether this screen is a host, the view, the rows."""
+    first, *lines = text.split('\n')
+    host, _, view = first.partition(' ')
+    rows = []
+    for line in lines:
+        who, flags, name = (line.split(' ', 2) + ['', ''])[:3]
+        if who.isdigit() and flags.isdigit():
+            rows.append({'id': int(who), 'f': int(flags), 'n': name})
+    return host == '1', view, rows
+
+
 class Engine:
     """One run of engine.cpp: one meeting. `said(kind, data)` takes its messages."""
 
     def __init__(self, command, said):
         self.command, self.said, self.process, self.over = command, said, None, False
 
-    async def run(self, start, camera):
+    async def run(self, start, camera, mic=True):
         self.process = await asyncio.create_subprocess_exec(*self.command, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         try:
             if self.over:
                 return
             self.send(b'S', start)
             self.send(b'C', b'1' if camera else b'0')
+            self.send(b'D', b'mic 1' if mic else b'mic 0')
             while True:
                 head = await self.process.stdout.readexactly(5)
                 await self.said(head[:1], await self.process.stdout.readexactly(int.from_bytes(head[1:], 'big')))
@@ -171,21 +201,28 @@ class Bridge:
             await self.ws.send_str(json.dumps(message))
 
     async def listing(self):
+        rows, looked = [], None
         while True:
+            anew = self.look.is_set()
             self.look.clear()
             try:
-                self.rows = await self.account.meetings() if self.account.have().get('refresh_token') else []
+                if not self.account.have().get('refresh_token'):
+                    self.rows, looked = [], None
+                else:
+                    if anew or looked is None or time.monotonic() - looked >= LIST_EVERY:
+                        rows, looked = await self.account.meetings(), time.monotonic()
+                    self.rows = with_running(rows, await self.account.running())
                 self.problem = None
                 await self.tell(op='meetings', list=[row for row in self.rows if self.only is None or row['id'] in self.only])
             except (Refused, aiohttp.ClientError, asyncio.TimeoutError, OSError, KeyError, ValueError) as err:
                 self.problem = 'account_refused' if isinstance(err, Refused) else 'zoom_away'
                 LOG.warning('The meetings could not be read: %s', err if isinstance(err, Refused) else type(err).__name__)
             try:
-                await asyncio.wait_for(self.look.wait(), LIST_EVERY)   # sooner when the setup page changed something
+                await asyncio.wait_for(self.look.wait(), LIVE_EVERY)   # sooner when the setup page changed something
             except asyncio.TimeoutError:
                 pass
 
-    async def join(self, number, call):
+    async def join(self, number, call, mic=True):
         why = 'the engine stopped'
 
         async def said(kind, data):
@@ -198,6 +235,9 @@ class Bridge:
                 await self.tell(op='live', call=call)
             elif kind == b'N':
                 await self.tell(op='speaker', call=call, name=data.decode('utf-8', 'replace'))
+            elif kind == b'P':
+                host, view, rows = people_of(data.decode('utf-8', 'replace'))
+                await self.tell(op='people', call=call, host=host, view=view, list=rows)
             elif kind == b'E':
                 why = data.decode('utf-8', 'replace')
         engine = self.engine = Engine(self.command, said)
@@ -206,7 +246,7 @@ class Bridge:
             if self.only is not None and number not in self.only:
                 why = 'not a meeting this bridge may open'
                 return
-            await engine.run(await self.account.start_of(number), self.camera)
+            await engine.run(await self.account.start_of(number), self.camera, mic)
         except (Refused, aiohttp.ClientError, asyncio.TimeoutError, OSError, KeyError, ValueError) as err:
             why = str(err) if isinstance(err, Refused) else type(err).__name__
         finally:
@@ -234,7 +274,7 @@ class Bridge:
         if op == 'join':
             await self.leave()
             self.camera, self.call = bool(message.get('video')), message['call']
-            self.task = asyncio.create_task(self.join(str(message['id']), message['call']))
+            self.task = asyncio.create_task(self.join(str(message['id']), message['call'], message.get('mic') is not False))
         elif op == 'leave' and message.get('call') == self.call:
             self.call = None
             if self.engine is not None:
@@ -245,6 +285,9 @@ class Bridge:
                 self.engine.send(b'C', b'1' if self.camera else b'0')
         elif op == 'tap' and message.get('call') == self.call and self.engine is not None:
             self.engine.send(b'T', f"{int(message['x'])} {int(message['y'])}".encode())
+
+        elif op == 'do' and message.get('call') == self.call and self.engine is not None and message.get('what') in DEEDS:
+            self.engine.send(b'D', f"{message['what']} {int(message.get('who') or 0)}".encode())
 
     async def binary(self, data):
         if self.engine is not None and len(data) > 1:

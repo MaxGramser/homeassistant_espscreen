@@ -779,6 +779,21 @@
       "missed_at": "Gemist gesprek",
       "no_screens": "Geen ander scherm om te bellen"
     },
+    "zoom": {
+      "people": "In de meeting",
+      "everyone": "Iedereen",
+      "speaker": "Spreker",
+      "mute_all": "Iedereen dempen",
+      "waits": "Wil meedoen",
+      "hand": "Steekt een hand op",
+      "speaks": "Spreekt",
+      "pinned": "Vastgepind",
+      "asked": "Gevraagd om te praten",
+      "host": "Host",
+      "nobody": "Er is nog niemand anders",
+      "options": "Opties",
+      "sound": "Geluid"
+    },
     "clock_page": {
       "title": "Klok",
       "today": "Vandaag",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Nu",
+        "none": "Geen meeting"
+      },
       "builtin": {
         "clock": "Klok",
         "nightstand": "Nachtkastjesklok",
@@ -3025,6 +3044,8 @@
         "who": "Belt",
         "who_hint_all": "Een tik opent de lijst met schermen.",
         "who_hint_one": "Een tik belt dit scherm meteen.",
+        "who_hint_zoom": "De tegel zegt welke meeting en wanneer. Een tik en je doet mee.",
+        "next_zoom": "De volgende Zoom-meeting",
         "everyone": "Kiezen uit de lijst",
         "kind": "Soort gesprek",
         "kind_hint": "Video vraagt de plugin Screen camera met het onderdeel Video op beide schermen, anders wordt het een gesprek met geluid.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} is offline",
           "text": "Je ziet wat er op de SD-kaart staat zodra het scherm terug is."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Vanzelf meedoen met een meeting",
+        "text": "Een automatisering brengt een scherm in je Zoom-meeting. Microfoon, geluid en camera blijven uit, tenzij je ze aanzet.",
+        "create": "Zoom-automatisering maken"
+      },
+      "title": "Nieuwe Zoom-automatisering",
+      "description": "Gemaakt bij Gebeurtenissen in Tessera: een scherm doet mee met een Zoom-meeting.",
+      "steps": {
+        "when": {
+          "title": "Wanneer?",
+          "help": "Dit werkt voor je eigen Zoom-meetings. Een meeting die je zelf leidt, begint vaak pas als jij er bent: kies dan de geplande tijd."
+        },
+        "only": {
+          "title": "Alleen als er iets aan is?",
+          "help": "Bijvoorbeeld de lampen in de studio. Je kunt dit overslaan, of later in Home Assistant meer voorwaarden toevoegen."
+        },
+        "screen": {
+          "title": "Welk scherm?",
+          "help": "Het wordt wakker en gaat de meeting in."
+        },
+        "starts": {
+          "title": "Wat staat aan bij het meedoen?",
+          "help": "Wat je uit laat, kun je tijdens de meeting op het scherm aanzetten."
+        }
+      },
+      "moment": {
+        "planned": "Op de geplande tijd",
+        "planned_detail": "Ook als er nog niemand is",
+        "started": "Als hij echt begint",
+        "started_detail": "Binnen ongeveer een halve minuut nadat er iemand in zit"
+      },
+      "contains": "Alleen als de titel dit bevat",
+      "contains_hint": "Laat leeg voor elke meeting. Hoofdletters maken niet uit.",
+      "pick_only": "Kies een lamp, schakelaar of sensor",
+      "only": "Alleen als dit aan is",
+      "no_screen": "Er kan nog geen scherm meedoen: het heeft de nieuwste firmware nodig, en de Zoom-app moet verbonden zijn.",
+      "with": {
+        "microphone": "Microfoon",
+        "speaker": "Geluid",
+        "camera": "Camera",
+        "nothing": "Niets, alleen beeld"
       }
     }
   }

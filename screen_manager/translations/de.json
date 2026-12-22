@@ -779,6 +779,21 @@
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
     },
+    "zoom": {
+      "people": "Im Meeting",
+      "everyone": "Alle",
+      "speaker": "Sprecher",
+      "mute_all": "Alle stummschalten",
+      "waits": "Möchte beitreten",
+      "hand": "Hebt die Hand",
+      "speaks": "Spricht",
+      "pinned": "Angeheftet",
+      "asked": "Um Ton gebeten",
+      "host": "Host",
+      "nobody": "Noch niemand sonst da",
+      "options": "Optionen",
+      "sound": "Ton"
+    },
     "clock_page": {
       "title": "Uhr",
       "today": "Heute",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Jetzt",
+        "none": "Kein Meeting"
+      },
       "builtin": {
         "clock": "Uhr",
         "nightstand": "Nachttischuhr",
@@ -3494,6 +3513,8 @@
         "who": "Ruft an",
         "who_hint_all": "Ein Tippen öffnet die Liste der Bildschirme.",
         "who_hint_one": "Ein Tippen ruft diesen Bildschirm sofort an.",
+        "who_hint_zoom": "Die Kachel sagt, welches Meeting und wann. Ein Tipp und du bist dabei.",
+        "next_zoom": "Das nächste Zoom-Meeting",
         "everyone": "Aus der Liste wählen",
         "kind": "Art des Anrufs",
         "kind_hint": "Video braucht das Plugin Screen camera mit dem Teil Video auf beiden Bildschirmen, sonst wird es ein Anruf mit Ton.",
@@ -6146,6 +6167,50 @@
           "title": "{screen} ist offline",
           "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
+      }
+    },
+    "zoom": {
+      "hero": {
+        "title": "Von selbst an einem Meeting teilnehmen",
+        "text": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "create": "Zoom-Automatisierung erstellen"
+      },
+      "title": "Neue Zoom-Automatisierung",
+      "description": "In Tesseras Ereignissen erstellt: ein Bildschirm nimmt an einem Zoom-Meeting teil.",
+      "steps": {
+        "when": {
+          "title": "Wann?",
+          "help": "Das gilt für deine eigenen Zoom-Meetings. Eines, das du leitest, beginnt oft erst, wenn du dabei bist: dann nimm die geplante Zeit."
+        },
+        "only": {
+          "title": "Nur wenn etwas an ist?",
+          "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
+        },
+        "screen": {
+          "title": "Welcher Bildschirm?",
+          "help": "Er wacht auf und geht in das Meeting."
+        },
+        "starts": {
+          "title": "Was ist beim Beitreten an?",
+          "help": "Was du aus lässt, kannst du während des Meetings am Bildschirm einschalten."
+        }
+      },
+      "moment": {
+        "planned": "Zur geplanten Zeit",
+        "planned_detail": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_detail": "Etwa eine halbe Minute, nachdem jemand dabei ist"
+      },
+      "contains": "Nur wenn der Titel dies enthält",
+      "contains_hint": "Leer lassen für jedes Meeting. Großschreibung spielt keine Rolle.",
+      "pick_only": "Licht, Schalter oder Sensor wählen",
+      "only": "Nur solange dies an ist",
+      "no_screen": "Noch kann kein Bildschirm teilnehmen: Er braucht die neueste Firmware, und die Zoom-App muss verbunden sein.",
+      "with": {
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "nothing": "Nichts, nur das Bild"
       }
     }
   }

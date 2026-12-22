@@ -16,6 +16,7 @@ import hmac
 import io
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -38,7 +39,21 @@ PICTURES = 10                      # a second, as a call between screens
 VOICE_QUEUE = 25                   # half a second of voice may wait for the bridge; older parts go
 BEFORE, AFTER = 12 * 3600, 3 * 3600  # a meeting is in the list this long before its start and after it
 MOST_MEETINGS = 12
+NEXT, LATE = 'zoom', 1800         # a Call tile set to the next meeting (`call_to`), which may have begun this long ago
+# For automations (docs/ZOOM.md, "In an automation"): what this app fires when a meeting's planned time comes, when somebody
+# is in it and when it is over, and what an automation fires to bring a screen into one or out of it.
+MEETING, JOIN, LEAVE = 'esp_screens_zoom_meeting', 'esp_screens_zoom_join', 'esp_screens_zoom_leave'
+EVENTS = (JOIN, LEAVE)
+PLANNED, STARTED, ENDED = 'planned', 'started', 'ended'
+JUST = 120                         # a planned time this long ago is still news (this app was busy, or the list came late)
+# What a screen starts without, as the bits of a call message's `mu`.
+MIC_OFF, SPEAKER_OFF, CAMERA_OFF = 1, 2, 4
 NUMBER = re.compile(r'\d{9,12}')
+# What a finger may ask of a meeting (engine.cpp, deed()), and how much of who is there goes to a screen (module_zoom_room.h).
+DEEDS = ('pin', 'all', 'speaker', 'share', 'mute', 'unmute', 'mute_all', 'admit', 'lower', 'mic')
+FEATURE = 'call_room'              # a screen that shows who is there says it in its hello
+VIEWS = ('all', 'speaker', 'share')
+MOST_PEOPLE, ROWS_A_MESSAGE, NAME_MOST = 60, 20, 40
 CARD_AFTER, CARD_EVERY = 1.5, 5.0  # nobody's camera is on: a plain picture with the speaker's name, and again so often
 CARD_GROUND, CARD_INK = 28, 225    # greys
 
@@ -58,11 +73,102 @@ def meetings_of(rows, now, zone=None):
     found = []
     for row in rows if isinstance(rows, list) else []:
         number, start = str(row.get('id') or ''), row.get('start')
-        if not NUMBER.fullmatch(number) or not isinstance(start, (int, float)) or not now - AFTER <= start <= now + BEFORE:
+        if not NUMBER.fullmatch(number) or not isinstance(start, (int, float)) or not (row.get('live') or now - AFTER <= start <= now + BEFORE):
             continue
         topic = ' '.join(str(row.get('name') or 'Zoom').split())
         found.append((start, PREFIX + number, f'{datetime.datetime.fromtimestamp(start, zone):%H:%M} {topic}'))
     return {node: name for _, node, name in sorted(found)[:MOST_MEETINGS]}
+
+
+def next_of(rows, now):
+    """The meeting a tile that stands for "the next one" is about: (node, name, start) of the one nearest to `now`, which may
+    have begun up to LATE ago; None when these hours have none."""
+    found = []
+    for row in rows if isinstance(rows, list) else []:
+        number, start = str(row.get('id') or ''), row.get('start')
+        if NUMBER.fullmatch(number) and isinstance(start, (int, float)) and (row.get('live') or now - LATE <= start <= now + BEFORE):
+            found.append((abs(start - now), start, PREFIX + number, ' '.join(str(row.get('name') or 'Zoom').split())))
+    return min(found)[2:4] + (min(found)[1],) if found else None
+
+
+def truth(value, empty=False):
+    """A yes or no of an event's data; None for anything else."""
+    if value is None or value == '':
+        return empty
+    return {'true': True, 'on': True, 'yes': True, '1': True, 'false': False, 'off': False, 'no': False, '0': False}.get(str(value).strip().lower())
+
+
+def join_of(data):
+    """(meeting's node or NEXT, bits a screen starts without, unusable fields) of an esp_screens_zoom_join event. What is not
+    said is off: a screen no finger touched opens no microphone, sound or camera by itself."""
+    data, unusable, bits = data if isinstance(data, dict) else {}, [], 0
+    number = re.sub(r'[\s-]', '', str(data.get('meeting') or ''))
+    meeting = NEXT if number.lower() in ('', 'next') else PREFIX + number if NUMBER.fullmatch(number) else None
+    if meeting is None:
+        unusable.append('meeting')
+    for field, bit in (('microphone', MIC_OFF), ('speaker', SPEAKER_OFF), ('camera', CAMERA_OFF)):
+        on = truth(data.get(field))
+        if on is None:
+            unusable.append(field)
+        if not on:
+            bits |= bit
+    return meeting, bits, unusable
+
+
+class Moments:
+    """What there is to say of the meetings since the last look. A list that is the first one says nothing of what runs
+    already: this app started again in the middle of it, and an automation would bring a screen in twice."""
+
+    def __init__(self, now):
+        self.began, self.running, self.said = now, None, set()
+
+    def look(self, rows, now, zone=None):
+        """[data of an esp_screens_zoom_meeting event], for the bridge's rows at `now`."""
+        usable = [row for row in rows if isinstance(row, dict) and NUMBER.fullmatch(str(row.get('id') or '')) and isinstance(row.get('start'), (int, float))]
+        out, running = [], {str(row['id']): row for row in usable if row.get('live')}
+        for row in usable:
+            once = (str(row['id']), row['start'])
+            if max(self.began, now - JUST) < row['start'] <= now and once not in self.said:
+                self.said.add(once)
+                out.append(self.data(PLANNED, row, zone))
+        if self.running is not None:
+            out += [self.data(STARTED, row, zone) for number, row in running.items() if number not in self.running]
+            out += [self.data(ENDED, row, zone) for number, row in self.running.items() if number not in running]
+        self.running = running
+        self.said = {once for once in self.said if once[1] > now - 24 * 3600}
+        return out
+
+    @staticmethod
+    def data(moment, row, zone):
+        return {'moment': moment, 'title': ' '.join(str(row.get('name') or 'Zoom').split()), 'meeting': str(row['id']),
+                'start': datetime.datetime.fromtimestamp(row['start'], zone or datetime.timezone.utc).isoformat()}
+
+
+def next_line(found, now, words, clock):
+    """What such a tile says, the time first because a small tile cuts the end: "In 12 min \u00b7 Planning". `words(key,
+    **params)` writes a text in the screen's language, `clock(start)` a time of day."""
+    if found is None:
+        return words('addon.screen.zoom.none')
+    _, name, start = found
+    minutes = math.ceil((start - now) / 60)
+    when = (words('addon.screen.zoom.now') if minutes <= 0 else words('screen.time.in_minutes', n=minutes) if minutes <= 60
+            else clock(start))
+    return f'{when} \u00b7 {name}'[:80]
+
+
+def room_messages(key, said):
+    """The op `room` in parts (a message holds ROWS_A_MESSAGE people): who is in the meeting of call `key`, as the bridge
+    said it. `t` is how many there are, when the rows stop at MOST_PEOPLE."""
+    rows = []
+    for row in said.get('list') if isinstance(said.get('list'), list) else []:
+        who, flags = row.get('id'), row.get('f')
+        if isinstance(who, int) and isinstance(flags, int) and who > 0 and 0 <= flags < 256:
+            rows.append({'id': who, 'f': flags, 'n': ' '.join(str(row.get('n') or '').split())[:NAME_MOST]})
+    kept = rows[:MOST_PEOPLE]
+    parts = [kept[i:i + ROWS_A_MESSAGE] for i in range(0, len(kept), ROWS_A_MESSAGE)] or [[]]
+    view = said.get('view') if said.get('view') in VIEWS else 'all'
+    return [{'v': 1, 'op': 'room', 'k': key, 'h': int(bool(said.get('host'))), 'w': view, 't': len(rows), 'r': part, 'p': i,
+             'more': int(i < len(parts) - 1)} for i, part in enumerate(parts)]
 
 
 def tapped(where):
@@ -128,9 +234,11 @@ class Zoom:
     """The bridge's connection and the one call it may be in. `report` takes what a screen would have said in
     esphome.screen_call; `live` is the app's LiveFeed."""
 
-    def __init__(self, live, report, folder=None, clock=time.time, zone=None):
+    def __init__(self, live, report, folder=None, clock=time.time, zone=None, room=None):
+        """`room` (a coroutine function: screen's node, messages) takes who is in the meeting to the screen."""
+        self.room, self.said = room, None
         self.live, self.report, self.folder, self.clock, self.zone = live, report, folder, clock, zone
-        self.ws, self.rows = None, []
+        self.ws, self.rows, self.listed = None, [], False  # `listed`: the bridge there now said its meetings
         self.node = self.call = self.peer = None   # the meeting, the call's key and the screen in it
         self.voice_in = None                       # where the meeting's voices go (the Manager's call_voice_to)
         self.up, self.up_video = None, None        # the task that sends the screen's camera and voice, and whether with a camera
@@ -147,14 +255,22 @@ class Zoom:
         return {node: {'guest': True, 'name': name, 'hears': True, 'speaks': True, 'shows': True, 'films': True,
                        'online': True, 'quiet': False, 'direct': False, 'ip': ''} for node, name in named.items()}
 
-    async def say(self, out, voice_in=None, camera=True):
-        """What calls.py says to a meeting (calls.Say). `camera`: the screen's camera may be seen."""
+    def known(self):
+        """Whether this home has a bridge at all, connected or not."""
+        return key(self.folder) is not None
+
+    def next(self):
+        return next_of(self.rows, self.clock())
+
+    async def say(self, out, voice_in=None, camera=True, mic=True):
+        """What calls.py says to a meeting (calls.Say). `camera`: the screen's camera may be seen; `mic`: it enters with its
+        microphone on."""
         if out.state == calls.RING:
             if self.call is not None:              # the bridge holds one meeting at a time
                 self.report({'screen': out.node, 'action': 'decline', 'key': out.key})
                 return
             self.node, self.call, self.peer = out.node, out.key, out.peer
-            await self.send({'op': 'join', 'id': out.node[len(PREFIX):], 'call': out.key, 'video': bool(out.video)})
+            await self.send({'op': 'join', 'id': out.node[len(PREFIX):], 'call': out.key, 'video': bool(out.video and camera), 'mic': mic})
         elif out.key != self.call:
             return
         elif out.state == calls.LIVE:
@@ -174,6 +290,17 @@ class Zoom:
         at = tapped(where)
         if at is not None and key == self.call:
             await self.send({'op': 'tap', 'call': key, 'x': at[0], 'y': at[1]})
+
+    async def do(self, key, what):
+        """A key of the screen's Zoom panel: "what who", who a number of the list the screen got, or 0."""
+        what, _, who = what.partition(' ')
+        if key == self.call and what in DEEDS and (who or '0').isdigit():
+            await self.send({'op': 'do', 'call': key, 'what': what, 'who': int(who or 0)})
+
+    async def tell_room(self):
+        """Who is there, to the screen in the call: as the bridge says it, and once more when a call's view opens."""
+        if self.said is not None and self.peer is not None and self.room is not None:
+            await self.room(self.peer, room_messages(self.call, self.said))
 
     # ---- The screen's camera and voice, to the meeting ----
     async def start_up(self, video):
@@ -221,7 +348,7 @@ class Zoom:
             self.live.let_go([source])
 
     async def over(self):
-        self.node = self.call = self.peer = self.voice_in = None
+        self.node = self.call = self.peer = self.voice_in = self.said = None
         await self.stop_up()
 
     # ---- The bridge ----
@@ -248,7 +375,7 @@ class Zoom:
     async def text(self, message):
         op = message.get('op')
         if op == 'meetings':
-            self.rows = message.get('list') or []
+            self.rows, self.listed = message.get('list') or [], True
         elif message.get('call') != self.call or self.call is None:
             return                                 # the end of a call that is over here already
         elif op == 'live':
@@ -256,6 +383,9 @@ class Zoom:
         elif op == 'ended':
             LOG.info('Zoom: the meeting ended for this app (%s)', str(message.get('why') or 'no reason')[:100])
             self.report({'screen': self.node, 'action': 'end', 'key': self.call})
+        elif op == 'people':
+            self.said = message
+            await self.tell_room()
         elif op == 'speaker':
             source = self.live.sources.get(screen_source.PREFIX + self.node)
             if isinstance(source, MeetingSource):
@@ -287,7 +417,7 @@ class Zoom:
             LOG.info('Zoom: the bridge is gone')
             if self.call is not None:
                 self.report({'screen': self.node, 'action': 'end', 'key': self.call})
-            self.ws, self.rows = None, []
+            self.ws, self.rows, self.listed = None, [], False
         return ws
 
 
