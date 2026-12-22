@@ -140,110 +140,140 @@ inline CardKeys card_keys(int width, int height, int key, int gap, int touch, in
   return w >= touch && h >= touch ? CardKeys{columns, w, h} : CardKeys{};
 }
 
+// What a tile of sliders and keys is laid out for: the room, a finger, and the two groups (the cover's own and its
+// slats'), each a slider or keys.
+struct Asked {
+  Rect body;
+  int touch, gap, caption, slider_min;
+  bool has[2], slider[2];
+  int keys[3];  // of the cover, of its slats, and the three beside a slider
+
+  int bar() const { return bar_height(this->touch); }
+  int count() const { return this->has[0] + this->has[1]; }
+  // `n` things of `size` with the gaps between them, and the size `n` of them get in a room.
+  int along(int n, int size) const { return n * size + (n - 1) * this->gap; }
+  int share(int room, int n) const { return (room - (n - 1) * this->gap) / n; }
+};
+
+// Where the keys that go with a slider stand.
+enum class Extra : uint8_t { NONE, UNDER, BESIDE };
+
+// How wide each group of a standing tile is, and how its keys lie: a stack as long as each key keeps a bar's height,
+// else a row as high as the room. False where one would be narrower than a finger.
+struct Columns {
+  int height = 0;  // of the controls, above their captions
+  int width[2] = {0, 0}, key[2] = {0, 0};
+  bool row[2] = {false, false};
+  int total = 0;
+};
+
+inline bool measure_columns(const Asked &a, Extra extra, Columns &c) {
+  const auto &body = a.body;
+  const int bar = a.bar(), apart = 2 * a.gap, beside = extra == Extra::BESIDE ? a.touch + apart : 0;
+  c.height = body.h - a.caption - a.gap - (extra == Extra::UNDER ? bar + a.gap : 0);
+  if (c.height < bar || ((a.slider[0] || a.slider[1]) && c.height < a.slider_min)) return false;
+  const int preferred = std::min((body.w - beside - apart * (a.count() - 1)) / a.count(), 2 * a.touch);
+  if (beside && preferred < a.touch * 3 / 2) return false;
+  for (int i = 0; i < 2; ++i) {
+    if (!a.has[i]) continue;
+    const int n = a.keys[i];
+    c.row[i] = n && a.share(c.height, n) < bar;
+    if (n) c.key[i] = std::min(a.touch, c.row[i] ? c.height : a.share(c.height, n));
+    c.width[i] = c.row[i] ? a.along(n, c.key[i]) : preferred;
+    if (c.width[i] < a.touch && !(c.row[i] && c.width[i] >= n * bar)) return false;
+  }
+  c.total = c.width[0] + c.width[1] + (a.count() == 2 ? apart : 0) + beside;
+  if (c.total > body.w) return false;
+  const int least = 3 * bar + 2 * a.gap;  // of the three keys with a slider
+  return !(extra == Extra::BESIDE && body.h < least) && !(extra == Extra::UNDER && body.w < least);
+}
+
+// Standing: the groups side by side, each with its caption under it.
+inline Layout columns(const Asked &a, Extra extra) {
+  Layout l;
+  Columns c;
+  if (!measure_columns(a, extra, c)) return l;
+  const auto &body = a.body;
+  const int gap = a.gap, tall = c.height + gap + a.caption;
+  int x = body.x + (body.w - c.total) / 2;
+  for (int i = 0; i < 2; ++i) {
+    if (!a.has[i]) continue;
+    auto &g = l.groups[i];
+    g.slider = a.slider[i];
+    g.keys = g.slider ? 0 : a.keys[i];
+    g.horizontal = c.row[i];
+    const int h = g.slider ? c.height : g.horizontal ? c.key[i] : a.along(g.keys, c.key[i]);
+    g.area = {x, body.y, c.width[i], tall};
+    g.control = {x, body.y + (c.height - h) / 2, c.width[i], h};
+    g.caption = {x, body.y + c.height + gap, c.width[i], a.caption};
+    x += c.width[i] + 2 * gap;
+  }
+  auto &g = l.groups[2];
+  if (extra == Extra::BESIDE) {
+    const int h = a.along(3, std::min(a.touch, a.share(body.h, 3)));
+    g.keys = a.keys[2];
+    g.area = g.control = {x, body.y + (tall - h) / 2, a.touch, h};
+  } else if (extra == Extra::UNDER) {
+    const int bar = a.bar(),
+              w = std::min(body.w, a.along(3, std::max(bar, std::min(a.touch * 3 / 2, a.share(body.w, 3)))));
+    g.keys = a.keys[2];
+    g.horizontal = true;
+    g.area = g.control = {body.x + (body.w - w) / 2, body.bottom() - bar, w, bar};
+  }
+  l.tier = extra == Extra::UNDER ? COLUMNS_KEYS : extra == Extra::BESIDE ? COLUMNS_SIDE : COLUMNS;
+  l.fits = true;
+  return l;
+}
+
+// Lying: each group a row of its own, a slider as a bar across the row; or one row with a key that swaps the two.
+inline Layout rows(const Asked &a, bool swap) {
+  Layout l;
+  const auto &body = a.body;
+  const int count = swap ? 1 : a.count(), row = std::min(a.touch, a.share(body.h, count));
+  if (row < a.bar()) return l;
+  const int w = swap ? body.w - row - a.gap : body.w;
+  for (int i = 0; i < 2; ++i)
+    if (a.has[i] && (a.slider[i] || !a.keys[i] ? 2 * a.touch : a.along(a.keys[i], row)) > w) return l;
+  int y = body.y + (body.h - a.along(count, row)) / 2;
+  for (int i = 0; i < 2; ++i) {
+    if (!a.has[i]) continue;
+    auto &g = l.groups[i];
+    g.slider = g.lying = a.slider[i];
+    g.keys = g.slider ? 0 : a.keys[i];
+    g.horizontal = true;
+    const int wide =
+        g.slider ? w : std::min(w, a.along(g.keys, std::max(row, std::min(a.touch * 3 / 2, a.share(w, g.keys)))));
+    g.area = {body.x, y, w, row};
+    g.control = {body.x + (w - wide) / 2, y, wide, row};
+    if (!swap) y += row + a.gap;
+  }
+  if (swap) l.swap = {body.right() - row, y, row, row};
+  l.tier = swap ? SWAP : ROWS;
+  l.fits = true;
+  return l;
+}
+
+// The first form that fits, the richest first: a slider with its keys, the groups side by side (on a wide body only
+// where the rows do not fit), a row for each, and at last one row with a key that swaps the two.
 inline Layout layout(Rect body, int touch, int gap, int caption, int slider_min, bool position, int primary_keys,
                      bool tilt, int tilt_keys, int extra_keys = 0, bool standing = true) {
-  Layout out;
-  if (touch <= 0 || gap < 0 || caption <= 0 || (!tilt && !tilt_keys && !position && !primary_keys)) return out;
-  const bool primary = position || primary_keys;
-  const bool has[2] = {primary, tilt || tilt_keys > 0};
-  const int bar = bar_height(touch);
-  const int n[3] = {primary_keys, tilt_keys, extra_keys};
-  const bool slider[2] = {position, tilt};
-  // ---- standing: the groups side by side, each with its caption under it
-  auto columns = [&](int keys_under, bool keys_beside) -> Layout {
-    Layout l;
-    const int columns = has[0] + has[1], column_gap = 2 * gap;
-    const int control_h = body.h - caption - gap - (keys_under ? bar + gap : 0);
-    if (control_h < bar) return l;
-    if ((position || tilt) && control_h < slider_min) return l;
-    std::array<int, 2> widths{};
-    std::array<bool, 2> horizontal{};
-    const int beside = keys_beside ? touch + column_gap : 0;
-    const int preferred = std::min((body.w - beside - column_gap * (columns - 1)) / columns, 2 * touch);
-    if (keys_beside && preferred < touch * 3 / 2) return l;
-    // A stack of keys stands as long as each key keeps a bar's height; else the keys lie in a row, as high as the room.
-    std::array<int, 2> key{};
-    for (int i = 0; i < 2; ++i) {
-      if (!has[i]) continue;
-      horizontal[i] = n[i] && (control_h - (n[i] - 1) * gap) / n[i] < bar;
-      key[i] = n[i] ? std::min(touch, horizontal[i] ? control_h : (control_h - (n[i] - 1) * gap) / n[i]) : 0;
-      widths[i] = horizontal[i] ? n[i] * key[i] + (n[i] - 1) * gap : preferred;
-      if (widths[i] < touch && !(horizontal[i] && widths[i] >= n[i] * bar)) return l;
-    }
-    const int total = widths[0] + widths[1] + (has[0] && has[1] ? column_gap : 0) + beside;
-    if (total > body.w) return l;
-    if (keys_beside && body.h < 3 * bar + 2 * gap) return l;
-    if (keys_under && body.w < 3 * bar + 2 * gap) return l;
-    int x = body.x + (body.w - total) / 2;
-    for (int i = 0; i < 2; ++i) {
-      if (!has[i]) continue;
-      auto &g = l.groups[i];
-      g.slider = slider[i];
-      g.keys = g.slider ? 0 : n[i];
-      g.horizontal = horizontal[i];
-      const int h = g.slider ? control_h : g.horizontal ? key[i] : g.keys * key[i] + (g.keys - 1) * gap;
-      g.area = {x, body.y, widths[i], control_h + gap + caption};
-      g.control = {x, body.y + (control_h - h) / 2, widths[i], h};
-      g.caption = {x, body.y + control_h + gap, widths[i], caption};
-      x += widths[i] + column_gap;
-    }
-    if (keys_beside) {
-      auto &g = l.groups[2];
-      g.keys = extra_keys;
-      const int key = std::min(touch, (body.h - 2 * gap) / 3), h = 3 * key + 2 * gap;
-      g.area = g.control = {x, body.y + (control_h + gap + caption - h) / 2, touch, h};
-    }
-    if (keys_under) {
-      auto &g = l.groups[2];
-      g.keys = extra_keys;
-      g.horizontal = true;
-      const int w = std::min(body.w, 3 * std::max(bar, std::min(touch * 3 / 2, (body.w - 2 * gap) / 3)) + 2 * gap);
-      g.area = g.control = {body.x + (body.w - w) / 2, body.bottom() - bar, w, bar};
-    }
-    l.tier = keys_under ? COLUMNS_KEYS : keys_beside ? COLUMNS_SIDE : COLUMNS;
-    l.fits = true;
-    return l;
-  };
-  // ---- lying: each group a row of its own, a slider as a bar across the row
-  auto rows = [&](bool swap) -> Layout {
-    Layout l;
-    const int count = swap ? 1 : has[0] + has[1], row = std::min(touch, (body.h - (count - 1) * gap) / count);
-    if (row < bar) return l;
-    const int width = body.w;
-    for (int i = 0; i < 2; ++i) {
-      if (!has[i]) continue;
-      const int keys = slider[i] ? 0 : n[i], need = keys ? keys * row + (keys - 1) * gap : 2 * touch;
-      if (need + (swap ? row + gap : 0) > width) return l;
-    }
-    int y = body.y + (body.h - count * row - (count - 1) * gap) / 2;
-    for (int i = 0; i < 2; ++i) {
-      if (!has[i]) continue;
-      auto &g = l.groups[i];
-      g.slider = slider[i];
-      g.lying = g.slider;
-      g.keys = g.slider ? 0 : n[i];
-      g.horizontal = true;
-      const int w = (swap ? width - row - gap : width);
-      const int cw =
-          g.slider ? w
-                   : std::min(w, g.keys * std::max(row, std::min(touch * 3 / 2, (w - (g.keys - 1) * gap) / g.keys)) +
-                                     (g.keys - 1) * gap);
-      g.area = {body.x, y, w, row};
-      g.control = {body.x + (w - cw) / 2, y, cw, row};
-      if (!swap) y += row + gap;
-    }
-    if (swap) l.swap = {body.right() - row, y, row, row};
-    l.tier = swap ? SWAP : ROWS;
-    l.fits = true;
-    return l;
-  };
-  const bool lying_body = body.w >= 2 * body.h;
-  for (Layout l : {standing && extra_keys && position && !lying_body ? columns(extra_keys, false) : Layout{},
-                   standing && extra_keys && position && body.w > body.h ? columns(0, true) : Layout{},
-                   !standing || lying_body ? Layout{} : columns(0, false), rows(false),
-                   standing && lying_body ? columns(0, false) : Layout{}, has[0] && has[1] ? rows(true) : Layout{}}) {
-    if (l.fits) return l;
-  }
-  return out;
+  if (touch <= 0 || gap < 0 || caption <= 0 || (!tilt && !tilt_keys && !position && !primary_keys)) return {};
+  const Asked a{body,
+                touch,
+                gap,
+                caption,
+                slider_min,
+                {position || primary_keys, tilt || tilt_keys > 0},
+                {position, tilt},
+                {primary_keys, tilt_keys, extra_keys}};
+  const bool wide = body.w >= 2 * body.h, with_keys = standing && extra_keys && position;
+  Layout l;
+  if (with_keys && !wide && (l = columns(a, Extra::UNDER)).fits) return l;
+  if (with_keys && body.w > body.h && (l = columns(a, Extra::BESIDE)).fits) return l;
+  if (standing && !wide && (l = columns(a, Extra::NONE)).fits) return l;
+  if ((l = rows(a, false)).fits) return l;
+  if (standing && wide && (l = columns(a, Extra::NONE)).fits) return l;
+  if (a.count() == 2 && (l = rows(a, true)).fits) return l;
+  return {};
 }
 }  // namespace cover_tile

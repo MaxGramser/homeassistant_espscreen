@@ -749,102 +749,127 @@ void start_without(const std::string &key, unsigned what) {
            camera_off ? "off" : "on");
 }
 
+// The call's choices, changed on either screen: nothing else of the call moves.
+void choices_changed(const std::string &key, int voice_switch, int echo) {
+  if (key != call_key || stage != Stage::LIVE) return;
+  if (voice_switch >= 0) switching = voice_switch == 1;
+  if (echo >= 0) cancelling = echo == 1;
+  apply_echo();
+  paint_keys();
+}
+
+void call_ends(const std::string &key, const std::string &name, const std::string &why) {
+  if (call_key != key && !key.empty() && stage == Stage::NONE && why.empty()) return;
+  call_key = key;
+  if (!name.empty()) peer_name = name;
+  end_why = why;
+  const bool was_live = stage == Stage::LIVE;
+  stage = Stage::ENDED;
+  leave_call();
+  close_list();
+  if (was_live && full_view == glass_owner::View::CALL) camera_close();  // never a ring's, which went before the call
+  show_end();
+}
+
+void call_rings(const std::string &ringtone) {
+  if (plugin_host::wake) plugin_host::wake("call", false);
+  close_list();
+  stage = Stage::RING;
+  last_ring = 0;
+  want_tone(ringtone);
+  ring_since = esphome::millis();
+#ifdef USE_SPEAKER
+  if (!volume_lift::the().up(RING_LIFT) && (!ring_on || ring_on())) {
+    const float before = volume_lift::the().now();
+    const bool lifted = volume_lift::the().lift(RING_LIFT, ring_top);
+    ESP_LOGI(TAG, "ring volume %.3f to %.3f (top %.3f)%s", before, volume_lift::the().now(), ring_top,
+             lifted ? "" : ", not lifted");
+  }
+#endif
+  show_ring();
+  claim_audio();
+}
+
+// The call's choices as ESP Screens has them. A screen whose own switch says its calls start without voice switching
+// turns it off for the call, and both screens hear so.
+void choices_begin(int voice_switch, int echo) {
+  can_switch = voice_switch >= 0;
+  switching = voice_switch == 1;
+  can_cancel = echo >= 0;
+  cancelling = echo == 1;
+  apply_echo();
+  if (!can_switch || !switching || !switch_on || switch_on()) return;
+  switching = false;
+  say("switch", "", false);
+}
+
+// Direct, this screen serves its own camera and voice under `serve`; said again without it, ESP Screens took over.
+void serve_under(const std::string &serve) {
+  if (serve != serve_token) {
+    serve_token = serve;
+    serve_since = esphome::millis();
+    serve_failed = false;
+  }
+  serve_start();
+}
+
+// The call is on, or on again after it was held. The view is made again only where the other's stream is another one,
+// or the call `turned` between sound alone and pictures.
+void call_lives(const std::string &link, const std::string &talk, const std::string &serve, bool turned,
+                int voice_switch, int echo) {
+  const bool again = stage == Stage::LIVE && camera_root && full_view == glass_owner::View::CALL;
+  const bool stays = again && link == stream_link && !turned;
+  stream_link = link;
+  talk_link = talk;
+  on_hold = false;
+  serve_under(serve);
+  if (!again) {
+    live_since = esphome::millis();
+    choices_begin(voice_switch, echo);
+  }
+  stage = Stage::LIVE;
+  if (!stays) {
+    open_live_view();
+    return;
+  }
+  serve_says();
+  talk_uplink::set_muted(mic_off);
+  if (!camera_muted) live_view::mute(camera.stream.handle, false);
+}
+
+void call_held() {
+  on_hold = true;
+  serve_says();
+  talk_uplink::set_muted(true);
+  if (camera_root) live_view::mute(camera.stream.handle, true);
+}
+
 void on_call(const std::string &state, const std::string &key, const std::string &name, const std::string &icon,
              bool video, const std::string &new_link, const std::string &talk, bool films, const std::string &why,
              int voice_switch, int echo, const std::string &serve, const std::string &ringtone) {
   if (state == "set") {
-    // The call's choices, changed on either screen: nothing else of the call moves.
-    if (key != call_key || stage != Stage::LIVE) return;
-    if (voice_switch >= 0) switching = voice_switch == 1;
-    if (echo >= 0) cancelling = echo == 1;
-    apply_echo();
-    paint_keys();
+    choices_changed(key, voice_switch, echo);
     return;
   }
   ESP_LOGI(TAG, "%s %s", state.c_str(), name.c_str());
   if (state != "ring") ring_stop();
   if (state == "end") {
-    if (call_key != key && !key.empty() && stage == Stage::NONE && why.empty()) return;
-    call_key = key;
-    peer_name = name.empty() ? peer_name : name;
-    end_why = why;
-    const bool was_live = stage == Stage::LIVE;
-    stage = Stage::ENDED;
-    leave_call();
-    close_list();
-    if (was_live && full_view == glass_owner::View::CALL) camera_close();  // never a ring's, which went before the call
-    show_end();
+    call_ends(key, name, why);
     return;
   }
   call_key = key;
   peer_name = name;
   if (!icon.empty()) peer_icon = icon;
-  const bool video_before = with_video;
+  const bool turned = video != with_video;
   with_video = video;
   peer_films = films;
   if (state == "out") {
     stage = Stage::OUT;
     claim_audio();
     show_out();
-  } else if (state == "ring") {
-    if (plugin_host::wake) plugin_host::wake("call", false);
-    close_list();
-    stage = Stage::RING;
-    last_ring = 0;
-    want_tone(ringtone);
-    ring_since = esphome::millis();
-#ifdef USE_SPEAKER
-    if (!volume_lift::the().up(RING_LIFT) && (!ring_on || ring_on())) {
-      const float before = volume_lift::the().now();
-      const bool lifted = volume_lift::the().lift(RING_LIFT, ring_top);
-      ESP_LOGI(TAG, "ring volume %.3f to %.3f (top %.3f)%s", before, volume_lift::the().now(), ring_top,
-               lifted ? "" : ", not lifted");
-    }
-#endif
-    show_ring();
-    claim_audio();
-  } else if (state == "live") {
-    const bool again = stage == Stage::LIVE && camera_root && full_view == glass_owner::View::CALL;
-    // The other's stream is another one, or the call turned between sound alone and pictures: the view is made again.
-    bool changed = new_link != stream_link || (again && video != video_before);
-    stream_link = new_link;
-    talk_link = talk;
-    on_hold = false;
-    // Direct, this screen serves its own camera and voice under `serve`; said again without it, ESP Screens took over.
-    if (serve != serve_token) {
-      serve_token = serve;
-      serve_since = esphome::millis();
-      serve_failed = false;
-    }
-    serve_start();
-    if (!again) {
-      live_since = esphome::millis();
-      // The call's choices as ESP Screens has them. A screen whose own switch says its calls start without voice
-      // switching turns it off for the call, and both screens hear so.
-      can_switch = voice_switch >= 0;
-      switching = voice_switch == 1;
-      can_cancel = echo >= 0;
-      cancelling = echo == 1;
-      apply_echo();
-      if (can_switch && switching && switch_on && !switch_on()) {
-        switching = false;
-        say("switch", "", false);
-      }
-    }
-    stage = Stage::LIVE;
-    if (again && !changed) {
-      serve_says();
-      talk_uplink::set_muted(mic_off);
-      if (!camera_muted) live_view::mute(camera.stream.handle, false);
-      return;
-    }
-    open_live_view();
-  } else if (state == "held") {
-    on_hold = true;
-    serve_says();
-    talk_uplink::set_muted(true);
-    if (camera_root) live_view::mute(camera.stream.handle, true);
-  }
+  } else if (state == "ring") call_rings(ringtone);
+  else if (state == "live") call_lives(new_link, talk, serve, turned, voice_switch, echo);
+  else if (state == "held") call_held();
 }
 
 bool shown() {
@@ -885,106 +910,134 @@ void picture_shown(lv_obj_t *picture) {
 const std::string &link() { return stream_link; }
 void sound_changed() { paint_keys(); }
 
-void build(lv_obj_t *root, const std::string &name) {
-  forget_view_parts();
-  const auto m = detail_bar::metrics();
+// A call's screen in numbers: how many round keys it has, how large they are and how far apart.
+struct CallShape {
+  const detail_bar::Metrics m = detail_bar::metrics();
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
   const bool lying = w * 10 > h * 12;
-  const bool zoom = zoom_room::here(), panel = zoom && zoom_room::open();
-  int keys = (with_video ? 4 : 3) + (zoom ? 1 : 0);
+  const bool column = with_video && lying;  // the keys stand beside the picture
+  const bool zoom = zoom_room::here();
   const int line = detail_font ? lv_font_get_line_height(detail_font) : 20;
-  int d = key_d(), gap = m.gap * 2;
-  bool small = false, sound_away = false;
-  if (zoom) {
-    // A meeting has a key more, and the two small ones above them. Where they do not all fit, those two wait in the
-    // panel's submenu and the rest stand closer, and smaller down to what a finger needs. Only then the sound goes
-    // there as well: who is brought in with it off must see that.
-    const bool column = with_video && lying;
-    const int extra = column ? (can_switch + can_cancel) * (ui::touch_min() + m.gap) : 0;
-    const int along = column ? h - 2 * m.y - line - m.gap : w - 2 * m.x;
-    small = keys * d + (keys - 1) * gap + extra > along;
-    zoom_room::choices.clear();
-    if (small) {
-      sound_away = keys * ui::touch_min() + (keys - 1) * ui::px(6) > along;
-      if (sound_away) --keys;
-      if (sound_away)
-        zoom_room::choices.push_back(
-            {screen_text::txt::zoom_sound, []() { return !camera_muted; }, []() { speaker_cb(nullptr); }});
-      if (can_switch)
-        zoom_room::choices.push_back(
-            {screen_text::txt::settings_call_voice_switching, []() { return switching; }, []() { turns_cb(nullptr); }});
-      if (can_cancel)
-        zoom_room::choices.push_back(
-            {screen_text::txt::settings_echo_cancellation, []() { return cancelling; }, []() { echo_cb(nullptr); }});
+  int keys = (with_video ? 4 : 3) + (zoom ? 1 : 0), d = key_d(), gap = m.gap * 2;
+  bool tucked = false;      // the call's two choices wait in the meeting's panel
+  bool sound_away = false;  // and the sound's key as well
+
+  int along() const { return this->keys * this->d + (this->keys - 1) * this->gap; }
+  void fit_meeting();
+};
+
+// A meeting has a key more, and the two small ones above them. Where they do not all fit, those two wait in the panel's
+// submenu and the rest stand closer, and smaller down to what a finger needs. Only then the sound goes there as well:
+// who is brought in with it off must see that.
+void CallShape::fit_meeting() {
+  const int extra = this->column ? (can_switch + can_cancel) * (ui::touch_min() + this->m.gap) : 0;
+  const int room = this->column ? this->h - 2 * this->m.y - this->line - this->m.gap : this->w - 2 * this->m.x;
+  this->tucked = this->along() + extra > room;
+  auto &choices = zoom_room::choices;
+  choices.clear();
+  if (this->tucked) {
+    this->sound_away = this->keys * ui::touch_min() + (this->keys - 1) * ui::px(6) > room;
+    if (this->sound_away) {
+      --this->keys;
+      choices.push_back({screen_text::txt::zoom_sound, []() { return !camera_muted; }, []() { speaker_cb(nullptr); }});
     }
-    if (keys * d + (keys - 1) * gap > along)
-      gap = std::max<int>(ui::px(6), std::min(gap, (along - keys * d) / (keys - 1)));
-    if (keys * d + (keys - 1) * gap > along) d = (along - (keys - 1) * gap) / keys;
+    if (can_switch)
+      choices.push_back(
+          {screen_text::txt::settings_call_voice_switching, []() { return switching; }, []() { turns_cb(nullptr); }});
+    if (can_cancel)
+      choices.push_back(
+          {screen_text::txt::settings_echo_cancellation, []() { return cancelling; }, []() { echo_cb(nullptr); }});
   }
-  if (with_video) {
-    // The other's picture in the room beside or above the keys (the doorbell's way, until the overlay of the next
-    // step).
-    if (lying) room = {m.x, m.y, w - 3 * m.x - d, h - 2 * m.y};
-    else {
-      // Below the dot of this screen's camera, which is on in a call: a picture under it would never be drawn (a
-      // standing Guition 4.3 showed none of the other screen, 2026-12-13). Lying down the dot is beside the room, over
-      // the keys.
-      const int top = std::max<int>(m.y, camera_dot::bottom());
-      room = {m.x, top, w - 2 * m.x, h - top - 2 * m.y - d};
-    }
-    if (panel) {
-      // The panel takes a part of the picture's room, never lies over it: what lies over a live picture stops it.
-      auto at = room;
-      if (lying) {
-        at.w = std::min(room.w * 45 / 100, std::max(ui::mm(48), room.w * 30 / 100));
-        room.w -= at.w + m.x;
-        at.x = room.x + room.w + m.x;
-      } else {
-        room.h = std::min(room.h * 45 / 100, room.w * 9 / 16);
-        at.y = room.y + room.h + m.y;
-        at.h -= room.h + m.y;
-      }
-      zoom_room::ask = [](const std::string &what) { say("zoom", what); };
-      zoom_room::build(root, at, small);
-    }
-    auto *touch = kit::room(root, room);
-    lv_obj_add_flag(touch, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(touch, picture_cb, LV_EVENT_SHORT_CLICKED, nullptr);
-    timer_label = kit::words(root, "0:00", {.font = detail_font, .ink = theme::CAMERA_NOTE});
-    KeySpots at = lying ? KeySpots{w - m.x - d, h - m.y - keys * d - (keys - 1) * gap, 0, d + gap}
-                        : KeySpots{(w - keys * d - (keys - 1) * gap) / 2, h - m.y - d, d + gap, 0};
-    lay_keys(root, at, d, sound_away);
-    if (lying) lv_obj_set_pos(timer_label, w - m.x - d, m.y);
-    else lv_obj_set_pos(timer_label, m.x, h - m.y - d - ui::px(4));
+  const int between = this->keys - 1;
+  if (this->along() > room)
+    this->gap = std::max<int>(ui::px(6), std::min(this->gap, (room - this->keys * this->d) / between));
+  if (this->along() > room) this->d = (room - between * this->gap) / this->keys;
+}
+
+// The room of the other's picture, beside or above the keys.
+live_view::Rect picture_place(const CallShape &s) {
+  const auto &m = s.m;
+  if (s.lying) return {m.x, m.y, s.w - 3 * m.x - s.d, s.h - 2 * m.y};
+  // Below the dot of this screen's camera, which is on in a call: a picture under it would never be drawn (a standing
+  // Guition 4.3 showed none of the other screen, 2026-12-13). Lying down the dot is beside the room, over the keys.
+  const int top = std::max<int>(m.y, camera_dot::bottom());
+  return {m.x, top, s.w - 2 * m.x, s.h - top - 2 * m.y - s.d};
+}
+
+// The meeting's panel takes a part of the picture's room, never lies over it: what lies over a live picture stops it.
+live_view::Rect panel_place(const CallShape &s) {
+  auto at = room;
+  if (s.lying) {
+    at.w = std::min(room.w * 45 / 100, std::max(ui::mm(48), room.w * 30 / 100));
+    room.w -= at.w + s.m.x;
+    at.x = room.x + room.w + s.m.x;
   } else {
-    // A call with sound alone: its stream brings no pictures, and the app asks a room of at least 64 pixels a side.
-    room = {w - 64, h - 64, 64, 64};
-    const int dd = ui::px(ui::large() ? 150 : 84), cy = h * 40 / 100;
-    who_disc(root, {w / 2 - dd / 2, cy - dd / 2, dd, dd});
-    const lv_font_t *big = title_font();
-    const int y = cy + dd / 2 + dd / 4;
-    text(root, name, big, theme::CAMERA_INK, y);
-    timer_label =
-        text(root, "0:00", detail_font, theme::CAMERA_NOTE, y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
-    const KeySpots at{(w - keys * d - (keys - 1) * gap) / 2, h - 2 * m.y - d, d + gap, 0};
-    lay_keys(root, at, d, sound_away);
+    room.h = std::min(room.h * 45 / 100, room.w * 9 / 16);
+    at.y = room.y + room.h + s.m.y;
+    at.h -= room.h + s.m.y;
   }
-  // The call's two choices: small keys in the top corner on the keys' side, away from the keys a call is run with. On a
-  // lying glass with a picture they stand under the timer, in the keys' column; elsewhere side by side at the top
-  // right.
-  const int s = ui::touch_min(), between = m.gap;
-  const bool column = with_video && lying;
+  return at;
+}
+
+void build_picture_call(lv_obj_t *root, const CallShape &s) {
+  const auto &m = s.m;
+  room = picture_place(s);
+  if (s.zoom && zoom_room::open()) {
+    const auto at = panel_place(s);
+    zoom_room::ask = [](const std::string &what) { say("zoom", what); };
+    zoom_room::build(root, at, s.tucked);
+  }
+  auto *touch = kit::room(root, room);
+  lv_obj_add_flag(touch, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(touch, picture_cb, LV_EVENT_SHORT_CLICKED, nullptr);
+  timer_label = kit::words(root, "0:00", {.font = detail_font, .ink = theme::CAMERA_NOTE});
+  const int step = s.d + s.gap;
+  const KeySpots at = s.lying ? KeySpots{s.w - m.x - s.d, s.h - m.y - s.along(), 0, step}
+                              : KeySpots{(s.w - s.along()) / 2, s.h - m.y - s.d, step, 0};
+  lay_keys(root, at, s.d, s.sound_away);
+  if (s.lying) lv_obj_set_pos(timer_label, s.w - m.x - s.d, m.y);
+  else lv_obj_set_pos(timer_label, m.x, s.h - m.y - s.d - ui::px(4));
+}
+
+// A call with sound alone: who it is with, large. Its stream brings no pictures, and the app asks a room of at least 64
+// pixels a side.
+void build_sound_call(lv_obj_t *root, const CallShape &s, const std::string &name) {
+  room = {s.w - 64, s.h - 64, 64, 64};
+  const int disc = ui::px(ui::large() ? 150 : 84), middle = s.h * 40 / 100, y = middle + disc / 2 + disc / 4;
+  who_disc(root, {s.w / 2 - disc / 2, middle - disc / 2, disc, disc});
+  const lv_font_t *big = title_font();
+  text(root, name, big, theme::CAMERA_INK, y);
+  timer_label =
+      text(root, "0:00", detail_font, theme::CAMERA_NOTE, y + (big ? lv_font_get_line_height(big) : 28) + ui::px(4));
+  lay_keys(root, {(s.w - s.along()) / 2, s.h - 2 * s.m.y - s.d, s.d + s.gap, 0}, s.d, s.sound_away);
+}
+
+// The call's two choices: small keys in the top corner on the keys' side, away from the keys a call is run with. On a
+// lying glass with a picture they stand under the timer, in the keys' column; elsewhere side by side at the top right.
+void build_choices(lv_obj_t *root, const CallShape &s) {
+  if (s.tucked) return;
+  const auto &m = s.m;
+  const int size = ui::touch_min(), step = size + m.gap;
   int at = 0;
   const auto small_key = [&](bool there, lv_event_cb_t cb, lv_obj_t **key, lv_obj_t **glyph) {
-    if (!there || small) return;
-    const int x = column ? w - m.x - d + (d - s) / 2 : w - m.x - s - at * (s + between);
-    const int y = column ? m.y + line + between + at * (s + between) : m.y;
-    *key = round_key(root, {x, y, s, s}, theme::hex(theme::CAMERA_TRACK), TURNS, cb);
+    if (!there) return;
+    const int x = s.column ? s.w - m.x - s.d + (s.d - size) / 2 : s.w - m.x - size - at * step;
+    const int y = s.column ? m.y + s.line + m.gap + at * step : m.y;
+    *key = round_key(root, {x, y, size, size}, theme::hex(theme::CAMERA_TRACK), TURNS, cb);
     *glyph = kit::face(*key);
     ++at;
   };
   small_key(can_switch, turns_cb, &turns_key, &turns_glyph);
   small_key(can_cancel, echo_cb, &echo_key, &echo_glyph);
+}
+
+void build(lv_obj_t *root, const std::string &name) {
+  forget_view_parts();
+  CallShape s;
+  if (s.zoom) s.fit_meeting();
+  if (with_video) build_picture_call(root, s);
+  else build_sound_call(root, s, name);
+  build_choices(root, s);
   paint_keys();
   if (camera_spinner) lv_obj_add_flag(camera_spinner, LV_OBJ_FLAG_HIDDEN);
   if (people_key) {

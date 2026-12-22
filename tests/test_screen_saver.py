@@ -742,10 +742,15 @@ class TheGlassToItself(unittest.TestCase):
 
     def test_the_view_makes_no_bar_for_a_screensaver(self):
         view = (Path(__file__).resolve().parents[1] / 'components/smart_display/full_view_lvgl.h').read_text()
-        opening = view[view.index('camera_note_text("");'):]
-        ready = opening.index('if (saver_camera) {')
-        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title ='):
-            self.assertLess(ready, opening.index(part), part)
+        opening = view[view.index('inline void camera_open('):]
+        saver, dressed = opening[opening.index('if (saver_camera) {'):].split('} else {', 1)
+        self.assertIn('camera_saver_ring();', saver)
+        self.assertNotIn('camera_dress', saver)
+        self.assertIn('camera_dress(entity, name)', dressed)
+        # The bar, its back key and its name are made there and nowhere else.
+        self.assertEqual(view.count('camera_bar(name);'), 1)
+        self.assertIn('camera_bar(name);', view[view.index('inline void camera_dress('):view.index('inline void camera_open(')])
+        self.assertEqual(view.count('detail_bar::capsule('), 1)
 
 
 if __name__ == '__main__':

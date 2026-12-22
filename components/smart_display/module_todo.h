@@ -414,111 +414,153 @@ inline keyboard::Place plan_typing(FullPlan &p, const cc::Measure &m, int W, int
   return k;
 }
 
+// The head: the key that closes, the list's name, and how much is open.
+inline void plan_head(cc::Scene &s, const cc::Measure &m, int W, const std::string &name, const std::string &count) {
+  const int key = ui::touch_min(), margin = ui::px(16), head = full_head(), cw = m.width(cc::SMALL, count),
+            x = margin + key + ui::px(14);
+  round_key(s, m, margin, (head - key) / 2, key, I_CLOSE, H_CLOSE);
+  words(s, m, x, (head - L(m, cc::HEADLINE)) / 2, W - x - margin - cw - ui::px(16), cc::HEADLINE, {cc::INK}, name);
+  words(s, m, W - margin - cw, (head - L(m, cc::SMALL)) / 2, cw, cc::SMALL, {cc::MUTED}, count);
+}
+
+// The list of the full screen, from the top down: the field that adds, what is open, and what is done under a line of
+// its own with the key that clears it.
+struct ListPlan {
+  cc::Scene &s;
+  const cc::Measure &m;
+  const Data &d;
+  const Marks &marks;
+  const Words &wd;
+  const cc::Face face;
+  const int x, w, row_h;
+  int y = ui::px(4);
+  size_t next = 0;  // the item that comes
+
+  void field();
+  void item(bool due);
+  void open();
+  void done();
+};
+
+inline void ListPlan::field() {
+  const int key = ui::touch_min();
+  box(this->s, this->x, this->y, this->w, key, key / 2, {cc::TRACK});
+  words(this->s, this->m, this->x + ui::px(16), this->y + (key - L(this->m, cc::CONTROL)) / 2,
+        this->w - key - ui::px(16), cc::CONTROL, {cc::SUBTLE}, this->wd.add);
+  glyph(this->s, this->m, this->x + this->w - key, this->y, key, key, cc::ICON, {cc::MUTED}, I_PLUS);
+  hit(this->s, this->x, this->y, this->w, key, H_FIELD);
+  this->y += key + ui::px(8);
+}
+
+inline void ListPlan::item(bool due) {
+  const Item &it = this->d.items[this->next];
+  row(this->s, this->m, this->x, this->y, this->w, this->row_h, this->face, it, is_done(it, this->marks), due,
+      this->wd);
+  hit(this->s, this->x - ui::px(8), this->y, this->w + ui::px(16), this->row_h, H_ROW, int(this->next));
+  this->y += this->row_h;
+  ++this->next;
+}
+
+inline void ListPlan::open() {
+  const auto &items = this->d.items;
+  while (this->next < items.size() && !(items[this->next].flags & DONE)) this->item(true);
+  const int more = this->d.open - int(this->next);
+  if (more > 0) {
+    const int indent = tick_size(this->m) + ui::px(12);
+    words(this->s, this->m, this->x + indent, this->y + (this->row_h - L(this->m, cc::SMALL)) / 2, this->w - indent,
+          cc::SMALL, {cc::MUTED}, fill(this->wd.more, std::to_string(more)));
+    this->y += this->row_h;
+  }
+  if (items.empty() && !this->d.open) {
+    words(this->s, this->m, this->x, this->y + ui::px(24), this->w, cc::CONTROL, {cc::MUTED},
+          this->d.waiting ? this->wd.waiting : this->wd.empty, cc::CENTRE);
+    this->y += this->row_h + ui::px(24);
+  }
+}
+
+inline void ListPlan::done() {
+  if (this->next >= this->d.items.size()) return;
+  const int key = ui::touch_min();
+  const bool clear = this->d.may & MAY_CLEAR;
+  this->y += ui::px(10);
+  words(this->s, this->m, this->x, this->y + (key - L(this->m, cc::SMALL)) / 2, this->w - (clear ? key : 0), cc::SMALL,
+        {cc::MUTED}, this->wd.completed);
+  if (clear) round_key(this->s, this->m, this->x + this->w - key, this->y, key, I_BIN, H_CLEAR);
+  this->y += key + ui::px(4);
+  while (this->next < this->d.items.size()) this->item(false);
+}
+
+// A sheet over the page: a question or a name, with the keys that answer it.
+struct SheetKey {
+  std::string label;
+  cc::HitKind kind;
+  cc::Paint ground, ink;
+};
+
+inline void plan_sheet(FullPlan &p, const cc::Measure &m, int W, int H, const std::string &title,
+                       const std::vector<SheetKey> &keys) {
+  auto &s = p.overlay;
+  p.covered = true;
+  box(s, 0, 0, W, H, 0, {cc::SCRIM}, 120);
+  hit(s, 0, 0, W, H, H_SCRIM);
+  const int pad = ui::px(20), gap = ui::px(10), key_h = std::max(ui::touch_min(), ui::px(48));
+  cc::Box b;
+  b.w = std::min(W - 2 * ui::px(16), ui::px(420));
+  b.h = 2 * pad + L(m, cc::CONTROL) + ui::px(18) + key_h;
+  b.x = (W - b.w) / 2;
+  b.y = (H - b.h) / 2;
+  b.radius = ui::px(20);
+  b.paint = {cc::RAISED};
+  b.border = 1;
+  b.line = {cc::RAISED_LINE};
+  s.boxes.push_back(b);
+  hit(s, b.x, b.y, b.w, b.h, H_PANEL);
+  const int room = b.w - 2 * pad, w = keys.size() == 1 ? room : (room - gap) / 2, y = b.y + b.h - pad - key_h;
+  words(s, m, b.x + pad, b.y + pad, room, cc::CONTROL, {cc::INK}, title, cc::CENTRE);
+  int x = b.x + pad;
+  for (auto &k : keys) {
+    box(s, x, y, w, key_h, key_h / 2, k.ground);
+    words(s, m, x + ui::px(8), y + (key_h - L(m, cc::LABEL)) / 2, w - ui::px(16), cc::LABEL, k.ink, k.label,
+          cc::CENTRE);
+    hit(s, x, y, w, key_h, k.kind);
+    x += w + gap;
+  }
+}
+
+// An item's sheet: its name, and what may be done with it.
+inline std::vector<SheetKey> item_keys(const Data &d, const Words &wd) {
+  std::vector<SheetKey> keys;
+  if (d.may & MAY_RENAME) keys.push_back({wd.rename, H_RENAME, {cc::TRACK}, {cc::INK}});
+  if (d.may & MAY_REMOVE) keys.push_back({wd.remove, H_REMOVE, {cc::TRACK}, own(C_LATE)});
+  if (keys.empty()) keys.push_back({wd.cancel, H_NO, {cc::TRACK}, {cc::INK}});
+  return keys;
+}
+
 inline void plan_full(FullPlan &p, const cc::Measure &m, int W, int H, const std::string &name, const Data &d,
                       const Marks &marks, const Words &wd, const Full &st) {
   p.fixed.clear();
   p.content.clear();
   p.overlay.clear();
   p.covered = false;
-  const cc::Face face = full_face(W, H);
-  const int key = ui::touch_min(), margin = ui::px(16), head = full_head(), rowh = full_row(m, face);
-  // The head: the key that closes, the list's name, and how much is open.
-  round_key(p.fixed, m, margin, (head - key) / 2, key, I_CLOSE, H_CLOSE);
-  const std::string count = count_words(d, marks, wd);
-  const int cw = m.width(cc::SMALL, count), tx = margin + key + ui::px(14);
-  words(p.fixed, m, tx, (head - L(m, cc::HEADLINE)) / 2, W - tx - margin - cw - ui::px(16), cc::HEADLINE, {cc::INK},
-        name);
-  words(p.fixed, m, W - margin - cw, (head - L(m, cc::SMALL)) / 2, cw, cc::SMALL, {cc::MUTED}, count);
-  int bottom = H;
+  plan_head(p.fixed, m, W, name, count_words(d, marks, wd));
   const bool typing = is_typing(d, st);
-  if (typing) bottom = plan_typing(p, m, W, H, d, wd, st).top;
-  p.scroll_y = head;
-  p.scroll_h = std::max(0, bottom - head);
-  // The list, in a column no wider than a line reads.
-  const int col = std::min(W - 2 * margin, ui::control_max_width()), x = (W - col) / 2;
-  int y = ui::px(4);
-  if ((d.may & MAY_ADD) && !typing) {
-    box(p.content, x, y, col, key, key / 2, {cc::TRACK});
-    words(p.content, m, x + ui::px(16), y + (key - L(m, cc::CONTROL)) / 2, col - key - ui::px(16), cc::CONTROL,
-          {cc::SUBTLE}, wd.add);
-    glyph(p.content, m, x + col - key, y, key, key, cc::ICON, {cc::MUTED}, I_PLUS);
-    hit(p.content, x, y, col, key, H_FIELD);
-    y += key + ui::px(8);
-  }
-  int shown_open = 0;
-  size_t i = 0;
-  for (; i < d.items.size() && !(d.items[i].flags & DONE); ++i) {
-    row(p.content, m, x, y, col, rowh, face, d.items[i], is_done(d.items[i], marks), true, wd);
-    hit(p.content, x - ui::px(8), y, col + ui::px(16), rowh, H_ROW, int(i));
-    y += rowh;
-    ++shown_open;
-  }
-  if (d.open > shown_open) {
-    const int indent = tick_size(m) + ui::px(12);
-    words(p.content, m, x + indent, y + (rowh - L(m, cc::SMALL)) / 2, col - indent, cc::SMALL, {cc::MUTED},
-          fill(wd.more, std::to_string(d.open - shown_open)));
-    y += rowh;
-  }
-  if (d.items.empty() && !d.open) {
-    words(p.content, m, x, y + ui::px(24), col, cc::CONTROL, {cc::MUTED}, d.waiting ? wd.waiting : wd.empty,
-          cc::CENTRE);
-    y += rowh + ui::px(24);
-  }
-  if (i < d.items.size()) {
-    y += ui::px(10);
-    const bool clear = d.may & MAY_CLEAR;
-    words(p.content, m, x, y + (key - L(m, cc::SMALL)) / 2, col - (clear ? key : 0), cc::SMALL, {cc::MUTED},
-          wd.completed);
-    if (clear) round_key(p.content, m, x + col - key, y, key, I_BIN, H_CLEAR);
-    y += key + ui::px(4);
-    for (; i < d.items.size(); ++i) {
-      row(p.content, m, x, y, col, rowh, face, d.items[i], is_done(d.items[i], marks), false, wd);
-      hit(p.content, x - ui::px(8), y, col + ui::px(16), rowh, H_ROW, int(i));
-      y += rowh;
-    }
-  }
-  p.content.height = y + ui::px(16);
-  // A sheet over the page: an item's (its name, and what may be done with it) or the question before what is done goes.
-  const bool sheet = st.sheet >= 0 && size_t(st.sheet) < d.items.size() && !typing;
-  if (!sheet && !(st.confirm && !typing)) return;
-  p.covered = true;
-  box(p.overlay, 0, 0, W, H, 0, {cc::SCRIM}, 120);
-  hit(p.overlay, 0, 0, W, H, H_SCRIM);
-  const int pad = ui::px(20), gap = ui::px(10), pw = std::min(W - 2 * margin, ui::px(420)),
-            kh = std::max(key, ui::px(48));
-  const int ph = 2 * pad + L(m, cc::CONTROL) + ui::px(18) + kh, px = (W - pw) / 2, py = (H - ph) / 2;
-  cc::Box b;
-  b.x = px;
-  b.y = py;
-  b.w = pw;
-  b.h = ph;
-  b.radius = ui::px(20);
-  b.paint = {cc::RAISED};
-  b.border = 1;
-  b.line = {cc::RAISED_LINE};
-  p.overlay.boxes.push_back(b);
-  hit(p.overlay, px, py, pw, ph, H_PANEL);
-  const std::string title = sheet ? roomy::plain(d.items[st.sheet].text) : fill(wd.clear, std::to_string(d.done));
-  words(p.overlay, m, px + pad, py + pad, pw - 2 * pad, cc::CONTROL, {cc::INK}, title, cc::CENTRE);
-  const int by = py + pad + L(m, cc::CONTROL) + ui::px(18), bw = (pw - 2 * pad - gap) / 2;
-  auto button = [&](int n, int of, const std::string &label, cc::HitKind kind, cc::Paint ground, cc::Paint ink) {
-    const int w = of == 1 ? pw - 2 * pad : bw, bx = px + pad + n * (bw + gap);
-    box(p.overlay, bx, by, w, kh, kh / 2, ground);
-    words(p.overlay, m, bx + ui::px(8), by + (kh - L(m, cc::LABEL)) / 2, w - ui::px(16), cc::LABEL, ink, label,
-          cc::CENTRE);
-    hit(p.overlay, bx, by, w, kh, kind);
-  };
-  if (sheet) {
-    const bool rename = d.may & MAY_RENAME, remove = d.may & MAY_REMOVE;
-    const int of = (rename ? 1 : 0) + (remove ? 1 : 0);
-    int n = 0;
-    if (rename) button(n++, of, wd.rename, H_RENAME, {cc::TRACK}, {cc::INK});
-    if (remove) button(n++, of, wd.remove, H_REMOVE, {cc::TRACK}, own(C_LATE));
-    if (!of) button(0, 1, wd.cancel, H_NO, {cc::TRACK}, {cc::INK});
-  } else {
-    button(0, 2, wd.cancel, H_NO, {cc::TRACK}, {cc::INK});
-    button(1, 2, wd.remove, H_YES, {cc::ACCENT}, {cc::ON_NOW});
-  }
+  const int bottom = typing ? plan_typing(p, m, W, H, d, wd, st).top : H;
+  p.scroll_y = full_head();
+  p.scroll_h = std::max(0, bottom - p.scroll_y);
+  // In a column no wider than a line reads.
+  const cc::Face face = full_face(W, H);
+  const int w = std::min(W - 2 * ui::px(16), ui::control_max_width());
+  ListPlan list{p.content, m, d, marks, wd, face, (W - w) / 2, w, full_row(m, face)};
+  if ((d.may & MAY_ADD) && !typing) list.field();
+  list.open();
+  list.done();
+  p.content.height = list.y + ui::px(16);
+  if (typing) return;
+  if (st.sheet >= 0 && size_t(st.sheet) < d.items.size())
+    plan_sheet(p, m, W, H, roomy::plain(d.items[st.sheet].text), item_keys(d, wd));
+  else if (st.confirm)  // the question before what is done goes
+    plan_sheet(p, m, W, H, fill(wd.clear, std::to_string(d.done)),
+               {{wd.cancel, H_NO, {cc::TRACK}, {cc::INK}}, {wd.remove, H_YES, {cc::ACCENT}, {cc::ON_NOW}}});
 }
 
 // ---- A row swiped to the left (the full screen): what may be done with its item comes in from the row's end, over

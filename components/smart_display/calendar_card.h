@@ -854,118 +854,169 @@ inline void pill(Pen &p, int x, int y, int w, int h, Paint fill, Paint ink, Face
 }
 
 inline int room_min(const Measure &m) { return P(18, 8) * 2 + L(m, SMALL) + L(m, LABEL); }
-inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd,
-                 const std::string &name) {
-  const auto &m = p.m;
+
+// What the sign of a room knows: whether it is taken, the meeting that is on, or the next one.
+struct RoomSign {
+  Pen &p;
+  const Data &d;
+  const Moment t;
+  const Options &o;
+  const Words &wd;
   const Status s = status(d, t, o);
   const bool busy = s.now >= 0;
-  const uint8_t c = busy ? BUSY_COLOUR : FREE_COLOUR;
-  const bool split = w >= ui::mm(120) && h >= ui::mm(50);
-  const int sw = split ? w * 55 / 100 : w, mp = P(18, 8);
-  p.box(0, 0, sw, h, cal(CAL_BLOCK, c), module_radius());
-  const Paint ink = cal(CAL_INK, c);
-  const int x = mp, W = sw - 2 * mp, bottom = h - mp;
-  p.text(x, mp, W * 2 / 3, SMALL, ink, name);
-  p.text(x + W * 2 / 3, mp, W / 3, SMALL, ink, wd.clock(t.minute), RIGHT);
-  const int top = mp + L(m, SMALL) + P(4, 2);
-  const Event *e = busy ? &d.events[s.now] : s.next >= 0 ? &d.events[s.next] : nullptr;
+  const Event *const e = busy ? &d.events[s.now] : s.next >= 0 ? &d.events[s.next] : nullptr;
   const bool next_today = e && day_of(e->start) == t.day;
-  // The foot: on a busy room the bar of the meeting; on a free one the keys that fit before the next meeting.
-  const int key_h = std::max(ui::touch_min(), L(m, CONTROL) + P(18, 8)), bar_h = P(8, 5);
+  const uint8_t colour = busy ? BUSY_COLOUR : FREE_COLOUR;
+  const Paint ink = cal(CAL_INK, colour);
+
   struct Key {
     std::string word;
     int end;
   };
+  std::vector<Key> keys() const;
+  std::string until() const;
+  std::string after() const;
+  void words(int x, int y, int w, int h) const;
+  void progress(int x, int y, int w, int h) const;
+  void book(const std::vector<Key> &keys, int x, int y, int w, int h) const;
+  void day(int x, int w, int h) const;
+};
+
+// The keys that fit before the next meeting: a quarter, half an hour, an hour, and until that meeting itself where it
+// is near.
+inline std::vector<RoomSign::Key> RoomSign::keys() const {
   std::vector<Key> keys;
-  if (!busy && o.book) {
-    const int T = t.at(), free_until = next_today ? e->start : (t.day + 1) * 1440;
-    for (int minutes : {15, 30, 60})
-      if (T + minutes <= free_until) keys.push_back({dur(wd, minutes), T + minutes});
-    if (next_today && free_until - T < 120 && free_until - T > 15)
-      keys.push_back({with(wd.until, wd.clock(free_until % 1440)), free_until});
-    if (keys.size() > 3) keys.erase(keys.begin() + 2);
+  if (this->busy || !this->o.book) return keys;
+  const int now = this->t.at(), free_until = this->next_today ? this->e->start : (this->t.day + 1) * 1440;
+  for (int minutes : {15, 30, 60})
+    if (now + minutes <= free_until) keys.push_back({dur(this->wd, minutes), now + minutes});
+  if (this->next_today && free_until - now < 120 && free_until - now > 15)
+    keys.push_back({with(this->wd.until, this->wd.clock(free_until % 1440)), free_until});
+  if (keys.size() > 3) keys.erase(keys.begin() + 2);
+  return keys;
+}
+
+// How long the room stays as it is; nothing for one that is free all day.
+inline std::string RoomSign::until() const {
+  if (this->busy) return with(this->wd.until, at_time(this->wd, this->d, this->e->end, this->t.day, true));
+  return this->next_today ? with(this->wd.until, this->wd.clock(this->e->start % 1440)) : "";
+}
+
+// The meeting that comes next today.
+inline std::string RoomSign::after() const {
+  const Event *next = this->next_today ? this->e : nullptr;
+  if (this->busy) {
+    next = this->s.next >= 0 ? &this->d.events[this->s.next] : nullptr;
+    if (next && day_of(next->start) != this->t.day) next = nullptr;
   }
-  if (!keys.empty() && bottom - key_h - P(14, 6) - top < L(m, LABEL)) keys.clear();
-  const int foot = busy ? bar_h : keys.empty() ? 0 : key_h;
-  const Face big = L(m, VALUE) ? VALUE : HEADLINE, sub = large() ? HEADLINE : LABEL, mf = meta_face();
-  const std::string state = busy ? wd.busy : wd.free;
-  const std::string until = busy         ? with(wd.until, at_time(wd, d, e->end, t.day, true))
-                            : next_today ? with(wd.until, wd.clock(e->start % 1440))
-                                         : "";
-  const std::string what = busy ? title_of(*e, wd) : "";
-  const Event *after = busy ? (s.next >= 0 && day_of(d.events[s.next].start) == t.day ? &d.events[s.next] : nullptr)
-                       : next_today ? e
-                                    : nullptr;
-  const std::string next = after ? with(wd.next, wd.clock(after->start % 1440)) + " · " + title_of(*after, wd) : "";
-  const int room_h = bottom - foot - (foot ? P(14, 6) : 0) - top;
-  int need = L(m, big) + (until.empty() ? 0 : L(m, sub));
-  const bool show_what = !what.empty() && need + P(8, 3) + L(m, title_face()) <= room_h;
-  if (show_what) need += P(8, 3) + L(m, title_face());
-  const bool show_next = !next.empty() && need + P(10, 4) + L(m, mf) <= room_h;
-  if (show_next) need += P(10, 4) + L(m, mf);
-  if (need > room_h) {
-    p.text(x, top + std::max(0, (room_h - L(m, LABEL)) / 2), W, LABEL, ink,
-           until.empty() ? state : state + " · " + until);
-  } else {
-    int y = top + (room_h - need) / 2;
-    p.text(x, y, W, big, ink, state);
-    y += L(m, big);
-    if (!until.empty()) {
-      p.text(x, y, W, sub, ink, until);
-      y += L(m, sub);
-    }
-    if (show_what) {
-      y += P(8, 3);
-      p.text(x, y, W, title_face(), ink, what);
-      y += L(m, title_face());
-    }
-    if (show_next) {
-      y += P(10, 4);
-      p.text(x, y, W, mf, ink, next);
-    }
+  return next ? with(this->wd.next, this->wd.clock(next->start % 1440)) + " · " + title_of(*next, this->wd) : "";
+}
+
+// The state in one word and until when, then what is on and what comes next where the room holds them. Too low for the
+// first two, it says them in one line.
+inline void RoomSign::words(int x, int y, int w, int h) const {
+  const auto &m = this->p.m;
+  struct Line {
+    std::string words;
+    Face face;
+    int above;
+  };
+  const std::string state = this->busy ? this->wd.busy : this->wd.free, until = this->until();
+  std::vector<Line> lines{{state, L(m, VALUE) ? VALUE : HEADLINE, 0}};
+  if (!until.empty()) lines.push_back({until, large() ? HEADLINE : LABEL, 0});
+  int need = 0;
+  for (auto &line : lines) need += L(m, line.face);
+  auto room_for = [&](const std::string &words, Face face, int above) {
+    if (words.empty() || need + above + L(m, face) > h) return;
+    lines.push_back({words, face, above});
+    need += above + L(m, face);
+  };
+  if (this->busy) room_for(title_of(*this->e, this->wd), title_face(), P(8, 3));
+  room_for(this->after(), meta_face(), P(10, 4));
+  if (need > h) {
+    this->p.text(x, y + std::max(0, (h - L(m, LABEL)) / 2), w, LABEL, this->ink,
+                 until.empty() ? state : state + " · " + until);
+    return;
   }
-  if (busy) {
-    const int by = bottom - bar_h,
-              done = std::clamp(1000 * (t.at() - e->start) / std::max(1, e->end - e->start), 0, 1000);
-    p.box(x, by, W, bar_h, cal(CAL_TRACK, c), bar_h / 2);
-    p.box(x, by, std::max(bar_h, W * done / 1000), bar_h, cal(CAL_KEY, c), bar_h / 2);
-    p.hit(0, 0, sw, h, HIT_EVENT, s.now);
-  } else if (!keys.empty()) {
-    const int gap = P(10, 5);
-    int n = (int) keys.size(), kw = (W - (n - 1) * gap) / n;
-    for (auto &k : keys)
-      if (m.width(CONTROL, k.word) + P(16, 8) > kw && n > 2) {
-        n = 2;
-        kw = (W - gap) / 2;
-      }
-    for (int i = 0; i < n; ++i) {
-      const int kx = x + i * (kw + gap), ky = bottom - key_h;
-      // A booking on its way: its key says so, the others rest, until the events come back with it.
-      const bool going = o.booking == keys[i].end;
-      pill(p, kx, ky, kw, key_h, Paint{CARD}, going ? Paint{MUTED} : ink, CONTROL,
-           going && !wd.booking.empty() ? wd.booking : keys[i].word);
-      if (o.booking < 0) p.hit(kx - gap / 2, ky - P(8, 4), kw + gap, key_h + P(16, 8), HIT_BOOK, keys[i].end);
-    }
+  y += (h - need) / 2;
+  for (auto &line : lines) {
+    y += line.above;
+    this->p.text(x, y, w, line.face, this->ink, line.words);
+    y += L(m, line.face);
   }
-  if (!split) return;
-  // The room's day beside it: every meeting of today, the past ones pale.
-  const int lx = sw + P(18, 8), lw = w - lx;
-  const Face hf = large() ? HEADLINE : LABEL;
-  p.text(lx, mp, lw, hf, Paint{INK}, wd.today);
-  int yy = mp + L(m, hf) + P(12, 6), shown = 0, today = 0;
-  for (auto &ev : d.events) today += day_of(ev.start) == t.day;
-  for (size_t i = 0; i < d.events.size(); ++i) {
-    const auto &ev = d.events[i];
-    if (day_of(ev.start) != t.day) continue;
-    if (yy + event_row(m) + (shown + 1 < today ? L(m, mf) + P(14, 6) : 0) > h) {
-      p.text(lx, yy, lw, mf, Paint{MUTED}, with(wd.more, std::to_string(today - shown)));
+}
+
+// How far the meeting is.
+inline void RoomSign::progress(int x, int y, int w, int h) const {
+  const int length = std::max(1, this->e->end - this->e->start),
+            done = std::clamp(1000 * (this->t.at() - this->e->start) / length, 0, 1000);
+  this->p.box(x, y, w, h, cal(CAL_TRACK, this->colour), h / 2);
+  this->p.box(x, y, std::max(h, w * done / 1000), h, cal(CAL_KEY, this->colour), h / 2);
+}
+
+// The keys that book the room; two where three would cut a word.
+inline void RoomSign::book(const std::vector<Key> &keys, int x, int y, int w, int h) const {
+  const int gap = P(10, 5);
+  int n = (int) keys.size(), key_w = (w - (n - 1) * gap) / n;
+  for (auto &k : keys)
+    if (this->p.m.width(CONTROL, k.word) + P(16, 8) > key_w && n > 2) {
+      n = 2;
+      key_w = (w - gap) / 2;
+    }
+  for (int i = 0; i < n; ++i, x += key_w + gap) {
+    // A booking on its way: its key says so, the others rest, until the events come back with it.
+    const bool going = this->o.booking == keys[i].end;
+    pill(this->p, x, y, key_w, h, Paint{CARD}, going ? Paint{MUTED} : this->ink, CONTROL,
+         going && !this->wd.booking.empty() ? this->wd.booking : keys[i].word);
+    if (this->o.booking < 0) this->p.hit(x - gap / 2, y - P(8, 4), key_w + gap, h + P(16, 8), HIT_BOOK, keys[i].end);
+  }
+}
+
+// The room's day beside the sign: every meeting of today, the past ones pale.
+inline void RoomSign::day(int x, int w, int h) const {
+  const auto &m = this->p.m;
+  const Face head = large() ? HEADLINE : LABEL, small = meta_face();
+  int y = P(18, 8);
+  this->p.text(x, y, w, head, Paint{INK}, this->wd.today);
+  y += L(m, head) + P(12, 6);
+  int shown = 0, today = 0;
+  for (auto &ev : this->d.events) today += day_of(ev.start) == this->t.day;
+  for (size_t i = 0; i < this->d.events.size(); ++i) {
+    const auto &ev = this->d.events[i];
+    if (day_of(ev.start) != this->t.day) continue;
+    if (y + event_row(m) + (shown + 1 < today ? L(m, small) + P(14, 6) : 0) > h) {
+      this->p.text(x, y, w, small, Paint{MUTED}, with(this->wd.more, std::to_string(today - shown)));
       break;
     }
-    event_line(p, lx, yy, lw, d, ev, (int) i, wd, ev.end <= t.at());
-    yy += event_row(m) + P(14, 6);
+    event_line(this->p, x, y, w, this->d, ev, (int) i, this->wd, ev.end <= this->t.at());
+    y += event_row(m) + P(14, 6);
     ++shown;
   }
-  if (!today) p.text(lx, yy, lw, mf, Paint{MUTED}, wd.nothing);
+  if (!today) this->p.text(x, y, w, small, Paint{MUTED}, this->wd.nothing);
+}
+
+inline void room(Pen &p, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd,
+                 const std::string &name) {
+  const auto &m = p.m;
+  const RoomSign sign{p, d, t, o, wd};
+  const bool split = w >= ui::mm(120) && h >= ui::mm(50);
+  const int sign_w = split ? w * 55 / 100 : w, pad = P(18, 8), x = pad, W = sign_w - 2 * pad, bottom = h - pad;
+  p.box(0, 0, sign_w, h, cal(CAL_BLOCK, sign.colour), module_radius());
+  p.text(x, pad, W * 2 / 3, SMALL, sign.ink, name);
+  p.text(x + W * 2 / 3, pad, W / 3, SMALL, sign.ink, wd.clock(t.minute), RIGHT);
+  // The foot: on a busy room the bar of the meeting; on a free one its keys, where a line of words still stands above
+  // them.
+  const int top = pad + L(m, SMALL) + P(4, 2), air = P(14, 6), bar_h = P(8, 5),
+            key_h = std::max(ui::touch_min(), L(m, CONTROL) + P(18, 8));
+  auto keys = sign.keys();
+  if (bottom - key_h - air - top < L(m, LABEL)) keys.clear();
+  const int foot = sign.busy ? bar_h : keys.empty() ? 0 : key_h;
+  sign.words(x, top, W, bottom - foot - (foot ? air : 0) - top);
+  if (sign.busy) {
+    sign.progress(x, bottom - bar_h, W, bar_h);
+    p.hit(0, 0, sign_w, h, HIT_EVENT, sign.s.now);
+  } else if (!keys.empty()) sign.book(keys, x, bottom - key_h, W, key_h);
+  if (split) sign.day(sign_w + pad, w - sign_w - pad, h);
 }
 
 // ---- The card on a page: it picks the richest view its room allows.

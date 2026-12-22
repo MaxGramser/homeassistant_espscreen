@@ -1548,6 +1548,101 @@ static void popup_beside(lv_event_t *) {
   popup_end(true, "a tap beside it");
 }
 
+// A popup's card in numbers. As wide as the alert's card on this glass, or the glass less the alert's edge on each side
+// (WIDE); on large glass (a 7 or 10 inch), where the alert's width in millimetres is a small card in a wide field, at
+// least two fifths of the glass. As high as the room's parts: the room grows with them up to the most this glass gives
+// a card (the glass less that edge, at most a little more than the alert's own height), and the card is the room with
+// its edge around it.
+struct PopupShape {
+  int card_w, pad, width, height;  // the card, its edge, and the room inside it at its highest
+  explicit PopupShape(tessera::PopupWidth wide) {
+    const bool large = ::ui::large();
+    const int glass_w = overlay_card::screen_width(), glass_h = overlay_card::screen_height();
+    const auto alert = screen_alert::plain(glass_w, glass_h, 0, 0);
+    const int edge = alert.button_inset, widest = std::max(0, glass_w - 2 * edge);
+    const int tallest =
+        std::max(0, std::min(glass_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), glass_h * 3 / 5)));
+    this->card_w =
+        wide == tessera::PopupWidth::WIDE ? widest : std::min(std::max(alert.card_w, glass_w * 2 / 5), widest);
+    this->pad = ::ui::px(large ? 22 : 16);
+    this->width = std::max(1, this->card_w - 2 * this->pad - 2);
+    this->height = std::max(1, tallest - 2 * this->pad - 2);
+  }
+};
+
+// The dim over the page. Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass:
+// screen_motion::show lays it.
+static lv_obj_t *popup_scrim() {
+  auto *scrim = kit::page(lv_layer_top(), kit::NONE);
+  lv_obj_add_flag(scrim, LV_OBJ_FLAG_HIDDEN);
+  rt::set_number(scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
+  lv_obj_add_event_cb(scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
+  return scrim;
+}
+
+// The card, dressed as the alert's. The room inside its edge (the alert's icon stands as far in) takes no tap itself: a
+// tap on the popup's own parts reaches the card, unless the plugin made one of them clickable.
+static lv_obj_t *popup_card(lv_obj_t *scrim, const PopupShape &shape) {
+  auto *card = kit::room(scrim);
+  lv_obj_set_width(card, shape.card_w);
+  lv_obj_set_height(card, LV_SIZE_CONTENT);
+  lv_obj_center(card);
+  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+  rt::set_number(card, LV_STYLE_BG_OPA, LV_OPA_COVER);
+  rt::set_number(card, LV_STYLE_BORDER_WIDTH, 1);
+  rt::set_number(card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
+  rt::set_number(card, LV_STYLE_RADIUS,
+                 rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
+  for (auto side : {LV_STYLE_PAD_TOP, LV_STYLE_PAD_BOTTOM, LV_STYLE_PAD_LEFT, LV_STYLE_PAD_RIGHT})
+    rt::set_number(card, side, shape.pad);
+  lv_obj_add_event_cb(card, popup_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  return card;
+}
+
+// The close key: the round key of every card's top bar (detail_bar::key, its size and paint), with the close glyph, in
+// the room's top right corner, as far from the card's top and side as the room is, so a part of the popup's own of the
+// key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
+static lv_obj_t *popup_close_make(lv_obj_t *card, int size) {
+  auto *key = kit::key(card, {.at = {0, 0, size, size}, .icon = CLOSE_GLYPH, .on_tap = popup_close_key});
+  lv_obj_add_flag(key, LV_OBJ_FLAG_FLOATING);
+  lv_obj_align(key, LV_ALIGN_TOP_RIGHT, 0, 0);
+  return key;
+}
+
+static void popup_reach(lv_event_t *e) {
+  lv_event_set_ext_draw_size(e, static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
+}
+
+// The room the plugin makes its parts in. A part that moves (a ripple, a turning ring) may reach over its edge into the
+// card's: only its layout counts. LVGL draws a child over its parent's edge only as far as the parent's own drawing
+// reaches out, so the room says it reaches as far as the card's edge.
+static lv_obj_t *popup_room(lv_obj_t *card, const PopupShape &shape) {
+  auto *room = kit::room(card);
+  lv_obj_set_width(room, shape.width);
+  lv_obj_set_height(room, LV_SIZE_CONTENT);
+  lv_obj_add_flag(room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_add_event_cb(room, popup_reach, LV_EVENT_REFR_EXT_DRAW_SIZE,
+                      reinterpret_cast<void *>(static_cast<intptr_t>(shape.pad)));
+  lv_obj_refresh_ext_draw_size(room);
+  rt::set_number(room, LV_STYLE_MAX_HEIGHT, shape.height);
+  return room;
+}
+
+// The plugin's popup, once the one before it is gone. The popup shown now goes first: another plugin's hears
+// on_dismiss, this plugin's own was replaced by its plugin. And whatever that on_dismiss showed in its place, as this
+// one is the popup asked for last; and one that `make` showed itself.
+static std::unique_ptr<tessera::Popup> popup_made(const tessera::Plugin *plugin,
+                                                  const std::function<tessera::Popup *()> &make) {
+  if (popup_open) popup_end(popup_open->plugin != plugin, "another popup");
+  popup_end(false, "another popup");
+  ++popup_calling;
+  std::unique_ptr<tessera::Popup> popup(make());
+  --popup_calling;
+  popup_end(false, "another popup");
+  popup_bury();
+  return popup;
+}
+
 bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()> make, tessera::PopupWidth wide,
                 const std::string &popup_key) {
   if (!plugin || !make) return false;
@@ -1556,86 +1651,23 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   // A dark screen lights up first, as tessera::wake does (a lit one counts its standby time from now): a popup is
   // something to see, so it is no sensing and lights a standby by hand too (screen_standby.h).
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + plugin->plugin_id(), false);
-  // The popup shown now goes first: another plugin's hears on_dismiss, this plugin's own was replaced by its plugin.
-  // And whatever that on_dismiss showed in its place, as this one is the popup asked for last.
-  if (popup_open) popup_end(popup_open->plugin != plugin, "another popup");
-  popup_end(false, "another popup");
-  ++popup_calling;
-  std::unique_ptr<tessera::Popup> popup(make());
-  --popup_calling;
-  popup_end(false, "another popup");  // one that `make` showed itself
-  popup_bury();
+  auto popup = popup_made(plugin, make);
   if (!popup) return false;
+  const PopupShape shape(wide);
+  const auto bar = detail_bar::metrics();
   auto *open = new OpenPopup();
   open->popup = std::move(popup);
   open->plugin = plugin;
   open->dark = theme::dark;
   open->key = popup_key;
   open->tile = from;
-  const bool large = ::ui::large();
-  open->scrim = kit::page(lv_layer_top(), kit::NONE);
-  // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
-  lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_HIDDEN);
-  rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
-  lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
-  // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
-  // the room's parts: the room grows with them up to the most this glass gives a card (the glass less that edge, at
-  // most a little more than the alert's own height), and the card is the room with its edge around it.
-  const int canvas_w = overlay_card::screen_width(), canvas_h = overlay_card::screen_height();
-  const auto l = screen_alert::plain(canvas_w, canvas_h, 0, 0);
-  const int edge = l.button_inset;
-  // On large glass (a 7 or 10 inch) the alert's width in millimetres is a small card in a wide field: at least two
-  // fifths of the glass's width there, never wider than the glass less its edge.
-  const int card_w = wide == tessera::PopupWidth::WIDE
-                         ? std::max(0, canvas_w - 2 * edge)
-                         : std::min(std::max(l.card_w, canvas_w * 2 / 5), std::max(0, canvas_w - 2 * edge));
-  const int tallest =
-      std::max(0, std::min(canvas_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), canvas_h * 3 / 5)));
-  open->card = kit::room(open->scrim);
-  lv_obj_set_width(open->card, card_w);
-  lv_obj_set_height(open->card, LV_SIZE_CONTENT);
-  lv_obj_center(open->card);
-  lv_obj_add_flag(open->card, LV_OBJ_FLAG_CLICKABLE);
-  rt::set_number(open->card, LV_STYLE_BG_OPA, LV_OPA_COVER);
-  rt::set_number(open->card, LV_STYLE_BORDER_WIDTH, 1);
-  rt::set_number(open->card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
-  rt::set_number(open->card, LV_STYLE_RADIUS,
-                 rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
-  // The room inside the card's edge (the alert's icon stands as far in), which takes no tap itself: a tap on the
-  // popup's own parts reaches the card, unless the plugin made one of them clickable.
-  const int pad = ::ui::px(large ? 22 : 16);
-  rt::set_number(open->card, LV_STYLE_PAD_TOP, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_BOTTOM, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_LEFT, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_RIGHT, pad);
-  lv_obj_add_event_cb(open->card, popup_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  open->scrim = popup_scrim();
+  open->card = popup_card(open->scrim, shape);
   popup_paint(*open);
-  const int width = std::max(1, card_w - 2 * pad - 2), height = std::max(1, tallest - 2 * pad - 2);
-  // The close key: the round key of every card's top bar (detail_bar::key, its size and paint), with the close glyph,
-  // in the room's top right corner, as far from the card's top and side as the room is, so a part of the popup's own of
-  // the key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
-  const auto m = detail_bar::metrics();
-  open->close = kit::key(open->card, {.at = {0, 0, m.key, m.key}, .icon = CLOSE_GLYPH, .on_tap = popup_close_key});
-  lv_obj_add_flag(open->close, LV_OBJ_FLAG_FLOATING);
-  lv_obj_align(open->close, LV_ALIGN_TOP_RIGHT, 0, 0);
-  const int corner = m.key + m.gap;
-  open->room = kit::room(open->card);
-  lv_obj_set_width(open->room, width);
-  lv_obj_set_height(open->room, LV_SIZE_CONTENT);
-  // A part that moves (a ripple, a turning ring) may reach over the room's edge into the card's: only its layout
-  // counts. LVGL draws a child over its parent's edge only as far as the parent's own drawing reaches out, so the room
-  // says it reaches as far as the card's edge.
-  lv_obj_add_flag(open->room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-  lv_obj_add_event_cb(
-      open->room,
-      [](lv_event_t *e) {
-        lv_event_set_ext_draw_size(e, static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
-      },
-      LV_EVENT_REFR_EXT_DRAW_SIZE, reinterpret_cast<void *>(static_cast<intptr_t>(pad)));
-  lv_obj_refresh_ext_draw_size(open->room);
-  rt::set_number(open->room, LV_STYLE_MAX_HEIGHT, height);
+  open->close = popup_close_make(open->card, bar.key);
+  open->room = popup_room(open->card, shape);
   popup_open = open;
-  const tessera::PopupContext context{open->room, width, height, m.key, corner};
+  const tessera::PopupContext context{open->room, shape.width, shape.height, bar.key, bar.key + bar.gap};
   if (!popup_call(open, [&](tessera::Popup &p) { p.open(context); })) return true;
   if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
@@ -1643,7 +1675,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   if (glass_owner::the().claim(glass_owner::View::POPUP)) screen_motion::show(open->scrim, open->card);
   lv_area_t key;
   lv_obj_get_coords(open->close, &key);
-  ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), width, height,
+  ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), shape.width, shape.height,
            (int) (key.x1 + key.x2) / 2, (int) (key.y1 + key.y2) / 2);
   popup_call(open, [](tessera::Popup &p) { p.on_tick(rt::now_epoch()); });
   return true;
@@ -2352,31 +2384,38 @@ static SettingsStore &settings_store() {
   return store;
 }
 
-static void build_settings() {
-  auto &store = settings_store();
-  std::vector<std::pair<tessera::Plugin *, tessera::SettingsPage *>> added;
+using PluginPage = std::pair<tessera::Plugin *, tessera::SettingsPage *>;
+
+static settings_screen::Own *new_own(const char *words = nullptr) {
+  auto &owns = settings_store().owns;
+  owns.push_back(std::make_unique<settings_screen::Own>());
+  if (words) owns.back()->words = words;
+  return owns.back().get();
+}
+
+// Asks every plugin for its page; one that has nothing to set has none.
+static std::vector<PluginPage> ask_settings() {
+  std::vector<PluginPage> added;
   for (auto *p : tessera::plugins()) {
     auto page = std::make_unique<tessera::SettingsPage>();
     if (!p->settings(*page) || page->items.empty()) continue;
     if (page->title.empty()) page->title = *p->text("name") ? p->text("name") : p->plugin_id();
     if (page->icon.empty()) page->icon = "\U000F0A66";
     added.push_back({p, page.get()});
-    store.pages.push_back(std::move(page));
+    settings_store().pages.push_back(std::move(page));
   }
-  if (added.empty()) return;
-  using settings_screen::Row;
-  using settings_screen::Kind;
-  // The list of plugins: one row per plugin, opening its page.
-  auto list = std::make_unique<std::vector<Row>>();
+  return added;
+}
+
+// The list of plugins: one row per plugin, opening its page. In the colour of the Plugins part: a plugin's row is one
+// of its rows, as in the app.
+static void settings_list(const std::vector<PluginPage> &added) {
+  auto list = std::make_unique<std::vector<settings_screen::Row>>();
   for (size_t i = 0; i < added.size(); ++i) {
-    Row row{};
-    row.kind = Kind::page;
-    auto own = std::make_unique<settings_screen::Own>();
-    own->words = added[i].second->title.c_str();
-    row.own = own.get();
-    store.owns.push_back(std::move(own));
+    settings_screen::Row row{};
+    row.kind = settings_screen::Kind::page;
+    row.own = new_own(added[i].second->title.c_str());
     row.icon = added[i].second->icon.c_str();
-    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
     row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
@@ -2389,85 +2428,106 @@ static void build_settings() {
              (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
                                            static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
-  store.rows.push_back(std::move(list));
-  for (auto &[plugin, page] : added) {
-    auto rows = std::make_unique<std::vector<Row>>();
-    for (auto &item : page->items) {
-      Row row{};
-      auto own = std::make_unique<settings_screen::Own>();
-      own->words = item.label.c_str();
-      own->ctx = &item;
-      using Item = tessera::SettingsPage::Item;
-      switch (item.kind) {
-        case Item::TOGGLE: row.kind = Kind::toggle; break;
-        case Item::NUMBER:
-          row.kind = Kind::number;
-          row.low = item.low;
-          row.high = item.high;
-          row.step = item.step;
-          row.unit = item.unit.c_str();
-          break;
-        case Item::CHOICE: {
-          row.kind = Kind::choice;
-          auto words = std::make_unique<std::vector<const char *>>();
-          for (auto &option : item.options) words->push_back(option.c_str());
-          row.options = words->data();
-          row.option_count = static_cast<uint8_t>(std::min<size_t>(words->size(), 255));
-          store.options.push_back(std::move(words));
-          break;
-        }
-        case Item::ACTION:
-        case Item::CARD:
-          row.kind = Kind::action;
-          row.icon = item.icon.c_str();
-          if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
-          break;
-        case Item::INFO: row.kind = Kind::info; break;
-        case Item::GROUP: row.kind = Kind::group; break;
-      }
-      if (item.kind == Item::CARD) {
-        store.cards.push_back({plugin, item.card});
-        item.run = [plugin = plugin, card = item.card]() {
-          settings_screen::close();
-          tessera::open_card(plugin->plugin_id(), card.c_str());
-        };
-      }
-      own->read = [](void *c) -> int32_t {
-        auto *i = static_cast<Item *>(c);
-        return i->read ? i->read() : 0;
-      };
-      own->write = [](void *c, int32_t v) {
-        auto *i = static_cast<Item *>(c);
-        if (i->write) i->write(v);
-      };
-      own->run = [](void *c) {
-        auto *i = static_cast<Item *>(c);
-        if (i->run) i->run();
-      };
-      if (item.text) own->text = [](void *c) -> std::string { return static_cast<Item *>(c)->text(); };
-      if (item.active) own->active = [](void *c) { return static_cast<Item *>(c)->active(); };
-      row.own = own.get();
-      store.owns.push_back(std::move(own));
-      rows->push_back(row);
-      if (rows->size() == 255 && page->items.size() > 255) {  // a page counts its rows in a uint8_t
-        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
-                 (unsigned) page->items.size());
-        break;
-      }
+  settings_store().rows.push_back(std::move(list));
+}
+
+using SettingsItem = tessera::SettingsPage::Item;
+
+// What a row asks, by the kind of the plugin's item.
+static void settings_kind(settings_screen::Row &row, settings_screen::Own &own, const SettingsItem &item) {
+  using settings_screen::Kind;
+  switch (item.kind) {
+    case SettingsItem::TOGGLE: row.kind = Kind::toggle; break;
+    case SettingsItem::NUMBER:
+      row.kind = Kind::number;
+      row.low = item.low;
+      row.high = item.high;
+      row.step = item.step;
+      row.unit = item.unit.c_str();
+      break;
+    case SettingsItem::CHOICE: {
+      row.kind = Kind::choice;
+      auto words = std::make_unique<std::vector<const char *>>();
+      for (auto &option : item.options) words->push_back(option.c_str());
+      row.options = words->data();
+      row.option_count = static_cast<uint8_t>(std::min<size_t>(words->size(), 255));
+      settings_store().options.push_back(std::move(words));
+      break;
     }
-    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
-    const settings_screen::Own *said = nullptr;
-    if (page->summary) {
-      auto own = std::make_unique<settings_screen::Own>();
-      own->ctx = page;
-      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
-      said = own.get();
-      store.owns.push_back(std::move(own));
-    }
-    settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
-    store.rows.push_back(std::move(rows));
+    case SettingsItem::ACTION:
+    case SettingsItem::CARD:
+      row.kind = Kind::action;
+      row.icon = item.icon.c_str();
+      if (!item.confirm.empty()) own.confirm = item.confirm.c_str();
+      break;
+    case SettingsItem::INFO: row.kind = Kind::info; break;
+    case SettingsItem::GROUP: row.kind = Kind::group; break;
   }
+}
+
+// The item's functions as the settings page calls them: plain ones that get the item back.
+static void settings_calls(settings_screen::Own &own, SettingsItem &item) {
+  own.ctx = &item;
+  own.read = [](void *c) -> int32_t {
+    auto *i = static_cast<SettingsItem *>(c);
+    return i->read ? i->read() : 0;
+  };
+  own.write = [](void *c, int32_t v) {
+    auto *i = static_cast<SettingsItem *>(c);
+    if (i->write) i->write(v);
+  };
+  own.run = [](void *c) {
+    auto *i = static_cast<SettingsItem *>(c);
+    if (i->run) i->run();
+  };
+  if (item.text) own.text = [](void *c) -> std::string { return static_cast<SettingsItem *>(c)->text(); };
+  if (item.active) own.active = [](void *c) { return static_cast<SettingsItem *>(c)->active(); };
+}
+
+static settings_screen::Row settings_row(tessera::Plugin *plugin, SettingsItem &item) {
+  settings_screen::Row row{};
+  auto *own = new_own(item.label.c_str());
+  settings_kind(row, *own, item);
+  if (item.kind == SettingsItem::CARD) {
+    settings_store().cards.push_back({plugin, item.card});
+    item.run = [plugin, card = item.card]() {
+      settings_screen::close();
+      tessera::open_card(plugin->plugin_id(), card.c_str());
+    };
+  }
+  settings_calls(*own, item);
+  row.own = own;
+  return row;
+}
+
+static void settings_page(tessera::Plugin *plugin, tessera::SettingsPage *page) {
+  constexpr size_t MOST = 255;  // a page counts its rows in a uint8_t
+  auto rows = std::make_unique<std::vector<settings_screen::Row>>();
+  for (auto &item : page->items) {
+    if (rows->size() == MOST) {
+      ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
+               (unsigned) page->items.size());
+      break;
+    }
+    rows->push_back(settings_row(plugin, item));
+  }
+  // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+  settings_screen::Own *said = nullptr;
+  if (page->summary) {
+    said = new_own();
+    said->ctx = page;
+    said->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+  }
+  settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
+                                           settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
+  settings_store().rows.push_back(std::move(rows));
+}
+
+static void build_settings() {
+  const auto added = ask_settings();
+  if (added.empty()) return;
+  settings_list(added);
+  for (auto &[plugin, page] : added) settings_page(plugin, page);
 }
 
 static header_bar::Shown bar_item(const std::string &key) {

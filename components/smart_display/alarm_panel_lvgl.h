@@ -648,123 +648,162 @@ inline bool alarm_pad_back() {
 }
 
 inline uint32_t security_card_shape(const Tile &t);
-inline void render_alarm_detail(const CardPage &page) {
-  auto &t = page.t;
+// ---- What the alarm's card and a lock's share: their faces, their sizes and the room under the bar ----
+struct SecuritySheet {
   const bool large = ui::large();
-  const int width = page.width, height = page.height;
-  auto *heading = page.bar.title;
-  using namespace alarm_panel;
-  opened.placed = true;
-  if (alarm_pad.entity != t.entity) {
-    alarm_close_pad();
-    alarm_pad.entity = t.entity;
+  const lv_font_t *text = large ? detail_font : (control_font ? control_font : detail_font);
+  const lv_font_t *icons = tile_icon_font();
+  const lv_font_t *mini = mini_icon_font ? mini_icon_font : detail_font;
+  alarm_panel::Metrics m;
+  int top, bottom;
+  // The ring round the big disc: its line, and the air between the two.
+  const int ring_w = ui::px(large ? 8 : 5), ring_gap = ring_w;
+
+  explicit SecuritySheet(const CardPage &page) {
+    this->m.large = this->large;
+    this->m.touch = ui::touch_min();
+    this->m.text_h = lv_font_get_line_height(this->text);
+    this->m.icon_h = this->icons ? lv_font_get_line_height(this->icons) : this->m.text_h;
+    this->m.side = overlay_card::pad();
+    this->top = ui::px(this->large ? 80 : 50) + lv_font_get_line_height(detail_font) + this->m.gap();
+    this->bottom = page.height - ui::px(this->large ? 18 : 8);
   }
-  // A keypad to disarm closes when the panel is disarmed another way.
+
+  // The icons of a key `h` high, `air` of it kept free.
+  const lv_font_t *icons_in(int h, int air) const {
+    return this->icons && lv_font_get_line_height(this->icons) <= h - ui::px(air) ? this->icons : this->mini;
+  }
+  // How far the disc of a state grows as it beats.
+  int beat() const { return ui::px(this->large ? 28 : 14); }
+};
+
+// The card starts again: the keypad it finds open is another entity's, or stays.
+inline void security_begin(const Tile &t) {
+  opened.placed = true;
+  if (alarm_pad.entity == t.entity) return;
+  alarm_close_pad();
+  alarm_pad.entity = t.entity;
+}
+
+inline void security_forget(const Tile &t) {
+  alarm_red = false;
+  alarm_forget_widgets();
+  card_shaped(t, security_card_shape);
+}
+
+// The keypad in the card's place, titled as Home Assistant's code dialog (Disarm, Arm away, Unlock). It starts right
+// under the bar and takes the glass to its bottom edge.
+inline void security_keypad(const CardPage &page, const SecuritySheet &s, const char *title, bool first = false) {
+  if (page.bar.title) label(page.bar.title, title);
+  render_code_pad(s.m, page.width, detail_bar::bottom() + s.m.gap(), page.height - s.m.gap(), s.text, s.icons, s.mini,
+                  first);
+}
+
+// Going off or counting someone in, a panel that asks a code is its keypad at once (design B): no card with one Disarm
+// key first. A keypad open to arm turns into the one to disarm. One to disarm closes when the panel is disarmed another
+// way. True while the keypad is all there is of the card.
+inline bool alarm_keypad_follows(const Tile &t) {
+  using alarm_panel::DISARM;
   if (alarm_pad.open && (!t.available() || (alarm_pad.mode == DISARM && t.state == "disarmed"))) alarm_close_pad();
-  // Going off or counting someone in, a panel that asks a code is its keypad at once (design B): no card with one
-  // Disarm key first. A keypad open to arm turns into the one to disarm.
-  const bool keypad_first = alarm_keypad_first(t);
-  if (keypad_first && (!alarm_pad.open || alarm_pad.mode != DISARM)) {
+  if (!alarm_keypad_first(t)) return false;
+  if (!alarm_pad.open || alarm_pad.mode != DISARM) {
     alarm_wipe(alarm_pad.code);
     alarm_pad.open = true;
     alarm_pad.mode = DISARM;
     alarm_pad.note = 0;
     alarm_pad.entity = t.entity;
   }
-  alarm_red = false;
-  alarm_forget_widgets();
-  card_shaped(t, security_card_shape);
-  const lv_font_t *text = large ? detail_font : (control_font ? control_font : detail_font);
-  const lv_font_t *icons = tile_icon_font();
-  const lv_font_t *mini = mini_icon_font ? mini_icon_font : detail_font;
-  Metrics m;
-  m.large = large;
-  m.touch = ui::touch_min();
-  m.text_h = lv_font_get_line_height(text);
-  m.icon_h = icons ? lv_font_get_line_height(icons) : m.text_h;
-  m.side = overlay_card::pad();
-  const int top = ui::px(large ? 80 : 50) + lv_font_get_line_height(detail_font) + m.gap(),
-            bottom = height - ui::px(large ? 18 : 8);
-  const bool on = t.active(), available = t.available();
-  const uint32_t colour = on ? color(t.state) : theme::STATE_OFF;
-  if (alarm_pad.open) {
-    // The keypad in the card's place, titled as Home Assistant's code dialog: Disarm, Arm away. It starts right under
-    // the bar and takes the glass to its bottom edge.
-    if (heading) label(heading, alarm_action_text(alarm_pad.mode));
-    render_code_pad(m, width, detail_bar::bottom() + m.gap(), height - m.gap(), text, icons, mini, keypad_first);
-    return;
-  }
-  // The card: the shield on its white card, and the modes or the one Disarm key.
-  const bool urgent_card = urgent(t.state) && available;
-  const auto offered = modes(t.supported);
-  const auto l = card_layout(m, width, top, bottom, urgent_card ? 0 : (unsigned) offered.size(), urgent_card);
-  detail_card(l.hero.x, l.hero.y, l.hero.w, l.hero.h);
-  const int icon_h = m.icon_h, ring_w = ui::px(large ? 8 : 5), ring_gap = ui::px(large ? 8 : 5);
-  int d = std::min(std::min(l.hero.w, l.hero.h) - 2 * (ring_w + ring_gap) - ui::px(large ? 10 : 6), icon_h * 5 / 2);
-  d = std::max(d, icon_h + ui::px(8));
-  const int cx = l.hero.cx(), cy = l.hero.cy();
-  // The disc that says the state (theme::state_disc): armed is the one it stands for.
-  const theme::Dress hero = theme::state_disc(colour, available, colour != theme::STATE_OFF);
-  auto *circle = kit::box(detail_root, {{cx - d / 2, cy - d / 2, d, d}, hero.ground, d / 2});
-  theme::rim(circle, hero.rim > 0);
-  if (icons) {
+  return true;
+}
+
+// The shield swings while the panel goes off.
+inline void alarm_swing(lv_obj_t *icon, int icon_h) {
+  lv_anim_t a;
+  lv_anim_init(&a);
+  lv_anim_set_var(&a, icon);
+  lv_anim_set_values(&a, 0, 1000);
+  lv_anim_set_duration(&a, 1000);
+  lv_anim_set_custom_exec_cb(&a, alarm_swing_exec);
+  lv_anim_set_user_data(&a, (void *) (intptr_t) std::max(2, icon_h / 10));
+  lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+  screen_motion::start(&a);
+}
+
+// The shield on the disc that says the state (theme::state_disc: armed is the one it stands for), with its ring.
+inline void alarm_shield(const Tile &t, const SecuritySheet &s, const ui::Rect &hero) {
+  const uint32_t colour = t.active() ? alarm_panel::color(t.state) : theme::STATE_OFF;
+  const int icon_h = s.m.icon_h, ring = s.ring_w + s.ring_gap, air = ui::px(s.large ? 10 : 6);
+  const int d = std::max(std::min(std::min(hero.w, hero.h) - 2 * ring - air, icon_h * 5 / 2), icon_h + ui::px(8));
+  const int cx = hero.cx(), cy = hero.cy();
+  const theme::Dress dress = theme::state_disc(colour, t.available(), colour != theme::STATE_OFF);
+  auto *circle = kit::box(detail_root, {{cx - d / 2, cy - d / 2, d, d}, dress.ground, d / 2});
+  theme::rim(circle, dress.rim > 0);
+  if (s.icons) {
     auto *icon =
         kit::words(circle, t.icon.empty() ? alarm_panel::icon(t.state) : t.icon.c_str(),
-                   {.y = (d - icon_h) / 2, .w = d, .font = icons, .ink = hero.ink, .align = LV_TEXT_ALIGN_CENTER});
-    if (t.state == "triggered" && awake()) {
-      lv_anim_t a;
-      lv_anim_init(&a);
-      lv_anim_set_var(&a, icon);
-      lv_anim_set_values(&a, 0, 1000);
-      lv_anim_set_duration(&a, 1000);
-      lv_anim_set_custom_exec_cb(&a, alarm_swing_exec);
-      lv_anim_set_user_data(&a, (void *) (intptr_t) std::max(2, icon_h / 10));
-      lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
-      screen_motion::start(&a);
-    }
+                   {.y = (d - icon_h) / 2, .w = d, .font = s.icons, .ink = dress.ink, .align = LV_TEXT_ALIGN_CENTER});
+    if (t.state == "triggered" && awake()) alarm_swing(icon, icon_h);
   }
-  alarm_card_ring(t, cx, cy, d + 2 * (ring_w + ring_gap), ring_w);
-  if (awake() && available) {
-    const AlarmLook look = alarm_look(t);
-    if (look == LOOK_PENDING || look == LOOK_TRIGGERED)
-      alarm_beat(circle, theme::state(colour), look == LOOK_PENDING ? 600 : 1000, ui::px(large ? 28 : 14), false);
-    else if (look == LOOK_NONE && alarm_arrived(t)) alarm_spring(circle, armed(t.state) ? 450 : 0);
+  alarm_card_ring(t, cx, cy, d + 2 * ring, s.ring_w);
+  if (!awake() || !t.available()) return;
+  const AlarmLook look = alarm_look(t);
+  if (look == LOOK_PENDING || look == LOOK_TRIGGERED)
+    alarm_beat(circle, theme::state(colour), look == LOOK_PENDING ? 600 : 1000, s.beat(), false);
+  else if (look == LOOK_NONE && alarm_arrived(t)) alarm_spring(circle, alarm_panel::armed(t.state) ? 450 : 0);
+}
+
+// A mode's key: the one the panel is in on its colour, any other white with its icon in the mode's colour, as Home
+// Assistant colours its choices.
+inline void alarm_mode_key(const Tile &t, const SecuritySheet &s, const ui::Rect &at, unsigned mode) {
+  using namespace alarm_panel;
+  const bool current = t.state == MODES[mode].state, disarm = mode == DISARM;
+  kit::Tone tone = kit::LINED;
+  kit::Colour icon_ink = disarm ? kit::Colour(theme::SLATE) : kit::Colour(theme::foreground(GREEN));
+  if (current) {
+    tone = {theme::chosen(theme::state(disarm ? theme::STATE_OFF : GREEN)), theme::KEY, theme::ON_ACCENT,
+            kit::Tone::NEVER};
+    icon_ink = kit::NONE;
   }
-  if (urgent_card) {
-    const lv_font_t *disarm_icons = icons && lv_font_get_line_height(icons) <= l.disarm.h - ui::px(8) ? icons : mini;
+  card_key({.at = at,
+            .icon = MODES[mode].icon,
+            .words = alarm_mode_text(mode),
+            .font = s.text,
+            .icon_font = s.icons_in(at.h, 10),
+            .icon_ink = icon_ink,
+            .tone = tone,
+            .margin = ui::px(10)},
+           {alarm_mode_tap, (int) mode});
+}
+
+// The card: the shield on its white card, and the modes or, while the panel goes off, the one Disarm key.
+inline void render_alarm_detail(const CardPage &page) {
+  using namespace alarm_panel;
+  auto &t = page.t;
+  security_begin(t);
+  const bool keypad_first = alarm_keypad_follows(t);
+  security_forget(t);
+  const SecuritySheet s(page);
+  if (alarm_pad.open) {
+    security_keypad(page, s, alarm_action_text(alarm_pad.mode), keypad_first);
+    return;
+  }
+  const bool urgent_card = urgent(t.state) && t.available();
+  const auto offered = modes(t.supported);
+  const auto l =
+      card_layout(s.m, page.width, s.top, s.bottom, urgent_card ? 0 : (unsigned) offered.size(), urgent_card);
+  detail_card(l.hero.x, l.hero.y, l.hero.w, l.hero.h);
+  alarm_shield(t, s, l.hero);
+  if (urgent_card)
     card_key({.at = l.disarm,
               .icon = glyph::SHIELD_OFF,
               .words = alarm_action_text(DISARM),
-              .font = watch_font ? watch_font : text,
-              .icon_font = disarm_icons,
+              .font = watch_font ? watch_font : s.text,
+              .icon_font = s.icons_in(l.disarm.h, 8),
               .tone = ALARM_DARK,
               .margin = ui::px(10)},
              {alarm_mode_tap, DISARM});
-    return;
-  }
-  const lv_font_t *key_icons =
-      icons && lv_font_get_line_height(icons) <= (l.key_count ? l.keys[0].h : 0) - ui::px(10) ? icons : mini;
-  for (unsigned i = 0; i < l.key_count; ++i) {
-    const unsigned mode = offered[i];
-    const bool current = t.state == MODES[mode].state;
-    kit::Tone tone = kit::LINED;
-    if (current)
-      tone = {theme::chosen(theme::state(mode == DISARM ? theme::STATE_OFF : GREEN)), theme::KEY, theme::ON_ACCENT,
-              kit::Tone::NEVER};
-    // The icon in the mode's colour on a white key, as Home Assistant colours its choices.
-    const kit::Colour icon_ink = current          ? kit::NONE
-                                 : mode == DISARM ? kit::Colour(theme::SLATE)
-                                                  : kit::Colour(theme::foreground(GREEN));
-    card_key({.at = l.keys[i],
-              .icon = MODES[mode].icon,
-              .words = alarm_mode_text(mode),
-              .font = text,
-              .icon_font = key_icons,
-              .icon_ink = icon_ink,
-              .tone = tone,
-              .margin = ui::px(10)},
-             {alarm_mode_tap, (int) mode});
-  }
+  else
+    for (unsigned i = 0; i < l.key_count; ++i) alarm_mode_key(t, s, l.keys[i], offered[i]);
 }
 
 // The alarm's card claims the glass while its panel goes off or counts someone in (glass_owner.h): an alert, a ring, a

@@ -280,122 +280,107 @@ inline void lock_tap(Tile &, int act) {
   if (act < (int) lock_panel::NONE) lock_do(detail_index, (lock_panel::Act) act, true);
 }
 
+// What a lock's card says and does now: the lock, what its tile allows of it, and the first of its keys that waits.
+struct LockCard {
+  const Tile &t;
+  const lock_panel::Lock lock = lock_of(t);
+  const lock_panel::Guard guard = lock_guard(t);
+  const lock_panel::Act primary = lock_panel::primary(lock, guard);
+  // Its big key asks for a second tap; the Open door key that waits asks on its own.
+  const bool asks = lock_asking(t, true) && !lock_asking(t, true, lock_panel::OPEN);
+  const uint32_t colour = asks ? lock_panel::ORANGE : lock_panel::color(t.state);
+  bool works() const {
+    return this->primary != lock_panel::NONE && lock_panel::can(this->lock, this->primary, this->guard);
+  }
+};
+
+// The word under the big key: what a tap does, "Confirm" in orange while it waits, the state while it moves, and why a
+// lock-only tile's locked lock does nothing.
+inline std::string lock_card_word(const LockCard &c) {
+  if (!c.t.available()) return tr(txt::ha_unavailable);
+  if (c.asks) return tr(txt::lock_confirm);
+  if (lock_panel::moving(c.t.state)) return lock_state_text(c.t.state);
+  if (c.primary != lock_panel::NONE) return lock_action_text(c.primary);
+  return c.guard == lock_panel::Guard::LOCK_ONLY ? tr(txt::lock_lock_only) : "";
+}
+
+// The lock itself is the big key, as Apple's Home and Home Assistant's own lock dialog make the lock the control: a
+// round key in its state's colour, and under it the word of what a tap does (Lock, Unlock, Confirm).
+inline void lock_big_key(const LockCard &c, const SecuritySheet &s, const ui::Rect &hero) {
+  const Tile &t = c.t;
+  const int ring = s.ring_w + s.ring_gap, inner = ui::px(s.large ? 10 : 6);
+  const HeroKey k = hero_key({hero.x, hero.y, hero.w, hero.h}, s.m.text_h, ring);
+  // The key is the disc that says the state (theme::state_disc): shut, locked or jammed, is the one it stands for.
+  const theme::Dress dress = theme::state_disc(c.colour, t.available(), t.state == "locked" || t.state == "jammed");
+  auto *big = card_key({.at = {k.cx - k.d / 2, k.cy - k.d / 2, k.d, k.d},
+                        .icon = "",
+                        .tone = {dress.ground, theme::pressed(dress.ground), dress.ink,
+                                 dress.rim ? kit::Tone::ALWAYS : kit::Tone::NEVER},
+                        .enabled = c.works()},
+                       {lock_tap, (int) c.primary});
+  hero_key_face(big,
+                c.asks           ? lock_panel::glyph::LOCK_OPEN
+                : t.icon.empty() ? lock_panel::icon(t.state)
+                                 : t.icon.c_str(),
+                dress.ink);
+  const bool confirms = c.asks && t.available();
+  kit::words(detail_root, lock_card_word(c),
+             {.x = hero.x + inner,
+              .y = k.word_y,
+              .w = hero.w - 2 * inner,
+              .font = s.text,
+              .ink = confirms ? kit::Colour(theme::foreground(lock_panel::ORANGE)) : kit::Colour(theme::INK),
+              .align = LV_TEXT_ALIGN_CENTER});
+  lock_card_ring(t, k.cx, k.cy, k.d + 2 * ring, s.ring_w);
+  if (!awake() || !t.available()) return;
+  const uint32_t glow = theme::state(c.colour);
+  const bool locked = t.state == "locked";
+  if (c.asks) alarm_beat(big, glow, 1000, s.beat(), false);
+  else if (lock_panel::moving(t.state)) alarm_beat(big, glow, 1600, s.beat(), false);
+  else if (alarm_arrived(t)) {
+    if (locked) alarm_beat(big, glow, 600, s.beat(), true);
+    alarm_spring(big, locked ? 450 : 0);
+  }
+}
+
+// A key under it, neutral as Home Assistant's dialog draws them: the colour belongs to the lock, not to what a key
+// does. One that waits for its second tap turns orange and asks, as Home Assistant's Open door key does.
+inline void lock_side_key(const LockCard &c, const SecuritySheet &s, const ui::Rect &at, lock_panel::Act act) {
+  const bool opens = act == lock_panel::OPEN, waiting = lock_asking(c.t, true, act);
+  const uint32_t ask = theme::state(lock_panel::ORANGE);
+  const std::string words = !waiting ? std::string(lock_action_text(act))
+                            : opens  ? tr(txt::ha_lock_action_open_door_confirm)
+                                     : tr(txt::lock_really_unlock);
+  card_key({.at = at,
+            .icon = act == lock_panel::UNLOCK ? lock_panel::glyph::LOCK_OPEN : lock_panel::glyph::DOOR_OPEN,
+            .words = words.c_str(),
+            .font = s.text,
+            .icon_font = s.icons_in(at.h, 10),
+            .tone = waiting ? kit::Tone{ask, theme::pressed(ask), theme::ON_ACCENT, kit::Tone::NEVER} : kit::LINED,
+            .margin = ui::px(10),
+            .enabled = lock_panel::can(c.lock, act, c.guard)},
+           {lock_tap, (int) act});
+}
+
 inline void render_lock_detail(const CardPage &page) {
   auto &t = page.t;
-  const bool large = ui::large();
-  const int width = page.width, height = page.height;
-  auto *heading = page.bar.title;
-  using namespace alarm_panel;
-  opened.placed = true;
-  if (alarm_pad.entity != t.entity) {
-    alarm_close_pad();
-    alarm_pad.entity = t.entity;
-  }
+  security_begin(t);
   if (alarm_pad.open && !t.available()) alarm_close_pad();
-  alarm_red = false;
-  alarm_forget_widgets();
+  security_forget(t);
   lock_ring = nullptr;
-  card_shaped(t, security_card_shape);
-  const lv_font_t *text = large ? detail_font : (control_font ? control_font : detail_font);
-  const lv_font_t *icons = tile_icon_font();
-  const lv_font_t *mini = mini_icon_font ? mini_icon_font : detail_font;
-  Metrics m;
-  m.large = large;
-  m.touch = ui::touch_min();
-  m.text_h = lv_font_get_line_height(text);
-  m.icon_h = icons ? lv_font_get_line_height(icons) : m.text_h;
-  m.side = overlay_card::pad();
-  const int top = ui::px(large ? 80 : 50) + lv_font_get_line_height(detail_font) + m.gap(),
-            bottom = height - ui::px(large ? 18 : 8);
+  SecuritySheet s(page);
   if (alarm_pad.open) {
-    // The keypad in the card's place, titled as the key that asked for it: Unlock, Lock, Open door.
-    if (heading) label(heading, lock_action_text(alarm_pad.mode));
-    render_code_pad(m, width, detail_bar::bottom() + m.gap(), height - m.gap(), text, icons, mini);
+    security_keypad(page, s, lock_action_text(alarm_pad.mode));
     return;
   }
-  const auto lock = lock_of(t);
-  const auto guard = lock_guard(t);
-  const auto primary = lock_panel::primary(lock, guard);
-  const auto keys = lock_panel::secondary(lock, guard);
-  const bool available = t.available();
-  const bool asking = lock_asking(t, true);
   // The lock's hero is its control, so it takes the height the alarm's shield leaves to its keys.
-  m.hero_cap = ui::px(large ? 300 : 190);
-  const auto l = card_layout(m, width, top, bottom, keys.count, false);
+  s.m.hero_cap = ui::px(s.large ? 300 : 190);
+  const LockCard card{t};
+  const auto keys = lock_panel::secondary(card.lock, card.guard);
+  const auto l = alarm_panel::card_layout(s.m, page.width, s.top, s.bottom, keys.count, false);
   detail_card(l.hero.x, l.hero.y, l.hero.w, l.hero.h);
-  // The lock itself is the big key, as Apple's Home and Home Assistant's own lock dialog make the lock the control:
-  // a round key in its state's colour, and under it the word of what a tap does (Lock, Unlock, Confirm).
-  const int ring_w = ui::px(large ? 8 : 5), ring_gap = ui::px(large ? 8 : 5), inner = ui::px(large ? 10 : 6);
-  const HeroKey k = hero_key({l.hero.x, l.hero.y, l.hero.w, l.hero.h}, m.text_h, ring_w + ring_gap);
-  const int d = k.d, cx = k.cx, cy = k.cy;
-  const bool waits_open = lock_asking(t, true, lock_panel::OPEN);
-  const uint32_t colour = asking && !waits_open ? lock_panel::ORANGE : lock_panel::color(t.state);
-  // The key is the disc that says the state (theme::state_disc): shut, locked or jammed, is the one it stands for.
-  const bool shut = t.state == "locked" || t.state == "jammed";
-  const theme::Dress hero = theme::state_disc(colour, available, shut);
-  const bool does_nothing = primary == lock_panel::NONE || !lock_panel::can(lock, primary, guard);
-  auto *big = card_key(
-      {.at = {cx - d / 2, cy - d / 2, d, d},
-       .icon = "",
-       .tone = {hero.ground, theme::pressed(hero.ground), hero.ink, hero.rim ? kit::Tone::ALWAYS : kit::Tone::NEVER},
-       .enabled = !does_nothing},
-      {lock_tap, (int) primary});
-  hero_key_face(big,
-                asking && !waits_open ? lock_panel::glyph::LOCK_OPEN
-                                      : (t.icon.empty() ? lock_panel::icon(t.state) : t.icon.c_str()),
-                hero.ink);
-  // The word under the key: what a tap does, "Confirm" in orange while it waits, the state while it moves, and why a
-  // lock-only tile's locked lock does nothing.
-  std::string word;
-  uint32_t ink = theme::hex(theme::INK);
-  if (!available) word = tr(txt::ha_unavailable);
-  else if (asking && !waits_open) {
-    word = tr(txt::lock_confirm);
-    ink = theme::foreground(lock_panel::ORANGE);
-  } else if (lock_panel::moving(t.state)) word = lock_state_text(t.state);
-  else if (primary == lock_panel::NONE && guard == lock_panel::Guard::LOCK_ONLY) word = tr(txt::lock_lock_only);
-  else if (primary != lock_panel::NONE) word = lock_action_text(primary);
-  auto *caption = kit::words(detail_root, word,
-                             {.x = l.hero.x + inner,
-                              .y = k.word_y,
-                              .w = l.hero.w - 2 * inner,
-                              .font = text,
-                              .ink = ink,
-                              .align = LV_TEXT_ALIGN_CENTER});
-  lv_label_set_long_mode(caption, LV_LABEL_LONG_DOT);
-  lock_card_ring(t, cx, cy, d + 2 * (ring_w + ring_gap), ring_w);
-  if (awake() && available) {
-    if (asking && !waits_open) alarm_beat(big, theme::state(colour), 1000, ui::px(large ? 28 : 14), false);
-    else if (lock_panel::moving(t.state)) alarm_beat(big, theme::state(colour), 1600, ui::px(large ? 28 : 14), false);
-    else if (alarm_arrived(t)) {
-      if (t.state == "locked") alarm_beat(big, theme::state(colour), 600, ui::px(large ? 28 : 14), true);
-      alarm_spring(big, t.state == "locked" ? 450 : 0);
-    }
-  }
-  const lv_font_t *key_icons =
-      icons && lv_font_get_line_height(icons) <= (l.key_count ? l.keys[0].h : 0) - ui::px(10) ? icons : mini;
-  for (unsigned i = 0; i < l.key_count; ++i) {
-    const auto act = keys.act[i];
-    const bool waiting = lock_asking(t, true, act);
-    // A key that waits for its second tap turns orange and asks, as Home Assistant's Open door key does.
-    const uint32_t ask = theme::state(lock_panel::ORANGE);
-    const kit::Tone tone =
-        waiting ? kit::Tone{ask, theme::pressed(ask), theme::ON_ACCENT, kit::Tone::NEVER} : kit::LINED;
-    const char *glyph = act == lock_panel::UNLOCK ? lock_panel::glyph::LOCK_OPEN : lock_panel::glyph::DOOR_OPEN;
-    const std::string label_text =
-        waiting ? (act == lock_panel::OPEN ? tr(txt::ha_lock_action_open_door_confirm) : tr(txt::lock_really_unlock))
-                : lock_action_text(act);
-    // Neutral keys, as Home Assistant's dialog draws them: the colour belongs to the lock, not to what a key does.
-    card_key({.at = l.keys[i],
-              .icon = glyph,
-              .words = label_text.c_str(),
-              .font = text,
-              .icon_font = key_icons,
-              .tone = tone,
-              .margin = ui::px(10),
-              .enabled = lock_panel::can(lock, act, guard)},
-             {lock_tap, (int) act});
-  }
+  lock_big_key(card, s, l.hero);
+  for (unsigned i = 0; i < l.key_count; ++i) lock_side_key(card, s, l.keys[i], keys.act[i]);
 }
 
 // A new state of a lock arrived (page_receiver): an attempt may be settled by it, and a "tap again" for it ends.

@@ -51,7 +51,7 @@ class TheScreens(unittest.TestCase):
         text = (ROOT / 'components/smart_display/weather_mood.h').read_text()
         for word in ('clear-night', 'cloudy', 'exceptional', 'fog', 'hail', 'lightning', 'lightning-rainy', 'partlycloudy', 'pouring', 'rainy',
                      'snowy', 'snowy-rainy', 'sunny', 'windy', 'windy-variant'):
-            self.assertIn(f'is("{word}")', text)
+            self.assertIn(f's == "{word}"', text)
 
 
 class TheNumbers(unittest.TestCase):

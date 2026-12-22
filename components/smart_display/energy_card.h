@@ -363,111 +363,171 @@ inline int smallest(const std::vector<Row> &rows) {
   return 1000;
 }
 
+// One try of a fit: a form of the card (what its circles carry) in one step of its faces.
+struct Try {
+  const Measure &m;
+  const int w, h;
+  const Shape &sh;
+  const Mode &md;
+  Steps st;
+  const int rows;
+  int value_w = 0, arrowed = 0, charge_w = 0;  // the widest number, with its arrow, and the charge before a number
+  int d_text = 0;                              // the smallest circle that holds the words
+  int lab = 0, above = 0, below = 0;           // the names' room, over the top row and under the lowest
+
+  float gap_f() const { return this->md.one || this->md.compact ? 0.25f : 0.375f; }
+  // The three columns of a standing card keep the lying rows' pitch.
+  float across() const {
+    return this->sh.vertical ? this->w / (3 + 2 * this->gap_f())
+                             : this->w / (this->sh.cols + 0.45f * (this->sh.cols - 1));
+  }
+  void weigh_words(const std::vector<std::string> &values);
+  void weigh_names();
+  float down() const;
+  int room() const;
+  bool numbers_fit() const;
+  void stand(Fit &r) const;
+  void lie(Fit &r) const;
+};
+
+// The rows of text in the fullest circle this card has, and the circle that holds them.
+inline void Try::weigh_words(const std::vector<std::string> &values) {
+  const auto &m = this->m;
+  const auto &md = this->md;
+  const int vh = m.line[this->st.value], ih = m.line[this->st.icon];
+  // Room for the widest number on the card, at least "8.8 kW".
+  this->value_w = m.width(this->st.value, "8.8 kW");
+  for (auto &v : values) this->value_w = std::max(this->value_w, m.width(this->st.value, v));
+  this->arrowed = md.arrows ? this->value_w + m.width(this->st.arrow, utf8(ARROW_LEFT)) + ui::px(2) : this->value_w;
+  // The glyph's row: the battery's glyph and its charge side by side where the card shows it.
+  const bool charge = this->sh.charge && md.charge;
+  const int full_w = m.width(this->st.value, "100 %");
+  this->charge_w = charge ? full_w + ui::px(6) : 0;
+  const Row bare{ih, ih}, number{vh, this->value_w}, moving{vh, this->arrowed};
+  const Row glyph = charge && !md.compact
+                        ? Row{std::max(ih, vh), m.width(this->st.icon, utf8(battery_glyph(100))) + ui::px(2) + full_w}
+                        : bare;
+  if (md.compact) {
+    this->d_text = int(std::ceil(smallest({glyph}) * 1.15f));
+    return;
+  }
+  std::vector<Row> worst;
+  if (md.one) worst = {glyph, number};
+  else if (this->sh.lines < 2) worst = {bare, number};
+  else if (md.both) worst = {glyph, moving, moving};
+  else worst = {glyph, moving};
+  this->d_text = std::max(smallest(worst), smallest({bare, number}));
+}
+
+// Names over the top row and under the lowest; between rows a gap of 30/80 of a circle (Home Assistant's 110 px pitch
+// at 80 px circles) that also holds the names under the middle row.
+inline void Try::weigh_names() {
+  if (!this->md.labels) return;
+  this->lab = this->m.line[this->st.label] * (this->md.compact ? 1 : this->sh.label_lines) + ui::px(2);
+  this->above = (this->sh.vertical ? this->sh.grid_row : this->sh.top) ? this->lab : 0;
+  this->below = this->lab;
+}
+
+// The circle the height has room for. Standing, the rows stretch like the lying columns: at least 0.45 of a circle that
+// also holds the names under each row.
+inline float Try::down() const {
+  const float room = this->h - this->above - this->below;
+  const int gaps = this->rows - 1;
+  if (this->sh.vertical) {
+    const float d = room / (this->rows + 0.45f * gaps);
+    return this->md.labels && 0.45f * d < this->lab + 0.2f * d ? (room - gaps * this->lab) / (this->rows + 0.2f * gaps)
+                                                               : d;
+  }
+  const float d = room / (this->rows + this->gap_f() * gaps);
+  return this->md.labels && gaps > 0 && this->gap_f() * d < this->lab ? (room - gaps * this->lab) / float(this->rows)
+                                                                      : d;
+}
+
+inline int Try::room() const {
+  const int room = int(std::floor(std::min(this->down(), this->across())));
+  if (room >= this->d_text || !this->md.labels || this->sh.vertical || this->rows <= 1) return room;
+  // Lying with names, the rows may close up to a line of names apart before the card gives up names or devices: a car
+  // charging at 11 kW makes every circle wider, and Home Assistant's own pitch is a look, not a rule.
+  const float closed = (this->h - this->above - this->below - (this->rows - 1) * this->lab) / float(this->rows);
+  return int(std::floor(std::min<float>(closed, this->across())));
+}
+
+// The compact form writes its numbers beside its circles. Lying, the battery's number stands alone under the bottom row
+// (the compact form shows no devices): the charge before it may take the card's width.
+inline bool Try::numbers_fit() const {
+  if (!this->md.compact) return true;
+  const int plain = this->arrowed + ui::px(4), charged = this->arrowed + this->charge_w + ui::px(4);
+  if (this->sh.vertical) return charged <= (1 + this->gap_f()) * this->across() * 0.95f;
+  return plain <= this->w / float(this->sh.cols - 1) * 0.9f && charged <= this->w * 0.95f;
+}
+
+// Standing: a row for the grid, one for the sources, the house, and the devices under it.
+inline void Try::stand(Fit &r) const {
+  const int gaps = this->rows - 1, names = this->above + this->below;
+  const float pitch = r.d * (1 + this->gap_f()),
+              gap = std::max(0.45f * r.d, this->md.labels ? this->lab + 0.2f * r.d : 0.f);
+  r.cols = 3;
+  for (int i = 0; i < 3; ++i) r.x[i] = this->w / 2.f + (i - 1) * pitch;
+  const float length = std::min<float>(this->h - names, std::max(r.d * 5.875f, this->rows * r.d + gaps * gap)),
+              stride = gaps > 0 ? (length - r.d) / gaps : 0;
+  float y = (this->h - this->above - length - this->below) / 2.f + this->above + r.d / 2.f;
+  auto row = [&](float &at) {
+    at = y;
+    y += stride;
+  };
+  if (this->sh.grid_row) row(r.y_grid);
+  if (this->sh.source_row) row(r.y_sources);
+  row(r.y_home);
+  if (this->sh.device_row) row(r.y_devices);
+}
+
+// Lying: a middle row with one above and one below it where the card has them.
+inline void Try::lie(Fit &r) const {
+  const int gaps = this->rows - 1, names = this->above + this->below, circles = this->rows * r.d;
+  r.cols = this->sh.cols;
+  const int gap =
+      gaps > 0 ? std::max(this->lab, std::min(int(this->gap_f() * r.d), (this->h - names - circles) / gaps)) : 0;
+  const float width = std::min<float>(this->w, r.d * 5.875f);  // the card's max-width of 470 px at 80 px circles
+  const float x0 = (this->w - width) / 2;
+  for (int i = 0; i < r.cols; ++i) r.x[i] = x0 + r.d / 2.f + i * (width - r.d) / (r.cols - 1);
+  float y = (this->h - (names + circles + gaps * gap)) / 2.f + this->above;
+  auto row = [&](float &at) {
+    at = y + r.d / 2.f;
+    y += r.d + gap;
+  };
+  if (this->sh.top) row(r.y_top);
+  row(r.y_mid);
+  if (this->sh.bottom) row(r.y_bottom);
+}
+
+// The richest form in the largest step whose circles hold their words in this room; none (`d` 0) where no form does.
 inline Fit fit(const Measure &m, int w, int h, const Shape &sh, const std::vector<std::string> &values) {
   const int rows = sh.vertical ? sh.grid_row + sh.source_row + 1 + sh.device_row : 1 + sh.top + sh.bottom;
-  for (int pass = 0; pass < PASSES; ++pass) {
-    const Mode &md = MODES[pass];
-    const float gap_f = md.one || md.compact ? 0.25f : 0.375f;
+  for (int pass = 0; pass < PASSES; ++pass)
     for (int step = 0; step < int(sizeof(LADDER) / sizeof(LADDER[0])); ++step) {
+      const Mode &md = MODES[pass];
       Steps st = LADDER[step];
       if (!m.line[st.value] || !m.line[st.icon] || !m.line[st.arrow]) continue;
       if (md.compact) st.label = st.value;  // the numbers take the names' place, in the value's size
-      const int vh = m.line[st.value], ih = m.line[st.icon];
-      // Room for the widest number on the card, at least "8.8 kW".
-      int value_w = m.width(st.value, "8.8 kW");
-      for (auto &v : values) value_w = std::max(value_w, m.width(st.value, v));
-      const int arrowed = md.arrows ? value_w + m.width(st.arrow, utf8(ARROW_LEFT)) + ui::px(2) : value_w;
-      // The glyph's row: the battery's glyph and its charge side by side where the card shows it.
-      const int charge_w = sh.charge && md.charge ? m.width(st.value, "100 %") + ui::px(6) : 0;  // before a number
-      const Row glyph = sh.charge && md.charge && !md.compact
-                            ? Row{std::max(ih, vh),
-                                  m.width(st.icon, utf8(battery_glyph(100))) + ui::px(2) + m.width(st.value, "100 %")}
-                            : Row{ih, ih};
-      std::vector<Row> worst;  // the fullest circle this card has
-      if (md.compact) worst = {glyph};
-      else if (md.one) worst = {glyph, {vh, value_w}};
-      else if (sh.lines >= 2) {
-        worst = {glyph, {vh, arrowed}};
-        if (md.both) worst.push_back({vh, arrowed});
-      } else worst = {{ih, ih}, {vh, value_w}};
-      const int d_text = md.compact ? int(std::ceil(smallest(worst) * 1.15f))
-                                    : std::max(smallest(worst), smallest({{ih, ih}, {vh, value_w}}));
-      // Names over the top row and under the lowest; between rows a gap of 30/80 of a circle (Home Assistant's
-      // 110 px pitch at 80 px circles) that also holds the names under the middle row.
-      const int lab = md.labels ? m.line[st.label] * (md.compact ? 1 : sh.label_lines) + ui::px(2) : 0;
-      const int above = md.labels && (sh.vertical ? sh.grid_row : sh.top) ? lab : 0, below = md.labels ? lab : 0;
-      float d_h, d_w;
-      if (!sh.vertical) {
-        d_h = (h - above - below) / (rows + gap_f * (rows - 1));
-        if (md.labels && rows > 1 && gap_f * d_h < lab) d_h = (h - above - below - (rows - 1) * lab) / float(rows);
-        d_w = w / (sh.cols + 0.45f * (sh.cols - 1));
-      } else {
-        // Standing, the rows stretch like the lying columns (at least 0.45 of a circle that also holds the names
-        // under each row) and the three columns keep the lying rows' pitch.
-        const float room = h - above - below;
-        d_h = room / (rows + 0.45f * (rows - 1));
-        if (md.labels && 0.45f * d_h < lab + 0.2f * d_h) d_h = (room - (rows - 1) * lab) / (rows + 0.2f * (rows - 1));
-        d_w = w / (3 + 2 * gap_f);
-      }
-      int room = int(std::floor(std::min(d_h, d_w)));
-      // Lying with names, the rows may close up to a line of names apart before the card gives up names or devices:
-      // a car charging at 11 kW makes every circle wider, and Home Assistant's own pitch is a look, not a rule.
-      if (room < d_text && md.labels && !sh.vertical && rows > 1)
-        room = int(std::floor(std::min<float>((h - above - below - (rows - 1) * lab) / float(rows), d_w)));
-      if (room < d_text) continue;
-      if (md.compact && !sh.vertical && arrowed + ui::px(4) > w / float(sh.cols - 1) * 0.9f) continue;
-      // Lying, the battery's number stands alone under the bottom row (the compact form shows no devices): the charge
-      // before it may take the card's width.
-      if (md.compact && !sh.vertical && arrowed + charge_w + ui::px(4) > w * 0.95f) continue;
-      if (md.compact && sh.vertical && arrowed + charge_w + ui::px(4) > (1 + gap_f) * d_w * 0.95f) continue;
+      Try it{m, w, h, sh, md, st, rows};
+      it.weigh_words(values);
+      it.weigh_names();
+      const int room = it.room();
+      if (room < it.d_text || !it.numbers_fit()) continue;
       Fit r;
       r.mode = md;
       r.pass = pass;
       r.step = step;
       r.vertical = sh.vertical;
       r.rows = rows;
-      r.label_h = lab;
+      r.label_h = it.lab;
       r.label_lines = md.compact ? 1 : sh.label_lines;
       // Not much bigger than its text: in Home Assistant's card the text fills 45 to 75 % of a circle.
-      r.d = std::min(room, int(d_text * (md.compact ? 1.15f : 1.4f)));
-      if (sh.vertical) {
-        const float pitch = r.d * (1 + gap_f), gmin = std::max(0.45f * r.d, md.labels ? lab + 0.2f * r.d : 0.f);
-        r.cols = 3;
-        for (int i = 0; i < 3; ++i) r.x[i] = w / 2.f + (i - 1) * pitch;
-        const float length = std::min<float>(h - above - below, std::max(r.d * 5.875f, rows * r.d + (rows - 1) * gmin));
-        const float stride = rows > 1 ? (length - r.d) / (rows - 1) : 0;
-        float y = (h - above - length - below) / 2.f + above + r.d / 2.f;
-        if (sh.grid_row) {
-          r.y_grid = y;
-          y += stride;
-        }
-        if (sh.source_row) {
-          r.y_sources = y;
-          y += stride;
-        }
-        r.y_home = y;
-        y += stride;
-        if (sh.device_row) r.y_devices = y;
-        return r;
-      }
-      r.cols = sh.cols;
-      const int gap_v =
-          rows > 1 ? std::max(lab, std::min(int(gap_f * r.d), (h - above - below - rows * r.d) / (rows - 1))) : 0;
-      const int height = above + rows * r.d + (rows - 1) * gap_v + below;
-      const float width = std::min<float>(w, r.d * 5.875f);  // the card's max-width of 470 px at 80 px circles
-      const float x0 = (w - width) / 2;
-      for (int i = 0; i < sh.cols; ++i) r.x[i] = x0 + r.d / 2.f + i * (width - r.d) / (sh.cols - 1);
-      float y = (h - height) / 2.f + above;
-      if (sh.top) {
-        r.y_top = y + r.d / 2.f;
-        y += r.d + gap_v;
-      }
-      r.y_mid = y + r.d / 2.f;
-      y += r.d + gap_v;
-      if (sh.bottom) r.y_bottom = y + r.d / 2.f;
+      r.d = std::min(room, int(it.d_text * (md.compact ? 1.15f : 1.4f)));
+      if (sh.vertical) it.stand(r);
+      else it.lie(r);
       return r;
     }
-  }
   return Fit{};
 }
 
@@ -533,114 +593,155 @@ struct ChoiceCache {
   bool cut = false;
 };
 
+// What a choice weighs: the house's numbers as words, its devices, and what no device measures, as Home Assistant's
+// sankey draws it: the house less every device and Other, from 1 W (untrackedFloor). A house without a measured device
+// keeps that in its own number: it would only repeat the house.
+struct Weighing {
+  const Data &data;
+  const Measure &m;
+  const int w, h;
+  const Words &words;
+  float untracked = 0;
+  bool tracks = false;
+  std::vector<std::string> values;
+
+  Weighing(const Data &data, const Measure &m, int w, int h, const Words &words, const std::string &widest);
+  // The devices that ask for a place, Other among them.
+  int own() const { return int(this->data.devices.size()) + (this->data.rest > 0 ? 1 : 0); }
+  std::string shape() const;
+  int room(const Fit &x) const;
+  std::vector<Device> biggest(int n) const;
+  std::vector<Device> shown(int n) const;
+  bool names_fit(const Fit &x, const std::vector<Device> &shown) const;
+  Fit better(int n, int lines, const std::vector<Device> &shown, bool cut) const;
+};
+
+inline Weighing::Weighing(const Data &data, const Measure &m, int w, int h, const Words &words,
+                          const std::string &widest)
+    : data(data), m(m), w(w), h(h), words(words) {
+  for (float v : {data.solar_w, data.from_grid, data.to_grid, data.from_battery, data.to_battery, data.home})
+    this->values.push_back(power(v, words.decimal));
+  float measured = data.rest;
+  for (auto &dv : data.devices) {
+    this->values.push_back(power(dv.w, words.decimal));
+    measured += dv.w;
+  }
+  if (!widest.empty()) this->values.push_back(widest);
+  this->untracked = data.home - measured;
+  this->tracks = measured > 0 && this->untracked > 1;
+  if (this->tracks) this->values.push_back(power(this->untracked, words.decimal));
+}
+
+// All a choice follows from but the numbers.
+inline std::string Weighing::shape() const {
+  const auto &d = this->data;
+  const auto &wd = this->words;
+  std::string shape = std::to_string(this->w) + 'x' + std::to_string(this->h) + char('0' + d.solar) +
+                      char('0' + d.grid) + char('0' + d.battery) + char(d.soc >= 0 ? 's' : '-') +
+                      char(d.rest > 0 ? 'o' : '-') + char(this->tracks ? 'u' : '-') + wd.decimal;
+  for (auto *word : {&wd.solar, &wd.grid, &wd.battery, &wd.home, &wd.other, &wd.untracked}) shape += '\n' + *word;
+  for (auto &dv : d.devices) shape += '\n' + dv.name;
+  return shape;
+}
+
+// The room a fit gives its numbers: the widest of them in the value's face, at least "8.8 kW" (Try::weigh_words).
+inline int Weighing::room(const Fit &x) const {
+  const Face f = x.steps().value;
+  int room = this->m.width(f, "8.8 kW");
+  for (auto &v : this->values) room = std::max(room, this->m.width(f, v));
+  return room;
+}
+
+// The devices on `n` places. The biggest keep a place, in the order they came (Home Assistant's): the smallest share
+// the last as Other, at least two of them, as Home Assistant groups its smallest devices. One place alone goes to the
+// biggest.
+inline std::vector<Device> Weighing::biggest(int n) const {
+  const auto &all = this->data.devices;
+  const int total = int(all.size());
+  std::vector<Device> out;
+  if (n <= 0) return out;
+  Device other{this->words.other, "", ICON_OTHER, this->data.rest, true};
+  if (this->own() <= n || total == 0) {
+    out.assign(all.begin(), all.end());
+    if (this->data.rest > 0) out.push_back(other);
+    return out;
+  }
+  std::vector<int> by_size(total);
+  for (int i = 0; i < total; ++i) by_size[i] = i;
+  std::stable_sort(by_size.begin(), by_size.end(), [&](int a, int b) { return all[a].w > all[b].w; });
+  if (n == 1) return {all[by_size.front()]};
+  std::vector<int> kept(by_size.begin(), by_size.begin() + std::min(n - 1, total));
+  std::sort(kept.begin(), kept.end());
+  for (int i : kept) out.push_back(all[i]);
+  for (int k = n - 1; k < total; ++k) other.w += all[by_size[k]].w;
+  out.push_back(other);
+  return out;
+}
+
+// Untracked consumption keeps the last place, as Home Assistant's sankey puts it after every device; the devices share
+// the places before it, where they all fit or with Other for the rest. Two places for more devices than one stay the
+// biggest and Other: the devices would otherwise go missing from a sum that is meant to add up.
+inline std::vector<Device> Weighing::shown(int n) const {
+  if (!this->tracks || n < 2 || (n < 3 && this->own() > n - 1)) return this->biggest(n);
+  auto out = this->biggest(n - 1);
+  out.push_back({this->words.untracked, "", ICON_UNTRACKED, this->untracked, true});
+  return out;
+}
+
+inline bool Weighing::names_fit(const Fit &x, const std::vector<Device> &shown) const {
+  if (shown.empty() || x.mode.compact || !x.mode.labels) return true;
+  const Face face = x.steps().label;
+  const int width = name_width(x, this->w);
+  return std::all_of(shown.begin(), shown.end(), [&](const Device &dv) {
+    return this->m.width(face, dv.name) <= width ||
+           (x.label_lines == 2 && !wrap2(dv.name, this->m, face, width).empty());
+  });
+}
+
+// Lying or standing with `n` devices: the richer form, and of two alike the one whose circles are clearly larger. A
+// name is cut only once `cut` allows it. Without devices some form always stands, however small.
+inline Fit Weighing::better(int n, int lines, const std::vector<Device> &shown, bool cut) const {
+  const auto &d = this->data;
+  Shape lying;
+  lying.lines = d.battery || d.grid ? 2 : 1;
+  lying.charge = d.battery && d.soc >= 0;
+  lying.cols = n >= 3 ? 4 : 3;
+  lying.top = d.solar || n >= 1;
+  lying.bottom = d.battery || n >= 2;
+  lying.label_lines = lines;
+  Shape standing = lying;
+  standing.vertical = true;
+  standing.grid_row = d.grid;
+  standing.source_row = d.solar || d.battery;
+  standing.device_row = n >= 3;
+  const Fit fl = fit(this->m, this->w, this->h, lying, this->values),
+            fs = fit(this->m, this->w, this->h, standing, this->values);
+  const bool lies = fl.d > 0 && (cut || this->names_fit(fl, shown)),
+             stands = fs.d > 0 && (cut || this->names_fit(fs, shown));
+  if (!lies && !stands) return n ? Fit{} : fl.d ? fl : fs;
+  if (!lies || !stands) return lies ? fl : fs;
+  return fs.pass < fl.pass || (fs.pass == fl.pass && fs.d > fl.d * 1.1f) ? fs : fl;
+}
+
 inline Choice choose(const Data &data, const Measure &m, int w, int h, const Words &words,
                      const std::string &widest = "", ChoiceCache *cache = nullptr) {
-  std::vector<std::string> values;
-  for (float v : {data.solar_w, data.from_grid, data.to_grid, data.from_battery, data.to_battery, data.home})
-    values.push_back(power(v, words.decimal));
-  for (auto &dv : data.devices) values.push_back(power(dv.w, words.decimal));
-  if (!widest.empty()) values.push_back(widest);
-  // What no device measures, as Home Assistant's sankey draws it: the house less every device and Other, from 1 W
-  // (untrackedFloor). A house without a measured device keeps it in its own number: it would only repeat the house.
-  float measured = data.rest;
-  for (auto &dv : data.devices) measured += dv.w;
-  const float untracked = data.home - measured;
-  const bool tracks = measured > 0 && untracked > 1;
-  if (tracks) values.push_back(power(untracked, words.decimal));
-  const int listed = int(data.devices.size()) + (data.rest > 0 ? 1 : 0) + (tracks ? 1 : 0);
-  std::string shape = std::to_string(w) + 'x' + std::to_string(h) + char('0' + data.solar) + char('0' + data.grid) +
-                      char('0' + data.battery) + char(data.soc >= 0 ? 's' : '-') + char(data.rest > 0 ? 'o' : '-') +
-                      char(tracks ? 'u' : '-') + words.decimal;
-  for (auto *word : {&words.solar, &words.grid, &words.battery, &words.home, &words.other, &words.untracked})
-    shape += '\n' + *word;
-  for (auto &dv : data.devices) shape += '\n' + dv.name;
-  // The room a fit gives its numbers: the widest of them in the value's face, at least "8.8 kW" (fit() below).
-  auto room = [&](const Fit &x) {
-    const Face f = x.steps().value;
-    int r = m.width(f, "8.8 kW");
-    for (auto &v : values) r = std::max(r, m.width(f, v));
-    return r;
-  };
-  auto devices_for = [&](int n) {
-    std::vector<Device> out;
-    const int total = int(data.devices.size());
-    if (n <= 0) return out;
-    if (total + (data.rest > 0 ? 1 : 0) <= n || total == 0) {
-      out.assign(data.devices.begin(), data.devices.end());
-      if (data.rest > 0) out.push_back({words.other, "", ICON_OTHER, data.rest, true});
-      return out;
-    }
-    // The biggest keep a place, in the order they came (Home Assistant's): the smallest share the last as Other, at
-    // least two of them, as Home Assistant groups its smallest devices. One place alone goes to the biggest.
-    std::vector<int> by_size(total);
-    for (int i = 0; i < total; ++i) by_size[i] = i;
-    std::stable_sort(by_size.begin(), by_size.end(),
-                     [&](int a, int b) { return data.devices[a].w > data.devices[b].w; });
-    if (n == 1) {
-      out.push_back(data.devices[by_size.front()]);
-      return out;
-    }
-    std::vector<int> kept(by_size.begin(), by_size.begin() + std::min(n - 1, total));
-    std::sort(kept.begin(), kept.end());
-    for (int i : kept) out.push_back(data.devices[i]);
-    Device other{words.other, "", ICON_OTHER, data.rest, true};
-    for (int k = n - 1; k < total; ++k) other.w += data.devices[by_size[k]].w;
-    out.push_back(other);
-    return out;
-  };
-  // Untracked consumption keeps the last place, as Home Assistant's sankey puts it after every device; the devices
-  // share the places before it, where they all fit or with Other for the rest. Two places for more devices than one
-  // stay the biggest and Other: the devices would otherwise go missing from a sum that is meant to add up.
-  auto shown_for = [&](int n) {
-    std::vector<Device> out;
-    const int own = int(data.devices.size()) + (data.rest > 0 ? 1 : 0);
-    if (tracks && n >= 2 && (n >= 3 || own <= n - 1)) {
-      out = devices_for(n - 1);
-      out.push_back({words.untracked, "", ICON_UNTRACKED, untracked, true});
-      return out;
-    }
-    return devices_for(n);
-  };
-  bool cut = false;
-  auto names_fit = [&](const Fit &x, const std::vector<Device> &shown) {
-    if (cut || shown.empty() || x.mode.compact || !x.mode.labels) return true;
-    const int nw = name_width(x, w);
-    for (auto &dv : shown) {
-      if (m.width(x.steps().label, dv.name) <= nw) continue;
-      if (x.label_lines == 2 && !wrap2(dv.name, m, x.steps().label, nw).empty()) continue;
-      return false;
-    }
-    return true;
-  };
-  if (cache && cache->fit.d > 0 && cache->shape == shape && room(cache->fit) <= cache->room)
-    return {cache->fit, shown_for(cache->places), cache->cut};
+  const Weighing it(data, m, w, h, words, widest);
+  const std::string shape = cache ? it.shape() : "";
+  if (cache && cache->fit.d > 0 && cache->shape == shape && it.room(cache->fit) <= cache->room)
+    return {cache->fit, it.shown(cache->places), cache->cut};
   auto keep = [&](const Choice &c, int places) {
-    if (cache && c.fit.d > 0) *cache = {shape, c.fit, places, room(c.fit), c.cut};
+    if (cache && c.fit.d > 0) *cache = {shape, c.fit, places, it.room(c.fit), c.cut};
     return c;
   };
-  Shape sh;
-  sh.lines = data.battery || data.grid ? 2 : 1;
-  sh.charge = data.battery && data.soc >= 0;
-  for (int attempt = 0; attempt < 2; ++attempt, cut = true)
+  // As many devices as there are places, each with its whole name; then again with names cut, down to none at all.
+  const int listed = it.own() + (it.tracks ? 1 : 0);
+  for (const bool cut : {false, true})
     for (int n = std::min(4, listed); n >= (cut ? 0 : 1); --n) {
-      const auto shown = shown_for(n);
+      const auto shown = it.shown(n);
       for (int lines = 1; lines <= (n > 0 ? 2 : 1); ++lines) {
-        sh.cols = n >= 3 ? 4 : 3;
-        sh.top = data.solar || n >= 1;
-        sh.bottom = data.battery || n >= 2;
-        sh.label_lines = lines;
-        Shape sv = sh;
-        sv.vertical = true;
-        sv.grid_row = data.grid;
-        sv.source_row = data.solar || data.battery;
-        sv.device_row = n >= 3;
-        const Fit fh = fit(m, w, h, sh, values), fv = fit(m, w, h, sv, values);
-        const bool h_ok = fh.d > 0 && names_fit(fh, shown), v_ok = fv.d > 0 && names_fit(fv, shown);
-        Fit best = !h_ok ? fv : !v_ok ? fh : fv.pass < fh.pass || (fv.pass == fh.pass && fv.d > fh.d * 1.1f) ? fv : fh;
-        if (!h_ok && !v_ok) best = n == 0 ? (fh.d ? fh : fv) : Fit{};
-        if (best.d > 0 && (n == 0 || (best.mode.labels && !best.mode.compact)))
-          return keep({best, shown, cut && n > 0}, n);
+        const Fit best = it.better(n, lines, shown, cut);
         if (n == 0) return keep({best, {}, false}, 0);
+        if (best.d > 0 && best.mode.labels && !best.mode.compact) return keep({best, shown, cut}, n);
       }
     }
   return {};

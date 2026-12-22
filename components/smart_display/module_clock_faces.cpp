@@ -1344,106 +1344,92 @@ struct Lit {
   int row, from, to;
 };
 
+// What a clock of words says at each five minutes: the words before the hour, and where they stand in its grid.
+struct Phrase {
+  const char *words;
+  int count;
+  Lit on[3];
+};
+
+// A language of the word clock: what is always lit, its phrases, and its hours from twelve on.
+struct WordClock {
+  Lit always[2];
+  Phrase phrases[12];
+  int next_from;  // from these five minutes on it names the hour that comes
+  const char *hour_words[12];
+  Lit hours[12];
+  const char *whole;  // said after a whole hour
+};
+
+// Dutch counts toward the half from twenty past: "tien voor half drie".
+inline constexpr WordClock WORDS_NL = {
+    {{0, 0, 2}, {0, 4, 5}},
+    {{"", 1, {{9, 8, 10}}},
+     {"vijf over", 2, {{0, 7, 10}, {2, 0, 3}}},
+     {"tien over", 2, {{1, 0, 3}, {2, 0, 3}}},
+     {"kwart over", 2, {{2, 6, 10}, {3, 7, 10}}},
+     {"tien voor half", 3, {{1, 0, 3}, {1, 7, 10}, {3, 0, 3}}},
+     {"vijf voor half", 3, {{0, 7, 10}, {1, 7, 10}, {3, 0, 3}}},
+     {"half", 1, {{3, 0, 3}}},
+     {"vijf over half", 3, {{0, 7, 10}, {3, 7, 10}, {3, 0, 3}}},
+     {"tien over half", 3, {{1, 0, 3}, {3, 7, 10}, {3, 0, 3}}},
+     {"kwart voor", 2, {{2, 6, 10}, {4, 0, 3}}},
+     {"tien voor", 2, {{1, 0, 3}, {4, 0, 3}}},
+     {"vijf voor", 2, {{0, 7, 10}, {4, 0, 3}}}},
+    4,
+    {"twaalf", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf"},
+    {{9, 0, 5},
+     {4, 7, 9},
+     {5, 0, 3},
+     {5, 7, 10},
+     {6, 0, 3},
+     {6, 4, 7},
+     {6, 8, 10},
+     {7, 0, 4},
+     {8, 0, 3},
+     {7, 6, 10},
+     {8, 4, 7},
+     {8, 8, 10}},
+    " uur"};
+inline constexpr WordClock WORDS_EN = {
+    {{0, 0, 1}, {0, 3, 4}},
+    {{"", 1, {{9, 5, 10}}},
+     {"five past", 2, {{2, 6, 9}, {4, 0, 3}}},
+     {"ten past", 2, {{3, 5, 7}, {4, 0, 3}}},
+     {"quarter past", 3, {{1, 0, 0}, {1, 2, 8}, {4, 0, 3}}},
+     {"twenty past", 2, {{2, 0, 5}, {4, 0, 3}}},
+     {"twenty-five past", 3, {{2, 0, 5}, {2, 6, 9}, {4, 0, 3}}},
+     {"half past", 2, {{3, 0, 3}, {4, 0, 3}}},
+     {"twenty-five to", 3, {{2, 0, 5}, {2, 6, 9}, {3, 9, 10}}},
+     {"twenty to", 2, {{2, 0, 5}, {3, 9, 10}}},
+     {"quarter to", 3, {{1, 0, 0}, {1, 2, 8}, {3, 9, 10}}},
+     {"ten to", 2, {{3, 5, 7}, {3, 9, 10}}},
+     {"five to", 2, {{2, 6, 9}, {3, 9, 10}}}},
+    7,
+    {"twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"},
+    {{8, 5, 10},
+     {5, 0, 2},
+     {6, 8, 10},
+     {5, 6, 10},
+     {6, 0, 3},
+     {6, 4, 7},
+     {5, 3, 5},
+     {8, 0, 4},
+     {7, 0, 4},
+     {4, 7, 10},
+     {9, 0, 2},
+     {7, 5, 10}},
+    " o'clock"};
+
 // The words lit for a time, rounded down to five minutes.
 inline std::vector<Lit> lit_words(const esphome::ESPTime &t, bool dutch, std::string &spoken) {
-  std::vector<Lit> on;
-  const int five = t.minute / 5;
-  if (dutch) {
-    static const Lit HOURS[] = {{9, 0, 5},  {4, 7, 9}, {5, 0, 3}, {5, 7, 10}, {6, 0, 3}, {6, 4, 7},
-                                {6, 8, 10}, {7, 0, 4}, {8, 0, 3}, {7, 6, 10}, {8, 4, 7}, {8, 8, 10}};
-    static const char *const HOUR_WORDS[] = {"twaalf", "een",   "twee", "drie",  "vier", "vijf",
-                                             "zes",    "zeven", "acht", "negen", "tien", "elf"};
-    on = {{0, 0, 2}, {0, 4, 5}};
-    // Dutch counts toward the half from twenty past: "tien voor half drie".
-    const int next = (t.hour + (five >= 4 ? 1 : 0)) % 12;
-    static const char *const LEAD[] = {
-        "",     "vijf over",      "tien over",      "kwart over", "tien voor half", "vijf voor half",
-        "half", "vijf over half", "tien over half", "kwart voor", "tien voor",      "vijf voor"};
-    switch (five) {
-      case 1:
-        on.push_back({0, 7, 10});
-        on.push_back({2, 0, 3});
-        break;
-      case 2:
-        on.push_back({1, 0, 3});
-        on.push_back({2, 0, 3});
-        break;
-      case 3:
-        on.push_back({2, 6, 10});
-        on.push_back({3, 7, 10});
-        break;
-      case 4:
-        on.push_back({1, 0, 3});
-        on.push_back({1, 7, 10});
-        on.push_back({3, 0, 3});
-        break;
-      case 5:
-        on.push_back({0, 7, 10});
-        on.push_back({1, 7, 10});
-        on.push_back({3, 0, 3});
-        break;
-      case 6: on.push_back({3, 0, 3}); break;
-      case 7:
-        on.push_back({0, 7, 10});
-        on.push_back({3, 7, 10});
-        on.push_back({3, 0, 3});
-        break;
-      case 8:
-        on.push_back({1, 0, 3});
-        on.push_back({3, 7, 10});
-        on.push_back({3, 0, 3});
-        break;
-      case 9:
-        on.push_back({2, 6, 10});
-        on.push_back({4, 0, 3});
-        break;
-      case 10:
-        on.push_back({1, 0, 3});
-        on.push_back({4, 0, 3});
-        break;
-      case 11:
-        on.push_back({0, 7, 10});
-        on.push_back({4, 0, 3});
-        break;
-      default: on.push_back({9, 8, 10}); break;
-    }
-    on.push_back(HOURS[next]);
-    spoken = std::string(LEAD[five]) + (five ? " " : "") + HOUR_WORDS[next] + (five ? "" : " uur");
-    return on;
-  }
-  static const Lit HOURS[] = {{8, 5, 10}, {5, 0, 2}, {6, 8, 10}, {5, 6, 10}, {6, 0, 3}, {6, 4, 7},
-                              {5, 3, 5},  {8, 0, 4}, {7, 0, 4},  {4, 7, 10}, {9, 0, 2}, {7, 5, 10}};
-  static const char *const HOUR_WORDS[] = {"twelve", "one",   "two",   "three", "four", "five",
-                                           "six",    "seven", "eight", "nine",  "ten",  "eleven"};
-  static const char *const LEAD[] = {
-      "",          "five past",      "ten past",  "quarter past", "twenty past", "twenty-five past",
-      "half past", "twenty-five to", "twenty to", "quarter to",   "ten to",      "five to"};
-  on = {{0, 0, 1}, {0, 3, 4}};
-  const int next = (t.hour + (five >= 7 ? 1 : 0)) % 12;
-  const bool past = five >= 1 && five <= 6;
-  switch (five) {
-    case 1:
-    case 11: on.push_back({2, 6, 9}); break;
-    case 2:
-    case 10: on.push_back({3, 5, 7}); break;
-    case 3:
-    case 9:
-      on.push_back({1, 0, 0});
-      on.push_back({1, 2, 8});
-      break;
-    case 4:
-    case 8: on.push_back({2, 0, 5}); break;
-    case 5:
-    case 7:
-      on.push_back({2, 0, 5});
-      on.push_back({2, 6, 9});
-      break;
-    case 6: on.push_back({3, 0, 3}); break;
-    default: on.push_back({9, 5, 10}); break;
-  }
-  if (five) on.push_back(past ? Lit{4, 0, 3} : Lit{3, 9, 10});
-  on.push_back(HOURS[next]);
-  spoken = std::string(LEAD[five]) + (five ? " " : "") + HOUR_WORDS[next] + (five ? "" : " o'clock");
+  const WordClock &clock = dutch ? WORDS_NL : WORDS_EN;
+  const int five = t.minute / 5, hour = (t.hour + (five >= clock.next_from ? 1 : 0)) % 12;
+  const Phrase &phrase = clock.phrases[five];
+  std::vector<Lit> on(std::begin(clock.always), std::end(clock.always));
+  on.insert(on.end(), phrase.on, phrase.on + phrase.count);
+  on.push_back(clock.hours[hour]);
+  spoken = std::string(phrase.words) + (five ? " " : "") + clock.hour_words[hour] + (five ? "" : clock.whole);
   return on;
 }
 

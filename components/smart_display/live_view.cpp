@@ -581,6 +581,119 @@ static void pace(Stream &s) {
 }
 
 // ---- The sources ----
+// The connection a live picture comes over: its socket, the chunk a read fills, and what the stream counts of it. The
+// chunk is PSRAM first (roomy.h): recv copies into it and no DMA reads it, and internal RAM is what the Wi-Fi link runs
+// short of.
+class Line {
+ public:
+  Line(Stream &stream, const char *name) : s_(stream), name_(name) {}
+  ~Line() {
+    if (this->fd >= 0) ::close(this->fd);
+    if (this->chunk) roomy::release(this->chunk);
+  }
+  bool open(const http_get::Address &address);
+  bool say(const std::string &request);
+  // The next bytes into `chunk`: how many, 0 where none came yet, below zero where the line is over.
+  int hear();
+  int fd = -1;
+  uint8_t *chunk = nullptr;
+
+ protected:
+  bool over_() {
+    this->s_.failed = true;
+    return false;
+  }
+  Stream &s_;
+  const char *name_;
+  uint32_t heard_ = 0;  // when something came last
+};
+
+bool Line::open(const http_get::Address &address) {
+  this->fd = address.ok ? http_get::connect_to(address, WAIT_MS) : -1;
+  if (this->fd < 0) {
+    ESP_LOGW(TAG, "no connection to %s:%u", address.host.c_str(), address.port);
+    return this->over_();
+  }
+  this->s_.connected_ms = esphome::millis() - this->s_.started_at;
+  this->chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
+  if (!this->chunk) return this->over_();
+  if (this->s_.under) {  // a tile with a loader waits in short steps, so its loader turns between the stills
+    timeval step{0, static_cast<suseconds_t>(LOADER_STEP_MS * 1000)};
+    setsockopt(this->fd, SOL_SOCKET, SO_RCVTIMEO, &step, sizeof(step));
+  }
+  return true;
+}
+
+bool Line::say(const std::string &request) {
+  this->heard_ = esphome::millis();
+  if (http_get::send_all(this->fd, request)) return true;
+  ESP_LOGW(TAG, "%s closed", this->name_);
+  return this->over_();
+}
+
+int Line::hear() {
+  auto &s = this->s_;
+  const int64_t asked = esp_timer_get_time();
+  const int n = recv(this->fd, this->chunk, CHUNK, 0);
+  const int error = errno;
+  s.net_us += static_cast<uint32_t>(esp_timer_get_time() - asked);
+  turn_loader(s);
+  if (n < 0 && (error == EAGAIN || error == EWOULDBLOCK)) {
+    if (esphome::millis() - this->heard_ < QUIET_MS) return 0;
+    ESP_LOGW(TAG, "%s went quiet", this->name_);
+    this->over_();
+    return -1;
+  }
+  if (n <= 0) {
+    ESP_LOGW(TAG, "%s ended (%d, errno %d)", this->name_, n, error);
+    this->over_();
+    return -1;
+  }
+  this->heard_ = esphome::millis();
+  if (s.bytes == 0) s.first_bytes_ms = this->heard_ - s.started_at;
+  s.bytes += n;
+  return n;
+}
+
+// What an ask for a picture brought: the picture in the stream's input, nothing newer, no such link, or the end.
+enum class Answer : uint8_t { PICTURE, NOTHING, NO_LINK, OVER };
+
+// The answer: its head, then Content-Length bytes of picture (none for 204). The app sends nothing unasked, so what one
+// read brings past the head is this picture's.
+static Answer hear_picture(Stream &s, Line &line, std::string &head, http_get::Head &h) {
+  const size_t most = std::min(picture_engine::limits().tile_picture_bytes, s.input_size);
+  size_t got = 0;
+  head.clear();
+  h = {};
+  while (!s.stopping) {
+    const int n = line.hear();
+    if (n < 0) return Answer::OVER;
+    if (n == 0) continue;
+    size_t at = 0;
+    if (!h.complete) {
+      head.append(reinterpret_cast<const char *>(line.chunk), n);
+      h = http_get::parse_head(head.data(), head.size());
+      if (!h.complete) {
+        if (head.size() >= MAX_HEAD) return Answer::OVER;
+        continue;
+      }
+      if (!s.answered_ms) s.answered_ms = esphome::millis() - s.started_at;
+      if (h.status == 404) return Answer::NO_LINK;
+      if (h.status == 204) return Answer::NOTHING;
+      if (h.status != 200 || !h.has_length || h.content_length == 0 || h.content_length > most) {
+        ESP_LOGW(TAG, "not a picture (answer %d, %u bytes)", h.status, (unsigned) h.content_length);
+        return Answer::OVER;
+      }
+      at = n - (head.size() - h.length);  // where this read's picture bytes begin
+    }
+    const size_t take = std::min(static_cast<size_t>(n) - at, h.content_length - got);
+    memcpy(s.input + got, line.chunk + at, take);
+    got += take;
+    if (got == h.content_length) return Answer::PICTURE;
+  }
+  return Answer::NOTHING;
+}
+
 // A live tile asks the app for each picture (its link's .jpg, live_stream.py pull): one at a time over a kept
 // connection, when its pace says, so nothing waits on the way and the app sends only what the tile shows. An ask with
 // nothing newer within the app's wait answers 204, and the tile asks again. False when the app has no such link (an app
@@ -589,104 +702,29 @@ static bool ask_each(Stream &s) {
   const auto address = http_get::split(s.url);
   const std::string path = address.ok ? pull_path(address.path) : "";
   if (path.empty()) return false;
-  const int fd = http_get::connect_to(address, WAIT_MS);
-  if (fd < 0) {
-    ESP_LOGW(TAG, "no connection to %s:%u", address.host.c_str(), address.port);
-    s.failed = true;
-    return true;
-  }
-  s.connected_ms = esphome::millis() - s.started_at;
-  auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) {
-    ::close(fd);
-    s.failed = true;
-    return true;
-  }
-  if (s.under) {  // a tile with a loader waits in short steps, so its loader turns between the stills
-    timeval step{0, static_cast<suseconds_t>(LOADER_STEP_MS * 1000)};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &step, sizeof(step));
-  }
+  Line line(s, "the app's link");
+  if (!line.open(address)) return true;
   const std::string ask = "GET " + path + " HTTP/1.1\r\nHost: " + address.host + "\r\n\r\n";
-  const size_t most = picture_engine::limits().tile_picture_bytes;
-  bool supported = true, first = true;
   std::string head;
-  while (!s.stopping) {
-    if (!http_get::send_all(fd, ask)) {
-      ESP_LOGW(TAG, "the app's link closed");
-      s.failed = true;
-      break;
-    }
-    // The answer: its head, then Content-Length bytes of picture (none for 204). The app sends nothing unasked, so what
-    // one read brings past the head is this picture's.
-    head.clear();
-    size_t length = 0, got = 0;
+  for (bool first = true; !s.stopping; first = false) {
+    if (!line.say(ask)) break;
     http_get::Head h;
-    uint32_t heard = esphome::millis();
-    bool broken = false;
-    while (!s.stopping) {
-      const int64_t asked = esp_timer_get_time();
-      const int n = recv(fd, chunk, CHUNK, 0);
-      const int error = errno;
-      s.net_us += static_cast<uint32_t>(esp_timer_get_time() - asked);
-      turn_loader(s);
-      if (n < 0 && (error == EAGAIN || error == EWOULDBLOCK)) {
-        if (esphome::millis() - heard < QUIET_MS) continue;
-        ESP_LOGW(TAG, "the app went quiet");
-        broken = true;
-        break;
-      }
-      if (n <= 0) {
-        ESP_LOGW(TAG, "the app's link ended (%d, errno %d)", n, error);
-        broken = true;
-        break;
-      }
-      heard = esphome::millis();
-      if (s.bytes == 0) s.first_bytes_ms = heard - s.started_at;
-      s.bytes += n;
-      size_t at = 0;
-      if (!h.complete) {
-        head.append(reinterpret_cast<const char *>(chunk), n);
-        h = http_get::parse_head(head.data(), head.size());
-        if (!h.complete) {
-          if (head.size() >= MAX_HEAD) broken = true;
-          if (broken) break;
-          continue;
-        }
-        if (!s.answered_ms) s.answered_ms = heard - s.started_at;
-        if (h.status == 404 && first) {
-          supported = false;
-          break;
-        }
-        if (h.status == 204) break;
-        if (h.status != 200 || !h.has_length || h.content_length == 0 || h.content_length > most ||
-            h.content_length > s.input_size) {
-          ESP_LOGW(TAG, "not a picture (answer %d, %u bytes)", h.status, (unsigned) h.content_length);
-          broken = true;
-          break;
-        }
-        length = h.content_length;
-        at = n - (head.size() - h.length);  // where this read's picture bytes begin
-      }
-      const size_t take = std::min(static_cast<size_t>(n) - at, length - got);
-      memcpy(s.input + got, chunk + at, take);
-      got += take;
-      if (got == length) break;
+    const Answer answer = hear_picture(s, line, head, h);
+    if (answer == Answer::NO_LINK && first) {
+      ESP_LOGI(TAG, "the app sends this tile as a stream (it answers no ask for a picture)");
+      return false;
     }
-    first = false;
-    if (broken) {
+    if (answer == Answer::OVER || answer == Answer::NO_LINK) {
       s.failed = true;
       break;
     }
-    if (!supported || s.stopping) break;
-    if (h.status == 204 || got != length || length == 0) continue;
+    if (s.stopping) break;
+    if (answer != Answer::PICTURE) continue;
     if (h.has_made) s.picture_wait.add(h.made);
-    show(s, s.input, length, h.still, h.turn);
+    show(s, s.input, h.content_length, h.still, h.turn);
     if (!h.still) pace(s);
   }
-  ::close(fd);
-  roomy::release(chunk);
-  if (!supported) ESP_LOGI(TAG, "the app sends this tile as a stream (it answers no ask for a picture)");
-  return supported;
+  return true;
 }
 
 // The screen's own camera on a tile of its own (live_view.h, own_frame).
@@ -815,111 +853,67 @@ static bool take_frames(Stream &s) {
   return true;
 }
 
-// The app's stream: plain HTTP/1.0, then parts, pictures and (a full view's) sound as they come (Reader). The sound is
-// the clock: a picture more than a frame later on its way than the quickest, with more bytes already waiting, is passed
-// for the newer one behind it, and the sound that came with it plays on.
+// Whether the stream's picture is passed for a newer one: a frame behind with more bytes already waiting, or one that
+// comes sooner than an engine that decodes so many a second at most shows a full view.
+static bool passed_over(Stream &s, const Reader &reader, int fd) {
+  if (reader.has_made() && s.picture_wait.add(reader.made()) > STALE_MS && !reader.still()) {
+    uint8_t next = 0;
+    if (recv(fd, &next, 1, MSG_PEEK | MSG_DONTWAIT) > 0) return true;
+  }
+  const uint8_t most = picture_engine::limits().view_pps;
+  if (s.look.tile || !most || reader.still()) return false;
+  const int64_t now = esp_timer_get_time();
+  if (s.view_at && now - s.view_at < 1000000 / most) return true;
+  s.view_at = now;
+  return false;
+}
+
+// Sound: into the buffer the main loop plays from; none of it while muted. Whole samples only, so the buffer, every
+// piece read from it and every write to the speaker stay on a sample's first byte: a speaker one byte off plays seconds
+// of full-scale noise (a ring on a reTerminal D1001, 2026-10-25), until another odd write puts it right by chance. So a
+// part goes in whole or not at all, never cut to the room left.
+static void take_sound(Stream &s, const Reader &reader, size_t length) {
+  s.heard = true;
+  if (reader.talk()) s.talking.store(true, std::memory_order_relaxed);
+  if (reader.has_made()) s.sound_wait.add(reader.made());
+  if (length & 1) s.odd_parts.fetch_add(1, std::memory_order_relaxed);
+  // Only this task sends, so the room it saw is there when it sends (the main loop only takes out or empties).
+  const SoundPart part = sound_part(length, xStreamBufferSpacesAvailable(s.sound), s.muted || s.owned.yielded);
+  if (part.send > 0) xStreamBufferSend(s.sound, s.sound_part, part.send, 0);
+  if (part.full) s.full_parts.fetch_add(1, std::memory_order_relaxed);
+}
+
+// The app's stream: plain HTTP/1.0 (the app answers without chunks, and ends the stream by closing it), then parts,
+// pictures and (a full view's) sound as they come (Reader). The sound is the clock: a picture more than a frame later
+// on its way than the quickest, with more bytes already waiting, is passed for the newer one behind it, and the sound
+// that came with it plays on.
 static bool read_stream(Stream &s) {
   const auto address = http_get::split(s.url);
-  const int fd = address.ok ? http_get::connect_to(address, WAIT_MS) : -1;
-  if (fd < 0) {
-    ESP_LOGW(TAG, "no connection to %s:%u", address.host.c_str(), address.port);
-    s.failed = true;
-    return true;
-  }
-  s.connected_ms = esphome::millis() - s.started_at;
-  // HTTP/1.0: the app answers without chunks, and ends the stream by closing it.
-  if (!http_get::send_all(fd, "GET " + address.path + " HTTP/1.0\r\nHost: " + address.host + "\r\n\r\n")) {
-    ::close(fd);
-    s.failed = true;
-    return true;
-  }
-  // PSRAM first (roomy.h): recv copies into it and no DMA reads it, and internal RAM is what the Wi-Fi link runs short
-  // of.
-  auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) {
-    ::close(fd);
-    s.failed = true;
-    return true;
-  }
-  // A tile with a loader reads in short waits, so its loader turns between the stills.
-  if (s.under) {
-    timeval step{0, static_cast<suseconds_t>(LOADER_STEP_MS * 1000)};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &step, sizeof(step));
-  }
+  Line line(s, "the stream");
+  if (!line.open(address)) return true;
+  if (!line.say("GET " + address.path + " HTTP/1.0\r\nHost: " + address.host + "\r\n\r\n")) return true;
   const picture_engine::Limits most = picture_engine::limits();
   Reader reader(s.look.tile ? most.tile_picture_bytes : most.picture_bytes);
-  uint32_t heard = esphome::millis();
+  const auto room = [&s](size_t length, bool audio) -> uint8_t * {
+    if (audio) return s.sound && length <= SOUND_PART ? s.sound_part : nullptr;
+    return length <= s.input_size ? s.input : nullptr;
+  };
+  const auto part = [&](size_t length, bool audio) {
+    if (audio) take_sound(s, reader, length);
+    else if (passed_over(s, reader, line.fd)) s.passed++;
+    else show(s, s.input, length, reader.still(), reader.turn());
+  };
   while (!s.stopping) {
-    const int64_t asked = esp_timer_get_time();
-    const int n = recv(fd, chunk, CHUNK, 0);
-    const int error = errno;
-    s.net_us += static_cast<uint32_t>(esp_timer_get_time() - asked);
-    turn_loader(s);
-    if (n < 0 && (error == EAGAIN || error == EWOULDBLOCK)) {
-      if (esphome::millis() - heard < QUIET_MS) continue;
-      ESP_LOGW(TAG, "the stream went quiet");
-      s.failed = true;
-      break;
-    }
-    if (n <= 0) {
-      ESP_LOGW(TAG, "the stream ended (%d, errno %d)", n, error);
-      s.failed = true;
-      break;
-    }
-    heard = esphome::millis();
-    if (s.bytes == 0) s.first_bytes_ms = heard - s.started_at;
-    s.bytes += n;
-    const bool ok = reader.feed(
-        chunk, n,
-        [&s](size_t length, bool audio) -> uint8_t * {
-          if (audio) return s.sound && length <= SOUND_PART ? s.sound_part : nullptr;
-          return length <= s.input_size ? s.input : nullptr;
-        },
-        [&s, &reader, fd](size_t length, bool audio) {
-          if (!audio) {
-            // A frame behind, with a newer picture on its way: passed.
-            if (reader.has_made() && s.picture_wait.add(reader.made()) > STALE_MS && !reader.still()) {
-              uint8_t next = 0;
-              if (recv(fd, &next, 1, MSG_PEEK | MSG_DONTWAIT) > 0) {
-                s.passed++;
-                return;
-              }
-            }
-            // A full view on an engine that decodes so many a second at most: one that comes sooner is passed.
-            const uint8_t most = picture_engine::limits().view_pps;
-            if (!s.look.tile && most && !reader.still()) {
-              const int64_t now = esp_timer_get_time();
-              if (s.view_at && now - s.view_at < 1000000 / most) {
-                s.passed++;
-                return;
-              }
-              s.view_at = now;
-            }
-            show(s, s.input, length, reader.still(), reader.turn());
-            return;
-          }
-          // Sound: into the buffer the main loop plays from; none of it while muted. Whole samples only, so the buffer,
-          // every piece read from it and every write to the speaker stay on a sample's first byte: a speaker one byte
-          // off plays seconds of full-scale noise (a ring on a reTerminal D1001, 2026-10-25), until another odd write
-          // puts it right by chance. So a part goes in whole or not at all, never cut to the room left.
-          s.heard = true;
-          if (reader.talk()) s.talking.store(true, std::memory_order_relaxed);
-          if (reader.has_made()) s.sound_wait.add(reader.made());
-          if (length & 1) s.odd_parts.fetch_add(1, std::memory_order_relaxed);
-          // Only this task sends, so the room it saw is there when it sends (the main loop only takes out or empties).
-          const SoundPart part = sound_part(length, xStreamBufferSpacesAvailable(s.sound), s.muted || s.owned.yielded);
-          if (part.send > 0) xStreamBufferSend(s.sound, s.sound_part, part.send, 0);
-          if (part.full) s.full_parts.fetch_add(1, std::memory_order_relaxed);
-        });
-    if (!ok) {
+    const int n = line.hear();
+    if (n < 0) break;
+    if (n == 0) continue;
+    if (!reader.feed(line.chunk, n, room, part)) {
       ESP_LOGW(TAG, "not a stream of pictures (answer %d)", reader.status());
       s.failed = true;
       break;
     }
     if (!s.answered_ms && reader.status()) s.answered_ms = esphome::millis() - s.started_at;
   }
-  ::close(fd);
-  roomy::release(chunk);
   return true;
 }
 

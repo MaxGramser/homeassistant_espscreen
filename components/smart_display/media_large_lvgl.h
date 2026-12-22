@@ -92,29 +92,37 @@ inline void media_large_style(Widgets &w, const Tile &t) {
   key(media_part::UP, false, true);
 }
 
-// Parts: 0 title, 1 artist, 4 the bar's track, 5 its fill, 8-10 the playback keys, 11 volume down, 13 volume up (the
-// places the media card over a page has them, so media_volume_event finds its tile).
-inline void render_media_large(Widgets &w, const Tile &t, int width, int height) {
-  using namespace tile_controls;
-  hide_panel(w);
-  begin_extra(w, Drawn::MEDIA_LARGE, width, height);
-  for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
-  for (auto *o : {w.slider, w.unit}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+// What the tile says: the track, else the player's state or second line, which then stands once.
+struct MediaLargeWords {
+  std::string title, line, artist;
+};
+
+inline MediaLargeWords media_large_words(const Widgets &w, const Tile &t, bool track) {
   const auto &x = t.extra();
-  const bool usable = fresh() && t.available(), track = usable && media_card::has_track(t.state);
-  // What the card says: the track, else the player's state or second line, which then stands once.
-  std::string line = lv_label_get_text(w.value), title = track ? x.media_title : std::string();
-  if (title.empty()) {
-    title = line;
-    line.clear();
-  } else if (line == title || line.rfind(title + " ", 0) == 0 || line == media_state_text(t.state)) line.clear();
-  const std::string artist =
-      track && !x.media_title.empty() ? media_card::subtitle(x.media_artist, x.media_album) : std::string();
-  const lv_font_t *headline = room_label ? lv_obj_get_style_text_font(room_label, LV_PART_MAIN) : w.title_font;
-  const lv_font_t *name_font = control_font ? control_font : w.title_font, *key_font = w.icon_font,
-                  *icon_font = mini_icon_font ? mini_icon_font : w.icon_font;
-  std::array<Key, 3> keys;
+  MediaLargeWords words;
+  words.line = lv_label_get_text(w.value);
+  if (track) words.title = x.media_title;
+  if (words.title.empty()) {
+    std::swap(words.title, words.line);
+    return words;
+  }
+  words.artist = media_card::subtitle(x.media_artist, x.media_album);
+  const auto &line = words.line;
+  if (line == words.title || line.rfind(words.title + " ", 0) == 0 || line == tile_controls::media_state_text(t.state))
+    words.line.clear();
+  return words;
+}
+
+// The faces the tile is written in.
+struct MediaLargeFaces {
+  const lv_font_t *headline, *name, *icon;
+  explicit MediaLargeFaces(const Widgets &w)
+      : headline(room_label ? lv_obj_get_style_text_font(room_label, LV_PART_MAIN) : w.title_font),
+        name(control_font ? control_font : w.title_font),
+        icon(mini_icon_font ? mini_icon_font : w.icon_font) {}
+};
+
+inline media_large::Metrics media_large_metrics(const Widgets &w, const MediaLargeFaces &faces, int width, int height) {
   media_large::Metrics m;
   m.width = width;
   m.height = height;
@@ -124,91 +132,135 @@ inline void render_media_large(Widgets &w, const Tile &t, int width, int height)
   m.key = ui::px(66);
   m.play = ui::px(84);
   m.bar = ui::px(6);
-  m.icon = lv_font_get_line_height(icon_font);
-  m.name_h = lv_font_get_line_height(name_font);
-  m.line_h = line.empty() ? 0 : lv_font_get_line_height(w.value_font);
-  m.artist_h = lv_font_get_line_height(headline);
-  m.keys = media_large_keys(t, keys);
-  for (int n = 0; n < m.keys; ++n)
-    if (keys[n].command == MEDIA_PLAY_PAUSE || m.keys == 1) m.primary = n;
-  m.volume = media_large_volume(t);
-  w.hand_r = m.primary;
-  // The title in the board's largest text face that holds it in two lines, else the next one; one too long for the
-  // smallest ends in dots.
-  const lv_font_t *faces[] = {large_title_font, watch_value_font, headline};
-  const int words_w = media_large::layout(m, 1, true).words_w;
-  const lv_font_t *face = headline;
+  m.icon = lv_font_get_line_height(faces.icon);
+  m.name_h = lv_font_get_line_height(faces.name);
+  m.artist_h = lv_font_get_line_height(faces.headline);
+  return m;
+}
+
+// The title in the board's largest text face that holds it in two lines, else the next one; one too long for the
+// smallest ends in dots.
+struct MediaLargeTitle {
+  const lv_font_t *face;
   int lines = 1;
-  for (const auto *f : faces) {
+};
+
+inline MediaLargeTitle media_large_title(const std::string &title, const lv_font_t *headline, int width) {
+  MediaLargeTitle fits{headline};
+  for (const auto *f :
+       {static_cast<const lv_font_t *>(large_title_font), static_cast<const lv_font_t *>(watch_value_font), headline}) {
     if (!f || !face_covers(f, title)) continue;
     lv_point_t need;
-    lv_text_get_size(&need, title.c_str(), f, 0, 0, words_w, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&need, title.c_str(), f, 0, 0, width, LV_TEXT_FLAG_NONE);
     const int line_h = lv_font_get_line_height(f);
-    lines = std::max(1, std::min(2, ((int) need.y + line_h / 2) / line_h));
-    face = f;
+    fits = {f, std::max(1, std::min(2, ((int) need.y + line_h / 2) / line_h))};
     if (need.y <= 2 * line_h + line_h / 2) break;
   }
-  m.title_h = lv_font_get_line_height(face);
-  const auto l = media_large::layout(m, lines, !artist.empty());
+  return fits;
+}
+
+// The player: its icon, its name and its line, in the corner.
+inline void media_large_head(Widgets &w, const MediaLargeFaces &faces, const media_large::Layout &l, bool line) {
   kit::place(w.circle, l.icon);
-  set_font(w.icon, icon_font);
+  set_font(w.icon, faces.icon);
   center_icon(w.icon);
-  set_font(w.title, name_font);
+  set_font(w.title, faces.name);
   set_text_align(w.title, LV_TEXT_ALIGN_LEFT);
   kit::place(w.title, l.name);
   set_font(w.value, w.value_font);
   set_text_align(w.value, LV_TEXT_ALIGN_LEFT);
-  set_hidden(w.value, line.empty());
+  set_hidden(w.value, !line);
   kit::place(w.value, {l.line.x, l.line.y, l.line.w, std::max(1, l.line.h)});
-  auto *words = part_label(w, media_part::TITLE, face, l.title.x, l.title.y, l.title.w, LV_TEXT_ALIGN_LEFT, title);
+}
+
+// The track and who made it.
+inline void media_large_track(Widgets &w, const Tile &t, const MediaLargeWords &words, const lv_font_t *face,
+                              const lv_font_t *headline, const media_large::Layout &l) {
+  auto *title =
+      part_label(w, media_part::TITLE, face, l.title.x, l.title.y, l.title.w, LV_TEXT_ALIGN_LEFT, words.title);
   // The dots are worked out for the label's size at the moment the mode is set, so the height comes first.
-  lv_obj_remove_flag(words, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_set_height(words, l.title.h);
-  lv_obj_update_layout(words);
-  lv_label_set_long_mode(words, LV_LABEL_LONG_DOT);
-  set_hidden(words, title.empty());
+  lv_obj_remove_flag(title, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_height(title, l.title.h);
+  lv_obj_update_layout(title);
+  lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+  set_hidden(title, words.title.empty());
   auto *by =
-      part_label(w, media_part::ARTIST, headline, l.artist.x, l.artist.y, l.artist.w, LV_TEXT_ALIGN_LEFT, artist);
+      part_label(w, media_part::ARTIST, headline, l.artist.x, l.artist.y, l.artist.w, LV_TEXT_ALIGN_LEFT, words.artist);
   marquee(by, true, tile_picture_marquee_ready(w, t));
   lv_obj_set_height(by, std::max(1, l.artist.h));
-  set_hidden(by, artist.empty());
-  // The bar keeps its room whatever the player does, so nothing moves between two tracks; its fill runs on once a
-  // second (media_progress) while a track with a length plays.
-  if (!(usable && media_off(t)) && t.available()) {
-    w.media_bar_w = l.bar.w;
-    w.parts[media_part::BAR] =
-        media_box(w.extra, w.parts[media_part::BAR], l.bar, theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
-    lv_obj_remove_flag(w.parts[media_part::BAR], LV_OBJ_FLAG_HIDDEN);
-    const bool timed = track && x.media_duration;
-    const int p = timed ? std::max(0, media_card::progress(x.media_position, x.media_position_at, now_epoch(),
-                                                           media_card::playing(t.state), x.media_duration))
-                        : 0;
-    auto fill = l.bar;
-    fill.w = std::max(l.bar.h, l.bar.w * p / 1000);
-    w.parts[media_part::FILL] =
-        media_box(w.extra, w.parts[media_part::FILL], fill, theme::hex(theme::ACCENT), LV_RADIUS_CIRCLE);
-    set_hidden(w.parts[media_part::FILL], !timed);
-  }
+  set_hidden(by, words.artist.empty());
+}
+
+// The bar keeps its room whatever the player does, so nothing moves between two tracks; its fill runs on once a second
+// (media_progress) while a track with a length plays.
+inline void media_large_bar(Widgets &w, const Tile &t, bool track, const ui::Rect &bar) {
+  if (!t.available() || (fresh() && media_off(t))) return;
+  const auto &x = t.extra();
+  auto part = [&](int which, const ui::Rect &at, theme::Role role) {
+    w.parts[which] = media_box(w.extra, w.parts[which], at, theme::hex(role), LV_RADIUS_CIRCLE);
+    return w.parts[which];
+  };
+  w.media_bar_w = bar.w;
+  set_hidden(part(media_part::BAR, bar, theme::TRACK), false);
+  const bool timed = track && x.media_duration;
+  const int p = timed ? std::max(0, media_card::progress(x.media_position, x.media_position_at, now_epoch(),
+                                                         media_card::playing(t.state), x.media_duration))
+                      : 0;
+  set_hidden(part(media_part::FILL, {bar.x, bar.y, std::max(bar.h, bar.w * p / 1000), bar.h}, theme::ACCENT), !timed);
+}
+
+// The playback keys, and the volume's where the player has one.
+inline void media_large_controls(Widgets &w, const Tile &t, const std::array<tile_controls::Key, 3> &keys,
+                                 const media_large::Metrics &m, const media_large::Layout &l, bool usable) {
   const size_t slot = &w - widgets.data();
   for (int n = 0; n < m.keys; ++n) {
-    w.parts[media_part::PREVIOUS + n] = media_key(w.extra, w.parts[media_part::PREVIOUS + n],
-                                                  {.at = l.keys[n],
-                                                   .icon = keys[n].icon,
-                                                   .font = key_font,
-                                                   .tone = n == m.primary ? kit::ACCENT : kit::RIMLESS,
-                                                   .enabled = usable && !keys[n].disabled,
-                                                   .on_tap = media_large_key_event,
-                                                   .user = (void *) (uintptr_t) (slot * 16 + n)});
-    lv_obj_remove_flag(w.parts[media_part::PREVIOUS + n], LV_OBJ_FLAG_HIDDEN);
+    auto *&key = w.parts[media_part::PREVIOUS + n];
+    key = media_key(w.extra, key,
+                    {.at = l.keys[n],
+                     .icon = keys[n].icon,
+                     .font = w.icon_font,
+                     .tone = n == m.primary ? kit::ACCENT : kit::RIMLESS,
+                     .enabled = usable && !keys[n].disabled,
+                     .on_tap = media_large_key_event,
+                     .user = (void *) (uintptr_t) (slot * 16 + n)});
+    lv_obj_remove_flag(key, LV_OBJ_FLAG_HIDDEN);
   }
-  if (m.volume) {
-    const bool step = usable && (!t.muted || (t.supported & feature::MEDIA_VOLUME_MUTE) ||
-                                 (t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_STEP)));
-    media_volume_keys(w.extra, w.parts[media_part::DOWN], w.parts[media_part::UP], l.minus, l.plus, t, step, false,
-                      key_font);
-    lv_obj_remove_flag(w.parts[media_part::DOWN], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(w.parts[media_part::UP], LV_OBJ_FLAG_HIDDEN);
-  }
+  if (!m.volume) return;
+  using namespace tile_controls;
+  const bool step = usable && (!t.muted || (t.supported & feature::MEDIA_VOLUME_MUTE) ||
+                               (t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_STEP)));
+  auto *&down = w.parts[media_part::DOWN], *&up = w.parts[media_part::UP];
+  media_volume_keys(w.extra, down, up, l.minus, l.plus, t, step, false, w.icon_font);
+  lv_obj_remove_flag(down, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_remove_flag(up, LV_OBJ_FLAG_HIDDEN);
+}
+
+// Its parts are named in media_part, the places the media card over a page has them, so media_volume_event finds its
+// tile.
+inline void render_media_large(Widgets &w, const Tile &t, int width, int height) {
+  hide_panel(w);
+  begin_extra(w, Drawn::MEDIA_LARGE, width, height);
+  for (auto *part : w.parts)
+    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+  for (auto *o : {w.slider, w.unit}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  const bool usable = fresh() && t.available(), track = usable && media_card::has_track(t.state);
+  const auto words = media_large_words(w, t, track);
+  const MediaLargeFaces faces(w);
+  std::array<tile_controls::Key, 3> keys;
+  auto m = media_large_metrics(w, faces, width, height);
+  m.line_h = words.line.empty() ? 0 : lv_font_get_line_height(w.value_font);
+  m.keys = media_large_keys(t, keys);
+  for (int n = 0; n < m.keys; ++n)
+    if (keys[n].command == tile_controls::MEDIA_PLAY_PAUSE || m.keys == 1) m.primary = n;
+  m.volume = media_large_volume(t);
+  w.hand_r = m.primary;
+  const auto title = media_large_title(words.title, faces.headline, media_large::layout(m, 1, true).words_w);
+  m.title_h = lv_font_get_line_height(title.face);
+  const auto l = media_large::layout(m, title.lines, !words.artist.empty());
+  media_large_head(w, faces, l, !words.line.empty());
+  media_large_track(w, t, words, title.face, faces.headline, l);
+  media_large_bar(w, t, track, l.bar);
+  media_large_controls(w, t, keys, m, l, usable);
   tile_picture_place(w, t, 0, 0, 0);
 }
 }  // namespace runtime_tiles

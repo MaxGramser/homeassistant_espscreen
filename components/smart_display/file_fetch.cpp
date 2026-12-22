@@ -50,6 +50,94 @@ static uint32_t started = 0;
 static psram_task::Task task;
 #endif
 
+// The file as it comes: the head first, then its bytes into a room of their own. What it is not given back as (`done`)
+// goes again with it.
+class Body {
+ public:
+  explicit Body(const char *path) : path_(path) {}
+  ~Body() {
+    if (this->data) roomy::release(this->data);
+  }
+  // The next bytes of the answer. False where the file cannot be taken.
+  bool take(const uint8_t *data, size_t size);
+  // Every byte is here: as many as the head said, or, where it said nothing, at the end of the answer.
+  bool whole(bool ended) const {
+    return this->answer_.complete && (this->answer_.has_length ? this->size == this->answer_.content_length : ended);
+  }
+  bool begun() const { return this->answer_.complete; }
+  uint8_t *data = nullptr;
+  size_t size = 0;
+
+ protected:
+  bool begin_();
+  bool add_(const uint8_t *data, size_t size);
+  const char *path_;
+  roomy::Text head_;
+  http_get::Head answer_;
+  size_t room_ = 0;
+};
+
+bool Body::take(const uint8_t *data, size_t size) {
+  if (this->answer_.complete) return this->add_(data, size);
+  this->head_.append(reinterpret_cast<const char *>(data), size);
+  this->answer_ = http_get::parse_head(this->head_.data(), this->head_.size());
+  if (!this->answer_.complete) {
+    if (this->head_.size() <= HEAD_MAX) return true;
+    ESP_LOGW(TAG, "no file in the answer");
+    return false;
+  }
+  if (!this->begin_()) return false;
+  return this->add_(reinterpret_cast<const uint8_t *>(this->head_.data()) + this->answer_.length,
+                    this->head_.size() - this->answer_.length);
+}
+
+// The head is whole: what it promises, and the room for it.
+bool Body::begin_() {
+  const auto &a = this->answer_;
+  if (a.status != 200) {
+    ESP_LOGW(TAG, "HTTP %d for %s", a.status, this->path_);
+    return false;
+  }
+  if (a.has_length && a.content_length > running.most) {
+    ESP_LOGW(TAG, "%s is %u bytes, more than the %u allowed", this->path_, (unsigned) a.content_length,
+             (unsigned) running.most);
+    return false;
+  }
+  this->room_ = a.has_length ? a.content_length : running.most;
+  this->data = static_cast<uint8_t *>(roomy::allocate(this->room_ ? this->room_ : 1));
+  if (!this->data) ESP_LOGW(TAG, "no memory for %u bytes", (unsigned) this->room_);
+  return this->data != nullptr;
+}
+
+bool Body::add_(const uint8_t *data, size_t size) {
+  if (this->size + size > this->room_) {
+    ESP_LOGW(TAG, "%s is larger than the %u allowed", this->path_, (unsigned) this->room_);
+    return false;
+  }
+  std::memcpy(this->data + this->size, data, size);
+  this->size += size;
+  return true;
+}
+
+// Reads the answer into `body`, to its last byte or the end of the connection. False where it cannot be had.
+static bool read_body(int fd, uint8_t *chunk, Body &body) {
+  while (!body.whole(false)) {
+    if (esphome::millis() - started > WHOLE_MS) {
+      ESP_LOGW(TAG, "took too long");
+      return false;
+    }
+    const auto n = recv(fd, chunk, CHUNK, 0);
+    if (n == 0) break;
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      ESP_LOGW(TAG, "the download stopped (%d)", errno);
+      return false;
+    }
+    if (!body.take(chunk, static_cast<size_t>(n))) return false;
+  }
+  return true;
+}
+
 static void download() {
   const http_get::Address a = http_get::split(running.url);
   if (!a.ok) {
@@ -61,97 +149,27 @@ static void download() {
     ESP_LOGW(TAG, "no connection to %s:%u", a.host.c_str(), a.port);
     return;
   }
-  const std::string request =
-      "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) + "\r\nConnection: close\r\n\r\n";
-  if (!http_get::send_all(fd, request)) {
-    ESP_LOGW(TAG, "the request did not go out");
-    close(fd);
-    return;
-  }
+  const char *const path = a.path.c_str();
+  Body body(path);
   auto *chunk = static_cast<uint8_t *>(roomy::allocate(CHUNK));
-  if (!chunk) {
-    ESP_LOGW(TAG, "no memory for the download");
-    close(fd);
-    return;
-  }
-  roomy::Text head;
-  http_get::Head answer;
-  uint8_t *body = nullptr;
-  size_t have = 0, room = 0;
-  bool closed = false, failed = false;
-  while (!closed && !failed) {
-    if (esphome::millis() - started > WHOLE_MS) {
-      ESP_LOGW(TAG, "took too long");
-      failed = true;
-      break;
-    }
-    const auto n = recv(fd, chunk, CHUNK, 0);
-    if (n < 0) {
-      if (errno == EINTR) continue;
-      ESP_LOGW(TAG, "the download stopped (%d)", errno);
-      failed = true;
-      break;
-    }
-    if (n == 0) {
-      closed = true;
-      break;
-    }
-    const uint8_t *data = chunk;
-    size_t size = static_cast<size_t>(n);
-    if (!answer.complete) {
-      head.append(reinterpret_cast<const char *>(data), size);
-      answer = http_get::parse_head(head.data(), head.size());
-      if (!answer.complete) {
-        if (head.size() > HEAD_MAX) {
-          ESP_LOGW(TAG, "no file in the answer");
-          failed = true;
-        }
-        continue;
-      }
-      if (answer.status != 200) {
-        ESP_LOGW(TAG, "HTTP %d for %s", answer.status, a.path.c_str());
-        failed = true;
-        break;
-      }
-      if (answer.has_length && answer.content_length > running.most) {
-        ESP_LOGW(TAG, "%s is %u bytes, more than the %u allowed", a.path.c_str(), (unsigned) answer.content_length,
-                 (unsigned) running.most);
-        failed = true;
-        break;
-      }
-      room = answer.has_length ? answer.content_length : running.most;
-      body = static_cast<uint8_t *>(roomy::allocate(room ? room : 1));
-      if (!body) {
-        ESP_LOGW(TAG, "no memory for %u bytes", (unsigned) room);
-        failed = true;
-        break;
-      }
-      data = reinterpret_cast<const uint8_t *>(head.data()) + answer.length;
-      size = head.size() - answer.length;
-    }
-    if (have + size > room) {
-      ESP_LOGW(TAG, "%s is larger than the %u allowed", a.path.c_str(), (unsigned) room);
-      failed = true;
-      break;
-    }
-    std::memcpy(body + have, data, size);
-    have += size;
-    if (answer.has_length && have == answer.content_length) {
-      closed = true;
-      break;
-    }
-  }
+  bool read = false;
+  if (!chunk) ESP_LOGW(TAG, "no memory for the download");
+  else if (!http_get::send_all(fd, "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
+                                       "\r\nConnection: close\r\n\r\n"))
+    ESP_LOGW(TAG, "the request did not go out");
+  else read = read_body(fd, chunk, body);
   close(fd);
-  roomy::release(chunk);
-  if (failed || !answer.complete || (answer.has_length && have != answer.content_length)) {
-    if (!failed && answer.complete) ESP_LOGW(TAG, "%s broke off at %u bytes", a.path.c_str(), (unsigned) have);
-    if (body) roomy::release(body);
+  if (chunk) roomy::release(chunk);
+  if (!read) return;
+  if (!body.whole(true)) {
+    if (body.begun()) ESP_LOGW(TAG, "%s broke off at %u bytes", path, (unsigned) body.size);
     return;
   }
-  result = body;
-  result_size = have;
+  result = body.data;
+  result_size = body.size;
   result_ok = true;
-  ESP_LOGI(TAG, "%s: %u bytes in %u ms", a.path.c_str(), (unsigned) have, (unsigned) (esphome::millis() - started));
+  body.data = nullptr;  // the main loop's now
+  ESP_LOGI(TAG, "%s: %u bytes in %u ms", path, (unsigned) result_size, (unsigned) (esphome::millis() - started));
 }
 
 static void task_main(void *) {

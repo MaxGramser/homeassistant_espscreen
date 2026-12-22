@@ -275,154 +275,175 @@ inline void history_times(int x, int w, int y, const lv_font_t *font, bool large
   }
 }
 
-inline void render_history_line(bool large, int card_x, int card_y, int card_w, int card_h, const lv_font_t *small,
-                                float current) {
+// The value now can lie outside the history (the last hour is not in the statistics yet): the plot makes room.
+inline void history_scale(float current) {
   auto &c = history_chart;
-  const auto &h = history;
-  // The value now can lie outside the history (the last hour is not in the statistics yet): the plot makes room.
-  c.bottom = h.bottom;
-  c.top = h.top;
-  if (std::isfinite(current) && (current < c.bottom || current > c.top)) {
-    const float margin = (std::max(c.top, current) - std::min(c.bottom, current)) * 0.06f;
-    if (current < c.bottom) c.bottom = current - margin;
-    else c.top = current + margin;
-  }
+  c.bottom = history.bottom;
+  c.top = history.top;
+  if (!std::isfinite(current) || (current >= c.bottom && current <= c.top)) return;
+  const float margin = (std::max(c.top, current) - std::min(c.bottom, current)) * 0.06f;
+  if (current < c.bottom) c.bottom = current - margin;
+  else c.top = current + margin;
+}
+
+// The value's lines across the plot, with their numbers at its left. False where the card has no room for a plot.
+inline bool history_axis(bool large, const kit::Rect &card, const lv_font_t *small) {
+  auto &c = history_chart;
   const int label_h = lv_font_get_line_height(small), edge = ui::px(large ? 14 : 8);
   int label_w = 0;
-  for (const auto &tick : h.ticks) label_w = std::max(label_w, text_width(tick.second, small));
-  c.x = card_x + edge + label_w + (label_w ? (ui::px(large ? 10 : 5)) : 0);
-  c.w = card_x + card_w - (ui::px(large ? 18 : 10)) - c.x;
-  c.y = card_y + (ui::px(large ? 22 : 10));
-  c.h = card_y + card_h - (label_h + (ui::px(large ? 16 : 8))) - c.y;
-  if (c.w < 40 || c.h < 24) return;
-  for (const auto &tick : h.ticks) {
+  for (const auto &tick : history.ticks) label_w = std::max(label_w, text_width(tick.second, small));
+  c.x = card.x + edge + label_w + (label_w ? ui::px(large ? 10 : 5) : 0);
+  c.w = card.right() - ui::px(large ? 18 : 10) - c.x;
+  c.y = card.y + ui::px(large ? 22 : 10);
+  c.h = card.bottom() - (label_h + ui::px(large ? 16 : 8)) - c.y;
+  if (c.w < 40 || c.h < 24) return false;
+  for (const auto &tick : history.ticks) {
     const int ty = static_cast<int>(std::lround(history_y(tick.first)));
     kit::box(detail_root, {{c.x, ty, c.w, 1}, theme::GRID});
     kit::words(detail_root, tick.second,
-               {.x = card_x + edge,
+               {.x = card.x + edge,
                 .y = ty - label_h / 2,
                 .w = label_w + 2,
                 .font = small,
                 .ink = theme::SUBTLE,
                 .align = LV_TEXT_ALIGN_RIGHT});
   }
-  // Through the middle of each part, from the left edge when the range begins with a value, to "Now" at the right
-  // (the value now); a curve that never overshoots them, so the axis and the highest and lowest moment stay true.
-  // The averages only reach the highest and lowest moment in their hour, so the line also runs through those two
-  // moments: its peak and its valley are where the rings are.
-  float xs[history_view::PARTS + 4], ys[history_view::PARTS + 4];
+  return true;
+}
+
+// Where the rings of the highest and the lowest moment stand across the plot.
+struct HistoryPeaks {
+  float high_x, low_x;
+};
+
+// The curve: through the middle of each part, from the left edge when the range begins with a value, to "Now" at the
+// right (the value now); one that never overshoots them, so the axis and the highest and lowest moment stay true. The
+// averages only reach the highest and lowest moment in their hour, so the line also runs through those two moments: its
+// peak and its valley are where the rings are.
+inline HistoryPeaks history_curve(bool large, float current) {
+  using namespace history_view;
+  auto &c = history_chart;
+  const auto &h = history;
+  float xs[PARTS + 4], ys[PARTS + 4];
   unsigned n = 0;
-  for (int i = 0; i < history_view::PARTS; ++i) {
+  auto point = [&](float x, float value) {
+    xs[n] = x;
+    ys[n++] = history_y(value) - c.y;
+  };
+  for (int i = 0; i < PARTS; ++i) {
     if (!h.has[i]) continue;
-    const float y = history_y(h.values[i]) - c.y;
-    if (i == 0) {
-      xs[n] = 0;
-      ys[n++] = y;
-    }
-    xs[n] = history_view::part_middle(i) * (c.w - 1);
-    ys[n++] = y;
+    if (i == 0) point(0, h.values[i]);
+    point(part_middle(i) * (c.w - 1), h.values[i]);
   }
-  if (n && std::isfinite(current)) {
-    xs[n] = float(c.w - 1);
-    ys[n++] = history_y(current) - c.y;
-  }
+  if (n && std::isfinite(current)) point(float(c.w - 1), current);
   // A moment takes the place of its part's point, so the curve stays smooth; its ring goes where the point is.
-  float high_x = history_x(c.high_at), low_x = history_x(c.low_at);
+  HistoryPeaks peaks{history_x(c.high_at), history_x(c.low_at)};
   if (n) {
-    const float snap = (c.w - 1) / float(2 * history_view::PARTS);
+    const float snap = (c.w - 1) / float(2 * PARTS);
     int kept = -1;
     if (std::isfinite(c.high) &&
-        (kept = history_view::through(xs, ys, n, history_view::PARTS + 4, high_x, history_y(c.high) - c.y, snap)) >= 0)
-      high_x = xs[kept];
+        (kept = through(xs, ys, n, PARTS + 4, peaks.high_x, history_y(c.high) - c.y, snap)) >= 0)
+      peaks.high_x = xs[kept];
     if (std::isfinite(c.low)) {
-      const int at =
-          history_view::through(xs, ys, n, history_view::PARTS + 4, low_x, history_y(c.low) - c.y, snap, kept);
-      if (at >= 0) low_x = xs[at];
+      const int at = through(xs, ys, n, PARTS + 4, peaks.low_x, history_y(c.low) - c.y, snap, kept);
+      if (at >= 0) peaks.low_x = xs[at];
     }
   }
   if (!c.points) c.points = new_points();
-  c.count =
-      n >= 2 ? history_view::monotone(
-                   xs, ys, n, history_view::curve_steps((c.w - 1) / float(history_view::PARTS), ui::px(large ? 7 : 5)),
-                   c.points, POINT_BUFFER)
-             : 0;
+  const int steps = curve_steps((c.w - 1) / float(PARTS), ui::px(large ? 7 : 5));
+  c.count = n >= 2 ? monotone(xs, ys, n, steps, c.points, POINT_BUFFER) : 0;
+  return peaks;
+}
+
+inline void history_stroke(bool large) {
+  auto &c = history_chart;
   c.area = kit::room(detail_root, {c.x, c.y, c.w, c.h});
   lv_obj_add_event_cb(c.area, history_fill, LV_EVENT_DRAW_MAIN, nullptr);
-  if (c.count >= 2) {
-    auto *stroke = lv_line_create(detail_root);
-    lv_obj_remove_flag(stroke, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_line_rounded(stroke, true, 0);
-    lv_obj_set_style_line_width(stroke, ui::px(large ? 3 : 2), 0);
-    lv_obj_set_style_line_color(stroke, lv_color_hex(c.accent), 0);
-    lv_line_set_points(stroke, c.points, c.count);
-    lv_obj_set_pos(stroke, c.x, c.y);
-  }
-  // The highest and lowest moment as rings; the Guition writes their values beside them.
-  const int ring = ui::px(large ? 12 : 8);
-  auto marker = [&](float value, float at_x, bool high) {
-    const int mx = c.x + static_cast<int>(std::lround(at_x));
-    const int my = static_cast<int>(std::lround(history_y(value)));
-    auto *o = kit::box(detail_root, {{mx - ring / 2, my - ring / 2, ring, ring}, theme::CARD, ring / 2});
-    lv_obj_set_style_border_width(o, ui::px(large ? 3 : 2), 0);
-    lv_obj_set_style_border_color(o, lv_color_hex(c.accent), 0);
-    if (!large) return;
-    const std::string words = history_view::number(value, h.decimals, "");
-    const int lh = lv_font_get_line_height(detail_font), tw = text_width(words, detail_font) + 2;
-    int ly = high ? my - ring / 2 - lh - 2 : my + ring / 2 + 2;
-    if (ly < card_y + 4) ly = my + ring / 2 + 2;
-    if (ly + lh > c.y + c.h + 6) ly = my - ring / 2 - lh - 2;
-    const int lx = std::max(c.x, std::min(mx - tw / 2, c.x + c.w - tw));
-    kit::words(detail_root, words, {.x = lx, .y = ly, .w = tw, .font = detail_font, .align = LV_TEXT_ALIGN_CENTER});
-  };
-  if (std::isfinite(c.high)) marker(c.high, high_x, true);
-  if (std::isfinite(c.low) && c.low != c.high) marker(c.low, low_x, false);
+  if (c.count < 2) return;
+  auto *stroke = lv_line_create(detail_root);
+  lv_obj_remove_flag(stroke, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_line_rounded(stroke, true, 0);
+  lv_obj_set_style_line_width(stroke, ui::px(large ? 3 : 2), 0);
+  lv_obj_set_style_line_color(stroke, lv_color_hex(c.accent), 0);
+  lv_line_set_points(stroke, c.points, c.count);
+  lv_obj_set_pos(stroke, c.x, c.y);
+}
+
+// A disc on the line at `x` across the plot, `size` wide.
+inline kit::Rect history_dot(float value, float x, int size) {
+  const auto &c = history_chart;
+  return {c.x + static_cast<int>(std::lround(x)) - size / 2, static_cast<int>(std::lround(history_y(value))) - size / 2,
+          size, size};
+}
+
+// The highest or the lowest moment as a ring; the larger glasses write its value beside it.
+inline void history_ring(bool large, int card_y, float value, float x, bool high) {
+  const auto &c = history_chart;
+  const auto at = history_dot(value, x, ui::px(large ? 12 : 8));
+  auto *o = kit::box(detail_root, {at, theme::CARD, at.w / 2});
+  lv_obj_set_style_border_width(o, ui::px(large ? 3 : 2), 0);
+  lv_obj_set_style_border_color(o, lv_color_hex(c.accent), 0);
+  if (!large) return;
+  const std::string words = history_view::number(value, history.decimals, "");
+  const int lh = lv_font_get_line_height(detail_font), tw = text_width(words, detail_font) + 2;
+  const int above = at.y - lh - 2, below = at.cy() + at.h / 2 + 2;
+  int y = high ? above : below;
+  if (y < card_y + 4) y = below;
+  if (y + lh > c.y + c.h + 6) y = above;
+  const int left = std::max(c.x, std::min(at.cx() - tw / 2, c.x + c.w - tw));
+  kit::words(detail_root, words, {.x = left, .y = y, .w = tw, .font = detail_font, .align = LV_TEXT_ALIGN_CENTER});
+}
+
+inline void render_history_line(bool large, const kit::Rect &card, const lv_font_t *small, float current) {
+  auto &c = history_chart;
+  history_scale(current);
+  if (!history_axis(large, card, small)) return;
+  const auto peaks = history_curve(large, current);
+  history_stroke(large);
+  if (std::isfinite(c.high)) history_ring(large, card.y, c.high, peaks.high_x, true);
+  if (std::isfinite(c.low) && c.low != c.high) history_ring(large, card.y, c.low, peaks.low_x, false);
   if (std::isfinite(current)) {
-    const int size = ui::px(large ? 12 : 8);
-    auto *o =
-        kit::box(detail_root,
-                 {{c.x + c.w - 1 - size / 2, static_cast<int>(std::lround(history_y(current))) - size / 2, size, size},
-                  c.accent,
-                  size / 2});
+    const auto at = history_dot(current, float(c.w - 1), ui::px(large ? 12 : 8));
+    auto *o = kit::box(detail_root, {at, c.accent, at.w / 2});
     lv_obj_set_style_border_width(o, 2, 0);
     lv_obj_set_style_border_color(o, theme::color(theme::CARD), 0);
   }
-  history_times(c.x, c.w, c.y + c.h + (ui::px(large ? 8 : 4)), small, large);
-  history_touch(c.x - (ui::px(large ? 14 : 8)), card_y, c.w + (ui::px(large ? 28 : 16)), card_h);
+  history_times(c.x, c.w, c.y + c.h + ui::px(large ? 8 : 4), small, large);
+  history_touch(c.x - ui::px(large ? 14 : 8), card.y, c.w + ui::px(large ? 28 : 16), card.h);
 }
 
-inline void render_history_timeline(bool large, int card_x, int card_y, int card_w, int card_h,
-                                    const lv_font_t *small) {
+inline void render_history_timeline(bool large, const kit::Rect &card, const lv_font_t *small) {
   auto &c = history_chart;
   const auto &h = history;
   const int edge = ui::px(large ? 16 : 8), label_h = lv_font_get_line_height(small), times_gap = ui::px(large ? 8 : 4),
             legend_gap = ui::px(large ? 16 : 6);
-  const int row_h = label_h + (ui::px(large ? 10 : 3)), square = ui::px(large ? 14 : 8);
-  c.x = card_x + edge;
-  c.w = card_w - 2 * edge;
+  const int row_h = label_h + ui::px(large ? 10 : 3), square = ui::px(large ? 14 : 8);
+  c.x = card.x + edge;
+  c.w = card.w - 2 * edge;
   // The bar gives way on a low card, so the times and one row of the legend stand on the card too.
-  c.h = std::clamp(card_h - 2 * edge - times_gap - 2 * label_h - legend_gap, ui::px(large ? 20 : 12),
+  c.h = std::clamp(card.h - 2 * edge - times_gap - 2 * label_h - legend_gap, ui::px(large ? 20 : 12),
                    ui::px(large ? 56 : 24));
   // Bar, times and legend as one block in the middle of the card; a legend that does not fit loses its last rows.
   const int above = c.h + times_gap + label_h + legend_gap;
-  const auto list = overlay_card::reach(card_w, c.w);
-  const int words_at = square + (ui::px(large ? 10 : 5)), after = ui::px(large ? 14 : 8);
+  const auto list = overlay_card::reach(card.w, c.w);
+  const int words_at = square + ui::px(large ? 10 : 5), after = ui::px(large ? 14 : 8);
   // Two columns, or one where a state and its time do not fit beside each other in half the room and the card has the
   // height for a row each (a standing glass of e-paper wrote "O 12 h 28 min" for Off).
   int need = 0;
   for (const auto &s : h.states)
     need = std::max(need, words_at + text_width(s.label, small) + 8 +
                               text_width(history_view::duration(s.seconds), small) + 2 + after);
-  const int fits = std::max(1, (card_h - 2 * edge - above + row_h - label_h) / row_h),
+  const int fits = std::max(1, (card.h - 2 * edge - above + row_h - label_h) / row_h),
             columns = need > list.w / 2 && static_cast<int>(h.states.size()) <= fits ? 1 : 2;
   const int rows = std::max(1, std::min(static_cast<int>((h.states.size() + columns - 1) / columns), fits));
   const int block = above + rows * row_h - (row_h - label_h);
-  c.y = card_y + std::max(edge, (card_h - block) / 2);
+  c.y = card.y + std::max(edge, (card.h - block) / 2);
   auto *bar = kit::room(detail_root, {c.x, c.y, c.w, c.h});
   lv_obj_add_event_cb(bar, history_bar, LV_EVENT_DRAW_MAIN, nullptr);
   history_times(c.x, c.w, c.y + c.h + times_gap, small, large);
   // Every state with its colour and its time. The bar is the graph and takes the glass; the
   // legend is read, so it keeps a hand's width in the middle, where a time at the far edge would be lost.
-  const int top = c.y + above, col_w = list.w / columns, list_x = card_x + list.x;
+  const int top = c.y + above, col_w = list.w / columns, list_x = card.x + list.x;
   const size_t shown = std::min<size_t>(h.states.size(), static_cast<size_t>(rows) * columns);
   for (size_t i = 0; i < shown; ++i) {
     const int lx = list_x + static_cast<int>(i % columns) * col_w, ly = top + static_cast<int>(i / columns) * row_h;
@@ -435,8 +456,8 @@ inline void render_history_timeline(bool large, int card_x, int card_y, int card
                {.x = words_x, .y = ly, .w = std::max(8, time_x - words_x - 6), .font = small});
     kit::words(detail_root, time, {.x = time_x, .y = ly, .w = tw, .font = small, .ink = theme::SUBTLE});
   }
-  history_touch(c.x - (ui::px(large ? 14 : 8)), card_y, c.w + (ui::px(large ? 28 : 16)),
-                c.y + c.h + (ui::px(large ? 24 : 12)) - card_y);
+  history_touch(c.x - ui::px(large ? 14 : 8), card.y, c.w + ui::px(large ? 28 : 16),
+                c.y + c.h + ui::px(large ? 24 : 12) - card.y);
 }
 
 // The range: an hour, a day or a week, as one segmented row. It asks the manager, not Home Assistant, so
@@ -640,8 +661,8 @@ inline void history_graph(const kit::Rect &at, float current) {
                            .font = text,
                            .ink = theme::SUBTLE,
                            .align = LV_TEXT_ALIGN_CENTER});
-  else if (c.line) render_history_line(large, at.x, at.y, at.w, at.h, small, current);
-  else render_history_timeline(large, at.x, at.y, at.w, at.h, small);
+  else if (c.line) render_history_line(large, at, small, current);
+  else render_history_timeline(large, at, small);
 }
 
 inline void render_history_detail(const CardPage &page) {

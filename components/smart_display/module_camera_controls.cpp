@@ -557,7 +557,8 @@ struct Page {
   std::string entity, name;
   std::shared_ptr<const Data> data;
   lv_obj_t *root = nullptr;
-  int menu = REST, page = 0;
+  Menu menu = REST;
+  int page = 0;
   bool all = false;  // the camera has no panel: its directions' and zoom's parts are not here, its privacy is
   std::vector<lv_obj_t *> discs, states;  // a switch's disc and state word, in the order of data->switches
   std::vector<int8_t> own;                // a switch as a finger set it, until the app says
@@ -680,6 +681,94 @@ void page_step(int step) {
   page_later();
 }
 
+// Another list of the page, from its first row.
+void page_menu(Menu menu) {
+  pg.menu = menu;
+  pg.page = 0;
+  page_later();
+}
+
+// The two selects of a camera, each a list of its own: its day and night mode, and its places.
+struct Select {
+  const char *glyph;
+  const std::string &entity, &name;
+  const std::vector<camera_controls::Choice> &list;
+  int chosen;
+};
+
+Select select_of(Menu menu) {
+  const auto &d = *pg.data;
+  if (menu == MODES) return {EYE, d.mode, d.mode_name, d.modes, d.mode_chosen};
+  return {POSITION, d.presets, d.presets_name, d.preset_list, d.preset};
+}
+
+void choice_tap(lv_event_t *e) {
+  const size_t i = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
+  const auto select = select_of(pg.menu);
+  if (i < select.list.size())
+    action("select.select_option", select.entity, "option", select.list[i].value, false, "", "", false);
+  page_menu(REST);
+}
+
+using PageRow = std::function<void(int x, int y, int w, int h)>;
+
+// A choice of the open list; the chosen one on the accent.
+PageRow choice_row(size_t i) {
+  return [i](int x, int y, int w, int h) {
+    const auto select = select_of(pg.menu);
+    lv_obj_t *disc = nullptr;
+    auto *c = page_row(x, y, w, h, select.glyph, select.list[i].word, "", false, &disc, nullptr);
+    if (static_cast<int>(i) == select.chosen) {
+      lv_obj_set_style_bg_color(disc, theme::color(theme::ACCENT), 0);
+      lv_obj_set_style_text_color(lv_obj_get_child(disc, 0), theme::color(theme::ON_ACCENT), 0);
+    }
+    lv_obj_add_event_cb(c, choice_tap, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(i));
+  };
+}
+
+// The row that opens one of the two lists, with what is chosen in it.
+PageRow select_row(Menu menu) {
+  return [menu](int x, int y, int w, int h) {
+    const auto select = select_of(menu);
+    const char *now = select.chosen >= 0 ? select.list[select.chosen].word.c_str() : "";
+    auto *c = page_row(x, y, w, h, select.glyph, select.name, now, true, nullptr, nullptr);
+    lv_obj_add_event_cb(
+        c, [](lv_event_t *e) { page_menu(static_cast<Menu>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(e)))); },
+        LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<uintptr_t>(menu)));
+  };
+}
+
+PageRow switch_row(size_t i) {
+  return [i](int x, int y, int w, int h) {
+    const auto &s = pg.data->switches[i];
+    auto *c = page_row(x, y, w, h, icon_of(s), s.name, "", false, &pg.discs[i], &pg.states[i]);
+    lv_obj_add_event_cb(c, page_switch, LV_EVENT_ALL, reinterpret_cast<void *>(i));
+  };
+}
+
+std::vector<PageRow> page_rows() {
+  const auto &d = *pg.data;
+  std::vector<PageRow> rows;
+  if (pg.menu != REST) {
+    for (size_t i = 0; i < select_of(pg.menu).list.size(); ++i) rows.push_back(choice_row(i));
+    return rows;
+  }
+  for (auto menu : {MODES, POSITIONS})
+    if (!select_of(menu).list.empty()) rows.push_back(select_row(menu));
+  for (size_t i = 0; i < d.switches.size(); ++i)
+    if (pg.all || !on_main(d.switches[i])) rows.push_back(switch_row(i));
+  return rows;
+}
+
+// Where a finger of a test finds the page's first row and its back key.
+void page_log(const std::string &title, size_t rows, int pages, int first_y) {
+  const auto back = detail_bar::back_slot(pg.root);
+  ESP_LOGI(TAG, "page of %s: %s, %d rows, page %d of %d, first %d,%d, back %d,%d", pg.entity.c_str(), title.c_str(),
+           static_cast<int>(rows), pg.page + 1, pages, overlay_card::screen_width() / 2, first_y,
+           back.x + back.w / 2 + (int) lv_obj_get_style_pad_left(pg.root, LV_PART_MAIN), back.y + back.h / 2);
+}
+
+// Every row a card, as many as the glass holds above the pager.
 void page_draw() {
   if (!pg.root) return;
   if (auto next = data_for(pg.entity)) pg.data = next;
@@ -690,101 +779,30 @@ void page_draw() {
     page_close(false);
     return;
   }
-  const auto &d = *pg.data;
-  pg.discs.assign(d.switches.size(), nullptr);
-  pg.states.assign(d.switches.size(), nullptr);
-  if (pg.own.size() != d.switches.size()) pg.own.assign(d.switches.size(), -1);
-  const std::string title = pg.menu == MODES ? d.mode_name : pg.menu == POSITIONS ? d.presets_name : pg.name;
+  const size_t switches = pg.data->switches.size();
+  pg.discs.assign(switches, nullptr);
+  pg.states.assign(switches, nullptr);
+  if (pg.own.size() != switches) pg.own.assign(switches, -1);
+  const std::string title = pg.menu == REST ? pg.name : select_of(pg.menu).name;
   detail_bar::make(pg.root, title, {detail_bar::BACK, page_back});
+  const auto rows = page_rows();
+  const int count = static_cast<int>(rows.size());
   const auto em = effects_page::screen_metrics();
-  // The rows: every one a card, as many as the glass holds above the pager.
-  std::vector<std::function<void(int, int, int, int)>> rows;
-  if (pg.menu == MODES || pg.menu == POSITIONS) {
-    const bool modes = pg.menu == MODES;
-    const auto &list = modes ? d.modes : d.preset_list;
-    const int chosen = modes ? d.mode_chosen : d.preset;
-    for (size_t i = 0; i < list.size(); ++i)
-      rows.push_back([modes, chosen, i](int x, int y, int w, int h) {
-        const auto &list = modes ? pg.data->modes : pg.data->preset_list;
-        lv_obj_t *disc = nullptr;
-        auto *c = page_row(x, y, w, h, modes ? EYE : POSITION, list[i].word, "", false, &disc, nullptr);
-        if (static_cast<int>(i) == chosen) {
-          lv_obj_set_style_bg_color(disc, theme::color(theme::ACCENT), 0);
-          lv_obj_set_style_text_color(lv_obj_get_child(disc, 0), theme::color(theme::ON_ACCENT), 0);
-        }
-        lv_obj_add_event_cb(
-            c,
-            [](lv_event_t *e) {
-              const size_t i = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
-              const bool modes = pg.menu == MODES;
-              const auto &list = modes ? pg.data->modes : pg.data->preset_list;
-              if (i < list.size())
-                action("select.select_option", modes ? pg.data->mode : pg.data->presets, "option", list[i].value, false,
-                       "", "", false);
-              pg.menu = REST;
-              pg.page = 0;
-              page_later();
-            },
-            LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(i));
-      });
-  } else {
-    if (!d.modes.empty())
-      rows.push_back([](int x, int y, int w, int h) {
-        const auto &d = *pg.data;
-        auto *c = page_row(x, y, w, h, EYE, d.mode_name, d.mode_chosen >= 0 ? d.modes[d.mode_chosen].word.c_str() : "",
-                           true, nullptr, nullptr);
-        lv_obj_add_event_cb(
-            c,
-            [](lv_event_t *) {
-              pg.menu = MODES;
-              pg.page = 0;
-              page_later();
-            },
-            LV_EVENT_SHORT_CLICKED, nullptr);
-      });
-    if (!d.preset_list.empty())
-      rows.push_back([](int x, int y, int w, int h) {
-        const auto &d = *pg.data;
-        auto *c = page_row(x, y, w, h, POSITION, d.presets_name,
-                           d.preset >= 0 ? d.preset_list[d.preset].word.c_str() : "", true, nullptr, nullptr);
-        lv_obj_add_event_cb(
-            c,
-            [](lv_event_t *) {
-              pg.menu = POSITIONS;
-              pg.page = 0;
-              page_later();
-            },
-            LV_EVENT_SHORT_CLICKED, nullptr);
-      });
-    for (size_t i = 0; i < d.switches.size(); ++i) {
-      if (on_main(d.switches[i]) && !pg.all) continue;
-      rows.push_back([i](int x, int y, int w, int h) {
-        const auto &s = pg.data->switches[i];
-        auto *c = page_row(x, y, w, h, icon_of(s), s.name, "", false, &pg.discs[i], &pg.states[i]);
-        lv_obj_add_event_cb(c, page_switch, LV_EVENT_ALL, reinterpret_cast<void *>(i));
-      });
-    }
-  }
-  const int top = detail_bar::bottom() + em.gap,
-            h = std::max(ui::touch_min(), em.row_h + ui::px(ui::large() ? 18 : 10));
-  const int step = h + em.gap, w = em.width - 2 * em.pad;
-  int room = em.height - top - em.pad;
-  int per = std::max(1, (room + em.gap) / step), pages = 1;
-  if (static_cast<int>(rows.size()) > per) {
-    room -= page_bar::height();
-    per = std::max(1, (room + em.gap) / step);
-    pages = (static_cast<int>(rows.size()) + per - 1) / per;
+  const int top = detail_bar::bottom() + em.gap, room = em.height - top - em.pad,
+            h = std::max(ui::touch_min(), em.row_h + ui::px(ui::large() ? 18 : 10)), step = h + em.gap;
+  auto fit = [&](int room) { return std::max(1, (room + em.gap) / step); };
+  int per = fit(room), pages = 1;
+  if (count > per) {
+    per = fit(room - page_bar::height());
+    pages = (count + per - 1) / per;
   }
   pg.page = std::min(pg.page, pages - 1);
-  for (int i = pg.page * per, y = top; i < std::min(static_cast<int>(rows.size()), (pg.page + 1) * per); ++i, y += step)
-    rows[i](em.pad, y, w, h);
+  const int first = pg.page * per;
+  for (int i = first; i < std::min(count, first + per); ++i)
+    rows[i](em.pad, top + (i - first) * step, em.width - 2 * em.pad, h);
   if (pages > 1) page_bar::show(page_bar::make(pg.root, page_step), pg.page, pages);
   page_paint();
-  ESP_LOGI(TAG, "page of %s: %s, %d rows, page %d of %d, first %d,%d, back %d,%d", pg.entity.c_str(), title.c_str(),
-           static_cast<int>(rows.size()), pg.page + 1, pages, overlay_card::screen_width() / 2, top + h / 2,
-           detail_bar::back_slot(pg.root).x + detail_bar::back_slot(pg.root).w / 2 +
-               (int) lv_obj_get_style_pad_left(pg.root, LV_PART_MAIN),
-           detail_bar::back_slot(pg.root).y + detail_bar::back_slot(pg.root).h / 2);
+  page_log(title, rows.size(), pages, top + h / 2);
 }
 
 // The app's next message while the page is open: a new block draws it again, a finger's states squared.
