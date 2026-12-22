@@ -36,11 +36,12 @@ def taken(tree):
 
 
 def fits(function, call):
-    """Why a call does not fit the function, or None. A call that spreads a list or a dict says nothing."""
-    if any(isinstance(arg, ast.Starred) for arg in call.args) or any(word.arg is None for word in call.keywords):
-        return None
+    """Why a call does not fit the function, or None. One that spreads a list or a dict is held to what it does say."""
+    spread = any(isinstance(arg, ast.Starred) for arg in call.args) or any(word.arg is None for word in call.keywords)
+    signature = inspect.signature(function)
+    given = [arg for arg in call.args if not isinstance(arg, ast.Starred)]
     try:
-        inspect.signature(function).bind(*call.args, **{word.arg: word.value for word in call.keywords})
+        (signature.bind_partial if spread else signature.bind)(*given, **{word.arg: word.value for word in call.keywords if word.arg})
     except (TypeError, ValueError) as error:
         return str(error)
 
