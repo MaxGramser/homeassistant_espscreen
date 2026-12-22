@@ -2817,10 +2817,9 @@ script:
           if (runtime_tiles::enabled) runtime_tiles::page_buttons_changed();
           if (runtime_tiles::enabled) runtime_tiles::loop_pages_changed();
           settings_screen::refresh();
-          // A display setting (the clock's format, say): every card drawn (firmware 0.3.2+); the minute draws the cards
-          // that show the time.
+          // What is drawn again: at a minute the cards that show the time, for a setting only what that setting changes.
           if (minute) runtime_tiles::mark_minute();
-          else runtime_tiles::mark_time();
+          else runtime_tiles::mark_settings();
           if (!id(ui_refresh).is_running()) id(ui_refresh).execute();
 
   # ---------- STANDBY (screen_standby.h) ----------

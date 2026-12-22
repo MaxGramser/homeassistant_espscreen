@@ -285,7 +285,7 @@ void preview_dark(int on) {
   theme::set_dark(settings_screen::dark_mode != 0);
   dirty = true;
 }
-void preview_settings(const char *message) { preview_settings_host::receive(message); dirty = true; }
+void preview_settings(const char *message) { preview_settings_host::receive(message); }
 void preview_extras(const char *message) { preview_settings_host::receive_extras(message); dirty = true; }
 void preview_settings_controls(int on) {
   preview_settings_host::controls = on != 0;
@@ -602,6 +602,7 @@ const char *preview_diagnostics() {
   JsonDocument doc;
   doc["page"] = page;
   doc["count"] = runtime_tiles::model.count;
+  doc["drawn"] = runtime_tiles::cards_drawn;
   doc["columns"] = runtime_tiles::grid.columns;
   doc["rows"] = runtime_tiles::grid.rows;
   doc["source"] = ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256;

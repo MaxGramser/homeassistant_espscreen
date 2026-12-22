@@ -4,18 +4,19 @@
 // and uses what stands before it there. ESPHome also includes every header of a component on its own (esphome.h):
 // there this file is empty, which is what RUNTIME_TILES_PARTS is for.
 // What it knows nothing of: how a tile looks (render_tile_lvgl.h).
-// What proves it: tests/test_redraw_log.cpp, web/wasm/test_quiet_resync.mjs.
+// What proves it: tests/test_redraw_log.cpp, web/wasm/test_quiet_resync.mjs, web/wasm/test_settings_redraw.mjs.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 // What the next render() draws besides the name and the top bar: the cards of the tiles a state
-// message or a tick named, or every card. A refresh that names nothing (the board's own triggers,
-// such as the minute tick and time sync) draws every card.
+// message or a tick named, or every card. A refresh that names nothing draws every card.
 inline TileSet dirty_tiles;
 inline bool dirty_all = false, dirty_header = false;
-// A display setting changed (packages/core.yaml says so before its refresh): every card on the glass is drawn, as for a
-// refresh that names nothing, and on a kept page the cards that show the time (firmware 0.3.2+). The minute turning is
-// mark_minute: only the cards that show the time.
-inline bool dirty_time = false;
+// The screen went to standby or woke (mark_settings): every card on the glass is drawn, and a kept page's only where it
+// shows the time.
+inline bool dirty_glass = false;
+// How many cards render() drew since the start, for the preview's tests: a card drawn again the same shows nowhere
+// else.
+inline uint32_t cards_drawn = 0;
 // A card whose text or drawing moves on with the clock: a clock, a timer, the sun's arc, a graph's window, a playing
 // track's bar, "5 min ago" under a script or a scene, a second line that names a moment, and a calendar's now and
 // minutes left. A forecast changes with its entity, which Home Assistant updates on its own; its today and its hours'
@@ -26,12 +27,6 @@ inline bool shows_time(const Tile &t) {
          d == Domain::SUN || (d == Domain::MEDIA_PLAYER && media_card::playing(t.state)) || d == Domain::SCRIPT ||
          d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON || d == Domain::AUTOMATION ||
          d == Domain::CALENDAR;
-}
-
-inline void mark_time() {
-  dirty_time = true;
-  for (size_t i = 0; i < model.count; ++i)
-    if (shows_time(model.tiles[i])) changes.mark_tile(i);
 }
 
 // The page whose cells are placed right now, -1 before the first one. It lives here and not beside show_page
@@ -76,6 +71,24 @@ inline void mark_minute() {
   for (size_t i = 0; i < model.count; ++i)
     if (shows_time(model.tiles[i]) || (hour && model.tiles[i].domain() == Domain::WEATHER))
       mark_tile(i, redraw_log::TileWhy::minute);
+}
+
+// The settings were applied (apply_screen_settings in packages/core.yaml): what they change of the drawing. The top bar
+// always, for its clock and its house. A card reads one setting only, the clock's 12 or 24 hours, and besides that
+// whether anybody looks (awake(): a waiting picture's spinner, a second hand); every other setting leaves the cards as
+// they stand. Dark mode, the page buttons and paper's page at rest draw their own change (restyle,
+// page_buttons_changed, calm). Every step of the brightness drew every card until 2026-12-22: 0.7 s a step on a 10.1
+// inch, so a held key crawled. A setting that a card starts to read gets its line here.
+inline void mark_settings() {
+  static int clock_drawn = -1, awake_drawn = -1;
+  dirty_header = true;
+  if (const int clock = screen_settings::current.clock_24h; std::exchange(clock_drawn, clock) != clock)
+    mark_all(redraw_log::Why::clock_format);
+  if (const int looked_at = awake(); std::exchange(awake_drawn, looked_at) != looked_at) {
+    dirty_glass = true;
+    for (size_t i = 0; i < model.count; ++i)
+      if (shows_time(model.tiles[i])) changes.mark_tile(i);
+  }
 }
 
 inline void refresh_all(redraw_log::Why why) {
@@ -150,16 +163,16 @@ inline void render(lv_obj_t *room) {
                                      : model.title_of(applied_page));
   render_header();
   lap(swipe_profile::HEADER);
-  // A refresh that names nothing draws every card (and counts as a change of everything); a changed display setting
-  // says it is only the look and the time (dirty_time), the minute marks its own cards (mark_minute).
-  if (!dirty_all && dirty_tiles.none() && !dirty_header && !dirty_time) mark_all(redraw_log::Why::nothing_named);
-  const bool all = dirty_all || dirty_time;
+  // A refresh that names nothing draws every card (and counts as a change of everything); a screen that woke says it is
+  // only what is on the glass (dirty_glass), the minute marks its own cards (mark_minute).
+  if (!dirty_all && dirty_tiles.none() && !dirty_header && !dirty_glass) mark_all(redraw_log::Why::nothing_named);
+  const bool all = dirty_all || dirty_glass;
   const char *why = dirty_all ? (all_why ? all_why : redraw_log::words(redraw_log::Why::unnamed))
-                              : redraw_log::words(redraw_log::Why::display_setting);
+                              : redraw_log::words(redraw_log::Why::standby);
   all_why = nullptr;
   const uint32_t upto = changes.last;  // every change asked for so far is drawn below, for the cards on the glass
   const TileSet tiles = dirty_tiles;
-  dirty_all = dirty_header = dirty_time = false;
+  dirty_all = dirty_header = dirty_glass = false;
   dirty_tiles.reset();
   // What was drawn and how long it took, said when it was every card or a slow pass: a page that seems to load again
   // is a pass over every card (its reason) or one card built anew (the slowest slot).
@@ -182,6 +195,7 @@ inline void render(lv_obj_t *room) {
       std::copy(std::begin(swipe_profile::slot_steps), std::end(swipe_profile::slot_steps), std::begin(slowest_steps));
     }
   }
+  cards_drawn += drawn;
   const uint32_t took = esphome::millis() - began;
   if (all)
     ESP_LOGI("render", "every card drawn: %s, %u cards in %u ms (slowest tile %u, %u ms)", why, drawn, (unsigned) took,

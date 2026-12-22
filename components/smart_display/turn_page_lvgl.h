@@ -91,12 +91,9 @@ inline void go_back() {
 }
 
 // The Page buttons setting changed (firmware 0.2.69+): the same page again, with the bar and the cards in their new
-// places. The settings are applied every minute; only a real change places the page again (firmware 0.3.2+), and then
-// every card, kept ones too, is measured anew for the room the bar leaves.
-inline int applied_buttons = -1;
+// places. Every card, kept ones too, is measured anew for the room the bar leaves.
 inline void page_buttons_changed() {
-  if (!shown_page || !nav_number || applied_page < 0 || applied_buttons == (page_buttons ? 1 : 0)) return;
-  applied_buttons = page_buttons ? 1 : 0;
+  if (!shown_page || !nav_number || applied_page < 0 || applied_buttons == (page_buttons != 0)) return;
   each_card([](Widgets &w) {
     w.paint_again();
     w.panel_dirty = true;
@@ -105,11 +102,8 @@ inline void page_buttons_changed() {
 }
 
 // Loop pages changed: the chevrons of the page on the glass say so at once.
-inline int applied_loop = -1;
 inline void loop_pages_changed() {
-  const int loop = settings_screen::loop_pages ? 1 : 0;
-  if (!shown_page || !nav_number || applied_page < 0 || applied_loop == loop) return;
-  applied_loop = loop;
+  if (!shown_page || !nav_number || applied_page < 0 || applied_loop == (settings_screen::loop_pages != 0)) return;
   show_page_keys(applied_page, applied_bar && model.page_data.detail(applied_page));
 }
 

@@ -25,6 +25,7 @@ node web/wasm/test_page_keys.mjs
 node web/wasm/test_keys_held.mjs
 node web/wasm/test_quiet_resync.mjs
 node web/wasm/test_settings_hold.mjs
+node web/wasm/test_settings_redraw.mjs
 node web/wasm/test_settings_tile.mjs
 node web/wasm/test_state_look.mjs
 node web/wasm/test_binary_words.mjs

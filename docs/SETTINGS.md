@@ -255,6 +255,12 @@ entity has a value before Home Assistant reads the states. A setting only some b
 by a board fact rather than written into one board file: `shown` on the row, and on the entity the
 `internal` switch that `packages/features/backlight-always-on.yaml` uses for `CAN_STANDBY` (docs/PROFILES.md).
 
+A setting draws no card again by itself: `runtime_tiles::mark_settings()` (`redraw_lvgl.h`), which the same script
+calls, names the two things a card is drawn by, the clock's 12 or 24 hours and whether the screen is in use. A setting
+that a card reads gets its line there; the brightness, the standby times and the others leave the page as it stands.
+Before, every step of the brightness drew every card, 0.7 s a step on a 10-inch screen (measured 2026-12-22), so a held
+key crawled. `web/wasm/test_settings_redraw.mjs` holds it, for the cards on the glass and those of a kept page.
+
 ### 4. The add-on
 
 - `screen_manager/app/core/settings.py`: one line in `SETTING_RULES` (`'beep': (False, None, None)`) for validation, and

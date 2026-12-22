@@ -91,9 +91,12 @@ inline void place_keys() {
   }
 }
 
+// The two settings the page on the glass was placed with, so the settings being applied, as they are every minute,
+// place it again only after a real change (page_buttons_changed, loop_pages_changed).
+inline bool applied_buttons = true, applied_loop = true;
 // Whether each chevron leads somewhere from this page: past the ends too when the pages loop (docs/SETTINGS.md).
 inline void show_page_keys(int page, bool detail) {
-  const bool loop = settings_screen::loop_pages != 0;
+  const bool loop = applied_loop = settings_screen::loop_pages != 0;
   const int previous = detail ? navigation_history.target(model.page_data, page) : model.page_data.step(page, -1, loop);
   page_bar::enable(nav_prev, previous != page);
   page_bar::enable(nav_next, model.page_data.step(page, 1, loop) != page);
@@ -112,6 +115,7 @@ inline int place_page(int page, bool kept = false) {
   const bool detail = bar && model.page_data.detail(page);
   const bool sequential = bar && !detail && sequential_count > 1 && page_buttons;
   applied_bar = bar;
+  applied_buttons = page_buttons != 0;
   // Footer space belongs to the whole layout, not the current page. Switching
   // between a sequential page and a detail page never changes tile geometry.
   if (tile_grid) {
