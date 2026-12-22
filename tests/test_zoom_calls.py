@@ -215,6 +215,31 @@ class ACall(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((self.app.told[-1]['s'], self.app.calls.calls), ('end', {}))
         self.assertIsNone(self.app.zoom.call)
 
+    async def test_a_shared_screen_comes_at_the_size_of_the_glass(self):
+        import io
+        import live_pictures
+        from PIL import Image
+        ws = await self.answered()
+        stream = await self.session.get(self.app.told[-1]['l'] + '?room=1280x800')
+        source = self.live.sources['screen:' + MEETING]
+
+        async def shown(size):
+            out = io.BytesIO()
+            Image.new('RGB', size, (90, 90, 90)).save(out, 'JPEG')
+            data = b''
+            for _ in range(20):
+                await ws.send_bytes(b'\x01' + out.getvalue())
+                data += await asyncio.wait_for(stream.content.readany(), 3)
+                at = data.rfind(b'\xff\xd8')
+                if at >= 0 and live_pictures.jpeg_size(data[at:]) == size:
+                    return True
+                await asyncio.sleep(0.1)
+        self.assertTrue(await shown((1280, 720)))
+        self.assertTrue(source.sharp)
+        self.assertTrue(await shown((640, 360)))
+        self.assertFalse(source.sharp)
+        stream.close()
+
     async def test_nobody_films_the_name_shows(self):
         ws = await self.answered()
         await ws.send_json({'op': 'speaker', 'call': 'k1', 'name': 'Someone'})

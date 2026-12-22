@@ -8,6 +8,8 @@
 
 namespace mosaic {
 constexpr int W = 640, H = 360;    // both a multiple of 8: what the screen's JPEG decoder asks
+constexpr int SHARE_W = 1280, SHARE_H = 720;  // with a shared screen, whose text is to be read; the same shape, so nothing stays beside it
+constexpr int STRIP = 200, BESIDE = 4;        // the people beside it: how wide, and how many
 constexpr int GAP = 4, RIM = 3, MOST = 9;
 constexpr uint8_t GROUND = 14, EMPTY = 44, RIM_INK = 226, INK = 240;
 
@@ -35,6 +37,16 @@ inline std::vector<Box> places(int n) {
   return out;
 }
 
+// Beside a shared screen: the share first, then the people in a strip on the right.
+inline std::vector<Box> share_places(int n) {
+  n = std::clamp(n, 0, BESIDE);
+  const int w = SHARE_W - (n ? STRIP + 2 * GAP : 0), h = std::min(SHARE_H, w * 9 / 16 / 2 * 2), tall = STRIP * 9 / 16 / 2 * 2;
+  std::vector<Box> out{{0, (SHARE_H - h) / 4 * 2, w, h}};
+  const int top = (SHARE_H - n * tall - (n - 1) * GAP * 2) / 4 * 2;
+  for (int i = 0; i < n; i++) out.push_back({w + GAP, top + i * (tall + GAP * 2), STRIP, tall});
+  return out;
+}
+
 inline void plane(const uint8_t *from, int fw, int fh, int stride, uint8_t *to, int to_stride, int w, int h) {
   if (fw == w && fh == h) {
     for (int y = 0; y < h; y++) std::copy_n(from + y * stride, w, to + y * to_stride);
@@ -51,7 +63,13 @@ inline void plane(const uint8_t *from, int fw, int fh, int stride, uint8_t *to, 
 }
 
 struct Canvas {
+  int W = mosaic::W, H = mosaic::H;
   std::vector<uint8_t> yuv = std::vector<uint8_t>(W * H * 3 / 2);
+  void size(int w, int h) {
+    if (w == W && h == H) return;
+    W = w, H = h;
+    yuv.assign(W * H * 3 / 2, 0);
+  }
   uint8_t *y() { return yuv.data(); }
   uint8_t *u() { return y() + W * H; }
   uint8_t *v() { return u() + W * H / 4; }
@@ -87,14 +105,18 @@ struct Canvas {
     plane(fv + from, cw / 2, ch / 2, f.w / 2, v() + at, W / 2, b.w / 2, b.h / 2);
   }
 
-  void draw(const std::vector<Person> &people) {
+  void draw(const std::vector<Person> &people, const Frame *share = nullptr) {
+    size(share ? SHARE_W : mosaic::W, share ? SHARE_H : mosaic::H);
     fill({0, 0, W, H}, GROUND);
-    if (people.empty()) return;
-    const auto where = places(people.size());
-    for (size_t i = 0; i < where.size(); i++) {
+    auto where = share ? share_places(people.size()) : places(people.size());
+    if (share) {
+      if (share->w >= 16 && share->h >= 16) picture(*share, where[0], true);
+      where.erase(where.begin());
+    }
+    const bool alone = !share && where.size() == 1;
+    for (size_t i = 0; i < where.size() && i < people.size(); i++) {
       const auto &who = people[i];
       const Box b = where[i];
-      const bool alone = where.size() == 1;
       if (who.speaks && !alone) fill({b.x - 2, b.y - 2, b.w + 4, b.h + 4}, RIM_INK);
       if (who.frame && who.frame->w >= 16 && who.frame->h >= 16) {
         fill(b, GROUND);

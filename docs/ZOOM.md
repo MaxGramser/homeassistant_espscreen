@@ -15,7 +15,8 @@ own camera and microphone. It works for meetings of one Zoom account alone, the 
 
 Always one picture goes to the screen, 640 x 360: one other person fills it, two to nine stand in a grid with their names and a
 rim around who speaks, and someone without a camera has a plain place with the name. With more than nine, who speaks takes the
-last place. Zoom cancels the echo of its side, so voice switching starts only for a screen without a canceller.
+last place. A screen that somebody shares goes before all that: 1280 x 720, at most four a second, with up to four people in a strip
+beside it, so nothing of it is covered and its text can be read. Zoom cancels the echo of its side, so voice switching starts only for a screen without a canceller.
 
 ## Who may connect
 

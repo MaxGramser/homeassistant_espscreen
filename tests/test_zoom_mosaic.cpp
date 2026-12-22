@@ -31,6 +31,21 @@ int main() {
   auto p = places(5);
   assert(c.y()[p[0].y * W + p[0].x] == 200 && c.y()[(p[0].y - 1) * W + p[0].x] == RIM_INK);
   assert(c.y()[(p[1].y + 9) * W + p[1].x + 9] == EMPTY);
+  for (int n = 0; n <= BESIDE; n++) {                       // a shared screen, whole and uncovered, the people beside it
+    auto s = share_places(n);
+    assert((int) s.size() == n + 1);
+    for (auto &b : s) {
+      assert(b.x >= 0 && b.y >= 2 * (n > 0) && b.x + b.w <= SHARE_W && b.y + b.h <= SHARE_H && b.x % 2 == 0 && b.y % 2 == 0);
+      assert(&b == &s[0] || b.x >= s[0].x + s[0].w + 2);
+    }
+  }
+  auto share = flat(1920, 1080, 220), slide = flat(1024, 768, 220);
+  c.draw({{&wide}}, &share);
+  assert(c.W == SHARE_W && c.y()[SHARE_H / 2 * SHARE_W] == 220);
+  c.draw({}, &slide);
+  assert(c.y()[0] == GROUND && c.y()[SHARE_W / 2] == 220);
+  c.draw({{&wide}});                                        // the share is over
+  assert(c.W == W && c.y()[0] == 200);
   Mask big{900, 40, std::vector<uint8_t>(900 * 40, 255)};   // words never leave the picture
   c.draw({{&wide, &big, &big}, {nullptr, &big, &big}});
   c.draw({});

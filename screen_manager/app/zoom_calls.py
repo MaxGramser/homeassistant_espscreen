@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 import calls
+import live_pictures
 import screen_source
 
 LOG = logging.getLogger(__name__)
@@ -84,10 +85,13 @@ class MeetingSource(screen_source.ScreenSource):
     def __init__(self, feed, entity):
         super().__init__(feed, entity, '')
         self.route, self.name, self.carded = 'zoom', '', 0.0
+        self.sharp = False                     # a shared screen: at the size of the glass (live_stream)
 
     async def picture(self, jpeg):
         self.last_frame = time.monotonic()
         self.frames += 1
+        size = live_pictures.jpeg_size(jpeg)
+        self.sharp = bool(size and size[0] > ROOM[0])
         await self.publish(jpeg=jpeg)
 
     async def run(self):

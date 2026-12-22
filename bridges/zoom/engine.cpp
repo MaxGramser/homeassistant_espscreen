@@ -31,6 +31,7 @@
 #include "meeting_video_interface.h"
 #include "meeting_recording_interface.h"
 #include "meeting_reminder_ctrl_interface.h"
+#include "meeting_sharing_interface.h"
 #include "meeting_participants_ctrl_interface.h"
 #include "rawdata/zoom_rawdata_api.h"
 #include "rawdata/rawdata_renderer_interface.h"
@@ -99,13 +100,14 @@ struct Slot : IZoomSDKRendererDelegate {
   Clock::time_point last{};
   IZoomSDKRenderer *renderer = nullptr;      // these two on the main thread only
   unsigned int user = 0;
-  bool wide = false;
+  int size = 0;
+  bool share = false;                        // a shared screen: every frame of it, the last one may stand for minutes
   void onRendererBeDestroyed() override { renderer = nullptr; user = 0; }
   void onRawDataStatusChanged(RawDataStatus) override {}
   void onRawDataFrameReceived(YUVRawDataI420 *d) override {
     auto now = Clock::now();
     std::lock_guard<std::mutex> hold(lock);
-    if (now - last < std::chrono::milliseconds(80)) return;
+    if (!share && now - last < std::chrono::milliseconds(80)) return;
     int w = d->GetStreamWidth(), h = d->GetStreamHeight();
     if (w < 16 || h < 16 || w % 2 || h % 2) return;
     last = now;
@@ -121,36 +123,43 @@ struct Slot : IZoomSDKRendererDelegate {
     }
     number++;
   }
-  void see(unsigned int who, bool large) {   // whose camera; 0 for nobody's
-    if (who == user && (!who || large == wide)) return;
+  void see(unsigned int who, ZoomSDKResolution large) {  // whose camera, or which share; 0 for none
+    if (who == user && (!who || large == size)) return;
     if (user && renderer) renderer->unSubscribe();
     user = 0;
     { std::lock_guard<std::mutex> hold(lock); frame = {}; number++; }
     if (!who || (!renderer && createRenderer(&renderer, this) != SDKERR_SUCCESS)) return;
-    renderer->setRawDataResolution(large ? ZoomSDKResolution_360P : ZoomSDKResolution_180P);
-    if (renderer->subscribe(who, RAW_DATA_TYPE_VIDEO) == SDKERR_SUCCESS) { user = who; wide = large; }
+    renderer->setRawDataResolution(large);
+    if (renderer->subscribe(who, share ? RAW_DATA_TYPE_SHARE : RAW_DATA_TYPE_VIDEO) == SDKERR_SUCCESS) { user = who; size = large; }
   }
-} slots[mosaic::MOST];
+} slots[mosaic::MOST], shared;
 
 struct Seat { int slot; bool filmed, speaks; mosaic::Mask name, large; };
 static std::mutex seats_lock;
 static std::vector<Seat> seats;              // the picture's places, in order
 static uint32_t seating = 0;                 // counts its changes
+static bool sharing = false;                 // someone's screen is the picture, the seats beside it
 
 static void encoder() {
   tjhandle maker = tjInitCompress();
   mosaic::Canvas canvas;
   mosaic::Frame frames[mosaic::MOST];
-  uint32_t drawn[mosaic::MOST] = {}, sat = 0;
+  mosaic::Frame screen;
+  uint32_t drawn[mosaic::MOST] = {}, screened = 0, sat = 0;
+  bool with = false;
   auto next = Clock::now(), sent = next;
   while (!stop) {
-    next = std::max(next + std::chrono::milliseconds(100), Clock::now());
+    next = std::max(next + std::chrono::milliseconds(with ? 250 : 100), Clock::now());
     std::this_thread::sleep_until(next);
     std::vector<Seat> now;
     uint32_t change;
-    { std::lock_guard<std::mutex> hold(seats_lock); now = seats; change = seating; }
-    if (now.empty()) continue;
+    { std::lock_guard<std::mutex> hold(seats_lock); now = seats; change = seating; with = sharing; }
+    if (now.empty() && !with) continue;
     bool fresh = change != sat;
+    if (with) {
+      std::lock_guard<std::mutex> hold(shared.lock);
+      if (shared.number != screened) { screen = shared.frame; screened = shared.number; fresh = true; }
+    }
     std::vector<mosaic::Person> people;
     for (auto &seat : now) {
       auto &slot = slots[seat.slot];
@@ -163,7 +172,8 @@ static void encoder() {
     if (!fresh && Clock::now() - sent < std::chrono::seconds(2)) continue;  // a still picture now and then: the screen's stream stays alive
     sat = change;
     sent = Clock::now();
-    canvas.draw(people);
+    canvas.draw(people, with ? &screen : nullptr);
+    const int W = canvas.W, H = canvas.H;
     const uint8_t *planes[3] = {canvas.y(), canvas.u(), canvas.v()};
     int strides[3] = {W, W / 2, W / 2};
     unsigned char *jpeg = nullptr;
@@ -275,6 +285,18 @@ static void speaker() {  // Zoom gets a part every 20 ms: the screen's, or silen
 static unsigned int talking = 0;
 static std::string named, seated;
 
+static unsigned int share_of(IMeetingParticipantsController *people) {  // the share to show, 0 without one
+  auto *control = meeting->GetMeetingShareController();
+  auto *who = control ? control->GetViewableSharingUserList() : nullptr;
+  for (int i = 0; who && i < who->GetCount(); i++) {
+    auto *u = people->GetUserByUserID(who->GetItem(i));
+    if (u && u->IsMySelf()) continue;
+    auto *all = control->GetSharingSourceInfoList(who->GetItem(i));
+    for (int k = 0; all && k < all->GetCount(); k++) if (all->GetItem(k).shareSourceID) return all->GetItem(k).shareSourceID;
+  }
+  return 0;
+}
+
 static IUserInfo *user_of(unsigned int id) {
   auto *people = meeting ? meeting->GetMeetingParticipantsController() : nullptr;
   return people && id ? people->GetUserByUserID(id) : nullptr;
@@ -291,12 +313,14 @@ static void choose() {
     if (u && !u->IsMySelf() && !u->IsInWaitingRoom()) all.push_back({u->GetUserID(), u->GetUserName() ? u->GetUserName() : "", u->IsVideoOn()});
   }
   auto speaks = std::find_if(all.begin(), all.end(), [](const Who &w) { return w.id == talking; });
-  if (speaks - all.begin() >= mosaic::MOST && speaks != all.end()) std::iter_swap(speaks, all.begin() + mosaic::MOST - 1);
-  if (all.size() > mosaic::MOST) all.resize(mosaic::MOST);
-  const bool alone = all.size() == 1;
-  std::string now;
+  const unsigned int share = share_of(people);
+  const int most = share ? mosaic::BESIDE : mosaic::MOST;
+  if (speaks - all.begin() >= most && speaks != all.end()) std::iter_swap(speaks, all.begin() + most - 1);
+  if ((int) all.size() > most) all.resize(most);
+  const bool alone = !share && all.size() == 1;
+  std::string now = std::to_string(share) + "\n";
   for (auto &w : all) now += std::to_string(w.id) + (w.filmed ? "f" : "-") + (w.id == talking ? "s" : "-") + w.name + "\n";
-  if (now == seated && !seats.empty()) return;
+  if (now == seated) return;
   seated = now;
 
   // Who had a slot keeps it, so a picture does not start again because somebody else came or went.
@@ -307,17 +331,20 @@ static void choose() {
     for (int k = 0; k < mosaic::MOST; k++) if (all[i].filmed && slots[k].user == all[i].id) { made[i].slot = k; taken[k] = true; }
   }
   for (auto &seat : made) for (int k = 0; seat.slot < 0; k++) if (!taken[k]) { seat.slot = k; taken[k] = true; }
-  for (int k = 0; k < mosaic::MOST; k++) if (!taken[k]) slots[k].see(0, false);
-  const int room = mosaic::places(all.size())[0].w;
+  for (int k = 0; k < mosaic::MOST; k++) if (!taken[k]) slots[k].see(0, ZoomSDKResolution_180P);
+  shared.share = true;
+  shared.see(share, ZoomSDKResolution_1080P);
+  if (share && !shared.user) seated.clear();   // Zoom did not give it yet: again in a second
+  const int room = share ? mosaic::STRIP : mosaic::places(all.size())[0].w;
   for (size_t i = 0; i < all.size(); i++) {
-    slots[made[i].slot].see(all[i].filmed ? all[i].id : 0, alone);
+    slots[made[i].slot].see(all[i].filmed ? all[i].id : 0, alone ? ZoomSDKResolution_360P : ZoomSDKResolution_180P);
     made[i].filmed = all[i].filmed;
     made[i].speaks = all[i].id == talking;
     made[i].name = lettering(all[i].name, all.size() > 4 ? 12 : 14, room - 16);
     made[i].large = lettering(all[i].name, alone ? 34 : all.size() > 4 ? 16 : 20, room - 24);
   }
-  if (all.empty()) made.push_back({0, false, false, {}, lettering("Zoom", 34, W)});  // nobody else yet
-  { std::lock_guard<std::mutex> hold(seats_lock); seats = std::move(made); seating++; }
+  if (all.empty() && !share) made.push_back({0, false, false, {}, lettering("Zoom", 34, W)});  // nobody else yet
+  { std::lock_guard<std::mutex> hold(seats_lock); seats = std::move(made); sharing = share != 0; seating++; }
   auto *who = user_of(talking);
   const std::string name = who && who->GetUserName() ? who->GetUserName() : all.empty() ? "Zoom" : all[0].name;
   if (name != named) word('N', named = name);
