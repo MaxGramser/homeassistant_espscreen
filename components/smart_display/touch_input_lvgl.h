@@ -1,0 +1,63 @@
+// A finger on the glass, in the screen's coordinates: what it stands on, and whether a page may turn under it.
+//
+// A part of the tile renderer. It belongs to runtime_tiles.h's translation unit: it is included there in its place
+// and uses what stands before it there. ESPHome also includes every header of a component on its own (esphome.h):
+// there this file is empty, which is what RUNTIME_TILES_PARTS is for.
+// What proves it: tests/test_screen_input.cpp.
+#ifdef RUNTIME_TILES_PARTS
+namespace runtime_tiles {
+namespace touch_input {
+// A finger arrived or left: the standby clock, the "back to page 1" clock and the finger itself (screen_standby::contact).
+SD_GLOBAL std::function<void(bool down)> contact;
+// A touchscreen's report in the screen's own coordinates: ESPHome's LvglComponent::rotate_coordinates,
+// which already carries the board's quarter turn and the turn the user chose.
+SD_GLOBAL std::function<void(int &x, int &y)> to_screen;
+// Why no edge swipe may do anything now, or nullptr when one may. Reads what only the YAML knows (a dimmed screen, a
+// calibration, an alert).
+SD_GLOBAL std::function<const char *()> swipe_blocked;
+// Whether a card is open (what only the YAML knows): a page stays where it is under it.
+SD_GLOBAL std::function<bool()> card_open;
+// One page further or back, and draw it.
+SD_GLOBAL std::function<void(int target)> turn_page;
+// Both capacitive edge swipes and resistive LVGL gestures resolve one target
+// here. An edge or excluded page neither glows nor logs a move that did not run.
+inline bool step_page(int step) {
+  if (!navigation_ready() || !shown_page || !turn_page) return false;
+  const int target = sequential_page(*shown_page, step);
+  if (target == *shown_page) return false;
+  ESP_LOGI("touch", "page swipe: page %d -> %d", *shown_page, target);
+  swipe_glow(step > 0 ? Edge::right : Edge::left);
+  turn_page(target);
+  return true;
+}
+
+// The same point as the screen draws with, so a band along the glass means the glass and not the panel.
+inline void screen_point(int &x, int &y) { if (to_screen) to_screen(x, y); }
+
+// Whether the finger came down on a slider or a dial: a drag that starts there is that control's, also in the band
+// along an edge (on small glass a lamp's brightness bar reaches down into the bottom one). The camera and other
+// views over everything live on the top layer, the rest on the page.
+inline bool starts_on_control(int x, int y) {
+  lv_point_t point{x, y};
+  lv_obj_t *hit = lv_indev_search_obj(lv_layer_top(), &point);
+  if (!hit || hit == lv_layer_top()) hit = lv_indev_search_obj(lv_screen_active(), &point);
+  for (auto *o = hit; o; o = lv_obj_get_parent(o))
+    if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
+  return false;
+}
+// Whether the press under way is a drag of a slider or a dial, so LVGL's gesture (a quick flick) leaves it alone: the
+// core's captured slider, or any lv_slider or lv_arc that has the press, a plugin's too. Without it a quick drag on a
+// plugin's dial was taken for a flick over the tiles and cut off, and only a slow one moved it. What lies in a dial
+// without passing its events on (a key in its middle) is its own: a flick over that is still no tap.
+inline bool dragging_control() {
+  if (captured_slider) return true;
+  for (auto *o = lv_indev_get_active_obj(); o; o = lv_obj_get_parent(o)) {
+    if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
+    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
+  }
+  return false;
+}
+
+}  // namespace touch_input
+}  // namespace runtime_tiles
+#endif  // RUNTIME_TILES_PARTS

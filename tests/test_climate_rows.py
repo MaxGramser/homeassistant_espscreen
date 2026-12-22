@@ -58,8 +58,8 @@ class ClimateRows(unittest.TestCase):
     def test_the_bounds_are_the_firmwares(self):
         controls = (ROOT / 'components/smart_display/tile_controls.h').read_text()
         self.assertEqual(int(re.search(r'CLIMATE_ROW_MOST\s*=\s*(\d+)', controls).group(1)), ROW_LIST_MOST)
-        tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
-        body = re.search(r'inline std::string list\(JsonVariant value\) \{(.*?)\n\}', tiles, re.S).group(1)
+        tiles = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        body = re.search(r'static std::string list\(JsonVariant value\) \{(.*?)\n\}', tiles, re.S).group(1)
         self.assertEqual(int(re.search(r'out\.size\(\) <= (\d+)', body).group(1)), ROW_LIST_BYTES)
 
 

@@ -41,7 +41,7 @@ CONSEQUENCES = {
 SHADES = {
     'cover_view_lvgl.h': 'a cover as a window: ink keeps the sliders, which are its levels',
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
-    'runtime_tiles.h': 'a favourite as a card on its picture',
+    'favorite_tile_lvgl.h': 'a favourite as a card on its picture',
     'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
@@ -53,9 +53,12 @@ SHADES = {
 # stands still there, so a new one is a decision someone made.
 MOVES = {
     'cover_view_lvgl.h': 'a cover that glides to where it is, and its chevrons (a still glass has no views at all)',
-    'runtime_tiles.h': 'what counts each second (a time left, a picture\'s pace, the second hand, a start\'s wait, the '
-                       'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
-                       'face\'s minute hand where the app does not say (it asks for a drawing every minute)',
+    'screen_state_lvgl.h': 'what counts each second: a time left (shown_left) and a picture\'s pace (picture_pace)',
+    'tick_lvgl.h': 'the second hand of a clock, and how often an open settings page tells the network again',
+    'boot_view_lvgl.h': 'a start\'s wait, told by the second',
+    'render_tile_lvgl.h': 'a tile\'s name and second line that roll',
+    'swipe_glow_lvgl.h': 'the swipe\'s glow',
+    'saver_choice_lvgl.h': 'a clock face\'s minute hand where the app does not say (it asks for a drawing every minute)',
     'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
@@ -170,7 +173,7 @@ class OneLayer(unittest.TestCase):
             text = (COMPONENT / name).read_text()
             start = text.index(opening)
             return text[start:text.index('\ninline ', start + len(opening))]
-        turn = body('runtime_tiles.h', 'inline void show_page(int &page')
+        turn = body('turn_page_lvgl.h', 'inline void show_page(int &page')
         self.assertRegex(turn, r'if\(applied_page>=0 && page!=applied_page\)glass_moment::whole\(',
                          'a turn of the page, whoever turned it, before the page is placed')
         self.assertLess(turn.index('glass_moment::whole('), turn.index('apply_page(page)'),

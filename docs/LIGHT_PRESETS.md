@@ -82,8 +82,8 @@ four-inch screen.
 - **Firmware**: the module `light_presets` (`components/smart_display/module_light_presets.h`): the colours as Home
   Assistant computes them (`temperature2rgb`, `hs2rgb`, its luminance rule for the hairline), which preset the light
   shows, the wish's value and the row of keys, tested on a PC in `tests/test_light_presets.cpp`; and the key itself.
-  `runtime_tiles.h` draws the keys as a panel of the tile (`layout_panel`, `preset_keys`, `preset_cell` for a card of
-  one cell, `render_tall` for the second row), in the colour card (`colour_presets_draw`) and in the card of a light that
+  The tile draws the keys as its panel (`layout_panel` in `tile_controls_lvgl.h`, `preset_cell` and `render_tall` in
+  `tall_tile_lvgl.h` for a card of one cell and for the second row), in the colour card (`colour_presets_draw`) and in the card of a light that
   only dims (`render_light_detail`, `light_card.h`). `page_receiver.cpp` reads the options into `Tile::presets`; a light's
   white shade (`Tile::white`) is read from whether Home Assistant reports a colour temperature.
 - **Editor**: the inspector's presets, with the model's port of the firmware's rules for a disc's colour, its words and
@@ -91,7 +91,7 @@ four-inch screen.
 
 A change to the presets touches: `catalogue/light.yaml` (then `tools/generate_catalogue.py`),
 `screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `server.py` (`light-choices`), `core.py` (`TILE_EVENT_OPTIONS`, `tile_options`, `screen_options`), `page_layout.py`
-(`INTERACTION`), `module_light_presets.h`, `runtime_tiles.h`, `page_receiver.cpp`, `light_controls.h`, `light_card.h`,
+(`INTERACTION`), `module_light_presets.h`, `tile_controls_lvgl.h`, `tall_tile_lvgl.h`, `page_receiver.cpp`, `light_controls.h`, `light_card.h`,
 `theme.h` (`PRESET_INK_DARK`, `PRESET_INK_LIGHT`), the editor's inspector, the translations
 (`screen.light.presets`, the controls' labels, the editor's words), and the tests `tests/test_light_presets.py`,
 `tests/test_light_presets.cpp` and the editor's specs.

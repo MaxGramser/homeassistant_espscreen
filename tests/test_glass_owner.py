@@ -45,7 +45,7 @@ class Wiring(unittest.TestCase):
         makes = {name for name, text in SOURCES.items() if re.search(r'(?:create|plain)\(lv_layer_top\(\)\)', code(text))}
         views = {'full_view_lvgl.h', 'module_call.cpp', 'plugin_host.cpp'}
         others = {'module_dock.h': 'the drawer a finger pulls up, closed when a view comes',
-                  'runtime_tiles.h': 'the progress of an update, over everything',
+                  'ota_view_lvgl.h': 'the progress of an update, over everything',
                   'saver_lvgl.h': 'the screensaver, under everything and gone with the wake'}
         self.assertEqual(makes, views | set(others))
         self.assertIn('dock::close();', SOURCES['glass_views_lvgl.h'])

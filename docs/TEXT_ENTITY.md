@@ -106,7 +106,7 @@ requirement, so the add-on asks for a firmware update before it sends such a lay
 
 | Part | Files |
 |---|---|
-| What the tile shows | `tile_controls.h` (`text_entity`, `text_value`, `text_shown`), `runtime_tiles.h` (the value line, `detail_state`), `runtime_model.h` (`Tile::secret`, `available()` of an empty value), `page_receiver.cpp` (the state's length, `min`, `max`, `mode`) |
+| What the tile shows | `tile_controls.h` (`text_entity`, `text_value`, `text_shown`), `render_tile_lvgl.h` (the value line), `detail_lvgl.h` (`detail_state`), `runtime_model.h` (`Tile::secret`, `available()` of an empty value), `page_receiver.cpp` (the state's length, `min`, `max`, `mode`) |
 | The field | `module_text_edit.h` (the spec, what the check does, the text area: `wrap`, `plan_area`, `caret_at`), `module_text_edit.cpp` (the page), `module_text_edit_view.h` |
 | The keyboard's arguments | `keyboard.h` (`Spec::chars`, `least`, `mask`, `field`, `Entry::at`, `place`, `caret`), `keyboard_lvgl.h`, docs/KEYBOARD.md |
 | What the app sends | `core.py` (`TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |

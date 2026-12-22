@@ -181,9 +181,9 @@ class Firmware(unittest.TestCase):
         # The home button (0.2.122) got its set() branch, its row and its entity but no preference, so a screen that
         # restarted showed it again and reported it on (GitHub #319, firmware 0.60.0). Each of the values beside the
         # frozen block has a record of its own in load_settings() and persist_settings() (docs/SETTINGS.md).
-        tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
+        tiles = (ROOT / 'components/smart_display/stored_settings_lvgl.h').read_text()
         load = tiles[tiles.index('inline void load_settings()'):tiles.index('inline void persist_settings()')]
-        save = tiles[tiles.index('inline void persist_settings()'):tiles.index('// One page of a picker')]
+        save = tiles[tiles.index('inline void persist_settings()'):]
         for preference in ('swipe', 'home', 'dark', 'buttons', 'loop', 'home_button', 'debug', 'rotation'):
             with self.subTest(preference=preference):
                 self.assertIn(f'{preference}_preference.load(&', load)

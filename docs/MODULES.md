@@ -157,7 +157,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   tiles have a line around them.
   Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
   plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
-  swipe up from the page (`over_page` in `runtime_tiles.h`, `edge_move`).
+  swipe up from the page (`over_page` in `edge_swipe_lvgl.h`, `edge_move`).
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
   Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in

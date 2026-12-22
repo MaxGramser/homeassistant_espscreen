@@ -656,7 +656,7 @@ for the tiles, 330 to 670 ms with it cold. The first ring after a restart of the
 
 ### 4.10 The governor: what a busy screen gives up first (v1, 2026-10-28)
 
-`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from runtime_tiles.h on the camera's tick (250 ms).
+`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from pressure_lvgl.h on the camera's tick (250 ms).
 The work of a screen in one fixed order, from what never waits to what gives up first: the glass, the voice assistant,
 a doorbell's ring, the live tiles, the screen's own camera (its video), its sensing (light level, motion) and the
 background (pictures fetched ahead for pages out of sight). Each has a level: 0 runs as it is, 1 does half, 2 a

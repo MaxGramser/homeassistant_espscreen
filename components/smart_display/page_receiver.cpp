@@ -13,6 +13,31 @@
 #include <memory>
 
 namespace runtime_tiles {
+// The values of a message, read with their limits.
+static float number(JsonVariant value, float fallback = NAN) {
+  if (!value.is<float>() && !value.is<int>()) return fallback;
+  float n = value.as<float>();
+  return std::isfinite(n) ? n : fallback;
+}
+// A text of a message, at most `maximum` bytes and never half a character. Made at its own length (firmware 0.34.0+):
+// shortening a copy of the whole value kept the whole value's room, so a 300-byte attribute cut to 48 still held 300.
+static std::string string(JsonVariant value, size_t maximum = 160) {
+  if (!value.is<const char *>()) return {};
+  const char *text = value.as<const char *>();
+  size_t size = 0;
+  while (size <= maximum && text[size]) ++size;
+  if (size > maximum) {
+    size = maximum;
+    while (size > 0 && (static_cast<unsigned char>(text[size]) & 0xC0) == 0x80) --size;
+  }
+  return std::string(text, size);
+}
+static std::string list(JsonVariant value) {
+  if (!value.is<JsonArray>()) return {};
+  std::string out;
+  serializeJson(value, out);
+  return out.size() <= 512 ? out : "";
+}
 #ifdef SD_MOD_SCENE_TILES
 // What is measured beside a weather's word (the app's weather_air.py): what it does not say is not known.
 static weather_mood::Air air_of(JsonVariant air) {

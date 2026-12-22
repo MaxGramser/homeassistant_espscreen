@@ -688,7 +688,7 @@ Three rules hold for every message between the add-on and a screen:
   A new message or extra that can grow caps its own size or sends pages, as the light group's lamps and the effects
   page's options do.
 - **A screen asks with an event, never an action.** Requests (`esphome.screen_options`, the history request and the
-  others) are fired as `esphome.` events (`is_event = true` in `runtime_tiles.h`). Home Assistant's ESPHome
+  others) are fired as `esphome.` events (`is_event = true` in `app_requests_lvgl.h`). Home Assistant's ESPHome
   integration fires such events without the "perform Home Assistant actions" permission, so a request works on a
   screen that may not run actions.
 - **The add-on answers about the screen's own layout only.** A request for history, options, a camera or a live

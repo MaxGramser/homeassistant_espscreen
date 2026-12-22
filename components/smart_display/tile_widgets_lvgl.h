@@ -8,7 +8,8 @@
 // What proves it: tests/test_editor_parity.py (the sizes), tests/test_card_look.py (the draw callbacks).
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
-// and each real set refreshes the style and invalidates the object (about 0.3 ms on the Guition).
+// A style set to what it is already still refreshes the style and invalidates the object in LVGL (about 0.3 ms on the
+// Guition), so these two set a property only when it changes.
 inline void set_color(lv_obj_t *obj, lv_style_prop_t prop, lv_color_t color, lv_style_selector_t selector) {
 #if defined(USE_HOST) && defined(SD_MOD_SECTIONS)
   // A card in the other look is painted only inside its scope (CardScope, docs/THEME.md "A card's look"): the host

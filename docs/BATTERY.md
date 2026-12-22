@@ -312,7 +312,7 @@ candidates not yet measured, are in docs/open-issues/reterminal-sticky-at-rest.m
 
 - `components/smart_display/battery_status.h`: Home Assistant's icon rules, "low", and the reading.
 - `components/smart_display/header_bar.h` and `page_header.h`: the item and how it is drawn.
-- `components/smart_display/runtime_tiles.h`: `find_battery()`, which finds the sensors at boot; `settings_screen.h`:
+- `components/smart_display/top_bar_lvgl.h`: `find_battery()`, which finds the sensors at boot; `settings_screen.h`:
   the word `battery` in Screen features.
 - `packages/core.yaml`: the call at boot, `battery` in the hello, and the charging and alert icons in the status font
   (the level icons are tile icons already).

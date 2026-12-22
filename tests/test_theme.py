@@ -33,7 +33,6 @@ ALLOWED_IN_FIRMWARE = {
                          'inline constexpr uint32_t RAINBOW[] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};'),
     'tile_icon.h': ('if (cp < 0x10000 || cp > 0x10FFFF) return {};',),
     'weather_sky.h': ('return ((n ^ n >> 16) & 0xFFFFFF) / 16777216.0f;',),  # 24 bits of a number, no colour
-    'runtime_tiles.h': ('accent=lv_color_to_u32(lv_color_hsv_to_rgb(t.hue%360,t.saturation<40?40:t.saturation,100))&0xFFFFFF;',),
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
     # Masks that keep the colour of a number, the alpha off: an energy flow's dots take their line's paint, and the
     # colours of a media card's palette and of a detail's keys come as numbers from the app.
@@ -55,7 +54,7 @@ LVGL_WHITE_AND_BLACK = {
     'light_controls.h': (1, 'the same faint edge of the knob, on the light card\'s colour sliders'),
     'module_light_presets.h': (1, 'a preset under a finger: its own colour an eighth of the way to black, as a tile is'),
     'live_spots_lvgl.h': (2, 'the chip on a live picture left out: black at 60 % over the picture with a white glyph, as on the camera\'s own dark page'),
-    'runtime_tiles.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
+    'swipe_glow_lvgl.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
     'still_glass_lvgl.h': (1, 'the still pass (docs/GLASS_KINDS.md): a dark see-through ground is solid black on a glass of ink'),
 }
 # The eight hues of the rainbow key the brightness overlay carried, until firmware 0.2.80 removed it. Kept as a

@@ -298,7 +298,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(catalogue['battery_min_firmware'], '0.41.0')
         # The firmware reads the same words, finds the sensor by Home Assistant's device classes and says so in its hello.
         self.assertIn('if (name == "battery") return Kind::battery;', FIRMWARE)
-        runtime = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
+        runtime = (ROOT / 'components/smart_display/top_bar_lvgl.h').read_text()
         for word in ('has_device_class(sensor, "battery")', 'has_device_class(binary, "battery_charging")'):
             self.assertIn(word, runtime)
         self.assertIn('if (battery_status::level) features.add("battery");', (ROOT / 'packages/core.yaml').read_text())

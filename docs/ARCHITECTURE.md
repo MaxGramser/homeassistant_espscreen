@@ -16,7 +16,7 @@ firmware's map, with the add-on where the firmware's layers end at it.
                           │  pictures, streams, layouts, events, the hello
                           ▼
   ┌──────────────────────────────────────────────────────────────┐
-  │ runtime_tiles.h: the binder (pages, tiles, cards, the loop)   │
+  │ runtime_tiles.h: the tile renderer, a list of its parts       │
   │   picture_loader / picture_question / picture_fetch           │
   │   live_spots ── live_view (streams: Source + shared draw)      │
   │   pressure (the governor)   audio_owner   glass_owner          │
@@ -266,30 +266,34 @@ docs/TROUBLESHOOTING.md.
 
 ### 12. The binder and its parts
 
-`runtime_tiles.h` is the binder: the model's glue, a tile's widgets, the pass that renders a tile (`render_slot`), the
-pages and the loop. What draws one kind of thing with LVGL stands in a file of its own beside it, named after the plain
-rules it draws from: `media_card.h` holds what a media card is and is tested on a PC (`tests/test_media_card.cpp`),
-`media_card_lvgl.h` draws it. There are thirty-four such parts: the cards that open from a tile (weather, select,
-vacuum, cover, the remote, light and fan, climate, the alarm panel, the lock, history, media, the colour card) with
-opening a card (`detail_show_lvgl.h`), the open card's own keys and sliders (`detail_lvgl.h`) and what several cards
-share, before the first of them (`card_parts_lvgl.h`: a card's frame and words, its shapes, words that fit their room,
-the segmented control, the status line and the round key); what a tile itself
-is made of and draws (its widgets, its tap and hold, its icon and words, its direct controls, the clock, the weather);
-the optimistic wish and a cover's travel stripe; the pictures (the camera's state, the store, a tile's own, the rounds,
-the full view, what an answer with a picture does); the live view and the live spots; the governor; the page
-pictures; and the screensaver with its state. Three more files have the same ending and are headers of their own,
-outside the binder: the keyboard (`keyboard_lvgl.h`), the still glass's pass (`still_glass_lvgl.h`) and touch
-feedback (`touch_feedback_lvgl.h`).
+`runtime_tiles.h` puts the tile renderer together. It draws and decides nothing: it is the list of the renderer's parts
+in the order they are read, under a heading for each subject, so it is the table of contents to click through.
 
-A `*_lvgl.h` part is not a header on its own. It belongs to the binder's translation unit and is included there in its
-place, after what it uses, so there is one copy of every inline function and one order of definitions, as when all of
-it was one file of 14,333 lines (until 2026-11-16). That is also why the split could be proven to change nothing: the
-parts read back in their places give the old file line for line, and the tests that read the firmware's source read
-it that way (`tests/firmware_sources.py`).
+| Heading | Parts |
+|---|---|
+| What the screen is and knows | its state (`screen_state_lvgl.h`), its fonts, its stored settings, a card's bound parts, and what a part needs of one that stands after it (`promises_lvgl.h`) |
+| A card on the glass | a card's widgets (`widgets_lvgl.h`), the grid of cells, an icon on its centre |
+| What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, a message's reader (`page_receiver.h`) |
+| The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the open card (`detail_lvgl.h`) and how one opens (`detail_show_lvgl.h`) |
+| A tile | its words, its tap, its widgets, the forms its size takes, and one tile drawn (`render_tile_lvgl.h`) |
+| The page around the tiles | the start, an update, a redraw, the top bar, where each card stands |
+| Pages | their memory, the ones kept, the turn, the ones prepared ahead, the four beats a second (`tick_lvgl.h`) |
+| Pictures | the store, a tile's own, the rounds, a camera full screen, live video, the governor |
+| The screensaver, and a finger | the saver, the glow at the edge, the touch input, the swipe |
+
+A part is named after the plain rules it draws from: `media_card.h` holds what a media card is and is tested on a PC
+(`tests/test_media_card.cpp`), `media_card_lvgl.h` draws it. Each opens with what it is, what it knows nothing of and
+which test proves it. Three more files have the same ending and are headers of their own, outside the binder: the
+keyboard (`keyboard_lvgl.h`), the still glass's pass (`still_glass_lvgl.h`) and touch feedback
+(`touch_feedback_lvgl.h`).
+
+A part is not a header on its own. It belongs to the binder's translation unit and is included there in its place, after
+what it uses, so there is one copy of every inline function and one order of definitions, as when all of it was one file
+of 14,333 lines. The tests that read the firmware's source read the parts back in their places
+(`tests/firmware_sources.py`).
 
 When you add to a card, add to its part, and put a rule that needs no LVGL in the plain header beside it, with a test.
-A part that grows past about a thousand lines wants a second plain header, not a second part. What is still in the
-binder and wants cutting next is in docs/open-issues/binder-still-large.md.
+A part that grows past about a thousand lines wants a second plain header, not a second part.
 
 ### 13. The standby
 

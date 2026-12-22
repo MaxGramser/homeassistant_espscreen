@@ -243,7 +243,7 @@ least of it there has been since the screen started, and `room`, the room the ed
   `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
   holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
   in `module_sections.h`.
-- The screen: `components/smart_display/page_protocol.h` (the ceilings), `runtime_tiles.h` (`layout_cost`,
+- The screen: `components/smart_display/page_protocol.h` (the ceilings), `layout_memory_lvgl.h` (`layout_cost`,
   `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
   `page_receiver.cpp` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).

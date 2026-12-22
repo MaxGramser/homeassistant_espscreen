@@ -320,7 +320,7 @@ whoever makes a control").
   ripple is hidden until it starts. `ui::slide_pictures` stands at its end at once: the places stand `dx` to the side
   until the next picture comes, without the slide between.
 - **What counts time counts it in minutes there.** `on_tick` of a tile, a card, a popup and a screensaver comes once a
-  minute on a still glass, at the full minute, where it comes once a second on a lit one (`runtime_tiles.h` beats
+  minute on a still glass, at the full minute, where it comes once a second on a lit one (`tick_lvgl.h` beats
   before `plugin_host::tick_cards`; docs/PAPER.md, "What counts time"). An open card hears its tile's change
   (`Card::on_state`) and a change of the look (`Card::on_theme`) in the same beat, so on paper up to a minute after it
   came. Draw what changes with the clock in `on_tick`.

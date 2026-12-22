@@ -183,11 +183,10 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     }
   }
 }
-// Every tile and the open card of the entity show `value`; drawn after the event that asked, whose key a redraw may delete.
-// The open card shows this entity.
 // The pages over a card (a light's colour card, its effects, a group's lamps) follow a new state of their tile by themselves.
-inline void colour_updated(const Tile &t);
+inline void colour_updated(const Tile &t);  // colour_card_lvgl.h
 inline void detail_update(const Tile &t) { effects_page::updated(t); group_page::updated(t); colour_updated(t); }
+// The open card shows this entity.
 inline bool wish_card_open(const std::string &entity) {
   return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_index < model.count &&
          model.tiles[detail_index].entity == entity;
@@ -231,7 +230,26 @@ inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered
   if (show) wish_show(w.entity, w.field, w.before, w.item);
   ESP_LOGI("wish", "%s back to '%s'%s", w.entity.c_str(), w.before.c_str(), refused ? (unanswered ? " (no answer)" : " (refused)") : "");
 }
-inline void wish_watch(lv_timer_t *);
+// One wish's turn (docs/OPTIMISTIC.md): it goes out when it is ready, its old value comes back when Home Assistant
+// leaves it as it was, and a slow one says so. Run at a tap, at an answer, at a report and by the clock.
+inline void wish_run(optimistic::Wish &w, uint32_t now) {
+  switch (optimistic::tick(w, now)) {
+    case optimistic::Outcome::SEND:
+      optimistic::sent(w, w.rendered ? action_template(w.service, w.target, w.key, w.value, false, w.key2, w.value2)
+                                     : action(w.service, w.target, w.key, w.value, true, w.key2, w.value2, false));
+      break;
+    case optimistic::Outcome::REVERT: wish_revert(w, false, false); break;
+    default:
+      if (!w.slow_shown && optimistic::slow(w, now)) { w.slow_shown = true; wish_refresh(w.entity, false); }
+      break;
+  }
+}
+// The wishes' clock: every 50 ms while a wish is known, deleted after the last.
+inline void wish_watch(lv_timer_t *) {
+  const uint32_t now = esphome::millis();
+  for (auto &w : wishes.wishes) if (w.phase != optimistic::Phase::IDLE) wish_run(w, now);
+  if (!wishes.any() && wish_timer) { lv_timer_delete(wish_timer); wish_timer = nullptr; }
+}
 // A wish for an entity, of which `shown` is what the screen shows now: a tile's (wish) or a plugin's (plugin API 0.31),
 // whose entity may have no tile of its own. `quiet`: a step's rest before it goes out. False when nothing can go out.
 inline bool wish_entity(const std::string &entity, optimistic::Field field, const std::string &shown, const std::string &value,
@@ -283,8 +301,9 @@ inline void wish_reported(Tile &t) {
     const auto outcome = optimistic::report(w, reported);
     if (outcome == optimistic::Outcome::KEEP) {
       if (plugin) plugin_host::wish_write(t, w.entity, w.field, w.want);
-      else wish_write(t, w.field, w.want, w.item); wish_run(w, esphome::millis()); }
-    else ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", w.entity.c_str(), reported.c_str(),
+      else wish_write(t, w.field, w.want, w.item);
+      wish_run(w, esphome::millis());
+    } else ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", w.entity.c_str(), reported.c_str(),
                   outcome == optimistic::Outcome::DONE ? "" : " (not the wish)");
   }
 }

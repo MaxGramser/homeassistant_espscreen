@@ -342,9 +342,9 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   w.cover_size=l.art.w;w.cover_ground=ground;w.cover_rect=at(l.art);
   // What the store has of its cover is drawn at once; the loader fetches it otherwise (card_picture_wants), on the glass
   // and ahead for a kept page, and the card draws itself again when it is here.
-  lv_image_dsc_t *src=pictured?picture_of(cover_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground)):nullptr;
+  lv_image_dsc_t *src=pictured?picture_of(album_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground)):nullptr;
   if(src){
-    const std::string key=cover_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground);
+    const std::string key=album_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground);
     w.parts[MEDIA_PICTURE]=media_picture_show(w.extra,w.parts[MEDIA_PICTURE],at(l.art),src);w.cover_shown=key;w.cover_hold=0;
   }else if(w.parts[MEDIA_PICTURE]){
     // The player's cover of before stays while the next one is on its way, and a moment while it shows none, as on the
@@ -562,7 +562,6 @@ inline cover_tile::Layout cover_tile_layout(const Tile &t,tall_tile::Rect body,i
 // turns it. By the tile's index, so it stays while the card is drawn again; a new layout starts at the primary
 // (cancel_layout_input clears the table, so an index that is another cover's now does not inherit the swap).
 inline std::array<uint8_t,TILES_MAX> cover_swapped{};
-inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout &l,int width,int height);
 // Both overlay and tile use the same feature-filtered cover commands. Slot ownership is resolved on every tap;
 // stale/offline/waiting entities stay inert. A cover card's keys: tag slot*16 + group*3 + key (group 0 the primary, 1 the slats, 2 open/stop/close beside the
 // sliders), slot*16 + 15 the swap key.

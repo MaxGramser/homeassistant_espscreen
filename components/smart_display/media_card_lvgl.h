@@ -477,7 +477,7 @@ inline void media_face_follow(const Tile &t){
   if(waited!=media_ground_waited){media_ground_waited=waited;media_ground_since=now;}
   const bool pending=pictured&&!x.ground_known&&now-media_ground_since<MEDIA_GROUND_WAIT_MS;
   // The cover's corners are cut over the card's colour, so the colour is part of which cover it is.
-  const std::string key=pictured?cover_key(t.entity,x.media_picture,media_art_size,ground):std::string();
+  const std::string key=pictured?album_key(t.entity,x.media_picture,media_art_size,ground):std::string();
   const std::string wanted=pictured?key:"-"+std::to_string(ground);
   if(wanted!=media_face.wanted){media_face.wanted=wanted;media_face.since=now;}
   uint32_t due=0;

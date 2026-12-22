@@ -271,7 +271,7 @@ already offer, so it adds no capability of its own.
 The remote tile (firmware 0.22.0, with its keypad and its commands per integration) touched all of these. A file
 marked *generated* is written by the tool named and never edited by hand.
 
-- **Firmware** (`components/smart_display`): the tile renderer is `runtime_tiles.h` with its parts (`*_lvgl.h`). A
+- **Firmware** (`components/smart_display`): the tile renderer is the parts `*_lvgl.h`, which `runtime_tiles.h` lists in their order. A
   type's places in it: `tile_controls.h` has the lists written by hand per domain (`accent` for its colour,
   `runtime_card_domain` and `tap_route` for what a tap and a hold do) and what `panel_available` asks of an entity
   beyond its type having the control (its controls and small slider come from the catalogue), `tile_tap_lvgl.h` a tap

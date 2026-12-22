@@ -24,7 +24,7 @@ it is proven on a board, looking at the moments it touches.
 
 | File | What it holds | Proof |
 |---|---|---|
-| `runtime_tiles.h` | the one sender of a question (`picture_ask`, which names the engine's formats first), a picture's pace on a still glass (`picture_pace`), and the parts below in their place | through the parts' tests |
+| `app_requests_lvgl.h`, `screen_state_lvgl.h` | the one sender of a question (`picture_ask`, which names the engine's formats first); a picture's pace on a still glass (`picture_pace`) | through the parts' tests |
 | `picture_rounds_lvgl.h` | what every picture wants each round (`pictures_round`, `camera_want`, `alert_want`, `card_cover_want`, `tile_picture_want`, `card_picture_wants`) and what came of a download (`picture_done`); the loader bound to the store, the slots and what each slot's download holds (`in_slot`) | `tests/test_picture_loader.cpp` |
 | `picture_store_lvgl.h` | the store bound to PSRAM and its budget (`budget_for` at boot), the pictures by key (`picture_of`, `pictures_collect`, `picture_cap`), a slot's hooks (`slot_hooks`), the album covers | `tests/test_picture_store.cpp` |
 | `tile_picture_lvgl.h` | a tile's own picture: its question (`tile_ask`) and where it lies on the card (`tile_picture_place`) | `tests/test_tile_picture.cpp` |

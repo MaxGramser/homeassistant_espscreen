@@ -347,7 +347,7 @@ pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` an
 paper glass says after every round of LVGL's drawing that drew something how many per mille of the glass it changed.
 The standby says
 whether the screen is at rest (`glass_moment::rest`, once a second from `packages/core.yaml`). `glass_moment::hold`
-is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `runtime_tiles.h`), so the first
+is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `prepared_pages_lvgl.h`), so the first
 page is one print, and `glass_moment::whole` asks for a whole refresh where something else takes the whole glass or
 it stays long: that first page, a turn of the page (`show_page`), a card that opens or closes (`show_detail`,
 `hide_detail`), a change of look (`restyle`), and the screensaver a glass shows while it rests, once, as it comes

@@ -176,7 +176,7 @@ settings, so a new setting never travels in the layout message.
   and `auto_home`, with a reference of its name beside the others (the way the rest of the firmware reaches it) and a
   preference record of its own: load it in `runtime_tiles::load_settings()` and write it in `persist_settings()`.
   `set()` compares the record whole, so the new value takes part in "nothing changed" by itself.
-- Every preference key in use stays what it is (`load_settings()` in `runtime_tiles.h`): `0x53435231` the frozen
+- Every preference key in use stays what it is (`load_settings()` in `stored_settings_lvgl.h`): `0x53435231` the frozen
   block, and one key each for swipe (`0x53575031`), Back to page 1 (`0x484F4D31`, `HomeTimeout`, two uint32: on or
   off, and after how many seconds), dark mode (`0x44524B31`), page buttons (`0x50474231`), loop pages (`0x4C4F5031`),
   the home button (`0x48425431`, firmware 0.60.0: before it the button was back after every restart, GitHub #319),

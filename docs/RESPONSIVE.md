@@ -283,7 +283,7 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 
 ## The icon on a key
 
-The icon on a tile's key follows its key (`key_icon` in `runtime_tiles.h`): the largest of the board's icon faces (the
+The icon on a tile's key follows its key (`key_icon` in `icon_centre_lvgl.h`): the largest of the board's icon faces (the
 small one, the tile's, the large one) whose line is at most three fifths of the key's shorter side, and the small face
 where none is. Every key had the small face before: 2.3 mm of plus on a key of 14 mm on a 10-inch, while the card a tap
 opens already took the larger one. It asks no new face, so it costs no flash, and where a key is as small as the look's
@@ -344,8 +344,8 @@ climate card ended up as six tables of pixels, and how a light's effects page pu
 think about a design**, not about which pixel goes where.
 
 **Build a component, not a screen.** A card is two parts: a header of pure arithmetic that says where
-everything goes (`media_card.h`, `climate_card.h`, `effects_page.h`'s `place()`), and a draw step in
-`runtime_tiles.h` that hangs LVGL objects on those numbers. The arithmetic knows nothing about LVGL or
+everything goes (`media_card.h`, `climate_card.h`, `effects_page.h`'s `place()`), and a draw step beside
+it (`media_card_lvgl.h`) that hangs LVGL objects on those numbers. The arithmetic knows nothing about LVGL or
 ESPHome, so `tests/test_*_card.cpp` can check every shape on a PC in a second. If you cannot test a
 layout without a board, it is not a component yet.
 
@@ -467,7 +467,7 @@ editor's own cards"). A card carried in a drag keeps all of it: it is carried in
 
 ## What is still open, and the way it becomes durable
 
-- The sizes in `runtime_tiles.h` and the metric tables of the settings, effects, media and light cards go
+- The sizes in the tile renderer's parts (`*_lvgl.h`) and the metric tables of the settings, effects, media and light cards go
   through `ui::px()` one by one. The durable form is LVGL's own: flex rows and columns with `flex_grow`,
   `min_width`/`max_width` in `ui::px()`, and `LV_EVENT_SIZE_CHANGED` for a card that changes shape with
   its width. The first component to rebuild that way is the tile row (circle | text column | panel); the

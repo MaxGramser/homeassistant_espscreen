@@ -124,7 +124,7 @@ colour card to it, `tests/test_tile_controls.cpp` the rule.
 - **Media player:** play or pause, the title and the artist (a new text starts its roll again, the same text rolls on),
   shuffle and its dot, repeat, mute, the volume slider, the progress bar and its times, the cover and the card's colour.
   A new track paints the card: the words and the bar at once, the cover and its colour together once the new cover is
-  here, the old ones until then (`MediaFace` in `runtime_tiles.h`). Only a track of an hour or more, whose times need
+  here, the old ones until then (`MediaFace` in `media_card_lvgl.h`). Only a track of an hour or more, whose times need
   more room beside the bar, builds it again.
 - **Light and fan:** the power key, the slider, the round field of a light that only switches, the icon and the value.
 - **Cover:** the position and tilt sliders and their values (they follow the blind as it moves), the keys with the

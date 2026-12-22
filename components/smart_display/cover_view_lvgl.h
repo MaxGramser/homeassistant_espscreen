@@ -18,7 +18,6 @@
 #endif
 #include "cover_motion.h"
 namespace runtime_tiles {
-inline lv_color_t ground_under(lv_obj_t *o);  // media_card_lvgl.h
 // The slider or the window a finger holds: the page keeps its card as it is meanwhile.
 inline lv_obj_t *captured_slider=nullptr;
 namespace cover_view {

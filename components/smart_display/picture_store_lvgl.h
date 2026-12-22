@@ -213,9 +213,7 @@ inline void map_waiting_show() {
   if (map_move == map_move_shown) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);
   else { lv_obj_remove_flag(map_waiting, LV_OBJ_FLAG_HIDDEN); lv_obj_move_foreground(map_waiting); }
 }
-inline void camera_map_sheet(const MapSheet &next);
 inline void camera_request(const std::string &entity, int size = 0, uint32_t background = 0);
-inline void camera_release();
 
 SD_GLOBAL picture_loader::Loader loader;
 namespace owners {
@@ -252,16 +250,16 @@ inline lv_image_dsc_t *picture_of(const std::string &key) {
 // The media card, or a media tile over the whole page, wants the cover of what plays (CoverAsk). The app answers
 // `esphome.screen_camera` with a link to a BMP of exactly that (op "camera", t "cover"). A cover is the same picture as
 // long as the player, its picture's mark, the size and the colour behind its corners are.
-inline std::string cover_key(const std::string &entity, const std::string &mark, int size, uint32_t background) {
+inline std::string album_key(const std::string &entity, const std::string &mark, int size, uint32_t background) {
   char tail[24];
   snprintf(tail, sizeof(tail), "|%d|%06X", size, (unsigned) background);
   return "cover|" + entity + "|" + mark + tail;
 }
-inline std::string cover_key(const CoverAsk &c) { return cover_key(c.entity, c.mark, c.size, c.ground); }
-inline std::string cover_key(const Widgets &w) { return cover_key(w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground); }
+inline std::string album_key(const CoverAsk &c) { return album_key(c.entity, c.mark, c.size, c.ground); }
+inline std::string album_key(const Widgets &w) { return album_key(w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground); }
 inline picture_loader::Want cover_picture(const CoverAsk &c, picture_loader::Rank rank, std::function<void(picture_loader::Outcome)> done) {
   picture_loader::Want w;
-  w.key = cover_key(c);
+  w.key = album_key(c);
   w.tag = "cover|" + c.entity;
   w.slot = picture_loader::Slot::FULL;
   w.rank = rank;
@@ -280,7 +278,7 @@ inline void tile_cover_arrived(size_t index) {
   each_card([&](Widgets &w) {
     if (w.index != index || w.extra_mode != "media" || w.cover_entity.empty()) return;
     if (on_glass(w)) { refresh_tile(index, redraw_log::TileWhy::picture); return; }
-    const std::string key = cover_key(w);
+    const std::string key = album_key(w);
     if (auto *src = picture_of(key)) {
       w.parts[MEDIA_PICTURE] = media_picture_show(w.extra, w.parts[MEDIA_PICTURE], w.cover_rect, src);
       w.cover_shown = key;
