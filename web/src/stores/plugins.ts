@@ -367,7 +367,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     return { id: plugin.id, source: plugin.source || "index", parts: partsOn(screen, plugin), values: filled, secrets: secret,
       ...(consented.value[plugin.id] ? { consent: true } : {}), ...(auto ? { auto: true } : {}) };
   }
-  // ---- What comes along: the add-on's plan of a change on one screen (plugins.py _plan) ----
+  // ---- What comes along: the add-on's plan of a change on one screen (plugins/plan.py) ----
   const planKey = (screen: Screen, add: string[], remove: string[] = []) =>
     `${screen.id}|${[...add].sort().join(",")}|${[...remove].sort().join(",")}|${JSON.stringify(providers.value[screen.id] || {})}`;
   // The plan of adding `add` and removing `remove` on this screen, asked once per request and kept until the plugins load

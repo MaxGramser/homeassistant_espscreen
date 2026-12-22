@@ -193,7 +193,7 @@ EITHER_PLACEHOLDER = {'screen.date.top_bar': {'weekday', 'weekday_min', 'day', '
 # English that stays in the firmware on purpose, with why. Everything else a screen shows comes from the translations,
 # and `lint` fails on a new English text in the code, so it never slips back in.
 LINT_KEEP = {
-    # Statuses the app reads and acts on (screen_manager/app/server.py RESEND_STATES, the "Error" prefix): protocol.
+    # Statuses the app reads and acts on (screen_manager/app/manager/delivery.py RESEND_STATES, the "Error" prefix): protocol.
     'Synced', 'Loading tiles', 'Layout received', 'Resend needed', 'Ready for tile configuration',
     'Use the Easy Setup profile', 'Swipe test started', 'Heap walked', 'Kept pages set', 'no answer', 'Error: message too large',
     'Error: invalid message', 'Error: protocol version', 'Error: screen settings', 'Error: outdated tile',
@@ -257,15 +257,19 @@ LINT_KEEP = {
 LINT_FILES = ('components/smart_display/*.h', 'packages/core.yaml', 'packages/boards/*.yaml', 'packages/looks/*.yaml',
               'packages/features/*.yaml', 'packages/hardware/*.yaml')
 
+# The check of a page's drawing: it reads what LVGL drew and says in the log what is wrong with it.
+LINT_LEAVES = {'geometry_check_lvgl.h'}
+
 
 def linted_files():
     """The files lint() reads. Left out: lab boards (packages/boards/lab-*.yaml), which the responsive lab writes and
     never releases, and every log-only header (*_log.h, such as redraw_log.h): its words are what a developer reads in
     the log, never what a screen shows, so they stay English without a line each in LINT_KEEP.
-    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates."""
+    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates. LINT_LEAVES names the one
+    header that draws nothing of its own and still says what is wrong to a developer."""
     for pattern in LINT_FILES:
         for path in sorted(ROOT.glob(pattern)):
-            if not path.name.startswith('lab-') and not path.name.endswith('_log.h'):
+            if not path.name.startswith('lab-') and not path.name.endswith('_log.h') and path.name not in LINT_LEAVES:
                 yield path
 
 

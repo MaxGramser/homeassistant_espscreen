@@ -33,7 +33,7 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
-| Add-on | `screen_manager/app/plugins.py` | The index and test folders, the editor's payload, the plugins file, adding and removing, a plugin tile's state message, the fetch loop. |
+| Add-on | `screen_manager/app/plugins/` | The app's plugins, a trait per subject: what there is (`shelf.py`, a link to GitHub in `github.py`), the editor's payload (`store_page.py`), a change of a screen (`plan.py`, `addition.py`, `changes.py`), its build (`building.py`), the plugins file (`files.py`), a tile's state message and the fetch loop (`data.py`). |
 | Add-on | `firmware.py` (`PLUGINS_SUFFIX`, `save_plugins`), `page_layout.py`, `core.py` (`plugin_tile`, `PLUGIN_MEMORY`), `page_delivery.py` (`plugins_of`) | The sidecar, the document, the layout check and price, the negotiation. |
 | Editor | `web/src/model/plugins.ts`, `web/src/stores/plugins.ts`, `web/src/components/Plugin*.vue`, `ScreenPluginsTab.vue` | The Plugins page, the screen's Plugins tab, a plugin tile in the library and the inspector. |
 | Add-on | `screen_manager/app/plugin_module.py`, `Plugins.module`, `modules_on` | A plugin's own code for the editor's preview: what a module says about itself, what is refused, where one comes from (a folder, what the app keeps, what the plugins repository published). docs/EMULATOR_ARCHITECTURE.md, "Plugins". |
@@ -493,7 +493,7 @@ reads. The app suggests the plugin for such hardware, and a person answers once.
 **The rules** are one table, `RULES` in `screen_manager/app/plugin_defaults.py`. A rule names the plugin (an id of the
 app's own index, never a link or a folder, so a plugin cannot suggest itself), the feature of the board that calls for
 it (`boards.json` `features`, which come from the board's files), the first version worth suggesting, and the key of
-its reason. Nothing else names a plugin: `plugins.py`, the wizard and the card read the table.
+its reason. Nothing else names a plugin: `plugins/fitting.py`, the wizard and the card read the table.
 
 | Board has | Suggested | Since | Reason |
 |---|---|---|---|

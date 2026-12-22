@@ -32,10 +32,13 @@ from core import (FIRMWARE_VERSION, SETTING_ENTITIES, SETTING_ENTITIES_MIN_FIRMW
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    import server
+    from home_assistant import actions
     from aiohttp import WSMsgType
     from aiohttp.test_utils import TestClient, TestServer
-    from server import ANSWER_RETRY_SECONDS, HomeAssistant, Manager, Refused, create_app
+    from home_assistant import HomeAssistant, Refused
+    from manager import Manager
+    from manager.delivery import ANSWER_RETRY_SECONDS
+    from server import create_app
 
 # Every board, as a checkout builds it and as a screen installed from ESP Screens does.
 PROFILES = {board: profile for board, _, profile in profiles.BOARD_TABLE}
@@ -533,7 +536,7 @@ class Answers(unittest.IsolatedAsyncioTestCase):
         async def slow(kind, **data):
             await asyncio.sleep(1)
         ha.request = slow
-        with patch.object(server, 'ANSWER_TIMEOUT_SECONDS', 0.05):
+        with patch.object(actions, 'ANSWER_TIMEOUT_SECONDS', 0.05):
             with self.assertRaises(TimeoutError):
                 await ha.send('text.screen', {'v': 1, 'op': 'ping'}, 'esphome.x_screen_message', respond=True)
 

@@ -577,7 +577,7 @@ def compile_tiles(layout, grid):
 
 def refused_tiles(data, grid):
     """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
-    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, routes/preview.py
     firmware_preview), where one card that cannot be drawn is no reason to draw none."""
     refused = {}
     for index, page in enumerate(data['pages']):

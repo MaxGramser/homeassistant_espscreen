@@ -283,8 +283,8 @@ class Library(unittest.TestCase):
 
     def test_the_test_key_plays_as_for_real(self):
         # A call's test is a ring of its own (state ring, its `rt`) ended by the app; the others the op `sound`.
-        server = (ROOT / 'screen_manager/app/server.py').read_text()
-        test = server[server.index('    async def sound_test(self, kind, screen_id):'):server.index('    async def alert_sounds(self')]
+        alerts = (ROOT / 'screen_manager/app/manager/alerts.py').read_text()
+        test = alerts[alerts.index('    async def sound_test(self, kind, screen_id):'):alerts.index('    async def alert_sounds(self')]
         for needle in ("'s': calls.RING", "'rt': self.sounds.link('call', base, screen_id)", "'s': calls.END", 'sounds.sound_message(link)',
                        "raise ValueError('none')", "raise ValueError('busy')"):
             self.assertIn(needle, test)
@@ -307,10 +307,10 @@ class Library(unittest.TestCase):
 
 class TheMessages(unittest.TestCase):
     def test_each_link_is_an_additive_field(self):
-        # calls.message makes no `rt`; server.call_send adds it to a ring only, so an older screen never sees it.
+        # calls.message makes no `rt`; manager.calls.call_send adds it to a ring only, so an older screen never sees it.
         say = calls.Say('kitchen', 'k1', calls.RING, 'hall', False)
         self.assertNotIn('rt', calls.message(say))
-        server = (ROOT / 'screen_manager/app/server.py').read_text()
+        server = '\n'.join(path.read_text() for path in (ROOT / 'screen_manager/app/manager').glob('*.py'))
         self.assertIn("if out.state == calls.RING:", server)
         self.assertIn("message['rt'] = self.sounds.link('call', base, mine['screen']['id'])", server)
         receiver = receiver_source()

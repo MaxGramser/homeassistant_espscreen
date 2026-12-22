@@ -434,7 +434,7 @@ worker at the root of its site that passes every request under `/api/` on, and t
 `/api/hassio_ingress/`. Safari does not end a request that goes through a worker when the page aborts it: its
 connection stays taken until the app answers, and for good on one that died while the Mac slept. With six to a host,
 the editor stopped loading after a few of them (measured in WebKit, 2026-12-17). The app serves a worker of its own at
-`sw.js` (`server.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
+`sw.js` (`routes/page.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
 narrowest worker serves a page, this one claims it at once, and it has no fetch handler, so the browser sends the
 editor's requests itself. To ever take it away, serve a `sw.js` that unregisters itself.
 

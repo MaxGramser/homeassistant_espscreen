@@ -138,7 +138,7 @@ async def messages(examples):
     """The state message the add-on builds for each example, as a screen running the newest firmware gets it."""
     import test_scaling
     from manager_fixtures import with_screen_grid
-    from server import Manager
+    from manager import Manager
     ha = test_scaling.fake_ha(firmware='0.34.0')
     forecasts = {}
     for example in examples:

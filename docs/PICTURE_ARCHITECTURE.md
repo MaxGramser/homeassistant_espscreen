@@ -116,7 +116,7 @@ it is proven on a board, looking at the moments it touches.
 | `live_stream.py` | the MJPEG writer on the camera port, the links, `hold`, `live_pace`, the app's own count (`MAX_STREAMS`) | `tests/test_live_stream.py`, `tests/test_pictures.py` |
 | `rest_mosaic.py`, `alert_layout.py`, `media_library.py` (thumbnails) | sources that draw themselves, the alert's frame, the library's covers | their own tests |
 | `ha_integration/tessera_video/` | the screen's own camera as a Home Assistant camera: its RTSP address and the password rule | `tests/test_screen_video.py` |
-| `server.py` (`Manager`) | `answer_camera`, `camera_allowed`, `saver_entities`, `plugin_picture`, `saver_picture`, `thumbnail`, `map_render`, `rest_render`, `link_base`, the hello's `pictures` and `live` | |
+| `manager/` (a trait per subject) | `cameras.py` (`answer_camera`, `camera_allowed`), `savers.py` (`saver_entities`, `saver_picture`), `actions.py` (`plugin_picture`), `maps.py` (`thumbnail`, `map_render`), `media.py` (`rest_render`), `screens.py` (`link_base`, the hello's `pictures` and `live`) | |
 
 ### 1.3 In the Screen camera plugin
 

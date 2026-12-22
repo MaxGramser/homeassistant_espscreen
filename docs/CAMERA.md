@@ -37,7 +37,7 @@ The CYD, the Waveshare 3.5-inch and the Hosyond 4-inch cannot (see below). Which
 The CYD has no memory for images (a 320×180 image needs 115 KB in one piece, the CYD's largest
 free block is about 45 KB), and neither have the Waveshare 3.5-inch and the Hosyond 4-inch (no
 PSRAM). They show the alert without the picture, and the app refuses a camera tile on them ("This
-screen cannot show camera pictures", `server.py` and `page_service.py`).
+screen cannot show camera pictures", `manager/layouts.py` and `page_service.py`).
 
 ## The album cover on the media card
 
@@ -858,7 +858,7 @@ back whole.
   is, fetched once per camera and checked against the layout), `picture_paint.py` (sizing, cutting, the shade and the
   corners), `picture_links.py` (the links and the port), `lan_address.py` (where the screens reach the app, the address
   the links carry) and `picture_service.py` (the question in, the link out);
-  `Manager.answer_camera` in `server.py` hands a screen's question to it.
+  `Manager.answer_camera` in `manager/cameras.py` hands a screen's question to it.
 - `components/smart_display/camera_view.h`: when to ask for a link and when to load again
   (`tests/test_camera_view.cpp`).
 - `components/smart_display/picture_loader.h`: the one route every picture goes (`tests/test_picture_loader.cpp`

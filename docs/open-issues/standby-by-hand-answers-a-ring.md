@@ -18,7 +18,7 @@ The road, step by step:
 - The ring's view closes, and `module_doorbell.cpp` `closing()` reports `closed` when the ring had not ended yet.
 - `screen_manager/app/doorbell.py` has `ANSWERS = ('answered', 'closed')`. Its `ENDINGS` describe `closed` as "its
   close key, or something else that closed it, such as a new alert".
-- `Manager.doorbell_report` in `server.py` treats an answer from the first screen as the ring's answer. It fires
+- `Manager.doorbell_report` in `manager/doorbells.py` treats an answer from the first screen as the ring's answer. It fires
   `esp_screens_doorbell_answered` and closes the ring's view and alerts on the other screens.
 
 The standby time running out never ends a ring: a ring holds the screen lit (`tests/test_screen_standby.cpp`,
@@ -60,5 +60,5 @@ the new action.
 ## Pointers
 
 `components/smart_display/screen_standby.h` (`standby_by_hand`), `components/smart_display/module_doorbell.cpp`
-(`closing`, `say`), `screen_manager/app/doorbell.py` (`ENDINGS`, `ANSWERS`), `screen_manager/app/server.py`
+(`closing`, `say`), `screen_manager/app/doorbell.py` (`ENDINGS`, `ANSWERS`), `screen_manager/app/manager/doorbells.py`
 (`doorbell_report`), `tests/test_screen_standby.cpp` (`a_standby_by_hand_closes_a_ring`), docs/DOORBELL.md.

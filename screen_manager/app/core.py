@@ -1421,7 +1421,7 @@ def repeated_page_tiles(tiles):
 def map_entities(value, own):
     """Who rides along on a map tile, checked: people and device trackers, each once, never the tile's own person, so
     the card never draws more than MAP_MAX_ENTITIES. The list stays in the app (screen_options) and a map is drawn from
-    the saved tile alone (server.Manager.answer_live)."""
+    the saved tile alone (manager/, the `answer_*` of its traits)."""
     # The map tile has no person of its own, so all eight may be chosen.
     if not isinstance(value, list) or len(value) > MAP_MAX_ENTITIES - (0 if own == MAP_TILE else 1):
         raise ValueError(t('addon.errors.layout.map_entities', n=MAP_MAX_ENTITIES))

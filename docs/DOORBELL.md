@@ -145,8 +145,8 @@ listed too, but left alone.
 
 | Part | Where |
 |---|---|
-| The event, its fields, the screens, answered and missed, the wizard's suggestions | `screen_manager/app/doorbell.py`, `Manager.doorbell_*` in `server.py` |
-| Automations into Home Assistant | `screen_manager/app/automations.py`, `api/automations` in `server.py` |
+| The event, its fields, the screens, answered and missed, the wizard's suggestions | `screen_manager/app/doorbell.py`, `Manager.doorbell_*` in `manager/doorbells.py` |
+| Automations into Home Assistant | `screen_manager/app/automations.py`, `api/automations` in `routes/events.py` |
 | The Events page and its wizards | `web/src/components/EventsView.vue`, `DoorbellView.vue`, `AlertsView.vue`, `events/` (the wizards, in `ui/UiWizard.vue`) |
 | The missed ring in the top bar | `page_service.sync_pages` (`with_missed`: first, and in a bar that is full for this screen the page's first item makes room), the item's `b`, and its `x` (`Doorbells.bar_item`; the screen's `header_bar::shown_at`, tests/test_header_bar.cpp) |
 | The op `doorbell` | `receive_events.h` |

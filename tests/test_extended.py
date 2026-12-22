@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'screen_manager/app'))
-from server import KEEPALIVE_SECONDS
+from manager.delivery import KEEPALIVE_SECONDS
 from core import validate_layout, state_message, packets
 from firmware import Firmware
 # The module, not the class: a TestCase imported by name runs its tests a second time in this module.

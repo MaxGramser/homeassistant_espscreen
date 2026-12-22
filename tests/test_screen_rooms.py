@@ -15,7 +15,8 @@ if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
     from firmware import Firmware
     from manager_fixtures import with_screen_grid
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 

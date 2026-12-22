@@ -18,7 +18,7 @@ from core import rounded_state, state_message, vacuum_extras  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
     from test_ha_capabilities import fake_ha
 
 WORDS = {

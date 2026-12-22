@@ -60,7 +60,7 @@ file for `assert failed: function file:line (condition)`.
 ## Where a change of this kind goes
 
 - `screen_manager/app/reports.py` (collecting, the crash watch, sending), `redaction.py` (what leaves), the routes in
-  `server.py` under "My screen doesn't work right", `tests/test_reports.py`.
+  `routes/reports.py` under "My screen doesn't work right", `tests/test_reports.py`.
 - The page: `web/src/components/ReportPanel.vue`, route `report` in `web/src/router.ts`, texts `editor.report.*`.
 - The website: `AddonReportController`, `ValidateAddonReportClient`, `App\Support\AddonReports`, the admin pages
   `Admin/AddonReports.vue` and `Admin/AddonReport.vue`, `tests/Feature/AddonReportTest.php`.

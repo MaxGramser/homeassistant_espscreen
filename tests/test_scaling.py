@@ -17,8 +17,13 @@ from core import TRANSPORT_MIN_FIRMWARE, encode, message_action, packets, revisi
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    import server
-    from server import FULL_REPEAT_SECONDS, HISTORY_SECONDS, KEEPALIVE_SECONDS, HomeAssistant, Manager, samples
+    import header_bar
+    from manager import delivery, screens, tile_message
+    from home_assistant import HomeAssistant
+    from home_assistant.recorder import samples
+    from manager import Manager
+    from manager.delivery import FULL_REPEAT_SECONDS, KEEPALIVE_SECONDS
+    from manager.histories import HISTORY_SECONDS
 
 
 class ProtocolTests(unittest.TestCase):
@@ -106,13 +111,13 @@ class IncrementalSync(unittest.IsolatedAsyncioTestCase):
             # Both lamps change in HA, but only light.a is reported dirty: light.b's message is reused as sent.
             m.ha.states['light.a']['state'] = 'off'
             m.ha.states['light.b']['state'] = 'on'
-            with patch.object(server, 'state_message', wraps=server.state_message) as built:
+            with patch.object(tile_message, 'state_message', wraps=tile_message.state_message) as built:
                 self.assertTrue(await m.sync_one('text.screen', layout, dirty={'light.a'}))
                 self.assertEqual(built.call_count, 1, 'one tile rebuilt')
             self.assertEqual([(msg['op'], msg.get('entity')) for _, msg, _ in m.ha.messages], [('state', 'light.a')])
             m.ha.messages.clear()
             # Nothing dirty: nothing rebuilt, nothing sent, and the top bar untouched.
-            with patch.object(server.header_bar, 'message', wraps=server.header_bar.message) as bar:
+            with patch.object(header_bar, 'message', wraps=header_bar.message) as bar:
                 self.assertFalse(await m.sync_one('text.screen', layout, dirty=set()))
                 self.assertEqual(bar.call_count, 0)
             self.assertEqual(m.ha.messages, [])
@@ -228,7 +233,7 @@ class ScreenCache(unittest.IsolatedAsyncioTestCase):
     async def test_screens_are_rediscovered_only_when_their_inputs_change(self):
         with tempfile.TemporaryDirectory() as tmp:
             m = Manager(with_screen_grid(fake_ha()), Path(tmp) / 'screens.json')
-            with patch.object(server, 'discover_screens', wraps=server.discover_screens) as found:
+            with patch.object(screens, 'discover_screens', wraps=screens.discover_screens) as found:
                 first = m.screens()
                 self.assertEqual([s['id'] for s in first], ['text.screen'])
                 first[0]['layout'] = 'mutated by a caller'
@@ -244,7 +249,7 @@ class ScreenCache(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(found.call_count, 3)
                 self.assertEqual(found.call_args[0][0], m.screen_registry(), 'only the screens\' own entries are walked')
             # The watched set follows layouts and registry, not every call.
-            with patch.object(server, 'header_items', wraps=server.header_items) as items:
+            with patch.object(delivery, 'header_items', wraps=delivery.header_items) as items:
                 m.watched_entities(); m.watched_entities()
                 self.assertEqual(items.call_count, 0, 'no layouts yet: nothing to walk')
                 m.save('text.screen', {'title': 'K', 'tiles': [{'entity': 'light.a', 'name': ''}]})

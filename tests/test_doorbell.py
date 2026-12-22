@@ -27,7 +27,7 @@ import talk_bridge  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 
 class TheEvent(unittest.TestCase):

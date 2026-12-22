@@ -915,7 +915,7 @@ pictures of Greys on are pixel for pixel those of a program that started in four
   them), `page-keys.yaml` and `buzzer.yaml` for a board that
   has them, and `sleeps-at-rest.yaml` for one on a battery; the board file's `paper_panel`.
 - `screen_manager/app/`: `boards.json` `inks`, `greys` and `greys_at_first` (from `PAPER_INKS`, `PAPER_GREYS` and
-  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
+  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `manager/settings.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
 - The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
   `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.

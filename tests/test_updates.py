@@ -142,7 +142,7 @@ class FakeFirmware:
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class UpdaterTests(unittest.IsolatedAsyncioTestCase):
     def setup_manager(self, path, outcome='success'):
-        from server import Manager
+        from manager import Manager
         class HA:
             online = True
             time_zone = timezone.utc

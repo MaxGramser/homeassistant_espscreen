@@ -38,5 +38,5 @@ on the glass and a day without. The spread says whether it is the drawing, the n
 
 ## Pointers
 
-`screen_manager/app/page_delivery.py` (`_packet`, the resend), `screen_manager/app/server.py` (`sync_one`, "Retrying screen sync"),
+`screen_manager/app/page_delivery.py` (`_packet`, the resend), `screen_manager/app/manager/delivery.py` (`sync_one`, "Retrying screen sync"),
 `docs/PAGES.md`.

@@ -77,7 +77,7 @@ class CoverMessages(unittest.TestCase):
 class CoverSync(unittest.IsolatedAsyncioTestCase):
     async def test_a_battery_change_reaches_the_card_and_restarts_publish_no_second_sensor(self):
         import test_scaling
-        from server import Manager
+        from manager import Manager
         states, device = motionblinds()
         with tempfile.TemporaryDirectory() as tmp:
             ha = test_scaling.fake_ha(firmware='0.2.50')

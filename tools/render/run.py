@@ -230,7 +230,7 @@ def alert_picture(item, camera):
 
 @dataclasses.dataclass
 class Asked:
-    """A screen's question for a picture as the add-on reads it (server.Manager.answer_camera): the question, the `t` and
+    """A screen's question for a picture as the add-on reads it (Manager.answer_camera): the question, the `t` and
     `e` its answer goes back with (`q` and nothing for a question, an older screen's own for its fields), and the event's
     fields."""
     question: object
@@ -501,7 +501,7 @@ class Run:
         return found
 
     async def reply(self, question, url, meta=None):
-        """The answer to an Asked as the add-on sends it (server.Manager.answer_camera, send_auxiliary): the message of
+        """The answer to an Asked as the add-on sends it (Manager.answer_camera, send_auxiliary): the message of
         picture_question.answer, with the number an older screen gave its question (`view`, 0 for a question)."""
         import picture_question
         message = picture_question.answer(question.question, url, question.kind, question.entity, meta or None)

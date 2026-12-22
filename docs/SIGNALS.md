@@ -52,8 +52,8 @@ actions:
 |---|---|
 | Check of the declaration | `declared()` in `plugin_manifest.py`, which the plugins repository runs as well |
 | The register, the check of what goes out and comes in | `signals.py`: `Signals.tell()`, `Signals.do()` |
-| Zoom | `zoom_source()` and `zoom_do()` in `server.py`, the declaration in `zoom_calls.py` |
-| Plugins | `Plugins.signal_sources()` in `plugins.py`: every plugin on a screen that declares any |
+| Zoom | `zoom_source()` and `zoom_do()` in `manager/calls.py`, the declaration in `zoom_calls.py` |
+| Plugins | `Plugins.signal_sources()` in `plugins/answers.py`: every plugin on a screen that declares any |
 | On the screen | `tessera::emit(this, "done", fields)` sends an event; `Plugin::on_action(action, fields)` gets an action, with every field, also in standby |
 | Saving an automation | `automations.py`: the kind of an automation is `alert`, `doorbell` or a source, which may fire its own actions alone |
 | In the editor | `web/src/model/signals.ts`, `SignalsView.vue`, `SignalWizard.vue`, all from the declaration; the events also start an alert (`TriggerStep.vue`) |

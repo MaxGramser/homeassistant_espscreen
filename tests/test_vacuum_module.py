@@ -168,7 +168,8 @@ class House(unittest.TestCase):
     its faces the editor may offer (api/capabilities): a map and routines only where the robot's device holds them."""
 
     def manager(self, tmp, routines=True):
-        from server import HomeAssistant, Manager
+        from home_assistant import HomeAssistant
+        from manager import Manager
         states, device, _ = robot()
         states['select.robot_cleaning_mode'] = {'state': 'vac_and_mop', 'attributes': {'options': ['vacuum', 'vac_and_mop', 'mop']}}
         device = device + [entry('select.robot_cleaning_mode', translation_key='cleaning_mode')]

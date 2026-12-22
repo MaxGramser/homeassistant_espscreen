@@ -693,7 +693,7 @@ Three rules hold for every message between the add-on and a screen:
   screen that may not run actions.
 - **The add-on answers about the screen's own layout only.** A request for history, options, a camera or a live
   picture is answered only for an entity on that screen's layout (or a camera in one of its recent alerts) and only
-  for a screen that is online (`server.py`, `answer_options` and its neighbours), so a screen can never read an
+  for a screen that is online (`manager/tiles.py`, `answer_options` and its neighbours in the other traits), so a screen can never read an
   arbitrary Home Assistant entity. A new kind of request makes the same check.
 
 Historical readers and the older wire adapter are separate add-on concerns. They can be retired independently after documenting a minimum supported source version and an intermediate upgrade or offline conversion route. Removing them never requires keeping migration machinery in firmware or changing current documents.

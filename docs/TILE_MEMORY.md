@@ -247,8 +247,8 @@ least of it there has been since the screen started, and `room`, the room the ed
   `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
   `receive_tile.h` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
-- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`), `server.py`
-  (`ceilings`, `memory`), `page_capabilities.py` (kept for offline editing).
+- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`),
+  `manager/grids.py` (`ceilings`), `manager/screens.py` (`memory`), `page_capabilities.py` (kept for offline editing).
 - The editor: `web/src/components/MemoryMeter.vue`, `web/src/stores/document.ts` (`memory`), `web/src/editor/tiles.ts`
   (`confirmMemory`), `web/src/drag.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
 - `tools/generate_board_shapes.py` (`max_tiles`, `max_pages` in `boards.json`), and the tests:

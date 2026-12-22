@@ -265,7 +265,7 @@ by a board fact rather than written into one board file: `shown` on the row, and
   screen: `STANDBY_KEYS` for a board that cannot go dark (`can_standby`), `PAPER_KEYS` for a glass of ink (`lit`), and
   the normal brightness for a backlight without levels (`dimmable`). A row whose `shown` reads one of them puts its key
   in that tuple; `tests/test_settings_page.py` compares the tuples with the rows of `settings_screen.h`.
-- `screen_manager/app/server.py`: `settings_view` already leaves a key out for a screen whose device has no
+- `screen_manager/app/manager/settings.py`: `settings_view` already leaves a key out for a screen whose device has no
   entity for it. Leave it out for a screen that does not own its settings too (`owner` `'layout'`): add the key to
   the list there with `dark_mode`, `page_buttons`, `loop_pages` and `home_button`, since such firmware cannot have it.
 - `web/src/model/settings.ts`: one row in `SETTING_GROUPS`; its label is `editor.screen_settings.rows.<key>` in

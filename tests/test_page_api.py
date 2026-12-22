@@ -14,7 +14,8 @@ from layout_migrations import migrate_legacy
 from page_layout import LayoutError
 from core import Grid
 import catalogue
-from server import create_app, status_text
+from routes.inventory import status_text
+from server import create_app
 
 
 class PageApiTests(unittest.IsolatedAsyncioTestCase):
@@ -44,7 +45,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_screen_without_tiles_hears_so_in_its_hello(self):
         # Firmware 0.45.0 shows "Choose your tiles" instead of "Waiting for Tessera" while the app has none for it.
-        from server import Manager
+        from manager import Manager
         screen = {**self.manager.screen('text.screen'), 'device_id': 'test-device'}
         sent = []
         async def answer(message):
@@ -435,7 +436,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_old_export_runs_the_isolated_importer_with_an_explicit_grid(self):
         old = {'esp_screens_layout': 1, 'title': 'Old export', 'tiles': [{'entity': 'light.a', 'slot': 5}]}
-        with patch('server.migrate_legacy', wraps=migrate_legacy) as migration:
+        with patch('routes.layouts.migrate_legacy', wraps=migrate_legacy) as migration:
             result = await self.post_import(old, {'columns': 3, 'rows': 3})
             self.assertEqual(result.status, 200)
             self.assertEqual(migration.call_args.args[1], Grid(3, 3))
@@ -488,7 +489,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         from page_delivery import Refused
         record = self.record(); before = self.path.read_bytes()
         record['layout']['title'] = 'Oversized configuration'
-        with patch('server.page_delivery.prepare', side_effect=Refused('Message too large')):
+        with patch('page_delivery.prepare', side_effect=Refused('Message too large')):
             with self.assertRaisesRegex(LayoutError, 'Message too large'):
                 self.manager.save_pages('text.screen', {'format': 'pages-v2', 'revision': record['revision'], 'layout': record['layout']})
         self.assertEqual(self.path.read_bytes(), before)

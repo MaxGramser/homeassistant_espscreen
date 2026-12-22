@@ -327,7 +327,7 @@ candidates not yet measured, are in docs/open-issues/reterminal-sticky-at-rest.m
 - A chip that sleeps at rest: `packages/features/sleeps-at-rest.yaml`, `components/smart_display/chip_sleep.h`,
   `sleepy` and `long_doze` in `screen_power.h` with `tests/test_screen_power.cpp`, and `BOOT_SLEEPS_AT_REST` in
   `packages/core.yaml`.
-- `screen_manager/app/core.py` (`BATTERY_*`, `has_battery`), `header_bar.py` and `server.py`; `tools/profiles.py`
+- `screen_manager/app/core.py` (`BATTERY_*`, `has_battery`), `header_bar.py` and `manager/screens.py`; `tools/profiles.py`
   (`battery`) for `boards.json`; `tools/generate_page_rules.py`.
 - `web/src/model/topbar.ts`, `TopbarAdd.vue` and `TopbarInspector.vue`; the texts in every language.
 - `tests/test_battery_status.cpp`, `tests/test_header_bar.py` and `tests/fixtures/page-conformance.json`.

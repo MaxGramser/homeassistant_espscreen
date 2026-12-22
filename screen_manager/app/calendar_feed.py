@@ -62,7 +62,7 @@ EVENT = 'esphome.screen_calendar'
 # The events a screen keeps (page_receiver.cpp): 80 with PSRAM, 48 without; a firmware from before `calendar_detail`
 # keeps 24 without PSRAM.
 KEEPS_PSRAM, KEEPS, KEEPS_BEFORE = 80, 48, 24
-# How long fetched events stay fresh; a calendar's own state change fetches again at once (server.Manager).
+# How long fetched events stay fresh; a calendar's own state change fetches again at once (manager/calendars.py).
 SECONDS = 120
 
 

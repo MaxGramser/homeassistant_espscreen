@@ -25,7 +25,8 @@ import screen_video  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 INTEGRATION = ROOT / 'screen_manager/app/ha_integration/tessera_video'
 
@@ -406,17 +407,16 @@ class Endpoint(unittest.IsolatedAsyncioTestCase):
 
 class Loops(unittest.TestCase):
     def test_the_app_runs_every_loop_of_its_manager(self):
-        # A loop of the Manager that main() does not start never runs: the screens' video entries would never be kept.
-        tree = ast.parse((ROOT / 'screen_manager/app/server.py').read_text())
-        manager = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'Manager')
-        loops = {f.name for f in manager.body if isinstance(f, ast.AsyncFunctionDef) and f.name.endswith('_loop')}
-        main = next(node for node in tree.body if isinstance(node, ast.AsyncFunctionDef) and node.name == 'main')
-        started = {call.func.attr for call in ast.walk(main) if isinstance(call, ast.Call)
-                   and isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
-                   and call.func.value.id == 'manager'}
+        # A loop of the Manager that its loops() does not name never runs: the screens' video entries would never be kept.
+        trees = [ast.parse(path.read_text()) for path in (ROOT / 'screen_manager/app/manager').glob('*.py')]
+        methods = [f for tree in trees for part in tree.body if isinstance(part, ast.ClassDef) for f in part.body
+                   if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        loops = {f.name for f in methods if isinstance(f, ast.AsyncFunctionDef) and f.name.endswith('_loop')}
+        named = next(f for f in methods if f.name == 'loops')
+        started = {call.func.attr for call in ast.walk(named) if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)}
         self.assertIn('video_loop', loops)
-        self.assertEqual(loops - started, set(), 'every Manager.*_loop is started in server.py main(), in its asyncio.gather '
-                                                 'with the others')
+        self.assertEqual(loops - started, set(), 'every Manager.*_loop is named in Manager.loops(), which server.py runs')
+        self.assertIn('*manager.loops()', (ROOT / 'screen_manager/app/server.py').read_text())
 
 
 if __name__ == '__main__':

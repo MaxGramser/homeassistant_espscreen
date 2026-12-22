@@ -110,7 +110,7 @@ requirement, so the add-on asks for a firmware update before it sends such a lay
 | The field | `module_text_edit.h` (the spec, what the check does, the text area: `wrap`, `plan_area`, `caret_at`), `module_text_edit.cpp` (the page), `module_text_edit_view.h` |
 | The keyboard's arguments | `keyboard.h` (`Spec::chars`, `least`, `mask`, `field`, `Entry::at`, `place`, `caret`), `keyboard_lvgl.h`, docs/KEYBOARD.md |
 | What the app sends | `core.py` (`TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |
-| The editor | `model/library.ts`, `model/layout.ts`, `TileInspector.vue` (the hint), `types.ts` and `server.py` (`text_edit`) |
+| The editor | `model/library.ts`, `model/layout.ts`, `TileInspector.vue` (the hint), `types.ts` and `routes/screen_view.py` (`text_edit`) |
 | The catalogue | `catalogue/text.yaml`, `catalogue/input_text.yaml` (their `mode` in `attributes`), `catalogue/_ha.json` |
 
 ## Tests

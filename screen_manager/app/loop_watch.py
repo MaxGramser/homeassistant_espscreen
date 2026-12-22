@@ -20,7 +20,7 @@ HERE = str(Path(__file__).parent)
 
 
 def place(frame):
-    """Where a thread stands, in this app's own words: "server.py:screens < server.py:sync_rounds", the innermost first."""
+    """Where a thread stands, in this app's own words: "screens.py:screens < delivery.py:sync_rounds", the innermost first."""
     own = []
     while frame is not None:
         code = frame.f_code

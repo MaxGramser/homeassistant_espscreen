@@ -23,7 +23,8 @@ except ImportError:
 if READY:
     import picture_links
     import storage
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from storage_screen import Card
     spec = importlib.util.spec_from_file_location('storage_demo', ROOT / 'diagnostics' / 'storage_demo.py')
     with patch.object(sys, 'argv', ['storage_demo.py']):
