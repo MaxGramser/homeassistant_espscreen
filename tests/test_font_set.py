@@ -57,7 +57,7 @@ class FontSetTests(unittest.TestCase):
     def test_large_digits_come_from_the_steps(self):
         source = runtime_source()
         self.assertIn('inline std::array<const lv_font_t *, 3> digit_steps() { return {display_font, setpoint_font, clock_font}; }', source)
-        self.assertIn('const lv_font_t *font = largest_digits("88", bw * 88 / 100, bh * 72 / 100);', source)
+        self.assertIn('flaps.font = largest_digits("88", flaps.w * 88 / 100, flaps.h * 72 / 100);', source)
         # The bedside clock's own step is used only where it is larger than the display step.
         self.assertIn('lv_font_get_line_height(bedside_font) > lv_font_get_line_height(display_font)', source)
 

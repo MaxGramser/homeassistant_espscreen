@@ -293,6 +293,18 @@ inline bool built_in_stack(Widgets &w, const TallPlan &plan) {
   return true;
 }
 
+// A card that only switches (a lamp, a switch, a fan) or only runs (a script, a scene, a button), with no other control
+// chosen: two rows tall, one column or two, it is one big key (firmware 0.17.0+), as the same card over a whole page
+// is.
+inline bool big_key(const Tile &t) {
+  const auto d = t.domain();
+  return (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN ||
+          d == Domain::SCRIPT || d == Domain::SCENE || d == Domain::BUTTON || d == Domain::INPUT_BUTTON) &&
+         t.inline_control != "slider" &&
+         (t.controls.empty() || t.controls == "toggle" || t.controls == "run" || t.controls == "none" ||
+          t.controls == "auto");
+}
+
 // An on/off or run card two rows tall is one big key (firmware 0.17.0+, big_key): a large circle, the name in the
 // page's headline size and the state under it, and no switch or run key: the whole card is what you tap.
 inline void big_key_stack(Widgets &w, const Tile &t, const TallPlan &plan) {

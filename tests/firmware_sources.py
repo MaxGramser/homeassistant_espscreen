@@ -39,7 +39,8 @@ def runtime_source():
     # where runtime_tiles.h names its header.
     # A player's library (media_library.cpp, firmware 0.24.0+) likewise, after the parser.
     return text.replace('#include "page_receiver.h"', (ROOT / 'page_receiver.h').read_text() + receiver_source()
-                        + (ROOT / 'media_library.cpp').read_text() + (ROOT / 'tile_panel.cpp').read_text())
+                        + (ROOT / 'media_library.cpp').read_text() + (ROOT / 'tile_panel.cpp').read_text()
+                        + (ROOT / 'clock_tile.cpp').read_text())
 
 
 def receiver_source():

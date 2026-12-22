@@ -224,6 +224,7 @@ inline void restyle();
 #include "module_clock_faces.h"
 #endif
 #include "clock_tile_lvgl.h"
+#include "bedside_clock_lvgl.h"
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
 #include "media_large_lvgl.h"

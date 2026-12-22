@@ -1300,9 +1300,8 @@ static int sources(const Sheet &s, const kit::Rect &in) {
   const int half = in.w / 2;
   for (const auto &item : s.items) {
     kit::words(s.root, item.name, {.x = in.x, .y = y, .w = half, .font = s.words, .ink = theme::MUTED});
-    auto *share =
-        kit::words(s.root, share_line(*s.data, item, -1),
-                   {.x = in.x + half, .y = y, .w = half, .font = s.words, .align = LV_TEXT_ALIGN_RIGHT});
+    auto *share = kit::words(s.root, share_line(*s.data, item, -1),
+                             {.x = in.x + half, .y = y, .w = half, .font = s.words, .align = LV_TEXT_ALIGN_RIGHT});
     if (shown.panel_legend) shown.legend_values.push_back(share);
     y += line_h(s.words) + ui::px(4);
   }

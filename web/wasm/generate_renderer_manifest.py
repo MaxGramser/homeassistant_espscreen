@@ -20,6 +20,7 @@ root = Path(next((arg for arg in sys.argv[1:] if not arg.startswith('--')), Path
 files = [root / "components/smart_display/runtime_tiles.h", root / "components/smart_display/renderer_host_api.h",
          root / "components/smart_display/page_receiver.cpp", root / "components/smart_display/media_library.cpp",
          root / "components/smart_display/tile_panel.cpp",
+         root / "components/smart_display/clock_tile.cpp",
          root / "components/smart_display/energy_view.cpp",
          root / "components/smart_display/calendar_view.cpp",
          root / "components/smart_display/meter_view.cpp",
