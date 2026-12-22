@@ -48,6 +48,9 @@ def url_of(entity):
 
 
 VOICE_PREFIX = 'voice:'
+# Ends of a call that are no screen, by the start of their node: factory(feed, entity) makes the source of their picture
+# (zoom_calls.py).
+guests = {}
 
 
 def source_for(feed, entity):
@@ -55,6 +58,9 @@ def source_for(feed, entity):
     for any other entity."""
     if entity.startswith(VOICE_PREFIX):
         return VoiceSource(feed, entity)
+    for start, factory in guests.items():
+        if entity.startswith(PREFIX + start):
+            return factory(feed, entity)
     url = url_of(entity)
     return ScreenSource(feed, entity, url) if url else None
 
