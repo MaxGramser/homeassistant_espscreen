@@ -416,7 +416,8 @@ class ParityTests(unittest.TestCase):
                      'txt::status_hint_tessera', 'txt::status_first_tiles', 'txt::status_first_tiles_open', 'txt::status_first_tiles_pick', 'txt::status_first_tiles_save'):
             self.assertIn(step, view)
         # tick() draws it again whenever what it says changes, so a step shows the moment it happens.
-        self.assertIn('const auto view=boot_view(esphome::millis());', TILES.split('inline void tick() {', 1)[1])
+        self.assertIn('const auto view = boot_view(now);', TILES.split('inline void tick_start(', 1)[1].split('\n}', 1)[0])
+        self.assertIn('  tick_start(now);', TILES.split('inline void tick() {', 1)[1])
         self.assertIn('label(room, !model.configured ? std::string() :', render)
         boot = TILES.split('inline void boot_status(', 1)[1].split('\n}', 1)[0]
         self.assertIn('boot_spinner = spinner_create(boot_panel,', boot)
@@ -440,9 +441,11 @@ class ParityTests(unittest.TestCase):
         # And never on a still glass (paper, docs/PAPER.md): a hand that steps each second would be a print each second.
         self.assertIn('set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
         self.assertIn('part_line(w,clock_part::SECOND_HAND,w.points+28,2,w.hand_width)', second_hand)
-        tick = TILES.split('inline void tick() {', 1)[1]
         # The classic dial and the calm dial (firmware 0.3.6+) both move their hand; a digital or flip clock has none.
-        self.assertIn('(((w.drawn==Drawn::ANALOG || w.drawn==Drawn::ANALOG_DATE) && t.display=="analog") || (w.drawn==Drawn::CALM && t.display=="dial")) && t.is_clock())second_hand(w,now);', tick)
+        beat = TILES.split('inline void tick_second_hand(', 1)[1].split('\n}', 1)[0]
+        self.assertIn('if (beat.still || !t.is_clock() || !w.points) return;', beat)
+        self.assertIn('(w.drawn == Drawn::ANALOG || w.drawn == Drawn::ANALOG_DATE) && t.display == "analog"', beat)
+        self.assertIn('w.drawn == Drawn::CALM && t.display == "dial"', beat)
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:

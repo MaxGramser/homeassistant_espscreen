@@ -5,20 +5,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -168,6 +172,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -284,6 +289,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -409,6 +415,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -555,6 +562,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -722,6 +730,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -833,6 +842,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -880,20 +890,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -1050,6 +1064,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -1083,20 +1098,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -1249,6 +1268,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -1411,6 +1431,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -1444,20 +1465,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -1609,6 +1634,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -1642,20 +1668,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -1808,6 +1838,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -1841,20 +1872,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -2007,6 +2042,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -2040,20 +2076,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -2206,6 +2246,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -2368,6 +2409,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -2401,20 +2443,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -2568,6 +2614,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -2734,6 +2781,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -2906,6 +2954,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3088,6 +3137,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3251,6 +3301,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3284,20 +3335,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -3453,6 +3508,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3486,20 +3542,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -3652,6 +3712,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3685,20 +3746,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -3851,6 +3916,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -3983,6 +4049,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4150,6 +4217,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4312,6 +4380,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4474,6 +4543,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4636,6 +4706,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4798,6 +4869,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -4961,6 +5033,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5124,6 +5197,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5157,20 +5231,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -5327,6 +5405,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5360,20 +5439,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -5526,6 +5609,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5559,20 +5643,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -5725,6 +5813,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5887,6 +5976,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -5920,20 +6010,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -6083,6 +6177,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -6199,6 +6294,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -6324,6 +6420,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -6470,6 +6567,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -6637,6 +6735,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -6748,6 +6847,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -6795,20 +6895,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -6965,6 +7069,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -6998,20 +7103,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -7164,6 +7273,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -7326,6 +7436,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -7359,20 +7470,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -7524,6 +7639,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -7557,20 +7673,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -7723,6 +7843,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -7756,20 +7877,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -7922,6 +8047,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -7955,20 +8081,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -8121,6 +8251,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -8283,6 +8414,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -8316,20 +8448,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -8479,6 +8615,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -8595,6 +8732,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -8720,6 +8858,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -8866,6 +9005,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9033,6 +9173,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9144,6 +9285,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "clock_faces",
    "clock_library",
@@ -9191,20 +9333,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -9361,6 +9507,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9394,20 +9541,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -9560,6 +9711,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9722,6 +9874,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9755,20 +9908,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -9920,6 +10077,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -9953,20 +10111,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -10119,6 +10281,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -10152,20 +10315,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -10318,6 +10485,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -10351,20 +10519,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -10517,6 +10689,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -10679,6 +10852,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -10712,20 +10886,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -10879,6 +11057,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11045,6 +11224,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11217,6 +11397,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11399,6 +11580,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11562,6 +11744,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11595,20 +11778,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -11764,6 +11951,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11797,20 +11985,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -11963,6 +12155,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -11996,20 +12189,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -12162,6 +12359,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -12294,6 +12492,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -12461,6 +12660,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -12623,6 +12823,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -12785,6 +12986,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -12947,6 +13149,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13109,6 +13312,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13272,6 +13476,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13435,6 +13640,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13468,20 +13674,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -13638,6 +13848,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13671,20 +13882,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -13837,6 +14052,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -13870,20 +14086,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -14036,6 +14256,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -14198,6 +14419,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -14231,20 +14453,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -14398,6 +14624,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -14564,6 +14791,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -14736,6 +14964,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -14918,6 +15147,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15081,6 +15311,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15114,20 +15345,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -15283,6 +15518,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15316,20 +15552,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -15482,6 +15722,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15515,20 +15756,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -15681,6 +15926,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15813,6 +16059,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -15980,6 +16227,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16142,6 +16390,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16304,6 +16553,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16466,6 +16716,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16628,6 +16879,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16791,6 +17043,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16954,6 +17207,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -16987,20 +17241,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -17157,6 +17415,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -17190,20 +17449,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -17356,6 +17619,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -17389,20 +17653,24 @@
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ],
    "materialdesign_icons_mini": [
     "F036D",
     "F03F5",
     "F03FA",
+    "F0403",
     "F0567",
     "F0568",
     "F05CB",
     "F0A45",
+    "F0E46",
     "F0ED4"
    ]
   },
@@ -17555,6 +17823,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",
@@ -17717,6 +17986,7 @@
   "preview_lacks": [
    "call",
    "call_direct",
+   "call_room",
    "camera_controls",
    "doorbell",
    "energy_history",

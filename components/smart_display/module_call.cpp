@@ -402,7 +402,7 @@ void lay_keys(lv_obj_t *root, const KeySpots &at, int d, bool sound_away = false
   if (zoom_room::here()) {
     zoom_room::changed = []() { paint_keys(); };
     people_key = place(people_cb, PEOPLE, on_off(false), &people_glyph);
-    const int b = std::max(d * 2 / 5, small_font ? lv_font_get_line_height(small_font) + ui::px(2) : 18);
+    const int b = std::max<int>(d * 2 / 5, small_font ? lv_font_get_line_height(small_font) + ui::px(2) : 18);
     people_badge = kit::disc(people_key, {.at = {0, 0, b, b}, .icon = " ", .font = small_font, .ground = theme::CAMERA_PAGE, .ink = theme::ON_ACCENT});
     lv_obj_align(people_badge, LV_ALIGN_TOP_RIGHT, 0, 0);
   }
