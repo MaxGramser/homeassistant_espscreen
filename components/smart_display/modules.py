@@ -59,7 +59,8 @@ MODULES = {
     # opens the picture alone. Its screens say `camera_controls` where they draw camera pictures at all.
     "camera_controls": {"min_tier": "full", "define": "SD_MOD_CAMERA_CONTROLS", "preview": False, "hello": ("camera_controls",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.
-    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False, "hello": ("call", "call_direct")},
+    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False,
+             "hello": ("call", "call_direct", "call_room"), "units": ("call", "zoom_room")},
     # The template tile: a text Home Assistant renders from a template, as rows the app sends; lite is not offered it.
     "text_card": {"min_tier": "full", "define": "SD_MOD_TEXT_CARD", "preview": True, "hello": ("text_card",)},
     # A light's presets: round keys on its tile and its card that set a colour and a brightness; lite draws the slider.

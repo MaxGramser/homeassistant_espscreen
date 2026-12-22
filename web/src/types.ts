@@ -1,4 +1,5 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { SignalSource } from "./model/signals";
 import type { ScreenStorage } from "./model/storage";
 
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
@@ -446,6 +447,8 @@ export type Screen = {
   energy_tiles?: boolean;
   /** The board has the module call: the Call tile is offered. */
   call_tiles?: boolean;
+  /** A Call tile may stand for the next Zoom meeting (docs/ZOOM.md): a bridge is connected and the firmware can. */
+  zoom_tiles?: boolean;
   // Whether its board has the to-do card (boards.json `modules` has todo, docs/TODO.md): 8 MB of flash or more. The
   // library offers to-do lists there only.
   todo_lists?: boolean;
@@ -621,6 +624,8 @@ export type Inventory = {
   alerts?: any;
   // The doorbell's event, its fields and what comes back (model/doorbell-yaml.ts DoorbellReference).
   doorbell?: any;
+  // What Zoom and the plugins tell automations and do for them: a part of Events each (model/signals.ts).
+  signals?: SignalSource[];
   // Missing from an add-on before 0.2.90: English everywhere, and no Language card.
   language?: Languages;
   [key: string]: unknown;

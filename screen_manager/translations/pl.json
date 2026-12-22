@@ -779,6 +779,21 @@
       "missed_at": "Nieodebrane połączenie",
       "no_screens": "Brak innego ekranu do połączenia"
     },
+    "zoom": {
+      "people": "Na spotkaniu",
+      "everyone": "Wszyscy",
+      "speaker": "Mówca",
+      "mute_all": "Wycisz wszystkich",
+      "waits": "Chce dołączyć",
+      "hand": "Podnosi rękę",
+      "speaks": "Mówi",
+      "pinned": "Przypięto",
+      "asked": "Poproszono o głos",
+      "host": "Gospodarz",
+      "nobody": "Nikogo innego jeszcze nie ma",
+      "options": "Opcje",
+      "sound": "Dźwięk"
+    },
     "clock_page": {
       "title": "Zegar",
       "today": "Dziś",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Teraz",
+        "none": "Brak spotkań"
+      },
       "builtin": {
         "clock": "Zegar",
         "nightstand": "Zegar przy łóżku",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Test dzwonka"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Automatyzacja wprowadza ekran na twoje spotkanie Zoom. Mikrofon, dźwięk i kamera są wyłączone, chyba że je włączysz.",
+        "planned": "O planowanej godzinie",
+        "planned_hint": "Także gdy nikogo jeszcze nie ma",
+        "started": "Gdy naprawdę się zacznie",
+        "started_hint": "Około pół minuty po wejściu pierwszej osoby",
+        "ended": "Gdy się skończy",
+        "ended_hint": "Około pół minuty po wyjściu wszystkich",
+        "title": "Tytuł",
+        "meeting": "Spotkanie",
+        "meeting_hint": "Numer albo next dla najbliższego na liście",
+        "start": "Planowana godzina",
+        "join": "Dołącz do spotkania",
+        "join_hint": "Budzi się i wchodzi na spotkanie.",
+        "microphone": "Mikrofon",
+        "speaker": "Dźwięk",
+        "camera": "Kamera",
+        "leave": "Opuść spotkanie",
+        "leave_hint": "Dla pozostałych spotkanie trwa dalej"
+      }
     }
   },
   "editor": {
@@ -2402,7 +2443,9 @@
         "card": "„{name}”, własny widok na ekranie",
         "bar": "Element górnego paska „{name}”",
         "settings": "Ustawienia",
-        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki"
+        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki",
+        "tells": "Może uruchomić automatyzację: {name}",
+        "does": "Automatyzacja może poprosić: {name}"
       },
       "may": {
         "title": "Co może robić",
@@ -3494,6 +3537,8 @@
         "who": "Dzwoni do",
         "who_hint_all": "Dotknięcie otwiera listę ekranów.",
         "who_hint_one": "Dotknięcie od razu dzwoni do tego ekranu.",
+        "who_hint_zoom": "Kafelek mówi, które spotkanie i kiedy. Dotknij, aby dołączyć.",
+        "next_zoom": "Następne spotkanie Zoom",
         "everyone": "Wybór z listy",
         "kind": "Rodzaj połączenia",
         "kind_hint": "Wideo wymaga wtyczki Screen camera z jej częścią Video na obu ekranach, w przeciwnym razie jest to połączenie z dźwiękiem.",
@@ -5387,7 +5432,8 @@
           "doorbell": "Startuje, gdy dzwoni ten dzwonek (Doorbell rang w Home Assistant).",
           "event": "Startuje za każdym razem, gdy wyzwoli się to zdarzenie.",
           "on": "Startuje, gdy to się włączy.",
-          "press": "Startuje przy każdym naciśnięciu."
+          "press": "Startuje przy każdym naciśnięciu.",
+          "signal": "Uruchamia się za każdym razem, gdy to się dzieje."
         },
         "back": "Wstecz",
         "next": "Dalej",
@@ -6147,6 +6193,41 @@
           "text": "Zobaczysz, co jest na jego karcie SD, gdy ekran wróci."
         }
       }
+    },
+    "signals": {
+      "create": "Utwórz automatyzację",
+      "title": "Nowa automatyzacja: {name}",
+      "description": "Utworzona w Zdarzeniach Tessery: {name}.",
+      "steps": {
+        "when": {
+          "title": "Kiedy?",
+          "help": "Co uruchamia automatyzację."
+        },
+        "only": {
+          "title": "Tylko gdy coś jest włączone?",
+          "help": "Na przykład światła w studiu. Możesz to pominąć albo później dodać więcej warunków w Home Assistant."
+        },
+        "what": {
+          "title": "Co ma się stać?",
+          "help": "Co wtedy robi ekran."
+        },
+        "screen": {
+          "title": "Który ekran?",
+          "help": "Na liście są tylko ekrany, które to potrafią."
+        },
+        "with": {
+          "title": "Jak?",
+          "help": "To, co zostawisz wyłączone, pozostanie wyłączone."
+        }
+      },
+      "contains": "Tylko z tym w „{field}”",
+      "contains_hint": "Zostaw puste, by działało za każdym razem. Wielkość liter nie ma znaczenia.",
+      "pick_only": "Wybierz światło, przełącznik lub czujnik",
+      "only": "Tylko gdy to jest włączone",
+      "nothing": "Nic",
+      "no_screen": "Żaden ekran nie może teraz tego zrobić. Musi być online i mieć najnowsze oprogramowanie.",
+      "tells": "Co przekazuje do Home Assistant",
+      "tells_hint": "Aby uruchomić własną automatyzację: dodaj w niej wyzwalacz, wybierz w jego menu Edytuj w YAML i wklej to."
     }
   }
 }

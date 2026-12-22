@@ -779,6 +779,21 @@
       "missed_at": "Appel manqué",
       "no_screens": "Aucun autre écran à appeler"
     },
+    "zoom": {
+      "people": "Dans la réunion",
+      "everyone": "Tous",
+      "speaker": "Intervenant",
+      "mute_all": "Couper tous les micros",
+      "waits": "Veut participer",
+      "hand": "Lève la main",
+      "speaks": "Parle",
+      "pinned": "Épinglé",
+      "asked": "Micro demandé",
+      "host": "Hôte",
+      "nobody": "Personne d'autre pour l'instant",
+      "options": "Options",
+      "sound": "Son"
+    },
     "clock_page": {
       "title": "Horloge",
       "today": "Aujourd'hui",
@@ -1714,6 +1729,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Maintenant",
+        "none": "Aucune réunion"
+      },
       "builtin": {
         "clock": "Horloge",
         "nightstand": "Horloge de chevet",
@@ -1889,6 +1908,28 @@
     },
     "sounds": {
       "test": "Test de sonnerie"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Une automatisation fait entrer un écran dans votre réunion Zoom. Le micro, le son et la caméra restent coupés, sauf si vous les activez.",
+        "planned": "À l'heure prévue",
+        "planned_hint": "Même si personne n'est encore là",
+        "started": "Quand elle commence vraiment",
+        "started_hint": "Environ une demi-minute après l'arrivée de quelqu'un",
+        "ended": "Quand elle est terminée",
+        "ended_hint": "Environ une demi-minute après le départ de tout le monde",
+        "title": "Titre",
+        "meeting": "Réunion",
+        "meeting_hint": "Son numéro, ou next pour la prochaine de votre liste",
+        "start": "Heure prévue",
+        "join": "Rejoindre une réunion",
+        "join_hint": "Il se réveille et entre dans la réunion.",
+        "microphone": "Micro",
+        "speaker": "Son",
+        "camera": "Caméra",
+        "leave": "Quitter la réunion",
+        "leave_hint": "La réunion continue pour les autres"
+      }
     }
   },
   "editor": {
@@ -2402,7 +2443,9 @@
         "card": "« {name} », sa propre vue sur l'écran",
         "bar": "Élément de la barre supérieure « {name} »",
         "settings": "Paramètres",
-        "settings_where": "Sur la page de réglages de l’écran et ici, dans ses détails de l’onglet Plugins"
+        "settings_where": "Sur la page de réglages de l’écran et ici, dans ses détails de l’onglet Plugins",
+        "tells": "Peut lancer une automatisation : {name}",
+        "does": "Une automatisation peut demander : {name}"
       },
       "may": {
         "title": "Ce qu'il peut faire",
@@ -3494,6 +3537,8 @@
         "who": "Appelle",
         "who_hint_all": "Un appui ouvre la liste des écrans.",
         "who_hint_one": "Un appui appelle cet écran aussitôt.",
+        "who_hint_zoom": "La tuile dit quelle réunion et quand. Un toucher pour la rejoindre.",
+        "next_zoom": "La prochaine réunion Zoom",
         "everyone": "Choisir dans la liste",
         "kind": "Type d'appel",
         "kind_hint": "La vidéo demande le plugin Screen camera avec sa partie Video sur les deux écrans, sinon c'est un appel avec le son.",
@@ -5387,7 +5432,8 @@
           "doorbell": "Démarre quand cette sonnette sonne (Doorbell rang de Home Assistant).",
           "event": "Démarre à chaque déclenchement de cet événement.",
           "on": "Démarre quand ceci s'allume.",
-          "press": "Démarre à chaque appui."
+          "press": "Démarre à chaque appui.",
+          "signal": "Se déclenche chaque fois que cela arrive."
         },
         "back": "Retour",
         "next": "Suivant",
@@ -6147,6 +6193,41 @@
           "text": "Vous verrez le contenu de sa carte SD dès que l'écran sera revenu."
         }
       }
+    },
+    "signals": {
+      "create": "Créer une automatisation",
+      "title": "Nouvelle automatisation : {name}",
+      "description": "Créée dans les événements de Tessera : {name}.",
+      "steps": {
+        "when": {
+          "title": "Quand ?",
+          "help": "Ce qui déclenche l'automatisation."
+        },
+        "only": {
+          "title": "Seulement si quelque chose est allumé ?",
+          "help": "Par exemple les lumières du studio. Vous pouvez passer cette étape, ou ajouter d'autres conditions plus tard dans Home Assistant."
+        },
+        "what": {
+          "title": "Que doit-il se passer ?",
+          "help": "Ce que fait l'écran à ce moment-là."
+        },
+        "screen": {
+          "title": "Quel écran ?",
+          "help": "Seuls les écrans qui peuvent le faire sont listés."
+        },
+        "with": {
+          "title": "Comment ?",
+          "help": "Ce que vous laissez désactivé le reste."
+        }
+      },
+      "contains": "Seulement avec ceci dans « {field} »",
+      "contains_hint": "Laissez vide pour toutes les fois. Les majuscules ne comptent pas.",
+      "pick_only": "Choisir une lumière, un interrupteur ou un capteur",
+      "only": "Seulement si ceci est allumé",
+      "nothing": "Rien",
+      "no_screen": "Aucun écran ne peut le faire maintenant. Il doit être en ligne, avec son dernier firmware.",
+      "tells": "Ce qu'il signale à Home Assistant",
+      "tells_hint": "Pour lancer votre propre automatisation : ajoutez-y un déclencheur, choisissez Modifier en YAML dans son menu et collez ceci."
     }
   }
 }

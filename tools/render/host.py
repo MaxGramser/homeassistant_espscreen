@@ -372,7 +372,7 @@ INCLUDE = re.compile(r'!include\s+((?:[^\s{}]|\$\{[^{}]*\})+\.yaml)')
 
 
 def audio_fonts(source, seen=None):
-    """The `font:` blocks of an audio package and of the packages it includes (plain relative includes)."""
+    """The `font:` blocks of an audio package and of the packages it includes."""
     seen = set() if seen is None else seen
     if source in seen:
         return ''
@@ -381,9 +381,9 @@ def audio_fonts(source, seen=None):
     # Each block's items, without its `font:` line: the caller writes one block of them all.
     fonts = ''.join(text[start:end].split('\n', 1)[1] for _, start, end in blocks_of(text, 'font'))
     for include in INCLUDE.findall(text):
-        target = (source.parent / include).resolve()
-        if '${' not in include and target.is_file():
-            fonts += audio_fonts(target, seen)
+        # A path with a substitution (es8311/${AUDIO_TRANSPORT}.yaml): whichever file it takes, they lead to the same fonts.
+        for target in sorted(source.parent.glob(re.sub(r'\$\{[^{}]*\}', '*', include))):
+            fonts += audio_fonts(target.resolve(), seen)
     return fonts
 
 
@@ -775,6 +775,13 @@ PROBES = '''    - action: render_finger
               out += line;
             }
             ESP_LOGI("render", "covers clock=%d %s", runtime_tiles::cover_view::clock != nullptr, out.c_str());
+    # What a finger does in a call, which an audio package hands to ESP Screens, to the log instead (the host has no audio).
+    - action: render_calls
+      then:
+        - lambda: |-
+            runtime_tiles::call_reports([](const std::string &action, const std::string &to, bool video, const std::string &key) {
+              ESP_LOGI("render", "call said action=%s to=[%s] video=%d key=%s", action.c_str(), to.c_str(), (int) video, key.c_str());
+            });
     # The lights and skies on the glass (module_scene_tiles.cpp, docs/SCENES.md) as they are this moment.
     - action: render_scenes
       then:

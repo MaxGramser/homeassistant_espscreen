@@ -124,6 +124,8 @@ const textTile = computed(() => props.tile.entity === "screen.text");
 // The Call tile (docs/CALLS.md): whom it calls and how.
 const callTile = computed(() => props.tile.entity === "screen.call");
 const callChoices = computed<[string, string][]>(() => [["", t("editor.tile.call.everyone")],
+  // The choice stays in the list while a tile has it, also when the bridge is away.
+  ...(scr.currentScreen?.zoom_tiles || current("call_to", "") === "zoom" ? [["zoom", t("editor.tile.call.next_zoom")] as [string, string]] : []),
   ...inv.inventory.screens.filter((s) => s.call_tiles && s.id !== scr.currentScreen?.id && s.node).map((s) => [s.node as string, s.name] as [string, string])]);
 const callKinds = computed<[string, string][]>(() => [["video", t("editor.tile.call.video")], ["sound", t("editor.tile.call.sound")]]);
 // A calendar card (firmware 0.56.0) draws its own head and what its room allows: no face or second line to choose, its
@@ -304,7 +306,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     <!-- What the card shows first, then where it stands, what a finger does to it, and last its icon and colour. -->
     <template v-if="!ui.phone || more">
     <Section v-if="callTile" :title="t('editor.tile.call.section')">
-      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
+      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
         <UiSelect :model-value="String(current('call_to', ''))" :options="callChoices" :aria-label="t('editor.tile.call.who')" @update:model-value="(v) => setTileOption(tile, 'call_to', v || undefined)" />
       </PropRow>
       <PropRow :label="t('editor.tile.call.kind')" icon="video" :hint="t('editor.tile.call.kind_hint')">

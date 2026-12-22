@@ -36,6 +36,7 @@ import time
 
 import catalogue
 import live_pictures
+from redaction import without_login
 
 LOG = logging.getLogger(__name__)
 
@@ -341,7 +342,7 @@ class Source:
         except asyncio.CancelledError:
             raise
         except Exception as error:  # noqa: BLE001 - a camera that fails ends its streams; screens ask again
-            LOG.warning('Live %s ended: %s', self.entity, error)
+            LOG.warning('Live %s ended: %s', self.entity, without_login(error))
 
     def watched(self):
         return self.viewers > 0 or (self.idle_since and time.monotonic() - self.idle_since < LINGER_SECONDS)
@@ -600,7 +601,7 @@ class Source:
         except asyncio.CancelledError:
             raise
         except Exception as error:  # noqa: BLE001 - no sound, the pictures go on
-            LOG.info('Live %s: no sound (%s)', self.entity, error)
+            LOG.info('Live %s: no sound (%s)', self.entity, without_login(error))
 
     async def stills_until(self, first):
         """The camera's still, again every STILL_SECONDS, until WebRTC's first frame. A single still left the screen
