@@ -293,7 +293,7 @@ inline void card_picture_wants() {
     if (!w.tile || w.index >= model.count) return;
     const auto &t = model.tiles[w.index];
     // A plugin tile with places that have an address shows pictures too (plugin API 0.10).
-    const bool pictured = t.pictured() || (w.plugin && plugin_host::pictured(w));
+    const bool pictured = t.pictured() || (w.drawn==Drawn::PLUGIN && plugin_host::pictured(w));
     // A tile that shows no picture any more (a track without one, a player turned off): its last one goes once nothing
     // draws it, not when the store happens to need the room.
     if (tiles && !pictured && !w.art_key.empty()) {
@@ -306,7 +306,7 @@ inline void card_picture_wants() {
     if (!glass && !ahead) return;
     // A slot keeps the parts of the media card it drew last while it shows another tile (hide_extra), so the card's
     // cover is only this tile's while those parts are on it: a cover or camera tile in that slot asks for its own.
-    if (w.extra_mode == "media" && !w.cover_entity.empty() && w.extra && !lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
+    if (w.drawn == Drawn::MEDIA && !w.cover_entity.empty() && w.extra && !lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
       if (t.entity != w.cover_entity || t.extra().media_picture != w.cover_mark) return;
       const size_t index = w.index;
       auto cover = cover_picture({w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground},

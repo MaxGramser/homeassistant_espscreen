@@ -68,8 +68,7 @@ struct CoverAsk {
 };
 // The cover the open media card wants (media_face_follow sets it while it paints; empty while it wants none).
 SD_GLOBAL CoverAsk media_card_cover;
-// That card's cover on screen, and the part a media tile keeps its cover in; both go with the image buffer.
+// That card's cover on screen; it goes with the image buffer, as a media tile's (media_part::PICTURE).
 inline lv_obj_t *media_detail_picture = nullptr;
-constexpr unsigned MEDIA_PICTURE = 14;
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

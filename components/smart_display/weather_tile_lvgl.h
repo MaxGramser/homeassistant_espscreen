@@ -84,7 +84,7 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
   }else tier=weather_chart::week_tier(chart,cw,ch);
   // A card of two rows or more shows the line at least; one of a single row the days. The hours' columns go anywhere.
   if(tier<0||(!low&&tier<1&&!chart.strip))return false;
-  begin_extra(w,"week",width,height);
+  begin_extra(w,Drawn::WEEK,width,height);
   for(auto *p:w.parts)if(p)lv_obj_add_flag(p,LV_OBJ_FLAG_HIDDEN);
   auto show=[](lv_obj_t *p){lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);return p;};
   auto words=[&](unsigned i,const lv_font_t *font,int px,int py,int pw,lv_text_align_t align,const std::string &s,uint32_t color){
@@ -143,7 +143,8 @@ inline bool render_week(Widgets &w,const Tile &t,bool large,int width,int height
 // card's cell holds: days as columns beside it on a card of one row, as rows under it with the week's range as bars
 // on a taller one. Every colour is set here on every render, because each day has its own: the palette pass that
 // colours the other custom cards leaves these parts alone.
-inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int height) {
+inline void render_forecast(Widgets &w,const Tile &t,int width,int height) {
+  const bool large=ui::large();
   namespace ft=forecast_tile;
   // The week (render_week) on every card it fits; the forms below where it fits nowhere.
   if(render_week(w,t,large,width,height))return;
@@ -189,7 +190,7 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
   const bool tall=t.row_span()>1||w.full;
   const auto l=ft::layout(m,width,height,n,by_hour?-1:forecast_today(t),tall);
   const bool rows=l.form==ft::Form::rows;
-  begin_extra(w,rows?"forecast_rows":"forecast",width,height);
+  begin_extra(w,rows?Drawn::FORECAST_ROWS:Drawn::FORECAST,width,height);
   for(auto *p:w.parts)if(p)lv_obj_add_flag(p,LV_OBJ_FLAG_HIDDEN);
   auto show=[](lv_obj_t *p){lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);return p;};
   auto paint=[](lv_obj_t *p,uint32_t color){set_color(p,LV_STYLE_TEXT_COLOR,lv_color_hex(color));};
@@ -266,23 +267,23 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
 // board with PSRAM draws it as a picture of its own, one smooth line computed between pixels (graph_picture.h); a board
 // without draws the same curve with LVGL's line through rounded points a few pixels apart (curve_steps). The open card
 // shows the values themselves (history_card_lvgl.h); this one only their shape.
-inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height) {
-  begin_extra(w,"graph",x+width,y+height);
+inline void render_graph(Widgets &w,const Tile &t,int x,int y,int width,int height) {
+  const bool large=ui::large();
+  begin_extra(w,Drawn::GRAPH,x+width,y+height);
   const int stroke=ui::px(large?3:2);
   float xs[graph_picture::MOST],ys[graph_picture::MOST];
   const unsigned n=graph_picture::place(t.history.data(),t.history.size(),width,height,stroke,xs,ys);
   w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::area(0).opa;w.fill_w=width;
   if(graph_as_picture()){
     if(w.parts[0])lv_obj_add_flag(w.parts[0],LV_OBJ_FLAG_HIDDEN);
-    if(!w.graph_picture)w.graph_picture=new GraphPicture();
-    auto &g=*w.graph_picture;
+    auto &g=state_on<GraphPicture>(w);
     const bool same=g.n==n&&g.x==x&&g.y==y&&g.w==width&&g.h==height&&g.stroke==stroke&&
       std::equal(xs,xs+n,g.xs)&&std::equal(ys,ys+n,g.ys);
     std::copy(xs,xs+n,g.xs);std::copy(ys,ys+n,g.ys);g.n=n;g.x=x;g.y=y;g.w=width;g.h=height;g.stroke=stroke;
     if(!same)lv_obj_invalidate(w.extra);
     return;
   }
-  graph_picture_release(w);
+  w.face_state.reset();
   unsigned count=n>=2?history_view::monotone(xs,ys,n,history_view::curve_steps(xs[1]-xs[0],ui::px(large?7:5)),w.points,POINT_BUFFER):0;
   for(unsigned i=0;i<count;++i){w.points[i].x=std::clamp<lv_value_precise_t>(w.points[i].x,0,width-1);w.points[i].y=std::clamp<lv_value_precise_t>(w.points[i].y,0,height-1);}
   auto *line=part_line(w,0,w.points,count,stroke,x,y);
@@ -291,8 +292,9 @@ inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int wid
 }
 // Sun path: horizon, an arc from sunrise to sunset and the sun at the current
 // position (or below the horizon at night). Wide cards only.
-inline void render_sunpath(Widgets &w,const Tile &t,bool large,int width,int height) {
-  begin_extra(w,"sunpath",width,height);
+inline void render_sunpath(Widgets &w,const Tile &t,int width,int height) {
+  const bool large=ui::large();
+  begin_extra(w,Drawn::SUNPATH,width,height);
   const lv_font_t *title_font=w.title_font;  // the card's own, as in render_clock
   int title_h=lv_font_get_line_height(title_font),text_h=lv_font_get_line_height(w.value_font);
   // The sun's glow is the widest thing on the path: the path keeps half of it from either side of the card, so the sun at
@@ -333,6 +335,11 @@ inline void render_sunpath(Widgets &w,const Tile &t,bool large,int width,int hei
   lv_obj_set_style_bg_color(body,lv_color_hex(orb.ground),0);
   theme::rim(body,orb.rim>0);
   if(day){w.fill_points=travelled;w.fill_count=filled+2;w.fill_x=0;w.fill_y=0;w.fill_base=horizon;const theme::Dress under=theme::area(theme::ha::SUNNY);w.fill_color=lv_color_hex(under.ground);w.fill_opa=under.opa;}
+}
+// Its words in the card's ink, the times muted. The path, the area under it and the sun set their own colours on every
+// render: from the card's palette the area was orange after a change of it and yellow again a minute later.
+inline void paint_sunpath(Widgets &w,lv_color_t ink,lv_color_t muted){
+  for(unsigned i=0;i<3;++i)if(w.parts[i])set_color(w.parts[i],LV_STYLE_TEXT_COLOR,i?muted:ink);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

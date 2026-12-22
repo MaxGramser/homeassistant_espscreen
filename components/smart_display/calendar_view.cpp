@@ -14,7 +14,7 @@ using runtime_tiles::Widgets;
 namespace rt = runtime_tiles;
 namespace cc = calendar_card;
 
-struct View {
+struct View : rt::FaceState {
   cc::Scene scene;
   std::shared_ptr<const cc::Data> data;
   cc::Edge edge;  // the card's padding round the content: the canvas covers the whole card, for its edge's progress
@@ -109,11 +109,7 @@ static cc::Moment moment(const cc::Data &d) {
 }
 
 // ---- The card on a page.
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? rt::extra_owner(extra) : nullptr;
-  return owner ? owner->calendar : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::CALENDAR); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
@@ -123,18 +119,13 @@ static void draw(lv_event_t *e) {
   lv_obj_get_coords(canvas, &a);
   calendar_paint::paint(lv_event_get_layer(e), view->scene, a.x1 + view->edge.left, a.y1 + view->edge.top, faces(), view->data->colors);
 }
-void release(Widgets &w) {
-  delete w.calendar;
-  w.calendar = nullptr;
-}
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "calendar_card", width, height);
-  if (!w.calendar) w.calendar = new View();
+  rt::begin_extra(w, rt::Drawn::CALENDAR, width, height);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);  // the whole card opens the full screen
   }
-  View &v = *w.calendar;
+  View &v = rt::state_on<View>(w);
   // The canvas covers the whole card, its padding too, so a small card's progress can fill the card's own bottom edge;
   // the plan still draws in the content's coordinates.
   v.edge.left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN);
@@ -157,7 +148,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
 // Home Assistant takes the times in its own zone. The key says Booking until the events come back with it. Anything else
 // on the card is the card's tap (its full screen). Returns whether the tap was a booking key's.
 bool part_at(const Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) {
-  View *v = w.calendar;
+  View *v = rt::state_of<View>(w, rt::Drawn::CALENDAR);
   auto *canvas = w.parts[0];
   if (!v || !v->data || !canvas || !t.calendar_room) return false;
   lv_area_t a;
@@ -170,7 +161,7 @@ bool part_at(const Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t
   return true;
 }
 bool card_tap(Widgets &w, const Tile &t) {
-  View *v = w.calendar;
+  View *v = rt::state_of<View>(w, rt::Drawn::CALENDAR);
   auto *canvas = w.parts[0];
   auto *input = lv_indev_active();
   if (!v || !v->data || !canvas || !input || !t.calendar_room) return false;

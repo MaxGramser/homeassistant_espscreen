@@ -32,7 +32,8 @@ const char *const PLAY = "\U000F040A", *const PAUSE = "\U000F03E4", *const STOP 
                   *const MORE = "\U000F01D8", *const AREA = "\U000F0FE6", *const ROBOT = "\U000F070D",
                   *const CHARGING = "\U000F0084";
 
-struct View {
+struct View : FaceState {
+  ~View() override { if (scene) vacuum_floor::release(scene); }
   std::string entity;          // the robot the picks are for
   std::vector<uint8_t> picks;  // rooms in the order of the taps
   vt::Input input;
@@ -41,6 +42,8 @@ struct View {
   std::shared_ptr<const vacuum_model::Data> data;
   vacuum_floor::Scene *scene = nullptr;  // the floor it drives on, or the robot on its map
 };
+// The tile's parts (Widgets::parts), from the ground up.
+constexpr unsigned UNDER = 0, MAP = 1, OVER = 2, SCENE = 3;
 static bool floors(const std::string &face) { return face == "floor" || face == "floor_wood"; }
 
 // ---- What the robot has ----
@@ -165,14 +168,9 @@ struct Pen {
     text(f, g, b.x, b.y + (b.h - lv_font_get_line_height(font)) / 2, b.w, colour, LV_TEXT_ALIGN_CENTER);
   }
 };
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? extra_owner(extra) : nullptr;
-  return owner ? owner->vacuum_face : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return state_under<View>(canvas, Drawn::VACUUM); }
 static const Tile *tile_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? extra_owner(extra) : nullptr;
+  const Widgets *owner = card_of(canvas);
   return owner && owner->index < model.count ? &model.tiles[owner->index] : nullptr;
 }
 static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(colour) : colour; }
@@ -355,12 +353,8 @@ static void draw_scene(lv_event_t *e) {
 }
 
 // ---- The finger ----
-static Widgets *owner_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  return extra ? extra_owner(extra) : nullptr;
-}
 static vt::Hit hit_at(Widgets &w, lv_obj_t *canvas) {
-  View *v = w.vacuum_face;
+  View *v = state_of<View>(w, Drawn::VACUUM);
   auto *input = lv_indev_active();
   if (!v || !input) return {};
   lv_point_t p;
@@ -371,9 +365,10 @@ static vt::Hit hit_at(Widgets &w, lv_obj_t *canvas) {
 }
 static void finger(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  Widgets *w = owner_of(canvas);
-  if (!w || !w->vacuum_face || !w->tile) return;
-  View &v = *w->vacuum_face;
+  Widgets *w = card_of(canvas);
+  View *view = w ? state_of<View>(*w, Drawn::VACUUM) : nullptr;
+  if (!view || !w->tile) return;
+  View &v = *view;
   const lv_event_code_t code = lv_event_get_code(e);
   if (code == LV_EVENT_PRESSED) v.pressed = hit_at(*w, canvas);
   // The robot on its floor may be taken along by the finger; the page and the card keep off it meanwhile.
@@ -418,13 +413,8 @@ static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger)
     lv_obj_add_event_cb(o, finger, code, nullptr);
   return o;
 }
-void release(Widgets &w) {
-  if (w.vacuum_face) vacuum_floor::release(w.vacuum_face->scene);
-  delete w.vacuum_face;
-  w.vacuum_face = nullptr;
-}
 static void replan(Widgets &w, const Tile &t, int width, int height) {
-  View &v = *w.vacuum_face;
+  View &v = state_on<View>(w);
   const auto *d = data_of(t);
   v.data = t.extra().vacuum;
   vt::Input &in = v.input;
@@ -453,8 +443,8 @@ static void replan(Widgets &w, const Tile &t, int width, int height) {
 }
 // What moves in the ground: the floor over all of it, or the robot over its map.
 static void stand_scene(Widgets &w, const Tile &t) {
-  View &v = *w.vacuum_face;
-  auto *scene = w.parts[3];
+  View &v = state_on<View>(w);
+  auto *scene = w.parts[SCENE];
   const bool floor = floors(v.input.face);
   const vt::Box &b = floor ? v.plan.hero : v.plan.map;
   const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t), v.data && v.data->own_map()};
@@ -470,20 +460,20 @@ static void stand_scene(Widgets &w, const Tile &t) {
 }
 // A robot's place came: its maps on this page follow.
 void moved(const std::string &entity) {
-  for (auto &w : widgets)
-    if (w.vacuum_face && w.extra_mode == "vacuum_tile" && w.index < model.count && model.tiles[w.index].entity == entity && !floors(w.vacuum_face->input.face))
-      stand_scene(w, model.tiles[w.index]);
+  for (auto &w : widgets) {
+    const View *v = state_of<View>(w, Drawn::VACUUM);
+    if (v && w.index < model.count && model.tiles[w.index].entity == entity && !floors(v->input.face)) stand_scene(w, model.tiles[w.index]);
+  }
 }
 void render(Widgets &w, const Tile &t, int width, int height) {
-  begin_extra(w, "vacuum_tile", width, height);
-  if (!w.vacuum_face) w.vacuum_face = new View();
-  View &v = *w.vacuum_face;
+  begin_extra(w, Drawn::VACUUM, width, height);
+  View &v = state_on<View>(w);
   // The picks are the robot's: another robot in this slot starts without any, rooms gone are dropped.
   if (v.entity != t.entity) { v.entity = t.entity; v.picks.clear(); v.pressed = {}; }
   if (const auto *d = data_of(t)) vacuum_model::keep_valid(v.picks, d->rooms.size());
-  auto *&under = w.parts[0];
-  auto *&map = w.parts[1];
-  auto *&over = w.parts[2];
+  auto *&under = w.parts[UNDER];
+  auto *&map = w.parts[MAP];
+  auto *&over = w.parts[OVER];
   if (!under) under = canvas(w.extra, draw_under, false);
 #if LV_USE_IMAGE
   if (!map) {
@@ -492,7 +482,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     lv_obj_add_flag(map, LV_OBJ_FLAG_HIDDEN);
   }
 #endif
-  auto *&scene = w.parts[3];
+  auto *&scene = w.parts[SCENE];
   if (!scene) scene = canvas(w.extra, draw_scene, false);
   if (!over) over = canvas(w.extra, draw_over, true);
   replan(w, t, width, height);
@@ -509,17 +499,18 @@ void render(Widgets &w, const Tile &t, int width, int height) {
 
 // ---- The map's picture ----
 bool map_place(const Widgets &w, int &x, int &y, int &width, int &height) {
-  if (!w.vacuum_face || w.vacuum_face->plan.map.empty()) return false;
-  const auto &m = w.vacuum_face->plan.map;
+  const View *v = state_of<View>(w, Drawn::VACUUM);
+  if (!v || v->plan.map.empty()) return false;
+  const auto &m = v->plan.map;
   x = m.x; y = m.y; width = m.w; height = m.h;
   return true;
 }
-lv_obj_t *picture(const Widgets &w) { return w.vacuum_face && w.extra_mode == "vacuum_tile" ? w.parts[1] : nullptr; }
+lv_obj_t *picture(const Widgets &w) { return w.face_state && w.drawn == Drawn::VACUUM ? w.parts[MAP] : nullptr; }
 void picture_place(Widgets &w, const Tile &t) {
 #if LV_USE_IMAGE
   lv_obj_t *image = picture(w);
   if (!image) return;
-  const auto &m = w.vacuum_face->plan.map;
+  const auto &m = state_of<View>(w, Drawn::VACUUM)->plan.map;
   const bool mine = !m.empty() && tile_picture::belongs(w.art_key, w.index, t.entity);
   lv_image_dsc_t *src = mine ? picture_of(w.art_key) : nullptr;
   // Until the robot's next map is here the tile keeps the one it shows of the same place.
@@ -544,8 +535,8 @@ void picture_place(Widgets &w, const Tile &t) {
 }
 
 std::string describe(const Widgets &w) {
-  const View *v = w.vacuum_face;
-  auto *over = w.extra_mode == "vacuum_tile" ? w.parts[2] : nullptr;
+  const View *v = state_of<View>(w, Drawn::VACUUM);
+  auto *over = w.drawn == Drawn::VACUUM ? w.parts[OVER] : nullptr;
   if (!v || !over) return "";
   lv_area_t a;
   lv_obj_get_coords(over, &a);
@@ -571,8 +562,8 @@ std::string describe(const Widgets &w) {
 
 // ---- A tap on a part ----
 bool card_tap(Widgets &w, const Tile &tile) {
-  View *v = w.vacuum_face;
-  auto *over = w.parts[2];
+  View *v = state_of<View>(w, Drawn::VACUUM);
+  auto *over = w.parts[OVER];
   if (!v || !over || w.index >= model.count) return false;
   const vt::Hit h = hit_at(w, over);
   if (h.kind == vt::HIT_NONE) return false;

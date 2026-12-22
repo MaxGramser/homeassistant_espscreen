@@ -17,7 +17,12 @@ struct Dot {
   std::vector<uint8_t> pixels;
   lv_image_dsc_t picture{};
 };
-struct View {
+// The energy cards that exist, on the glass or kept with a page off it (kept_pages.h). A kept page comes back on the
+// glass without being drawn again, so nothing would wake a timer that rested: it rests only when no card exists.
+static int views = 0;
+struct View : rt::FaceState {
+  View() { ++views; }
+  ~View() override { --views; }
   ec::Scene scene;
   std::shared_ptr<const ec::Data> data;
   std::string widest;  // the widest number this card showed: a car passing 10 kW makes room once, not back and forth
@@ -34,9 +39,6 @@ struct View {
 };
 
 static lv_timer_t *timer = nullptr;
-// The energy cards that exist, on the glass or kept with a page off it (kept_pages.h). A kept page comes back on the
-// glass without being drawn again, so nothing would wake a timer that rested: it rests only when no card exists.
-static int views = 0;
 constexpr uint32_t FRAME_MS = 40;  // 25 frames a second: a dot moves at most a few pixels a frame
 
 
@@ -160,7 +162,7 @@ static void draw(lv_event_t *e) {
 
 // Moves a card's dots to where they are now, redrawing the pixels each one leaves and enters.
 static void advance(Widgets &w, uint32_t now) {
-  View *view = w.energy;
+  View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
   if (!view || !canvas || view->dots.size() != view->scene.flows.size()) return;
   lv_area_t a;
@@ -193,25 +195,18 @@ static void tick(lv_timer_t *) {
   if (rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN)) return;
   const uint32_t now = esphome::millis();
   for (auto &w : rt::widgets) {
-    if (!w.energy || w.extra_mode != "energy" || !w.extra || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN) || !w.parts[0]) continue;
+    const View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
+    if (!view || !w.extra || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN) || !w.parts[0]) continue;
     if (w.tile && lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) continue;
-    if (w.energy->scene.flows.empty()) continue;
+    if (view->scene.flows.empty()) continue;
     advance(w, now);
   }
   if (!views && timer) lv_timer_pause(timer);
 }
 
-void release(Widgets &w) {
-  if (w.energy) --views;
-  delete w.energy;
-  w.energy = nullptr;
-}
-
-
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "energy", width, height);
-  if (!w.energy) { w.energy = new View(); ++views; }
-  View &view = *w.energy;
+  rt::begin_extra(w, rt::Drawn::ENERGY, width, height);
+  View &view = rt::state_on<View>(w);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);
@@ -362,8 +357,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
 }
 
-bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
-  View *view = w.energy;
+bool part_at(const Widgets &w, const Tile &, const lv_point_t &point, lv_area_t &area, int &radius) {
+  radius = LV_RADIUS_CIRCLE;
+  View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
   if (!view || !canvas || !view->scene.ok) return false;
   lv_area_t a;
@@ -376,7 +372,7 @@ bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
   return true;
 }
 bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
-  View *view = w.energy;
+  View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
   if (!view || !canvas || !view->scene.ok) return false;
   lv_area_t a;

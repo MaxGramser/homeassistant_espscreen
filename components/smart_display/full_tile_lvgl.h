@@ -6,23 +6,14 @@
 // What proves it: tests/test_layout_audit.py.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
-inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sunpath,bool graph,bool mini,bool with_panel,bool large,
-                        const std::string &value,const std::string &unit,int content_w,int content_h) {
+inline void render_full(Widgets &w,const Tile &t,bool graph,bool slider,bool with_panel,const std::string &value,int content_w,int content_h) {
   const bool big=ui::large();  // the look's class, never the cell's height
-  lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
-  if(custom){
-    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);
-    // The forecast and the sun path keep their board's layout (the CYD's two-row days); a taller dial is fine.
-    if(clock)render_clock(w,t,large,content_w,content_h);
-    else if(sunpath)render_sunpath(w,t,big,content_w,content_h);
-    else render_forecast(w,t,big,content_w,content_h);
-    return;
-  }
+  lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
   int value_h=lv_font_get_line_height(lv_obj_get_style_text_font(w.value,LV_PART_MAIN));
   int gap=ui::px(big?12:6);
   // A media player that answers gets the media card under its head (firmware 0.2.64+); unavailable, it is the plain card.
   const bool media=t.domain()==Domain::MEDIA_PLAYER && fresh() && t.available();
-  if(!mini && !with_panel && !graph && !media){
+  if(!slider && !with_panel && !graph && !media){
     hide_extra(w);hide_panel(w);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
     const lv_font_t *name_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;
     int name_h=lv_font_get_line_height(name_font),circle=ui::px(big?128:64);
@@ -36,7 +27,8 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
     lv_obj_set_height(w.title,name_h);
     lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,content_w);
     lv_obj_set_pos(w.value,0,top+circle+gap+name_h+head_gap());lv_obj_set_width(w.value,content_w);
-    if(!unit.empty())label(w.value,screen_text::with_unit(value,unit));
+    // The large value's unit stands apart on a cell; here it is part of the line.
+    if(t.display=="watch" && t.extra().state_word.empty() && !t.unit.empty())label(w.value,screen_text::with_unit(value,t.unit));
     return;
   }
   // The head as on the double-width card: the circle at the left, name and state beside it.
@@ -49,7 +41,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   // reference boards keep their pixels). The circle and the two lines stand in it by the one rule (head_row).
   // Whatever stands under the head is placed from head_h, which never ends above what the head draws.
   int head_h=std::max<int>(1,std::min<int>(ui::cell_height()-lv_obj_get_style_space_top(w.tile,LV_PART_MAIN)-lv_obj_get_style_space_bottom(w.tile,LV_PART_MAIN),content_h*30/100));
-  const HeadRow head=head_row(w,big,w.base_circle>0?w.base_circle:ui::px(big?54:36),head_h,title_h,value.empty()?0:value_h);
+  const HeadRow head=head_row(w,big,base_circle(w),head_h,title_h,value.empty()?0:value_h);
   const int circle=head.circle;
   lv_obj_set_size(w.circle,circle,circle);
   if(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN)!=w.icon_font)set_font(w.icon,w.icon_font);center_icon(w.icon);
@@ -61,10 +53,10 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   head_h=std::max(head_h,std::max(head.circle_y+circle,head.value_y+value_h));
   if(media){
     hide_panel(w);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
-    render_media_full(w,t,big,content_w,content_h,head_h);
+    render_media_full(w,t,content_w,content_h,head_h);
     return;
   }
-  if(mini){
+  if(slider){
     // The small slider becomes a strip a thumb finds at the bottom; the room above it is the button.
     hide_extra(w);hide_panel(w);
     int strip=ui::px(big?64:40);
@@ -77,12 +69,12 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
   if(graph){
     hide_panel(w);
-    render_graph(w,t,large,0,head_h+gap,content_w,std::max(8,content_h-head_h-gap));
+    render_graph(w,t,0,head_h+gap,content_w,std::max(8,content_h-head_h-gap));
     return;
   }
   // Direct controls at the bottom, centred; the room between shows what the double-width card had no room for.
   hide_extra(w);
-  if(!layout_panel(w,t,large,content_w,content_h)){hide_panel(w);return;}
+  if(!layout_panel(w,t,content_w,content_h)){hide_panel(w);return;}
   int panel_h=lv_obj_get_style_height(w.panel,LV_PART_MAIN);
   int mid_top=head_h,mid_h=content_h-head_h-gap-panel_h;
   // The large value font carries digits, the degree sign and the percent sign; the clock font only digits and a colon.

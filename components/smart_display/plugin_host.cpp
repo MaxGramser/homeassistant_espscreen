@@ -439,7 +439,7 @@ static bool tone_color(Tone tone, uint32_t &color) {
 void refresh() {
   bool marked = false;
   for (auto &w : rt::widgets)
-    if (w.plugin && w.index < rt::model.count) {
+    if (w.drawn == rt::Drawn::PLUGIN && w.index < rt::model.count) {
       rt::mark_tile(w.index, redraw_log::TileWhy::plugin);
       marked = true;
     }
@@ -600,7 +600,7 @@ struct Place {
   // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
   bool on_sd() const { return sd_files::is_address(url); }
 };
-struct Card : tessera::InPsram {   // PSRAM first, as the plugin's own objects (roomy.h)
+struct Card : rt::FaceState, tessera::InPsram {   // PSRAM first, as the plugin's own objects (roomy.h)
   std::unique_ptr<tessera::Tile> tile;
   size_t made = 0;             // what it was made from (made_from): a tile that differs in any of it makes a new card
   size_t index = SIZE_MAX;     // the tile of the layout, for marking it to be drawn again
@@ -609,6 +609,9 @@ struct Card : tessera::InPsram {   // PSRAM first, as the plugin's own objects (
   theme::Face face;            // the colour the tile gave its card (0.26): a swatch, an instrument's face, or none
   std::vector<Place> places;   // its places for pictures, in the order the tile made them
 };
+
+// The plugin's tile on this card, or null.
+static Card *card_on(const rt::Widgets &w) { return rt::state_of<Card>(w, rt::Drawn::PLUGIN); }
 
 // A text's hash, never 0 (0 is "nothing yet"), for a string of any allocator (roomy.h).
 template <class S> static size_t hash(const S &text) { return std::hash<std::string_view>{}(std::string_view(text.data(), text.size())) | 1; }
@@ -655,17 +658,11 @@ static std::vector<Place> *saver_places();
 
 bool known(const rt::Tile &t) { return tessera::tile_type(t.entity) != nullptr; }
 
-theme::Face face(const rt::Widgets &w) { return w.plugin ? w.plugin->face : theme::Face{}; }
+theme::Face face(const rt::Widgets &w) { return card_on(w) ? card_on(w)->face : theme::Face{}; }
 
 // Whether the host is inside render(): the card's palette is painted right after it, so a colour the tile sets there
 // needs no second pass.
 static bool rendering = false;
-
-void release(rt::Widgets &w) {
-  if (!w.plugin) return;
-  delete w.plugin;  // the plugin's parts are the extra layer's children: whoever releases the card cleans that
-  w.plugin = nullptr;
-}
 
 void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const tessera::TileType *type = tessera::tile_type(t.entity);
@@ -674,20 +671,19 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     Rendering() { rendering = true; }
     ~Rendering() { rendering = false; }
   } in_render;
-  rt::begin_extra(w, "plugin", width, height);
+  rt::begin_extra(w, rt::Drawn::PLUGIN, width, height);
   const auto &extra = t.extra();
   const size_t made = made_from(w, t, width, height);
-  Card *card = w.plugin;
+  Card *card = card_on(w);
   if (card && card->made != made) {
-    release(w);
-    lv_obj_clean(w.extra);
+    w.face_state.reset();
     card = nullptr;
   }
   if (!card) {
     lv_obj_clean(w.extra);
     std::unique_ptr<tessera::Tile> tile(type->make());
     if (!tile) return;
-    card = w.plugin = new Card();
+    card = &rt::state_on<Card>(w);
     card->tile = std::move(tile);
     card->made = made;
     card->index = w.index;
@@ -733,18 +729,18 @@ static void point_at(rt::Widgets &w, int x, int y) {
   tapped = {x - area.x1, y - area.y1};
 }
 bool tap_repeats(rt::Widgets &w, int x, int y) {
-  if (!w.plugin || !w.plugin->tile) return false;
+  if (!card_on(w) || !card_on(w)->tile) return false;
   point_at(w, x, y);
   rt::CardScope look(w);
-  Making call(w.plugin, &w);
-  return w.plugin->tile->tap_repeats();
+  Making call(card_on(w), &w);
+  return card_on(w)->tile->tap_repeats();
 }
 void tap(rt::Widgets &w, int x, int y) {
-  if (!w.plugin || !w.plugin->tile) return;
+  if (!card_on(w) || !card_on(w)->tile) return;
   point_at(w, x, y);
   rt::CardScope look(w);  // a tap comes outside render_slot: the card's look (docs/THEME.md "A card's look")
-  Making call(w.plugin, &w);
-  w.plugin->tile->on_tap();
+  Making call(card_on(w), &w);
+  card_on(w)->tile->on_tap();
 }
 
 static void tick_card(uint32_t epoch);
@@ -756,11 +752,11 @@ void tick_cards(uint32_t epoch) {
   tick_card(epoch);
   popup_tick(epoch);
   for (auto &w : rt::widgets) {
-    if (!w.plugin || !w.tile || !w.extra || w.extra_mode != "plugin" || w.index >= rt::model.count) continue;
+    if (!card_on(w) || !w.tile || !w.extra || w.index >= rt::model.count) continue;
     if (lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) continue;
     rt::CardScope look(w);  // once a second, outside render_slot: the card's look
-    Making call(w.plugin, &w);
-    w.plugin->tile->on_tick(epoch);
+    Making call(card_on(w), &w);
+    card_on(w)->tile->on_tick(epoch);
   }
 }
 
@@ -806,20 +802,20 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   return picture_store::fit_scale(right, bottom, rt::picture_cap());
 }
 static int measure(const rt::Widgets &w, std::vector<tile_picture::Part> &parts, std::vector<Place *> &owners) {
-  if (!w.plugin || !w.tile) { parts.clear(); owners.clear(); return picture_store::SCALE_ONE; }
-  return measure(w.tile, w.plugin->places, parts, owners);
+  if (!card_on(w) || !w.tile) { parts.clear(); owners.clear(); return picture_store::SCALE_ONE; }
+  return measure(w.tile, card_on(w)->places, parts, owners);
 }
 
 void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, const std::string &, bool)> &each) {
-  if (!w.plugin) return;
-  for (const auto &p : w.plugin->places)
+  if (!card_on(w)) return;
+  for (const auto &p : card_on(w)->places)
     if (p.live && p.place && !lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN) && p.url.rfind("camera:", 0) == 0)
       each(p.place, p.url.substr(7), p.contain);
 }
 
 bool pictured(const rt::Widgets &w) {
-  if (!w.plugin) return false;
-  for (const auto &p : w.plugin->places) if (!p.url.empty() && !p.on_sd() && p.place) return true;
+  if (!card_on(w)) return false;
+  for (const auto &p : card_on(w)->places) if (!p.url.empty() && !p.on_sd() && p.place) return true;
   return false;
 }
 
@@ -941,32 +937,32 @@ static bool draws(const std::vector<Place> &places, const void *picture) {
 }
 
 void picture_place(rt::Widgets &w, void *picture) {
-  if (!w.plugin) return;
-  if (picture != picture_drawn(w)) slide_back(w.plugin->places);
-  lay(w.tile, w.plugin->places, picture);
-  Card *card = w.plugin;
+  if (!card_on(w)) return;
+  if (picture != picture_drawn(w)) slide_back(card_on(w)->places);
+  lay(w.tile, card_on(w)->places, picture);
+  Card *card = card_on(w);
   rt::CardScope look(w);  // a picture's arrival, outside render_slot: the card's look
   Making call(card, &w);
   tell_shown(card->places, [card](lv_obj_t *place, tessera::PictureState s) { card->tile->on_picture(place, s); });
 }
 
 void picture_outcome(rt::Widgets &w, picture_loader::Outcome outcome) {
-  if (!w.plugin || rt::shows(outcome)) return;
-  Card *card = w.plugin;
+  if (!card_on(w) || rt::shows(outcome)) return;
+  Card *card = card_on(w);
   rt::CardScope look(w);
   Making call(card, &w);
   tell_missing(card->places, missing_of(outcome),
                [card](lv_obj_t *place, tessera::PictureState s) { card->tile->on_picture(place, s); });
 }
 
-const void *picture_drawn(const rt::Widgets &w) { return w.plugin ? drawn(w.plugin->places) : nullptr; }
+const void *picture_drawn(const rt::Widgets &w) { return card_on(w) ? drawn(card_on(w)->places) : nullptr; }
 
-bool picture_draws(const rt::Widgets &w, const void *picture) { return w.plugin && draws(w.plugin->places, picture); }
+bool picture_draws(const rt::Widgets &w, const void *picture) { return card_on(w) && draws(card_on(w)->places, picture); }
 
 bool picture_let_go(rt::Widgets &w, const void *picture) {
-  if (!w.plugin) return false;
+  if (!card_on(w)) return false;
   bool took = false;
-  for (auto &p : w.plugin->places) {
+  for (auto &p : card_on(w)->places) {
     if (!p.image || (picture && !rt::draws(p.image, static_cast<const lv_image_dsc_t *>(picture)))) continue;
     place_clear(p);
     took = true;
@@ -981,8 +977,8 @@ static Place *find_place(lv_obj_t *obj) {
   if (placing) for (auto &p : *placing) if (p.place == obj) return &p;
   Place *found = nullptr;
   rt::each_card([&](rt::Widgets &w) {
-    if (found || !w.plugin) return;
-    for (auto &p : w.plugin->places) if (p.place == obj) { found = &p; return; }
+    if (found || !card_on(w)) return;
+    for (auto &p : card_on(w)->places) if (p.place == obj) { found = &p; return; }
   });
   if (!found) if (auto *places = card_places()) for (auto &p : *places) if (p.place == obj) return &p;
   if (!found) if (auto *places = saver_places()) for (auto &p : *places) if (p.place == obj) return &p;
@@ -2076,16 +2072,16 @@ void photo_picture_want() {
     if (OpenCard *open = shown; open && photos_on(open->places))
       photos_want(open->places, theme::hex(theme::PAGE), [open](auto &&on) { return call(open, on); });
     for (auto &w : rt::widgets) {
-      if (!w.plugin || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
-          !photos_on(w.plugin->places))
+      if (!card_on(w) || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
+          !photos_on(card_on(w)->places))
         continue;
-      Card *card = w.plugin;
+      Card *card = card_on(w);
       rt::CardScope look(w);
       const uint32_t ground = rt::model.tiles[w.index].transparent ? rt::card_ground(w) : rt::card_surface(w);
       photos_want(card->places, ground, [&w, card](auto &&on) {
         Making making_it(card, &w);
         on(*card->tile);
-        return w.plugin == card;
+        return card_on(w) == card;
       });
     }
   }
@@ -2646,7 +2642,6 @@ size_t turns_kept() { return tessera::ui::turns_count(); }
 namespace plugin_host {
 bool known(const runtime_tiles::Tile &) { return false; }
 void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
-void release(runtime_tiles::Widgets &) {}   // no plugin card is ever made in this build
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
 void tap(runtime_tiles::Widgets &, int, int) {}
 bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }

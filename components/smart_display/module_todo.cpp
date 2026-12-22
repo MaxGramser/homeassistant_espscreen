@@ -35,7 +35,7 @@ constexpr uint32_t HOLD_MS = 2000, ANSWER_MS = 8000;
 // where the next tick landed on the row that had already moved).
 static uint32_t hold_ms() { return screen_motion::still() ? 8000 : HOLD_MS; }
 
-struct View {
+struct View : rt::FaceState {
   cc::Scene scene;
   std::shared_ptr<const td::Data> data;
   int width = -1, height = -1;  // the content the plan was made for
@@ -210,11 +210,7 @@ static void invalidate_changed(lv_obj_t *o, const cc::Scene &before, const cc::S
 }
 
 // ---- The card on a page.
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? rt::extra_owner(extra) : nullptr;
-  return owner ? owner->todo : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::TODO); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
@@ -224,13 +220,8 @@ static void draw(lv_event_t *e) {
   lv_obj_get_coords(canvas, &a);
   calendar_paint::paint(lv_event_get_layer(e), view->scene, a.x1, a.y1, faces(), colours());
 }
-void release(Widgets &w) {
-  delete w.todo;
-  w.todo = nullptr;
-}
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "todo_card", width, height);
-  if (!w.todo) w.todo = new View();
+  rt::begin_extra(w, rt::Drawn::TODO, width, height);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);  // the card hears the finger; card_tap says what lay under it
@@ -239,7 +230,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   lv_obj_set_size(canvas, width, height);
   // A row's round box may reach a little into the card's own padding.
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-  View &v = *w.todo;
+  View &v = rt::state_on<View>(w);
   const auto data = shown(t);
   const std::string name = t.name.empty() ? t.entity : t.name;
   // A plan only for what changed: the same list with the same ticks in the same room keeps the plan it has.
@@ -609,8 +600,8 @@ void closed() {
   full.typing = false;
 }
 
-bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area, int &radius) {
-  View *v = w.todo;
+bool part_at(const Widgets &w, const Tile &, const lv_point_t &point, lv_area_t &area, int &radius) {
+  View *v = rt::state_of<View>(w, rt::Drawn::TODO);
   if (!v || !v->data || !w.parts[0]) return false;
   const lv_area_t a = origin(w.parts[0]);
   const cc::Hit *hit = calendar_paint::hit(v->scene, point.x - a.x1, point.y - a.y1);
@@ -620,7 +611,7 @@ bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area, int &ra
   return true;
 }
 bool card_tap(Widgets &w, const Tile &t) {
-  View *v = w.todo;
+  View *v = rt::state_of<View>(w, rt::Drawn::TODO);
   auto *canvas = w.parts[0];
   if (!v || !v->data || !canvas) return false;
   const cc::Hit *hit = under_finger(canvas, v->scene);

@@ -20,8 +20,8 @@
 
 namespace swipe_profile {
 // Steps of a content pass; `Lap` adds the time since its previous lap.
-enum Part { TEXT, BUSY, LAYOUT, CUSTOM, PANEL, GEOMETRY, PALETTE, PLACE, HEADER, PARTS };
-inline const char *const PART_NAMES[PARTS] = {"text", "busy", "layout", "custom", "panel", "geometry", "palette", "place", "header"};
+enum Part { TEXT, BUSY, LAYOUT, CUSTOM, GEOMETRY, PALETTE, PLACE, HEADER, PARTS };
+inline const char *const PART_NAMES[PARTS] = {"text", "busy", "layout", "custom", "geometry", "palette", "place", "header"};
 #ifdef SWIPE_PROFILE
 struct Frame { int64_t start = 0, render_start = 0, flush_start = 0; uint32_t layout = 0, render = 0, flush = 0, flushes = 0, pixels = 0; };
 struct Swipe {

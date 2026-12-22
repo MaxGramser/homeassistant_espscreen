@@ -42,22 +42,9 @@ inline size_t kept_capacity() {
   while (made < room && kept_sets[made]) ++made;
   return room > made && psram_free() < KEEP_RESERVE ? made : room;
 }
-// A card and everything it made goes: its custom parts and their points, its energy scene, its plugin, its objects.
+// A card and everything it made goes: what it drew, what its face kept, its objects.
 inline void drop_card(Widgets &w) {
   end_extra(w);
-  if (w.energy) energy_view::release(w);
-  if (w.calendar) calendar_view::release(w);
-  if (w.meter) meter_view::release(w);
-#ifdef SD_MOD_TEXT_CARD
-  if (w.text) text_card_view::release(w);
-#endif
-#ifdef SD_MOD_TODO
-  if (w.todo) todo_view::release(w);
-#endif
-#ifdef SD_MOD_VACUUM_CARD
-  if (w.vacuum_face) vacuum_face::release(w);
-#endif
-  if (w.plugin) plugin_host::release(w);
   if (captured_slider && (captured_slider == w.slider || captured_slider == w.control_slider)) { captured_slider = nullptr; slider_changed = false; }
   if (w.tile) lv_obj_delete(w.tile);
   w = Widgets{};
@@ -153,7 +140,7 @@ inline void forget_kept() {
     // Their pictures go with what they showed: a picture object still pointing at a copy counts as drawing it, and the
     // store frees nothing a card draws, so the old layout's pictures stayed beside the new ones until the set showed
     // another page (GitHub #183). The cards are drawn anew with their own.
-    for (lv_obj_t *picture : {w.picture, w.extra_mode == "media" ? w.parts[MEDIA_PICTURE] : nullptr, face_picture(w)})
+    for (lv_obj_t *picture : {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
       if (picture) { lv_image_set_src(picture, nullptr); lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN); }
     plugin_host::picture_let_go(w, nullptr);
     w.cover_shown.clear();

@@ -48,11 +48,7 @@ static bool meets(const lv_area_t &clip, int x1, int y1, int x2, int y2) {
 }
 
 struct View;
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? rt::extra_owner(extra) : nullptr;
-  return owner ? owner->energy : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::ENERGY); }
 
 // The sensor behind a circle as the card a tap opens shows it: Home Assistant's own state and unit, and the circle's
 // word (a source) or the device's name for a heading. False when the card has no such sensor.
@@ -76,7 +72,7 @@ static bool reading(const ec::Data &data, const std::string &entity, Sensor &out
 #else
 // A lite screen's energy card (module energy_flow has the flow): the moment as rows, energy_rows.h's plan painted in
 // one object, as the flow is. A new moment plans the rows again and redraws that object; nothing is built again.
-struct View {
+struct View : rt::FaceState {
   energy_rows::Plan plan;
   std::shared_ptr<const ec::Data> data;
   std::array<const lv_font_t *, ec::FACES> faces{};
@@ -106,15 +102,9 @@ static void draw(lv_event_t *e) {
   }
 }
 
-void release(Widgets &w) {
-  delete w.energy;
-  w.energy = nullptr;
-}
-
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "energy", width, height);
-  if (!w.energy) w.energy = new View();
-  View &view = *w.energy;
+  rt::begin_extra(w, rt::Drawn::ENERGY, width, height);
+  View &view = rt::state_on<View>(w);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);
@@ -145,8 +135,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   lv_obj_invalidate(canvas);
 }
 
-bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
-  View *view = w.energy;
+bool part_at(const Widgets &w, const Tile &, const lv_point_t &point, lv_area_t &area, int &radius) {
+  radius = LV_RADIUS_CIRCLE;
+  View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
   if (!view || !canvas) return false;
   lv_area_t a;
@@ -159,7 +150,7 @@ bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
 }
 bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   (void) t;
-  View *view = w.energy;
+  View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
   auto *canvas = w.parts[0];
   if (!view || !canvas) return false;
   lv_area_t a;

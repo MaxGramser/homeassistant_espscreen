@@ -236,7 +236,7 @@ inline void slider_event(lv_event_t *e){
     unsigned index=(uintptr_t)lv_event_get_user_data(e);bool tilt=false;
     // A slider among a card's own parts (the media tile's volume) belongs to the tile the slot shows now.
     bool cover_strip=false;
-    for(auto &w:widgets)if(w.slider==slider || w.control_slider==slider || (w.extra && lv_obj_get_parent(slider)==w.extra)){index=w.index;cover_strip=w.extra_mode=="cover_tilt";tilt=cover_strip&&w.parts[3]==slider;break;}
+    for(auto &w:widgets)if(w.slider==slider || w.control_slider==slider || (w.extra && lv_obj_get_parent(slider)==w.extra)){index=w.index;cover_strip=w.drawn==Drawn::COVER_TILT;tilt=cover_strip&&w.parts[3]==slider;break;}
     bool changed=slider_changed;captured_slider=nullptr;slider_changed=false;
     // A finger that landed beside a tile's strip and let go without moving tapped the tile (or held it, sent above):
     // the value LVGL set from that point on release goes back, and the tile's own rules decide what the tap does.

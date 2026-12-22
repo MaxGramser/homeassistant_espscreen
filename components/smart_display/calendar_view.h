@@ -15,8 +15,6 @@ namespace calendar_view {
 struct View;  // a card's plan and its data
 // Draws the card into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
-// The slot shows another card: its plan goes.
-void release(runtime_tiles::Widgets &w);
 // The full screen of the card at `index`, built into `root` (the card layer show_detail cleaned).
 void open(lv_obj_t *root, const runtime_tiles::Tile &t, unsigned index);
 // A tap on the card: true when it was a room's booking key (the card then books), else the card's own tap goes on.

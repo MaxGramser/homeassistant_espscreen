@@ -7,6 +7,14 @@
 // What proves it: tests/test_screen_saver.py.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
+// The parts of a clock that is drawn (Widgets::parts): a dial's twelve marks come first, a flip clock's two flaps, their
+// digits, their line and AM or PM there; then these, on every face alike.
+namespace clock_part {
+constexpr unsigned MARKS=12;  // 0 to 11, twelve o'clock first
+constexpr unsigned HOUR_HAND=12,MINUTE_HAND=13,CENTRE=14,TIME=15,DATE=16,AM_PM=17,SECOND_HAND=18,DISC=19;
+constexpr unsigned WEEKDAY=TIME,MONTH=AM_PM;  // a dial with its date beside it has no digits
+constexpr unsigned FLIP_DIGITS=2,FLIP_AM_PM=6,FLIP_PARTS=7;
+}  // namespace clock_part
 inline std::string time_text(esphome::ESPTime now) {
   if (!now.is_valid()) return "--:--";
   if (screen_settings::current.clock_24h) return hhmm(now);
@@ -22,7 +30,7 @@ inline void second_hand(Widgets &w,const esphome::ESPTime &now) {
   float a=(now.is_valid()?now.second:0)*3.14159265f/30;
   w.points[28]={(lv_value_precise_t)(w.hand_cx-w.hand_r*0.2f*sinf(a)),(lv_value_precise_t)(w.hand_cy+w.hand_r*0.2f*cosf(a))};
   w.points[29]={(lv_value_precise_t)(w.hand_cx+w.hand_r*0.92f*sinf(a)),(lv_value_precise_t)(w.hand_cy-w.hand_r*0.92f*cosf(a))};
-  auto *p=part_line(w,18,w.points+28,2,w.hand_width);
+  auto *p=part_line(w,clock_part::SECOND_HAND,w.points+28,2,w.hand_width);
   // A hand that steps each second is not for a still glass: its line is made, and stays hidden.
   set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));
 }
@@ -57,7 +65,8 @@ inline lv_obj_t *digit_label(Widgets &w,unsigned i,const lv_font_t *font,int x,i
 // The time column beside or under a dial: the time (with AM/PM after it) over the date. The largest font that fits
 // the room, with the date if it fits too; the long date first, then the short one.
 struct ClockText{const lv_font_t *font=nullptr;std::string date;int width=0,height=0,digits=0,gap=0;};
-inline ClockText face_text(Widgets &w,const esphome::ESPTime &now,bool large,int room_w,int room_h,bool want_date=true){
+inline ClockText face_text(Widgets &w,const esphome::ESPTime &now,int room_w,int room_h,bool want_date=true){
+  const bool large=ui::large();
   const lv_font_t *fonts[]={clock_font,watch_value_font,watch_font,w.value_font};
   const lv_font_t *small=w.value_font;
   const std::string time=time_text(now),ampm=am_pm(now);
@@ -84,23 +93,41 @@ inline void place_face_text(Widgets &w,const ClockText &c,const esphome::ESPTime
   const std::string time=time_text(now),ampm=am_pm(now);
   const int tw=text_width(time,c.font),aw=ampm.empty()?0:ui::px(4)+text_width(ampm,small);
   const int tx=centred?x+(room_w-(tw+aw))/2:x;
-  digit_label(w,15,c.font,tx,y,tw+2,LV_TEXT_ALIGN_LEFT,time);
-  set_hidden(w.parts[15],false);
+  digit_label(w,clock_part::TIME,c.font,tx,y,tw+2,LV_TEXT_ALIGN_LEFT,time);
+  set_hidden(w.parts[clock_part::TIME],false);
   int stop,sh;digit_box(small,stop,sh);
   // AM/PM sits on the time's baseline.
-  digit_label(w,17,small,tx+tw+ui::px(4),y+c.digits-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
-  set_hidden(w.parts[17],ampm.empty());
+  digit_label(w,clock_part::AM_PM,small,tx+tw+ui::px(4),y+c.digits-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
+  set_hidden(w.parts[clock_part::AM_PM],ampm.empty());
   const int dw=c.date.empty()?1:text_width(c.date,small)+2;
-  digit_label(w,16,small,centred?x+(room_w-dw)/2:x,y+c.digits+c.gap,dw,LV_TEXT_ALIGN_LEFT,c.date);
-  set_hidden(w.parts[16],c.date.empty());
+  digit_label(w,clock_part::DATE,small,centred?x+(room_w-dw)/2:x,y+c.digits+c.gap,dw,LV_TEXT_ALIGN_LEFT,c.date);
+  set_hidden(w.parts[clock_part::DATE],c.date.empty());
 }
-inline void hide_face_text(Widgets &w){for(unsigned q=15;q<18;++q)if(w.parts[q])set_hidden(w.parts[q],true);}
-inline void render_calm_dial(Widgets &w,const Tile &t,bool large,int width,int height){
-  begin_extra(w,"calm",width,height);
+// A dial's hands from its middle, how long and how thick each is, and the dot they turn on.
+struct DialHands { float hour,minute,second; int hour_width,minute_width,second_width,centre; };
+inline void dial_hands(Widgets &w,const esphome::ESPTime &now,int cx,int cy,const DialHands &hands){
+  const int hour_now=now.is_valid()?now.hour%12:0,minute_now=now.is_valid()?now.minute:0;
+  const float hour=(hour_now+minute_now/60.0f)*3.14159265f/6,minute=minute_now*3.14159265f/30;
+  const lv_point_precise_t middle{(lv_value_precise_t)cx,(lv_value_precise_t)cy};
+  w.points[0]=middle;w.points[1]={(lv_value_precise_t)(cx+hands.hour*sinf(hour)),(lv_value_precise_t)(cy-hands.hour*cosf(hour))};
+  w.points[2]=middle;w.points[3]={(lv_value_precise_t)(cx+hands.minute*sinf(minute)),(lv_value_precise_t)(cy-hands.minute*cosf(minute))};
+  part_line(w,clock_part::HOUR_HAND,w.points,2,hands.hour_width);
+  part_line(w,clock_part::MINUTE_HAND,w.points+2,2,hands.minute_width);
+  part_dot(w,clock_part::CENTRE,cx-hands.centre/2,cy-hands.centre/2,hands.centre);
+  // A thin red second hand with a short tail, under the centre dot; tick() moves it every second.
+  w.hand_cx=cx;w.hand_cy=cy;w.hand_r=int(hands.second);w.hand_width=hands.second_width;
+  const bool new_hand=!w.parts[clock_part::SECOND_HAND];
+  second_hand(w,now);
+  if(new_hand)lv_obj_move_to_index(w.parts[clock_part::SECOND_HAND],lv_obj_get_index(w.parts[clock_part::CENTRE]));
+}
+inline void hide_face_text(Widgets &w){for(unsigned q=clock_part::TIME;q<=clock_part::AM_PM;++q)if(w.parts[q])set_hidden(w.parts[q],true);}
+inline void render_calm_dial(Widgets &w,const Tile &t,int width,int height){
+  const bool large=ui::large();
+  begin_extra(w,Drawn::CALM,width,height);
   auto now=now_time?now_time():esphome::ESPTime{};
   const int gap=ui::px(large?16:8);
   // The disc goes first, so everything else is drawn over it.
-  part_dot(w,19,0,0,1);
+  part_dot(w,clock_part::DISC,0,0,1);
   // Where the dial goes, always inside the card's padding like the content of every other card (firmware 0.44.0;
   // before, a one-row card's dial reached into the padding and stood against the card's edge): beside the time on a
   // card wider than tall, above the time on a tall card or a page, alone when neither leaves room. A card of more rows
@@ -113,7 +140,7 @@ inline void render_calm_dial(Widgets &w,const Tile &t,bool large,int width,int h
   auto airy=[&](int d){return big?d*7/8:d;};
   struct Plan{ClockText text;int dial=0,cx=0,cy=0,tx=0,ty=0,room=0;bool centred=false;};
   auto beside=[&]{
-    Plan p;const int d=airy(height);p.text=face_text(w,now,large,width-d-gap,height);
+    Plan p;const int d=airy(height);p.text=face_text(w,now,width-d-gap,height);
     if(!p.text.font)return p;
     p.dial=d;p.cx=d/2;p.cy=height/2;p.tx=d+gap;p.ty=(height-p.text.height)/2;p.room=width-p.tx;
     // What is left beside the time is shared: the dial and the text move in together as one group.
@@ -121,7 +148,7 @@ inline void render_calm_dial(Widgets &w,const Tile &t,bool large,int width,int h
     return p;
   };
   auto above=[&]{
-    Plan p;p.text=face_text(w,now,large,width,height-side*60/100-gap);
+    Plan p;p.text=face_text(w,now,width,height-side*60/100-gap);
     if(!p.text.font)return p;
     // Under the dial the date's letters below the line count too, or they touch the card's edge.
     const int below=p.text.date.empty()?0:w.value_font->base_line;
@@ -142,7 +169,7 @@ inline void render_calm_dial(Widgets &w,const Tile &t,bool large,int width,int h
   if(!plan.text.font){dial=airy(side);cx=width/2;cy=height/2;hide_face_text(w);}
   else place_face_text(w,plan.text,now,plan.tx,plan.ty,plan.room,plan.centred);
   const float R=dial/2.0f-1;
-  lv_obj_set_pos(w.parts[19],cx-int(R),cy-int(R));lv_obj_set_size(w.parts[19],int(R)*2,int(R)*2);
+  lv_obj_set_pos(w.parts[clock_part::DISC],cx-int(R),cy-int(R));lv_obj_set_size(w.parts[clock_part::DISC],int(R)*2,int(R)*2);
   // Four strokes at 12, 3, 6 and 9 and a dot at every other hour, all inside the disc.
   const float inset=std::max(2.0f,R*0.09f),stroke=std::max(3.0f,R*0.22f);
   const int stroke_w=std::max(2,int(R*0.08f+0.5f)),dot=std::max(2,int(R*0.075f+0.5f));
@@ -159,15 +186,9 @@ inline void render_calm_dial(Widgets &w,const Tile &t,bool large,int width,int h
       part_dot(w,i,int(cx+r*sinf(a)+0.5f)-dot/2,int(cy-r*cosf(a)+0.5f)-dot/2,dot);
     }
   }
-  float hour=((now.is_valid()?now.hour%12:0)+(now.is_valid()?now.minute:0)/60.0f)*3.14159265f/6, minute=(now.is_valid()?now.minute:0)*3.14159265f/30;
-  w.points[0]={(lv_value_precise_t)cx,(lv_value_precise_t)cy};w.points[1]={(lv_value_precise_t)(cx+R*0.5f*sinf(hour)),(lv_value_precise_t)(cy-R*0.5f*cosf(hour))};
-  w.points[2]={(lv_value_precise_t)cx,(lv_value_precise_t)cy};w.points[3]={(lv_value_precise_t)(cx+R*0.78f*sinf(minute)),(lv_value_precise_t)(cy-R*0.78f*cosf(minute))};
-  part_line(w,12,w.points,2,std::max(3,int(R*0.16f+0.5f)));part_line(w,13,w.points+2,2,std::max(2,int(R*0.11f+0.5f)));
-  const int center=std::max(5,int(R*0.26f+0.5f));part_dot(w,14,cx-center/2,cy-center/2,center);
-  w.hand_cx=cx;w.hand_cy=cy;w.hand_r=int(R*0.9f);w.hand_width=std::max(1,int(R*0.045f+0.5f));
-  const bool new_hand=!w.parts[18];
-  second_hand(w,now);
-  if(new_hand)lv_obj_move_to_index(w.parts[18],lv_obj_get_index(w.parts[14]));
+  dial_hands(w,now,cx,cy,{.hour=R*0.5f,.minute=R*0.78f,.second=R*0.9f,.hour_width=std::max(3,int(R*0.16f+0.5f)),
+                          .minute_width=std::max(2,int(R*0.11f+0.5f)),.second_width=std::max(1,int(R*0.045f+0.5f)),
+                          .centre=std::max(5,int(R*0.26f+0.5f))});
 }
 // The digit steps, largest first (packages/looks/shared/digits.yaml): the display step, the setpoint's and the clock
 // card's. A card takes the largest one that fits (largest_digits) and never brings a size of its own
@@ -194,8 +215,9 @@ inline bool big_key(const Tile &t){
   return (d==Domain::LIGHT||d==Domain::SWITCH||d==Domain::INPUT_BOOLEAN||d==Domain::FAN||d==Domain::SCRIPT||d==Domain::SCENE||d==Domain::BUTTON||d==Domain::INPUT_BUTTON) && t.inline_control!="slider" &&
          (t.controls.empty()||t.controls=="toggle"||t.controls=="run"||t.controls=="none"||t.controls=="auto");
 }
-inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height){
-  begin_extra(w,"flip",width,height);
+inline void render_flip(Widgets &w,const Tile &t,int width,int height){
+  const bool large=ui::large();
+  begin_extra(w,Drawn::FLIP,width,height);
   auto now=now_time?now_time():esphome::ESPTime{};
   char hh[4]="--",mm[4]="--";
   if(now.is_valid()){
@@ -217,20 +239,20 @@ inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height
     const int bh=std::min(height-2*air-line_gap-sh,bw*92/100);
     const lv_font_t *font=largest_digits("88",bw*88/100,bh*72/100);int dh=0;
     if(font){int top;digit_box(font,top,dh);}
-    for(unsigned q=0;q<7;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
+    for(unsigned q=0;q<clock_part::FLIP_PARTS;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
     if(!font){hide_face_text(w);return;}
     const int radius=std::max(ui::px(4),bh/12),seam=std::max(1,bh/60);
     const int by=(height-(bh+line_gap+sh))/2;
     for(int b=0;b<2;++b){
       const int x=b*(bw+gb);
       part_rect(w,b,x,by,bw,bh,radius);
-      digit_label(w,2+b,font,x,by+(bh-dh)/2,bw,LV_TEXT_ALIGN_CENTER,b?mm:hh);
+      digit_label(w,clock_part::FLIP_DIGITS+b,font,x,by+(bh-dh)/2,bw,LV_TEXT_ALIGN_CENTER,b?mm:hh);
       part_rect(w,4+b,x,by+bh/2-seam/2,bw,seam,0);
     }
     const std::string day=weekday_text(now)+" "+fill(fill(txt::date_day_month,"day",now.is_valid()?std::to_string(now.day_of_month):"--"),"month",month_short(now));
-    digit_label(w,16,small,0,by+bh+line_gap,std::max(1,width-aw-ui::px(8)),LV_TEXT_ALIGN_LEFT,day);set_hidden(w.parts[16],false);
-    digit_label(w,6,small,width-aw-2,by+bh+line_gap,aw+2,LV_TEXT_ALIGN_RIGHT,ampm);set_hidden(w.parts[6],ampm.empty());
-    if(w.parts[15])set_hidden(w.parts[15],true);if(w.parts[17])set_hidden(w.parts[17],true);
+    digit_label(w,clock_part::DATE,small,0,by+bh+line_gap,std::max(1,width-aw-ui::px(8)),LV_TEXT_ALIGN_LEFT,day);set_hidden(w.parts[clock_part::DATE],false);
+    digit_label(w,clock_part::FLIP_AM_PM,small,width-aw-2,by+bh+line_gap,aw+2,LV_TEXT_ALIGN_RIGHT,ampm);set_hidden(w.parts[clock_part::FLIP_AM_PM],ampm.empty());
+    if(w.parts[clock_part::TIME])set_hidden(w.parts[clock_part::TIME],true);if(w.parts[clock_part::AM_PM])set_hidden(w.parts[clock_part::AM_PM],true);
     return;
   }
   // The blocks: the largest digits whose blocks fit. A block is as tall as the room allows (a one-row card: the
@@ -259,7 +281,7 @@ inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height
   const Blocks &chosen=stacked?column:row;
   const lv_font_t *font=chosen.font;const int bh=chosen.bh,bw=chosen.bw,gb=chosen.gb;
   const int reach_used=stacked?0:reach;
-  for(unsigned q=0;q<7;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
+  for(unsigned q=0;q<clock_part::FLIP_PARTS;++q)if(w.parts[q])set_hidden(w.parts[q],!font);
   if(!font){hide_face_text(w);return;}
   int dtop,dh;digit_box(font,dtop,dh);
   const int radius=std::max(ui::px(4),bh/9),seam=std::max(1,bh/45);
@@ -276,40 +298,56 @@ inline void render_flip(Widgets &w,const Tile &t,bool large,int width,int height
     const int spare=std::max(0,width+reach_used-(group_w+gap+col_w))/2;
     bx=std::min(spare,gap)-reach_used;by=(height-bh)/2;
     const int cx=bx+group_w+gap+std::min(spare,gap),cy=(height-col_h)/2;
-    digit_label(w,15,bold,cx,cy,col_w+2,LV_TEXT_ALIGN_LEFT,weekday);
-    digit_label(w,16,small,cx,cy+bold_h+ui::px(large?9:5),col_w+2,LV_TEXT_ALIGN_LEFT,date);
-    set_hidden(w.parts[15],false);set_hidden(w.parts[16],false);
+    digit_label(w,clock_part::TIME,bold,cx,cy,col_w+2,LV_TEXT_ALIGN_LEFT,weekday);
+    digit_label(w,clock_part::DATE,small,cx,cy+bold_h+ui::px(large?9:5),col_w+2,LV_TEXT_ALIGN_LEFT,date);
+    set_hidden(w.parts[clock_part::TIME],false);set_hidden(w.parts[clock_part::DATE],false);
   }else{
     const int total=group_h+(under?gap+sh:0);
     bx=(width-group_w)/2;by=(height-total)/2;
     if(under){
       const std::string line=stacked?date:weekday+" "+date;
-      digit_label(w,16,small,0,by+group_h+gap,width,LV_TEXT_ALIGN_CENTER,line);
-      set_hidden(w.parts[16],false);
-    }else if(w.parts[16])set_hidden(w.parts[16],true);
-    if(w.parts[15])set_hidden(w.parts[15],true);
+      digit_label(w,clock_part::DATE,small,0,by+group_h+gap,width,LV_TEXT_ALIGN_CENTER,line);
+      set_hidden(w.parts[clock_part::DATE],false);
+    }else if(w.parts[clock_part::DATE])set_hidden(w.parts[clock_part::DATE],true);
+    if(w.parts[clock_part::TIME])set_hidden(w.parts[clock_part::TIME],true);
   }
   // Blocks 0 (hours) and 1 (minutes), their digits 2 and 3, the seams 4 and 5, AM/PM 6.
   for(int b=0;b<2;++b){
     const int x=stacked?bx:bx+b*(bw+gb),y=stacked?by+b*(bh+gb):by;
     part_rect(w,b,x,y,bw,bh,radius);
-    digit_label(w,2+b,font,x,y+(bh-dh)/2,bw,LV_TEXT_ALIGN_CENTER,b?mm:hh);
+    digit_label(w,clock_part::FLIP_DIGITS+b,font,x,y+(bh-dh)/2,bw,LV_TEXT_ALIGN_CENTER,b?mm:hh);
     part_rect(w,4+b,x,y+bh/2-seam/2,bw,seam,0);
   }
   // AM/PM beside the minutes on the digits' baseline; beside the hours when the blocks are stacked.
-  if(stacked)digit_label(w,6,small,bx+bw+ui::px(6),by+(bh-dh)/2+dh-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
-  else digit_label(w,6,small,bx+2*bw+gb+ui::px(6),by+(bh-dh)/2+dh-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
-  set_hidden(w.parts[6],ampm.empty());
-  if(w.parts[17])set_hidden(w.parts[17],true);
+  if(stacked)digit_label(w,clock_part::FLIP_AM_PM,small,bx+bw+ui::px(6),by+(bh-dh)/2+dh-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
+  else digit_label(w,clock_part::FLIP_AM_PM,small,bx+2*bw+gb+ui::px(6),by+(bh-dh)/2+dh-sh,std::max(1,aw),LV_TEXT_ALIGN_LEFT,ampm);
+  set_hidden(w.parts[clock_part::FLIP_AM_PM],ampm.empty());
+  if(w.parts[clock_part::AM_PM])set_hidden(w.parts[clock_part::AM_PM],true);
+}
+// The colours of a dial with its date and of the digits: the numerals, the hands and the words in the card's ink, the
+// marks and the lesser words muted.
+inline void paint_dial(Widgets &w,lv_color_t ink,lv_color_t muted,lv_color_t hand){
+  const auto lesser=[&](unsigned i){
+    if(w.drawn==Drawn::ANALOG_DATE)return i==clock_part::WEEKDAY||i==clock_part::MONTH;  // the weekday over the day and the month beside it
+    return i==clock_part::DATE||(i==clock_part::AM_PM&&w.drawn==Drawn::DIGITAL);      // the date, and AM or PM after the digits
+  };
+  for(unsigned i=0;i<w.parts.size();++i){
+    auto *p=w.parts[i];if(!p)continue;
+    if(lv_obj_check_type(p,&lv_label_class))set_color(p,LV_STYLE_TEXT_COLOR,lesser(i)?muted:ink);
+    else if(lv_obj_check_type(p,&lv_line_class))
+      set_color(p,LV_STYLE_LINE_COLOR,i==clock_part::SECOND_HAND?lv_color_hex(theme::foreground(theme::ha::ALARM)):
+                                      i==clock_part::MINUTE_HAND?hand:i<clock_part::MARKS?muted:ink);
+    else set_color(p,LV_STYLE_BG_COLOR,i==clock_part::CENTRE?hand:muted);
+  }
 }
 // The colours of the two faces above, from the card's palette (called where the other cards get theirs).
 inline void paint_face(Widgets &w,lv_color_t ink,lv_color_t muted,lv_color_t accent){
-  const bool flip=w.extra_mode=="flip";
+  const bool flip=w.drawn==Drawn::FLIP;
   const lv_color_t block=theme::color(theme::TRACK);
   const lv_color_t card=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP?lv_color_hex(card_ground(w)):lv_obj_get_style_bg_color(w.tile,LV_PART_MAIN);
   for(unsigned i=0;i<w.parts.size();++i){
     auto *p=w.parts[i];if(!p)continue;
-    if(lv_obj_check_type(p,&lv_label_class)){set_color(p,LV_STYLE_TEXT_COLOR,(flip?(i==6||i==16):(i==16||i==17))?muted:ink);continue;}
+    if(lv_obj_check_type(p,&lv_label_class)){set_color(p,LV_STYLE_TEXT_COLOR,(flip?(i==clock_part::FLIP_AM_PM||i==clock_part::DATE):(i==clock_part::DATE||i==clock_part::AM_PM))?muted:ink);continue;}
     if(flip){
       // The two blocks are a shape by their colour on a lit glass and by their rim on one of ink (theme::rim).
       set_color(p,LV_STYLE_BG_COLOR,i==4||i==5?card:block);
@@ -318,8 +356,8 @@ inline void paint_face(Widgets &w,lv_color_t ink,lv_color_t muted,lv_color_t acc
     }
     // The calm dial is the card turned round: a disc in the ink's colour, its strokes and hour hand in the card's
     // (dark on a light card, light on a dark one), so it stands out instead of fading into the card.
-    if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i==13?accent:card);
-    else set_color(p,LV_STYLE_BG_COLOR,i==19?ink:i==14?accent:muted);
+    if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,i==clock_part::SECOND_HAND?lv_color_hex(theme::foreground(theme::ha::ALARM)):i==clock_part::MINUTE_HAND?accent:card);
+    else set_color(p,LV_STYLE_BG_COLOR,i==clock_part::DISC?ink:i==clock_part::CENTRE?accent:muted);
   }
 }
 // ---- The bedside clock (firmware 0.8.0+) ----
@@ -410,7 +448,7 @@ inline std::vector<std::string> bedside_names(size_t index){
 }
 // Parts: 0 the time (the hours when stacked), 1 the minutes when stacked, 2 AM/PM, 3-5 the keys' names.
 inline void render_bedside(Widgets &w,const Tile &t,int width,int height){
-  begin_extra(w,"bedside",width,height);
+  begin_extra(w,Drawn::BEDSIDE,width,height);
   auto now=now_time?now_time():esphome::ESPTime{};
   const int pad=lv_obj_get_style_space_top(w.tile,LV_PART_MAIN);
   const auto names=bedside_names(w.index);
@@ -451,7 +489,7 @@ inline void render_bedside(Widgets &w,const Tile &t,int width,int height){
 inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   const auto face=clock_faces::face_of(t.display.empty()?std::string("digital"):t.display);
   if(face==clock_faces::NONE)return false;
-  begin_extra(w,"library",width,height);
+  begin_extra(w,Drawn::LIBRARY,width,height);
   const int pad=lv_obj_get_style_space_left(w.tile,LV_PART_MAIN),top=lv_obj_get_style_space_top(w.tile,LV_PART_MAIN);
   const int border=lv_obj_get_style_border_width(w.tile,LV_PART_MAIN);
   const int W=lv_obj_get_width(w.tile)-2*border,H=lv_obj_get_height(w.tile)-2*border;
@@ -477,20 +515,21 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   return true;
 }
 #endif
-inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int height) {
+inline void render_clock(Widgets &w,const Tile &t,int width,int height) {
+  const bool large=ui::large();
 #ifdef SD_MOD_CLOCK_FACES
   if(render_library(w,t,width,height))return;
 #endif
   if(t.display=="dial"||t.display=="flip"){
     // A part made on this render has no colour yet: the palette pass paints it (it runs after this, on a change).
     auto made=[&w]{return std::count_if(w.parts.begin(),w.parts.end(),[](lv_obj_t *p){return p!=nullptr;});};
-    const auto before=w.extra_mode==(t.display=="dial"?"calm":"flip")?made():-1;
-    if(t.display=="dial")render_calm_dial(w,t,large,width,height);else render_flip(w,t,large,width,height);
+    const auto before=w.drawn==(t.display=="dial"?Drawn::CALM:Drawn::FLIP)?made():-1;
+    if(t.display=="dial")render_calm_dial(w,t,width,height);else render_flip(w,t,width,height);
     if(made()!=before)w.paint_again();
     return;
   }
   bool analog=t.display=="analog";
-  begin_extra(w,analog?(w.wide?"analog":"calendar"):"digital",width,height);
+  begin_extra(w,analog?(w.wide?Drawn::ANALOG:Drawn::ANALOG_DATE):Drawn::DIGITAL,width,height);
   auto now=now_time?now_time():esphome::ESPTime{};
   const lv_font_t *big=clock_font?clock_font:watch_value_font?watch_value_font:w.value_font;
   // The card's own name font, not the name label's: a card that showed a centred name before (a tall on/off card)
@@ -509,7 +548,7 @@ inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int heigh
     // (firmware 0.3.6+: a 61 px time in a 63 px card no longer hangs 8 px out of it).
     // A one-row card lends the time and date part of its padding, as it does a dial.
     const int reach=face_reach(w,t);
-    const auto text=face_text(w,now,large,width,height+reach);
+    const auto text=face_text(w,now,width,height+reach);
     if(!text.font){hide_face_text(w);return;}
     place_face_text(w,text,now,0,(height-text.height)/2,width,true);
     return;
@@ -565,36 +604,28 @@ inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int heigh
     p[1]={(lv_value_precise_t)(cx+(outer-length)*sinf(a)),(lv_value_precise_t)(cy-(outer-length)*cosf(a))};
     part_line(w,i,p,2,cardinal?(ui::px(large?3:2)):(ui::px(large?2:1)));
   }
-  float hour=((now.is_valid()?now.hour%12:0)+(now.is_valid()?now.minute:0)/60.0f)*3.14159265f/6, minute=(now.is_valid()?now.minute:0)*3.14159265f/30;
-  w.points[0]={(lv_value_precise_t)cx,(lv_value_precise_t)cy};w.points[1]={(lv_value_precise_t)(cx+radius*0.52f*sinf(hour)),(lv_value_precise_t)(cy-radius*0.52f*cosf(hour))};
-  w.points[2]={(lv_value_precise_t)cx,(lv_value_precise_t)cy};w.points[3]={(lv_value_precise_t)(cx+radius*0.82f*sinf(minute)),(lv_value_precise_t)(cy-radius*0.82f*cosf(minute))};
-  part_line(w,12,w.points,2,ui::px(large?5:3));part_line(w,13,w.points+2,2,ui::px(large?3:2));
-  int center=ui::px(large?8:4);part_dot(w,14,cx-center/2,cy-center/2,center);
-  // A thin red second hand with a short tail, under the centre dot; tick() moves it every second.
-  w.hand_cx=cx;w.hand_cy=cy;w.hand_r=radius;w.hand_width=ui::px(large?2:1);
-  bool new_hand=!w.parts[18];
-  second_hand(w,now);
-  if(new_hand)lv_obj_move_to_index(w.parts[18],lv_obj_get_index(w.parts[14]));
+  dial_hands(w,now,cx,cy,{.hour=radius*0.52f,.minute=radius*0.82f,.second=float(radius),.hour_width=ui::px(large?5:3),
+                          .minute_width=ui::px(large?3:2),.second_width=ui::px(large?2:1),.centre=ui::px(large?8:4)});
   std::string day=now.is_valid()?std::to_string(now.day_of_month):"--";
   if(w.full){
-    part_label(w,15,big,0,0,1,LV_TEXT_ALIGN_CENTER,"");
-    part_label(w,16,small,0,0,1,LV_TEXT_ALIGN_CENTER,"");
+    part_label(w,clock_part::TIME,big,0,0,1,LV_TEXT_ALIGN_CENTER,"");
+    part_label(w,clock_part::DATE,small,0,0,1,LV_TEXT_ALIGN_CENTER,"");
     return;
   }
   // What does not fit is left out of the card: the date labels hide, nothing else moves.
-  for(unsigned q=15;q<18;++q)if(w.parts[q])set_hidden(w.parts[q],!date_fits);
+  for(unsigned q=clock_part::TIME;q<=clock_part::AM_PM;++q)if(w.parts[q])set_hidden(w.parts[q],!date_fits);
   if(!date_fits)return;
   if(w.wide){
     int x=dial+(ui::px(large?16:8)),y=std::max(0,(height-text_h)/2);
-    part_label(w,15,time_font,x,y,width-x,LV_TEXT_ALIGN_CENTER,time_text(now));
-    part_label(w,16,small,x,with_date?y+lv_font_get_line_height(time_font)+2:y,width-x,LV_TEXT_ALIGN_CENTER,with_date?date_text(now):"");
+    part_label(w,clock_part::TIME,time_font,x,y,width-x,LV_TEXT_ALIGN_CENTER,time_text(now));
+    part_label(w,clock_part::DATE,small,x,with_date?y+lv_font_get_line_height(time_font)+2:y,width-x,LV_TEXT_ALIGN_CENTER,with_date?date_text(now):"");
     return;
   }
   int x=dial+(ui::px(large?10:6)),room=std::max(1,width-x);
   if(!large){
     // Compact cards: "13 sep" in the large-value font beside the dial, in the language's order (screen.date.day_month).
     const lv_font_t *font=watch_value_font?watch_value_font:w.value_font;
-    part_label(w,16,font,x,std::max(0,int(height-lv_font_get_line_height(font))/2),room,LV_TEXT_ALIGN_CENTER,
+    part_label(w,clock_part::DATE,font,x,std::max(0,int(height-lv_font_get_line_height(font))/2),room,LV_TEXT_ALIGN_CENTER,
                fill(fill(txt::date_day_month,"day",day),"month",month_short(now)));
     return;
   }
@@ -607,18 +638,18 @@ inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int heigh
   bool with_weekday=week_h+lv_font_get_line_height(day_font)<=height;
   if(!with_weekday && lv_font_get_line_height(day_font)>height)day_font=w.value_font;
   if(!with_weekday)week_h=0;
-  if(w.parts[15])set_hidden(w.parts[15],!with_weekday);
+  if(w.parts[clock_part::WEEKDAY])set_hidden(w.parts[clock_part::WEEKDAY],!with_weekday);
   int top=std::max(0,int(height-week_h-lv_font_get_line_height(day_font))/2);
-  if(with_weekday)part_label(w,15,w.value_font,x,top,room,LV_TEXT_ALIGN_CENTER,weekday_text(now));
+  if(with_weekday)part_label(w,clock_part::WEEKDAY,w.value_font,x,top,room,LV_TEXT_ALIGN_CENTER,weekday_text(now));
   std::string month=month_short(now);
   lv_point_t day_size,month_size;
   lv_text_get_size(&day_size,day.c_str(),day_font,0,0,LV_COORD_MAX,LV_TEXT_FLAG_EXPAND);
   lv_text_get_size(&month_size,month.c_str(),small,0,0,LV_COORD_MAX,LV_TEXT_FLAG_EXPAND);
   int gap=6,sx=x+std::max(0,int(room-(day_size.x+gap+month_size.x))/2),day_y=top+week_h;
-  part_label(w,16,day_font,sx,day_y,std::min(room,(int)day_size.x+2),LV_TEXT_ALIGN_LEFT,day);
+  part_label(w,clock_part::DATE,day_font,sx,day_y,std::min(room,(int)day_size.x+2),LV_TEXT_ALIGN_LEFT,day);
   // Both baselines line up: LVGL measures base_line from the bottom of the line box.
   int month_y=day_y+(day_font->line_height-day_font->base_line)-(small->line_height-small->base_line);
-  part_label(w,17,small,sx+day_size.x+gap,std::max(0,month_y),std::max(1,int(x+room-(sx+day_size.x+gap))),LV_TEXT_ALIGN_LEFT,month);
+  part_label(w,clock_part::MONTH,small,sx+day_size.x+gap,std::max(0,month_y),std::max(1,int(x+room-(sx+day_size.x+gap))),LV_TEXT_ALIGN_LEFT,month);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

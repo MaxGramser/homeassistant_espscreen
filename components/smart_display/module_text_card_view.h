@@ -13,8 +13,6 @@ namespace text_card_view {
 struct View;  // a card's plan and its rows
 // Draws the card into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
-// The slot shows another card: its plan goes.
-void release(runtime_tiles::Widgets &w);
 // Home Assistant rendered nothing: the card hides its own ground, as "Background: none" does.
 bool empty(const runtime_tiles::Tile &t);
 }  // namespace text_card_view

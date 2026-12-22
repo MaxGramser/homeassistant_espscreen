@@ -10,7 +10,8 @@
 
 namespace runtime_tiles {
 
-int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h,int standing) {
+int layout_panel(Widgets &w,const Tile &t,int content_w,int content_h,int standing) {
+  const bool large=ui::large();
   std::string mode=tile_controls::panel_kind(t);
   // A full card that draws its setpoint and mode keys as rows (render_tall) takes the taller card's control sizes.
   const bool taller=t.row_span()>1 && (!w.full || tile_controls::climate_modes_selected(t));

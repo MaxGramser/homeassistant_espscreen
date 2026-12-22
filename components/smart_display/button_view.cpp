@@ -96,7 +96,8 @@ void press(lv_event_t *e){
 // times, four in ten icons stepped down (GitHub #565).
 inline int icon_box(int ih) { return ih * 2; }
 
-void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h, int &title_height, int value_height) {
+void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
+  const int value_height=lv_font_get_line_height(lv_obj_get_style_text_font(w.value,LV_PART_MAIN));
   // The icon's box: a square round its glyph, wide enough that center_icon keeps the size of every glyph (icon_box).
   auto place_glyph=[&](Widgets &w,int cx,int cy,int ih){
     const int side=icon_box(ih);lv_obj_set_size(w.circle,side,side);lv_obj_set_pos(w.circle,cx-side/2,cy-side/2);center_icon(w.icon);
@@ -126,7 +127,7 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     const lv_font_t *headline=lv_obj_get_style_text_font(room_label,LV_PART_MAIN);
     if(headline&&text_width(t.name,headline)<=content_w)name_font=headline;
   }
-  set_font(w.title,name_font);title_height=lv_font_get_line_height(name_font);
+  set_font(w.title,name_font);const int title_height=lv_font_get_line_height(name_font);
   const bool has_icon=!t.icon.empty(),has_name=!t.name.empty(),has_line=!value.empty();
   const lv_text_align_t align=b.align==1?LV_TEXT_ALIGN_LEFT:b.align==2?LV_TEXT_ALIGN_RIGHT:LV_TEXT_ALIGN_CENTER;
   const bool beside=b.align!=0&&has_icon&&(has_name||has_line)&&content_w>=2*content_h;

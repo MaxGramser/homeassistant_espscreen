@@ -29,7 +29,7 @@ inline void media_large_key_event(lv_event_t *e){
   const unsigned code=(uintptr_t)lv_event_get_user_data(e),slot=code/16,n=code%16;
   if(slot>=widgets.size()||n>2)return;
   auto &w=widgets[slot];
-  if(!enabled||!fresh()||w.index>=model.count||w.extra_mode!="media_large"||lv_obj_has_state(lv_event_get_target_obj(e),LV_STATE_DISABLED))return;
+  if(!enabled||!fresh()||w.index>=model.count||w.drawn!=Drawn::MEDIA_LARGE||lv_obj_has_state(lv_event_get_target_obj(e),LV_STATE_DISABLED))return;
   auto &t=model.tiles[w.index];
   std::array<tile_controls::Key,3> keys;
   if(n>=media_large_keys(t,keys))return;
@@ -46,10 +46,10 @@ inline void media_large_style(Widgets &w,const Tile &t){
   const auto ink=theme::color(photo?theme::CAMERA_INK:theme::INK),muted=theme::color(photo?theme::CAMERA_INK:theme::MUTED);
   set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,muted);set_color(w.icon,LV_STYLE_TEXT_COLOR,ink);
   set_number(w.circle,LV_STYLE_BG_OPA,LV_OPA_TRANSP);
-  if(w.parts[0])set_color(w.parts[0],LV_STYLE_TEXT_COLOR,ink);
-  if(w.parts[1])set_color(w.parts[1],LV_STYLE_TEXT_COLOR,muted);
-  if(w.parts[4]){set_color(w.parts[4],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::TRACK));set_number(w.parts[4],LV_STYLE_BG_OPA,photo?LV_OPA_30:LV_OPA_COVER);}
-  if(w.parts[5])set_color(w.parts[5],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::ACCENT));
+  if(w.parts[media_part::TITLE])set_color(w.parts[media_part::TITLE],LV_STYLE_TEXT_COLOR,ink);
+  if(w.parts[media_part::ARTIST])set_color(w.parts[media_part::ARTIST],LV_STYLE_TEXT_COLOR,muted);
+  if(w.parts[media_part::BAR]){set_color(w.parts[media_part::BAR],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::TRACK));set_number(w.parts[media_part::BAR],LV_STYLE_BG_OPA,photo?LV_OPA_30:LV_OPA_COVER);}
+  if(w.parts[media_part::FILL])set_color(w.parts[media_part::FILL],LV_STYLE_BG_COLOR,theme::color(photo?theme::CAMERA_INK:theme::ACCENT));
   auto key=[&](unsigned i,bool primary,bool disc){
     auto *k=w.parts[i];if(!k)return;
     set_color(k,LV_STYLE_BG_COLOR,theme::color(primary?(photo?theme::CAMERA_INK:theme::ACCENT):(photo?theme::CAMERA_PAGE:theme::KEY)));
@@ -57,16 +57,16 @@ inline void media_large_style(Widgets &w,const Tile &t){
     set_number(k,LV_STYLE_BG_OPA,primary||!photo?LV_OPA_COVER:disc?LV_OPA_40:LV_OPA_TRANSP);
     if(auto *icon=lv_obj_get_child(k,0))set_color(icon,LV_STYLE_TEXT_COLOR,theme::color(primary?(photo?theme::CAMERA_PAGE:theme::ON_ACCENT):(photo?theme::CAMERA_INK:theme::INK)));
   };
-  for(unsigned n=0;n<3;++n)key(8+n,(int)n==w.hand_r,false);
-  key(11,false,true);key(13,false,true);
+  for(unsigned n=0;n<3;++n)key(media_part::PREVIOUS+n,(int)n==w.hand_r,false);
+  key(media_part::DOWN,false,true);key(media_part::UP,false,true);
 }
 // Parts: 0 title, 1 artist, 4 the bar's track, 5 its fill, 8-10 the playback keys, 11 volume down, 13 volume up (the
 // places the media card over a page has them, so media_volume_event finds its tile).
 inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   using namespace tile_controls;
-  hide_panel(w);begin_extra(w,"media_large",width,height);
+  hide_panel(w);begin_extra(w,Drawn::MEDIA_LARGE,width,height);
   for(auto *part:w.parts)if(part)lv_obj_add_flag(part,LV_OBJ_FLAG_HIDDEN);
-  for(auto *o:{w.slider,w.unit,w.progress})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
+  for(auto *o:{w.slider,w.unit})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
   const auto &x=t.extra();
   const bool usable=fresh()&&t.available(),track=usable&&media_card::has_track(t.state);
   // What the card says: the track, else the player's state or second line, which then stands once.
@@ -106,32 +106,32 @@ inline void render_media_large(Widgets &w,const Tile &t,int width,int height){
   lv_obj_set_pos(w.title,l.name.x,l.name.y);lv_obj_set_size(w.title,l.name.w,l.name.h);
   set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);set_hidden(w.value,line.empty());
   lv_obj_set_pos(w.value,l.line.x,l.line.y);lv_obj_set_size(w.value,l.line.w,std::max(1,l.line.h));
-  auto *words=part_label(w,0,face,l.title.x,l.title.y,l.title.w,LV_TEXT_ALIGN_LEFT,title);
+  auto *words=part_label(w,media_part::TITLE,face,l.title.x,l.title.y,l.title.w,LV_TEXT_ALIGN_LEFT,title);
   // The dots are worked out for the label's size at the moment the mode is set, so the height comes first.
   lv_obj_remove_flag(words,LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_height(words,l.title.h);lv_obj_update_layout(words);lv_label_set_long_mode(words,LV_LABEL_LONG_DOT);
   set_hidden(words,title.empty());
-  auto *by=part_label(w,1,headline,l.artist.x,l.artist.y,l.artist.w,LV_TEXT_ALIGN_LEFT,artist);
+  auto *by=part_label(w,media_part::ARTIST,headline,l.artist.x,l.artist.y,l.artist.w,LV_TEXT_ALIGN_LEFT,artist);
   marquee(by,true,tile_picture_marquee_ready(w,t));lv_obj_set_height(by,std::max(1,l.artist.h));set_hidden(by,artist.empty());
   // The bar keeps its room whatever the player does, so nothing moves between two tracks; its fill runs on once a
   // second (media_progress) while a track with a length plays.
   if(!(usable&&media_off(t))&&t.available()){
     w.media_bar_w=l.bar.w;
-    w.parts[4]=media_box(w.extra,w.parts[4],l.bar,theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
+    w.parts[media_part::BAR]=media_box(w.extra,w.parts[media_part::BAR],l.bar,theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[media_part::BAR],LV_OBJ_FLAG_HIDDEN);
     const bool timed=track&&x.media_duration;
     const int p=timed?std::max(0,media_card::progress(x.media_position,x.media_position_at,now_epoch(),media_card::playing(t.state),x.media_duration)):0;
     auto fill=l.bar;fill.w=std::max(l.bar.h,l.bar.w*p/1000);
-    w.parts[5]=media_box(w.extra,w.parts[5],fill,theme::hex(theme::ACCENT),LV_RADIUS_CIRCLE);set_hidden(w.parts[5],!timed);
+    w.parts[media_part::FILL]=media_box(w.extra,w.parts[media_part::FILL],fill,theme::hex(theme::ACCENT),LV_RADIUS_CIRCLE);set_hidden(w.parts[media_part::FILL],!timed);
   }
   const size_t slot=&w-widgets.data();
   for(int n=0;n<m.keys;++n){
-    w.parts[8+n]=media_key(w.extra,w.parts[8+n],{.at=l.keys[n],.icon=keys[n].icon,.font=key_font,.tone=n==m.primary?kit::ACCENT:kit::RIMLESS,.enabled=usable&&!keys[n].disabled,.on_tap=media_large_key_event,.user=(void*)(uintptr_t)(slot*16+n)});
-    lv_obj_remove_flag(w.parts[8+n],LV_OBJ_FLAG_HIDDEN);
+    w.parts[media_part::PREVIOUS+n]=media_key(w.extra,w.parts[media_part::PREVIOUS+n],{.at=l.keys[n],.icon=keys[n].icon,.font=key_font,.tone=n==m.primary?kit::ACCENT:kit::RIMLESS,.enabled=usable&&!keys[n].disabled,.on_tap=media_large_key_event,.user=(void*)(uintptr_t)(slot*16+n)});
+    lv_obj_remove_flag(w.parts[media_part::PREVIOUS+n],LV_OBJ_FLAG_HIDDEN);
   }
   if(m.volume){
     const bool step=usable&&(!t.muted||(t.supported&feature::MEDIA_VOLUME_MUTE)||(t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_STEP)));
-    media_volume_keys(w.extra,w.parts[11],w.parts[13],l.minus,l.plus,t,step,false,key_font);
-    lv_obj_remove_flag(w.parts[11],LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(w.parts[13],LV_OBJ_FLAG_HIDDEN);
+    media_volume_keys(w.extra,w.parts[media_part::DOWN],w.parts[media_part::UP],l.minus,l.plus,t,step,false,key_font);
+    lv_obj_remove_flag(w.parts[media_part::DOWN],LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(w.parts[media_part::UP],LV_OBJ_FLAG_HIDDEN);
   }
   tile_picture_place(w,t,0,0,0);
 }

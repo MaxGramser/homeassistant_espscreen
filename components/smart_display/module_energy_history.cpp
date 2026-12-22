@@ -1169,7 +1169,7 @@ static void today_draw(lv_event_t *e) {
 }
 
 void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
-  rt::begin_extra(w, "energy_today", width, height);
+  rt::begin_extra(w, rt::Drawn::ENERGY_TODAY, width, height);
   auto *&bars = w.parts[0], *&name = w.parts[1], *&number = w.parts[2], *&unit = w.parts[3];
   auto label = [&](lv_obj_t *&o) {
     if (o) return;

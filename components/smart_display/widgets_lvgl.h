@@ -18,15 +18,19 @@ struct PaintedFrom {
   uint64_t look = 0;    // the card's face, "Background: none", its look and ground in a section
   uint32_t accent = 0;  // the state's colour, a lamp's own while it is on
   bool key = false, page = false, letterbox = false, bar = false;  // a bedside key, a page tile, a letterboxed picture, the slider's bar
-  std::string mode;     // the parts the card draws (extra_mode), each painted its own way
+  Drawn mode = Drawn::NONE;  // the parts the card draws (drawn), each painted its own way
   bool operator==(const PaintedFrom &o) const {
     return palette == o.palette && look == o.look && accent == o.accent && key == o.key && page == o.page &&
            letterbox == o.letterbox && bar == o.bar && mode == o.mode;
   }
 };
 struct GraphPicture;
+// The parts of a player that is drawn over a whole page or as a large tile (Widgets::parts).
+namespace media_part {
+constexpr unsigned ART=0,GLYPH=1,TITLE=2,ARTIST=3,BAR=4,FILL=5,ELAPSED=6,TOTAL=7,PREVIOUS=8,PLAY=9,NEXT=10,DOWN=11,VOLUME=12,UP=13,PICTURE=14;
+}  // namespace media_part
 struct Widgets {
-  lv_obj_t *tile{}, *title{}, *value{}, *circle{}, *icon{}; size_t index{}; lv_obj_t *slider{}, *progress{}, *unit{};
+  lv_obj_t *tile{}, *title{}, *value{}, *circle{}, *icon{}; size_t index{}; lv_obj_t *slider{}, *unit{};
   // What the card's colours were last painted from (render_slot); paint_again() makes the next render paint them.
   PaintedFrom painted;
   void paint_again() { painted = PaintedFrom{}; }
@@ -47,7 +51,7 @@ struct Widgets {
   int base_circle=0;
   // A button's key, pushed this far into its foot by a finger (button_view::press animates it; docs/BUTTON.md).
   int16_t cap_sink=0;
-  lv_obj_t *extra{}; std::string extra_mode; bool extra_full=false; std::array<lv_obj_t *, 36> parts{}; lv_point_precise_t *points{};
+  lv_obj_t *extra{}; Drawn drawn=Drawn::NONE; bool extra_full=false; std::array<lv_obj_t *, 36> parts{}; lv_point_precise_t *points{};
   // Cache shared by mutually exclusive custom renderers. Clocks store their dial
   // geometry; cover tiles reuse cx/cy/width for bounds and a structure signature,
   // avoiding additional per-slot state for an optional control.
@@ -60,8 +64,7 @@ struct Widgets {
   // A graph's soft sides (dev, 11-29): the whole graph fades in at its left and out at its right, over fill_w from
   // fill_x (render_graph, extra_edges); 0 for none.
   int fill_w=0;
-  // A graph on a board with PSRAM is a picture of its own (graph_picture.h, 12-09), drawn in its line's colour.
-  GraphPicture *graph_picture{}; lv_color_t graph_line{};
+  lv_color_t graph_line{};  // the colour of a graph that is a picture of its own (GraphPicture)
   // Direct controls on a wide card: a panel at the right with pill keys, a -/+ pill,
   // a slider or a toggle. Objects are rebuilt only when the control set changes.
   lv_obj_t *panel{}; std::string panel_mode; bool panel_dirty=false, panel_full=false, panel_tall=false; uint8_t panel_pair=0; int panel_w=0; uint16_t panel_layout_w=0,panel_layout_h=0;
@@ -90,26 +93,9 @@ struct Widgets {
   // its way (firmware 0.52.0; 0: it keeps none).
   std::string cover_shown; uint32_t cover_hold=0;
   bool media_live=false;  // the media card shows "Live" for a stream (media_live), drawn again when that changes
-  // The energy card's scene and running dots (firmware 0.47.0+, energy_view.cpp); it goes with the card's extra layer.
-  energy_view::View *energy{};
-  // A calendar card's plan (firmware 0.56.0+, calendar_view.cpp); it goes with the card's extra layer.
-  calendar_view::View *calendar{};
-#ifdef SD_MOD_TEXT_CARD
-  // A template tile's plan (module text_card, firmware 0.58.0+, module_text_card.cpp); it goes with the card's extra layer.
-  text_card_view::View *text{};
-#endif
-#ifdef SD_MOD_TODO
-  // A to-do card's plan (module todo, firmware 0.61.0+, module_todo.cpp); it goes with the card's extra layer.
-  todo_view::View *todo{};
-#endif
-  // A sensor's meter (firmware 0.56.0+, meter_view.cpp); it goes with the card's extra layer.
-  meter_view::View *meter{};
-#ifdef SD_MOD_VACUUM_CARD
-  // A robot vacuum's larger tile (module_vacuum_tile.cpp); it goes with the card's extra layer.
-  vacuum_face::View *vacuum_face{};
-#endif
-  // A plugin tile's card (docs/PLUGINS.md, plugin_host.cpp): the plugin's object; it goes with the card's extra layer.
-  plugin_host::Card *plugin{};
+  // The face that draws the card (tile_faces_lvgl.h), null for a card with a name and a state; and what whatever drew
+  // the card's layer keeps with it (state_of, state_on), gone before its parts are (end_extra).
+  const TileFace *face{}; std::unique_ptr<FaceState> face_state;
   // The card's look and what lies behind it, both relative to the screen's look (theme::screen_dark), so a change of
   // Dark mode needs no card told: `look_other`, the card is painted in the other look (its section follows its contrast);
   // `ground_role` in the look `ground_other` gives, what lies behind it (PAGE, or its section's SECTION /
@@ -118,6 +104,15 @@ struct Widgets {
   bool look_other=false, ground_other=false;
   uint8_t ground_role=theme::PAGE;
 };
+// What the card keeps for what is drawn on it, or null: `drawn` says whose state it is, so no other's is ever read.
+template <class State> inline State *state_of(const Widgets &w, Drawn drawn) {
+  return w.drawn == drawn ? static_cast<State *>(w.face_state.get()) : nullptr;
+}
+// The same for a card that is being drawn (after begin_extra, which let go of any other's), made where it has none yet.
+template <class State> inline State &state_on(Widgets &w) {
+  if (!w.face_state) w.face_state.reset(new State());
+  return *static_cast<State *>(w.face_state.get());
+}
 // The one door into a card's paint (docs/THEME.md, "A card's look"): for as long as it lasts, the roles are the card's
 // look. Every path that paints into a card enters through it, with the card's Widgets or, where LVGL draws later (a
 // draw callback), with one of the card's own objects; outside one the look is the screen's. Nested scopes are fine:

@@ -13,7 +13,7 @@ inline bool render_camera_card(Widgets &w,const Tile &t,int width,int height){
   set_loading(w,waiting,width,height);
   if(!photo&&!waiting)return false;
   // A tall card to style_tall, which gives the name the picture's ink; it only has no parts of its own.
-  hide_panel(w);begin_extra(w,"tall",width,height);
+  hide_panel(w);begin_extra(w,Drawn::TALL,width,height);
   for(auto *part:w.parts)if(part)lv_obj_add_flag(part,LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
   // A map carries its name in the picture (on a pill in the card's own colours), so the label only stands in while the

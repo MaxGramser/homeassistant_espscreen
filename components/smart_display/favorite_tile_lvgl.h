@@ -52,7 +52,7 @@ inline void favorite_key_event(lv_event_t *e){
   const unsigned slot=(uintptr_t)lv_event_get_user_data(e);
   if(slot>=widgets.size()||!enabled||!fresh())return;
   auto &w=widgets[slot];
-  if(w.index>=model.count||w.extra_mode!="favorite"||!model.tiles[w.index].available())return;
+  if(w.index>=model.count||w.drawn!=Drawn::FAVORITE||!model.tiles[w.index].available())return;
   if(!allowed(esphome::millis(),TILE_TOUCH+static_cast<int>(w.index),model.tiles[w.index].entity))return;
   favorite_tap(w.index);
 }
@@ -67,7 +67,7 @@ inline bool render_favorite_card(Widgets &w,const Tile &t,int width,int height){
   const bool photo=w.picture&&!lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN),waiting=!photo&&t.pictured()&&tile_picture_waiting(w,t);
   set_loading(w,waiting,width,height);
   if(!photo&&!waiting)return false;
-  hide_panel(w);begin_extra(w,"favorite",width,height);
+  hide_panel(w);begin_extra(w,Drawn::FAVORITE,width,height);
   for(auto *part:w.parts)if(part)lv_obj_add_flag(part,LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(w.circle,LV_OBJ_FLAG_HIDDEN);
   const bool large=ui::large();

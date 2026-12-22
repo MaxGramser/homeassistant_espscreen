@@ -16,7 +16,7 @@ using runtime_tiles::Widgets;
 namespace rt = runtime_tiles;
 namespace mc = meter_card;
 
-struct View : meter_paint::Look {};
+struct View : rt::FaceState, meter_paint::Look {};
 
 
 // The board's fixed fonts, in meter_card::Face's order. The tile's icon size is this card's own (its icon label's font),
@@ -75,11 +75,7 @@ static float number_of(const std::string &state) {
   const float v = std::strtof(state.c_str(), &end);
   return end && *end == '\0' && std::isfinite(v) ? v : NAN;
 }
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? rt::extra_owner(extra) : nullptr;
-  return owner ? owner->meter : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::METER); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
@@ -91,20 +87,15 @@ static void draw(lv_event_t *e) {
   meter_paint::paint(layer, *v, a.x1, a.y1);
 }
 
-void release(Widgets &w) {
-  delete w.meter;
-  w.meter = nullptr;
-}
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "meter_card", width, height);
-  if (!w.meter) w.meter = new View();
+  rt::begin_extra(w, rt::Drawn::METER, width, height);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);  // the whole card opens the sensor's card
   }
   lv_obj_set_pos(canvas, 0, 0);
   lv_obj_set_size(canvas, width, height);
-  View &v = *w.meter;
+  View &v = rt::state_on<View>(w);
   v.faces = faces(w);
   static const Tile::Meter none;
   const Tile::Meter &o = t.meter ? *t.meter : none;

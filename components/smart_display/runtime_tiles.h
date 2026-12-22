@@ -88,6 +88,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "heap_watch.h"
 #include "kept_pages.h"
 #include "tile_memory.h"
+#include "tile_face.h"
 #include "wifi_status.h"
 #include "ota_status.h"
 #include "picture_store.h"
@@ -143,6 +144,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "swipe_profile.h"
 #include "lvgl.h"
 #include <functional>
+#include <memory>
 #include <algorithm>
 #include <new>
 #include <cstdlib>
@@ -223,6 +225,10 @@ inline void restyle();
 #include "camera_tile_lvgl.h"
 #include "tall_tile_lvgl.h"
 #include "full_tile_lvgl.h"
+#include "tile_line_lvgl.h"
+#include "tile_faces_lvgl.h"
+#include "tile_layout_lvgl.h"
+#include "tile_paint_lvgl.h"
 #include "render_tile_lvgl.h"
 
 // ---- The page around the tiles, and when it is drawn ----

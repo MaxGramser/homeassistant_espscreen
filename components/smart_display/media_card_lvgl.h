@@ -229,7 +229,7 @@ inline bool media_hold_muted=false; // the hold muted: its own release is no ste
 // key itself, never of a slot handed to LVGL: kept pages swap whole Widgets).
 inline Tile *media_volume_tile(lv_obj_t *key,bool card){
   if(card)return detail_index<model.count?&model.tiles[detail_index]:nullptr;
-  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
+  for(auto &w:widgets)if((w.drawn==Drawn::MEDIA||w.drawn==Drawn::MEDIA_LARGE)&&key&&(w.parts[media_part::DOWN]==key||w.parts[media_part::UP]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
   return nullptr;
 }
 // Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).

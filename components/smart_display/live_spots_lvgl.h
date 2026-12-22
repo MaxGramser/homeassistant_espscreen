@@ -54,7 +54,7 @@ inline live_view::Rect object_room(const lv_obj_t *o) {
 // Every live place of the plugin tiles on the glass: `each(card, place, camera, contain)`.
 inline void live_places_each(const std::function<void(Widgets &, lv_obj_t *, const std::string &, bool)> &each) {
   each_card([&](Widgets &w) {
-    if (!w.plugin || !w.tile || w.index >= model.count || !on_glass(w)) return;
+    if (w.drawn!=Drawn::PLUGIN || !w.tile || w.index >= model.count || !on_glass(w)) return;
     plugin_host::live_places(w, [&](lv_obj_t *place, const std::string &camera, bool contain) { each(w, place, camera, contain); });
   });
 }
@@ -237,7 +237,7 @@ inline live_view::Handle live_spot_open(const live_spots::Spot &spot, const std:
     return handle;
   }
   Widgets *card = nullptr;
-  each_card([&](Widgets &w) { if (w.index == spot.index && w.plugin && on_glass(w)) card = &w; });
+  each_card([&](Widgets &w) { if (w.index == spot.index && w.drawn==Drawn::PLUGIN && on_glass(w)) card = &w; });
   if (!card || spot.index >= model.count) return live_spots::Spots::NOT_NOW;
   const Tile &t = model.tiles[spot.index];
   auto *place = const_cast<lv_obj_t *>(static_cast<const lv_obj_t *>(spot.place));

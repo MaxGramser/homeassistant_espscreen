@@ -63,7 +63,7 @@ inline bool picture_shown(const lv_image_dsc_t *image) {
 #if LV_USE_IMAGE
   bool shown = false;
   auto on = [&](lv_obj_t *obj) { if (draws(obj, image)) shown = true; };
-  each_card([&](Widgets &w) { on(w.picture); if (w.extra_mode == "media") on(w.parts[MEDIA_PICTURE]); if (plugin_host::picture_draws(w, image)) shown = true; on(face_picture(w)); });
+  each_card([&](Widgets &w) { on(w.picture); if (w.drawn == Drawn::MEDIA) on(w.parts[media_part::PICTURE]); if (plugin_host::picture_draws(w, image)) shown = true; on(face_picture(w)); });
   on(media_detail_picture);
   on(camera_picture);
   on(alert_picture);
@@ -81,7 +81,7 @@ inline bool picture_shown(const lv_image_dsc_t *image) {
 // it may make way (picture_store::collect), and its page asks for it again when it comes back.
 inline bool picture_away(const lv_image_dsc_t *image) {
 #if LV_USE_IMAGE
-  const auto drawn = [&](Widgets &w) { return draws(w.picture, image) || (w.extra_mode == "media" && draws(w.parts[MEDIA_PICTURE], image)) || plugin_host::picture_draws(w, image) || draws(face_picture(w), image); };
+  const auto drawn = [&](Widgets &w) { return draws(w.picture, image) || (w.drawn == Drawn::MEDIA && draws(w.parts[media_part::PICTURE], image)) || plugin_host::picture_draws(w, image) || draws(face_picture(w), image); };
   for (auto &w : widgets) if (drawn(w)) return false;
   if (draws(media_detail_picture, image) || draws(camera_picture, image) || draws(alert_picture, image) || media_library::draws(image) ||
       plugin_host::card_draws(image))
@@ -102,11 +102,11 @@ inline void picture_let_go(const lv_image_dsc_t *image) {
 #if LV_USE_IMAGE
   for (auto *set : kept_sets) if (set) for (auto &w : *set) {
     bool took = false;
-    for (lv_obj_t *picture : {w.picture, w.extra_mode == "media" ? w.parts[MEDIA_PICTURE] : nullptr, face_picture(w)})
+    for (lv_obj_t *picture : {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
       if (draws(picture, image)) { lv_image_set_src(picture, nullptr); lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN); took = true; }
     if (plugin_host::picture_let_go(w, image)) took = true;
     if (!took) continue;
-    if (w.extra_mode == "media") w.cover_shown.clear();
+    if (w.drawn == Drawn::MEDIA) w.cover_shown.clear();
     if (w.index < model.count) mark_tile(w.index, redraw_log::TileWhy::picture);
   }
 #else
@@ -276,11 +276,11 @@ inline bool on_glass(const Widgets &w) {
 // A media tile's cover is here: the tile on the glass draws itself again, a kept page's card takes it at once.
 inline void tile_cover_arrived(size_t index) {
   each_card([&](Widgets &w) {
-    if (w.index != index || w.extra_mode != "media" || w.cover_entity.empty()) return;
+    if (w.index != index || w.drawn != Drawn::MEDIA || w.cover_entity.empty()) return;
     if (on_glass(w)) { refresh_tile(index, redraw_log::TileWhy::picture); return; }
     const std::string key = album_key(w);
     if (auto *src = picture_of(key)) {
-      w.parts[MEDIA_PICTURE] = media_picture_show(w.extra, w.parts[MEDIA_PICTURE], w.cover_rect, src);
+      w.parts[media_part::PICTURE] = media_picture_show(w.extra, w.parts[media_part::PICTURE], w.cover_rect, src);
       w.cover_shown = key;
       w.cover_hold = 0;
       changes.mark_tile(index);  // the card changed off the glass: its kept page knows it drew this cover
@@ -297,7 +297,7 @@ inline void cover_forget_pictures() {
 #ifdef SD_MOD_VACUUM_CARD
   vacuum_card::forget_pictures();
 #endif
-  for (auto &w : widgets) if (w.extra_mode == "media" && w.parts[MEDIA_PICTURE]) { lv_obj_delete(w.parts[MEDIA_PICTURE]); w.parts[MEDIA_PICTURE] = nullptr; w.cover_shown.clear(); }
+  for (auto &w : widgets) if (w.drawn == Drawn::MEDIA && w.parts[media_part::PICTURE]) { lv_obj_delete(w.parts[media_part::PICTURE]); w.parts[media_part::PICTURE] = nullptr; w.cover_shown.clear(); }
 }
 inline void pictures_round();
 }  // namespace runtime_tiles

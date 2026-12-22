@@ -41,7 +41,7 @@ class StateColours(unittest.TestCase):
     def test_a_camera_picture_smaller_than_its_card_is_dark_around_it(self):
         # Kept as a quote: the firmware preview asks no picture for a camera tile, so it cannot show a picture smaller
         # than its card (the picture cap, firmware 0.9.0) yet; to be replaced by the host render (tools/render).
-        self.assertIn('press_ground(w.tile,letterboxed(w)?theme::color(theme::CAMERA_PAGE):lv_color_hex(theme::surface(',
+        self.assertIn('press_ground(w.tile,letterbox?theme::color(theme::CAMERA_PAGE):lv_color_hex(theme::surface(',
                       runtime_source())
 
 

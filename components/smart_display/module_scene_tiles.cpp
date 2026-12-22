@@ -532,7 +532,7 @@ static void fill_spec(View &v, int width, int height, weather_sky::Spec::Words w
 }
 
 void render(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
-  begin_extra(w, "scene", content_w, content_h);
+  begin_extra(w, Drawn::SCENE, content_w, content_h);
   auto *&obj = w.parts[0];
   View *v = nullptr;
   if (!obj) {

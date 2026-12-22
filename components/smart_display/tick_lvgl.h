@@ -177,17 +177,17 @@ inline void tick() {
       // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
       if(t.favorite()&&w.index<TILES_MAX&&favorite_started_at[w.index]&&!favorite_starting(w.index,t))card(w.index);
       // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
-      if(beat && (w.extra_mode=="media" || w.extra_mode=="media_large") && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
+      if(beat && (w.drawn==Drawn::MEDIA || w.drawn==Drawn::MEDIA_LARGE) && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[media_part::FILL] && !lv_obj_has_flag(w.parts[media_part::FILL],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[media_part::FILL],w.parts[media_part::ELAPSED],w.media_bar_w);
       // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A
       // stream that just became one (media_live) draws it again with "Live".
-      if(w.extra_mode=="media" && ((w.cover_hold && static_cast<int32_t>(esphome::millis()-w.cover_hold)>=0) || media_live(t)!=w.media_live))refresh_tile(w.index, redraw_log::TileWhy::picture);
+      if(w.drawn==Drawn::MEDIA && ((w.cover_hold && static_cast<int32_t>(esphome::millis()-w.cover_hold)>=0) || media_live(t)!=w.media_live))refresh_tile(w.index, redraw_log::TileWhy::picture);
       // The second hand moves on its own: only its line is redrawn, and it hides during standby. Only while the
       // slot's parts are a dial: right after a page switch the slot already names the clock while its parts still
       // belong to the card drawn before (a forecast's hour labels take part 18 too), until the fill draws the dial.
       // A single dial is drawn as "calendar", a wide or full one as "analog"; firmware 0.2.62-0.2.64 moved only the
       // latter, so the hand of a single clock stood still (0.2.65). Part 18 must be the hand's own line either way.
-      else if(!still && w.parts[18] && lv_obj_check_type(w.parts[18],&lv_line_class) && w.points &&
-              (((w.extra_mode=="analog" || w.extra_mode=="calendar") && t.display=="analog") || (w.extra_mode=="calm" && t.display=="dial")) && t.is_clock())second_hand(w,now);
+      else if(!still && w.parts[clock_part::SECOND_HAND] && lv_obj_check_type(w.parts[clock_part::SECOND_HAND],&lv_line_class) && w.points &&
+              (((w.drawn==Drawn::ANALOG || w.drawn==Drawn::ANALOG_DATE) && t.display=="analog") || (w.drawn==Drawn::CALM && t.display=="dial")) && t.is_clock())second_hand(w,now);
     }
   }
   if(redraw && refresh)refresh();

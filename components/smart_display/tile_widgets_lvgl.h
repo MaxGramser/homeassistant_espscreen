@@ -83,6 +83,8 @@ inline int rest_content_width(const Widgets &w) {
   // never fitted and every wide card lost its controls (a reTerminal Sticky standing up, 2026-12-03).
   return std::max(1, content_width(w) / 2);
 }
+// The board's icon circle (TILE_ICON_SIZE), or the look's where it states none.
+inline int base_circle(const Widgets &w) { return w.base_circle > 0 ? w.base_circle : ui::px(ui::large() ? 54 : 36); }
 // The head of a card: the icon circle at the left, the name and the state as two lines beside it. One rule for
 // every card that draws it (a single or double-width card, the top of a full-page card), whatever grid the board
 // has: the row is centred on the room it got, never on a place typed per board, so two rows or three on the same
@@ -218,7 +220,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_set_height(title,lv_font_get_line_height(lv_obj_get_style_text_font(title,LV_PART_MAIN)));
   lv_obj_set_height(value,lv_font_get_line_height(w.value_font));
   lv_label_set_long_mode(title,LV_LABEL_LONG_DOT);lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
-  w.progress=kit::room(tile,{0,0,0,3});lv_obj_align(w.progress,LV_ALIGN_BOTTOM_LEFT,0,0);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+  
   // The strip along the card's foot. Its track and fill follow the card's palette (render_slot), which is drawn before
   // it shows.
   w.slider=kit::slider(tile,{.at={0,0,width-24,ui::px(ui::large()?28:10)},.on_move=slider_event,.user=(void*)(uintptr_t)index});
@@ -291,10 +293,11 @@ inline void pad_vertical(lv_obj_t *obj, int value) {
 inline void set_line_width(lv_obj_t *obj, int value) { if (lv_obj_get_style_line_width(obj, LV_PART_MAIN) != value) lv_obj_set_style_line_width(obj, value, 0); }
 // A graph as a picture of its own (graph_picture.h, 12-09): its points, where it stands in the card's layer, and its
 // pixels, in PSRAM, drawn again only when its points, size or colours changed (`key`).
-struct GraphPicture {
+struct GraphPicture : FaceState {
   float xs[graph_picture::MOST]{}, ys[graph_picture::MOST]{};
   unsigned n=0; int x=0, y=0, w=0, h=0, stroke=0;
   uint32_t key=0; uint16_t *px=nullptr; size_t room=0; lv_image_dsc_t dsc{};
+  ~GraphPicture() override {if(px){lv_image_cache_drop(&dsc);roomy::release(px);}}
 };
 // A board with PSRAM draws its graphs as pictures; a board without (the CYD) keeps the memory and draws the same gentled
 // points with LVGL's line. A glass of ink has no shades to mix. The host program (renders, the editor's preview) draws
@@ -313,16 +316,10 @@ inline bool graph_as_picture() {
   return theme::shades();
 #endif
 }
-inline void graph_picture_release(Widgets &w) {
-  auto *g=w.graph_picture;if(!g)return;
-  if(g->px){lv_image_cache_drop(&g->dsc);roomy::release(g->px);}
-  delete g;w.graph_picture=nullptr;
-}
 #ifdef SD_GRAPH_PICTURE
 inline uint32_t graph_hex(lv_color_t c){return (uint32_t(c.red)<<16)|(uint32_t(c.green)<<8)|c.blue;}
 // Draws the picture at its place in the layer, making its pixels first when something they show changed.
-inline void graph_picture_draw(Widgets &w,lv_layer_t *layer,const lv_area_t &area) {
-  auto &g=*w.graph_picture;
+inline void graph_picture_draw(const Widgets &w,GraphPicture &g,lv_layer_t *layer,const lv_area_t &area) {
   if(g.n<2||g.w<1||g.h<1)return;
   const lv_color_t ground=ground_under(w.tile);
   const uint32_t line=graph_hex(w.graph_line),under=graph_hex(lv_color_mix(w.fill_color,ground,w.fill_opa)),floor=graph_hex(ground);
@@ -360,36 +357,32 @@ inline void hide_extra(Widgets &w) {
   // A plugin's tile goes as soon as its card shows something else (plugin_api.h), not when the slot next draws a custom
   // card: its object first, then its parts, as end_extra does. Its layer holds nothing of Tessera's worth keeping. A
   // kept card set off the glass keeps its plugin tiles: keep_page hides a kept card's tile, never its extra layer.
-  if(w.plugin){plugin_host::release(w);lv_obj_clean(w.extra);w.extra_mode.clear();free_points(w.points);}
+  if(w.drawn==Drawn::PLUGIN){w.face_state.reset();lv_obj_clean(w.extra);w.drawn=Drawn::NONE;free_points(w.points);}
 }
 inline void end_extra(Widgets &w) {
   if(!w.extra)return;
   hide_extra(w);
-  if(!w.extra_mode.empty()){
+  if(w.drawn!=Drawn::NONE){
     if(captured_slider&&std::find(w.parts.begin(),w.parts.end(),captured_slider)!=w.parts.end()){captured_slider=nullptr;slider_changed=false;}
-    if(w.energy)energy_view::release(w);
-    if(w.calendar)calendar_view::release(w);
-    if(w.meter)meter_view::release(w);
-#ifdef SD_MOD_TEXT_CARD
-    if(w.text)text_card_view::release(w);
-#endif
-#ifdef SD_MOD_TODO
-    if(w.todo)todo_view::release(w);
-#endif
-#ifdef SD_MOD_VACUUM_CARD
-    if(w.vacuum_face)vacuum_face::release(w);
-#endif
-    if(w.plugin)plugin_host::release(w);
-    graph_picture_release(w);
-    lv_obj_clean(w.extra);w.parts.fill(nullptr);w.extra_mode.clear();free_points(w.points);}
+    w.face_state.reset();
+    lv_obj_clean(w.extra);w.parts.fill(nullptr);w.drawn=Drawn::NONE;free_points(w.points);}
 }
 // Two triangles per segment between the polyline and its baseline. No canvas
 // buffer is needed, so the CYD can afford it as well.
-// The Widgets whose extra layer this is, wherever keep_page moved it: the slots and the kept sets.
+// The card whose extra layer this is, wherever keep_page moved it: the slots and the kept sets.
 inline Widgets *extra_owner(lv_obj_t *extra) {
   for (auto &w : widgets) if (w.extra == extra) return &w;
   for (auto *set : kept_sets) if (set) for (auto &w : *set) if (w.extra == extra) return &w;
   return nullptr;
+}
+// The card a canvas in that layer stands on, and what its face keeps: a face's draw event starts here.
+inline Widgets *card_of(lv_obj_t *canvas) {
+  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
+  return extra ? extra_owner(extra) : nullptr;
+}
+template <class State> inline State *state_under(lv_obj_t *canvas, Drawn drawn) {
+  const Widgets *w = card_of(canvas);
+  return w ? state_of<State>(*w, drawn) : nullptr;
 }
 // The card a layer's draw event belongs to. The pointer given at creation names the slot the layer was made in; after
 // keep_page swapped Widgets it may be another card's, so the layer's own card is looked up when they differ.
@@ -403,8 +396,8 @@ inline void extra_draw(lv_event_t *e) {
   if(!owner)return;
   auto &w=*owner;
 #ifdef SD_GRAPH_PICTURE
-  if(w.graph_picture && w.graph_picture->n>=2 && w.extra_mode=="graph"){
-    lv_area_t area;lv_obj_get_coords(w.extra,&area);graph_picture_draw(w,lv_event_get_layer(e),area);return;
+  if(auto *graph=state_of<GraphPicture>(w,Drawn::GRAPH);graph && graph->n>=2){
+    lv_area_t area;lv_obj_get_coords(w.extra,&area);graph_picture_draw(w,*graph,lv_event_get_layer(e),area);return;
   }
 #endif
   if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
@@ -423,7 +416,7 @@ inline void extra_draw(lv_event_t *e) {
 inline void extra_edges(lv_event_t *e) {
   auto *owner=extra_of(e);
   CardScope look(static_cast<lv_obj_t *>(lv_event_get_current_target(e)));
-  if(!owner || owner->fill_w<=0 || owner->extra_mode!="graph" || !theme::shades())return;
+  if(!owner || owner->fill_w<=0 || owner->drawn!=Drawn::GRAPH || !theme::shades())return;
   auto &w=*owner;
   const int band=std::min(rolling_line::soft_edge_width()*3/4,w.fill_w/6);
   if(band<2)return;
@@ -433,7 +426,7 @@ inline void extra_edges(lv_event_t *e) {
   rolling_line::soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
   rolling_line::soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
 }
-inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
+inline void begin_extra(Widgets &w,Drawn mode,int width,int height) {
   if(!w.extra){
     w.extra=kit::canvas(w.tile,extra_draw,{},&w);
     lv_obj_add_event_cb(w.extra,extra_edges,LV_EVENT_DRAW_POST,&w);
@@ -450,14 +443,14 @@ inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
                                                lv_obj_get_style_space_right(tile,LV_PART_MAIN),lv_obj_get_style_space_bottom(tile,LV_PART_MAIN)}));
     },LV_EVENT_REFR_EXT_DRAW_SIZE,nullptr);
   }
-  if(w.extra_mode!=mode || w.extra_full!=w.full){end_extra(w);w.extra_mode=mode;w.extra_full=w.full;w.points=(w.extra_mode=="tall"||w.extra_mode=="cover_tilt")?nullptr:new_points();w.paint_again();}
+  if(w.drawn!=mode || w.extra_full!=w.full){end_extra(w);w.drawn=mode;w.extra_full=w.full;w.points=(w.drawn==Drawn::TALL||w.drawn==Drawn::COVER_TILT)?nullptr:new_points();w.paint_again();}
   w.fill_points=nullptr;w.fill_count=0;w.fill_w=0;
   // Parts that were hidden kept the colours of the card they last showed.
   if(lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN)){w.paint_again();lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_HIDDEN);}
   lv_obj_set_pos(w.extra,0,0);lv_obj_set_size(w.extra,width,height);
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
   // on a one-row card, and a big font's letters below the line (a date's y and p) are not cut off.
-  const bool face=w.extra_mode=="calm"||w.extra_mode=="flip"||w.extra_mode=="digital"||w.extra_mode=="bedside"||w.extra_mode=="library"||w.extra_mode=="scene";
+  const bool face=w.drawn==Drawn::CALM||w.drawn==Drawn::FLIP||w.drawn==Drawn::DIGITAL||w.drawn==Drawn::BEDSIDE||w.drawn==Drawn::LIBRARY||w.drawn==Drawn::SCENE;
   if(face!=lv_obj_has_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE)){
     if(face)lv_obj_add_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);else lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   }

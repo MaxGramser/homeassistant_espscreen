@@ -149,7 +149,7 @@ inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_f
 // high, render_tall draws it among the card's parts): the panel holds the keys alone; -1 the keys alone, without room
 // for the volume; 0 lays the volume over the keys.
 // Compiled on its own (tile_panel.cpp): on Xtensa main.cpp's literal pool is at the edge of its reach.
-int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h,int standing=0);
+int layout_panel(Widgets &w,const Tile &t,int content_w,int content_h,int standing=0);
 inline theme::Face card_face(const Widgets &w) {
   const theme::Face given = plugin_host::face(w);
   if (given.kind != theme::Face::CARD || w.index >= model.count) return given;
@@ -258,7 +258,8 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
 }
 // A busy card is covered by a translucent white sheet with a small spinner until
 // Home Assistant confirms; the sheet also swallows taps meanwhile.
-inline void set_busy(Widgets &w,bool busy,bool large){
+inline void set_busy(Widgets &w,bool busy){
+  const bool large=ui::large();
   if(!busy){if(w.busy)lv_obj_add_flag(w.busy,LV_OBJ_FLAG_HIDDEN);return;}
   if(!w.busy){
     w.busy=kit::box(w.tile,{.radius=lv_obj_get_style_radius(w.tile,LV_PART_MAIN)});
@@ -294,13 +295,12 @@ inline void set_loading(Widgets &w,bool on,int width,int height){
 // (clock, forecast, sun path) simply get the whole page.
 // A media player over the whole page (firmware 0.2.64+): the head as on every full card, and under it the media card
 // itself, wide: the cover at the left, the track, the bar and the keys beside it, the volume row along the bottom.
-// Parts: 0 placeholder, 1 its icon, 2 title, 3 artist, 4 track, 5 fill, 6 elapsed, 7 total, 8-10 keys, 11 volume
-// down, 12 slider, 13 volume up (firmware 0.39.0; a mute key and the percentage before), MEDIA_PICTURE (14) the cover. Built once per slot and moved on every redraw.
+// Its parts are named in media_part (widgets_lvgl.h), built once per slot and moved on every redraw.
 inline void media_tile_key_event(lv_event_t *e){
   unsigned code=(uintptr_t)lv_event_get_user_data(e);unsigned slot=code/16,n=code%16;
   if(slot>=widgets.size() || n>2)return;
   auto &w=widgets[slot];
-  if(!enabled || !fresh() || w.index>=model.count || w.extra_mode!="media")return;
+  if(!enabled || !fresh() || w.index>=model.count || w.drawn!=Drawn::MEDIA)return;
   if(lv_obj_has_state(lv_event_get_target_obj(e),LV_STATE_DISABLED))return;
   const uint32_t now=esphome::millis();
   auto &t=model.tiles[w.index];
@@ -309,14 +309,15 @@ inline void media_tile_key_event(lv_event_t *e){
   if(!t.available() || t.waiting(now))return;
   (n==0?media_previous:n==2?media_next:media_off(t)?media_turn_on:media_play)(t,0);
 }
-inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,int content_h,int head_h){
+inline void render_media_full(Widgets &w,const Tile &t,int content_w,int content_h,int head_h){
+  const bool big=ui::large();
   using namespace media_card;
   using namespace tile_controls;
   const auto &x=t.extra();
   const Metrics m=media_metrics(big,x.media_duration);
   const int top=head_h+(ui::px(big?8:4));
   const Layout l=layout(m,content_w,std::max(40,content_h-top-(ui::px(big?4:2))));
-  begin_extra(w,"media",content_w,content_h);
+  begin_extra(w,Drawn::MEDIA,content_w,content_h);
   auto at=[&](Rect r){r.y+=top;return r;};
   const bool usable=fresh()&&t.available(),track=usable&&has_track(t.state),play=media_card::playing(t.state);
   const uint32_t f=t.supported;auto can=[&](uint32_t bit){return usable&&(!f||(f&bit));};
@@ -324,15 +325,15 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   // The placeholder and the player's icon; the cover comes over them once the app served it. A board that draws no
   // pictures has neither (firmware 0.46.0): the player stands in the middle of the room instead.
   if(l.art.w){
-    w.parts[0]=media_box(w.extra,w.parts[0],at(l.art),theme::field(theme::ha::LIGHT_BLUE,51),l.art_radius);
-    theme::rim(w.parts[0],true);
-    lv_obj_remove_flag(w.parts[0],LV_OBJ_FLAG_HIDDEN);
+    w.parts[media_part::ART]=media_box(w.extra,w.parts[media_part::ART],at(l.art),theme::field(theme::ha::LIGHT_BLUE,51),l.art_radius);
+    theme::rim(w.parts[media_part::ART],true);
+    lv_obj_remove_flag(w.parts[media_part::ART],LV_OBJ_FLAG_HIDDEN);
     const std::string glyph=icon_for(t);
     // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
     const lv_font_t *placeholder_font=big_icon_font&&font_has(big_icon_font,glyph)&&lv_font_get_line_height(big_icon_font)<=l.art.h?big_icon_font:w.icon_font;
-    if(!w.parts[1]){w.parts[1]=lv_label_create(w.parts[0]);lv_obj_remove_flag(w.parts[1],LV_OBJ_FLAG_CLICKABLE);}
-    set_font(w.parts[1],placeholder_font);set_color(w.parts[1],LV_STYLE_TEXT_COLOR,theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));label(w.parts[1],glyph);lv_obj_center(w.parts[1]);
-  }else if(w.parts[0])lv_obj_add_flag(w.parts[0],LV_OBJ_FLAG_HIDDEN);
+    if(!w.parts[media_part::GLYPH]){w.parts[media_part::GLYPH]=lv_label_create(w.parts[media_part::ART]);lv_obj_remove_flag(w.parts[media_part::GLYPH],LV_OBJ_FLAG_CLICKABLE);}
+    set_font(w.parts[media_part::GLYPH],placeholder_font);set_color(w.parts[media_part::GLYPH],LV_STYLE_TEXT_COLOR,theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));label(w.parts[media_part::GLYPH],glyph);lv_obj_center(w.parts[media_part::GLYPH]);
+  }else if(w.parts[media_part::ART])lv_obj_add_flag(w.parts[media_part::ART],LV_OBJ_FLAG_HIDDEN);
   // The colour behind the cover's rounded corners: the card's own, as the palette below will paint it (firmware 0.3.2).
   // Read from the card, it was the colour of whatever the card showed before, so a new card asked for a cover with the
   // wrong corners first and for the right one after its first drawing.
@@ -345,15 +346,15 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   lv_image_dsc_t *src=pictured?picture_of(album_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground)):nullptr;
   if(src){
     const std::string key=album_key(w.cover_entity,w.cover_mark,w.cover_size,w.cover_ground);
-    w.parts[MEDIA_PICTURE]=media_picture_show(w.extra,w.parts[MEDIA_PICTURE],at(l.art),src);w.cover_shown=key;w.cover_hold=0;
-  }else if(w.parts[MEDIA_PICTURE]){
+    w.parts[media_part::PICTURE]=media_picture_show(w.extra,w.parts[media_part::PICTURE],at(l.art),src);w.cover_shown=key;w.cover_hold=0;
+  }else if(w.parts[media_part::PICTURE]){
     // The player's cover of before stays while the next one is on its way, and a moment while it shows none, as on the
     // card (MediaFace, firmware 0.52.0): the square stood empty between two tracks. Only where the store keeps it.
     const uint32_t now=esphome::millis();
     const bool keep=pictures_kept()&&!warming&&w.cover_shown.rfind("cover|"+t.entity+"|",0)==0;
     if(keep&&!w.cover_hold)w.cover_hold=(now+(pictured?MEDIA_FACE_WAIT_MS:MEDIA_FACE_HOLD_MS))|1;
     if(!keep||static_cast<int32_t>(now-w.cover_hold)>=0){
-      lv_obj_delete(w.parts[MEDIA_PICTURE]);w.parts[MEDIA_PICTURE]=nullptr;
+      lv_obj_delete(w.parts[media_part::PICTURE]);w.parts[media_part::PICTURE]=nullptr;
       w.cover_shown.clear();w.cover_hold=0;
     }
   }
@@ -364,9 +365,9 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
     auto *p=part_label(w,i,font,r.x,r.y+top,r.w,align,value);lv_label_set_long_mode(p,LV_LABEL_LONG_DOT);set_color(p,LV_STYLE_TEXT_COLOR,theme::color(role));lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);return p;
   };
   // The title and the artist line roll by when they are too long (firmware 0.2.77+), as on the card.
-  marquee(text(2,title_font,l.title,words_align,track&&!x.media_title.empty()?x.media_title:std::string(idle_text(usable?t.state:"unavailable")),theme::INK));
-  if(l.artist)marquee(text(3,artist_font,l.artist_line,words_align,track?subtitle(x.media_artist,x.media_album):std::string(),theme::MUTED));
-  else if(w.parts[3])lv_obj_add_flag(w.parts[3],LV_OBJ_FLAG_HIDDEN);
+  marquee(text(media_part::TITLE,title_font,l.title,words_align,track&&!x.media_title.empty()?x.media_title:std::string(idle_text(usable?t.state:"unavailable")),theme::INK));
+  if(l.artist)marquee(text(media_part::ARTIST,artist_font,l.artist_line,words_align,track?subtitle(x.media_artist,x.media_album):std::string(),theme::MUTED));
+  else if(w.parts[media_part::ARTIST])lv_obj_add_flag(w.parts[media_part::ARTIST],LV_OBJ_FLAG_HIDDEN);
   // The progress bar and its times, wherever the keys are: at nought with 0:00 at both ends without a track or a length
   // (a stream, the moment between two tracks), as on the card (firmware 0.52.0; it went and came back before).
   // A stream keeps the bar empty, with "Live" where the time stands (media_live).
@@ -374,17 +375,17 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   const bool barred=!(usable&&media_off(t)),timed=track&&x.media_duration,live=media_live(t);
   w.media_live=live;
   if(barred){
-    w.parts[4]=media_box(w.extra,w.parts[4],at(l.bar),theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[4],LV_OBJ_FLAG_HIDDEN);
-    theme::rim(w.parts[4],true);  // on paper the track is paper: without its rim the bar was a loose dash
+    w.parts[media_part::BAR]=media_box(w.extra,w.parts[media_part::BAR],at(l.bar),theme::hex(theme::TRACK),LV_RADIUS_CIRCLE);lv_obj_remove_flag(w.parts[media_part::BAR],LV_OBJ_FLAG_HIDDEN);
+    theme::rim(w.parts[media_part::BAR],true);  // on paper the track is paper: without its rim the bar was a loose dash
     Rect fill=at(l.bar);fill.w=std::max(l.bar.h,timed?l.bar.w*std::max(0,progress(x.media_position,x.media_position_at,now_epoch(),play,x.media_duration))/1000:0);
-    w.parts[5]=media_box(w.extra,w.parts[5],fill,media_accent(),LV_RADIUS_CIRCLE);
-    if(live)lv_obj_add_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN);else lv_obj_remove_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN);
-  }else for(unsigned i:{4u,5u})if(w.parts[i])lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
+    w.parts[media_part::FILL]=media_box(w.extra,w.parts[media_part::FILL],fill,media_accent(),LV_RADIUS_CIRCLE);
+    if(live)lv_obj_add_flag(w.parts[media_part::FILL],LV_OBJ_FLAG_HIDDEN);else lv_obj_remove_flag(w.parts[media_part::FILL],LV_OBJ_FLAG_HIDDEN);
+  }else for(unsigned i:{media_part::BAR,media_part::FILL})if(w.parts[i])lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
   if(barred&&l.times){
-    if(live)text(6,small,l.elapsed,LV_TEXT_ALIGN_LEFT,tr(txt::camera_live),theme::INK);
-    else text(6,small,l.elapsed,LV_TEXT_ALIGN_LEFT,clock_text(timed?elapsed_seconds(x.media_position,x.media_position_at,now_epoch(),play,x.media_duration):0),theme::SUBTLE);
-    text(7,small,l.total,LV_TEXT_ALIGN_RIGHT,live?std::string():clock_text(timed?x.media_duration:0),theme::SUBTLE);
-  }else for(unsigned i:{6u,7u})if(w.parts[i])lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
+    if(live)text(media_part::ELAPSED,small,l.elapsed,LV_TEXT_ALIGN_LEFT,tr(txt::camera_live),theme::INK);
+    else text(media_part::ELAPSED,small,l.elapsed,LV_TEXT_ALIGN_LEFT,clock_text(timed?elapsed_seconds(x.media_position,x.media_position_at,now_epoch(),play,x.media_duration):0),theme::SUBTLE);
+    text(media_part::TOTAL,small,l.total,LV_TEXT_ALIGN_RIGHT,live?std::string():clock_text(timed?x.media_duration:0),theme::SUBTLE);
+  }else for(unsigned i:{media_part::ELAPSED,media_part::TOTAL})if(w.parts[i])lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);
   // The keys and the volume row. Their events carry the slot: the tile in it may change with the page. An off player
   // shows one power key and no volume row.
   const lv_font_t *key_font=mini_icon_font?mini_icon_font:w.icon_font;
@@ -392,17 +393,17 @@ inline void render_media_full(Widgets &w,const Tile &t,bool big,int content_w,in
   auto show=[&](unsigned i,bool on){if(w.parts[i]){if(on)lv_obj_remove_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(w.parts[i],LV_OBJ_FLAG_HIDDEN);}};
   const bool off=usable && media_off(t), volume=!off && std::isfinite(t.volume);
   if(off){
-    w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=glyph::STANDBY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_TURN_ON),.on_tap=media_tile_key_event,.user=user(1)});
-    show(9,can(feature::MEDIA_TURN_ON));
+    w.parts[media_part::PLAY]=media_key(w.extra,w.parts[media_part::PLAY],{.at=at(l.play),.icon=glyph::STANDBY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_TURN_ON),.on_tap=media_tile_key_event,.user=user(1)});
+    show(media_part::PLAY,can(feature::MEDIA_TURN_ON));
   }else{
-    w.parts[8]=media_key(w.extra,w.parts[8],{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=media_tile_key_event,.user=user(0)});
-    w.parts[9]=media_key(w.extra,w.parts[9],{.at=at(l.play),.icon=play?glyph::PAUSE:glyph::PLAY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=media_tile_key_event,.user=user(1)});
-    w.parts[10]=media_key(w.extra,w.parts[10],{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_NEXT),.on_tap=media_tile_key_event,.user=user(2)});
-    show(9,true);
+    w.parts[media_part::PREVIOUS]=media_key(w.extra,w.parts[media_part::PREVIOUS],{.at=at(l.prev),.icon=glyph::PREVIOUS,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_PREVIOUS),.on_tap=media_tile_key_event,.user=user(0)});
+    w.parts[media_part::PLAY]=media_key(w.extra,w.parts[media_part::PLAY],{.at=at(l.play),.icon=play?glyph::PAUSE:glyph::PLAY,.font=w.icon_font,.tone=kit::ACCENT,.enabled=can(feature::MEDIA_PLAY|feature::MEDIA_PAUSE),.on_tap=media_tile_key_event,.user=user(1)});
+    w.parts[media_part::NEXT]=media_key(w.extra,w.parts[media_part::NEXT],{.at=at(l.next),.icon=glyph::NEXT,.font=key_font,.tone=kit::RIMLESS,.enabled=can(feature::MEDIA_NEXT),.on_tap=media_tile_key_event,.user=user(2)});
+    show(media_part::PLAY,true);
   }
-  show(8,!off);show(10,!off);
-  if(volume)media_volume_row(w.extra,&w.parts[11],at(l.minus),at(l.volume),at(l.plus),t,big,usable,(void*)(uintptr_t)w.index,false,key_font);
-  show(11,volume);show(12,volume);show(13,volume);
+  show(media_part::PREVIOUS,!off);show(media_part::NEXT,!off);
+  if(volume)media_volume_row(w.extra,&w.parts[media_part::DOWN],at(l.minus),at(l.volume),at(l.plus),t,big,usable,(void*)(uintptr_t)w.index,false,key_font);
+  show(media_part::DOWN,volume);show(media_part::VOLUME,volume);show(media_part::UP,volume);
 }
 // A thermostat's mode bar (firmware 0.3.3): under its -/+ on a card of "Temperature and mode" (the tall card's parts
 // 2 and 4..9) and on its own as the panel of "Mode" (the panel's pill and segments, firmware 0.19.0). One bar, one
@@ -412,7 +413,7 @@ constexpr int CLIMATE_MODE_PARTS=climate_tile::SEGMENTS;
 // The segments of the bar a card shows: its panel's for "Mode", its tall card's otherwise.
 inline lv_obj_t *const *mode_bar_segments(const Widgets &w){
   if(w.panel_mode=="mode")return w.segments.data();
-  return w.extra_mode=="tall"?&w.parts[4]:nullptr;
+  return w.drawn==Drawn::TALL?&w.parts[4]:nullptr;
 }
 inline void climate_mode_key_event(lv_event_t *e){
   const unsigned code=(uintptr_t)lv_event_get_user_data(e),slot=code/16,n=code%16;
@@ -569,7 +570,7 @@ inline std::array<uint8_t,TILES_MAX> cover_swapped{};
 inline void cover_tile_key_event(lv_event_t *e){
   const unsigned tag=(uintptr_t)lv_event_get_user_data(e),slot=tag/16,part=tag%16;
   if(slot>=widgets.size()||(part>=9&&part!=15))return;
-  auto &w=widgets[slot];if(w.index>=model.count||w.extra_mode!="cover_tilt")return;
+  auto &w=widgets[slot];if(w.index>=model.count||w.drawn!=Drawn::COVER_TILT)return;
   const auto &t=model.tiles[w.index];
   if(part==15){
     if(!enabled||!screen_input::touch_guard.accept(esphome::millis(),600+tag))return;
@@ -613,8 +614,8 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
   // must not interrupt an active drag).
   const int signature=(int)t.supported+(tile_controls::panel_kind(t)=="position"?256:0)+
     (tile_controls::panel_kind(t)=="buttons"?512:0)+(theme::dark?1024:0)+(swapped?2048:0)+(int)l.tier*4096;
-  if(w.extra_mode=="cover_tilt"&&(w.hand_cx!=width||w.hand_cy!=height||w.hand_width!=signature))end_extra(w);
-  begin_extra(w,"cover_tilt",width,height);w.hand_cx=width;w.hand_cy=height;w.hand_width=signature;
+  if(w.drawn==Drawn::COVER_TILT&&(w.hand_cx!=width||w.hand_cy!=height||w.hand_width!=signature))end_extra(w);
+  begin_extra(w,Drawn::COVER_TILT,width,height);w.hand_cx=width;w.hand_cy=height;w.hand_width=signature;
   const int slot=&w-widgets.data(),gap=ui::px(ui::large()?8:4);
   const bool ready=fresh()&&t.available()&&!t.waiting(esphome::millis());
   const lv_font_t *icons=mini_icon_font?mini_icon_font:w.icon_font;

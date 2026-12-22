@@ -996,7 +996,7 @@ SAVER_PROBE = '''    - action: render_standby
             // The keys of a large cover tile on the glass (media_large.h): which, and the centre of each.
             std::string keys;
             for (auto &w : runtime_tiles::widgets) {
-              if (w.extra_mode != "media_large") continue;
+              if (w.drawn != runtime_tiles::Drawn::MEDIA_LARGE) continue;
               const std::pair<unsigned, const char *> parts[] = {{8, "0"}, {9, "1"}, {10, "2"}, {11, "minus"}, {13, "plus"}};
               for (const auto &part : parts) {
                 auto *key = w.parts[part.first];

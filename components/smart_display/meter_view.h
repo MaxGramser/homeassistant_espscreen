@@ -12,6 +12,4 @@ namespace meter_view {
 struct View;  // a card's plan and what it shows
 // Draws the meter into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
-// The slot shows another card: its plan goes.
-void release(runtime_tiles::Widgets &w);
 }  // namespace meter_view

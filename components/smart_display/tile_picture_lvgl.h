@@ -36,7 +36,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   // The question's look (a.dark, part of the picture's key) and its ground are the card's (docs/THEME.md).
   CardScope look(w);
   // A plugin tile's places (plugin API 0.10): its parts, measured by the host.
-  if (w.plugin) return plugin_host::picture_ask(w, t, a);
+  if (w.drawn==Drawn::PLUGIN) return plugin_host::picture_ask(w, t, a);
 #ifdef SD_MOD_VACUUM_CARD
   // A robot's map on its larger tile: the map's place, on the frame's colour, drawn by the app from the robot's map.
   if (vacuum_face::picture(w)) {
@@ -119,7 +119,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
   if (vacuum_face::picture(w)) { vacuum_face::picture_place(w, t); return; }
 #endif
   // A plugin tile's picture is an atlas of its places' pieces (plugin API 0.10): the host lays each on its place.
-  if (w.plugin) {
+  if (w.drawn==Drawn::PLUGIN) {
     const bool its = tile_picture::belongs(w.art_key, w.index, t.entity);
     lv_image_dsc_t *src = its ? picture_of(w.art_key) : nullptr;
 #if LV_USE_IMAGE
@@ -210,7 +210,7 @@ inline void tile_picture_done(size_t index, picture_loader::Outcome outcome) {
   // their blocks, not a picture of the addresses before.
   if (!shows(outcome) && index < model.count)
     each_card([&](Widgets &w) {
-      if (w.index != index || !w.plugin) return;
+      if (w.index != index || w.drawn!=Drawn::PLUGIN) return;
       plugin_host::picture_place(w, nullptr);
       plugin_host::picture_outcome(w, outcome);  // the plugin hears it (0.17, Tile::on_picture)
     });

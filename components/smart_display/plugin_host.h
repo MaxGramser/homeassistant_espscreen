@@ -37,8 +37,6 @@ constexpr uint16_t PLACEHOLDER_BYTES = 64;
 bool known(const runtime_tiles::Tile &t);
 // Draws the plugin tile into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
-// The card shows something else, or goes: its plugin tile goes with it.
-void release(runtime_tiles::Widgets &w);
 // The colour the plugin tile on this card gave its card (plugin API 0.26, ui::set_card_color): a swatch, an
 // instrument's face, or the card (none given). The palette of the card takes it over the tile's own background
 // (runtime_tiles::card_face).

@@ -21,7 +21,7 @@ namespace rt = runtime_tiles;
 namespace tc = text_card;
 namespace cc = calendar_card;
 
-struct View {
+struct View : rt::FaceState {
   tc::Scene scene;
   std::shared_ptr<const tc::Data> data;
   int width = -1, height = -1;  // the content the plan was made for
@@ -49,11 +49,7 @@ static lv_color_t colour(uint8_t ink) {
     default: return theme::color(theme::MUTED);
   }
 }
-static View *view_of(lv_obj_t *canvas) {
-  auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
-  auto *owner = extra ? rt::extra_owner(extra) : nullptr;
-  return owner ? owner->text : nullptr;
-}
+static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::TEXT); }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
@@ -91,20 +87,15 @@ static void draw(lv_event_t *e) {
     draw_text::label(layer, d, r);
   }
 }
-void release(Widgets &w) {
-  delete w.text;
-  w.text = nullptr;
-}
 void render(Widgets &w, const Tile &t, int width, int height) {
-  rt::begin_extra(w, "text_card", width, height);
-  if (!w.text) w.text = new View();
+  rt::begin_extra(w, rt::Drawn::TEXT, width, height);
   auto *&canvas = w.parts[0];
   if (!canvas) {
     canvas = kit::canvas(w.extra, draw);
   }
   lv_obj_set_pos(canvas, 0, 0);
   lv_obj_set_size(canvas, width, height);
-  View &v = *w.text;
+  View &v = rt::state_on<View>(w);
   const auto &data = t.extra().text;
   // A plan only for what changed: the same rows on the same room keep the plan they have.
   if (data != v.data || width != v.width || height != v.height) {

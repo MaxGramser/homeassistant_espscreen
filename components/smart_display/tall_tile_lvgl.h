@@ -111,7 +111,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     const auto side=cover_tile_layout(t,{width/2+gap,0,width-width/2-gap,height},touch,gap,m.state_h);
     if(side.fits&&(!cover.fits||side.tier>cover.tier)){cover=side;beside=true;}
   }
-  if((w.full||t.row_span()==1)&&!cover.fits&&!tile_controls::climate_modes_selected(t)&&!preset_cell(w,t)){if(w.extra_mode=="cover_tilt")hide_extra(w);return false;}
+  if((w.full||t.row_span()==1)&&!cover.fits&&!tile_controls::climate_modes_selected(t)&&!preset_cell(w,t)){if(w.drawn==Drawn::COVER_TILT)hide_extra(w);return false;}
   if(cover.fits){selected=false;m.row_count=0;}
   // A thermostat looks the same with and without a page bar (climate_tile.h): what it would be in the height the bar
   // takes of it as well, and a circle beside its name that gives what the controls miss.
@@ -188,7 +188,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     tile_picture_place(w,t,c,0,(height-c)/2);
   }
   if(cover.fits){render_cover_tile(w,t,cover,width,height);return true;}
-  bool panel=selected&&layout_panel(w,t,large,width,height,standing);
+  bool panel=selected&&layout_panel(w,t,width,height,standing);
   if(!panel)hide_panel(w);
   if(panel){
     const int pw=lv_obj_get_style_width(w.panel,LV_PART_MAIN),ph=lv_obj_get_style_height(w.panel,LV_PART_MAIN);
@@ -201,7 +201,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     if(panel&&standing>0)lv_obj_set_x(w.panel,0);
   }
   const auto d=t.domain();
-  begin_extra(w,"tall",whole_w,height);
+  begin_extra(w,Drawn::TALL,whole_w,height);
   for(auto *part:w.parts)if(part)lv_obj_add_flag(part,LV_OBJ_FLAG_HIDDEN);
   if(panel&&standing>0)media_standing(w,t,width+gap,0,whole_w-width-gap,standing);
   auto text=[&](int i,const std::string &value,const lv_font_t *font,tall_tile::Rect area,lv_text_align_t align){
@@ -338,10 +338,10 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
 }
 inline void media_large_style(Widgets &w,const Tile &t);
 inline void style_tall(Widgets &w,const Tile &t){
-  if(w.extra_mode=="media_large"){media_large_style(w,t);return;}
+  if(w.drawn==Drawn::MEDIA_LARGE){media_large_style(w,t);return;}
   // A thermostat's stepper (render_tall, climate_tile.h): a grey pill with white keys on one row, or the keys alone
   // in grey beside a big number. The number is grey while the thermostat is off.
-  if(tile_controls::thermostat(t)&&w.extra_mode=="tall"&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
+  if(tile_controls::thermostat(t)&&w.drawn==Drawn::TALL&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
     const bool row=w.hand_r==1;
     lv_obj_set_style_bg_opa(w.pill,row?LV_OPA_COVER:LV_OPA_TRANSP,0);set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));
     // On a glass of ink a key is paper in a rim (theme::rim): the pill's rim holds its two keys on a row, and the keys
@@ -357,7 +357,7 @@ inline void style_tall(Widgets &w,const Tile &t){
   }
   // A favourite over its picture (firmware 0.24.0+): light words on the dimmed picture, a white key with a dark glyph;
   // while the picture is on its way, the card's own words and the accent key.
-  if(w.extra_mode=="favorite"){
+  if(w.drawn==Drawn::FAVORITE){
     const bool photo=w.picture&&!lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
     set_color(w.title,LV_STYLE_TEXT_COLOR,theme::color(photo?theme::CAMERA_INK:theme::INK));
     set_color(w.value,LV_STYLE_TEXT_COLOR,theme::color(photo?theme::CAMERA_INK:theme::MUTED));
@@ -370,14 +370,14 @@ inline void style_tall(Widgets &w,const Tile &t){
   }
   // An album cover over a card of one row (card_art): light words on the dimmed picture and the icon in a dark circle,
   // as on a taller card; while the picture is on its way, or for a player without one, the card's own colours.
-  if(w.extra_mode!="tall"&&t.cover_tile()&&t.row_span()==1&&!t.full){
+  if(w.drawn!=Drawn::TALL&&t.cover_tile()&&t.row_span()==1&&!t.full){
     if(!card_art(t)||!w.picture||lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))return;
     const auto ink=theme::color(theme::CAMERA_INK);
     set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,ink);
     set_color(w.circle,LV_STYLE_BG_COLOR,theme::color(theme::CAMERA_TRACK));set_color(w.icon,LV_STYLE_TEXT_COLOR,ink);
     return;
   }
-  if(w.extra_mode!="tall"||(!t.live()&&!t.is_map()&&(t.row_span()<2||t.full)))return;
+  if(w.drawn!=Drawn::TALL||(!t.live()&&!t.is_map()&&(t.row_span()<2||t.full)))return;
   const bool photo=card_art(t)&&w.picture&&!lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
   const auto ink=theme::color(photo?theme::CAMERA_INK:theme::INK),muted=theme::color(photo?theme::CAMERA_INK:theme::MUTED);
   set_color(w.title,LV_STYLE_TEXT_COLOR,ink);set_color(w.value,LV_STYLE_TEXT_COLOR,muted);

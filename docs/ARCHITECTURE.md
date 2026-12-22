@@ -275,11 +275,20 @@ in the order they are read, under a heading for each subject, so it is the table
 | A card on the glass | a card's widgets (`widgets_lvgl.h`), the grid of cells, an icon on its centre |
 | What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, a message's reader (`page_receiver.h`) |
 | The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the open card (`detail_lvgl.h`) and how one opens (`detail_show_lvgl.h`) |
-| A tile | its words, its tap, its widgets, the forms its size takes, and one tile drawn (`render_tile_lvgl.h`) |
+| A tile | its words, its tap, its widgets, the tiles that draw themselves (`tile_faces_lvgl.h`), the forms a size takes (`tile_layout_lvgl.h`), its colours (`tile_paint_lvgl.h`), and one tile drawn (`render_tile_lvgl.h`) |
 | The page around the tiles | the start, an update, a redraw, the top bar, where each card stands |
 | Pages | their memory, the ones kept, the turn, the ones prepared ahead, the four beats a second (`tick_lvgl.h`) |
 | Pictures | the store, a tile's own, the rounds, a camera full screen, live video, the governor |
 | The screensaver, and a finger | the saver, the glow at the edge, the touch input, the swipe |
+
+**How one tile is drawn.** `render_slot` in `render_tile_lvgl.h` reads as the order of the work: its words
+(`tile_line`), its form (`card_form`), then either its own drawing or the layout of its size (`lay_out`), then its
+colours (`paint_card`). A tile that draws itself (a clock, a calendar, a to-do list, a meter, a plugin) is a **face**: one row in
+`FACES` (`tile_faces_lvgl.h`) that says when it stands, how it is drawn, which of its parts a finger can press and what
+a tap on one does, and nothing else in the renderer asks what kind of tile it is. What a face keeps from one drawing to
+the next is a `FaceState` of its own, which the card owns and lets go of by itself (`tile_face.h`). To add one: a value
+in `Drawn`, its name in `name_of`, a `render` that starts with `begin_extra(w, Drawn::X, ...)`, and its row
+(tests/test_tile_faces.py).
 
 A part is named after the plain rules it draws from: `media_card.h` holds what a media card is and is tested on a PC
 (`tests/test_media_card.cpp`), `media_card_lvgl.h` draws it. Each opens with what it is, what it knows nothing of and
