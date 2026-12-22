@@ -32,6 +32,16 @@ class Catalog(unittest.TestCase):
         self.assertEqual(SHAPES[board]['camera']['full'], [480, 320])
         self.assertEqual(SHAPES[board]['orientations']['portrait']['camera']['full'], [320, 480])
 
+    def test_elecrow_terminal_exposes_its_sd_slot_and_standby_key(self):
+        board = 'elecrow-terminal-35-rgb'
+        chain = {path.name for path in profiles.chain(profiles.BOARDS[board])}
+        self.assertTrue({'sd-card.yaml', 'standby-key.yaml'} <= chain)
+        self.assertIn('sd_card', SHAPES[board]['features'])
+        values = profiles.board_values(board)
+        for key, value in {'SD_CLK_PIN': '42', 'SD_CMD_PIN': '2', 'SD_D0_PIN': '41', 'SD_D3_PIN': '1',
+                           'SD_LDO_CHANNEL': '0', 'STANDBY_KEY_PIN': 'GPIO0'}.items():
+            self.assertEqual(values[key].strip('"'), value, key)
+
     def test_every_board_of_the_catalog_has_its_files(self):
         self.assertEqual(list(profiles.CATALOG), list(profiles.BOARDS))
         for board, entry in profiles.CATALOG.items():

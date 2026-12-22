@@ -168,7 +168,8 @@ A build that passes says the YAML and the C++ compile and fit their slot. It say
 
 `tools/render/run.py` builds the real firmware of a board as a program for this computer: the same C++ and LVGL as on
 the glass, with an SDL surface in place of the panel and the touch chip. Lying down, and standing up where the glass is
-not square. `tools/check.sh --render` does it for every board, and `tools/check.sh --render --sample` for the three of
+not square. `tests/test_render_host.py` checks that every orientation, also with a plugin, has a distinct hostname of at
+most 31 characters. `tools/check.sh --render` does it for every board, and `tools/check.sh --render --sample` for the three of
 `RENDER_SAMPLE` in `tools/profiles.py` (the smallest, a middle and the largest glass). It needs SDL2 and ESPHome's
 Python and takes long, so it runs by hand when a change reaches what a screen draws. CI does not run it. It needs the
 ESPHome of the app (`screen_manager/Dockerfile`), a later patch of its month at most. It refuses an older one before it

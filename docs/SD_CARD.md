@@ -120,6 +120,7 @@ on an IO expander (several Waveshare boards), and one behind a second chip (the 
 | Guition JC1060P470 and V2, JC8012P4A1, V2 and V3 | Guition's BSPs, the same pins | no |
 | Seeed reTerminal D1001 | Seeed's BSP | no |
 | Guition 4848S040 (ESP32-S3) | tried on the board: CLK 48, MOSI 47, MISO 41, CS 42 | yes, also written, 2026-12-12 |
+| Elecrow ESP32 Terminal 3.5 RGB (DLC35010R) | Elecrow's board documentation: CLK 42, MOSI 2, MISO 41, CS 1 | no |
 
 On the JC4880P443 (a rev3 chip, 20 MHz SPI), with two progressive photos of Unsplash on a 16 GB exFAT card: 24 megapixels
 (4.8 MB) read in 3.5 s and decoded in 1.2 s at an eighth, 3.7 s at a quarter; 36 megapixels (3.1 MB) in 2.3 s, and 1.7 s

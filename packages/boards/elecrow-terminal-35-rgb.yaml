@@ -10,14 +10,23 @@ packages:
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
+  standby_key: !include ../features/standby-key.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
+  sd_card: !include ../hardware/parts/sd-card.yaml
 
 substitutions:
   BOARD_ID: "elecrow-terminal-35-rgb"
   DEVICE_NAME: "elecrow-terminal-35-rgb-new"
   DEVICE_FRIENDLY_NAME: "My Elecrow 3.5"
+  STANDBY_KEY_PIN: GPIO0
+
+  SD_CLK_PIN: "42"
+  SD_CMD_PIN: "2"
+  SD_D0_PIN: "41"
+  SD_D3_PIN: "1"
+  SD_LDO_CHANNEL: "0"
 
   PANEL_W: "480"
   PANEL_H: "320"

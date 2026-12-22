@@ -20,8 +20,8 @@ ESPHome Device Builder is optional:
 | reTerminal D1001, 8 inch | Seeed reTerminal D1001, 800×1280, JD9365 MIPI-DSI and GSL3670, ESP32-P4 ([details](RETERMINALD1001.md)) |
 
 **More boards.** A proven board works but does less (a CYD has room for few tiles and no pictures). A new one runs on
-a few screens so far; an experimental one is built and rendered but not yet tried on the hardware. Expect rough edges
-on those, and say how it goes.
+a few screens so far; an experimental one has not yet passed hardware acceptance. Its notes say what has been built or
+tried. Expect rough edges on those, and say how it goes.
 
 | Choice | Hardware |
 | --- | --- |
@@ -44,6 +44,7 @@ on those, and say how it goes.
 | Freenove, 4 inch (experimental) | FNK0104S (not the 2.8 or 3.5-inch boards of the series), 480×320, ST7796 and FT6336 ([details](FREENOVEFNK0104S.md)) |
 | Hosyond, 4 inch (experimental) | ESP32-32E 4.0 inch (E32R40T), 480×320, ST7796 and XPT2046 ([details](HOSYOND40.md)) |
 | Guition, 3.5 inch (new) | JC3248W535, 480×320, AXS15231B QSPI and AXS15231B touch ([details](JC3248W535.md)) |
+| Elecrow, 3.5 inch RGB (experimental) | ESP32 Terminal DLC35010R, 480×320, ILI9488 parallel and FT6236 ([details](ELECROW_TERMINAL_35_RGB.md)) |
 | WT32, 3.5 inch (experimental) | Wireless-Tag WT32-SC01 Plus (not the WT32-SC01), 480×320, ST7796UI and FT6336U ([details](WT32SC01PLUS.md)) |
 | Guition, 10.1 inch (new) | JC8012P4A1, 1280×800, JD9365 MIPI-DSI and GSL3680, ESP32-P4 ([details](JC8012P4A1.md)) |
 | Guition, 10.1 inch V2 (experimental) | JC8012P4A1 V2, 1280×800, JD9365 MIPI-DSI and GSL3680, early ESP32-P4 with the newer LCD ([details](JC8012P4A1.md)) |

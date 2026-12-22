@@ -492,7 +492,9 @@
   "dimmable": true,
   "dpi": 165,
   "esphome": "2026.11.1",
-  "features": [],
+  "features": [
+   "sd_card"
+  ],
   "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
@@ -6660,7 +6662,9 @@
   "dimmable": true,
   "dpi": 165,
   "esphome": "2026.11.1",
-  "features": [],
+  "features": [
+   "sd_card"
+  ],
   "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
@@ -9261,7 +9265,9 @@
   "dimmable": true,
   "dpi": 165,
   "esphome": "2026.11.1",
-  "features": [],
+  "features": [
+   "sd_card"
+  ],
   "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
