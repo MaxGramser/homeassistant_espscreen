@@ -498,6 +498,112 @@ inline void back_event(lv_event_t *) {
   }
 }
 
+// A row of the page: the light's effect, or a select of its device.
+struct RowSpec {
+  std::string entity, name, current, fallback;
+  uint32_t icon;
+  bool light;
+};
+
+inline std::vector<RowSpec> row_specs(const Tile *t) {
+  std::vector<RowSpec> specs;
+  if (!t) return specs;
+  if (t->supported & tile_catalogue::light::EFFECT)
+    specs.push_back(
+        {t->entity, screen_text::tr(screen_text::txt::effects_effect), t->extra().effect, "\U000F0674", 0, true});
+  for (auto &r : t->extra().option_rows) specs.push_back({r.entity, r.name, r.current, "\U000F0411", r.icon, false});
+  return specs;
+}
+
+// Its icon, its name, what is chosen and a chevron; a tap opens the choices.
+inline void draw_row(lv_obj_t *holder, const Metrics &m, const RowSpec &spec, size_t i, int w, int h) {
+  auto *row = kit::room(holder, {0, static_cast<int>(i) * h, w, h});
+  lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+  lv_obj_set_style_radius(row, m.radius, 0);
+  lv_obj_add_event_cb(row, row_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+  const int text_y = (h - lv_font_get_line_height(row_font)) / 2, chevron_w = icon_font ? m.icon : 0;
+  int x = m.inset;
+  if (icon_font) {
+    const int icon_y = (h - lv_font_get_line_height(icon_font)) / 2;
+    kit::icon(row, glyph(spec.icon, spec.fallback.c_str()),
+              {.x = m.inset - 2, .y = icon_y, .font = icon_font, .ink = theme::MUTED});
+    kit::icon(row, "\U000F0142",
+              {.x = w - m.inset - chevron_w + 2, .y = icon_y, .font = icon_font, .ink = theme::CHEVRON});
+    x += m.icon + 6;
+  }
+  kit::words(row, spec.name, {.x = x, .y = text_y, .w = std::max(20, w / 2 - x), .font = row_font});
+  const int value_x = w / 2 + 4;
+  RowDrawn drawn;
+  drawn.card = row;
+  drawn.value = kit::words(row, row_text(spec.current),
+                           {.x = value_x,
+                            .y = text_y,
+                            .w = std::max(20, w - m.inset - chevron_w - 4 - value_x),
+                            .font = row_font,
+                            .ink = theme::MUTED,
+                            .align = LV_TEXT_ALIGN_RIGHT});
+  drawn.entity = spec.entity;
+  drawn.light = spec.light;
+  drawn.name = spec.name;
+  rows.push_back(std::move(drawn));
+}
+
+inline void draw_rows(const Metrics &m, const Placed &at, const std::vector<RowSpec> &specs) {
+  if (specs.empty()) return;
+  auto *holder = kit::card(root, {at.rows_x, at.rows_y, at.rows_w, at.rows_h}, m.radius);
+  // More rows than the glass holds: the card keeps LVGL's scrolling instead of drawing past the bottom edge.
+  if (at.scrolls) {
+    lv_obj_add_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(holder, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(holder, LV_SCROLLBAR_MODE_AUTO);
+  }
+  for (size_t i = 0; i < specs.size(); ++i) draw_row(holder, m, specs[i], i, at.rows_w, at.row_h);
+}
+
+// A number of the device: a card with its icon, its name, its percentage and a slider under them.
+template <typename Number>
+inline void draw_number(const Metrics &m, const kit::Rect &at, const Number &n, size_t i) {
+  constexpr int PERCENT_W = 50;
+  auto *holder = kit::card(root, at, m.radius);
+  const int inset = m.number_inset, text_y = inset * 3 / 4, percent = percent_of(n.value, n.low, n.high);
+  int x = inset;
+  if (icon_font) {
+    const int over = (lv_font_get_line_height(row_font) - lv_font_get_line_height(icon_font)) / 2;
+    kit::icon(holder, glyph(n.icon, "\U000F00DF"),
+              {.x = inset - 2, .y = text_y + over, .font = icon_font, .ink = theme::MUTED});
+    x += m.icon - 2 + 5;
+  }
+  kit::words(holder, n.name,
+             {.x = x, .y = text_y, .w = std::max(20, at.w - x - inset - PERCENT_W - 2), .font = row_font});
+  NumberDrawn drawn;
+  drawn.value = kit::words(holder, percent_text(percent),
+                           {.x = at.w - inset - PERCENT_W,
+                            .y = text_y,
+                            .w = PERCENT_W,
+                            .font = row_font,
+                            .ink = theme::MUTED,
+                            .align = LV_TEXT_ALIGN_RIGHT});
+  drawn.slider = kit::slider(holder, {.at = {inset, at.h - inset - m.track_h + 2, at.w - 2 * inset, m.track_h},
+                                      .track = theme::ACCENT_TINT,
+                                      .fill = theme::ACCENT_BRIGHT,
+                                      .high = 100,
+                                      .value = percent,
+                                      .stub = false,
+                                      .handle = m.knob,
+                                      .corner = m.track_h * 12 / 42,
+                                      .reach = ui::px(ui::large() ? 12 : 8),
+                                      .on_move = slider_event,
+                                      .user = reinterpret_cast<void *>(static_cast<intptr_t>(i))});
+  drawn.entity = n.entity;
+  drawn.low = n.low;
+  drawn.high = n.high;
+  drawn.step = n.step;
+  numbers.push_back(std::move(drawn));
+}
+
+// The rows first, and the numbers side by side under them, or in a column beside them on wide glass (place()).
 inline void draw() {
   if (!root) return;
   lv_obj_clean(root);
@@ -506,118 +612,13 @@ inline void draw() {
   const Tile *t = tile();
   const Metrics m = screen_metrics();
   detail_bar::make(root, t ? (t->name.empty() ? t->entity : t->name) : entity, {detail_bar::BACK, back_event});
-  const int w = m.width - 2 * m.pad;
-  // The rows: the light's effect first, then the selects of its device.
-  struct Spec {
-    std::string entity, name, current, fallback;
-    uint32_t icon;
-    bool light;
-  };
-  std::vector<Spec> specs;
-  if (t && (t->supported & tile_catalogue::light::EFFECT))
-    specs.push_back(
-        {t->entity, screen_text::tr(screen_text::txt::effects_effect), t->extra().effect, "\U000F0674", 0, true});
-  if (t)
-    for (auto &r : t->extra().option_rows) specs.push_back({r.entity, r.name, r.current, "\U000F0411", r.icon, false});
-  const int row_text_h = lv_font_get_line_height(row_font);
-  const size_t number_count = t ? std::min<size_t>(2, t->extra().number_rows.size()) : 0;
-  const Placed at = place(m, static_cast<int>(specs.size()), static_cast<int>(number_count), row_text_h);
-  const int row_h = at.row_h, w_rows = at.rows_w;
-  if (!specs.empty()) {
-    auto *holder = kit::card(root, {at.rows_x, at.rows_y, w_rows, at.rows_h}, m.radius);
-    // More rows than the glass holds: the card keeps LVGL's scrolling instead of drawing past the bottom edge.
-    if (at.scrolls) {
-      lv_obj_add_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_scroll_dir(holder, LV_DIR_VER);
-      lv_obj_set_scrollbar_mode(holder, LV_SCROLLBAR_MODE_AUTO);
-    }
-    for (size_t i = 0; i < specs.size(); ++i) {
-      auto &spec = specs[i];
-      auto *row = kit::room(holder, {0, static_cast<int>(i) * row_h, w_rows, row_h});
-      lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
-      lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-      lv_obj_set_style_radius(row, m.radius, 0);
-      lv_obj_add_event_cb(row, row_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
-      const int icon_h = icon_font ? lv_font_get_line_height(icon_font) : 0, text_h = row_text_h;
-      int x = m.inset;
-      if (icon_font) {
-        auto *icon = kit::icon(row, glyph(spec.icon, spec.fallback.c_str()),
-                               {.x = m.inset - 2, .y = (row_h - icon_h) / 2, .font = icon_font, .ink = theme::MUTED});
-        x += m.icon + 6;
-      }
-      auto *name = kit::words(row, spec.name, {.x = x, .y = (row_h - text_h) / 2, .font = row_font});
-      const int chevron_w = icon_font ? m.icon : 0;
-      lv_obj_set_width(name, std::max(20, w_rows / 2 - x));
-      if (icon_font) {
-        auto *chevron = kit::icon(row, "\U000F0142",
-                                  {.x = w_rows - m.inset - chevron_w + 2,
-                                   .y = (row_h - icon_h) / 2,
-                                   .font = icon_font,
-                                   .ink = theme::CHEVRON});
-      }
-      auto *value = kit::words(row, row_text(spec.current),
-                               {.font = row_font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_RIGHT});
-      const int value_x = w_rows / 2 + 4;
-      lv_obj_set_pos(value, value_x, (row_h - text_h) / 2);
-      lv_obj_set_width(value, std::max(20, w_rows - m.inset - chevron_w - 4 - value_x));
-      RowDrawn drawn;
-      drawn.card = row;
-      drawn.value = value;
-      drawn.entity = spec.entity;
-      drawn.light = spec.light;
-      drawn.name = spec.name;
-      rows.push_back(std::move(drawn));
-    }
-  }
-  // The numbers: slider cards side by side under the rows, or in a column beside them on wide glass (place()).
-  if (number_count) {
-    const size_t count = number_count;
-    const int card_w = at.number_w;
-    for (size_t i = 0; i < count; ++i) {
-      const auto &n = t->extra().number_rows[i];
-      auto *holder = kit::card(root, {at.number_x[i], at.number_y[i], card_w, at.number_h}, m.radius);
-      const int text_h = row_text_h, text_y = m.number_inset * 3 / 4;
-      int tx = m.number_inset;
-      if (icon_font) {
-        auto *icon = kit::icon(holder, glyph(n.icon, "\U000F00DF"), {.font = icon_font, .ink = theme::MUTED});
-        const int icon_h = lv_font_get_line_height(icon_font);
-        lv_obj_set_pos(icon, m.number_inset - 2, text_y + (text_h - icon_h) / 2);
-        tx += m.icon - 2 + 5;
-      }
-      auto *name =
-          kit::words(holder, n.name,
-                     {.x = tx, .y = text_y, .w = std::max(20, card_w - tx - m.number_inset - 52), .font = row_font});
-      auto *value = kit::words(holder, percent_text(percent_of(n.value, n.low, n.high)),
-                               {.x = card_w - m.number_inset - 50,
-                                .y = text_y,
-                                .w = 50,
-                                .font = row_font,
-                                .ink = theme::MUTED,
-                                .align = LV_TEXT_ALIGN_RIGHT});
-      const kit::Rect track{m.number_inset, at.number_h - m.number_inset - m.track_h + 2, card_w - 2 * m.number_inset,
-                            m.track_h};
-      auto *slider = kit::slider(holder, {.at = track,
-                                          .track = theme::ACCENT_TINT,
-                                          .fill = theme::ACCENT_BRIGHT,
-                                          .high = 100,
-                                          .value = percent_of(n.value, n.low, n.high),
-                                          .stub = false,
-                                          .handle = m.knob,
-                                          .corner = m.track_h * 12 / 42,
-                                          .reach = ui::px(ui::large() ? 12 : 8),
-                                          .on_move = slider_event,
-                                          .user = reinterpret_cast<void *>(static_cast<intptr_t>(i))});
-      NumberDrawn drawn;
-      drawn.slider = slider;
-      drawn.value = value;
-      drawn.entity = n.entity;
-      drawn.low = n.low;
-      drawn.high = n.high;
-      drawn.step = n.step;
-      numbers.push_back(std::move(drawn));
-    }
-  }
+  const auto specs = row_specs(t);
+  const size_t count = t ? std::min<size_t>(2, t->extra().number_rows.size()) : 0;
+  const Placed at =
+      place(m, static_cast<int>(specs.size()), static_cast<int>(count), lv_font_get_line_height(row_font));
+  draw_rows(m, at, specs);
+  for (size_t i = 0; i < count; ++i)
+    draw_number(m, {at.number_x[i], at.number_y[i], at.number_w, at.number_h}, t->extra().number_rows[i], i);
 }
 
 // A state of the light while its page is open: rows follow Home Assistant, a row just chosen keeps its choice a

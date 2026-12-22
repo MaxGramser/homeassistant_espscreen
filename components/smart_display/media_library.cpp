@@ -5,6 +5,7 @@
 // Its tests: tests/test_media_library.cpp and tests/test_media_library.py (the library, and its way from the app to a
 // tap that plays).
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
+#include <numeric>
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 
@@ -583,15 +584,17 @@ static std::string menu_key(const Tile *t) {
   return key;
 }
 
-static void menu_close() {
-  if (menu_root) {
-    lv_obj_delete(menu_root);
-    menu_root = nullptr;
-  }
+static void menu_forget() {
+  if (menu_root) lv_obj_delete(menu_root);
+  menu_root = nullptr;
   row_objs.clear();
   join_objs.clear();
   slider_objs.clear();
   menu_pager_objs.clear();
+}
+
+static void menu_close() {
+  menu_forget();
   const bool was_card = !root;
   menu_entity.clear();
   menu_then = 0;
@@ -708,123 +711,120 @@ static void menu_volume_event(lv_event_t *e) {
   menu_drawn = menu_key(t);
 }
 
-static void draw_menu() {
-  if (menu_root) {
-    lv_obj_delete(menu_root);
-    menu_root = nullptr;
-  }
-  row_objs.clear();
-  join_objs.clear();
-  slider_objs.clear();
-  menu_pager_objs.clear();
-  const Tile *t = player(menu_entity);
-  const auto *list = menu_list(t);
-  if (!t || !list || list->empty()) return;
-  const auto &names = *list;
-  menu_drawn = menu_key(t);
-  menu_due = false;
-  const auto m = effects_page::screen_metrics();
-  const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
-  // A scrim over everything that closes the menu when tapped beside it.
-  menu_root = kit::page(lv_screen_active(), theme::CAMERA_PAGE, 120);
-  lv_obj_add_event_cb(menu_root, menu_scrim_event, LV_EVENT_SHORT_CLICKED, nullptr);
-  lv_obj_move_foreground(menu_root);
-  const int y = m.bar_y + m.bar + m.gap / 2, room = height - y - m.pad;
-  // The volume line is three quarters of a finger; its slider reaches a finger's height with its click area, and a
-  // tap beside it lands on a row that does nothing.
-  const int row_h = std::max(ui::touch_min(), m.row_h), volume_h = ui::touch_min() * 3 / 4;
-  const int panel_w = std::min(width - 2 * m.pad, ui::px(ui::large() ? 380 : 260));
-  // Pages by height: a speaker in the group is a row taller for its volume. Paged, the rows end above the pager every
-  // page shares, across the foot of the glass (page_bar.h).
-  std::vector<int> heights;
-  for (size_t i = 0; i < names.size(); ++i) heights.push_back(row_h + (with_volume(t, i) ? volume_h : 0));
-  menu_starts = page_starts(heights, room, std::max(0, page_bar::height() + m.gap - m.pad));
-  const unsigned pages = static_cast<unsigned>(menu_starts.size());
-  menu_page = std::min(menu_page, pages - 1);
-  const size_t first = menu_starts[menu_page], last = menu_page + 1 < pages ? menu_starts[menu_page + 1] : names.size();
-  int used = 0;
-  for (size_t i = first; i < last; ++i) used += heights[i];
-  const bool pager = pages > 1;
-  auto *panel = kit::room(menu_root, {(width - panel_w) / 2, y, panel_w, used});
+// The menu's sizes. The volume line is three quarters of a finger; its slider reaches a finger's height with its click
+// area, and a tap beside it lands on a row that does nothing.
+struct MenuShape {
+  effects_page::Metrics m = effects_page::screen_metrics();
+  int row_h = std::max(ui::touch_min(), m.row_h), volume_h = ui::touch_min() * 3 / 4;
+  int w = std::min(overlay_card::screen_width() - 2 * m.pad, ui::px(ui::large() ? 380 : 260));
+  int key = std::min(row_h - ui::px(6), m.bar);
+  int y = m.bar_y + m.bar + m.gap / 2, room = overlay_card::screen_height() - y - m.pad;
+};
+
+// The panel the rows stand on.
+static lv_obj_t *menu_panel(const MenuShape &s, int height) {
+  auto *panel = kit::box(menu_root, {.at = {(overlay_card::screen_width() - s.w) / 2, s.y, s.w, height},
+                                     .ground = theme::RAISED,
+                                     .radius = s.m.radius});
   lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(panel, theme::color(theme::RAISED), 0);
-  lv_obj_set_style_radius(panel, m.radius, 0);
   lv_obj_set_style_clip_corner(panel, true, 0);
   // An outline, not a border: a border moves every row inside by its width.
   lv_obj_set_style_outline_width(panel, 1, 0);
   lv_obj_set_style_outline_color(panel, theme::color(theme::RAISED_LINE), 0);
-  const lv_font_t *font = name_font();
-  const int text_h = lv_font_get_line_height(font), icon_h = lv_font_get_line_height(icons());
-  const std::string &current = menu_inputs ? t->extra().media_input : t->extra().media_source;
-  const bool groups = grouping(t);
-  const int key = std::min(row_h - ui::px(6), m.bar);
-  int ry = 0;
-  for (size_t index = first; index < last; ++index) {
-    const uint8_t flags = flags_of(t, index);
-    const bool on = groups ? (flags & SPEAKER_ON) : names[index] == current;
-    const bool joins = groups && (flags & SPEAKER_GROUPS);
-    auto *row = kit::room(panel, {0, ry, panel_w, heights[index]});
-    lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
-    // The speakers that play together share one pale ground; a chosen input or speaker has it too.
-    if (on) {
-      lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-      lv_obj_set_style_bg_color(row, theme::color(theme::ACCENT_TINT), 0);
-    }
-    if (!(on && joins)) {
-      lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
-      lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-    }
-    lv_obj_add_event_cb(row, menu_row_event, LV_EVENT_SHORT_CLICKED,
-                        reinterpret_cast<void *>(static_cast<intptr_t>(index)));
-    row_objs.push_back(row);
-    auto *icon = kit::icon(row, menu_inputs ? "\U000F0206" : "\U000F04C3",
-                           {.font = icons(), .ink = on ? theme::ACCENT : theme::MUTED});
-    lv_obj_set_pos(icon, m.inset, (row_h - icon_h) / 2);
-    const int x = m.inset + m.icon + ui::px(8),
-              end = joins ? key + m.inset / 2 + ui::px(6) : m.inset + m.icon + ui::px(6);
-    kit::words(row, names[index],
-               {.x = x,
-                .y = (row_h - text_h) / 2,
-                .w = panel_w - x - end,
-                .font = font,
-                .ink = on ? theme::ACCENT : theme::INK});
-    if (joins) {
-      // In the group: ticked, on the accent.
-      join_objs.push_back(kit::key(row, {.at = {panel_w - m.inset / 2 - key, (row_h - key) / 2, key, key},
-                                         .icon = on ? "\U000F012C" : "\U000F0415",
-                                         .font = icons(),
-                                         .tone = on ? kit::ACCENT : kit::GREY,
-                                         .on_tap = menu_join_event,
-                                         .user = reinterpret_cast<void *>(static_cast<intptr_t>(index))}));
-    } else if (on) {
-      auto *check = kit::icon(row, "\U000F012C", {.font = icons(), .ink = accent()});
-      lv_obj_set_pos(check, panel_w - m.inset - m.icon, (row_h - icon_h) / 2);
-    }
-    if (with_volume(t, index)) {
-      // Its own volume under its name, a finger tall, as the player's card has one for the whole player.
-      const int track = std::max(4, ui::px(ui::large() ? 8 : 6)), over = (volume_h - track) / 2;
-      auto *slider = kit::slider(row, {.at = {x, row_h - ui::px(4) + over, panel_w - x - end, track},
-                                       .grip = kit::Grip::ROUND,
-                                       .track = theme::TRACK,
-                                       .fill = theme::ACCENT,
-                                       .knob = theme::SLIDER_KNOB,
-                                       .high = 100,
-                                       .value = volume_of(t, index),
-                                       .handle = ui::px(ui::large() ? 14 : 10) / 2,
-                                       .reach = over});
-      lv_obj_add_event_cb(slider, menu_volume_event, LV_EVENT_RELEASED,
-                          reinterpret_cast<void *>(static_cast<intptr_t>(index)));
-      slider_objs.push_back(slider);
-    }
-    ry += heights[index];
+  return panel;
+}
+
+// A speaker's own volume under its name, a finger tall, as the player's card has one for the whole player.
+static void menu_volume(lv_obj_t *row, const MenuShape &s, int x, int w, int volume, void *index) {
+  const int track = std::max(4, ui::px(ui::large() ? 8 : 6)), over = (s.volume_h - track) / 2;
+  auto *slider = kit::slider(row, {.at = {x, s.row_h - ui::px(4) + over, w, track},
+                                   .grip = kit::Grip::ROUND,
+                                   .track = theme::TRACK,
+                                   .fill = theme::ACCENT,
+                                   .knob = theme::SLIDER_KNOB,
+                                   .high = 100,
+                                   .value = volume,
+                                   .handle = ui::px(ui::large() ? 14 : 10) / 2,
+                                   .reach = over});
+  lv_obj_add_event_cb(slider, menu_volume_event, LV_EVENT_RELEASED, index);
+  slider_objs.push_back(slider);
+}
+
+// One speaker or input: its icon, its name, and at the right its tick, or the key that takes it into the group or out.
+static void menu_row(lv_obj_t *panel, const MenuShape &s, const Tile *t, size_t index, int y, int height) {
+  const std::string &name = (*menu_list(t))[index];
+  const uint8_t flags = flags_of(t, index);
+  const bool groups = grouping(t), joins = groups && (flags & SPEAKER_GROUPS),
+             on = groups ? (flags & SPEAKER_ON)
+                         : name == (menu_inputs ? t->extra().media_input : t->extra().media_source);
+  auto *row = kit::room(panel, {0, y, s.w, height});
+  lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+  // The speakers that play together share one pale ground; a chosen input or speaker has it too.
+  if (on) {
+    lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(row, theme::color(theme::ACCENT_TINT), 0);
   }
-  if (pager) {
-    // The pager every page shares (page_bar.h), across the foot of the glass under the menu.
+  if (!(on && joins)) {
+    lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+  }
+  void *user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
+  lv_obj_add_event_cb(row, menu_row_event, LV_EVENT_SHORT_CLICKED, user);
+  row_objs.push_back(row);
+  const auto &m = s.m;
+  const int icon_y = (s.row_h - lv_font_get_line_height(icons())) / 2;
+  kit::icon(row, menu_inputs ? "\U000F0206" : "\U000F04C3",
+            {.x = m.inset, .y = icon_y, .font = icons(), .ink = on ? theme::ACCENT : theme::MUTED});
+  const int x = m.inset + m.icon + ui::px(8),
+            w = s.w - x - (joins ? s.key + m.inset / 2 + ui::px(6) : m.inset + m.icon + ui::px(6));
+  kit::words(row, name,
+             {.x = x,
+              .y = (s.row_h - lv_font_get_line_height(name_font())) / 2,
+              .w = w,
+              .font = name_font(),
+              .ink = on ? theme::ACCENT : theme::INK});
+  if (joins)  // in the group: ticked, on the accent
+    join_objs.push_back(kit::key(row, {.at = {s.w - m.inset / 2 - s.key, (s.row_h - s.key) / 2, s.key, s.key},
+                                       .icon = on ? "\U000F012C" : "\U000F0415",
+                                       .font = icons(),
+                                       .tone = on ? kit::ACCENT : kit::GREY,
+                                       .on_tap = menu_join_event,
+                                       .user = user}));
+  else if (on)
+    kit::icon(row, "\U000F012C", {.x = s.w - m.inset - m.icon, .y = icon_y, .font = icons(), .ink = accent()});
+  if (with_volume(t, index)) menu_volume(row, s, x, w, volume_of(t, index), user);
+}
+
+static void draw_menu() {
+  menu_forget();
+  const Tile *t = player(menu_entity);
+  const auto *list = menu_list(t);
+  if (!t || !list || list->empty()) return;
+  menu_drawn = menu_key(t);
+  menu_due = false;
+  // A scrim over everything that closes the menu when tapped beside it.
+  menu_root = kit::page(lv_screen_active(), theme::CAMERA_PAGE, 120);
+  lv_obj_add_event_cb(menu_root, menu_scrim_event, LV_EVENT_SHORT_CLICKED, nullptr);
+  lv_obj_move_foreground(menu_root);
+  // Pages by height: a speaker in the group is a row taller for its volume. Paged, the rows end above the pager every
+  // page shares, across the foot of the glass (page_bar.h).
+  const MenuShape s;
+  std::vector<int> heights;
+  for (size_t i = 0; i < list->size(); ++i) heights.push_back(s.row_h + (with_volume(t, i) ? s.volume_h : 0));
+  menu_starts = page_starts(heights, s.room, std::max(0, page_bar::height() + s.m.gap - s.m.pad));
+  const unsigned pages = static_cast<unsigned>(menu_starts.size());
+  menu_page = std::min(menu_page, pages - 1);
+  const size_t first = menu_starts[menu_page], last = menu_page + 1 < pages ? menu_starts[menu_page + 1] : list->size();
+  auto *panel = menu_panel(s, std::accumulate(heights.begin() + first, heights.begin() + last, 0));
+  int y = 0;
+  for (size_t i = first; i < last; ++i) {
+    menu_row(panel, s, t, i, y, heights[i]);
+    y += heights[i];
+  }
+  if (pages > 1) {
     const auto bar = page_bar::make(menu_root, menu_pager_step);
     page_bar::show(bar, static_cast<int>(menu_page), static_cast<int>(pages));
-    menu_pager_objs.push_back(bar.prev);
-    menu_pager_objs.push_back(bar.next);
+    menu_pager_objs = {bar.prev, bar.next};
   }
 }
 

@@ -122,18 +122,126 @@ void press(lv_event_t *e) {
 // At 1.5 times, four in ten icons stepped down (GitHub #565).
 inline int icon_box(int ih) { return ih * 2; }
 
+// A button (docs/BUTTON.md): its icon, name and second line, each where it has one, on the face of its key (draw),
+// which is the card less its foot. In the middle by default, or to the left or the right: a key at least twice as wide
+// as it is tall puts its icon beside its words there, any other key above them.
+struct Face {
+  Widgets &w;
+  const Tile &t;
+  const Tile::Button &b;
+  int width, height;  // the key's face
+  int top;            // of the face in the card's room
+  const lv_font_t *name_font = nullptr, *icon_font = nullptr;
+  bool icon, name, line;  // what stands on it
+  bool beside;            // the icon beside its words
+  int gap = 0, name_h = 0, line_h = 0;
+  int icon_h = 0;  // the height the icon takes above the words
+
+  int glyph_h() const { return lv_font_get_line_height(this->icon_font); }
+  int words_h() const { return (this->name ? this->name_h : 0) + (this->line ? this->line_h : 0); }
+  int total() const {
+    if (this->beside) return std::max(this->glyph_h(), this->words_h());
+    const int words = this->words_h();
+    return (this->icon ? this->icon_h : 0) + words + (this->icon && words ? this->gap : 0);
+  }
+  lv_text_align_t align() const {
+    return this->b.align == 1 ? LV_TEXT_ALIGN_LEFT : this->b.align == 2 ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER;
+  }
+
+  void choose_name_font();
+  void choose_icon_font();
+  void leave_out();
+  void place_glyph(int cx, int cy) const;
+  void place_words(int x, int y, int room) const;
+  void place() const;
+};
+
+// Its name in the size chosen for it (Button::size), one of the text steps every board has: the tile name's, the
+// headline, the large value, the large title where the board has one. A name wider than its key rolls by (render_slot's
+// marquee, dots on a still glass); a step taller than the face takes the largest step that stands on it. Without a
+// choice a key says its name in the tile name's size, and a key two rows tall in the page's headline size where the
+// whole name fits, as a big key does.
+void Face::choose_name_font() {
+  this->name_font = this->w.title_font;
+  if (this->b.size) {
+    const lv_font_t *steps[] = {this->w.title_font, watch_font, watch_value_font,
+                                large_title_font ? large_title_font : watch_value_font};
+    for (int i = std::min<int>(this->b.size, 4) - 1; i > 0; --i)
+      if (steps[i] && lv_font_get_line_height(steps[i]) <= this->height - ui::px(4)) {
+        this->name_font = steps[i];
+        break;
+      }
+  } else if (this->t.row_span() >= 2 && !this->w.full && room_label) {
+    const lv_font_t *headline = lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
+    if (headline && text_width(this->t.name, headline) <= this->width) this->name_font = headline;
+  }
+  this->name_h = lv_font_get_line_height(this->name_font);
+}
+
+// The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each other
+// match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with its words
+// and the font has the glyph: the boards with more than 4 MB of flash carry every icon in it (large-icons.yaml).
+void Face::choose_icon_font() {
+  this->icon_font = this->w.icon_font;
+  this->icon_h = this->glyph_h();
+  if (!this->b.large_icon || !this->icon || !big_icon_font || !font_has(big_icon_font, icon_for(this->t))) return;
+  // Above words a large icon takes its font's height less the twelfth that a Material Design icon leaves empty at
+  // either side, or a one-row key on a 4-inch glass would have no room for one over a name by a few pixels.
+  const int words = this->beside ? 0 : this->words_h(), big = lv_font_get_line_height(big_icon_font),
+            high = words ? big - big / 6 : big;
+  if (high + (words ? words + this->gap : 0) > this->height) return;
+  this->icon_font = big_icon_font;
+  this->icon_h = high;
+}
+
+// What does not fit goes: the second line first, then the icon. While Ask first waits for its second tap, its line says
+// so: the icon goes before it does.
+void Face::leave_out() {
+  if (asking(this->w.index) && this->total() > this->height) this->icon = false;
+  if (this->total() > this->height) this->line = false;
+  if (this->total() > this->height && this->name) this->icon = false;
+}
+
+// The icon's box: a square round its glyph, wide enough that center_icon keeps the size of every glyph (icon_box).
+void Face::place_glyph(int cx, int cy) const {
+  const int side = icon_box(this->glyph_h());
+  kit::place(this->w.circle, {cx - side / 2, cy - side / 2, side, side});
+  center_icon(this->w.icon);
+}
+
+void Face::place_words(int x, int y, int room) const {
+  if (this->name) {
+    set_text_align(this->w.title, this->align());
+    kit::place(this->w.title, {x, y, room, this->name_h});
+    y += this->name_h;
+  }
+  if (this->line) {
+    set_text_align(this->w.value, this->align());
+    kit::place(this->w.value, {x, y, room, this->line_h});
+  }
+}
+
+void Face::place() const {
+  const int side = this->glyph_h();
+  if (this->beside) {
+    // [icon] name / line, against the side it is set to.
+    const bool left = this->b.align == 1;
+    const int taken = this->icon ? side + this->gap : 0;
+    if (this->icon) this->place_glyph(left ? side / 2 : this->width - side + side / 2, this->top + this->height / 2);
+    this->place_words(left ? taken : 0, this->top + (this->height - this->words_h()) / 2, this->width - taken);
+    return;
+  }
+  int y = this->top + (this->height - this->total()) / 2;
+  if (this->icon) {
+    // The icon's box as wide as its glyph, against the side the words stand on.
+    const int cx = this->b.align == 1 ? side / 2 : this->b.align == 2 ? this->width - side / 2 : this->width / 2;
+    this->place_glyph(cx, y + this->icon_h / 2);
+    y += this->icon_h + (this->words_h() ? this->gap : 0);
+  }
+  this->place_words(0, y, this->width);
+}
+
 void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
-  const int value_height = lv_font_get_line_height(lv_obj_get_style_text_font(w.value, LV_PART_MAIN));
-  // The icon's box: a square round its glyph, wide enough that center_icon keeps the size of every glyph (icon_box).
-  auto place_glyph = [&](Widgets &w, int cx, int cy, int ih) {
-    const int side = icon_box(ih);
-    kit::place(w.circle, {cx - side / 2, cy - side / 2, side, side});
-    center_icon(w.icon);
-  };
-  // A button (docs/BUTTON.md): its icon, name and second line, each where it has one, on the face of its key
-  // (draw), which is the card less its foot. In the middle by default, or to the left or the right: a key at
-  // least twice as wide as it is tall puts its icon beside its words there, any other key above them. What does not
-  // fit goes: the second line first, then the icon.
   lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
   hide_panel(w);
   hide_extra(w);
@@ -142,101 +250,30 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   if (t.photo_button()) tile_picture_place(w, t, 0, 0, 0);
   else if (w.picture) lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
   const auto &b = *t.button;
-  const int foot = foot_of(), face_h = content_h - foot, top = -foot / 2;
-  // Its name in the size chosen for it (Button::size), one of the text steps every board has: the tile name's, the
-  // headline, the large value, the large title where the board has one. A name wider than its key rolls by
-  // (render_slot's marquee, dots on a still glass); a step taller than the face takes the largest step that stands on
-  // it. Without a choice a key says its name in the tile name's size, and a key two rows tall in the page's headline
-  // size where the whole name fits, as a big key does.
-  const bool tall_key = t.row_span() >= 2 && !w.full;
-  const lv_font_t *name_font = w.title_font;
-  if (b.size) {
-    const lv_font_t *steps[] = {w.title_font, watch_font, watch_value_font,
-                                large_title_font ? large_title_font : watch_value_font};
-    for (int i = std::min<int>(b.size, 4) - 1; i >= 0; --i)
-      if (steps[i] && (i == 0 || lv_font_get_line_height(steps[i]) <= face_h - ui::px(4))) {
-        name_font = steps[i];
-        break;
-      }
-  } else if (tall_key && room_label) {
-    const lv_font_t *headline = lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
-    if (headline && text_width(t.name, headline) <= content_w) name_font = headline;
-  }
-  set_font(w.title, name_font);
-  const int title_height = lv_font_get_line_height(name_font);
-  const bool has_icon = !t.icon.empty(), has_name = !t.name.empty(), has_line = !value.empty();
-  const lv_text_align_t align = b.align == 1   ? LV_TEXT_ALIGN_LEFT
-                                : b.align == 2 ? LV_TEXT_ALIGN_RIGHT
-                                               : LV_TEXT_ALIGN_CENTER;
-  const bool beside = b.align != 0 && has_icon && (has_name || has_line) && content_w >= 2 * content_h;
-  const int gap = ui::px(beside ? 10 : 4);
-  // The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each
-  // other match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with
-  // its words and the font has the glyph: the boards with more than 4 MB of flash carry every icon in it
-  // (large-icons.yaml).
-  const lv_font_t *icon_font = w.icon_font;
-  // The height a large icon takes above its words: its font's less the twelfth that a Material Design icon leaves empty
-  // at either side, or a one-row key on a 4-inch glass would have no room for a large icon over a name by a few pixels.
-  int icon_h = lv_font_get_line_height(icon_font);
-  if (b.large_icon && has_icon && big_icon_font && font_has(big_icon_font, icon_for(t))) {
-    const int words_h = (has_name ? title_height : 0) + (has_line ? value_height : 0);
-    const int big = lv_font_get_line_height(big_icon_font), row = beside || !words_h ? big : big - big / 6;
-    if (row + (beside || !words_h ? 0 : words_h + gap) <= face_h) {
-      icon_font = big_icon_font;
-      icon_h = row;
-    }
-  }
-  const int ih = lv_font_get_line_height(icon_font);
-  bool icon = has_icon, line = has_line;
-  auto total = [&] {
-    return beside ? std::max(ih, (has_name ? title_height : 0) + (line ? value_height : 0))
-                  : (icon ? icon_h : 0) + (has_name ? title_height : 0) + (line ? value_height : 0) +
-                        ((icon && (has_name || line)) ? gap : 0);
-  };
-  // While Ask first waits for its second tap, its line says so: the icon goes before it does.
-  if (asking(w.index) && total() > face_h) icon = false;
-  if (total() > face_h) line = false;
-  if (total() > face_h && has_name) icon = false;
-  set_hidden(w.circle, !icon);
-  set_hidden(w.icon, !icon);
-  set_hidden(w.title, !has_name);
-  set_hidden(w.value, !line);
-  if (line) label(w.value, value);
-  set_font(w.icon, icon_font);
-  if (beside) {
-    // [icon] name / line, against the side it is set to.
-    const int iw = icon ? ih : 0, text_h = (has_name ? title_height : 0) + (line ? value_height : 0);
-    const int text_w = content_w - iw - (icon ? gap : 0);
-    const int x0 = b.align == 1 ? 0 : content_w - iw;
-    if (icon) place_glyph(w, x0 + iw / 2, top + face_h / 2, ih);
-    const int tx = b.align == 1 ? iw + (icon ? gap : 0) : 0;
-    int y = top + (face_h - text_h) / 2;
-    if (has_name) {
-      set_text_align(w.title, align);
-      kit::place(w.title, {tx, y, text_w, title_height});
-      y += title_height;
-    }
-    if (line) {
-      set_text_align(w.value, align);
-      kit::place(w.value, {tx, y, text_w, value_height});
-    }
-  } else {
-    int y = top + (face_h - total()) / 2;
-    if (icon) {
-      // The icon's box as wide as its glyph, against the side the words stand on.
-      place_glyph(w, b.align == 1 ? ih / 2 : b.align == 2 ? content_w - ih / 2 : content_w / 2, y + icon_h / 2, ih);
-      y += icon_h + ((has_name || line) ? gap : 0);
-    }
-    if (has_name) {
-      set_text_align(w.title, align);
-      kit::place(w.title, {0, y, content_w, title_height});
-      y += title_height;
-    }
-    if (line) {
-      set_text_align(w.value, align);
-      kit::place(w.value, {0, y, content_w, value_height});
-    }
-  }
+  const bool icon = !t.icon.empty(), name = !t.name.empty(), line = !value.empty();
+  Face face{.w = w,
+            .t = t,
+            .b = b,
+            .width = content_w,
+            .height = content_h - foot_of(),
+            .top = -foot_of() / 2,
+            .icon = icon,
+            .name = name,
+            .line = line,
+            .beside = b.align != 0 && icon && (name || line) && content_w >= 2 * content_h};
+  face.gap = ui::px(face.beside ? 10 : 4);
+  face.line_h = lv_font_get_line_height(lv_obj_get_style_text_font(w.value, LV_PART_MAIN));
+  face.choose_name_font();
+  face.choose_icon_font();
+  face.leave_out();
+  set_font(w.title, face.name_font);
+  set_font(w.icon, face.icon_font);
+  set_hidden(w.circle, !face.icon);
+  set_hidden(w.icon, !face.icon);
+  set_hidden(w.title, !face.name);
+  set_hidden(w.value, !face.line);
+  if (face.line) label(w.value, value);
+  face.place();
   // What stands on the face goes down with it (press); a card drawn again stands where its key stands now.
   for (auto *o : {w.circle, w.title, w.value}) lv_obj_set_style_translate_y(o, w.cap_sink, 0);
 }

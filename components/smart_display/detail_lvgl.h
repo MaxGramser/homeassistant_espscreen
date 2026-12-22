@@ -191,9 +191,15 @@ inline void commit_slider(unsigned i, int raw, bool tilt = false) {
 
 // Where the finger landed on a slider, the value it had, and whether it landed beside the strip (in the tile's lower
 // half that the strip claims, slider_zone) and moved: a press beside the strip that never moves is a tap on the tile.
-inline lv_point_t slider_press{0, 0};
-inline int slider_press_value = 0;
-inline bool slider_press_beside = false, slider_press_moved = false, slider_press_held = false;
+struct SliderPress {
+  lv_point_t at{0, 0};
+  int value = 0;  // the slider's, as the finger came down
+  bool beside = false, moved = false, held = false;
+  // A finger beside the strip that has not moved: a tap or a hold of the card under it.
+  bool taps() const { return this->beside && !this->moved; }
+};
+
+inline SliderPress slider_press;
 // The card a strip belongs to, for a press beside the strip that turns out to be the card's tap or hold.
 inline lv_obj_t *strip_card(lv_obj_t *slider) {
   for (auto &w : widgets)
@@ -230,135 +236,190 @@ inline void ghost_end(lv_obj_t *slider) {
     }
 }
 
+// ---- A finger on a slider, from its landing to its release ----
+// Pixels a finger moves before it drags instead of taps.
+inline constexpr int SLIDER_SLOP = 10;
+
+inline bool finger_on_glass(lv_point_t &at) {
+  auto *indev = lv_indev_active();
+  if (indev) lv_indev_get_point(indev, &at);
+  return indev != nullptr;
+}
+
+// A cover's bar counts along the way the cover closes, not from the left: told before anything reads its value.
+inline void slider_cover_bar(lv_obj_t *slider, lv_event_code_t code) {
+  if (!cover_view::of(slider)) return;
+  using cover_view::Touch;
+  Touch touch = Touch::HOLDS;
+  if (code == LV_EVENT_PRESS_LOST || code == LV_EVENT_PRESSED || slider_press.taps()) touch = Touch::LEAVES;
+  else if (code == LV_EVENT_RELEASED) touch = Touch::DROPS;
+  cover_view::bar_finger(slider, touch);
+}
+
+// The card under a tile's strip lights up as under a tap, and goes back.
+inline void strip_card_lit(lv_obj_t *slider, bool lit) {
+  auto *card = strip_card(slider);
+  if (!card) return;
+  if (lit) lv_obj_add_state(card, LV_STATE_PRESSED);
+  else lv_obj_remove_state(card, LV_STATE_PRESSED);
+}
+
+inline void slider_landed(lv_obj_t *slider) {
+  captured_slider = slider;
+  slider_changed = false;
+  slider_press = {.value = static_cast<int>(lv_slider_get_value(slider))};
+  if (finger_on_glass(slider_press.at)) {
+    lv_area_t a;
+    lv_obj_get_coords(slider, &a);
+    const auto &at = slider_press.at;
+    slider_press.beside = at.x < a.x1 || at.x > a.x2 || at.y < a.y1 || at.y > a.y2;
+  }
+  // Beside the strip the card lights up as under a tap, until the finger starts dragging.
+  if (slider_press.beside) strip_card_lit(slider, true);
+}
+
+inline void slider_dragged(lv_obj_t *slider) {
+  lv_point_t p;
+  if (slider_press.moved || !finger_on_glass(p)) return;
+  if (std::abs(p.x - slider_press.at.x) < SLIDER_SLOP && std::abs(p.y - slider_press.at.y) < SLIDER_SLOP) return;
+  slider_press.moved = true;
+  strip_card_lit(slider, false);
+}
+
+// A finger resting beside the strip holds the card, as it would without the strip's claim on the card.
+inline void slider_rested(lv_obj_t *slider) {
+  auto *card = slider_press.taps() && !slider_press.held ? strip_card(slider) : nullptr;
+  if (!card) return;
+  slider_press.held = true;
+  lv_obj_send_event(card, LV_EVENT_LONG_PRESSED, nullptr);
+}
+
+// On release LVGL sets the value once more from the last touch point: log it when that throws a dragged slider to one
+// of its ends, so a stray touch sample shows up (screen_input::release_jump).
+inline void slider_jump_watch(lv_obj_t *slider) {
+  auto *indev = lv_indev_active();
+  const int raw = lv_slider_get_value(slider);
+  if (!indev || lv_indev_get_state(indev) != LV_INDEV_STATE_RELEASED) {
+    slider_held = raw;
+    return;
+  }
+  if (!slider_changed ||
+      !screen_input::release_jump(slider_held, raw, lv_slider_get_min_value(slider), lv_slider_get_max_value(slider)))
+    return;
+  lv_point_t point;
+  lv_indev_get_point(indev, &point);
+  ESP_LOGW("slider", "Tile slider jumped on release: %d -> %d (touch x=%d y=%d)", slider_held, raw, (int) point.x,
+           (int) point.y);
+}
+
+inline void slider_moved(lv_obj_t *slider) {
+  const bool ours = captured_slider == slider;
+  if (ours) slider_jump_watch(slider);
+  // The range reaches below zero only to draw the round end at 0 (kit.cpp, BarGrip).
+  if (lv_slider_get_value(slider) < 0) lv_slider_set_value(slider, 0, LV_ANIM_OFF);
+  if (!ours) return;
+  slider_changed = true;
+  if (!slider_press.taps()) ghost_show(slider);
+}
+
+// The tile a slider sets, and whether it is the second of a cover's two (its slats). A slider among a card's own parts
+// (the media tile's volume) belongs to the tile its slot shows now, any other to `made_for`.
+struct SliderOf {
+  unsigned index;
+  bool tilt = false;
+};
+
+inline SliderOf slider_tile(lv_obj_t *slider, unsigned made_for) {
+  for (auto &w : widgets)
+    if (w.slider == slider || w.control_slider == slider || (w.extra && lv_obj_get_parent(slider) == w.extra))
+      return {static_cast<unsigned>(w.index), w.drawn == Drawn::COVER_TILT && w.parts[3] == slider};
+  return {made_for};
+}
+
+// A finger that landed beside a tile's strip and let go without moving tapped the tile (or held it, sent already): the
+// value LVGL set from that point on release goes back, and the tile's own rules decide what the tap does.
+inline bool slider_was_tap(lv_obj_t *slider, unsigned index) {
+  auto *card = slider_press.taps() ? strip_card(slider) : nullptr;
+  if (!card) return false;
+  lv_slider_set_value(slider, slider_press.value, LV_ANIM_OFF);
+  ESP_LOGI("slider", "%s beside the strip of %s: the tile's", slider_press.held ? "Hold" : "Tap",
+           model.tiles[index].entity.c_str());
+  if (!slider_press.held) lv_obj_send_event(card, LV_EVENT_SHORT_CLICKED, nullptr);
+  return true;
+}
+
+// A finger let go within the edge band of the glass meant the slider's end (screen_input::edge_snap).
+inline bool slider_snapped(lv_obj_t *slider) {
+  lv_point_t p;
+  if (!finger_on_glass(p) || lv_obj_get_width(slider) < lv_obj_get_height(slider)) return false;
+  lv_area_t a;
+  lv_obj_get_coords(slider, &a);
+  const int screen = lv_display_get_horizontal_resolution(lv_obj_get_display(slider));
+  const int snap = screen_input::edge_snap(p.x, a.x1, a.x2, screen, screen_input::edge_snap_band);
+  if (!snap) return false;
+  const int end = snap > 0 ? (int) lv_slider_get_max_value(slider) : std::max(0, (int) lv_slider_get_min_value(slider));
+  ESP_LOGI("slider", "Let go %d px from the %s edge: slider %d -> %d", snap > 0 ? screen - 1 - (int) p.x : (int) p.x,
+           snap > 0 ? "right" : "left", (int) lv_slider_get_value(slider), end);
+  lv_slider_set_value(slider, end, LV_ANIM_OFF);
+  return true;
+}
+
+// The control slider of a tile two high whose panel is gone meanwhile sets nothing.
+inline bool slider_panel_gone(lv_obj_t *slider, unsigned index) {
+  if (index >= model.count) return false;
+  const Tile &t = model.tiles[index];
+  if (t.row_span() <= 1 || t.full || tile_controls::panel_available(t)) return false;
+  return std::any_of(widgets.begin(), widgets.end(), [&](const auto &w) { return w.control_slider == slider; });
+}
+
+inline void slider_let_go(lv_obj_t *slider, unsigned made_for) {
+  const SliderOf of = slider_tile(slider, made_for);
+  const bool changed = slider_changed;
+  captured_slider = nullptr;
+  slider_changed = false;
+  if (slider_was_tap(slider, of.index)) return;
+  const bool snapped = slider_snapped(slider);
+  if (slider_panel_gone(slider, of.index)) return;
+  if ((changed || snapped) && screen_input::touch_guard.accept_slider(esphome::millis(), 200 + of.index))
+    commit_slider(of.index, lv_slider_get_value(slider), of.tilt);
+  // A cover's handle waits where it was let go until its tile says what came of it, also when nothing went out.
+  if (cover_view::of(slider)) refresh_tile(of.index, redraw_log::TileWhy::finger);
+}
+
 inline void slider_event(lv_event_t *e) {
   auto *slider = lv_event_get_target_obj(e);
-  auto code = lv_event_get_code(e);
-  // A cover's bar counts along the way the cover closes, not from the left: before anything below reads its value.
-  if (cover_view::of(slider) &&
-      (code == LV_EVENT_PRESSED || code == LV_EVENT_PRESSING || code == LV_EVENT_VALUE_CHANGED ||
-       code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST))
-    cover_view::bar_finger(
-        slider, code == LV_EVENT_PRESS_LOST || code == LV_EVENT_PRESSED || (slider_press_beside && !slider_press_moved)
-                    ? cover_view::Touch::LEAVES
-                : code == LV_EVENT_RELEASED ? cover_view::Touch::DROPS
-                                            : cover_view::Touch::HOLDS);
-  if (code == LV_EVENT_PRESSED) {
-    captured_slider = slider;
-    slider_changed = false;
-    slider_press_moved = false;
-    slider_press_beside = false;
-    slider_press_held = false;
-    slider_press_value = lv_slider_get_value(slider);
-    if (auto *indev = lv_indev_active()) {
-      lv_indev_get_point(indev, &slider_press);
-      lv_area_t a;
-      lv_obj_get_coords(slider, &a);
-      slider_press_beside =
-          slider_press.x < a.x1 || slider_press.x > a.x2 || slider_press.y < a.y1 || slider_press.y > a.y2;
-    }
-    // Beside the strip the card lights up as under a tap, until the finger starts dragging.
-    if (slider_press_beside)
-      if (auto *card = strip_card(slider)) lv_obj_add_state(card, LV_STATE_PRESSED);
-  }
-  if (code == LV_EVENT_PRESSING && captured_slider == slider && !slider_press_moved) {
-    if (auto *indev = lv_indev_active()) {
-      lv_point_t p;
-      lv_indev_get_point(indev, &p);
-      if (std::abs(p.x - slider_press.x) >= 10 || std::abs(p.y - slider_press.y) >= 10) {
-        slider_press_moved = true;
-        if (auto *card = strip_card(slider)) lv_obj_remove_state(card, LV_STATE_PRESSED);
+  const auto code = lv_event_get_code(e);
+  const bool ours = captured_slider == slider;
+  switch (code) {
+    case LV_EVENT_PRESSED:
+      slider_cover_bar(slider, code);
+      slider_landed(slider);
+      break;
+    case LV_EVENT_PRESSING:
+      slider_cover_bar(slider, code);
+      if (ours) slider_dragged(slider);
+      break;
+    case LV_EVENT_LONG_PRESSED:
+      if (ours) slider_rested(slider);
+      break;
+    case LV_EVENT_VALUE_CHANGED:
+      slider_cover_bar(slider, code);
+      slider_moved(slider);
+      break;
+    case LV_EVENT_RELEASED:
+    case LV_EVENT_PRESS_LOST:
+      slider_cover_bar(slider, code);
+      if (slider_press.beside) strip_card_lit(slider, false);
+      if (!ours) break;
+      if (code == LV_EVENT_RELEASED) {
+        slider_let_go(slider, (uintptr_t) lv_event_get_user_data(e));
+      } else {
+        captured_slider = nullptr;
+        slider_changed = false;
       }
-    }
-  }
-  // A finger resting beside the strip holds the card, as it would without the strip's claim on the card.
-  if (code == LV_EVENT_LONG_PRESSED && captured_slider == slider && slider_press_beside && !slider_press_moved &&
-      !slider_press_held) {
-    if (auto *card = strip_card(slider)) {
-      slider_press_held = true;
-      lv_obj_send_event(card, LV_EVENT_LONG_PRESSED, nullptr);
-    }
-  }
-  if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && slider_press_beside)
-    if (auto *card = strip_card(slider)) lv_obj_remove_state(card, LV_STATE_PRESSED);
-  // On release LVGL sets the value once more from the last touch point: log it when that throws a
-  // dragged slider to one of its ends, so a stray touch sample shows up (screen_input::release_jump).
-  if (code == LV_EVENT_VALUE_CHANGED && captured_slider == slider) {
-    auto *indev = lv_indev_active();
-    int raw = lv_slider_get_value(slider);
-    if (!indev || lv_indev_get_state(indev) != LV_INDEV_STATE_RELEASED) slider_held = raw;
-    else if (slider_changed && screen_input::release_jump(slider_held, raw, lv_slider_get_min_value(slider),
-                                                          lv_slider_get_max_value(slider))) {
-      lv_point_t point;
-      lv_indev_get_point(indev, &point);
-      ESP_LOGW("slider", "Tile slider jumped on release: %d -> %d (touch x=%d y=%d)", slider_held, raw, (int) point.x,
-               (int) point.y);
-    }
-  }
-  // The range reaches below zero only to draw the round end at 0 (kit.cpp, BarGrip).
-  if (code == LV_EVENT_VALUE_CHANGED && lv_slider_get_value(slider) < 0) lv_slider_set_value(slider, 0, LV_ANIM_OFF);
-  if (code == LV_EVENT_VALUE_CHANGED && captured_slider == slider) slider_changed = true;
-  if (code == LV_EVENT_VALUE_CHANGED && captured_slider == slider && (!slider_press_beside || slider_press_moved))
-    ghost_show(slider);
-  if (code == LV_EVENT_PRESS_LOST && captured_slider == slider) {
-    captured_slider = nullptr;
-    slider_changed = false;
-    ghost_end(slider);
-  }
-  if (code == LV_EVENT_RELEASED && captured_slider == slider) {
-    // The ghost ends after everything below, the send included, whichever way the release goes.
-    struct GhostEnd {
-      lv_obj_t *slider;
-      ~GhostEnd() { ghost_end(slider); }
-    } ghost{slider};
-    unsigned index = (uintptr_t) lv_event_get_user_data(e);
-    bool tilt = false;
-    // A slider among a card's own parts (the media tile's volume) belongs to the tile the slot shows now.
-    bool cover_strip = false;
-    for (auto &w : widgets)
-      if (w.slider == slider || w.control_slider == slider || (w.extra && lv_obj_get_parent(slider) == w.extra)) {
-        index = w.index;
-        cover_strip = w.drawn == Drawn::COVER_TILT;
-        tilt = cover_strip && w.parts[3] == slider;
-        break;
-      }
-    bool changed = slider_changed;
-    captured_slider = nullptr;
-    slider_changed = false;
-    // A finger that landed beside a tile's strip and let go without moving tapped the tile (or held it, sent above):
-    // the value LVGL set from that point on release goes back, and the tile's own rules decide what the tap does.
-    if (slider_press_beside && !slider_press_moved) {
-      if (auto *card = strip_card(slider)) {
-        lv_slider_set_value(slider, slider_press_value, LV_ANIM_OFF);
-        ESP_LOGI("slider", "%s beside the strip of %s: the tile's", slider_press_held ? "Hold" : "Tap",
-                 model.tiles[index].entity.c_str());
-        if (!slider_press_held) lv_obj_send_event(card, LV_EVENT_SHORT_CLICKED, nullptr);
-        return;
-      }
-    }
-    // A finger let go within the edge band of the glass meant the slider's end (screen_input::edge_snap).
-    if (auto *indev = lv_indev_active(); indev && lv_obj_get_width(slider) >= lv_obj_get_height(slider)) {
-      lv_point_t p;
-      lv_indev_get_point(indev, &p);
-      lv_area_t a;
-      lv_obj_get_coords(slider, &a);
-      int screen = lv_display_get_horizontal_resolution(lv_obj_get_display(slider));
-      int snap = screen_input::edge_snap(p.x, a.x1, a.x2, screen, screen_input::edge_snap_band);
-      if (snap) {
-        int end = snap > 0 ? (int) lv_slider_get_max_value(slider) : std::max(0, (int) lv_slider_get_min_value(slider));
-        ESP_LOGI("slider", "Let go %d px from the %s edge: slider %d -> %d",
-                 snap > 0 ? screen - 1 - (int) p.x : (int) p.x, snap > 0 ? "right" : "left",
-                 (int) lv_slider_get_value(slider), end);
-        lv_slider_set_value(slider, end, LV_ANIM_OFF);
-        changed = true;
-      }
-    }
-    if (index < model.count && model.tiles[index].row_span() > 1 && !model.tiles[index].full)
-      for (const auto &w : widgets)
-        if (w.control_slider == slider && !tile_controls::panel_available(model.tiles[index])) return;
-    if (changed && screen_input::touch_guard.accept_slider(esphome::millis(), 200 + index))
-      commit_slider(index, lv_slider_get_value(slider), tilt);
-    // A cover's handle waits where it was let go until its tile says what came of it, also when nothing went out.
-    if (cover_view::of(slider)) refresh_tile(index, redraw_log::TileWhy::finger);
+      ghost_end(slider);  // after all of it, the send included, whichever way the release goes
+      break;
+    default: break;
   }
 }
 

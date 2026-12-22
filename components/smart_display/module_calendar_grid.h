@@ -351,126 +351,210 @@ inline int iso_week(const Data &d, int day) {
   return yday / 7 + 1;
 }
 
+// ---- The month: its days as a grid, and the chosen day's events beside or under it.
+inline Face month_heading() { return large() ? HEADLINE : CONTROL; }
+
+// The first day of the month `ahead` months from the one `today` lies in.
+inline int month_start(const Data &d, int today, int ahead) {
+  int first = today - (date_of(d, today).day - 1);
+  for (; ahead > 0; --ahead) {
+    const Date f = date_of(d, first);
+    first += days_in(f.year, f.month);
+  }
+  for (; ahead < 0; ++ahead) {
+    const Date before = date_of(d, first - 1);
+    first -= days_in(before.year, before.month);
+  }
+  return first;
+}
+
+// The calendars with something on a day, one bit each: from its events, or beyond the days the screen holds events of
+// from the glance's own masks.
+inline uint8_t calendars_on(const Data &d, int day, const std::vector<int> &events) {
+  uint8_t mask = 0;
+  if (day >= d.from && day <= d.to)
+    for (int k : events) mask |= uint8_t(1u << std::min<int>(d.events[k].cal, 7));
+  else if (day - d.glance_from >= 0 && day - d.glance_from < (int) d.glance.size())
+    mask = d.glance[day - d.glance_from];
+  return mask;
+}
+
+inline std::vector<int> events_on(const Data &d, int day) {
+  std::vector<int> out;
+  for (size_t k = 0; k < d.events.size(); ++k)
+    if (on_day(d.events[k], day)) out.push_back((int) k);
+  return out;
+}
+
+struct MonthGrid {
+  Pen &p;
+  const Data &d;
+  Moment t;
+  const Words &wd;
+  int sel;
+  int x, y;
+  bool below;                          // the chosen day's events stand under it
+  Face num;                            // the days' numbers
+  int month = 0, first = 0, rows = 0;  // the month on show; the grid's first day, the Monday on or before the first
+  int ox = 0, cw = 0, ch = 0, h = 0;
+  int head = 0;  // the weekdays' row
+  int dot = 0, circle = 0, dot_gap = 0;
+  bool titles = false;  // a cell has room for its events' titles; dots otherwise
+
+  // A day with dots: the number (today's in its circle), a gap and a row of dots, in the middle of its cell with room
+  // round them, so they stay on the chosen day's pad and off the lines.
+  int dots_h() const { return this->circle + this->dot_gap + this->dot; }
+  int row_y(int row) const { return this->y + this->head + row * this->ch; }
+  int number_y(int cell_y) const {
+    if (this->titles) return cell_y + (this->below ? P(3, 2) : P(6, 3));
+    return cell_y + std::max(0, (this->ch - this->dots_h()) / 2);
+  }
+
+  void of_month(int ahead) {
+    const int start = month_start(this->d, this->t.day, ahead);
+    const Date at = date_of(this->d, start);
+    this->month = at.month;
+    this->first = start - at.weekday;
+    this->rows = (at.weekday + days_in(at.year, at.month) + 6) / 7;
+    this->dot = P(8, 4);
+    this->circle = L(this->p.m, this->num) + P(2, 0);
+    this->dot_gap = P(4, 2);
+    this->head = L(this->p.m, SMALL) + P(8, 4);
+  }
+
+  // Its cells in `w` x `height`, behind a column of `numbers` pixels for the weeks' numbers.
+  void fit(int w, int height, int numbers) {
+    const auto &m = this->p.m;
+    this->h = height;
+    this->ox = this->x + numbers;
+    this->cw = (w - numbers) / 7;
+    this->ch = (height - this->head) / this->rows;
+    this->titles = this->ch >= L(m, this->num) + P(10, 6) + 2 * (L(m, SMALL) + P(4, 2));
+  }
+
+  void draw(int numbers) const {
+    for (int k = 0; k < 7; ++k)
+      this->p.text(this->ox + k * this->cw, this->y, this->cw, SMALL, Paint{k >= 5 ? SUBTLE : MUTED}, this->wd.days[k],
+                   CENTRE);
+    // Week numbers: a narrow quiet column at the left of the weeks.
+    for (int r = 0; numbers && r < this->rows; ++r)
+      this->p.text(this->x, this->number_y(this->row_y(r) + 1) + (this->circle - L(this->p.m, SMALL)) / 2,
+                   numbers - P(6, 3), SMALL, Paint{SUBTLE}, std::to_string(iso_week(this->d, this->first + 7 * r)),
+                   RIGHT);
+    for (int r = 0; r <= this->rows; ++r)
+      this->p.box(this->ox, std::min(this->row_y(r), this->y + this->h - 1), this->cw * 7, 1, Paint{GRID});
+    for (int i = 0; i < this->rows * 7; ++i) this->cell(i);
+  }
+
+  void cell(int i) const {
+    const int day = this->first + i, cx = this->ox + (i % 7) * this->cw, cy = this->row_y(i / 7) + 1;
+    const Date date = date_of(this->d, day);
+    const bool in = date.month == this->month, weekend = (i % 7) >= 5;
+    if (day == this->sel)
+      this->p.box(cx + P(3, 1), cy + P(3, 1), this->cw - P(6, 2), this->ch - P(6, 3), Paint{TRACK}, P(10, 5));
+    this->p.hit(cx, cy, this->cw, this->ch, HIT_DAY, day);
+    const int ny = this->number_y(cy);
+    this->number(cx, ny, day, std::to_string(date.day), !in || weekend);
+    const auto events = events_on(this->d, day);
+    const int under =
+        this->titles ? L(this->p.m, this->num) + (this->below ? P(2, 1) : P(6, 3)) : this->circle + this->dot_gap;
+    if (this->titles && day >= this->d.from && day <= this->d.to) this->day_titles(cx, ny + under, cy, events, in);
+    else this->day_dots(cx, ny + under, cy, calendars_on(this->d, day, events), in);
+  }
+
+  void number(int cx, int ny, int day, const std::string &words, bool quiet) const {
+    const auto &m = this->p.m;
+    if (day != this->t.day) {
+      this->p.text(cx, ny, this->cw, this->num, Paint{quiet ? SUBTLE : INK}, words, CENTRE);
+      return;
+    }
+    const int w = std::max(this->circle, m.width(this->num, words) + P(10, 6)), left = cx + (this->cw - w) / 2;
+    this->p.box(left, ny, w, this->circle, Paint{NOW}, this->circle / 2);
+    this->p.text(left, ny + (this->circle - L(m, this->num)) / 2, w, this->num, Paint{ON_NOW}, words, CENTRE);
+  }
+
+  // As many of the day's events as its cell has lines for, the last line counting the rest.
+  void day_titles(int cx, int top, int cy, const std::vector<int> &events, bool in) const {
+    const int line = L(this->p.m, SMALL) + P(4, 2), count = (int) events.size(),
+              fits = std::max(0, (cy + this->ch - P(4, 2) - top) / line);
+    for (int k = 0; k < std::min(count, fits); ++k) {
+      const int at = top + k * line;
+      if (k == fits - 1 && count > fits) {
+        this->p.text(cx + P(6, 3), at, this->cw - P(12, 6), SMALL, Paint{MUTED}, "+" + std::to_string(count - k));
+        return;
+      }
+      const auto &e = this->d.events[events[k]];
+      this->p.box(cx + P(4, 2), at, this->cw - P(8, 4), line - P(2, 1), cal(in ? CAL_BLOCK : CAL_BLOCK_PAST, e.cal),
+                  P(4, 2));
+      this->p.text(cx + P(10, 5), at + (line - P(2, 1) - L(this->p.m, SMALL)) / 2, this->cw - P(20, 10), SMALL,
+                   cal(in ? CAL_INK : CAL_INK_PAST, e.cal), title_of(e, this->wd));
+    }
+  }
+
+  // A dot for each calendar with something on the day, four at most.
+  void day_dots(int cx, int top, int cy, uint8_t mask, bool in) const {
+    if (top + this->dot > cy + this->ch - 1) return;
+    std::vector<uint8_t> cals;
+    for (uint8_t c = 0; c < 8 && cals.size() < 4; ++c)
+      if (mask & (1u << c)) cals.push_back(c);
+    const int n = (int) cals.size(), step = this->dot + P(4, 2), w = n * this->dot + std::max(0, n - 1) * P(4, 2),
+              left = cx + (this->cw - w) / 2;
+    for (int k = 0; k < n; ++k)
+      this->p.box(left + k * step, top, this->dot, this->dot, cal(in ? CAL_KEY : CAL_KEY_PAST, cals[k]), this->dot / 2);
+  }
+};
+
+// The chosen day under the month, in compact rows: the bar, the title and the time, as the agenda draws them.
+inline void month_day(Pen &p, int x, int y, int w, int bottom, const Data &d, Moment t, const Words &wd, int sel) {
+  const auto &m = p.m;
+  const Face meta = meta_face();
+  p.text(x, y, w, month_heading(), Paint{INK}, long_day(wd, d, sel));
+  auto day = events_on(d, sel);
+  std::stable_sort(day.begin(), day.end(), [&](int a, int b) {
+    const auto &e1 = d.events[a], &e2 = d.events[b];
+    if (all_day(e1) != all_day(e2)) return all_day(e1);
+    return e1.start < e2.start;
+  });
+  y += L(m, month_heading()) + P(10, 5);
+  if (day.empty()) p.text(x, y, w, meta, Paint{MUTED}, wd.nothing);
+  for (size_t k = 0; k < day.size(); ++k) {
+    const auto &e = d.events[day[k]];
+    const int row = row_of(m, e), left = (int) (day.size() - k);
+    if (y + row > bottom || (left > 1 && y + row + P(8, 4) + L(m, meta) > bottom)) {
+      p.text(x, std::min(y, bottom - L(m, meta)), w, meta, Paint{MUTED}, with(wd.more, std::to_string(left)));
+      return;
+    }
+    event_line(p, x, y, w, d, e, day[k], wd, sel == t.day && !all_day(e) && e.end <= t.at());
+    y += row + P(10, 4);
+  }
+}
+
+// The month on `w` x `h`. True when it lists the chosen day's events itself: beside it on a wide glass, or under it on
+// a square or a tall one (the 4-inch Guition, standing screens), as the iPhone's Calendar keeps them; the month then
+// takes the control face for its numbers and shows dots.
 inline bool month(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Words &wd, int sel,
                   int months_ahead, bool numbers = false) {
   const auto &m = p.m;
+  const int heading = L(m, month_heading()) + P(10, 5);
   const bool side = w >= ui::mm(150) && w * 10 >= h * 14;
-  // Square and tall glass (the 4-inch Guition, standing screens): the month on top, the chosen day's events under it,
-  // as the iPhone's Calendar keeps them; the month then takes the control face for its numbers and shows dots.
-  const Face hf = large() ? HEADLINE : CONTROL;
-  const int list_min = L(m, hf) + P(10, 5) + 2 * event_row(m) + P(20, 10);
-  const bool below = !side && h * 10 >= w * 8 && h * 42 / 100 >= list_min;
-  const Face num = below ? CONTROL : num_face();
-  // The grid: the Monday on or before the first of the month on show.
-  int offset_first = t.day - (date_of(d, t.day).day - 1);
-  for (int k = 0; k < months_ahead; ++k) {
-    const Date f = date_of(d, offset_first);
-    offset_first += days_in(f.year, f.month);
-  }
-  for (int k = 0; k > months_ahead; --k) {
-    const Date prev = date_of(d, offset_first - 1);
-    offset_first -= days_in(prev.year, prev.month);
-  }
-  const Date mfirst = date_of(d, offset_first);
-  const int g0 = offset_first - mfirst.weekday;
-  const int rows = (mfirst.weekday + days_in(mfirst.year, mfirst.month) + 6) / 7;
-  // A day with dots: the number (today's in its circle), a gap and a row of dots, in the middle of its cell with room
-  // round them, so they stay on the chosen day's pad and off the lines. Under the month the list gives up height for
-  // it.
-  const int dot = P(8, 4), circle = L(m, num) + P(2, 0), dot_gap = P(4, 2), dots_h = circle + dot_gap + dot;
-  const int head = L(m, SMALL) + P(8, 4);
-  // The list under it keeps room for its heading, one event and its "N more" (a tap on the day opens all of them).
-  const int list_least = L(m, hf) + P(10, 5) + event_row(m) + L(m, meta_face()) + P(12, 6);
-  const int gh = below ? std::min(std::max(h * 56 / 100, head + rows * (dots_h + 2 * P(10, 5))), h - list_least) : h;
-  const int mw = side ? w * 58 / 100 : w, gap = P(16, 8);
-  // Week numbers: a narrow quiet column at the left of the weeks.
-  const int nw = numbers ? m.width(SMALL, "00") + P(14, 6) : 0;
-  const int ox = x + nw;
-  const int cw = (mw - nw) / 7, ch = (gh - head) / rows;
-  for (int k = 0; k < 7; ++k) p.text(ox + k * cw, y, cw, SMALL, Paint{k >= 5 ? SUBTLE : MUTED}, wd.days[k], CENTRE);
-  const bool titles = ch >= L(m, num) + P(10, 6) + 2 * (L(m, SMALL) + P(4, 2));
-  auto num_y = [&](int cy) { return titles ? cy + (below ? P(3, 2) : P(6, 3)) : cy + std::max(0, (ch - dots_h) / 2); };
-  for (int r = 0; numbers && r < rows; ++r)
-    p.text(x, num_y(y + head + r * ch + 1) + (circle - L(m, SMALL)) / 2, nw - P(6, 3), SMALL, Paint{SUBTLE},
-           std::to_string(iso_week(d, g0 + 7 * r)), RIGHT);
-  for (int r = 0; r <= rows; ++r) p.box(ox, std::min(y + head + r * ch, y + gh - 1), cw * 7, 1, Paint{GRID});
-  for (int i = 0; i < rows * 7; ++i) {
-    const int day = g0 + i, cx = ox + (i % 7) * cw, cy = y + head + (i / 7) * ch + 1;
-    const Date dt = date_of(d, day);
-    const bool in = dt.month == mfirst.month, weekend = (i % 7) >= 5;
-    if (day == sel) p.box(cx + P(3, 1), cy + P(3, 1), cw - P(6, 2), ch - P(6, 3), Paint{TRACK}, P(10, 5));
-    p.hit(cx, cy, cw, ch, HIT_DAY, day);
-    const std::string ds = std::to_string(dt.day);
-    const int ny = num_y(cy);
-    if (day == t.day) {
-      const int c = L(m, num) + P(2, 0), cwid = std::max(c, m.width(num, ds) + P(10, 6));
-      p.box(cx + (cw - cwid) / 2, ny, cwid, c, Paint{NOW}, c / 2);
-      p.text(cx + (cw - cwid) / 2, ny + (c - L(m, num)) / 2, cwid, num, Paint{ON_NOW}, ds, CENTRE);
-    } else p.text(cx, ny, cw, num, Paint{!in || weekend ? SUBTLE : INK}, ds, CENTRE);
-    const int top = titles ? ny + L(m, num) + (below ? P(2, 1) : P(6, 3)) : ny + circle + dot_gap;
-    std::vector<int> evs;
-    for (size_t k = 0; k < d.events.size(); ++k)
-      if (on_day(d.events[k], day)) evs.push_back((int) k);
-    if (titles && day >= d.from && day <= d.to) {
-      const int lh = L(m, SMALL) + P(4, 2), fit_n = std::max(0, (cy + ch - P(4, 2) - top) / lh);
-      for (int k = 0; k < (int) evs.size() && k < fit_n; ++k) {
-        if (k == fit_n - 1 && (int) evs.size() > fit_n) {
-          p.text(cx + P(6, 3), top + k * lh, cw - P(12, 6), SMALL, Paint{MUTED},
-                 "+" + std::to_string((int) evs.size() - k));
-          break;
-        }
-        const auto &e = d.events[evs[k]];
-        p.box(cx + P(4, 2), top + k * lh, cw - P(8, 4), lh - P(2, 1), cal(in ? CAL_BLOCK : CAL_BLOCK_PAST, e.cal),
-              P(4, 2));
-        p.text(cx + P(10, 5), top + k * lh + (lh - P(2, 1) - L(m, SMALL)) / 2, cw - P(20, 10), SMALL,
-               cal(in ? CAL_INK : CAL_INK_PAST, e.cal), title_of(e, wd));
-      }
-    } else {
-      // Beyond the events the screen holds: the glance's own masks, one bit per calendar.
-      uint8_t mask = 0;
-      if (day >= d.from && day <= d.to)
-        for (int k : evs) mask |= uint8_t(1u << std::min<int>(d.events[k].cal, 7));
-      else if (day - d.glance_from >= 0 && day - d.glance_from < (int) d.glance.size())
-        mask = d.glance[day - d.glance_from];
-      std::vector<uint8_t> cals;
-      for (uint8_t c = 0; c < 8; ++c)
-        if (mask & (1u << c)) cals.push_back(c);
-      if (cals.size() > 4) cals.resize(4);
-      const int n = (int) cals.size(), dw = n * dot + std::max(0, n - 1) * P(4, 2), dx = cx + (cw - dw) / 2;
-      for (int k = 0; k < n && top + dot <= cy + ch - 1; ++k)
-        p.box(dx + k * (dot + P(4, 2)), top, dot, dot, cal(in ? CAL_KEY : CAL_KEY_PAST, cals[k]), dot / 2);
-    }
-  }
+  const bool below = !side && h * 10 >= w * 8 && h * 42 / 100 >= heading + 2 * event_row(m) + P(20, 10);
+  MonthGrid grid{p, d, t, wd, sel, x, y, below, below ? CONTROL : num_face()};
+  grid.of_month(months_ahead);
+  // Under the month the list gives up height for the dots, and keeps room for its heading, one event and its "N more"
+  // (a tap on the day opens all of them).
+  const int list_least = heading + event_row(m) + L(m, meta_face()) + P(12, 6);
+  const int high =
+      below ? std::min(std::max(h * 56 / 100, grid.head + grid.rows * (grid.dots_h() + 2 * P(10, 5))), h - list_least)
+            : h;
+  const int wide = side ? w * 58 / 100 : w, weeks = numbers ? m.width(SMALL, "00") + P(14, 6) : 0;
+  grid.fit(wide, high, weeks);
+  grid.draw(weeks);
   if (side) {
-    const int lx = x + mw + gap, lw = w - mw - gap;
-    p.text(lx, y, lw, hf, Paint{INK}, long_day(wd, d, sel));
-    day_list(p, lx, y + L(m, hf) + P(10, 5), lw, h - L(m, hf) - P(10, 5), d, t, Status{}, wd, sel);
+    const int left = x + wide + P(16, 8), room = w - wide - P(16, 8);
+    p.text(left, y, room, month_heading(), Paint{INK}, long_day(wd, d, sel));
+    day_list(p, left, y + heading, room, h - heading, d, t, Status{}, wd, sel);
   } else if (below) {
-    // Compact rows under the month: the bar, the title and the time, as the agenda draws them.
-    const int ly = y + gh + P(12, 6), bottom = y + h;
-    p.text(x, ly, w, hf, Paint{INK}, long_day(wd, d, sel));
-    std::vector<int> day;
-    for (size_t k = 0; k < d.events.size(); ++k)
-      if (on_day(d.events[k], sel)) day.push_back((int) k);
-    std::stable_sort(day.begin(), day.end(), [&](int a, int b) {
-      const auto &e1 = d.events[a], &e2 = d.events[b];
-      if (all_day(e1) != all_day(e2)) return all_day(e1);
-      return e1.start < e2.start;
-    });
-    int yy = ly + L(m, hf) + P(10, 5);
-    const Face mf = meta_face();
-    if (day.empty()) p.text(x, yy, w, mf, Paint{MUTED}, wd.nothing);
-    for (size_t k = 0; k < day.size(); ++k) {
-      const auto &e = d.events[day[k]];
-      const int rh = row_of(m, e), left = (int) day.size() - (int) k - 1;
-      if (yy + rh > bottom || (left > 0 && yy + rh + P(8, 4) + L(m, mf) > bottom)) {
-        p.text(x, std::min(yy, bottom - L(m, mf)), w, mf, Paint{MUTED},
-               with(wd.more, std::to_string((int) day.size() - (int) k)));
-        break;
-      }
-      event_line(p, x, yy, w, d, e, day[k], wd, sel == t.day && !all_day(e) && e.end <= t.at());
-      yy += rh + P(10, 4);
-    }
+    month_day(p, x, y + high + P(12, 6), w, y + h, d, t, wd, sel);
   }
   return side || below;
 }
