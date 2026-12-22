@@ -24,6 +24,7 @@ esphome:
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, with this board's own pins below.
   hardware: !include ../hardware/esp32p4-c6.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
@@ -133,15 +134,11 @@ display:
     update_interval: never
     auto_clear_enabled: false
 
-# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's.
+# The GT911's reset and interrupt (parts/gt911.yaml).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
+  - id: !extend ts_touch
     reset_pin: GPIO40
     interrupt_pin: GPIO42
-    update_interval: 20ms
 
 # The audio, as Elecrow's wiki wires it: the amplifier's I2S bus (LRCLK GPIO21, BCLK GPIO22, data GPIO23) and the PDM
 # microphone's, whose clock is the bus's word clock (GPIO24, data GPIO26).

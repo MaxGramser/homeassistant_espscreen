@@ -5,6 +5,7 @@
 # The companion entry files are packages/jc8048w550ci.yaml and checkout/jc8048w550ci.yaml.
 packages:
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -66,13 +67,10 @@ output:
     min_power: 0.01
     zero_means_zero: true
 
+# The GT911's reset and its range (parts/gt911.yaml).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
+  - id: !extend ts_touch
     reset_pin: GPIO38
-    update_interval: 20ms
     calibration:
       x_min: 0
       x_max: ${PANEL_W}

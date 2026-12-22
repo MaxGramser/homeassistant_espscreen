@@ -4,6 +4,8 @@
 # CS (EXIO2) lines; no other on-board chips (RTC, IMU) are used.
 packages:
   chip: !include ../hardware/esp32s3.yaml
+  # The FT6336. No interrupt line wired (Waveshare's own demo polls too); confirmed responsive enough in practice.
+  touch_panel: !include ../hardware/parts/ft63x6.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -81,14 +83,6 @@ output:
     pin: GPIO6
     id: gpio_backlight_pwm
     frequency: ${BACKLIGHT_FREQUENCY}
-
-# No interrupt line wired (Waveshare's own demo polls too); confirmed responsive enough in practice.
-touchscreen:
-  - platform: ft63x6
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
 
 # ESPHome's mipi_spi driver covers ST7796 natively. dc_pin/cs_pin/reset_pin all take ESPHome's generic pin
 # schema, which is why cs_pin/reset_pin below can point straight at the pca9554 expander pins.

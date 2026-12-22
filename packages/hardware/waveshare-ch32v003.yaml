@@ -9,6 +9,7 @@
 # include this file.
 packages:
   chip: !include esp32s3-rgb.yaml
+  touch_panel: !include parts/gt911.yaml
 
 # The GT911 and the expander share the board's only I2C bus.
 i2c:
@@ -40,11 +41,7 @@ output:
 # The GT911's reset line hangs on the expander; its interrupt line is GPIO4, which ESPHome holds low while the chip
 # resets so that it answers at 0x5D, as Waveshare's own code does. It reports pixels of the panel.
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     interrupt_pin: GPIO4
     reset_pin:
       waveshare_io_ch32v003: expander

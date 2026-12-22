@@ -11,6 +11,7 @@
 packages:
   # The chip with its PSRAM, which ESPHome's WT32-SC01-PLUS model requires: the panel is driven from a frame in it.
   chip: !include ../hardware/esp32s3.yaml
+  touch_panel: !include ../hardware/parts/ft63x6.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -89,15 +90,10 @@ output:
     min_power: 0.01
     zero_means_zero: true
 
-# ESPHome's ft63x6 platform, with the touch panel's interrupt on GPIO7, read every 20 ms as on the other boards (a finger
-# that moves between reads is what LVGL counts as a swipe).
+# The touch panel's interrupt (parts/ft63x6.yaml).
 touchscreen:
-  - platform: ft63x6
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
+  - id: !extend ts_touch
     interrupt_pin: GPIO7
-    update_interval: 20ms
 
 # ESPHome's model carries the init sequence, the size, the colour order, the data/command and reset pins; the bus runs
 # at 20 MHz, as on the board this file was run on.

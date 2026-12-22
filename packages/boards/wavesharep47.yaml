@@ -24,6 +24,7 @@ packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
   hardware: !include ../hardware/esp32p4-c6.yaml
   flash: !include ../hardware/flash-32mb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
@@ -78,16 +79,12 @@ esphome:
   # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
   min_version: 2026.9.1
 
-# ESPHome's own gt911 platform; Waveshare names the chip a GT9271. Its reset and interrupt as on the board this file was
-# run on.
+# Waveshare names the touch chip a GT9271; it is read as a GT911 (parts/gt911.yaml). Its reset and interrupt as on the
+# board this file was run on.
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    display: my_display
-    i2c_id: touch_bus
+  - id: !extend ts_touch
     reset_pin: GPIO23
     interrupt_pin: GPIO33
-    update_interval: 20ms
 
 # The backlight, a PWM pin that is not inverted on this board (features/backlight.yaml makes it the light), at most 95 %
 # of its range as in Waveshare's examples; zero_means_zero keeps a dark standby dark.

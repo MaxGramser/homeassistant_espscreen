@@ -14,6 +14,7 @@
 packages:
   # The chip and its memory for an RGB panel, as on the other Waveshare boards.
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -160,11 +161,7 @@ switch:
 # the chip starts fresh when the driver below pulses it, and it still has the datasheet's time to answer (56 ms). The
 # firmware still polls at 20 ms, as on every other board here (an expander line cannot carry a hardware interrupt).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     # After the hold switch above, the last thing in the setup to come up: the touch has had the whole boot to be
     # powered, and the reset it gets here is the one that decides its address.
     setup_priority: 300

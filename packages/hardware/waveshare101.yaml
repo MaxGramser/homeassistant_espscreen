@@ -8,15 +8,9 @@ packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
   hardware: !include esp32p4-c6.yaml
   flash: !include flash-32mb.yaml
-
-# The touch panel's interrupt and reset are not wired to the P4, so it is read by polling, without a reset pin. LVGL
-# turns the touch with the picture (LVGL_ROTATION): the panel reports its own pixels.
-touchscreen:
-  - platform: gt911
-    id: ts_touch
-    display: my_display
-    i2c_id: touch_bus
-    update_interval: 20ms
+  # The GT911. Its interrupt and reset are not wired to the P4, so it is read by polling, without a reset pin. LVGL turns
+  # the touch with the picture (LVGL_ROTATION): the panel reports its own pixels.
+  touch_panel: !include parts/gt911.yaml
 
 # The backlight, a PWM pin that is not inverted on this board (features/backlight.yaml makes it the light). 20 kHz and a
 # lowest level of 1 % are what the community configuration that runs on this board uses (website wish 125); the 1 kHz
