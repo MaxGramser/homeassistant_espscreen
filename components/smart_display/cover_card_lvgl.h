@@ -130,175 +130,231 @@ inline uint32_t cover_card_shape(const Tile &t){
   add(std::isfinite(t.battery)?std::to_string((int)std::lround(t.battery)):"");
   return f.value;
 }
-inline void render_cover_detail(const CardPage &page){
-  auto &t=page.t;const bool large=ui::large();const int width=page.width,height=page.height,pad=page.pad,columns=page.columns;
-  if(opened.status&&!opened.bar_state&&control_font){
-    lv_obj_set_style_text_font(opened.status,control_font,0);lv_obj_set_height(opened.status,lv_font_get_line_height(control_font));
-  }
-  auto card=tile_controls::cover_card(t);
-  // Glass with room past the window's largest and a stack of keys (`roomy`, below) gives a blind's slats their keys too, Home Assistant's
-  // open, stop and close of them, beside their window (docs/COVERS.md).
-  namespace f=tile_controls::feature;
-  if(card.tilt&&!card.tilt_keys&&cover_view::able()&&large&&width-2*pad>=ui::mm(110+45+20)&&(t.supported&(f::COVER_OPEN_TILT|f::COVER_CLOSE_TILT|f::COVER_STOP_TILT)))
-    card.tilt_keys=true;
-  cover_battery(t,large,width);
-  // A cover group's key (firmware 0.57.0): in the top bar at the right, where a light group's lamps key stands, it opens
-  // the group's page with a card per cover (group_page.h); after the battery where the cover has one.
-  if(group_page::available(t))group_key(tile_controls::glyph::SLATS,std::isfinite(t.battery)?1:0);
-  const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
-  const lv_font_t *big=watch_font?watch_font:detail_font;
-  cover_values[0]=cover_values[1]=nullptr;
-  int inner=width-2*pad,gap=ui::px(large?12:6),key_h=kit::main_key(),bottom=height-(ui::px(large?18:6));
-  // The tile icons' own size where it fits the keys (42 px on the Guition, 28 on the CYD).
-  const lv_font_t *key_icons=widgets[0].icon_font && lv_font_get_line_height(widgets[0].icon_font)<=key_h-6?widgets[0].icon_font:(mini_icon_font?mini_icon_font:detail_font);
-  std::array<tile_controls::Key,3> keys,tilt_keys;
-  unsigned key_count=card.keys?tile_controls::cover_keys(t,keys):0,tilt_count=card.tilt_keys?tile_controls::cover_tilt_keys(t,tilt_keys):0;
-  int rows=(key_count?1:0)+(tilt_count?1:0);
-  int top=ui::px(large?108:72);
-  const int n=(card.position?1:0)+(card.tilt?1:0);
-  // Two columns on glass that is wide and short: the sliders keep the whole height on the left, the keys
-  // stand beside them. A card in one column is the stack it has always been.
+// ---- What stands where on the card ----
+// Glass with room past the window's largest and a stack of keys beside it (a 10-inch glass).
+inline bool cover_roomy(int inner) { return ui::large() && inner >= ui::mm(110 + 45 + 20); }
+struct CoverPlan {
+  tile_controls::CoverCard card;  // what the cover can do
+  bool alone = false;   // slats without a cover: their window stands in the cover's place
+  bool window = false;  // the card shows the cover itself (docs/COVERS.md), not a slider
+  bool split = false;   // the keys stand beside it, not under it
+  bool under = false;   // a value stands under its slider or its window, not beside it
+  std::array<tile_controls::Key, 3> keys, tilt_keys;
+  unsigned key_count = 0, tilt_count = 0;
+  int gap, key_h, edge, slider_w, slider_gap, side_label;
+  ui::Rect box;   // the white card with the cover on it
+  ui::Rect rows;  // the keys' room
+  const lv_font_t *text, *big;  // the words, and a value
+  int text_h() const { return lv_font_get_line_height(text); }
+  int value_h() const { return lv_font_get_line_height(big); }
+};
+inline CoverPlan cover_plan(const CardPage &page) {
+  namespace f = tile_controls::feature;
+  const auto &t = page.t;
+  const bool large = ui::large();
+  const int inner = page.width - 2 * page.pad, column = ui::column_gap();
+  CoverPlan p{.card = tile_controls::cover_card(t)};
+  auto &card = p.card;
+  // Where a stack of keys has room, a blind's slats have theirs too, Home Assistant's open, stop and close of them.
+  if (card.tilt && !card.tilt_keys && cover_view::able() && cover_roomy(inner) &&
+      (t.supported & (f::COVER_OPEN_TILT | f::COVER_CLOSE_TILT | f::COVER_STOP_TILT)))
+    card.tilt_keys = true;
+  if (card.keys) p.key_count = tile_controls::cover_keys(t, p.keys);
+  if (card.tilt_keys) p.tilt_count = tile_controls::cover_tilt_keys(t, p.tilt_keys);
+  const int rows = (p.key_count ? 1 : 0) + (p.tilt_count ? 1 : 0), sliders = (card.position ? 1 : 0) + (card.tilt ? 1 : 0);
   // On a lit glass the card shows the cover itself, as large as it has room, and its slats in a window beside it. A cover
   // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other. A blind
-  // that only turns its slats has their window alone, in the cover's place (docs/COVERS.md), where its style draws one:
-  // Flat keeps its slider with the slats, that style's own form of them.
-  const bool pulls=(t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE);
-  const bool alone=card.tilt&&!card.position&&!pulls&&cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW;
-  const bool window=cover_view::able()&&(card.position||pulls||alone);
-  // A window at its largest with room for a stack of keys beside it (a 10-inch glass) has them there, as on a card of two
-  // columns, instead of in rows under a window that leaves its sides empty.
-  const bool roomy=window&&large&&rows&&inner>=ui::mm(110+45+20);
-  const bool split=(columns>=2||roomy) && n>0;
-  const int edge=split?ui::px(16):(large?16:6);
-  const int slider_w=split?ui::px(76):ui::px(large?(n==2?120:140):(n==2?48:56));
-  const int slider_gap=split?ui::px(32):(large?ui::px(48):(n==2?16:0));
-  int box_w=inner,keys_w=inner,keys_x=pad,keys_y=0,box_h=0;
-  if(split){
-    box_w=std::min(inner-ui::mm(30)-ui::column_gap(),n*slider_w+(n-1)*slider_gap+2*edge);
-    keys_w=inner-box_w-ui::column_gap();
-    keys_x=pad+box_w+ui::column_gap();
-    box_h=bottom-top;
-  }else{
-    keys_y=bottom-rows*key_h-(rows>1?gap:0);
-    box_h=keys_y-gap-top;
-  }
-  // The value and the name go under a slider, or beside it on a small screen where that fits. Two sliders
-  // beside their values need more width than a 240 px panel in portrait has, and the card then stacks them.
-  const int side_label=ui::px(n==2?76:96);
-  const bool beside_fits=n*(slider_w+ui::px(8)+side_label)+(n-1)*slider_gap+2*ui::px(6)<=inner;
-  const bool under=large||split||!beside_fits;
-  if(window){
-    const int value_h=lv_font_get_line_height(big),caption_h=lv_font_get_line_height(text);
-    if(split&&!rows){box_w=inner;keys_w=0;}  // no keys to keep a hand's width for: the window takes all of it
-    else if(split){
-      // The keys keep a hand's width at the right, the window takes the rest.
-      const int side=std::clamp(inner/4,ui::mm(22),ui::mm(45));
-      box_w=inner-side-ui::column_gap();keys_w=side;keys_x=pad+box_w+ui::column_gap();
-    }else if(large){const auto r=overlay_card::reach(width,inner);keys_x=r.x;keys_w=r.w;}
-    detail_card(pad,top,box_w,box_h);
-    // Its number stands under it where there is height, beside it on a small screen; two windows have theirs in the line
-    // under the name there. One without a position has no number; the slats alone have theirs, with its word.
-    const bool numbered=card.position||alone,below=(large||split)&&numbered,second=card.tilt&&!alone;
-    // Both windows start and end on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
-    // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
-    // At most a window worth looking at, 110 by 70 mm (docs/COVERS.md): a larger one is no clearer, and LVGL draws all
-    // of it, every slat on the sky, with each frame a finger or the cover moves (10-inch glass, 2026-12-20: 1190 by
-    // 580 pixels, slow to come and to move). It stands in the middle of the room it leaves.
-    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h_room=(box_h-2*edge-foot)&~1,h=std::min(h_room,ui::mm(70))&~1;
-    const int tilt_gap=second?ui::px(large?28:10)&~1:0,tilt_w=second?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
-    const int beside=!below&&!second&&numbered?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
-    const int w=std::min({room,h*21/10,ui::mm(110)})&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+(h_room-h)/2+1)&~1;
-    auto hold=[&](int at,int width,bool turns){
-      auto *v=cover_view::make(detail_root,at,y,width,h,turns);
-      v->on_card=true;
-      v->said=[](cover_view::View &v,cover_motion::Finger::Result r){
-        if(detail_index>=model.count||!fresh())return false;
-        auto &t=model.tiles[detail_index];
-        if(!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),390+(v.turns?1:0)))return false;
-        cover_said(t,v,r);
-        return true;
-      };
-      v->held=[](cover_view::View &v,float position){
-        auto *value=cover_values[v.turns?1:0];
-        if(!value||detail_index>=model.count)return;
-        const float shown=std::isfinite(position)?position:cover_value(model.tiles[detail_index],v.turns);
-        label(value,std::isfinite(shown)?screen_text::percent((int)std::lround(std::clamp(shown,0.0f,100.0f))):std::string("--"));
-      };
-      card_bind(v->obj,t,[](lv_obj_t *o,const Tile &t,const CardPart &){if(auto *v=cover_view::of(o))cover_view::feed(*v,t);});
-    };
-    auto number=[&](bool tilt,int at,int width,int ty,lv_text_align_t align){
-      // No wider than its words: a number as wide as the window is one area with it to LVGL, which then draws the card
-      // under both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
-      if(below){const int own=std::min(width,ui::mm(32));at+=(width-own)/2;width=own;}
-      cover_values[tilt?1:0]=card_bind(kit::words(detail_root,"",{.x=at,.y=ty,.w=width,.font=big,.align=align}),t,cover_value_paint,"",tilt);
-      if((below&&card.tilt)||alone)kit::words(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),{.x=at,.y=ty+value_h-ui::px(4),.w=width,.font=text,.ink=theme::SUBTLE,.align=align});
-    };
-    hold(x,w,alone);
-    if(below)number(alone,x,w,y+h+2,LV_TEXT_ALIGN_CENTER);
-    else if(beside)number(alone,x+w+ui::px(8),beside-ui::px(8),top+(box_h-value_h-(alone?caption_h-ui::px(4):0))/2,LV_TEXT_ALIGN_LEFT);
-    if(second){
-      const int tx=x+w+tilt_gap;
-      hold(tx,tilt_w,true);
-      if(below)number(true,tx-tilt_gap/2,tilt_w+tilt_gap,y+h+2,LV_TEXT_ALIGN_CENTER);
+  // that only turns its slats has their window alone, in the cover's place, where its style draws one: Flat keeps its
+  // slider with the slats, that style's own form of them.
+  const bool pulls = (t.supported & f::COVER_OPEN) && (t.supported & f::COVER_CLOSE);
+  p.alone = card.tilt && !card.position && !pulls && cover_look::style(t.cover_choice, cover_view::glass()) >= cover_look::WINDOW;
+  p.window = cover_view::able() && (card.position || pulls || p.alone);
+  // Two columns on glass that is wide and short, and beside a window at its largest: the cover keeps the whole height on
+  // the left, the keys stand beside it. A card in one column is a stack.
+  p.split = sliders > 0 && (page.columns >= 2 || (p.window && rows && cover_roomy(inner)));
+  p.text = !large && control_font ? control_font : detail_font;
+  p.big = watch_font ? watch_font : detail_font;
+  p.gap = ui::px(large ? 12 : 6);
+  p.key_h = kit::main_key();
+  p.edge = p.split ? ui::px(16) : large ? 16 : 6;
+  p.slider_w = p.split ? ui::px(76) : ui::px(large ? (sliders == 2 ? 120 : 140) : (sliders == 2 ? 48 : 56));
+  p.slider_gap = p.split ? ui::px(32) : large ? ui::px(48) : sliders == 2 ? 16 : 0;
+  p.side_label = ui::px(sliders == 2 ? 76 : 96);
+  // The value and the name go under a slider, or beside it on a small screen where that fits. Two sliders beside their
+  // values need more width than a 240 px panel in portrait has, and the card then stacks them.
+  p.under = large || p.split || sliders * (p.slider_w + ui::px(8) + p.side_label) + (sliders - 1) * p.slider_gap + 2 * ui::px(6) > inner;
+
+  const int top = ui::px(large ? 108 : 72), bottom = page.height - ui::px(large ? 18 : 6);
+  if (!p.split) {
+    const int keys_h = rows * p.key_h + (rows > 1 ? p.gap : 0);
+    p.rows = {page.pad, bottom - keys_h, inner, keys_h};
+    p.box = {page.pad, top, inner, p.rows.y - p.gap - top};
+    if (p.window && large) {
+      const auto reach = overlay_card::reach(page.width, inner);
+      p.rows.x = reach.x;
+      p.rows.w = reach.w;
     }
-  }else if(card.position||card.tilt){
-    detail_card(pad,top,box_w,box_h);
-    struct Part{bool tilt;float value;const char *caption;};
-    Part parts[2];int count=0;
-    if(card.position)parts[count++]={false,t.position,tr(txt::cover_position)};
-    if(card.tilt)parts[count++]={true,t.extra().tilt,tr(txt::cover_tilt)};
-    int value_h=lv_font_get_line_height(big),caption_h=lv_font_get_line_height(text);
-    auto percent=[](float value){return std::isfinite(value)?screen_text::percent((int)std::lround(std::clamp(value,0.0f,100.0f))):std::string("--");};
-    if(under){
-      // Columns: the slider with its value and name below.
-      int slider_h=box_h-2*edge-value_h-caption_h+4;
-      int x=pad+(box_w-(count*slider_w+(count-1)*slider_gap))/2;
-      for(int i=0;i<count;++i,x+=slider_w+slider_gap){
-        card_bind(cover_slider({x,top+edge,slider_w,slider_h},t,parts[i].tilt,parts[i].value),t,cover_slider_paint,"",parts[i].tilt);
-        int ty=top+edge+slider_h+2,room=slider_w+slider_gap-4;
-        cover_values[parts[i].tilt?1:0]=card_bind(kit::words(detail_root,percent(parts[i].value),{.x=x-(room-slider_w)/2,.y=ty,.w=room,.font=big,.align=LV_TEXT_ALIGN_CENTER}),t,cover_value_paint,"",parts[i].tilt);
-        kit::words(detail_root,parts[i].caption,{.x=x-(room-slider_w)/2,.y=ty+value_h,.w=room,.font=text,.ink=theme::SUBTLE,.align=LV_TEXT_ALIGN_CENTER});
-      }
-    }else{
-      // The small screen puts the value and name beside each slider.
-      int slider_h=box_h-2*edge,label_w=side_label;
-      int column=slider_w+8+label_w,x=pad+(box_w-(count*column+(count-1)*slider_gap))/2;
-      for(int i=0;i<count;++i,x+=column+slider_gap){
-        card_bind(cover_slider({x,top+edge,slider_w,slider_h},t,parts[i].tilt,parts[i].value),t,cover_slider_paint,"",parts[i].tilt);
-        int ty=top+(box_h-value_h-caption_h)/2;
-        cover_values[parts[i].tilt?1:0]=card_bind(kit::words(detail_root,percent(parts[i].value),{.x=x+slider_w+8,.y=ty,.w=label_w,.font=big}),t,cover_value_paint,"",parts[i].tilt);
-        kit::words(detail_root,parts[i].caption,{.x=x+slider_w+8,.y=ty+value_h,.w=label_w,.font=text,.ink=theme::SUBTLE});
-      }
+    return p;
+  }
+  // The keys keep a hand's width at the right and a window takes the rest; without keys it takes all of it.
+  const int side = !rows ? 0 : std::clamp(inner / 4, ui::mm(22), ui::mm(45));
+  const int box_w = !p.window ? std::min(inner - ui::mm(30) - column, sliders * p.slider_w + (sliders - 1) * p.slider_gap + 2 * p.edge)
+                    : side    ? inner - side - column
+                              : inner;
+  p.box = {page.pad, top, box_w, bottom - top};
+  p.rows = {page.pad + box_w + column, top, p.window ? side : inner - box_w - column, bottom - top};
+  return p;
+}
+
+// ---- The cover itself ----
+inline std::string cover_percent(float value) {
+  return std::isfinite(value) ? screen_text::percent((int) std::lround(std::clamp(value, 0.0f, 100.0f))) : std::string("--");
+}
+inline const char *cover_word(bool tilt) { return tr(tilt ? txt::cover_tilt : txt::cover_position); }
+// A window on the cover, or on its slats, that follows a finger and says where it was let go.
+inline void cover_window(const Tile &t, const ui::Rect &at, bool turns) {
+  auto *view = cover_view::make(detail_root, at.x, at.y, at.w, at.h, turns);
+  view->on_card = true;
+  view->said = [](cover_view::View &v, cover_motion::Finger::Result r) {
+    if (detail_index >= model.count || !fresh()) return false;
+    auto &t = model.tiles[detail_index];
+    if (!t.available() || !screen_input::touch_guard.accept_slider(esphome::millis(), 390 + (v.turns ? 1 : 0))) return false;
+    cover_said(t, v, r);
+    return true;
+  };
+  view->held = [](cover_view::View &v, float position) {
+    auto *value = cover_values[v.turns ? 1 : 0];
+    if (!value || detail_index >= model.count) return;
+    label(value, cover_percent(std::isfinite(position) ? position : cover_value(model.tiles[detail_index], v.turns)));
+  };
+  card_bind(view->obj, t, [](lv_obj_t *o, const Tile &t, const CardPart &) {
+    if (auto *v = cover_view::of(o)) cover_view::feed(*v, t);
+  });
+}
+// A window's number, and its word where there are two of them. One without a position has no number; the slats alone have
+// theirs, with its word.
+inline void cover_number(const Tile &t, const CoverPlan &p, bool below, bool tilt, int x, int y, int w) {
+  // No wider than its words: a number as wide as the window is one area with it to LVGL, which then draws the card under
+  // both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
+  if (below) {
+    const int own = std::min(w, ui::mm(32));
+    x += (w - own) / 2;
+    w = own;
+  }
+  const auto align = below ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
+  cover_values[tilt] = card_bind(kit::words(detail_root, "", {.x = x, .y = y, .w = w, .font = p.big, .align = align}), t, cover_value_paint, "", tilt);
+  if ((below && p.card.tilt) || p.alone)
+    kit::words(detail_root, cover_word(tilt), {.x = x, .y = y + p.value_h() - ui::px(4), .w = w, .font = p.text, .ink = theme::SUBTLE, .align = align});
+}
+// The cover in its window, and its slats in one of their own beside it.
+inline void cover_windows(const Tile &t, const CoverPlan &p) {
+  const bool large = ui::large(), numbered = p.card.position || p.alone;
+  // Its number stands under it where there is height, beside it on a small screen; two windows have theirs in the line
+  // under the name there.
+  const bool below = (large || p.split) && numbered, slats = p.card.tilt && !p.alone;
+  const int word_h = p.text_h() - ui::px(4), foot = below ? p.value_h() + (p.card.tilt ? word_h : 0) : 0;
+  // Every window starts and ends on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
+  // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
+  const auto even = [](int v) { return v & ~1; };
+  // At most a window worth looking at, 110 by 70 mm (docs/COVERS.md): a larger one is no clearer, and LVGL draws all of
+  // it, every slat on the sky, with each frame a finger or the cover moves (10-inch glass, 2026-12-20: 1190 by 580
+  // pixels, slow to come and to move). It stands in the middle of the room it leaves.
+  const int room_h = even(p.box.h - 2 * p.edge - foot), h = even(std::min(room_h, ui::mm(70)));
+  const int gap = slats ? even(ui::px(large ? 28 : 10)) : 0;
+  const int slats_w = slats ? even(std::min((p.box.w - 2 * p.edge) / 4, std::max(p.slider_w, h * 3 / 5))) : 0;
+  const int beside = !below && !slats && numbered ? p.side_label * 3 / 4 : 0;
+  const int w = even(std::min({p.box.w - 2 * p.edge - slats_w - gap - beside, h * 21 / 10, ui::mm(110)}));
+  const int x = even(p.box.x + (p.box.w - w - slats_w - gap - beside) / 2), y = even(p.box.y + p.edge + (room_h - h) / 2 + 1);
+  cover_window(t, {x, y, w, h}, p.alone);
+  if (below) cover_number(t, p, below, p.alone, x, y + h + 2, w);
+  else if (beside)
+    cover_number(t, p, below, p.alone, x + w + ui::px(8), p.box.y + (p.box.h - p.value_h() - (p.alone ? word_h : 0)) / 2, beside - ui::px(8));
+  if (!slats) return;
+  cover_window(t, {x + w + gap, y, slats_w, h}, true);
+  if (below) cover_number(t, p, below, true, x + w + gap - gap / 2, y + h + 2, slats_w + gap);
+}
+// A slider for the position and one for the slats, each with its value and name below it, or beside it on a small screen.
+inline void cover_sliders(const Tile &t, const CoverPlan &p) {
+  const int count = (p.card.position ? 1 : 0) + (p.card.tilt ? 1 : 0), words_h = p.value_h() + p.text_h();
+  const int column = p.under ? p.slider_w : p.slider_w + 8 + p.side_label;
+  const int h = p.box.h - 2 * p.edge - (p.under ? words_h - 4 : 0), y = p.box.y + p.edge;
+  int x = p.box.x + (p.box.w - (count * column + (count - 1) * p.slider_gap)) / 2;
+  for (const bool tilt : {false, true}) {
+    if (!(tilt ? p.card.tilt : p.card.position)) continue;
+    const float value = tilt ? t.extra().tilt : t.position;
+    card_bind(cover_slider({x, y, p.slider_w, h}, t, tilt, value), t, cover_slider_paint, "", tilt);
+    const int room = p.slider_w + p.slider_gap - 4;
+    const ui::Rect words = p.under ? ui::Rect{x - (room - p.slider_w) / 2, y + h + 2, room, words_h}
+                                   : ui::Rect{x + p.slider_w + 8, p.box.y + (p.box.h - words_h) / 2, p.side_label, words_h};
+    const auto align = p.under ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
+    cover_values[tilt] = card_bind(kit::words(detail_root, cover_percent(value), {.x = words.x, .y = words.y, .w = words.w, .font = p.big, .align = align}),
+                                   t, cover_value_paint, "", tilt);
+    kit::words(detail_root, cover_word(tilt), {.x = words.x, .y = words.y + p.value_h(), .w = words.w, .font = p.text, .ink = theme::SUBTLE, .align = align});
+    x += column + p.slider_gap;
+  }
+}
+// Open and close only (a garage door, a gate): the cover's icon on a halo and its state, as the vacuum's hero.
+inline void cover_emblem(const Tile &t, const CoverPlan &p) {
+  const lv_font_t *font = widgets[0].icon_font ? widgets[0].icon_font : mini_icon_font;
+  const int side = std::min(p.box.h - 24, ui::px(ui::large() ? 120 : 72));
+  auto *halo = kit::box(detail_root, {{p.box.x + (p.box.w - side) / 2, p.box.y + (p.box.h - side) / 2, side, side}, cover_track(), side / 2});
+  if (!font) return;
+  card_bind(kit::words(halo, icon_for(t), {.y = (side - lv_font_get_line_height(font)) / 2, .w = side, .font = font,
+                                           .ink = theme::foreground(COVER_ACCENT), .align = LV_TEXT_ALIGN_CENTER}), t, cover_icon_paint);
+}
+
+// ---- Its keys ----
+// Beside the cover the keys stand under each other, like the switch on the wall next to a blind; under it they keep their
+// rows. Where a stack of whole keys does not fit they get lower, or two stacks, before they get narrow
+// (cover_tile::card_keys; a blind's slats get a stack of their own beside the cover's there).
+inline void cover_card_keys(const Tile &t, const CoverPlan &p) {
+  // The tile icons' own size where it fits the keys (42 px on the Guition, 28 on the CYD).
+  const lv_font_t *own = widgets[0].icon_font, *small = mini_icon_font ? mini_icon_font : detail_font;
+  const lv_font_t *icons = own && lv_font_get_line_height(own) <= p.key_h - 6 ? own : small;
+  const auto &room = p.rows;
+  const auto stack = p.split ? cover_tile::card_keys(room.w, room.h, p.key_h, p.gap, ui::touch_min(), ui::mm(45), p.key_count, p.tilt_count)
+                             : cover_tile::CardKeys{};
+  if (!stack.columns) {
+    const int rows = (p.key_count ? 1 : 0) + (p.tilt_count ? 1 : 0), all = rows * p.key_h + (rows > 1 ? p.gap : 0);
+    int y = room.y + (room.h - all) / 2;
+    if (p.key_count) {
+      cover_key_row(t, p.keys, p.key_count, room.x, y, room.w, p.key_h, p.gap, icons);
+      y += p.key_h + p.gap;
     }
-  }else{
-    // Open and close only (a garage door, a gate): the cover's icon on a halo and its state, as the vacuum's hero.
-    detail_card(pad,top,box_w,box_h);
-    const lv_font_t *icon_font=widgets[0].icon_font?widgets[0].icon_font:mini_icon_font;
-    int halo=std::min(box_h-24,ui::px(large?120:72));
-    auto *ring=kit::box(detail_root,{{pad+(box_w-halo)/2,top+(box_h-halo)/2,halo,halo},cover_track(),halo/2});
-    if(icon_font)card_bind(kit::words(ring,icon_for(t),{.y=(halo-lv_font_get_line_height(icon_font))/2,.w=halo,.font=icon_font,.ink=theme::foreground(COVER_ACCENT),.align=LV_TEXT_ALIGN_CENTER}),t,cover_icon_paint);
+    if (p.tilt_count) cover_key_row(t, p.tilt_keys, p.tilt_count, room.x, y, room.w, p.key_h, p.gap, icons);
+    return;
   }
-  // Beside the sliders the keys stand under each other, like the switch on the wall next to a blind; under
-  // them they keep their rows. Where a stack of whole keys does not fit they get lower, or two stacks, before they get narrow
-  // (cover_tile::card_keys; a blind's slats get a stack of their own beside the cover's there).
-  const auto stack=split?cover_tile::card_keys(keys_w,box_h,key_h,gap,ui::touch_min(),ui::mm(45),key_count,tilt_count):cover_tile::CardKeys{};
-  if(stack.columns){
-    const int x=keys_x+(keys_w-stack.columns*stack.w-(stack.columns-1)*gap)/2;
-    auto put=[&](const std::array<tile_controls::Key,3> &from,unsigned count,int column,int before,int of){
-      int y=top+(box_h-(of*stack.h+(of-1)*gap))/2+before*(stack.h+gap);
-      for(unsigned i=0;i<count;++i,y+=stack.h+gap){
-        std::array<tile_controls::Key,3> single{from[i],{},{}};
-        cover_key_row(t,single,1,x+column*(stack.w+gap),y,stack.w,stack.h,gap,key_icons);
-      }
-    };
-    if(stack.columns==2){put(keys,key_count,0,0,key_count);put(tilt_keys,tilt_count,1,0,tilt_count);}
-    else{const int all=key_count+tilt_count;put(keys,key_count,0,0,all);put(tilt_keys,tilt_count,0,key_count,all);}
-  }else{
-    int y=split?top+(box_h-rows*key_h-(rows>1?gap:0))/2:keys_y;
-    if(key_count){cover_key_row(t,keys,key_count,keys_x,y,keys_w,key_h,gap,key_icons);y+=key_h+gap;}
-    if(tilt_count)cover_key_row(t,tilt_keys,tilt_count,keys_x,y,keys_w,key_h,gap,key_icons);
+  const int left = room.x + (room.w - stack.columns * stack.w - (stack.columns - 1) * p.gap) / 2;
+  // `count` keys under each other in a column of `of`, after the `before` that stand there already.
+  const auto put = [&](const std::array<tile_controls::Key, 3> &from, unsigned count, int column, int before, int of) {
+    int y = room.y + (room.h - (of * stack.h + (of - 1) * p.gap)) / 2 + before * (stack.h + p.gap);
+    for (unsigned i = 0; i < count; ++i, y += stack.h + p.gap)
+      cover_key_row(t, {from[i], {}, {}}, 1, left + column * (stack.w + p.gap), y, stack.w, stack.h, p.gap, icons);
+  };
+  const bool two = stack.columns == 2;
+  const int all = p.key_count + p.tilt_count;
+  put(p.keys, p.key_count, 0, 0, two ? p.key_count : all);
+  put(p.tilt_keys, p.tilt_count, two ? 1 : 0, two ? 0 : p.key_count, two ? p.tilt_count : all);
+}
+
+inline void render_cover_detail(const CardPage &page) {
+  auto &t = page.t;
+  if (opened.status && !opened.bar_state && control_font) {
+    lv_obj_set_style_text_font(opened.status, control_font, 0);
+    lv_obj_set_height(opened.status, lv_font_get_line_height(control_font));
   }
-  card_shaped(t,cover_card_shape);
+  cover_battery(t, ui::large(), page.width);
+  // A cover group's key (firmware 0.57.0): in the top bar at the right, where a light group's lamps key stands, it opens
+  // the group's page with a card per cover (group_page.h); after the battery where the cover has one.
+  if (group_page::available(t)) group_key(tile_controls::glyph::SLATS, std::isfinite(t.battery) ? 1 : 0);
+  cover_values[0] = cover_values[1] = nullptr;
+  const auto plan = cover_plan(page);
+  detail_card(plan.box.x, plan.box.y, plan.box.w, plan.box.h);
+  if (plan.window) cover_windows(t, plan);
+  else if (plan.card.position || plan.card.tilt) cover_sliders(t, plan);
+  else cover_emblem(t, plan);
+  cover_card_keys(t, plan);
+  card_shaped(t, cover_card_shape);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS
