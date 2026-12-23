@@ -28,8 +28,8 @@ found automatically.
 
 **Which ESPHome.** Tessera builds every screen with its own ESPHome **2026.11.1**, the version the screens are tested
 with: updating Home Assistant or the ESPHome app doesn't change it. Building a screen outside Tessera, in the ESPHome
-Device Builder or with your own ESPHome? Use ESPHome 2026.11.1 too, or a later 2026.11 release: a screen refuses other
-versions before it builds. **Settings → Builds** says the same.
+Device Builder or with your own ESPHome? Use ESPHome 2026.11.1 too, or a later 2026.11 or 2026.12 release: a screen
+refuses other versions before it builds. **Settings → Builds** says the same.
 
 **Alerts** in the sidebar is the cheatsheet, with a form to try an alert
 (an alert on one screen, or on every screen with the `esp_screens_show_alert` event). Its **One screen** part
