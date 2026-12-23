@@ -98,6 +98,21 @@ const has = (t, word, open) => t.texts(open).some((x) => x.includes(word));
   t.answer(call); t.run(6000);
   assert.ok(head() === whole && !has(t, 'No response'), 'the last of a list: quietly back');
 }
+// ---- A select in Home Assistant's words (GitHub #606): the tile, its card, and a choice nobody took ----
+{
+  const a = { options: ['now', 'smart', 'off'] }, ol = ['Fast', 'Smart', 'Paused'];
+  const t = await oneTile({ entity: 'select.charge', state: 'now', a, x: { w: 'Fast', ol }, o: { size: 'wide', controls: 'chevrons' } });
+  t.actions();
+  t.tap(t.key(0xf0142));
+  assert.ok(has(t, 'Smart') && !has(t, 'Fast'), `the new word at once: ${t.texts()}`);
+  let [call] = t.actions();
+  assert.equal(call.service, 'select.select_option'); assert.equal(call.data.option, 'smart', 'the option itself goes out');
+  t.answer(call, 0, 'no'); t.run(6000);
+  assert.ok(has(t, 'Fast') && !has(t, 'Smart'), `refused: the word it had: ${t.texts()}`);
+  const c = t.card(); t.tap([c.x1 + 60, Math.round((c.y1 + c.y2) / 2)]); t.run(500);
+  for (const word of ol) assert.ok(has(t, word, true), `the card lists ${word}: ${t.texts(true)}`);
+  assert.ok(!has(t, 'now', true));
+}
 // ---- A tick nobody took ----
 {
   const todo = { v: 1, f: 31, n: 2, d: 0, i: [[1, 0, 'Milk'], [2, 0, 'Bread']] };

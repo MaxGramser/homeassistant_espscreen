@@ -556,8 +556,8 @@ struct Extra {
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
            hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) &&
-           std::isnan(target_high) && options.empty() && option_labels.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
-           std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) &&
+           std::isnan(target_high) && options.empty() && option_labels.empty() && forecast.empty() && hours.empty() &&
+           std::isnan(wind) && std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) &&
            std::isnan(visibility) && pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() &&
            sunrise.empty() && sunset.empty() && duration.empty() && remaining.empty() && !timer_end &&
            media_title.empty() && media_artist.empty() && media_album.empty() && media_picture.empty() &&
