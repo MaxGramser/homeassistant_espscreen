@@ -40,6 +40,7 @@ struct Kept {
   std::shared_ptr<const eh::Data> data;
   uint32_t came_ms, came_at;  // when it came: on the screen's own clock, and the time of day (unix)
 };
+
 static std::vector<Kept> kept;             // the last answers, newest last
 static uint8_t house_tabs = eh::TABS_ALL;  // the tabs the house has, from the last answer (`tb`)
 constexpr size_t KEPT = 6;

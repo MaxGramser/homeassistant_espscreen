@@ -3,6 +3,7 @@
 // no layout leaves the primary controls intact and tilt in the detail view.
 #include "tall_tile.h"
 #include <cmath>
+#include <cstdint>
 namespace cover_tile {
 using tall_tile::Rect;
 // The slats of a tilt slider, seen from the side at their angle (firmware 0.57.0): fully open (100) they lie flat and
