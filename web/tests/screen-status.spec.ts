@@ -115,6 +115,9 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
     expect(pendingText({ file: "a.yaml" }, { state: "queued", place: 2 })).toBe(t("editor.build.waiting_place", 2));
     expect(pendingText({ file: "a.yaml" }, { state: "success" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
     expect(pendingText({ file: "a.yaml", downloaded: true })).toBe(t("editor.sidebar.pending.downloaded"));
+    // This page writes it over the cable: no file to put on it by hand, and then it only has to come up.
+    expect(pendingText({ file: "a.yaml", friendly: "Hall", downloaded: true }, null, { file: "a.yaml", done: false })).toBe(t("editor.installer.flow.now.write", { name: "Hall" }));
+    expect(pendingText({ file: "a.yaml", downloaded: true }, null, { file: "a.yaml", done: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, downloaded: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, seen: true })).toBe(t("editor.sidebar.pending.adding"));
     expect(pendingText({ file: "a.yaml", seen: true, pairing: "failed" })).toBe(t("editor.sidebar.pending.failed"));
@@ -167,6 +170,9 @@ describe("the pill in a screen's head", () => {
     expect(said()).toEqual({ kind: "fine", text: "Online · All saved" });
     expect(said({ saved: true })).toEqual({ kind: "good", text: "Saved · sent to screen" });
     expect(said({}, { in_sync: false })).toEqual({ kind: "update", text: "Sending" });
+    // A new screen has nothing on its way: it waits for its first tiles.
+    const fresh = { in_sync: false, delivery: "Choose your first tiles", layout: { title: "", tiles: [], pages: 1 } } as Partial<Screen>;
+    expect(said({}, fresh)).toEqual({ kind: "fine", text: "Choose your first tiles" });
   });
 
   it("says the worst that is going on: away before memory, memory before unsaved changes", () => {

@@ -195,6 +195,10 @@ export function useInstaller() {
   watch(() => job.value?.state, (state) => { if (state && builds.lineEnded(job.value) && state !== "success") logOpen.value = true; });
   // From this browser the job only builds; the installation is done once the page has written the image.
   const flashing = computed(() => installer.browser && job.value?.state === "success" && flash.state.phase !== "done" && flash.state.phase !== "failed");
+  // The sidebar names the screen this page is writing, and not as a file to put on it by hand.
+  watch(() => (!installer.browser ? "" : flashing.value ? "writing" : flash.state.phase === "done" ? "done" : ""), (now) => {
+    builds.writtenHere = now && installer.file ? { file: installer.file, done: now === "done" } : null;
+  });
   // Waiting its turn behind another screen's build: the steps wait, the page says what it waits for.
   const waiting = computed(() => job.value?.state === "queued");
   const running = computed(() => waiting.value || job.value?.state === "running" || flashing.value);
@@ -237,7 +241,7 @@ export function useInstaller() {
   const progress = computed(() => installProgress(job.value, logs.value, { counted: counted.value, browser: installer.browser, mode: download.value ? "download" : "install", flash: flash.state }));
   // The clock of the time it takes, every second while the page is in sight.
   const now = useClock(1000);
-  const elapsed = computed(() => elapsedText(Number(job.value?.started) * 1000, job.value?.finished ? Number(job.value.finished) * 1000 : null, now.value));
+  const elapsed = computed(() => elapsedText(Number(job.value?.started) * 1000, job.value?.finished && !flashing.value ? Number(job.value.finished) * 1000 : null, now.value));
   const artState = computed(() => running.value ? "working" : ok.value ? "done" : installer.view === "progress" ? "failed" : "idle");
   // Whether it reached the Wi-Fi, once it is on and the page waits for it.
   const waitsForWifi = computed(() => ok.value && installer.view === "progress");
@@ -410,7 +414,7 @@ export function useInstaller() {
   }
   // The first look at the job; from there it is followed (useFirmwareJob), and a hidden tab asks the add-on nothing.
   onMounted(refresh);
-  onBeforeUnmount(() => flash.cancel());
+  onBeforeUnmount(() => { flash.cancel(); if (!builds.writtenHere?.done) builds.writtenHere = null; });
 
   return proxyRefs({
     form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,

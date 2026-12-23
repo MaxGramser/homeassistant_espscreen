@@ -194,6 +194,10 @@ export const useBuildsStore = defineStore("builds", () => {
     }
   }
 
+  /** The screen New screen writes from this page (its profile), and whether the image is on it: the add-on only knows it
+   * handed the file out. */
+  const writtenHere = ref<{ file: string; done: boolean } | null>(null);
+
   // ---- The build line (the live inventory's `line`): every build by its id ----
   const line = computed<LineBuild[]>(() => inv.inventory.line || []);
   /** A build of the line by its id; null before the add-on named it, or once it is no longer kept. */
@@ -306,7 +310,7 @@ export const useBuildsStore = defineStore("builds", () => {
 
   return {
     updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf, canCancel }),
-    anyBuilding, buildingScreens, prune, forget, watched, line, devChannel,
+    anyBuilding, buildingScreens, writtenHere, prune, forget, watched, line, devChannel,
     startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
   };
 });

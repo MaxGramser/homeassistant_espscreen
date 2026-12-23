@@ -135,7 +135,8 @@
   Seeed has built the Indicator with it since July 2025.
 - **New screen, tidied.** The field for the room no longer stands crooked while no room is chosen, and a screen that is
   being built says so in the sidebar instead of "Not installed yet". The bar of a build no longer falls back to
-  nothing near its end.
+  nothing near its end, the clock runs on while the page writes the screen, and a new screen without tiles asks for its
+  first tiles instead of saying "Sending".
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

@@ -169,14 +169,16 @@ export function updateNotes(screen: Screen, notes: readonly string[], languageTe
 }
 /** A screen on its way in (app 0.4.73): Tessera adds one Home Assistant found by itself and says so while it does, and
  * that it is up to the person when Home Assistant asks something only they can answer. While its build waits or runs
- * (`build`, the line's) it says that: it is being made, not left. */
-export type Pending = { installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
+ * (`build`, the line's) it says that: it is being made, not left; and so while this page writes it over the cable (`here`). */
+export type Pending = { friendly?: string; installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
 export const pendingBuilds = (build?: Pick<LineBuild, "state"> | null) => build?.state === "queued" || build?.state === "running";
-export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null) => build?.state === "queued" ? waitingText(build)
+export type WrittenHere = { file: string; done: boolean } | null;
+export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null, here?: WrittenHere) => build?.state === "queued" ? waitingText(build)
   : pendingBuilds(build) ? t("editor.update.building")
   : p.pairing === "failed" ? t("editor.sidebar.pending.failed")
   : p.seen ? t("editor.sidebar.pending.adding")
-  : p.installed ? t("editor.sidebar.pending.installed")
+  : here?.file === p.file && !here.done ? t("editor.installer.flow.now.write", { name: p.friendly || p.file })
+  : p.installed || here?.file === p.file ? t("editor.sidebar.pending.installed")
   : p.downloaded ? t("editor.sidebar.pending.downloaded")
   : t("editor.sidebar.pending.not_flashed", { file: p.file });
 
@@ -220,6 +222,10 @@ export function buildEndText(ends: readonly BuildEnd[]): { text: string; failed:
 // layout on its way, one that just arrived, or nothing at all. `none`: the screen has no memory to speak of
 // (model/memory.ts noRoom), which a share past ten times the room does not say.
 export type HeadFacts = { away: boolean; restarting: boolean; dirty: boolean; saved: boolean; memory: Pick<MemoryUse, "level" | "share"> | null; none: boolean };
+/** A new screen has no tiles yet, so nothing is on its way to it: the add-on's own word (choose your first tiles). */
+const untouched = (screen: Screen) => Boolean(!screen.in_sync && screen.delivery && screen.layout && !screen.layout.tiles?.length);
+/** What a screen that does not hold its layout yet waits for. */
+export const sendingText = (screen: Screen) => untouched(screen) ? screen.delivery! : t("editor.screen_view.sending");
 export type HeadStatus = { kind: "off" | "update" | "bad" | "warn" | "good" | "fine"; text: string };
 export function headStatus(screen: Screen, facts: HeadFacts): HeadStatus {
   if (facts.away && !screen.virtual) return { kind: "off", text: t("editor.common.offline") };
@@ -229,7 +235,7 @@ export function headStatus(screen: Screen, facts: HeadFacts): HeadStatus {
   if (level === "close") return { kind: "warn", text: t("editor.screen_view.status.close", { n }) };
   if (facts.dirty) return { kind: "warn", text: t("editor.common.unsaved") };
   if (screen.virtual) return facts.saved ? { kind: "good", text: t("editor.preview.saved") } : { kind: "fine", text: t("editor.preview.virtual") };
-  if (!screen.in_sync) return { kind: "update", text: t("editor.screen_view.sending") };
+  if (!screen.in_sync) return { kind: untouched(screen) ? "fine" : "update", text: sendingText(screen) };
   if (facts.saved) return { kind: "good", text: t("editor.screen_view.sent") };
   return { kind: "fine", text: `${t("editor.common.online")} · ${t("editor.screen_view.all_saved")}` };
 }
