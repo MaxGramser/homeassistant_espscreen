@@ -78,8 +78,9 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
     def status(self):
         # A profile of one of this project's boards also names the chip it is built for (boards.json), which the
         # browser flasher under Firmware & USB compares with the chip on the cable before it builds anything.
-        chips = {file: SHAPES.get(meta.get('package') or '', {}).get('chip') for file, meta in self.profile_names().items()}
-        profiles = [{**entry, 'chip': chips[entry['file']]} if chips.get(entry['file']) else entry
+        # And the board itself, which New screen draws when an installation is taken up again.
+        shapes = {file: SHAPES.get(meta.get('package') or '', {}) for file, meta in self.profile_names().items()}
+        profiles = [{**entry, **{key: shapes[entry['file']][key] for key in ('chip', 'board') if shapes.get(entry['file'], {}).get(key)}}
                     for entry in self.profiles()]
         return {'available': bool(shutil.which('esphome')), 'profiles': profiles,
                 'ports': self.ports(), 'job': self.job, 'logs': list(self.logs), 'wifi': self.wifi_status(),

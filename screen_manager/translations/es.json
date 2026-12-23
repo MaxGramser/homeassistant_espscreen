@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware descargado. Instálalo en la pantalla con ESPHome Web.",
         "not_flashed": "Aún no instalada: Firmware y USB → {file}.",
         "adding": "En tu Wi-Fi. Preparándola...",
-        "failed": "Tessera no puede añadirla a Home Assistant por sí sola. Añádela en Configuración → Dispositivos y servicios, con la clave API de abajo."
+        "failed": "Tessera no puede añadirla a Home Assistant por sí sola. Añádela en Configuración → Dispositivos y servicios, con la clave API de abajo.",
+        "broken_off": "Aún no está en la pantalla.",
+        "stopped": "La instalación se ha detenido.",
+        "resume": "Continuar la instalación"
       },
       "copy_api_key": "Copiar clave API",
       "files": "Descargar archivos de la pantalla",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Puedes cerrar esta ventana: sigue en marcha.",
-          "build_browser": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Deja esta página abierta: pone el software en la pantalla en cuanto esté listo.",
+          "build_browser": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Deja Tessera abierto: pone el software en la pantalla en cuanto esté listo.",
           "write": "Deja el cable puesto hasta que termine.",
           "write_self": "Descarga el archivo y ponlo en la pantalla con ESPHome Web. Esta página ve la pantalla en cuanto está en tu Wi-Fi.",
           "wifi": "Se inicia y se conecta a tu Wi-Fi. Suele tardar menos de un minuto.",
@@ -4564,8 +4567,15 @@
           "ha": "Añadiéndola a Home Assistant"
         },
         "may_close": "puedes cerrar esta ventana",
-        "keep_open_title": "Deja esta página abierta",
-        "keep_open": "Esta página pone el software en la pantalla ella misma, en cuanto está compilado. Si cierras esta pestaña, sales de la página o el ordenador entra en reposo, no se escribe nada. Deja también el cable USB conectado.",
+        "keep_open_title": "Deja Tessera abierto",
+        "keep_open": "Puedes mirar otras páginas de Tessera: esto sigue. Si cierras esta pestaña, abres otra cosa en Home Assistant o el ordenador entra en reposo, se detiene. Deja también el cable USB conectado.",
+        "goes_on": "{name} sigue en segundo plano. Deja Tessera abierto.",
+        "back_to": "Volver a la instalación",
+        "stopped": "La instalación de {name} se ha detenido.",
+        "resume_title": "{name} aún no está lista",
+        "resume_lead": "Lo que ya estaba hecho se conserva. Conecta la pantalla a este ordenador con su cable USB y continúa.",
+        "resume_go": "Conectar y continuar",
+        "resume_later": "Más tarde",
         "show_log": "Qué ocurre exactamente",
         "to_pages": "Crear sus páginas",
         "another": "Añadir otra pantalla",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "Conectada al equipo de Home Assistant",
       "group_here": "Conectada a este ordenador",
-      "group_wifi": "Por wifi"
+      "group_wifi": "Por wifi",
+      "only_usb": "¿Tu pantalla no está en la lista? El navegador ahora solo muestra puertos USB.",
+      "every_port": "Mostrar todos los puertos"
     },
     "first_drawing": {
       "tiles": "Preparando tus mosaicos",

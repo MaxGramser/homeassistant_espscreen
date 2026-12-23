@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware letöltve. Tedd fel a kijelzőre az ESPHome Webbel.",
         "not_flashed": "Még nincs telepítve: Firmware és USB → {file}.",
         "adding": "A Wi-Fi-n van. Előkészítés...",
-        "failed": "A Tessera nem tudja magától hozzáadni a Home Assistanthez. Add hozzá a Beállítások → Eszközök és szolgáltatások alatt, a lenti API-kulccsal."
+        "failed": "A Tessera nem tudja magától hozzáadni a Home Assistanthez. Add hozzá a Beállítások → Eszközök és szolgáltatások alatt, a lenti API-kulccsal.",
+        "broken_off": "Még nincs a kijelzőn.",
+        "stopped": "A telepítés leállt.",
+        "resume": "Telepítés folytatása"
       },
       "copy_api_key": "API-kulcs másolása",
       "files": "Képernyőfájlok letöltése",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Bezárhatod ezt az ablakot: tovább fut.",
-          "build_browser": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Hagyd nyitva ezt az oldalt: amint kész a szoftver, ez teszi fel a kijelzőre.",
+          "build_browser": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Hagyd nyitva a Tesserát: amint kész a szoftver, ez teszi fel a kijelzőre.",
           "write": "Hagyd bedugva a kábelt, amíg ez be nem fejeződik.",
           "write_self": "Töltsd le a fájlt, és told fel a kijelzőre az ESPHome Weben keresztül. Ez az oldal akkor látja a kijelzőt, amint csatlakozik a Wi-Fi-dhez.",
           "wifi": "Elindul, és csatlakozik a Wi-Fi-dhez. Ez általában egy percnél is rövidebb ideig tart.",
@@ -4564,8 +4567,15 @@
           "ha": "Hozzáadás a Home Assistanthoz"
         },
         "may_close": "bezárhatod ezt az ablakot",
-        "keep_open_title": "Hagyd nyitva ezt az oldalt",
-        "keep_open": "Ez az oldal maga tölti fel a szoftvert a kijelzőre, amint elkészült. Ha bezárod ezt a lapot, elhagyod az oldalt vagy a számítógép alvó módba lép, semmi sem íródik ki. Az USB-kábelt is hagyd bedugva.",
+        "keep_open_title": "Hagyd nyitva a Tesserát",
+        "keep_open": "Nyugodtan nézz körül a Tesserában: ez közben folytatódik. Ha bezárod ezt a lapot, mást nyitsz meg a Home Assistantban vagy a számítógép alvó módba lép, leáll. Az USB-kábelt is hagyd bedugva.",
+        "goes_on": "{name}: a háttérben folytatódik. Hagyd nyitva a Tesserát.",
+        "back_to": "Vissza a telepítéshez",
+        "stopped": "{name}: a telepítés leállt.",
+        "resume_title": "{name} még nincs kész",
+        "resume_lead": "Ami már elkészült, megmaradt. Csatlakoztasd a kijelzőt USB-kábellel ehhez a számítógéphez, és folytasd.",
+        "resume_go": "Csatlakozás és folytatás",
+        "resume_later": "Később",
         "show_log": "Mi történik pontosan",
         "to_pages": "Oldalak létrehozása",
         "another": "Újabb kijelző hozzáadása",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "A Home Assistant-géphez csatlakoztatva",
       "group_here": "Ehhez a számítógéphez csatlakoztatva",
-      "group_wifi": "Wi-Fi-n keresztül"
+      "group_wifi": "Wi-Fi-n keresztül",
+      "only_usb": "Nincs a kijelződ a listában? A böngésző most csak az USB-portokat mutatja.",
+      "every_port": "Minden port mutatása"
     },
     "first_drawing": {
       "tiles": "A csempék előkészítése",

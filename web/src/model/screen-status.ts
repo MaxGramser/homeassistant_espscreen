@@ -173,12 +173,13 @@ export function updateNotes(screen: Screen, notes: readonly string[], languageTe
 export type Pending = { friendly?: string; installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
 export const pendingBuilds = (build?: Pick<LineBuild, "state"> | null) => build?.state === "queued" || build?.state === "running";
 export type WrittenHere = { file: string; done: boolean } | null;
-export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null, here?: WrittenHere) => build?.state === "queued" ? waitingText(build)
+export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null, here?: WrittenHere, goesOn = false) => build?.state === "queued" ? waitingText(build)
   : pendingBuilds(build) ? t("editor.update.building")
   : p.pairing === "failed" ? t("editor.sidebar.pending.failed")
   : p.seen ? t("editor.sidebar.pending.adding")
   : here?.file === p.file && !here.done ? t("editor.installer.flow.now.write", { name: p.friendly || p.file })
   : p.installed || here?.file === p.file ? t("editor.sidebar.pending.installed")
+  : goesOn ? t("editor.sidebar.pending.broken_off")
   : p.downloaded ? t("editor.sidebar.pending.downloaded")
   : t("editor.sidebar.pending.not_flashed", { file: p.file });
 

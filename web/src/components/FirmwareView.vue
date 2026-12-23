@@ -115,9 +115,9 @@ async function run(action: "validate" | "build" | "install") {
   }
 }
 // The port picker first, from this click; then the build, whose image the watch above writes.
-async function runBrowser() {
+async function runBrowser(every = false) {
   const name = file.value;
-  if (!(await flash.connect(chipOf(name)))) return;
+  if (!(await flash.connect(chipOf(name), every))) return;
   try {
     const build = await builds.askBuild({ file: name, action: "download", target: "", chip_revision: flash.state.revision });
     asked.value = { id: build.id, file: name, browser: true };
@@ -186,7 +186,7 @@ onBeforeUnmount(() => flash.cancel());
       <p v-if="memoryText" id="firmware-memory" class="notice warn">{{ memoryText }}</p>
       <template v-if="target === 'browser'">
         <small id="firmware-browser-hint">{{ browserHint }}</small>
-        <BrowserFlash :state="flash.state" />
+        <BrowserFlash :state="flash.state" @every="runBrowser(true)" />
       </template>
       <div v-if="downloadReady" id="firmware-download" class="card" style="background: var(--surface-2)">
         <FirmwareDownload :file="file" id="firmware-download-link" link-class="btn primary" error-class="notice warn" />

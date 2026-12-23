@@ -197,6 +197,13 @@ export const useBuildsStore = defineStore("builds", () => {
   /** The screen New screen writes from this page (its profile), and whether the image is on it: the add-on only knows it
    * handed the file out. */
   const writtenHere = ref<{ file: string; done: boolean } | null>(null);
+  // The installation this page itself does, from the click until the firmware is on the screen (useInstaller.ts): New
+  // screen is kept behind the other pages for it (App.vue), the sidebar leads back to it, and the page asks before it
+  // closes. `percent` is the bar of New screen; `failed` it stopped and waits for the person.
+  const installing = ref<{ file: string; percent: number; failed: boolean } | null>(null);
+  // An installation that was broken off (the page closed, the computer asleep), taken up again: the profile New screen
+  // goes on with instead of asking which screen it is.
+  const resume = ref<{ file: string; friendly: string } | null>(null);
 
   // ---- The build line (the live inventory's `line`): every build by its id ----
   const line = computed<LineBuild[]>(() => inv.inventory.line || []);
@@ -310,7 +317,7 @@ export const useBuildsStore = defineStore("builds", () => {
 
   return {
     updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf, canCancel }),
-    anyBuilding, buildingScreens, writtenHere, prune, forget, watched, line, devChannel,
+    anyBuilding, buildingScreens, writtenHere, installing, resume, prune, forget, watched, line, devChannel,
     startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
   };
 });

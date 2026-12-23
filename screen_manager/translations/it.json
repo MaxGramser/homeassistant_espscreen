@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware scaricato. Installalo sullo schermo con ESPHome Web.",
         "not_flashed": "Non ancora installato: Firmware e USB → {file}.",
         "adding": "Sulla tua Wi-Fi. Lo sto preparando...",
-        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto."
+        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto.",
+        "broken_off": "Non ancora sullo schermo.",
+        "stopped": "L'installazione si è fermata.",
+        "resume": "Continua l'installazione"
       },
       "copy_api_key": "Copia chiave API",
       "files": "Scarica i file dello schermo",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Puoi chiudere questa finestra: continua da solo.",
-          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperta questa pagina: mette il software sullo schermo appena è pronto.",
+          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperto Tessera: mette il software sullo schermo appena è pronto.",
           "write": "Lascia il cavo collegato finché non ha finito.",
           "write_self": "Scarica il file e mettilo sullo schermo con ESPHome Web. Questa pagina vede lo schermo appena è sul tuo Wi-Fi.",
           "wifi": "Si avvia e si collega al tuo Wi-Fi. Di solito ci vuole meno di un minuto.",
@@ -4564,8 +4567,15 @@
           "ha": "Aggiunta a Home Assistant"
         },
         "may_close": "puoi chiudere questa finestra",
-        "keep_open_title": "Lascia aperta questa pagina",
-        "keep_open": "È questa pagina a mettere il software sullo schermo, appena è pronto. Se chiudi questa scheda, lasci la pagina o il computer va in sospensione, non viene scritto nulla. Lascia collegato anche il cavo USB.",
+        "keep_open_title": "Lascia aperto Tessera",
+        "keep_open": "Guarda pure le altre pagine di Tessera: questo continua. Se chiudi questa scheda, apri altro in Home Assistant o il computer va in sospensione, si ferma. Lascia collegato anche il cavo USB.",
+        "goes_on": "{name} continua in background. Lascia aperto Tessera.",
+        "back_to": "Torna all'installazione",
+        "stopped": "L'installazione di {name} si è fermata.",
+        "resume_title": "{name} non è ancora pronto",
+        "resume_lead": "Quello che era già fatto è conservato. Collega lo schermo a questo computer con il cavo USB e continua.",
+        "resume_go": "Collega e continua",
+        "resume_later": "Più tardi",
         "show_log": "Cosa succede esattamente",
         "to_pages": "Crea le sue pagine",
         "another": "Aggiungi un altro schermo",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "Collegato al computer di Home Assistant",
       "group_here": "Collegato a questo computer",
-      "group_wifi": "Via Wi-Fi"
+      "group_wifi": "Via Wi-Fi",
+      "only_usb": "Il tuo schermo non è nell'elenco? Il browser ora mostra solo le porte USB.",
+      "every_port": "Mostra tutte le porte"
     },
     "first_drawing": {
       "tiles": "Preparazione dei riquadri",

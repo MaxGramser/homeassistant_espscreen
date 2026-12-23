@@ -138,6 +138,13 @@
   nothing near its end, the clock runs on while the page writes the screen, and a new screen without tiles asks for its
   first tiles instead of saying "Sending". The last page also names a step of the board that was already done, such as
   the buzzer of the SenseCAP Indicator.
+- **Look around while a screen is installed.** Leaving New screen while it installed a screen from your computer let go of
+  the cable, and you had to begin again. Now it goes on while you open other pages of Tessera, with the way back in the
+  sidebar, and your browser asks before you close the tab. Was it broken off anyway? **Go on installing** in the sidebar
+  picks it up where it stopped, with the software that was already made.
+- **Only USB in the list of ports.** When you install a screen from your computer, the browser's list no longer names
+  your Bluetooth headphones, on a Mac, Windows and Linux alike. Is your screen not in it? **Show every port** brings the
+  whole list back.
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

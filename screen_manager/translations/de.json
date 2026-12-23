@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
@@ -4564,8 +4567,15 @@
           "ha": "Zu Home Assistant hinzufügen"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
     },
     "first_drawing": {
       "tiles": "Deine Kacheln werden aufgebaut",

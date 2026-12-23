@@ -162,8 +162,8 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             f.create({**PROFILE, 'board': 'guition', 'name': 'hall', 'friendly_name': 'Hall'})
             (Path(tmp) / 'esphome' / 'other.yaml').write_text('esphome:\n  name: other\n')
             status = f.status()
-            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3'},
-                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32'}, {'file': 'other.yaml'}])
+            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3', 'board': 'guition'},
+                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32', 'board': 'cyd'}, {'file': 'other.yaml'}])
             self.assertEqual({key: board['chip'] for key, board in status['boards'].items()}.get('cyd'), 'ESP32')
 
     async def test_a_build_without_a_factory_image_fails_instead_of_offering_nothing(self):

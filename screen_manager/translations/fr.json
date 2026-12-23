@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware téléchargé. Installez-le sur l'écran avec ESPHome Web.",
         "not_flashed": "Pas encore installé : Firmware et USB → {file}.",
         "adding": "Sur votre Wi-Fi. Préparation en cours...",
-        "failed": "Tessera ne peut pas l'ajouter lui-même à Home Assistant. Ajoutez-le dans Paramètres → Appareils et services, avec la clé API ci-dessous."
+        "failed": "Tessera ne peut pas l'ajouter lui-même à Home Assistant. Ajoutez-le dans Paramètres → Appareils et services, avec la clé API ci-dessous.",
+        "broken_off": "Pas encore sur l'écran.",
+        "stopped": "L'installation s'est arrêtée.",
+        "resume": "Continuer l'installation"
       },
       "copy_api_key": "Copier la clé API",
       "files": "Télécharger les fichiers de l'écran",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "Cela prend en général de 5 à 20 minutes, et c'est plus long la première fois. Vous pouvez fermer cette fenêtre : tout continue.",
-          "build_browser": "Cela prend en général de 5 à 20 minutes, et c'est plus long la première fois. Gardez cette page ouverte : elle installe le logiciel sur l'écran dès qu'il est prêt.",
+          "build_browser": "Cela prend en général de 5 à 20 minutes, et c'est plus long la première fois. Gardez Tessera ouvert : elle installe le logiciel sur l'écran dès qu'il est prêt.",
           "write": "Laissez le câble branché jusqu'à la fin.",
           "write_self": "Téléchargez le fichier et installez-le sur l'écran avec ESPHome Web. Cette page voit l'écran dès qu'il est sur votre Wi-Fi.",
           "wifi": "Il démarre et se connecte à votre Wi-Fi. Cela prend en général moins d'une minute.",
@@ -4564,8 +4567,15 @@
           "ha": "Ajout à Home Assistant"
         },
         "may_close": "vous pouvez fermer cette fenêtre",
-        "keep_open_title": "Laissez cette page ouverte",
-        "keep_open": "Cette page installe elle-même le logiciel sur l'écran, dès qu'il est compilé. Si vous fermez cet onglet, quittez la page ou laissez l'ordinateur se mettre en veille, rien n'est écrit. Laissez aussi le câble USB branché.",
+        "keep_open_title": "Laissez Tessera ouvert",
+        "keep_open": "Vous pouvez parcourir Tessera : ceci continue. Si vous fermez cet onglet, ouvrez autre chose dans Home Assistant ou laissez l'ordinateur se mettre en veille, tout s'arrête. Laissez aussi le câble USB branché.",
+        "goes_on": "{name} continue en arrière-plan. Laissez Tessera ouvert.",
+        "back_to": "Retour à l'installation",
+        "stopped": "L'installation de {name} s'est arrêtée.",
+        "resume_title": "{name} n'est pas encore prêt",
+        "resume_lead": "Ce qui était déjà fait est conservé. Branchez l'écran à cet ordinateur avec son câble USB et continuez.",
+        "resume_go": "Connecter et continuer",
+        "resume_later": "Plus tard",
         "show_log": "Ce qui se passe exactement",
         "to_pages": "Créer ses pages",
         "another": "Ajouter un autre écran",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "Branché sur la machine Home Assistant",
       "group_here": "Branché sur cet ordinateur",
-      "group_wifi": "Par Wi-Fi"
+      "group_wifi": "Par Wi-Fi",
+      "only_usb": "Votre écran n'est pas dans la liste ? Le navigateur n'affiche pour l'instant que les ports USB.",
+      "every_port": "Afficher tous les ports"
     },
     "first_drawing": {
       "tiles": "Préparation de vos tuiles",

@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware pobrany. Wgraj go na ekran przez ESPHome Web.",
         "not_flashed": "Jeszcze nie zainstalowany: Firmware i USB → {file}.",
         "adding": "W Wi-Fi. Przygotowuję...",
-        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej."
+        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej.",
+        "broken_off": "Jeszcze nie ma go na ekranie.",
+        "stopped": "Instalacja została zatrzymana.",
+        "resume": "Kontynuuj instalację"
       },
       "copy_api_key": "Kopiuj klucz API",
       "files": "Pobierz pliki ekranu",
@@ -4549,7 +4552,7 @@
         },
         "lead": {
           "build": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Możesz zamknąć to okno: wszystko działa dalej.",
-          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw tę stronę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
+          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw Tesserę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
           "write": "Zostaw kabel podłączony, aż to się skończy.",
           "write_self": "Pobierz plik i wgraj go na ekran przez ESPHome Web. Ta strona zobaczy ekran, gdy tylko połączy się z Twoją siecią Wi-Fi.",
           "wifi": "Uruchamia się i łączy z Twoją siecią Wi-Fi. To zwykle trwa krócej niż minutę.",
@@ -4564,8 +4567,15 @@
           "ha": "Dodawanie do Home Assistant"
         },
         "may_close": "możesz zamknąć to okno",
-        "keep_open_title": "Nie zamykaj tej strony",
-        "keep_open": "Ta strona sama wgrywa oprogramowanie na ekran, gdy tylko zostanie zbudowane. Jeśli zamkniesz tę kartę, opuścisz stronę albo komputer przejdzie w stan uśpienia, nic nie zostanie zapisane. Zostaw też podłączony kabel USB.",
+        "keep_open_title": "Nie zamykaj Tessery",
+        "keep_open": "Możesz przeglądać inne strony Tessery: to będzie trwać dalej. Jeśli zamkniesz tę kartę, otworzysz coś innego w Home Assistant albo komputer przejdzie w stan uśpienia, instalacja się zatrzyma. Zostaw też podłączony kabel USB.",
+        "goes_on": "{name}: instalacja trwa w tle. Nie zamykaj Tessery.",
+        "back_to": "Wróć do instalacji",
+        "stopped": "Instalacja {name} została zatrzymana.",
+        "resume_title": "{name} nie jest jeszcze gotowy",
+        "resume_lead": "To, co już powstało, jest zachowane. Podłącz ekran kablem USB do tego komputera i kontynuuj.",
+        "resume_go": "Połącz i kontynuuj",
+        "resume_later": "Później",
         "show_log": "Co dokładnie się dzieje",
         "to_pages": "Stwórz jego strony",
         "another": "Dodaj kolejny ekran",
@@ -5054,7 +5064,9 @@
       },
       "group_ha": "Podłączony do komputera z Home Assistant",
       "group_here": "Podłączony do tego komputera",
-      "group_wifi": "Przez Wi-Fi"
+      "group_wifi": "Przez Wi-Fi",
+      "only_usb": "Nie ma Twojego ekranu na liście? Przeglądarka pokazuje teraz tylko porty USB.",
+      "every_port": "Pokaż wszystkie porty"
     },
     "first_drawing": {
       "tiles": "Przygotowywanie kafelków",

@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware gedownload. Zet die met ESPHome Web op het scherm.",
         "not_flashed": "Nog niet geïnstalleerd: Firmware & USB → {file}.",
         "adding": "Op je wifi. Wordt klaargezet...",
-        "failed": "Tessera kan hem niet zelf aan Home Assistant toevoegen. Voeg hem toe onder Instellingen → Apparaten & diensten, met de API-sleutel hieronder."
+        "failed": "Tessera kan hem niet zelf aan Home Assistant toevoegen. Voeg hem toe onder Instellingen → Apparaten & diensten, met de API-sleutel hieronder.",
+        "broken_off": "Staat nog niet op het scherm.",
+        "stopped": "Het installeren is gestopt.",
+        "resume": "Verder installeren"
       },
       "copy_api_key": "API-sleutel kopiëren",
       "files": "Schermbestanden downloaden",
@@ -4055,7 +4058,7 @@
         },
         "lead": {
           "build": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Je mag dit venster sluiten: het gaat gewoon door.",
-          "build_browser": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Laat deze pagina open: hij zet de software op het scherm zodra die klaar is.",
+          "build_browser": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Laat Tessera open: hij zet de software op het scherm zodra die klaar is.",
           "write": "Laat de kabel erin zitten tot dit klaar is.",
           "write_self": "Download het bestand en zet het met ESPHome Web op het scherm. Deze pagina ziet het scherm zodra het op je Wi-Fi zit.",
           "wifi": "Hij start op en maakt verbinding met je Wi-Fi. Dat duurt meestal minder dan een minuut.",
@@ -4070,8 +4073,15 @@
           "ha": "Toevoegen aan Home Assistant"
         },
         "may_close": "je mag dit venster sluiten",
-        "keep_open_title": "Laat deze pagina open",
-        "keep_open": "Deze pagina zet de software zelf op het scherm, zodra die gebouwd is. Sluit je dit tabblad, verlaat je de pagina of gaat de computer in slaap, dan wordt er niets geschreven. Laat ook de USB-kabel erin.",
+        "keep_open_title": "Laat Tessera open",
+        "keep_open": "Kijk gerust rond in Tessera: dit gaat door. Sluit je dit tabblad, open je iets anders in Home Assistant of gaat de computer in slaap, dan stopt het. Laat ook de USB-kabel erin.",
+        "goes_on": "{name} gaat door op de achtergrond. Laat Tessera open.",
+        "back_to": "Terug naar de installatie",
+        "stopped": "Het installeren van {name} is gestopt.",
+        "resume_title": "{name} is nog niet klaar",
+        "resume_lead": "Wat al gemaakt is, is bewaard. Sluit het scherm met de USB-kabel aan op deze computer en ga verder.",
+        "resume_go": "Verbinden en verder",
+        "resume_later": "Later",
         "show_log": "Wat er precies gebeurt",
         "to_pages": "Pagina's maken",
         "another": "Nog een scherm toevoegen",
@@ -4560,7 +4570,9 @@
       },
       "group_ha": "Aangesloten op de Home Assistant-machine",
       "group_here": "Aangesloten op deze computer",
-      "group_wifi": "Via wifi"
+      "group_wifi": "Via wifi",
+      "only_usb": "Staat je scherm niet in de lijst? De browser laat nu alleen USB-poorten zien.",
+      "every_port": "Alle poorten tonen"
     },
     "first_drawing": {
       "tiles": "Je tegels worden opgebouwd",

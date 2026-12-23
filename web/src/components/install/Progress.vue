@@ -35,16 +35,19 @@ useStickToBottom(logBox, () => install.logs.length, { near: 40 });
 const name = computed(() => install.installer.friendly);
 const saved = computed(() => install.installer.view === "done" && !install.installer.build);
 const ready = computed(() => install.journey.done);
-// From this browser the page itself writes the firmware once it is built: until it is on the screen, closing the page
-// would let go of the cable's port and nothing would be written, so the page says to keep it open and offers no Close.
+// From this browser the page itself writes the firmware once it is built: until it is on the screen, closing Tessera
+// would let go of the cable's port and nothing would be written, so the page says to keep it open. Another page of
+// Tessera is no harm (App.vue keeps this one), and one that was broken off is taken up again (useInstaller takeUp).
 const tied = computed(() => install.installer.browser && install.flash.state.phase !== "done");
+const paused = computed(() => install.installer.paused);
 // The step it is at: the first that is not done.
 const now = computed(() => install.journey.steps.find((step) => step.state !== "done")?.key ?? null);
-const failed = computed(() => (!install.running && !install.ok) || install.journey.failed);
+const failed = computed(() => (!install.running && !install.ok && !paused.value) || install.journey.failed);
 const waits = computed(() => install.job?.state === "queued");
 const title = computed(() => {
   if (saved.value) return t("editor.installer.flow.saved_title", { name: name.value });
   if (ready.value) return t("editor.installer.flow.ready_title", { name: name.value });
+  if (paused.value) return t("editor.installer.flow.resume_title", { name: name.value });
   if (!install.running && !install.ok) return t(install.download ? "editor.installer.progress.build_failed" : "editor.installer.progress.install_failed");
   if (install.arrival === "missing") return t("editor.installer.arrive.missing", { name: name.value });
   if (install.arrival === "failed") return t("editor.installer.flow.ha_ask_title", { name: name.value });
@@ -54,6 +57,7 @@ const title = computed(() => {
 const lead = computed(() => {
   if (saved.value) return t("editor.installer.detail.saved");
   if (ready.value) return t("editor.installer.flow.ready_lead");
+  if (paused.value) return t("editor.installer.flow.resume_lead");
   if (!install.running && !install.ok) return install.progressDetail;
   if (install.arrival === "missing" || install.arrival === "failed") return "";
   if (waits.value) return install.progressDetail;
@@ -62,7 +66,7 @@ const lead = computed(() => {
 });
 const stepName = (key: string) => t(`editor.installer.flow.steps.${key === "write" && install.download ? "write_self" : key}`);
 // The page's own check stands beside the screen once it is ready, so the drawing itself keeps quiet then.
-const artState = computed(() => (ready.value ? "idle" : failed.value ? "failed" : "working"));
+const artState = computed(() => (ready.value ? "idle" : failed.value ? "failed" : paused.value ? "idle" : "working"));
 // The board's own steps, one page each, between "it works" and the last page. The page of a step stays until someone
 // goes on from it (it shows what was done), so the steps that were passed are kept here, not read from their state.
 const inv = useInventoryStore();
@@ -157,7 +161,7 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
       <h2><Icon name="alert-circle-outline" />{{ install.memory.title }}</h2>
       <p>{{ install.memory.text }}</p>
     </div>
-    <BrowserFlash v-if="install.installer.browser && !ready" :state="install.flash.state" />
+    <BrowserFlash v-if="install.installer.browser && !ready" :state="install.flash.state" @every="install.retry(true)" />
 
 
     <!-- Not on the Wi-Fi after three minutes: the likely cause and the fix, with the installation again. -->
@@ -195,8 +199,12 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
         <button type="button" class="ob-go" id="install-pages" @click="toPages">{{ t("editor.installer.flow.to_pages") }}</button>
         <button type="button" class="ob-quiet" id="install-close" @click="install.reset">{{ t("editor.installer.flow.another") }}</button>
       </template>
+      <template v-else-if="paused">
+        <button type="button" class="ob-go" id="install-resume" :disabled="install.flash.busy()" @click="install.retry()"><span v-if="install.flash.busy()" class="spin small"></span>{{ t("editor.installer.flow.resume_go") }}</button>
+        <button type="button" class="ob-quiet" id="install-close" @click="install.close">{{ t("editor.installer.flow.resume_later") }}</button>
+      </template>
       <template v-else-if="!install.running && !install.ok">
-        <button type="button" class="ob-go" id="install-retry" @click="install.retry">{{ t("editor.installer.retry") }}</button>
+        <button type="button" class="ob-go" id="install-retry" @click="install.retry()">{{ t("editor.installer.retry") }}</button>
         <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.reset">{{ t("editor.installer.start_over") }}</button>
       </template>
       <template v-else-if="saved">

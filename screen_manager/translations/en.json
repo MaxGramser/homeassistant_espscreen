@@ -2053,7 +2053,10 @@
         "downloaded": "Firmware downloaded. Put it on the screen with ESPHome Web.",
         "not_flashed": "Not installed yet: Firmware & USB → {file}.",
         "adding": "On your Wi-Fi. Getting it ready...",
-        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below."
+        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below.",
+        "broken_off": "Not on the screen yet.",
+        "stopped": "Installing stopped.",
+        "resume": "Go on installing"
       },
       "copy_api_key": "Copy API key",
       "files": "Download screen files",
@@ -4055,7 +4058,7 @@
         },
         "lead": {
           "build": "This usually takes 5 to 20 minutes, the first time the longest. You can close this window: it keeps going.",
-          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep this page open: it puts the software on the screen as soon as it is ready.",
+          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep Tessera open: it puts the software on the screen as soon as it is ready.",
           "write": "Leave the cable in until this is done.",
           "write_self": "Download the file and put it on the screen with ESPHome Web. This page sees the screen as soon as it is on your Wi-Fi.",
           "wifi": "It starts up and joins your Wi-Fi. That usually takes less than a minute.",
@@ -4070,8 +4073,15 @@
           "ha": "Adding it to Home Assistant"
         },
         "may_close": "you can close this window",
-        "keep_open_title": "Keep this page open",
-        "keep_open": "This page puts the software on the screen itself, as soon as it is built. Close this tab, leave the page or let the computer sleep, and nothing is written. Leave the USB cable in too.",
+        "keep_open_title": "Keep Tessera open",
+        "keep_open": "Look around in Tessera as you like: this goes on. Close this tab, open something else in Home Assistant or let the computer sleep, and it stops. Leave the USB cable in too.",
+        "goes_on": "{name} goes on in the background. Keep Tessera open.",
+        "back_to": "Back to the installation",
+        "stopped": "Installing {name} stopped.",
+        "resume_title": "{name} is not finished yet",
+        "resume_lead": "What was already made is kept. Plug the screen into this computer with its USB cable and go on.",
+        "resume_go": "Connect and go on",
+        "resume_later": "Later",
         "show_log": "What happens exactly",
         "to_pages": "Make its pages",
         "another": "Add another screen",
@@ -4560,7 +4570,9 @@
       },
       "group_ha": "Plugged into the Home Assistant machine",
       "group_here": "Plugged into this computer",
-      "group_wifi": "Over Wi-Fi"
+      "group_wifi": "Over Wi-Fi",
+      "only_usb": "Is your screen not in the list? The browser now shows USB ports only.",
+      "every_port": "Show every port"
     },
     "first_drawing": {
       "tiles": "Building your tiles",

@@ -150,14 +150,26 @@ opened over https (see below):
 2. In **New screen**, choose **In this computer** where it asks for the cable, and click **Install**.
 3. The browser asks which port to use: choose the screen's. Tessera first checks that the
    board carries the chip the chosen board needs (an ESP32, ESP32-S3 or ESP32-P4), then builds the
-   firmware the same way as over USB. Keep the tab open. As soon as the build is ready, the page
+   firmware the same way as over USB. Keep the tab open; other pages of Tessera are fine, the installation goes on behind them. As soon as the build is ready, the page
    erases the board and writes the firmware, which takes about two minutes, and the screen
    restarts and joins your Wi-Fi.
 
 A browser only reaches USB ports on a secure page. Home Assistant opened as
 `http://homeassistant.local:8123` isn't one: open it over https, for example through your
 Home Assistant Cloud address or your own certificate. On a plain http page, **In this computer** says so and
-makes a file to download instead (below). Not in the port list? Use a cable that carries data
+makes a file to download instead (below).
+
+The browser's list holds only the USB ports a screen can be on: Espressif's own USB, and the USB chips of WCH (CH340,
+CH9102), Silicon Labs (CP210x), FTDI and Prolific (`SCREEN_PORTS` in `web/src/flasher/logic.ts`). Without that filter
+Chrome and Edge also list every paired Bluetooth device, on macOS, Windows and Linux. A board with another USB chip is
+not in the list: close it, and **Show every port** opens it again with everything the computer has. Does the board have two USB-C connectors, as
+several ESP32-P4 boards do? Try the other one: only one of them carries the serial port.
+
+Was the installation broken off, because the tab was closed, something else was opened in Home Assistant or the computer
+went to sleep? The build goes on without the page. **Go on installing** in the sidebar connects to the screen again and
+writes the software that was made, or builds it first when the app was restarted in between.
+
+Not in the port list? Use a cable that carries data
 (some only charge), and install the driver for the board's USB chip (CP210x, CH340 or CH9102) if
 your computer needs one. The board doesn't answer? Hold its **BOOT** button while you choose the
 port, until the installation starts. The page waits 20 seconds for the chip on the chosen port. Without an
