@@ -110,7 +110,7 @@ class Collection:
 
     def built_on(self):
         if self.elf is not None:
-            return 'addon'
+            return 'build_server' if self.elf.is_relative_to(self.reports.data / 'build' / self.stem / 'server') else 'addon'
         if self.stem and (self.reports.data / 'build' / self.stem / 'server').exists():
             return 'build_server'
         return 'unknown'
