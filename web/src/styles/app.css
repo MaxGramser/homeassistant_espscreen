@@ -232,6 +232,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */

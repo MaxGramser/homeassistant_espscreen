@@ -197,7 +197,9 @@
 
 /* The key at the bottom, and the one quiet way out under it. */
 .ob-foot { position: sticky; bottom: 0; margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 24px;
-  background: linear-gradient(to top, var(--surface) 72%, transparent); }
+  background: linear-gradient(to top, var(--surface) 72%, transparent); pointer-events: none; }
+/* What shows through its fade can be clicked: only the keys themselves catch a click. */
+.ob-foot > * { pointer-events: auto; }
 .ob-go { min-width: 300px; height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 28px; border: 0; border-radius: 14px;
   background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; text-decoration: none;
   transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease; }
