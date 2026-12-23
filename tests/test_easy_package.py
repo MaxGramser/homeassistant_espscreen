@@ -188,8 +188,14 @@ class BoardRules(unittest.TestCase):
         for board, text in self.TEXTS.items():
             if not self.RGB_PANEL.search(text):
                 continue
-            for needed in ('CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"', 'CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"', 'execute_from_psram: true'):
-                self.assertIn(needed, text, f'{board} has an RGB panel: include packages/hardware/esp32s3-rgb.yaml, which sets {needed}')
+            # An ESP32-S31 has no 64-byte cache line option, and S31 rev 0.0 on IDF 6.1.1 cannot use PSRAM XIP
+            # (`execute_from_psram`) or `CONFIG_LCD_RGB_ISR_IRAM_SAFE` (which reads PSRAM while flash cache is off).
+            if re.search(r'(?m)^\s*variant: esp32s31\b', text):
+                continue
+            else:
+                family, needs = 'esp32s3-rgb.yaml', ('CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"', 'CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"', 'execute_from_psram: true')
+            for needed in needs:
+                self.assertIn(needed, text, f'{board} has an RGB panel: include packages/hardware/{family}, which sets {needed}')
 
     def test_no_board_restarts_the_rgb_panel_in_vsync(self):
         # Only ever named in a comment (packages/hardware/esp32s3-rgb.yaml says why it stays off).

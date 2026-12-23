@@ -329,3 +329,12 @@ waveshare43c:
   status: experimental
   # The 4.3's glass with Waveshare's CH32V003 expander in place of the CH422G (website discussion 10): a 4.3C built
   # from the 4.3's board file starts with its touch chip in reset.
+
+esp32s31korvo1:
+  file: esp32s31korvo1.yaml
+  name: Espressif
+  model: ESP32-S31-KORVO-1
+  status: experimental
+  # The first ESP32-S31 board: Espressif's audio kit with the SUB3 4.3-inch 800 x 480 RGB subboard and a GT1151.
+  # Display and touch only; the kit's ES8389 audio, camera connector, Ethernet, microSD and USB-A host are not driven.
+  # The LCD values follow the KORVO-1 BSP and the esp-minihub KORVO-1 LCD configuration.

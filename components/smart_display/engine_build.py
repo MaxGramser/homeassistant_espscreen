@@ -6,14 +6,15 @@ Three things, each a define the C++ builds under, and one may come without the o
 
 - The engine (picture_engine.h): what turns a picture's bytes into pixels. PICTURE_ENGINE_P4 is the ESP32-P4's hardware
   JPEG decoder and its PPA, which also scales, turns and copies pixels (picture_engine_p4.cpp, with ppa_guard.cpp
-  between). PICTURE_ENGINE_S3 is Espressif's software JPEG decoder, esp_new_jpeg, with the ESP32-S3's SIMD, for a board
-  with PSRAM to decode into (picture_engine_s3.cpp); it has no 2D engine. Without either, the BMP rows of picture_fetch.
+  between). PICTURE_ENGINE_S3 is Espressif's software JPEG decoder, esp_new_jpeg, for a board with PSRAM to decode into
+  (picture_engine_s3.cpp); it has no 2D engine. It serves an ESP32-S3 and an ESP32-S31 alike, both RGB boards with PSRAM.
+  Without either, the BMP rows of picture_fetch.
 - The glass (glass.h): a frame buffer a task may write past LVGL. GLASS_DSI is a P4's MIPI-DSI panel as ESP-IDF makes it
-  (glass_dsi.cpp), GLASS_RGB an S3's RGB panel (glass_rgb.cpp); whether a board's display is one is found at run time
-  (glass::direct), and an S3 with another panel shows stills.
+  (glass_dsi.cpp), GLASS_RGB an S3/S31's RGB panel (glass_rgb.cpp); whether a board's display is one is found at run time
+  (glass::direct), and a board with another panel shows stills.
 - The live streams (live_view.h): USE_LIVE_VIEW, a camera's pictures written onto the glass as they come. They need an
-  engine that copies pixels and a glass to copy them onto: a P4's PPA, or an S3's CPU for a live tile's picture as the
-  app sends it.
+  engine that copies pixels and a glass to copy them onto: a P4's PPA, or an S3/S31's CPU for a live tile's picture as
+  the app sends it.
 
 A chip with another decoder or panel kind is a row here, with its own files beside these; nothing in picture_fetch,
 live_view, live_spots or runtime_tiles changes for it.
@@ -42,14 +43,14 @@ ENGINES = {
 
 
 def picture_engine(variant, has_lvgl, has_psram=False, paper=False):
-    """The engine a build gets: 'p4' for an ESP32-P4 with LVGL, 's3' for an ESP32-S3 with LVGL and PSRAM, else
-    'software'. `variant` as ESPHome names it, lowercase. A build whose glass is paper (a display of the paper_glass
-    platform, docs/PAPER.md) is 'software' on any chip: its panel has no frame buffer a task writes and shows no
-    stream, and its stills come as BMP rows in the panel's inks."""
+    """The engine a build gets: 'p4' for an ESP32-P4 with LVGL, 's3' for an ESP32-S3 or ESP32-S31 with LVGL and PSRAM,
+    else 'software'. `variant` as ESPHome names it, lowercase. A build whose glass is paper (a display of the
+    paper_glass platform, docs/PAPER.md) is 'software' on any chip: its panel has no frame buffer a task writes and
+    shows no stream, and its stills come as BMP rows in the panel's inks."""
     if not has_lvgl or paper:
         return "software"
     if variant == "esp32p4":
         return "p4"
-    if variant == "esp32s3" and has_psram:
+    if variant in ("esp32s3", "esp32s31") and has_psram:
         return "s3"
     return "software"

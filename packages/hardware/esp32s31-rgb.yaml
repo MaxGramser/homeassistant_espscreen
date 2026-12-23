@@ -1,0 +1,36 @@
+# ESP Screens - an ESP32-S31 with octal PSRAM that drives an RGB panel, for a board file that includes this one.
+#
+# The chip, its memory and the ESP-IDF settings an RGB panel on this chip needs. The board file adds its flash size
+# (`esp32: flash_size:`) and everything else it has. The S31 counterpart of hardware/esp32s3-rgb.yaml; ESPHome knows
+# the chip from 2026.7 (esp32 variant, PSRAM, GPIO and mipi_rgb).
+#
+# What differs from the ESP32-S3 file:
+# - The CPU is a 320 MHz RISC-V core. The octal PSRAM of these -N16R16V modules runs at 200 MHz, the speed used by
+#   the S31 RGB board packages this file was checked against. The panel reads every line out of PSRAM, so its
+#   bandwidth is what keeps the picture steady.
+# - CONFIG_ESP32S3_DATA_CACHE_LINE_64B does not exist on this chip and is left out.
+# - CONFIG_LCD_RGB_RESTART_IN_VSYNC depends on the ESP32-S3 in ESP-IDF and is compiled out here; it is left out too.
+#
+# Known risk on this chip (espressif/esp-idf#19395): with a bounce buffer and the framebuffer in PSRAM, a moment of
+# PSRAM contention can shift the picture, and the S31 has no recovery path yet (the restart-in-VSYNC of the S3 is not
+# wired up). Fast PSRAM and an LVGL draw buffer in PSRAM are the mitigations available here.
+packages:
+  build: !include esp-idf.yaml
+
+esp32:
+  variant: esp32s31
+  cpu_frequency: 320MHz
+  framework:
+    # ESPHome's `recommended` ESP-IDF predates the S31: the chip needs ESP-IDF 6.1 or later. 6.1.1 is the release
+    # the S31 board packages available when this file was added build against.
+    # Leave both `execute_from_psram` and `CONFIG_LCD_RGB_ISR_IRAM_SAFE` off on S31 rev 0.0 / IDF 6.1.1:
+    # - `execute_from_psram: true` (PSRAM XIP at 0x50xxxxxx) causes an instruction access fault in
+    #   `esp_ocode_calib_init` followed by a secondary fault in `panic_handler` (CPU_LOCKUP_RESET boot loop).
+    # - With PSRAM XIP off, flash writes disable the cache; `CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"` keeps the RGB bounce
+    #   buffer GDMA ISR running while cache is off, so `lcd_rgb_panel_fill_bounce_buffer` reading the PSRAM
+    #   framebuffer triggers a Guru Meditation Cache access error.
+    version: 6.1.1
+
+psram:
+  mode: octal
+  speed: 200MHz

@@ -18,9 +18,9 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-#if defined(GLASS_DSI)
-#include <esp_cache.h>
 #include <sdkconfig.h>
+#if defined(GLASS_DSI) || defined(CONFIG_IDF_TARGET_ESP32S31)
+#include <esp_cache.h>
 #endif
 
 namespace glass {
@@ -35,6 +35,24 @@ static SemaphoreHandle_t lock = nullptr;
 void bind(esphome::lvgl::LvglComponent *component) {
   lvgl = component;
   if (!lock) lock = xSemaphoreCreateRecursiveMutex();
+#if defined(CONFIG_IDF_TARGET_ESP32S31)
+  static bool s31_sync_registered = false;
+  if (!s31_sync_registered && lv_display_get_default()) {
+    lv_display_add_event_cb(
+        lv_display_get_default(),
+        [](lv_event_t *) {
+          if (auto *fb = frame_buffer()) {
+            const Panel p = panel();
+            if (p.w > 0 && p.h > 0) {
+              esp_cache_msync(fb, static_cast<size_t>(p.w) * p.h * sizeof(uint16_t),
+                              ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+            }
+          }
+        },
+        LV_EVENT_REFR_READY, nullptr);
+    s31_sync_registered = true;
+  }
+#endif
 }
 bool bound() { return lvgl != nullptr; }
 int turn() { return lvgl ? static_cast<int>(lvgl->get_rotation()) : 0; }
@@ -341,7 +359,7 @@ void redraw_all() {
 // A P4's panel reads the frame buffer from PSRAM past the cache, so what the CPU wrote is written back. An S3's panel
 // reads it through the cache (glass_rgb.cpp).
 static void written(uint16_t *from, size_t bytes) {
-#if defined(GLASS_DSI)
+#if defined(GLASS_DSI) || defined(CONFIG_IDF_TARGET_ESP32S31)
   esp_cache_msync(from, bytes, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 #else
   (void) from;

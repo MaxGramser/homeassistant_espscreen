@@ -1,0 +1,96 @@
+# ESP Screens - the ESP32-S31-KORVO-1's hardware, for packages/boards/esp32s31korvo1.yaml to include.
+#
+# The chip (hardware/esp32s31-rgb.yaml), the GT1151 (hardware/parts/gt1151-polled.yaml), and this board's own pins:
+# its I2C bus, its panel and its display-enable line. The panel, touch and timing values are Espressif's KORVO-1 BSP
+# and the ESP32-S31-KORVO-1 LCD subboard (SUB3, ST7262E43, 800 x 480). The values here also match the KORVO-1 LCD
+# configuration in the esp-minihub tree (components/esp-claw/application/edge_agent/boards/espressif/esp32_s31_korvo1).
+#
+# The subboard has no software brightness control: the BSP's brightness functions return ESP_ERR_NOT_SUPPORTED. The
+# display-enable line (GPIO38) turns the panel on at boot and stays on; Tessera therefore treats this glass like the
+# other always-on panels and hides its standby and night settings.
+packages:
+  chip: !include esp32s31-rgb.yaml
+  touch_panel: !include parts/gt1151-polled.yaml
+  backlight: !include ../features/backlight.yaml
+  backlight_always_on: !include ../features/backlight-always-on.yaml
+
+substitutions:
+  # One line the panel's driver holds on at boot, not a PWM: a percentage becomes a switch on the screen and in
+  # ESP Screens, and the standby and night settings stay hidden (features/backlight-always-on.yaml).
+  BACKLIGHT_DIMMABLE: "false"
+  # The subboard has no software brightness control, so there is nothing for the core's light hooks to do.
+  SET_BACKLIGHT: ""
+  BOOT_BACKLIGHT: ""
+  OTA_BACKLIGHT: ""
+
+esp32:
+  flash_size: 16MB
+
+# The kit's console USB port goes through a USB-to-UART bridge on UART0, and GPIO33/34 are used as RGB red data pins,
+# which conflict with ESPHome's default USB_SERIAL_JTAG console on ESP32-S31.
+logger:
+  hardware_uart: UART0
+
+# The GT1151 shares this bus with the ES8389's control port (0x20), which Tessera does not drive yet.
+i2c:
+  id: touch_bus
+  sda: GPIO0
+  scl: GPIO1
+  frequency: 400kHz
+  scan: true
+
+output:
+  # The NS4150 amplifiers' enable, held low: no audio driver yet, so the speakers stay quiet.
+  - platform: gpio
+    pin: GPIO7
+    id: amp_enable
+  # The SUB3 subboard has no brightness control, so the shared light drives a line that does nothing, as on the
+  # Waveshare boards whose backlight cannot go dark. The display's own enable pin (GPIO38) stays on at boot.
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: |-
+          // ESP_ERR_NOT_SUPPORTED: the BSP has no brightness function for this subboard.
+
+# Espressif drives the SUB3 panel as a plain 16-bit RGB panel with no init sequence. GPIO38 is the panel's display
+# enable (LCD_CS / boot mode 0 on the main board); it is used only after boot. GPIO36 sets the S31's VDD_SPI voltage at
+# boot, so its use as red data 15 needs the strapping warning waived.
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: my_display
+    dimensions:
+      width: ${PANEL_W}
+      height: ${PANEL_H}
+    color_order: RGB
+    pclk_frequency: 18MHz
+    pclk_inverted: true
+    de_pin: GPIO43
+    pclk_pin: GPIO40
+    hsync_pin: GPIO44
+    vsync_pin: GPIO45
+    enable_pin: GPIO38
+    hsync_pulse_width: 1
+    hsync_back_porch: 40
+    hsync_front_porch: 20
+    vsync_pulse_width: 1
+    vsync_back_porch: 10
+    vsync_front_porch: 5
+    data_pins:
+      blue:
+        - GPIO8
+        - GPIO9
+        - GPIO10
+        - GPIO11
+        - GPIO12
+      green: [GPIO13, GPIO14, GPIO15, GPIO16, GPIO17, GPIO18]
+      red:
+        - GPIO19
+        - GPIO33
+        - GPIO34
+        - GPIO35
+        - number: GPIO36
+          ignore_strapping_warning: true
+    update_interval: never
+    auto_clear_enabled: false

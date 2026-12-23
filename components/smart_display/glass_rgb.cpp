@@ -12,7 +12,9 @@
 // sideways shows only to an eye (packages/hardware/esp32s3-rgb.yaml). misses() stays 0 here; it says nothing.
 #include "glass.h"
 #if defined(GLASS_RGB)
+#include <esp_idf_version.h>
 #include <esp_lcd_panel_rgb.h>
+#include <sdkconfig.h>
 #if defined(SCREEN_PICTURES)
 
 #include "lvgl.h"  // LVGL's byte order for this display
@@ -36,8 +38,14 @@ static void panel_made(esp_lcd_panel_handle_t made, const esp_lcd_rgb_panel_conf
   panel_facts.w = static_cast<int>(config->timings.h_res);
   panel_facts.h = static_cast<int>(config->timings.v_res);
   // A frame buffer of its own (not one the display hands in) of one RGB565 pixel to every 16-bit word of the bus.
+  // ESP-IDF 6 dropped bits_per_pixel from the RGB config: a 16-wire panel is RGB565 there (ESPHome's own mipi_rgb
+  // sets only data_width). IDF 5.5 still carries the field, and an S3's panel states 16 in it.
+#if ESP_IDF_VERSION_MAJOR >= 6
+  panel_facts.rgb565 = config->data_width == 16 && !config->flags.no_fb && config->num_fbs <= 1;
+#else
   panel_facts.rgb565 = config->data_width == 16 && (config->bits_per_pixel == 0 || config->bits_per_pixel == 16) &&
                        !config->flags.no_fb && config->num_fbs <= 1;
+#endif
 }
 Panel panel() { return panel_facts; }
 bool direct() { return panel_handle != nullptr && panel_facts.rgb565 && bound(); }
@@ -60,6 +68,17 @@ void note_finger(bool) {}
 // (release 0.4.91's CI, 2026-10-30: "undefined reference to __wrap_esp_lcd_new_rgb_panel").
 extern "C" esp_err_t __real_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made);
 extern "C" esp_err_t __wrap_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made) {
+#if defined(CONFIG_IDF_TARGET_ESP32S31)
+  // On ESP32-S31 without PSRAM XIP / IRAM-safe RGB ISR, bounce-buffer mode desyncs vertically whenever a flash write
+  // disables the cache. Espressif's esp32_s31_korvo1 BSP drives the 200 MHz octal PSRAM directly via GDMA instead.
+  esp_lcd_rgb_panel_config_t s31_cfg{};
+  if (config) {
+    s31_cfg = *config;
+    s31_cfg.bounce_buffer_size_px = 0;
+    s31_cfg.dma_burst_size = 64;
+    config = &s31_cfg;
+  }
+#endif
   const esp_err_t err = __real_esp_lcd_new_rgb_panel(config, made);
 #if defined(SCREEN_PICTURES)
   if (err == ESP_OK && made && config) glass::panel_made(*made, config);
