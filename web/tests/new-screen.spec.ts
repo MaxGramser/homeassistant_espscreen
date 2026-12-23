@@ -403,6 +403,11 @@ describe("New screen, until the screen works", () => {
       expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.ready_title", { name: "Hall" }));
       expect(view.find("#install-pages").exists()).toBe(true);
       expect(view.find("#follow-steps").exists()).toBe(false);
+      // A step of the board done before this installation has no page, and is named here.
+      const done = { id: "buzzer", kind: "chip_firmware", state: "done", found: "1.0.0" };
+      useInventoryStore().inventory.screens = [{ id: "hall", name: "Hall", node: "hall", online: true, layout: { tiles: [] }, steps: [done] } as any];
+      await flush();
+      expect(view.find("#ready-recap [data-step=buzzer]").text()).toContain(t("editor.steps.buzzer.done_title"));
     } finally { vi.useRealTimers(); }
   });
 

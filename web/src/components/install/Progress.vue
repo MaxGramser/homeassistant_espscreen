@@ -72,6 +72,7 @@ watch(() => [ready.value, install.made?.steps] as const, () => {
   if (!ready.value || stepId.value) return;
   stepId.value = stepsToDo(install.made).find((step) => STEP_KINDS[step.kind] && !passed.value.includes(step.id))?.id ?? null;
 }, { immediate: true });
+const stepsDone = computed(() => (install.made?.steps || []).filter((step) => step.state === "done" && STEP_KINDS[step.kind]));
 const boardStep = computed(() => (install.made?.steps || []).find((step) => step.id === stepId.value) || null);
 function stepPassed() {
   if (stepId.value) passed.value.push(stepId.value);
@@ -111,6 +112,8 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
     <ul v-if="ready" class="ob-recap" id="ready-recap">
       <li v-for="key in ['wifi', 'ha', 'actions']" :key="key"><Icon name="check" />{{ t(`editor.installer.flow.recap.${key}`) }}</li>
       <li v-if="install.made?.area" id="ready-room"><Icon name="check" />{{ install.made.area }}</li>
+      <!-- A step of the board that was done, now or before this installation, which passed its page by. -->
+      <li v-for="step in stepsDone" :key="step.id" :data-step="step.id"><Icon name="check" />{{ t(`editor.steps.${step.id}.done_title`) }}</li>
     </ul>
 
     <!-- A file the person puts on the screen: the file and the three steps, until Home Assistant sees the screen. -->
