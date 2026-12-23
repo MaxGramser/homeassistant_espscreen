@@ -1202,10 +1202,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }

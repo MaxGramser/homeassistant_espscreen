@@ -168,9 +168,13 @@ export function updateNotes(screen: Screen, notes: readonly string[], languageTe
   return [...(screen.update?.language && !languageOnly(screen) ? [languageText] : []), ...notes.filter((line) => !/^(Tested|Getest)\b/i.test(line)).map(headline)];
 }
 /** A screen on its way in (app 0.4.73): Tessera adds one Home Assistant found by itself and says so while it does, and
- * that it is up to the person when Home Assistant asks something only they can answer. */
+ * that it is up to the person when Home Assistant asks something only they can answer. While its build waits or runs
+ * (`build`, the line's) it says that: it is being made, not left. */
 export type Pending = { installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
-export const pendingText = (p: Pending) => p.pairing === "failed" ? t("editor.sidebar.pending.failed")
+export const pendingBuilds = (build?: Pick<LineBuild, "state"> | null) => build?.state === "queued" || build?.state === "running";
+export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null) => build?.state === "queued" ? waitingText(build)
+  : pendingBuilds(build) ? t("editor.update.building")
+  : p.pairing === "failed" ? t("editor.sidebar.pending.failed")
   : p.seen ? t("editor.sidebar.pending.adding")
   : p.installed ? t("editor.sidebar.pending.installed")
   : p.downloaded ? t("editor.sidebar.pending.downloaded")

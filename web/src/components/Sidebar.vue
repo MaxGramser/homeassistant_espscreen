@@ -4,7 +4,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { vTooltip } from "floating-vue";
 import "floating-vue/dist/style.css";
 import { t } from "../i18n";
-import { explainsItself, languageOnly, pendingText, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
+import { explainsItself, languageOnly, pendingBuilds, pendingText, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
 import { glyph } from "../model/topbar";
 import { summaryText } from "../model/broken-tiles";
 import type { Screen } from "../types";
@@ -311,12 +311,12 @@ const lastLog = () => {
     <div id="pending">
       <!-- Folded, a screen on its way in is its icon; a click opens the sidebar for what can be done with it. -->
       <button v-for="p in sidebar.folded ? inv.inventory.pending || [] : []" :key="`folded:${p.file}`" type="button" class="nav-item pending-folded"
-        :aria-label="`${p.friendly} · ${pendingText(p)}`" v-tooltip="tip('pending', `${p.friendly} · ${pendingText(p)}`)" @click="sidebar.toggle()">
-        <span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
+        :aria-label="`${p.friendly} · ${pendingText(p, builds.lineOf(p.file))}`" v-tooltip="tip('pending', `${p.friendly} · ${pendingText(p, builds.lineOf(p.file))}`)" @click="sidebar.toggle()">
+        <span v-if="pendingBuilds(builds.lineOf(p.file)) || (p.seen && p.pairing !== 'failed')" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
       </button>
       <div v-for="p in sidebar.folded ? [] : inv.inventory.pending || []" :key="p.file" class="pending">
         <strong>{{ p.friendly }}</strong>
-        <small><span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span>{{ pendingText(p) }}</small>
+        <small><span v-if="pendingBuilds(builds.lineOf(p.file)) || (p.seen && p.pairing !== 'failed')" class="spin small"></span>{{ pendingText(p, builds.lineOf(p.file)) }}</small>
         <div v-if="removeFor === `pending:${p.file}`" class="screen-remove">
           <strong>{{ t("editor.sidebar.remove.title", { name: p.friendly }) }}</strong>
           <ul><li>{{ t("editor.sidebar.remove.profile", { file: p.file }) }}</li></ul>

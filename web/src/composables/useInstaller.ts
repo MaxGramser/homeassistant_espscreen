@@ -12,7 +12,7 @@ import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
 import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest,
   roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type SizeFilter } from "../model/installer";
-import { elapsedText, followDetail, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
+import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
 import { flashSupport } from "../flasher/logic";
 import { useBrowserFlash } from "../flasher/session";
@@ -230,7 +230,11 @@ export function useInstaller() {
   // Why it failed: the log's line, or the add-on's reason when it was refused at its turn (a USB cable pulled while it waited).
   const progressDetail = computed(() => followDetail(follow.value, errorLine(logs.value) || job.value?.reason || undefined));
   const image = computed(() => firmwareImage(installer.file || ""));
-  const progress = computed(() => installProgress(job.value, logs.value, { browser: installer.browser, mode: download.value ? "download" : "install", flash: flash.state }));
+  // How far this build was seen, kept while its log's window moves on; a retry is another build and starts anew.
+  const counted = ref<number | null>(null);
+  watch(() => installer.build, () => { counted.value = null; });
+  watch(logs, (lines) => { counted.value = furthest(counted.value, buildShare(lines)); });
+  const progress = computed(() => installProgress(job.value, logs.value, { counted: counted.value, browser: installer.browser, mode: download.value ? "download" : "install", flash: flash.state }));
   // The clock of the time it takes, every second while the page is in sight.
   const now = useClock(1000);
   const elapsed = computed(() => elapsedText(Number(job.value?.started) * 1000, job.value?.finished ? Number(job.value.finished) * 1000 : null, now.value));

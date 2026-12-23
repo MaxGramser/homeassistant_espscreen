@@ -133,6 +133,9 @@
 - On an e-paper screen the keys of a cover, a lock and a robot vacuum have the same clear line around them as every other key.
 - **A new SenseCAP Indicator: take GX.** New screen now says plainly that the GX panel is almost always the right one.
   Seeed has built the Indicator with it since July 2025.
+- **New screen, tidied.** The field for the room no longer stands crooked while no room is chosen, and a screen that is
+  being built says so in the sidebar instead of "Not installed yet". The bar of a build no longer falls back to
+  nothing near its end.
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

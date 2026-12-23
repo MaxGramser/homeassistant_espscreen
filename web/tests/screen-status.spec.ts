@@ -111,6 +111,9 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
 
   it("follows a screen on its way in until Home Assistant has it", () => {
     expect(pendingText({ file: "a.yaml" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
+    expect(pendingText({ file: "a.yaml" }, { state: "running" })).toBe(t("editor.update.building"));
+    expect(pendingText({ file: "a.yaml" }, { state: "queued", place: 2 })).toBe(t("editor.build.waiting_place", 2));
+    expect(pendingText({ file: "a.yaml" }, { state: "success" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
     expect(pendingText({ file: "a.yaml", downloaded: true })).toBe(t("editor.sidebar.pending.downloaded"));
     expect(pendingText({ file: "a.yaml", installed: true, downloaded: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, seen: true })).toBe(t("editor.sidebar.pending.adding"));
