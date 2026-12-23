@@ -289,6 +289,21 @@ but ESPHome does not support remote builds there, and neither does Tessera.
 - The page says where a build runs and at which step (packing, sending, waiting, building, fetching), and the Build
   server card says how the last build went.
 
+### Debug information
+
+A firmware's ELF is some 135 MiB on an ESP32-P4, of which all but 11 is debug information, and Device Builder from 1.30.0
+on packs it twice and refuses a bundle over 256 MiB unpacked. So the app asks the server's linker to leave the debug
+information out (`-Wl,--strip-debug`, one line `build_flags:` under `esphome:` in the bundle; the YAML in the ESPHome
+folder stays as it is). Measured on a Guition 10.1 (2026-12-23): 39 MiB instead of 287, and 16 over the network instead
+of 102. A YAML that has `build_flags:` under `esphome:` itself goes as it is.
+
+**Keep debug information** on the Build server card is for finding the cause of a crash: the linker packs the
+information instead (`-Wl,--compress-debug-sections=zlib`, 125 MiB unpacked), the app keeps the ELF as
+`build/<profile>/server/build/firmware.elf`, reads the screen's crashes with it, and the card offers it as a download.
+It has to be on before the build that crashes, since a crash is read only with the ELF of that very build. Reading needs
+`addr2line`, which is on this machine once it built a screen itself; elsewhere, use the download. The file holds the
+Wi-Fi password and the screen's keys, as the firmware does.
+
 ### When it builds here instead
 
 A build runs here, as without a build server, and its log and the page say why, when:

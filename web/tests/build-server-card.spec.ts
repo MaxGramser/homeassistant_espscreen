@@ -75,3 +75,15 @@ describe("a server on another ESPHome than Tessera's", () => {
     expect(show(view({}, "2026.11.1")).find(".bs-server small").text()).toContain(t("editor.settings.build_server.version_same", { version: "2026.11.1" }));
   });
 });
+
+describe("the debug information of builds on the server", () => {
+  it("is off until asked for, and what is kept can be downloaded", () => {
+    const off = show(view());
+    expect(off.find("#build-server-symbols").exists()).toBe(true);
+    expect(off.find("#build-server-kept").exists()).toBe(false);
+    const kept = show(view({ symbols: true, kept: [{ name: "kitchen", bytes: 56_687_064 }] })).find("#build-server-kept");
+    expect(kept.text()).toContain(t("editor.settings.build_server.symbols_kept"));
+    expect(kept.find("a").attributes("href")).toBe("api/build-server/symbols/kitchen");
+    expect(kept.find("a").text()).toContain("57 MB");
+  });
+});

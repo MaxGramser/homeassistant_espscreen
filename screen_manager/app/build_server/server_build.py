@@ -34,6 +34,7 @@ class ServerBuild:
         self.profile, self.root, self.data, self.env = profile, root, data, env
         self.stem = profile.name.removesuffix('.yaml')
         paired = server.server
+        self.symbols = server.symbols   # as it was when this build began: the bundle asks for what is kept
         self.name, self.pin, self.its_esphome = paired['name'] or paired['host'], paired['pin'], paired['esphome']
         # The jobs the server was sent, each from its first frame on: a cancel names the last, also before its ack came
         # (GitHub #499: a person cancels while the bundle goes over or the server has not answered yet).
@@ -45,9 +46,10 @@ class ServerBuild:
         self.server.build_began(self.profile.name)
         try:
             self.phase('bundle')
-            bundle = await make_bundle(self.profile, self.root, self.env, self.log)
+            bundle = await make_bundle(self.profile, self.root, self.env, self.log, self.symbols)
             # What is in it, not the gzip around it, whose header carries the time it was packed.
-            digest = hashlib.sha256(gzip.decompress(bundle)).hexdigest()
+            # And whether its debug information is kept: a YAML with build flags of its own is the same bundle either way.
+            digest = (self.symbols, hashlib.sha256(gzip.decompress(bundle)).hexdigest())
             if images := self.made_before(digest):
                 return images
             if self.fresh:
@@ -121,7 +123,8 @@ class ServerBuild:
             await self.link.send({'type': 'download_artifacts', 'job_id': job.id})
         except Exception as error:  # noqa: BLE001
             raise Fallback('lost', str(error)) from None
-        return await asyncio.to_thread(stage_artifacts, await self.artifacts(job), Path(self.data) / 'build' / self.stem / 'server')
+        return await asyncio.to_thread(stage_artifacts, await self.artifacts(job), Path(self.data) / 'build' / self.stem / 'server',
+                                       self.symbols)
 
     def beside(self):
         if self.server.esphome in ('', self.its_esphome):
