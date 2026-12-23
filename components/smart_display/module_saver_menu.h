@@ -1,10 +1,11 @@
 #pragma once
 // The screensaver on the screen's own settings page (module saver_menu, tier full; docs/SCREENSAVER.md, "On the screen
-// itself", docs/MODULES.md): what the page receiver reaches of it. ESP Screens sends the op "saver_menu" to a screen whose
-// hello says `saver_menu`, and the module puts its rows under Standby & night: Show in standby, which step shows first,
-// and the face of each step that has more than one. A tap is sent back as `esphome.screen_saver_choice`, and the app,
-// which keeps the screensaver's choice, answers with the next menu. The rows are module_saver_menu.cpp, a compilation
-// unit of its own; the model is saver_menu.h. A lite screen has none of it, and its settings page stays as it was.
+// itself", docs/MODULES.md): what the page receiver reaches of it. ESP Screens sends the op "saver_menu" to a screen
+// whose hello says `saver_menu`, and the module puts its rows under Standby & night: Show in standby, which step shows
+// first, and the face of each step that has more than one. A tap is sent back as `esphome.screen_saver_choice`, and the
+// app, which keeps the screensaver's choice, answers with the next menu. The rows are module_saver_menu.cpp, a
+// compilation unit of its own; the model is saver_menu.h. A lite screen has none of it, and its settings page stays as
+// it was.
 #ifdef SD_MOD_SAVER_MENU
 #include "saver_menu.h"
 

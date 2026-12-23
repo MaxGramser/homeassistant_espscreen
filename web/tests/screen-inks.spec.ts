@@ -27,7 +27,7 @@ describe("inksOf", () => {
   });
 });
 
-// A preview screen (New screen's example) is made of the board choice the app hands over (firmware.py _board_choice,
+// A preview screen (New screen's example) is made of the board choice the app hands over (firmware/boards.py _board_choice,
 // which carries the board's inks: tests/test_board_catalog.py): its Preview prints a board of e-paper in its inks.
 describe("a preview screen of a board", () => {
   const all = boards as unknown as Record<string, Record<string, unknown> & { catalog: Record<string, unknown> }>;

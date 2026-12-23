@@ -75,8 +75,8 @@ tap('switch.a', 2);
 sent = sent.concat(actions().filter((a) => a.service.startsWith('switch.')));
 assert.equal(sent.length, 2, 'two clean taps on a switch 330 ms apart: two calls');
 // A scene, a script and a button have no on or off to show: a tap runs them and the tile waits for Home Assistant (its
-// sheet swallows taps meanwhile: Tile::waiting, runtime_tiles set_busy). Home Assistant answers in 342-599 ms
-// (runtime_model.h, BUSY_GRACE), so a finger that taps once a second runs it every time; two taps 260 ms apart are one
+// next taps are swallowed meanwhile: Tile::waiting). Home Assistant answers in 342-599 ms (runtime_model.h,
+// BUSY_GRACE), so a finger that taps once a second runs it every time; two taps 260 ms apart are one
 // (the 600 ms guard).
 for (const [entity, slot] of [['scene.b', 1], ['script.e', 3], ['button.f', 4]]) {
   let moment = 0;

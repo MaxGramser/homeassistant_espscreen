@@ -144,14 +144,21 @@ def modules(board):
     return _modules().modules_for(tier(board))
 
 
+def still(board):
+    """Whether a board's glass is one of ink, on which nothing moves: its files state the inks it prints (PAPER_INKS)."""
+    return bool(int(str(substitutions(BOARDS[board]).get('PAPER_INKS', '0')).strip('"') or 0))
+
+
 def preview_lacks(board):
     """What the editor's firmware preview of this board does not draw, as the features a screen says in its hello
     (modules.py `hello`): those of the modules the preview of its tier is built without (web/wasm/toolchain.py
     preview_modules). The app shapes what it sends such a preview by them, as it does for a screen by its hello
     (core.PreviewFeatures), so a board with 4 MB of flash is shown what its own screens are sent."""
     table, has = _modules(), set(modules(board))
-    return sorted(feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
-                  for feature in module['hello'])
+    lacks = {feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
+             for feature in module['hello']}
+    # A glass of ink says none of what moves (packages/core.yaml, docs/PAPER.md).
+    return sorted(lacks | (set(table.MOVING) if still(board) else set()))
 
 
 def wide_slots(board):

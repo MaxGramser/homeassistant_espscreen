@@ -10,20 +10,25 @@
 import { useElementVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
-import { keepFace, keptFaces, storeFace, touchFace } from "../model/face-cache";
+import { keepFace, keptFaces, storeFaces } from "../model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames, showsCamera } from "../model/shared-faces";
+import { letGo } from "../model/canvas-room";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
+import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useInventoryStore } from "../stores/inventory";
 import type { PageLayout } from "../types";
+import { glassColours } from "../model/glass-colours";
 import { FIRMWARE_MARK } from "../wasm/load";
 import CanvasPicture from "./CanvasPicture.vue";
+import { useWhoDrawsStore } from "../stores/who-draws";
+import AppPreview from "./AppPreview.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
 const props = defineProps<{ glass: Glass; layout: PageLayout }>();
 const emit = defineEmits<{ failed: [message: string, final: boolean] }>();
-const inv = useInventoryStore();
+const inv = useInventoryStore(), who = useWhoDrawsStore();
 // What is kept, under a word of its own beside the editor's cards.
 const KEPT = "overview";
 // FNV-1a, as eight hex digits: a key names a picture, it does not have to be read.
@@ -43,13 +48,22 @@ const open = computed(() => {
 });
 // A firmware that drew its page stays this long at most for a picture that is slow to come (a camera), and one that draws
 // nothing is let go of.
-const LONGEST = 8000, NEVER = 20000;
+// The app may have to fetch what it draws with first (stores/who-draws.ts `preparing`).
+const LONGEST = 8000, NEVER = 20000, NEVER_BY_APP = 90000;
 // The picture shown, and what it is a picture of: one of an earlier layout stays until the new one is drawn.
 const last = shallowRef<HTMLCanvasElement | null>(null);
+watch(last, (_, before) => letGo(before), { flush: "sync" });
 const stamp = ref(0), shows = ref("");
 const root = ref<HTMLElement | null>(null);
 const seen = useElementVisibility(root);
 const running = ref(false);
+// What the overview says of its first time (FirstDrawing.vue): this screen is in sight and has its picture, or went
+// without, or is to be drawn since none was kept (`due`).
+const first = useFirstDrawingStore(), me = Symbol("screen"), gaveUp = ref(false), due = ref(false);
+watch([seen, last, gaveUp, due], () => {
+  const there = Boolean(last.value) || gaveUp.value;
+  first.screen(me, seen.value && (there || due.value) ? there : null);
+}, { immediate: true });
 let leave: (() => void) | null = null;
 
 function done() {
@@ -76,18 +90,30 @@ function rested() {
   if (!coming || !running.value) return;
   take(coming, drawing, true); drawnAt.set(drawing, Date.now()); done();
 }
+// A firmware that ended, or never came: once more, and then the app's where this browser gives up (stores/who-draws.ts).
+// What fails after that is not drawn in this visit.
+const TRIES = 2, round = ref(0);
+let tries = 0;
+function ended(message: string, final: boolean) {
+  if (final && !who.byApp) who.browserEnded();
+  if (final && tries < TRIES) { tries += 1; round.value += 1; never.start(); return; }
+  if (final) done();
+  emit("failed", message, final);
+}
 const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
-const never = useTimeoutFn(done, NEVER, { immediate: false });
+const never = useTimeoutFn(() => { gaveUp.value = true; done(); }, () => (who.byApp ? NEVER_BY_APP : NEVER), { immediate: false });
 // Looked for in the keeping first, this browser's and then the app's, and then drawn, when the screen is in sight and
 // the firmware did not draw it a moment ago (FRESH). The looking takes a moment (the app is asked over the network), and
 // the screen may come in sight meanwhile: nothing is drawn before the looking is done, or a phone would show an empty
 // place where a picture is on its way.
 let looked = "", looking: Promise<void> = Promise.resolve();
 async function lookUp(wanted: string) {
-  const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
-  if (key.value !== wanted) return;
+  const [kept] = await keptFaces([wanted]), picture = kept ? await unfold(kept) : null;
+  if (key.value !== wanted) { letGo(picture); return; }
   if (picture) {
-    done(); last.value = picture; stamp.value += 1; shows.value = wanted; void touchFace(wanted);
+    done(); last.value = picture; stamp.value += 1; shows.value = wanted;
+    // One that is shown again counts as new: it stays for as long as it is looked at now and then.
+    void storeFaces([{ ...kept!, at: Date.now() }]);
     // A picture this browser kept from before the app kept any.
     if (open.value) void shareFace(kept!);
     return;
@@ -95,8 +121,8 @@ async function lookUp(wanted: string) {
   // What another browser drew of this screen as it is now, kept by the app.
   if (!open.value || !(await sharedNames(KEPT)).has(faceName(wanted))) return;
   const [theirs] = await sharedFaces(KEPT, [wanted]), shared = theirs ? await unfold(theirs) : null;
-  if (key.value !== wanted || !shared) return;
-  done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFace(theirs!);
+  if (key.value !== wanted || !shared) { letGo(shared); return; }
+  done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFaces([theirs!]);
 }
 async function show() {
   const wanted = key.value;
@@ -109,14 +135,14 @@ async function show() {
     await new Promise((turn) => setTimeout(turn, STAYS));
     if (gone || key.value !== wanted || leave || !seen.value || current(wanted)) return;
   }
-  drawing = wanted;
-  leave = takeTurn(() => { running.value = true; never.start(); });
+  drawing = wanted; due.value = true;
+  leave = takeTurn(() => { tries = 0; running.value = true; never.start(); });
 }
 watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
 // A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
 // nothing would ever give it back.
 let gone = false;
-onBeforeUnmount(() => { gone = true; done(); });
+onBeforeUnmount(() => { gone = true; done(); letGo(last.value); first.screen(me, null); });
 </script>
 
 <script lang="ts">
@@ -132,21 +158,19 @@ export const forgetDrawn = () => drawnAt.clear();
 </script>
 
 <template>
-  <span ref="root" class="screen-picture" :class="{ dark: glass.dark, waiting: !last }" :style="{ aspectRatio: `${glass.width} / ${glass.height}` }">
+  <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
-    <span v-else class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
+    <span v-else-if="!first.busy" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->
-    <FirmwarePreview v-if="running" :key="drawing" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
-      @failed="(message: string, final: boolean) => { if (final) done(); emit('failed', message, final); }" />
+    <component :is="who.byApp ? AppPreview : FirmwarePreview" v-if="running" :key="`${who.byApp ? 'app:' : ''}${round}:${drawing}`" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
+      @failed="ended" />
   </span>
 </template>
 
 <style scoped>
 /* Until anything is drawn: the screen's shape in its page's colour. */
-.screen-picture { position: relative; display: block; width: 100%; background: var(--glass-page-light); }
-.screen-picture.dark { background: var(--glass-page-dark); }
+.screen-picture { position: relative; display: block; width: 100%; background: var(--glass-page); }
 .screen-picture > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .screen-picture > .screen-wait { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--glass-ink-soft); font-size: 12px; text-align: center; padding: 8px; }
-.screen-picture.dark > .screen-wait { color: rgba(255, 255, 255, 0.7); }
 .screen-picture > .screen-firmware { visibility: hidden; }
 </style>

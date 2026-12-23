@@ -1,13 +1,13 @@
 #pragma once
-// The photo album on the SD card as the screensaver shows it (docs/SCREENSAVER.md, "Photos from the SD card"): one photo
-// after the other, each for as long as the person chose, shuffled without a repeat or by name.
+// The photo album on the SD card as the screensaver shows it (docs/SCREENSAVER.md, "Photos from the SD card"): one
+// photo after the other, each for as long as the person chose, shuffled without a repeat or by name.
 //
 // The screen walks the album itself, so the photos go on while the app, Home Assistant or the network is away. What
 // stands stays on the glass until the next photo is read, and one photo is read at a time. A photo that cannot be read
 // is left out; a moment without memory is waited for.
 //
-// What it knows: the questions of the SD card (sd_files.h) and the rules of the walk. What it does not: LVGL, the store of
-// pictures, the dissolve: those are its Glass (card_photos_lvgl.h binds them). On the main loop.
+// What it knows: the questions of the SD card (sd_files.h) and the rules of the walk. What it does not: LVGL, the store
+// of pictures, the dissolve: those are its Glass (card_photos_lvgl.h binds them). On the main loop.
 //
 // It never keeps the card awake: between two photos it asks the slot nothing.
 //
@@ -25,8 +25,8 @@ namespace card_album {
 
 // The folder the app keeps the person's photos in (photo_album.py, docs/STORAGE.md).
 constexpr char FOLDER[] = "/Tessera/photos";
-// After a moment without memory, or a folder that could not be read, it waits this long; a photo that met no memory this
-// often in a row is passed over for now.
+// After a moment without memory, or a folder that could not be read, it waits this long; a photo that met no memory
+// this often in a row is passed over for now.
 constexpr uint32_t AGAIN_MS = 10000;
 constexpr int SHORT_MOST = 3;
 
@@ -37,24 +37,27 @@ struct Choice {
   bool shuffled = true;
   Fit fit = Fit::AUTO;
   bool on() const { return this->every != 0; }
-  bool operator==(const Choice &o) const { return this->every == o.every && this->shuffled == o.shuffled && this->fit == o.fit; }
+  bool operator==(const Choice &o) const {
+    return this->every == o.every && this->shuffled == o.shuffled && this->fit == o.fit;
+  }
 };
 
 // Where the photos stand.
 class Glass {
  public:
   virtual ~Glass() = default;
-  virtual bool has(const std::string &key) = 0;                 // the store holds this picture
-  virtual bool keep(const std::string &key, sd_files::Job &job) = 0;  // takes the pixels over (job.data), false without room
-  virtual void lay(const std::string &key) = 0;                 // on the glass now
-  virtual void retire(const std::string &key) = 0;              // nobody shows it any more
+  virtual bool has(const std::string &key) = 0;  // the store holds this picture
+  virtual bool keep(const std::string &key,
+                    sd_files::Job &job) = 0;        // takes the pixels over (job.data), false without room
+  virtual void lay(const std::string &key) = 0;     // on the glass now
+  virtual void retire(const std::string &key) = 0;  // nobody shows it any more
   virtual uint32_t random() = 0;
 };
 
 class Album {
  public:
-  // Each round of the pictures, while the album is on the glass. `width` x `height`: the photo's size, `ground` behind one
-  // that stands whole.
+  // Each round of the pictures, while the album is on the glass. `width` x `height`: the photo's size, `ground` behind
+  // one that stands whole.
   void round(const Choice &choice, int width, int height, uint32_t ground, uint32_t now, Glass &glass) {
     if (!sd_files::slot || !choice.on() || width <= 0 || height <= 0) return;
     if (!(choice == this->choice_)) {
@@ -66,10 +69,16 @@ class Album {
     this->width_ = width;
     this->height_ = height;
     this->ground_ = ground;
-    if (!this->looked_) { this->looked_ = true; sd_files::slot->look(); }
+    if (!this->looked_) {
+      this->looked_ = true;
+      sd_files::slot->look();
+    }
     // Without a card what stands stays: the app soon gives the glass to the next step.
     if (sd_files::slot->seen() != sd_files::State::READY) return;
-    if (this->listed_ && sd_files::slot->mounts() != this->mounts_) { this->drop_(); this->listed_ = false; }
+    if (this->listed_ && sd_files::slot->mounts() != this->mounts_) {
+      this->drop_();
+      this->listed_ = false;
+    }
     if (this->wait_ && now - this->waited_ < AGAIN_MS) return;
     this->wait_ = false;
     if (!this->listed_) return this->list_(now, glass);
@@ -115,7 +124,10 @@ class Album {
     this->job_.reset();
     this->folder_.reset();
   }
-  void pause_(uint32_t now) { this->wait_ = true; this->waited_ = now; }
+  void pause_(uint32_t now) {
+    this->wait_ = true;
+    this->waited_ = now;
+  }
   void list_(uint32_t now, Glass &glass) {
     if (this->folder_ && this->folder_->busy()) return;
     this->mounts_ = sd_files::slot->mounts();
@@ -126,7 +138,8 @@ class Album {
           this->listed_ = true;  // also without the folder: there is nothing to show until something changes
           this->at_ = 0;
           if (ok)
-            for (size_t i = 0; i < this->folder_->entries().size(); ++i) this->order_.push_back(static_cast<uint16_t>(i));
+            for (size_t i = 0; i < this->folder_->entries().size(); ++i)
+              this->order_.push_back(static_cast<uint16_t>(i));
           this->deal_(glass);
         }))
       this->pause_(now);
@@ -143,12 +156,21 @@ class Album {
     }
     // By name: on with the one after the photo that stands, also when the folder was read anew meanwhile.
     for (size_t i = 0; i < n && !this->standing_name_.empty(); ++i)
-      if (roomy::plain(this->folder_->entries()[this->order_[i]].name) > this->standing_name_) { this->at_ = i; return; }
+      if (roomy::plain(this->folder_->entries()[this->order_[i]].name) > this->standing_name_) {
+        this->at_ = i;
+        return;
+      }
   }
   void next_(uint32_t now, Glass &glass) {
     // A photo came or went: the folder is read again, between two photos and not for each of a hundred on their way.
-    if (sd_files::slot->changes() != this->changes_) { this->listed_ = false; return; }
-    if (this->order_.size() < 2) { this->since_ = now; return; }
+    if (sd_files::slot->changes() != this->changes_) {
+      this->listed_ = false;
+      return;
+    }
+    if (this->order_.size() < 2) {
+      this->since_ = now;
+      return;
+    }
     if (++this->at_ >= this->order_.size()) {
       this->at_ = 0;
       if (this->choice_.shuffled) this->deal_(glass);
@@ -177,14 +199,18 @@ class Album {
       if (memory && ++this->short_ < SHORT_MOST) return this->pause_(now);
       this->short_ = 0;
       if (memory) return this->pass_(now, glass);
-      if (sd_files::slot->seen() == sd_files::State::READY) this->leave_out_(glass);  // else the card went, not the photo
+      if (sd_files::slot->seen() == sd_files::State::READY)
+        this->leave_out_(glass);  // else the card went, not the photo
     };
     this->job_ = job;
     sd_files::slot->submit(std::move(job));
   }
   void pass_(uint32_t now, Glass &glass) {
     if (this->order_.size() < 2) return this->pause_(now);
-    if (++this->at_ >= this->order_.size()) { this->at_ = 0; this->deal_(glass); }
+    if (++this->at_ >= this->order_.size()) {
+      this->at_ = 0;
+      this->deal_(glass);
+    }
   }
   void leave_out_(Glass &glass) {
     this->order_.erase(this->order_.begin() + static_cast<long>(this->at_));

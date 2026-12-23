@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The build server (the add-on's build_server.py, docs/BUILDS.md "On a build server"): build firmware on a faster
+// The build server (the add-on's build_server/, docs/BUILDS.md "On a build server"): build firmware on a faster
 // computer that runs ESPHome Desktop or ESPHome Device Builder. Not paired: where it is, then its fingerprint to compare,
 // then (unless a headless server's one-time key let Tessera in at once) the wait for the person to accept Tessera on the
 // server. Paired: whether it is there, whether builds go to it, what it builds now and how the last build went. A

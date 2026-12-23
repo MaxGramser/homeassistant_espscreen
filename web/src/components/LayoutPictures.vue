@@ -3,16 +3,19 @@
 // (AutoLayoutDialog.vue). One firmware draws them all, page after page, and again while their pictures come in; each page
 // is handed to its place in the slot as a canvas, with a count that moves when it looks different.
 import { useIntervalFn } from "@vueuse/core";
-import { computed, ref, shallowReactive, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
 import { useScreenGlass } from "../composables/useScreenGlass";
+import { letGo } from "../model/canvas-room";
 import { cut } from "../model/pixels";
 import type { Shot } from "../stores/faces";
 import type { PageLayout } from "../types";
+import { useWhoDrawsStore } from "../stores/who-draws";
+import AppPreview from "./AppPreview.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
 type Picture = { source: HTMLCanvasElement; stamp: number; width: number; height: number };
 const props = defineProps<{ layout: PageLayout }>();
-const glass = useScreenGlass();
+const glass = useScreenGlass(), who = useWhoDrawsStore();
 const pictures = shallowReactive(new Map<string, Picture>());
 const preview = ref<{ capture(page: number): Shot | null } | null>(null);
 const bound = computed(() => (glass.value ? { ...glass.value, values: { ...glass.value.values, page_buttons: props.layout.pages.length > 1 && glass.value.values.page_buttons !== false } } : null));
@@ -39,12 +42,15 @@ function drawn() {
   for (let page = 0; page < props.layout.pages.length; page++) { open.add(page); take(page); }
   clock.resume();
 }
-watch(() => props.layout, () => { pictures.clear(); open.clear(); });
+function clear() { for (const { source } of pictures.values()) letGo(source); pictures.clear(); }
+watch(() => props.layout, () => { clear(); open.clear(); });
+onBeforeUnmount(clear);
 </script>
 
 <template>
   <div class="layout-firmware" aria-hidden="true">
-    <FirmwarePreview v-if="bound" ref="preview" :glass="bound" :layout="layout" manual @synced="drawn" />
+    <component :is="who.byApp ? AppPreview : FirmwarePreview" v-if="bound" ref="preview" :glass="bound" :layout="layout" manual @synced="drawn"
+      @failed="(_message: string, final: boolean) => { if (final && !who.byApp) who.browserEnded(); }" />
   </div>
   <slot :picture="(id: string) => pictures.get(id)" />
 </template>

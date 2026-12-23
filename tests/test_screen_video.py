@@ -25,7 +25,8 @@ import screen_video  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 INTEGRATION = ROOT / 'screen_manager/app/ha_integration/tessera_video'
 
@@ -86,6 +87,7 @@ class FakeHA:
         self.entries = [{'state': 'loaded', **{k: v for k, v in e.items() if k != 'unique_id'}} for e in entries]
         self.held = {e['entry_id']: e.get('unique_id') for e in entries}
         self.deleted, self.flows = [], {}
+        self.lost = set()   # entries whose camera lost its device: the screen was removed, and is there again
         self.apart = set()  # entries whose camera sits on a device of its own (an integration before 1.0.3 on 2026.11)
 
     def waits(self, entry_id):
@@ -94,15 +96,15 @@ class FakeHA:
 
     @property
     def devices(self):
-        return [{'id': device, 'config_entries': ['esphome-' + device], 'primary_config_entry': 'esphome-' + device}
+        return [{'id': device, 'config_entries': ['esphome-' + device], 'primary_config_entry': 'esphome-' + device, 'connections': [['mac', device]]}
                 for device in self.held.values() if device]
 
     @property
     def registry(self):
         if getattr(self, 'no_cameras', False):
             return []
-        return [{'entity_id': f'camera.{entry}_video', 'platform': 'tessera_video', 'config_entry_id': entry,
-                 'device_id': 'own-' + entry if entry in self.apart else device}
+        return [{'entity_id': f'camera.{entry}_video', 'platform': 'tessera_video', 'config_entry_id': entry, 'unique_id': f'{device}-video',
+                 'device_id': None if entry in self.lost else 'own-' + entry if entry in self.apart else device}
                 for entry, device in self.held.items()
                 if device and any(e['entry_id'] == entry and e['state'] == 'loaded' for e in self.entries)]
 
@@ -134,6 +136,7 @@ class FakeHA:
 
     async def delete_config_entry(self, entry_id):
         self.deleted.append(entry_id)
+        self.held.pop(entry_id, None)
         self.entries = [e for e in self.entries if e['entry_id'] != entry_id]
 
 
@@ -306,6 +309,26 @@ class Sync(unittest.TestCase):
             # A screen built elsewhere and added by hand has a working entry: it stays.
             self.assertEqual(sorted(ha.held[e['entry_id']] for e in ha.entries), ['dev-elsewhere', 'dev-tablet'])
 
+    def test_a_screen_removed_and_added_again_gets_its_video_back(self):
+        # A reTerminal D1001 and a Guition 7, removed and added again (2026-12-23): Home Assistant gave each its old
+        # device back, called the video's entry loaded, and its camera sat on no device, unavailable for good.
+        with tempfile.TemporaryDirectory() as folder:
+            ha = FakeHA(entries=[{'entry_id': 'dead', 'unique_id': 'dev-tablet', 'title': 'Tablet'},
+                                 {'entry_id': 'other', 'unique_id': 'dev-elsewhere', 'title': 'Built elsewhere'}])
+            ha.lost = {'dead', 'other'}   # the other one lost its device as well, and is no screen of this app: it stays
+            videos, done = self.run_sync(ha, folder)
+            self.assertEqual(done, {'added': ['dev-tablet'], 'removed': ['dev-tablet']})
+            self.assertEqual(ha.deleted, ['dead'])
+            again = asyncio.run(videos.sync(ha, *screen_video.video_screens(FakePlugins(RECORDS), screens())))
+            self.assertEqual(again, {'added': [], 'removed': []})
+
+    def test_the_entry_says_it_waits_before_it_makes_a_camera(self):
+        # Home Assistant hears "not ready" only from the entry itself: raised from the camera, it calls the entry loaded
+        # and never tries again.
+        source = (INTEGRATION / '__init__.py').read_text()
+        self.assertLess(source.index('raise ConfigEntryNotReady'), source.index('async_forward_entry_setups('))
+        self.assertNotIn('raise ConfigEntryNotReady', (INTEGRATION / 'camera.py').read_text())
+
     def test_a_working_entry_whose_camera_sits_on_a_device_of_its_own_stays(self):
         # Home Assistant 2026.11 with an integration before 1.0.3: the camera is on a second device with the screen's
         # name, which no ESPHome entry holds. The entry works, and nothing but Home Assistant's own word that an entry
@@ -406,17 +429,16 @@ class Endpoint(unittest.IsolatedAsyncioTestCase):
 
 class Loops(unittest.TestCase):
     def test_the_app_runs_every_loop_of_its_manager(self):
-        # A loop of the Manager that main() does not start never runs: the screens' video entries would never be kept.
-        tree = ast.parse((ROOT / 'screen_manager/app/server.py').read_text())
-        manager = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'Manager')
-        loops = {f.name for f in manager.body if isinstance(f, ast.AsyncFunctionDef) and f.name.endswith('_loop')}
-        main = next(node for node in tree.body if isinstance(node, ast.AsyncFunctionDef) and node.name == 'main')
-        started = {call.func.attr for call in ast.walk(main) if isinstance(call, ast.Call)
-                   and isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
-                   and call.func.value.id == 'manager'}
+        # A loop of the Manager that its loops() does not name never runs: the screens' video entries would never be kept.
+        trees = [ast.parse(path.read_text()) for path in (ROOT / 'screen_manager/app/manager').glob('*.py')]
+        methods = [f for tree in trees for part in tree.body if isinstance(part, ast.ClassDef) for f in part.body
+                   if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        loops = {f.name for f in methods if isinstance(f, ast.AsyncFunctionDef) and f.name.endswith('_loop')}
+        named = next(f for f in methods if f.name == 'loops')
+        started = {call.func.attr for call in ast.walk(named) if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)}
         self.assertIn('video_loop', loops)
-        self.assertEqual(loops - started, set(), 'every Manager.*_loop is started in server.py main(), in its asyncio.gather '
-                                                 'with the others')
+        self.assertEqual(loops - started, set(), 'every Manager.*_loop is named in Manager.loops(), which server.py runs')
+        self.assertIn('*manager.loops()', (ROOT / 'screen_manager/app/server.py').read_text())
 
 
 if __name__ == '__main__':

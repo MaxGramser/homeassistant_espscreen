@@ -108,7 +108,8 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         import test_scaling
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         self.ha = test_scaling.fake_ha(firmware='0.2.60', node='office-1')
         self.ha.calls = []
         async def call(action, data):
@@ -166,7 +167,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
 
     async def test_display_precision_is_home_assistants_own_setting(self):
         # Home Assistant's entity settings (entity-registry-settings-editor.ts): read and set in its registry.
-        import server
+        from home_assistant import HomeAssistant
         self.ha.registry = [{'entity_id': 'sensor.t', 'options': {'sensor': {'suggested_display_precision': 2}}}]
         self.ha.states['sensor.t'] = {'state': '21.456', 'attributes': {'unit_of_measurement': '°C'}}
         sent = []
@@ -175,8 +176,8 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
             return {'entity_entry': {'entity_id': 'sensor.t', 'options': {'sensor': {'suggested_display_precision': 2,
                                                                                      'display_precision': data['options']['display_precision']}}}}
         self.ha.request = request
-        self.ha.display_precision = server.HomeAssistant.display_precision.__get__(self.ha)
-        self.ha.set_display_precision = server.HomeAssistant.set_display_precision.__get__(self.ha)
+        self.ha.display_precision = HomeAssistant.display_precision.__get__(self.ha)
+        self.ha.set_display_precision = HomeAssistant.set_display_precision.__get__(self.ha)
         answer = await (await self.client.get('/api/display-precision', params={'entity': 'sensor.t'})).json()
         self.assertEqual(answer, {'own': None, 'suggested': 2, 'editable': True, 'state': '21.456'})
         response = await self.client.put('/api/display-precision', json={'entity': 'sensor.t', 'precision': 1}, headers=self.headers)
@@ -236,7 +237,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         import asyncio
         from types import SimpleNamespace
         from aiohttp import WSMsgType
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(None, 'http://ha/api', 'unused')
         ha.relevant = {'light.physical'}
         wake = asyncio.Event()
@@ -324,6 +325,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 7})), 0)
         self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 4})), 4)
         # Two inks: black and white. Four: the panel's four greys (picture_paint.INKS), the cover's red among them.
+        ground = {(0x12 + 0x34 + 0x56) // 3}
         for inks, allowed in ((2, {0, 255}), (4, {0, 64, 128, 255})):
             body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': inks}}
             response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
@@ -333,7 +335,8 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(pixels.status, 200)
             with Image.open(io.BytesIO(await pixels.read())) as image:
                 greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
-            self.assertLessEqual(greys, allowed, f'a picture for a glass of {inks} inks is in its greys alone')
+            # Beside the picture, in its rounded corners, stands the ground it was asked on, which the screen prints itself.
+            self.assertLessEqual(greys, allowed | ground, f'a picture for a glass of {inks} inks is in its greys alone')
             if inks == 4:
                 self.assertTrue(greys & {64, 128}, f'a picture for a glass of four inks keeps a grey between ({greys})')
 
@@ -461,6 +464,18 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
         self.assertEqual(response.status, 400)
 
+    async def test_a_layout_the_preview_does_not_get_is_in_the_log_once_for_each_reason(self):
+        # The editor asks again every ten seconds: the log says why its tiles stay undrawn, and does not fill with it.
+        data = {'shape': {'columns': 0, 'rows': 3}, 'layout': {}}
+        with self.assertLogs('screen_manager', 'WARNING') as log:
+            for _ in range(3):
+                self.assertEqual((await self.client.post('/api/firmware-preview', json=data, headers=self.headers)).status, 400)
+                self.assertEqual((await self.client.post('/api/firmware-preview', json=data)).status, 403)
+        lines = [line for line in log.output if 'cannot draw its tiles' in line]
+        self.assertEqual(len(lines), 2, log.output)
+        self.assertIn('Invalid preview grid.', lines[0])
+        self.assertIn('reload it', lines[1])
+
     async def test_the_preview_gets_a_vacuums_card_block(self):
         # The preview is built with the vacuum card's module (modules.py `preview`), so a vacuum's tile there gets the
         # block a screen whose hello says vacuum_card gets (its map, its rooms): its larger tile draws its face, not a
@@ -561,7 +576,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
 
     async def test_home_assistant_saying_no_or_not_answering_is_a_sentence_not_a_500(self):
         # Identify and Try it answered a bare 500 with a traceback in the log (app 0.2.78).
-        from server import Refused
+        from home_assistant import Refused
         cases = ((Refused('Action esphome.office_1_show_alert not found'), 400,
                   "Home Assistant didn't take it: Action esphome.office_1_show_alert not found."),
                  (Refused(''), 400, "Home Assistant didn't take it: no reason given."),

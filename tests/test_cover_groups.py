@@ -9,6 +9,8 @@ import sys
 import unittest
 from pathlib import Path
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import cover_groups  # noqa: E402
@@ -88,7 +90,7 @@ class CoverTests(unittest.TestCase):
     def test_the_firmware_reads_what_the_app_sends(self):
         # Rule: every key the add-on sends for a cover of a group (cover_groups.covers) is one page_receiver.cpp reads,
         # and the screen's hello names the feature the add-on waits for. The module is not in the preview.
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        receiver = receiver_source()
         states = {'cover.house': {'state': 'open', 'attributes': {'entity_id': ['cover.a', 'cover.b']}},
                   'cover.b': {'state': 'unavailable', 'attributes': {'friendly_name': 'B'}},
                   'cover.a': {'state': 'open', 'attributes': {'friendly_name': 'A', 'device_class': 'blind', 'current_position': 40,

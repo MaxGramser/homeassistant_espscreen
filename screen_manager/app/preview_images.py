@@ -47,7 +47,8 @@ def screen_of(shape, inbox=INBOX):
                 'camera': {'full': [width, height], 'thumb': [width, max(1, height // 2)]}}
     if isinstance(shape.get('dpi'), (int, float)):
         reported['dpi'] = shape['dpi']
-    screen = {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION}
+    # `language_sensor`: it speaks the screens' language, as every firmware of this app does (i18n.screen_context).
+    screen = {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION, 'language_sensor': True}
     # A board of e-paper (docs/PAPER.md): its pictures in the panel's inks, as the app paints them for such a screen.
     if shape.get('inks') in (2, 4):
         screen['inks'] = shape['inks']

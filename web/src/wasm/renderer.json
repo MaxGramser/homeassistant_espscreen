@@ -1,5 +1,5 @@
 {
-  "firmware": "0.77.0",
+  "firmware": "0.78.0",
   "profiles": [
     {
       "key": "crowpanel101",
@@ -220,7 +220,7 @@
       ]
     }
   ],
-  "plugin_abi": "06b60e52c2717458",
+  "plugin_abi": "5600d530cbe4ab0e",
   "most": {
     "pages": 24,
     "tiles": 256

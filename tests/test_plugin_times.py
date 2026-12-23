@@ -72,7 +72,7 @@ class TheRule(unittest.TestCase):
 
     @everywhere
     def test_else_home_assistant_s_zone_as_a_name_or_as_the_zone_the_app_keeps(self):
-        """The app keeps Home Assistant's zone as a zone, not as its name (server.py); both read the same moment."""
+        """The app keeps Home Assistant's zone as a zone, not as its name (home_assistant/link.py); both read the same moment."""
         for zone in ('Asia/Tokyo', ZoneInfo('Asia/Tokyo')):
             self.assertEqual(plugin_fetch.epoch_of(NOON, None, zone), utc(2026, 11, 24, 3), zone)
         self.assertEqual(plugin_fetch.epoch_of(NOON, None, timezone.utc), utc(2026, 11, 24, 12))
@@ -135,14 +135,14 @@ def entry():
                    'map': {'items': '$.passes[*]', 'fields': {'line': 'line', 'at': {'path': 'when', 'as': 'epoch'}}}}],
     }
     english = {'app': {'name': 'Bus', 'summary': 'Next bus.', 'tile': 'Next', 'stop': 'Stop', 'line': 'Line'}, 'screen': {}}
-    return plugin_service.Entry(manifest, {'en': english}, {}, 'index', 'tessera', repo='https://github.com/someone/tessera-bus',
+    return plugin_service.known.Entry(manifest, {'en': english}, {}, 'index', 'tessera', repo='https://github.com/someone/tessera-bus',
                                 path='.', ref='a' * 40)
 
 
 @unittest.skipUnless(hasattr(time, 'tzset'), 'needs a machine whose zone a process can set')
 class TheApp(unittest.IsolatedAsyncioTestCase):
     """The app's own plugin side (plugins.Plugins: tile_message, tile_data, entity_part), with Home Assistant's zone as
-    the app keeps it: a zone, the way server.py sets `ha.time_zone`, not a name."""
+    the app keeps it: a zone, the way home_assistant/link.py sets `ha.time_zone`, not a name."""
     TILE = {'entity': 'plugin:bus.next', 'name': '', 'slot': 0, 'options': {'plugin': {'stop': '4711'}}}
 
     async def test_a_tile_s_fetched_times_are_home_assistant_s(self):

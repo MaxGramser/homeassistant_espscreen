@@ -17,7 +17,7 @@ and cell prototype through ESPHome's code generator. It also builds the actual
 ESPHome `font.cpp` font renderer; there is no converted weather-only icon font.
 The only platform replacements are display flush, pointer input, time, preferences
 and the ESPHome API transport. The preview endpoint uses the manager's regular
-`Manager.tile_message` and `Manager.header_message` (`screen_manager/app/server.py`) and
+`Manager.tile_message` and `Manager.header_message` (`screen_manager/app/manager/tiles.py`) and
 `page_delivery.prepare`, as a screen's delivery does. The browser
 negotiates a protocol 2 session with the real firmware decoder and forwards the
 same page transaction and value updates as a physical device.

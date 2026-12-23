@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inSight } from "./helpers/browser";
 import { glassWith } from "./helpers/firmware";
 
-vi.mock("../src/model/face-cache", () => ({ keptFaces: vi.fn(() => Promise.resolve([])), keepFace: vi.fn(() => Promise.resolve(null)), storeFace: vi.fn(() => Promise.resolve()), touchFace: vi.fn(() => Promise.resolve()) }));
+vi.mock("../src/model/face-cache", () => ({ keptFaces: vi.fn(() => Promise.resolve([])), keepFace: vi.fn(() => Promise.resolve(null)), storeFaces: vi.fn(() => Promise.resolve()) }));
 vi.mock("../src/model/shared-faces", async (actual) => ({ ...(await actual<typeof import("../src/model/shared-faces")>()),
   sharedNames: vi.fn(), sharedFaces: vi.fn(), shareFace: vi.fn(() => Promise.resolve()) }));
 vi.mock("../src/wasm/load", () => ({ FIRMWARE_MARK: "firmware_preview-test.bin" }));
 
 import ScreenPicture, { forgetDrawn } from "../src/components/ScreenPicture.vue";
-import { keepFace, storeFace, type KeptFace } from "../src/model/face-cache";
+import { keepFace, storeFaces, type KeptFace } from "../src/model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames } from "../src/model/shared-faces";
 import type { PageLayout } from "../src/types";
 
@@ -46,7 +46,7 @@ describe("a screen's picture on the overview", () => {
     expect(vi.mocked(sharedFaces)).toHaveBeenCalledTimes(1);
     expect(shown.find(".last").exists()).toBe(true);
     // Kept in this browser too, for the next visit.
-    expect(vi.mocked(storeFace)).toHaveBeenCalledWith(expect.objectContaining({ glass: "overview" }));
+    expect(vi.mocked(storeFaces)).toHaveBeenCalledWith([expect.objectContaining({ glass: "overview" })]);
     shown.unmount();
   });
 

@@ -140,6 +140,12 @@ int main() {
     assert(tabs_of(0).size() == 1 && tabs_of(TAB_STORAGE | TAB_DEVICES).size() == 3 && tabs_of(TABS_ALL)[2] == STORAGE);
   }
 
+  // An answer is news for two minutes, also as the screen's clock wraps around, and stands for its own day only.
+  assert(fresh(1000, 1000 + FRESH_MS - 1) && !fresh(1000, 1000 + FRESH_MS));
+  assert(fresh(0xFFFFFF00u, 100) && !fresh(0xFFFFFF00u, FRESH_MS));
+  assert(same_day(SATURDAY, SATURDAY + 86399, 3600) && !same_day(SATURDAY - 1, SATURDAY, 3600));
+  assert(same_day(0, SATURDAY, 3600) && same_day(SATURDAY, 0, 3600));
+
   std::puts("energy history: ok");
   return 0;
 }

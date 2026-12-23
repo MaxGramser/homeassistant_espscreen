@@ -1320,6 +1320,13 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "glow",
+     "screen": {
+      "feature": "light_glow",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -1392,6 +1399,7 @@
     "brightness",
     "toggle"
    ],
+   "beside": "glow",
    "shelf": "wide",
    "toggle": null,
    "taps": [],
@@ -2259,6 +2267,17 @@
      "dots",
      "lines"
     ]
+   },
+   "clock": {
+    "seconds": [
+     "analog",
+     "dial",
+     "fan",
+     "onedot",
+     "pride",
+     "stack",
+     "lcd"
+    ]
    }
   },
   "script": {
@@ -2767,13 +2786,64 @@
       "rooms"
      ],
      "one_row": "buttons"
+    },
+    {
+     "key": "floor",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
+    },
+    {
+     "key": "floor_wood",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
     }
    ],
    "inline": null,
    "grow": [
     "map_rooms",
     "map",
-    "rooms"
+    "rooms",
+    "floor"
    ],
    "toggle": null,
    "taps": [],
@@ -2944,10 +3014,18 @@
       "else": "forecast"
      },
      "wide": true
+    },
+    {
+     "key": "sky",
+     "screen": {
+      "feature": "weather_sky",
+      "else": "standard"
+     }
     }
    ],
    "controls": [],
    "inline": null,
+   "beside": "sky",
    "attributes": [
     {
      "names": [

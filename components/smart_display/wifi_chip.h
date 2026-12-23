@@ -31,12 +31,13 @@ namespace wifi_chip {
 std::string firmware();
 
 // That rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the question goes
-// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the C6
-// and returns its words.
+// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the
+// C6 and returns its words.
 struct FirmwareOnce {
   std::string told;
   int asked = 0;
-  template <typename Up, typename Ask> std::string get(Up &&up, Ask &&ask) {
+  template <typename Up, typename Ask>
+  std::string get(Up &&up, Ask &&ask) {
     if (!told.empty()) return told;
     if (!up()) return "unknown";
     ++asked;

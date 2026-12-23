@@ -117,9 +117,9 @@ switching the look asks for the other map.
 | Piece | Where |
 | --- | --- |
 | Reading Home Assistant's vector tiles | `screen_manager/app/vector_tiles.py` |
-| The tiles through Home Assistant, cached | `screen_manager/app/map_tiles.py`, `HomeAssistant.map_tile` in `server.py` |
+| The tiles through Home Assistant, cached | `screen_manager/app/map_tiles.py`, `HomeAssistant.map_tile` in `home_assistant/pictures.py` |
 | Who is on it, framing, the movement mark, the drawing | `screen_manager/app/map_card.py` |
-| A screen's request, the full view, focus and its card, pictures, kept maps | `Manager.answer_live`, `answer_map_full`, `map_sheet`, `map_render`, `map_photos` in `server.py` |
+| A screen's request, the full view, focus and its card, pictures, kept maps | `answer_map_full`, `map_sheet`, `map_render`, `map_photos` in `manager/maps.py` |
 | The choices | `catalogue/person.yaml` (`map`), `core.validate_layout`, the map tile `screen.map` in `core.BUILTIN` |
 | The firmware | `Tile::is_map()`, `card_art`, `live_wanted` (the mark and `dark`), the tap into `camera_open`, `MapSheet` and `map_sheet_draw` in `components/smart_display` |
 | The editor | `TileInspector.vue`, `model/tile-options.ts`, `model/page-validation.ts` |

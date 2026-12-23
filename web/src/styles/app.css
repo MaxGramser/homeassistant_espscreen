@@ -46,6 +46,16 @@ a:hover { text-decoration: underline; }
 
 /* ---- Shell ---- */
 /* The sidebar's width is the page's (stores/sidebar.ts, app 0.4.85): dragged by its edge, or folded to its icons. */
+/* Before the editor is here (index.html): the mark, its four tiles one after another. Not in the first moment, so an
+   editor that is there at once starts as it always did. */
+.splash { position: fixed; inset: 0; display: grid; place-items: center; animation: splash-in 0.3s ease 0.25s backwards; }
+.splash svg > * { transform-box: fill-box; transform-origin: center; animation: splash 1.6s ease-in-out infinite; }
+.splash svg > :nth-child(2) { animation-delay: 0.15s; }
+.splash svg > :nth-child(4) { animation-delay: 0.3s; }
+.splash svg > :nth-child(3) { animation-delay: 0.45s; }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash { 0%, 60%, 100% { opacity: 1; transform: none; } 30% { opacity: 0.45; transform: scale(0.88); } }
+@media (prefers-reduced-motion: reduce) { .splash svg > * { animation: none; } }
 .app { display: grid; grid-template-columns: var(--side-w, 248px) minmax(0, 1fr); height: 100%; min-height: 100vh; transition: grid-template-columns 0.16s ease; }
 .app.side-resizing { transition: none; cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .app.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
@@ -222,6 +232,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */
@@ -473,7 +485,11 @@ a:hover { text-decoration: underline; }
 .page-head.selected .grab, .page-head.selected .page-name { color: var(--kind-page); }
 .home-chip, .detail-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; }
 .home-chip { color: var(--accent); background: var(--accent-soft); }
-.home-chip.movable { cursor: grab; touch-action: none; }
+.home-chip.movable { cursor: grab; touch-action: manipulation; }
+/* Carried to another page: the label under the pointer, faint where it came from, dashed on the page that gets it. */
+.home-chip.leaving { opacity: 0.35; }
+.home-chip.landing { outline: 1.5px dashed var(--accent); outline-offset: -1px; }
+.page.home-lands .device { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .detail-chip { color: var(--ink-2); background: var(--seg); font-weight: 500; }
 .home-chip .ui-icon, .detail-chip .ui-icon { font-size: 13px; }
 .page-side { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
@@ -531,7 +547,7 @@ a:hover { text-decoration: underline; }
 /* The firmware's card, cut from the page it stands on (stores/faces.ts take). A card of an earlier visit, or one drawn for
    other cells while the new one comes, stands dimmed. */
 .face-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.face-glass.kept { opacity: 0.6; }
+.face-glass.kept { opacity: 0.82; }
 /* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
 .face-glass.cut { object-fit: cover; object-position: left top; }
 /* Off its page, a card shows no ground of the page at its corners. */
@@ -554,6 +570,11 @@ a:hover { text-decoration: underline; }
 .face-wait.still { animation: none; opacity: 0.9; }
 .face-wait.still .words { display: grid; min-width: 0; }
 .face-wait.still b { font-weight: 600; color: var(--glass-ink-soft); }
+/* Nothing can be drawn in this browser: its icon, its name and what it is, enough to lay a page out by. */
+.face-wait.named { opacity: 1; gap: 7px; padding: 4px 7px; }
+.face-wait.named .mdi { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+.face-wait.named .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: 11px; line-height: 1.25; }
+.face-wait.named small { font-size: 10px; }
 .face-wait.still small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
 .face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);
@@ -581,6 +602,12 @@ a:hover { text-decoration: underline; }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
 .device.drag-glass > .tile { width: 100%; height: 100%; box-sizing: border-box; }
+/* The band of a section under the pointer: a part of the glass, without the page's ground at its corners. */
+.drag-ghost .section-head { border-radius: 12px; overflow: hidden; }
+.drag-ghost.home-chip { background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: grabbing; }
+/* A row of a list or a page on the map under the pointer (composables/liftedCopy.ts); nothing is selected meanwhile. */
+.lifting { -webkit-user-select: none; user-select: none; }
+.lifting, .lifting * { cursor: grabbing !important; }
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; opacity: 0.92; box-shadow: var(--shadow); border-radius: 12px; }
 
 /* Library: a drawer along the bottom (app 0.4.32). Folded it is its head alone; it glides open to the height it was
@@ -886,7 +913,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
    font, each part a place to tap, the chosen one raised with the accent ring. Hidden items stand dashed, items the glass
    leaves out for want of room dashed in orange. Items that don't fit beside the title go on the next line, and many items
    (more than six) stand under the title in lines of their own. The bar stays while the part under it scrolls. */
-.bar-body, .page-body, .tile-body { padding-top: 0; }
+.bar-body, .page-body, .tile-body:has(> .bar-anchor) { padding-top: 0; }
 .bar-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bar-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); font-family: "Bar Roboto", var(--ui-font); min-width: 0; }
 .strip-slot { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 6px; border-radius: 8px; color: var(--glass-ink); font-size: 12.5px; white-space: nowrap; flex: none; touch-action: pan-y; }
@@ -906,7 +933,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
 .strip-item.is-overflow::after { border-color: #a35f00; }
-.strip-item.dragging { cursor: grabbing; }
+.strip-item.dragging { opacity: 0.45; }
 /* Pulled off the strip: let go, it is taken off. */
 .strip-item.leaving { opacity: 0.4; }
 .strip-item.leaving::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--danger); border-radius: 6px; pointer-events: none; }
@@ -1177,10 +1204,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }
@@ -1290,6 +1317,7 @@ td code { white-space: nowrap; }
 .ui-picker-search input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; outline: none; box-shadow: none; font-size: 13px; color: var(--ink); }
 .ui-picker-list { max-height: min(320px, calc(var(--reka-popover-content-available-height, 60vh) - 52px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
 .ui-picker-empty { padding: 10px 9px; color: var(--muted); font-size: 12.5px; }
+.ui-picker-add .ui-menu-icon { color: var(--accent); }
 .ui-picker-foot { display: flex; padding: 2px 5px 5px; }
 .ui-picker-foot .btn { flex: 1; justify-content: flex-start; color: var(--muted); font-size: 12.5px; }
 .ui-menu-item { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; cursor: default; outline: none; user-select: none; color: var(--ink); line-height: 1.3; }

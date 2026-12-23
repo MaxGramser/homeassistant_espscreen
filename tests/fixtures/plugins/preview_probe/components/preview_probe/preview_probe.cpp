@@ -1,5 +1,6 @@
 #include "preview_probe.h"
 #include <string>
+#include <vector>
 
 namespace esphome::preview_probe {
 namespace {
@@ -37,6 +38,31 @@ class NoteTile : public tessera::Tile {
   long ticks_ = 0;
 };
 
+// What the plugin is wired to: its entities' values and the answer to its question, a label each.
+class WiredTile : public tessera::Tile {
+ public:
+  explicit WiredTile(PreviewProbe *plugin) : plugin_(plugin) {}
+  void create(const tessera::TileContext &context) override {
+    parent_ = context.parent;
+    said();
+    plugin_->ask();
+  }
+  // As plugins read their own entities: once a second, since no state of the tile tells of them.
+  void on_tick(uint32_t) override { said(); }
+
+ private:
+  void said() {
+    size_t i = 0;
+    for (const auto &text : plugin_->held()) {
+      if (i == lines_.size()) lines_.push_back(tessera::ui::label(parent_, tessera::Font::BODY));
+      tessera::ui::set_text(lines_[i++], text);
+    }
+  }
+  PreviewProbe *plugin_;
+  lv_obj_t *parent_ = nullptr;
+  std::vector<lv_obj_t *> lines_;
+};
+
 class MoreCard : public tessera::Card {
  public:
   explicit MoreCard(const tessera::Plugin *plugin) : plugin_(plugin) {}
@@ -54,7 +80,39 @@ class MoreCard : public tessera::Card {
 
 void PreviewProbe::setup() {
   add_tile("note", [this]() -> tessera::Tile * { return new NoteTile(this); });
+  add_tile("wired", [this]() -> tessera::Tile * { return new WiredTile(this); });
+  // A callback of an entity, as a plugin follows its own setting; and one it fills itself.
+  bar_->add_on_state_callback([this](bool) { tessera::refresh(); });
+  said_->publish_state("set up");
   add_card("more", [this]() -> tessera::Card * { return new MoreCard(this); });
+}
+
+std::vector<std::string> PreviewProbe::held() const {
+  const auto color = color_->active_index();
+  const auto number = [](float value) { return tessera::format("{n}", static_cast<long>(value)); };
+  return {"calendar " + calendar_,
+          "message " + (message_->has_state() ? message_->state : "none"),
+          "days " + (days_->has_state() ? number(days_->state) : "none"),
+          std::string("door ") + (!open_->has_state() ? "none" : open_->state ? "open" : "closed"),
+          std::string("bar ") + (bar_->state ? "yes" : "no"),
+          "ahead " + number(ahead_->state),
+          std::string("color ") + (color ? color_->option_at(*color) : "none"),
+          "said " + said_->state,
+          "answer " + answer_};
+}
+
+void PreviewProbe::ask() {
+  ESP_LOGV("preview_probe", "asks");
+  JsonDocument request;
+  request["ask"] = "call_service:calendar.get_events";
+  request["data"]["entity_id"] = calendar_;
+  question_ = tessera::send(this, request.as<JsonObjectConst>());
+}
+
+void PreviewProbe::on_message(JsonObjectConst message) {
+  if ((message["re"] | 0u) != question_) return;
+  answer_ = message["ok"] | false ? message["result"]["first"] | "" : "refused";
+  tessera::refresh();
 }
 
 }  // namespace esphome::preview_probe

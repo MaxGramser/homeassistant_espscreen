@@ -108,7 +108,12 @@ the energy card's circles), `page` and `per` (the rows its card holds). The app 
 whose sensor is a tile of its own. Answers are kept two minutes for the period that holds now and half an hour for an
 older one, and screens asking at the same time share one fetch.
 
-The answer is the op `energy` (`page_receiver.cpp`):
+The screen keeps its last six answers, so a step back shows at once. One of more than two minutes old is asked again
+(`fresh` in `energy_history.h`), as the card opens or steps to it and every ten seconds while it stays open; the kept one
+shows until the new one is here, and one that came on another day not at all (`same_day`). An answer that comes while a
+finger reads the bars is drawn once it lifts.
+
+The answer is the op `energy` (`receive_answers.h`):
 
 | key | what |
 |---|---|
@@ -155,15 +160,16 @@ other is a warning of the run. `--home-meter` gives the house a whole-home meter
 ## Places a change touches
 
 - `screen_manager/app/energy_history.py` and `tests/test_energy_history.py` for the numbers.
-- `screen_manager/app/server.py` (`energy_loop`, `answer_energy`, `energy_data`, `energy_names`, the `eh` mark of a tile) for who may ask.
+- `screen_manager/app/manager/energy.py` (`energy_loop`, `answer_energy`, `energy_data`, `energy_names`) for who may ask, and
+  the `eh` mark of a tile in `manager/tile_message.py`.
 - `components/smart_display/energy_history.h` and `tests/test_energy_history.cpp` for the words, the scale and the
   arrangement.
 - `components/smart_display/module_energy_history.cpp` for how it is drawn and what a finger does.
-- `page_receiver.cpp` (op `energy`, the tile's `eh`), `energy_view.cpp` (the circles), `tile_tap_lvgl.h` (a device's tile),
-  `detail_show_lvgl.h` (the card's entity) and `packages/core.yaml` (the hello's `energy_history`).
+- `receive_answers.h` (op `energy`), `receive_tile.h` (the tile's `eh`), `energy_view.cpp` (the circles), `tile_tap_lvgl.h` (a device's tile),
+  `card_kinds_lvgl.h` (the card's row) and `packages/core.yaml` (the hello's `energy_history`).
 - `screen.energy_history` in `screen_manager/translations/*.json` for its words, and `CHART_1` to `CHART_9` in `theme.h`
   for the devices' colours.
 - For the tiles of today: `render_tile` in `module_energy_history.cpp`, `is_energy_today` in `runtime_model.h`, `et` in
-  `page_receiver.cpp`, `energy_today` and `energy_due` in `server.py` (and `page_service.py`), `catalogue/screen.yaml`
+  `receive_types.h`, `energy_today` and `energy_due` in `manager/energy.py` (and `page_service.py`), `catalogue/screen.yaml`
   (their memory), `core.BUILTIN` and `tile_icons.DIAGRAM_TILES`, and in the editor `ENERGY_TODAY_TILES`, `libraryBase`
   and `canonicalOptions` (`web/tests/energy-today.spec.ts`).

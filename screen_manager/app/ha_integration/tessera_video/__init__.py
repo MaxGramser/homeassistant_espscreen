@@ -14,11 +14,19 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
+
+from .screen import _screen
 
 PLATFORMS = [Platform.CAMERA]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    # The screen's ESPHome device is not there (yet): said here, before the camera is set up, so Home Assistant says the
+    # entry waits (setup_retry) and tries again by itself. Said from the camera, as before 1.0.4, Home Assistant called
+    # the entry loaded, never tried again, and a screen removed and added again kept a dead camera (2026-12-23).
+    if None in _screen(hass, entry.data["device"]):
+        raise ConfigEntryNotReady("The screen's ESPHome device is not in Home Assistant")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

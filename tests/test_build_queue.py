@@ -470,7 +470,8 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
         import os
         from unittest import mock
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         from test_firmware_download import PROFILE, fake_cli
         from test_screen_owned_settings import fake_ha
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_SLEEP': '0.4',
@@ -536,7 +537,8 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
         import os
         from unittest import mock
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         from test_firmware_download import PROFILE, fake_cli
         from test_screen_owned_settings import fake_ha
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_SLEEP': '30',
@@ -600,7 +602,7 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
     async def test_the_app_stops_while_one_builds_and_another_waits(self):
         import os
         from unittest import mock
-        from server import Manager
+        from manager import Manager
         from test_firmware_download import PROFILE, fake_cli
         from test_screen_owned_settings import fake_ha
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_SLEEP': '5',

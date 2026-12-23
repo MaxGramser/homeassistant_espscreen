@@ -146,8 +146,8 @@ class Limits(unittest.TestCase):
     def test_screen_and_app_agree(self):
         import re
         header = (ROOT / 'components/smart_display/module_text_card.h').read_text()
-        budgets = [int(n) for n in re.findall(r'constexpr unsigned MAX_BYTES = (\d+);', header)]
-        self.assertEqual(sorted(budgets), [text_tile.DEFAULT_BYTES, text_tile.MAX_BYTES])  # an S3's and a P4's
+        budgets = [int(n) for n in re.search(r'constexpr unsigned BYTES = (\d+), LARGE_BYTES = (\d+);', header).groups()]
+        self.assertEqual(budgets, [text_tile.DEFAULT_BYTES, text_tile.MAX_BYTES])  # with 8 MB of PSRAM and with 32
         self.assertLessEqual(text_tile.MAX_BYTES + 512, page_delivery.MAX_MESSAGE)
         # A rule between the two sides: each number the screen holds is the app's, whatever else the header says.
         numbers = dict(re.findall(r'\b(MAX_TILES|MAX_ROWS|MAX_CELLS|MAX_RUNS) = (\d+)', header))

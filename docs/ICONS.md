@@ -79,7 +79,7 @@ The places an icon in the set touches:
 ## An icon in its circle
 
 A card's icon stands in a circle, and the screen decides two things about it there (`center_icon` in
-`components/smart_display/runtime_tiles.h`). Where the corners of the icon's ink reach past 78 % of the circle, it
+`components/smart_display/icon_centre_lvgl.h`). Where the corners of the icon's ink reach past 78 % of the circle, it
 takes the keys' smaller icon face instead (an air conditioner fills its whole box, a thermometer does not). And it
 stands on the middle of its ink, not of its letter box: LVGL centres the label in the circle and `center_icon` moves it
 by the middle of the ink, so the ink's left edge stands at half the circle less half the ink (a play triangle a sixth

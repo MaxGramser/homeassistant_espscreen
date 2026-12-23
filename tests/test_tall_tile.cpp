@@ -110,6 +110,19 @@ int main(){
     ++windows;
   }
   assert(windows>1000&&with_slats>100&&with_keys>100);
+  // The slats alone (a blind that only turns them, docs/COVERS.md): one window in the cover's place, as group 1, as high
+  // as the body and as wide as its proportions let it be, never lower than asked or narrower than a finger.
+  unsigned alone=0;
+  for(int touch:{28,39,48,60})for(int width=20;width<1200;width+=37)for(int height=20;height<760;height+=23)for(int most:{3,100}){
+    const int least=touch*9/7;
+    const auto l=cover_tile::window_layout({0,0,width,height},touch,8,least,true,0,false,false,most,0,true);
+    if(!l.fits){assert(l.tier==cover_tile::NONE&&(height<least||width<std::max(least,touch)));continue;}
+    const auto &s=l.groups[1].control;
+    assert(l.tier==cover_tile::WINDOW&&l.groups[1].slider&&l.groups[0].control.empty()&&l.groups[2].control.empty());
+    assert(inside(s,width,height)&&s.h==height&&s.w==std::min(width,most*height)&&s.w>=touch&&s.x==(width-s.w)/2);
+    ++alone;
+  }
+  assert(alone>1000);
   // The slats: within the slider, as many as fit at their pitch, flat when open and steep when closed.
   for(int w:{30,60,96,180})for(int h:{30,80,240,500})for(float tilt:{0.0f,45.0f,100.0f}){
     const auto s=cover_tile::slats(w,h,tilt,12,6);

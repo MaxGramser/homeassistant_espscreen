@@ -39,6 +39,10 @@ export function editorTexts(): Plugin {
 // `.gz` and no Content-Encoding: no server or proxy on the way unpacks it before the editor does. `npm run dev` and the
 // tests take the files as they are; the loader tells the two apart by their first bytes. Packed the same on every
 // machine (packed-firmware.ts), so the bundle in Git is the one CI builds.
+//
+// The app draws with the very same files for a browser that cannot (screen_manager/app/drawer/draw.mjs). It finds them in
+// `drawer.json`, beside the page: which file is which, and Emscripten's script for each tier, which the browser gets as a
+// chunk of the bundle and Node as it was written.
 const FIRMWARE_ID = "virtual:firmware-preview-files";
 // The two tiers of the firmware (web/wasm/toolchain.py TIERS), each built with its own modules.
 const FIRMWARE = { full: "firmware_preview", lite: "firmware_preview_lite" };
@@ -46,6 +50,7 @@ const WASM = join(import.meta.dirname, "src/wasm");
 const FONTS = join(WASM, "fonts");
 export function packedFirmware(): Plugin {
   let build = false;
+  const sent = new Map<string, string>();
   return {
     name: "esp-screens-packed-firmware",
     enforce: "pre",
@@ -65,10 +70,30 @@ export function packedFirmware(): Plugin {
       const files = [...Object.entries(FIRMWARE).map(([tier, name]) => ({ kind: "firmware", key: tier, name, path: join(WASM, `${name}.wasm`) })),
         ...readdirSync(FONTS).filter((file) => file.endsWith(".bin")).sort().map((file) => ({ kind: "fonts", key: basename(file, ".bin"), name: `fonts-${basename(file, ".bin")}`, path: join(FONTS, file) }))];
       const imports = build ? [] : files.map(({ path }, at) => `import file${at} from ${JSON.stringify(`${path}?url`)};`);
-      const links = files.map(({ name, path }, at) => (build
-        ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "asset", name: `${name}.bin`, source: packFirmware(readFileSync(path)) })}` : `file${at}`));
-      const table = (kind: string) => `{ ${files.map((file, at) => (file.kind === kind ? `${JSON.stringify(file.key)}: ${links[at]}, ` : "")).join("")} }`;
+      // Each file's size as it is sent, so the editor can say how far its download is whatever a proxy on the way leaves out.
+      const sizes: number[] = [];
+      const links = files.map(({ name, path }, at) => {
+        const source = build ? packFirmware(readFileSync(path)) : readFileSync(path);
+        sizes[at] = source.byteLength;
+        if (!build) return `file${at}`;
+        sent.set(name, this.emitFile({ type: "asset", name: `${name}.bin`, source }));
+        return `import.meta.ROLLUP_FILE_URL_${sent.get(name)}`;
+      });
+      if (build) for (const name of Object.values(FIRMWARE)) sent.set(`${name}.js`, this.emitFile({ type: "asset", name: `${name}-script.bin`, source: packFirmware(readFileSync(join(WASM, `${name}.js`))) }));
+      const table = (kind: string) => `{ ${files.map((file, at) => (file.kind === kind ? `${JSON.stringify(file.key)}: { url: ${links[at]}, size: ${sizes[at]} }, ` : "")).join("")} }`;
       return [...imports, `export const firmware = ${table("firmware")};`, `export const fonts = ${table("fonts")};`].join("\n");
+    },
+    generateBundle() {
+      if (!sent.size) return;
+      const { profiles, plugin_abi } = JSON.parse(readFileSync(join(WASM, "renderer.json"), "utf8")) as { profiles: { key: string; tier: string }[]; plugin_abi?: string };
+      const file = (name: string) => this.getFileName(sent.get(name)!);
+      this.emitFile({ type: "asset", fileName: "drawer.json", source: `${JSON.stringify({
+        firmware: Object.fromEntries(Object.entries(FIRMWARE).map(([tier, name]) => [tier, { binary: file(name), script: file(`${name}.js`) }])),
+        fonts: Object.fromEntries(profiles.map(({ key }) => [key, file(`fonts-${key}`)])),
+        profiles: profiles.map(({ key, tier }) => ({ key, tier })),
+        // The number a plugin's module carries to be loaded into this firmware (stores/plugin-code.ts PREVIEW_NUMBER).
+        plugin_abi,
+      }, null, 1)}\n` });
     },
   };
 }
@@ -91,12 +116,15 @@ export default defineConfig({
   build: {
     outDir: "../screen_manager/app/static",
     emptyOutDir: false,
-    target: "es2022",
+    // The oldest browser the editor starts in: the Safari of an iPad that gets no newer one (an iPad Air 2, iPadOS 15). It
+    // cannot run the preview, so the app draws for it (docs/EMULATOR_ARCHITECTURE.md, "Who draws"). Naming Safari also
+    // writes the prefixes it still wants (-webkit-user-select).
+    target: ["es2022", "safari15.4"],
   },
   server: {
     port: 5173,
     proxy: { "/api": { target: "http://127.0.0.1:8099", changeOrigin: false } },
     // The translations live beside the add-on, outside web/.
-    fs: { allow: [".", "../screen_manager/translations"] },
+    fs: { allow: [".", "../screen_manager/translations", "../screen_manager/app/drawer"] },
   },
 });

@@ -57,7 +57,7 @@ TILE = {'entity': 'plugin:bus.next', 'name': '', 'slot': 0, 'options': {'size': 
 
 def entry(folder=None):
     import plugins as plugin_service
-    return plugin_service.Entry(dict(MANIFEST), {'en': ENGLISH}, {}, 'folder' if folder else 'index', 'tessera',
+    return plugin_service.known.Entry(dict(MANIFEST), {'en': ENGLISH}, {}, 'folder' if folder else 'index', 'tessera',
                                 repo='https://github.com/someone/tessera-bus', path='.', ref='a' * 40, folder=folder)
 
 

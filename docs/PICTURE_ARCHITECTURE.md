@@ -24,7 +24,7 @@ it is proven on a board, looking at the moments it touches.
 
 | File | What it holds | Proof |
 |---|---|---|
-| `runtime_tiles.h` | the one sender of a question (`picture_ask`, which names the engine's formats first), a picture's pace on a still glass (`picture_pace`), and the parts below in their place | through the parts' tests |
+| `app_requests_lvgl.h`, `screen_state_lvgl.h` | the one sender of a question (`picture_ask`, which names the engine's formats first); a picture's pace on a still glass (`picture_pace`) | through the parts' tests |
 | `picture_rounds_lvgl.h` | what every picture wants each round (`pictures_round`, `camera_want`, `alert_want`, `card_cover_want`, `tile_picture_want`, `card_picture_wants`) and what came of a download (`picture_done`); the loader bound to the store, the slots and what each slot's download holds (`in_slot`) | `tests/test_picture_loader.cpp` |
 | `picture_store_lvgl.h` | the store bound to PSRAM and its budget (`budget_for` at boot), the pictures by key (`picture_of`, `pictures_collect`, `picture_cap`), a slot's hooks (`slot_hooks`), the album covers | `tests/test_picture_store.cpp` |
 | `tile_picture_lvgl.h` | a tile's own picture: its question (`tile_ask`) and where it lies on the card (`tile_picture_place`) | `tests/test_tile_picture.cpp` |
@@ -112,11 +112,12 @@ it is proven on a board, looking at the moments it touches.
 | `picture_service.py` | a question in, a link or a stream out; the painted pictures kept by what they show and the inks they are in; what streams and how it fits (`stream_of`) | `tests/test_pictures.py` |
 | `plugin_pictures.py` | what a plugin's manifest allows its places; its addresses fetched and kept | `tests/test_plugins.py` |
 | `camera_source.py` | a camera live: the source per camera (WebRTC or snapshots, its stills first), the sound resampled | `tests/test_camera_source.py` |
+| `camera_rtc.py`, `frame_watch.py` | one WebRTC session of a camera; every decoded frame looked at before a screen gets it | `tests/test_camera_source.py` |
 | `live_pictures.py` | the JPEG per room (`Encoder`, `remake`, `size_for`, `size_to_cover`, `Pictures`) | `tests/test_live_pictures.py` |
 | `live_stream.py` | the MJPEG writer on the camera port, the links, `hold`, `live_pace`, the app's own count (`MAX_STREAMS`) | `tests/test_live_stream.py`, `tests/test_pictures.py` |
 | `rest_mosaic.py`, `alert_layout.py`, `media_library.py` (thumbnails) | sources that draw themselves, the alert's frame, the library's covers | their own tests |
 | `ha_integration/tessera_video/` | the screen's own camera as a Home Assistant camera: its RTSP address and the password rule | `tests/test_screen_video.py` |
-| `server.py` (`Manager`) | `answer_camera`, `camera_allowed`, `saver_entities`, `plugin_picture`, `saver_picture`, `thumbnail`, `map_render`, `rest_render`, `link_base`, the hello's `pictures` and `live` | |
+| `manager/` (a trait per subject) | `cameras.py` (`answer_camera`, `camera_allowed`), `savers.py` (`saver_entities`, `saver_picture`), `actions.py` (`plugin_picture`), `maps.py` (`thumbnail`, `map_render`), `media.py` (`rest_render`), `screens.py` (`link_base`, the hello's `pictures` and `live`) | |
 
 ### 1.3 In the Screen camera plugin
 
@@ -388,8 +389,8 @@ What each layer may and may not know, in one table:
   `Providers.of(manager)` binds each as a callable that reads the Manager when it is asked, so a dict the Manager keeps
   is read as it is then and a method a test replaces is the one called. `tests/test_pictures.py` also builds one from
   fakes alone, every fact it does not hand in failing when read.
-- **A live camera is three modules**: what a camera gives (`camera_source.py`: `Source`, the WebRTC and snapshot
-  routes, the stills first, the sound), what a screen gets of a frame (`live_pictures.py`: `size_for`, `size_to_cover`,
+- **A live camera is three layers**: what a camera gives (`camera_source.py`: `Source`, the WebRTC and snapshot
+  routes, the stills first, the sound; `camera_rtc.py` one WebRTC session, `frame_watch.py` its frames looked at), what a screen gets of a frame (`live_pictures.py`: `size_for`, `size_to_cover`,
   `jpeg_size`, `remake`, `Encoder`, `Pictures`, kept by `LiveFeed` beside each source, so `camera_source` knows no
   screen's room) and how it travels (`live_stream.py`: `Link`, `LiveFeed`, the MJPEG writer, `hold`, `live_pace`). The
   fit of a stream is one function, `picture_service.stream_of`: the full view whole, a Live tile as its tile says, a

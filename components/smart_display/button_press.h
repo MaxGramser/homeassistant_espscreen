@@ -38,7 +38,8 @@ inline Parsed parse(const std::string &text, unsigned pages) {
     if (part == "e") out.event = true;
     else if (part.size() >= 2 && part.size() <= 3 && part[0] == 'p' && part[1] >= '1' && part[1] <= '9' &&
              (part.size() == 2 || (part[2] >= '0' && part[2] <= '9'))) {
-      const unsigned n = part.size() == 2 ? unsigned(part[1] - '0') : unsigned(part[1] - '0') * 10 + unsigned(part[2] - '0');
+      const unsigned n =
+          part.size() == 2 ? unsigned(part[1] - '0') : unsigned(part[1] - '0') * 10 + unsigned(part[2] - '0');
       if (n <= pages) out.page = uint8_t(n);
     } else if (uint8_t l = local_of(part)) out.local = l;
     start = end + 1;

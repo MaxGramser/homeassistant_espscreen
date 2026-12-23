@@ -6,10 +6,12 @@
 // shows a canvas smaller skips pixels: thin letters lose their strokes. So the copy is made at the pixels this place
 // really has (the size it is seen at, on this monitor), scaled down with care, and only shown as it is. A picture that
 // is shown at its own size or larger keeps every pixel of the glass. All pictures of a frame are measured and painted
-// together (model/paint-queue.ts).
+// together (model/paint-queue.ts). It holds the canvas it shows for as long as it does, and empties its own when it leaves
+// the page (model/canvas-room.ts).
 import { useResizeObserver } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useMonitor } from "../composables/useMonitor";
+import { hold, letGo } from "../model/canvas-room";
 import { dropPaint, queuePaint } from "../model/paint-queue";
 import { useCanvasStore } from "../stores/canvas";
 
@@ -22,7 +24,7 @@ const page = useCanvasStore();
 const painter = {
   measure() {
     const element = canvas.value;
-    if (!element) return null;
+    if (!element || !props.source.width) return null;
     // The size it is seen at, with the page's own scale in it, which the element's size does not say.
     const seen = Math.round(element.getBoundingClientRect().width * pixelRatio.value);
     const scale = seen > 0 && seen < props.width * 0.97 ? seen / props.width : 1;
@@ -44,7 +46,8 @@ const paint = () => queuePaint(painter);
 // The observer tells its first size by itself.
 useResizeObserver(canvas, paint);
 watch([canvas, () => props.source, () => props.stamp, () => props.width, high, pixelRatio, () => page.pageScale], paint, { flush: "post" });
-onBeforeUnmount(() => dropPaint(painter));
+watch(() => props.source, (source, _, left) => left(hold(source)), { immediate: true, flush: "sync" });
+onBeforeUnmount(() => { dropPaint(painter); letGo(canvas.value); });
 </script>
 
 <template><canvas ref="canvas" :style="{ aspectRatio: `${width} / ${high}` }"></canvas></template>

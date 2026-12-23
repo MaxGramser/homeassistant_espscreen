@@ -237,8 +237,7 @@
       "refused": "Recusado",
       "command_sent": "Comando enviado...",
       "updating": "A atualizar...",
-      "confirmed": "Confirmado pelo Home Assistant",
-      "no_answer": "Sem resposta"
+      "no_response": "Sem resposta"
     },
     "alert": {
       "notification": "Notificação",
@@ -287,6 +286,7 @@
       "pause_cleaning": "Pausar limpeza",
       "pause": "Pausa",
       "resume": "Retomar",
+      "starting": "A iniciar…",
       "start_cleaning": "Iniciar limpeza",
       "clean": "Limpar",
       "dock": "Base",
@@ -366,7 +366,13 @@
       "live": "Em direto",
       "recording": "A gravar",
       "tap_to_view": "Toque para ver",
-      "no_image_yet": "Sem imagem"
+      "no_image_yet": "Sem imagem",
+      "zoom": "Zoom",
+      "privacy_on": "O modo de privacidade está ligado",
+      "privacy_hint": "A câmara não vê nem ouve nada",
+      "privacy_end": "Desligar",
+      "controls": "Controlos",
+      "hold": "Manter"
     },
     "calibration": {
       "title": "Siga a calibração",
@@ -771,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Chamada perdida",
       "no_screens": "Nenhum outro ecrã para ligar"
+    },
+    "zoom": {
+      "people": "Na reunião",
+      "everyone": "Todos",
+      "speaker": "Orador",
+      "mute_all": "Silenciar todos",
+      "waits": "Quer entrar",
+      "hand": "Levantou a mão",
+      "speaks": "A falar",
+      "pinned": "Fixado",
+      "asked": "Pedido para falar",
+      "host": "Anfitrião",
+      "nobody": "Ainda não há mais ninguém",
+      "options": "Opções",
+      "sound": "Som"
+    },
+    "clock_page": {
+      "title": "Relógio",
+      "today": "Hoje",
+      "this_week": "Esta semana",
+      "day_of": "dia {n} de {total}",
+      "days_left": "falta 1 dia | faltam {n} dias",
+      "time_left": "faltam {hours} h {minutes} min",
+      "week": "Número da semana",
+      "week_note": "ISO, de {total}",
+      "day_of_year": "Dia do ano",
+      "of_total": "de {total}",
+      "month": "Mês",
+      "month_note": "{month}, trimestre {q}",
+      "leap_year": "Ano bissexto",
+      "yes": "Sim",
+      "no": "Não",
+      "next_leap": "o próximo é {year}",
+      "year_days": "{n} dias",
+      "zone": "Fuso horário",
+      "zone_winter": "{zone}, hora de inverno",
+      "zone_summer": "{zone}, hora de verão",
+      "summer_time": "Hora de verão",
+      "winter_time": "Hora de inverno",
+      "clock_forward": "adiantar uma hora",
+      "clock_back": "atrasar uma hora",
+      "no_change": "Sem mudança",
+      "same_all_year": "mesma hora o ano todo",
+      "synced": "Sincronizado",
+      "not_yet": "Ainda não",
+      "unix": "Hora Unix",
+      "unix_note": "segundos desde 1970",
+      "moon": "Lua",
+      "waxing_full": "crescente, cheia a {date}",
+      "waning_new": "minguante, nova a {date}"
     }
   },
   "addon": {
@@ -1150,6 +1206,7 @@
       "steps": {
         "request": "Este passo não existe neste ecrã."
       },
+      "map_picture_none": "O mapa deste robô não pode ser lido agora.",
       "button_image": "Não é uma imagem que a app consiga ler. Experimente um JPEG, PNG ou HEIC.",
       "storage": {
         "offline": "O ecrã não está a responder neste momento.",
@@ -1256,7 +1313,9 @@
           "map": "Mapa",
           "rooms": "Escolher divisões",
           "routines": "Rotinas",
-          "map_rooms": "Mapa e divisões"
+          "map_rooms": "Mapa e divisões",
+          "floor": "Chão",
+          "floor_wood": "Chão de madeira"
         },
         "cover": {
           "buttons": "Abrir, parar, fechar",
@@ -1669,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Agora",
+        "none": "Sem reunião"
+      },
       "builtin": {
         "clock": "Relógio",
         "nightstand": "Relógio de cabeceira",
@@ -1778,7 +1841,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         }
       }
     },
@@ -1843,6 +1907,28 @@
     },
     "sounds": {
       "test": "Teste do toque de chamada"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Uma automação leva um ecrã para a sua reunião Zoom. O microfone, o som e a câmara ficam desligados, a menos que os ligue.",
+        "planned": "À hora prevista",
+        "planned_hint": "Mesmo que ainda não esteja ninguém",
+        "started": "Quando começa mesmo",
+        "started_hint": "Cerca de meio minuto depois de alguém entrar",
+        "ended": "Quando termina",
+        "ended_hint": "Cerca de meio minuto depois de todos saírem",
+        "title": "Título",
+        "meeting": "Reunião",
+        "meeting_hint": "O número, ou next para a próxima da sua lista",
+        "start": "Hora prevista",
+        "join": "Entrar numa reunião",
+        "join_hint": "Acorda e entra na reunião.",
+        "microphone": "Microfone",
+        "speaker": "Som",
+        "camera": "Câmara",
+        "leave": "Sair da reunião",
+        "leave_hint": "A reunião continua para os outros"
+      }
     }
   },
   "editor": {
@@ -1880,9 +1966,14 @@
       "ideas": "Ideias"
     },
     "api": {
-      "failed": "Não funcionou. Recarregue a página e tente novamente."
+      "failed": "Não funcionou. Recarregue a página e tente novamente.",
+      "no_answer": "O Home Assistant não respondeu a tempo."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Pedido copiado",
+        "selected": "Não foi possível copiar. Selecione o texto manualmente."
+      },
       "api_key": {
         "copied": "Chave API copiada.",
         "selected": "A chave API está selecionada. Copie-a com Ctrl+C ou Command+C."
@@ -1962,7 +2053,10 @@
         "downloaded": "Firmware transferido. Instale-o no ecrã com o ESPHome Web.",
         "not_flashed": "Ainda não instalado: Firmware e USB → {file}.",
         "adding": "Na sua Wi-Fi. A preparar...",
-        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo."
+        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo.",
+        "broken_off": "Ainda não está no ecrã.",
+        "stopped": "A instalação parou.",
+        "resume": "Continuar a instalação"
       },
       "copy_api_key": "Copiar chave API",
       "files": "Transferir ficheiros do ecrã",
@@ -2174,6 +2268,8 @@
     },
     "page": {
       "label": "Página {page}",
+      "updating": "A atualizar",
+      "updating_hint": "Estes mosaicos são da sua última visita. Estão a ser atualizados.",
       "remove": "Remover página",
       "edit_bar": "Editar barra superior",
       "edit_pager": "Definir a barra de páginas e o Dock",
@@ -2237,6 +2333,8 @@
       "resize": "Arraste para redimensionar a biblioteca",
       "filter_label": "Filtrar por tipo",
       "no_room": "Sem divisão",
+      "room_all": "Mostrar tudo ({n})",
+      "room_fewer": "Mostrar menos",
       "tiles": {
         "view": "Como a biblioteca mostra as entidades",
         "best": "Ideal",
@@ -2347,7 +2445,9 @@
         "card": "«{name}», uma vista própria no ecrã",
         "bar": "Elemento da barra superior «{name}»",
         "settings": "Definições",
-        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins"
+        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins",
+        "tells": "Pode iniciar uma automação: {name}",
+        "does": "Uma automação pode pedir: {name}"
       },
       "may": {
         "title": "O que pode fazer",
@@ -2713,7 +2813,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Este mosaico vê-se no próprio ecrã.",
+      "on_screen": "No ecrã",
       "from": "Um mosaico do plugin {plugin}",
       "details": "Detalhes do plugin",
       "options": "Opções",
@@ -2721,7 +2821,6 @@
       "less": "Menos",
       "more": "Mais",
       "from_fetch": "As opções vêm da fonte de dados do próprio plugin, através do Tessera.",
-      "on_screen": "No ecrã",
       "sizes": "De {min} a {max}; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_or_page": "De {min} a {max}, ou a página inteira; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_only_page": "Este mosaico ocupa sempre uma página inteira.",
@@ -2806,6 +2905,8 @@
       "watch": "valor grande",
       "forecast": "previsão diária",
       "hourly": "previsão horária",
+      "glow": "cheio de luz",
+      "sky": "céu",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "relógio digital",
@@ -2857,6 +2958,11 @@
         "watch": "Valor grande",
         "forecast": "Previsão diária",
         "hourly": "Previsão horária",
+        "glow": "Cheio de luz",
+        "sky": "Céu",
+        "glow_hint": "O mosaico inteiro é a luz do candeeiro, conforme a intensidade. Arraste o dedo para regular, toque para ligar ou desligar, mantenha premido para abrir o cartão.",
+        "sky_hint": "O mosaico é o céu lá fora: nuvens que passam, chuva, neve e estrelas, com a temperatura.",
+        "scene_needs_board": "Este ecrã não tem memória suficiente para desenhar isto e mostra o mosaico normal.",
         "graph": "Gráfico",
         "meter": "Medidor",
         "sunpath": "Trajetória do sol",
@@ -2891,6 +2997,7 @@
         "onedot": "Um ponto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Atualizar",
         "seconds": "A cada {n} s",
@@ -3046,6 +3153,28 @@
         "50": "50 %",
         "100_hint": "Como no Home Assistant: 0 % é fechado, 100 % totalmente aberto.",
         "50_hint": "Para estores abertos a 50 % e fechados a 0 % e a 100 %, para um lado e para o outro, como o SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "O seu próprio mapa",
+        "hint": "Uma planta sua substitui o mapa que o robô desenha. Pertence ao robô: escolhe-a uma vez e todos os mosaicos de todos os ecrãs a têm. O robô continua a andar sobre ela.",
+        "none": "O mapa deste robô não pode ser lido agora.",
+        "robots": "O mapa do robô",
+        "download": "Transferir este mapa",
+        "use": "Escolher uma planta para {robot}",
+        "belongs": "A planta predefinida de {robot}.",
+        "belongs_map": "A planta predefinida de {robot} no mapa {map}.",
+        "screens": "Agora em {screens}. Um ecrã adicionado mais tarde também a mostra.",
+        "another": "Outra imagem",
+        "place": "Posicionar",
+        "place_hint": "Arraste a imagem até as paredes ficarem sobre as do robô.",
+        "size": "Tamanho",
+        "again": "Colocar de novo",
+        "done": "Concluído",
+        "remove": "Usar o mapa do robô",
+        "remove_ask": "Voltar ao mapa do robô? A sua imagem é removida.",
+        "prompt_title": "Pedir a uma IA que o desenhe",
+        "prompt": "Redesenhe esta planta num estilo limpo e moderno. Mantenha cada parede, cada vão de porta e cada divisão exatamente no mesmo sítio e com o mesmo tamanho, e mantenha a imagem inteira com 1536 x 1024 píxeis e as mesmas margens. Vista de cima, sem perspetiva, sem texto, sem etiquetas e sem móveis que não estejam aqui. Cores suaves por divisão, paredes nítidas, um fundo liso.",
+        "prompt_copy": "Copiar este pedido"
       },
       "cover": {
         "title": "Cobertura",
@@ -3307,7 +3436,6 @@
           "blue-grey": "Cinzento azulado"
         }
       },
-      "anchor_hint": "Clique no ícone para escolher outro, ou no nome para mudar o nome do mosaico",
       "grow": {
         "title": "Espaço para mais controlos",
         "applied": "Em {columns} × {rows} cabem mais controlos. Escolha o que este mosaico mostra; pode alterar depois em Controlos.",
@@ -3411,6 +3539,8 @@
         "who": "Liga a",
         "who_hint_all": "Um toque abre a lista de ecrãs.",
         "who_hint_one": "Um toque liga de imediato a este ecrã.",
+        "who_hint_zoom": "O mosaico diz qual a reunião e quando. Um toque para entrar.",
+        "next_zoom": "A próxima reunião Zoom",
         "everyone": "Escolher da lista",
         "kind": "Tipo de chamada",
         "kind_hint": "O vídeo precisa do plugin Screen camera com a sua parte Video nos dois ecrãs; caso contrário, é uma chamada com som.",
@@ -3526,6 +3656,29 @@
             "automation": "Que automação?",
             "press": "Que botão?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Controlos",
+        "panel": "Painel na vista completa",
+        "panel_hint": "Ao lado ou por baixo da imagem quando a câmara abre: as direções, o zoom e o modo de privacidade. Os outros interruptores têm uma página própria.",
+        "found": "Encontrado em {device}: tudo fica definido sozinho. Desliga o que não queres ou escolhe outra entidade.",
+        "none": "Não foi encontrado nada no dispositivo desta câmara para a mover ou ligar. Escolhe uma entidade para cada parte que queres.",
+        "auto": "Como encontrado: {name}",
+        "auto_none": "Não encontrado",
+        "off": "Desligado",
+        "roles": {
+          "move": "Direções",
+          "home": "Posição de guarda",
+          "zoom": "Zoom",
+          "presets": "Posições",
+          "mode": "Dia e noite",
+          "privacy": "Modo de privacidade",
+          "tracking": "Seguimento",
+          "ir": "Infravermelhos",
+          "light": "Luz",
+          "sleep": "Repouso",
+          "siren": "Sirene"
         }
       }
     },
@@ -3789,7 +3942,8 @@
           "lcd": "LCD",
           "wander": "Hora errante",
           "onedot": "Um ponto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Tempo"
         },
         "look": "Aspeto",
         "look_dark": "Escuro",
@@ -3798,6 +3952,9 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "library_seconds": "Segundos",
+        "sky_clock": "Mostrar o relógio",
+        "sky_clock_hint": "Desativado, fica só o tempo em todo o ecrã: sem hora, data ou temperatura.",
         "minute_hand": "Ponteiro dos minutos",
         "minute_hand_hint": "Sem ele, o relógio mostra só o ponteiro das horas e muda a cada dez minutos: poupa a bateria e mantém calmo um ecrã e-paper.",
         "face_alone_hint": "Este mostrador mostra só a hora. A temperatura e as entidades aparecem no Clássico e no Digital.",
@@ -3895,7 +4052,7 @@
       "phases": {
         "install": "A compilar e a instalar…",
         "verify": "À espera que o ecrã volte…",
-        "settle": "A verificar se se mantém estável…",
+        "settle": "A verificar se se mantém estável. Deixe-o ligado à corrente mais um minuto…",
         "ready": "Compilado antecipadamente: instala-se quando os ecrãs anteriores passarem a verificação"
       },
       "new_language": "Novo idioma: {name}",
@@ -4109,6 +4266,11 @@
           "on": "Visível no editor",
           "off": "Desligado"
         },
+        "drawing": {
+          "title": "Desenho dos mosaicos",
+          "browser": "Por este navegador",
+          "app": "Pelo Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4126,6 +4288,17 @@
         "hint": "Desligado, o botão e o chat desaparecem em todos os navegadores que abrem esta aplicação. As suas páginas ficam como estão.",
         "on": "O Layoutbot está de volta ao editor.",
         "off": "O Layoutbot está desligado."
+      },
+      "drawing": {
+        "text": "O editor mostra os mosaicos tal como os seus ecrãs os desenham. Este navegador desenha-os ele próprio, que é o mais rápido.",
+        "label": "Deixar o Home Assistant desenhá-los",
+        "hint": "Para um tablet lento, e só para este navegador. Uma alteração aparece um pouco depois e os nomes longos ficam parados. Da primeira vez, o Home Assistant transfere cerca de 31 MB para isso.",
+        "cannot": "Este navegador não consegue desenhar os mosaicos, por isso é o Home Assistant que o faz.",
+        "ahead_text": "A biblioteca e as páginas podem estar prontas antes de abrir o editor.",
+        "ahead_label": "Desenhar os mosaicos antecipadamente",
+        "ahead_hint": "Quando ninguém usa o editor há 20 minutos, o Home Assistant desenha os mosaicos em segundo plano. Assim aparecem de imediato, também após uma atualização. Para assim que alguém abre o editor. Da primeira vez, transfere cerca de 31 MB para isso.",
+        "ahead_ready": "{ready} de {total} mosaicos estão prontos.",
+        "ahead_none": "Começa quando um ecrã está aberto no editor há um minuto sem ser usado."
       }
     },
     "firmware": {
@@ -4189,7 +4362,7 @@
         "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
         "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
-        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX apenas se o ecrã não responder ao toque com GX."
+        "PANEL": "GX está quase sempre certo: a Seeed monta-o desde julho de 2025. Escolha DX apenas se o ecrã não responder ao toque com GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4295,9 +4468,6 @@
         "limit_title": "Memória insuficiente para compilar o firmware",
         "limit": "A memória esgotou-se, também com um compilador de cada vez. Para alguns complementos por um tempo ou dá mais memória à máquina, depois tenta de novo."
       },
-      "grid": "Grelha",
-      "grid_hint": "A grelha proposta é a melhor para este ecrã. Pode alterá-la, e a orientação, mais tarde ao lado das páginas no editor, sem nova compilação.",
-      "grid_best": "Voltar à melhor",
       "waits_turn": "Outro ecrã está a ser compilado agora. Este espera a sua vez e começa sozinho logo a seguir.",
       "name_quote": "Um nome não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
       "flow": {
@@ -4330,6 +4500,14 @@
         "name_lead": "Normalmente, a divisão onde vai ficar pendurado.",
         "name_placeholder": "Cozinha",
         "rooms": "Divisões no Home Assistant",
+        "room": "Em que divisão está?",
+        "room_choose": "Escolher uma divisão",
+        "room_none": "Sem divisão",
+        "room_search": "Procurar ou escrever uma nova",
+        "room_add": "Adicionar “{name}”",
+        "room_new": "Nova",
+        "room_empty": "Ainda não há divisões no Home Assistant. Escreve um nome para adicionar uma.",
+        "room_hint": "O Home Assistant coloca o ecrã nesta divisão e assim sabe onde estás quando falas com ele.",
         "hang_title": "Como vai ficar pendurado?",
         "hang_lead": "Pode mudar isto mais tarde, sem instalar de novo.",
         "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
@@ -4374,7 +4552,7 @@
         },
         "lead": {
           "build": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Pode fechar esta janela: continua sozinho.",
-          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe esta página aberta: ela põe o software no ecrã assim que estiver pronto.",
+          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe o Tessera aberto: ela põe o software no ecrã assim que estiver pronto.",
           "write": "Deixe o cabo ligado até isto terminar.",
           "write_self": "Transfira o ficheiro e ponha-o no ecrã com o ESPHome Web. Esta página vê o ecrã assim que ele estiver no seu Wi-Fi.",
           "wifi": "Inicia e liga-se ao seu Wi-Fi. Isto demora normalmente menos de um minuto.",
@@ -4389,8 +4567,15 @@
           "ha": "A adicionar ao Home Assistant"
         },
         "may_close": "pode fechar esta janela",
-        "keep_open_title": "Mantenha esta página aberta",
-        "keep_open": "É esta página que põe o software no ecrã, assim que estiver compilado. Se fechar este separador, sair da página ou deixar o computador entrar em suspensão, nada é escrito. Deixe também o cabo USB ligado.",
+        "keep_open_title": "Mantenha o Tessera aberto",
+        "keep_open": "Pode ver outras páginas do Tessera: isto continua. Se fechar este separador, abrir outra coisa no Home Assistant ou deixar o computador entrar em suspensão, para. Deixe também o cabo USB ligado.",
+        "goes_on": "{name} continua em segundo plano. Mantenha o Tessera aberto.",
+        "back_to": "Voltar à instalação",
+        "stopped": "A instalação de {name} parou.",
+        "resume_title": "{name} ainda não está pronto",
+        "resume_lead": "O que já estava feito fica guardado. Ligue o ecrã a este computador com o cabo USB e continue.",
+        "resume_go": "Ligar e continuar",
+        "resume_later": "Mais tarde",
         "show_log": "O que acontece exatamente",
         "to_pages": "Criar as suas páginas",
         "another": "Adicionar outro ecrã",
@@ -4879,9 +5064,28 @@
       },
       "group_ha": "Ligado ao computador do Home Assistant",
       "group_here": "Ligado a este computador",
-      "group_wifi": "Por Wi-Fi"
+      "group_wifi": "Por Wi-Fi",
+      "only_usb": "O seu ecrã não está na lista? O navegador agora só mostra portas USB.",
+      "every_port": "Mostrar todas as portas"
+    },
+    "first_drawing": {
+      "tiles": "A preparar os seus mosaicos",
+      "screens": "A preparar os seus ecrãs",
+      "hint": "Demora um momento na primeira vez e após uma atualização. Depois aparece tudo de imediato.",
+      "fetching": "A obter o que desenha os seus ecrãs: {percent}%",
+      "preparing": "O Home Assistant transfere uma única vez o que precisa para desenhar: {percent}%",
+      "drawing_tiles": "A desenhar os seus mosaicos…",
+      "drawing_screens": "A desenhar os seus ecrãs…",
+      "again": "Não resultou. O Tessera tenta novamente sozinho.",
+      "without": "De momento não é possível desenhar os seus mosaicos, por isso mostram o nome. Tudo o resto funciona e o Tessera continua a tentar. Motivo: {reason}"
     },
     "preview": {
+      "title": "Pré-visualizar",
+      "hint": "O próprio firmware do ecrã, desenhado a partir do layout que está a editar. Toque, mantenha premido e deslize como no ecrã. As alterações ao layout não são guardadas.",
+      "control": "Os toques controlam dispositivos",
+      "control_hint": "Quando ativado, os toques podem controlar dispositivos do Home Assistant e alterar as definições deste painel. Quando desativado, as definições de hardware são só de leitura e as restantes alterações ficam na pré-visualização.",
+      "action_error": "O comando do Home Assistant falhou: {message}",
+      "held": "Nada mudou em casa. Ative \"Os toques controlam dispositivos\" para o fazer a sério.",
       "virtual": "Pré-visualização virtual",
       "intro": "Crie um ecrã com entidades do Home Assistant sem emparelhar hardware. As pré-visualizações são guardadas neste navegador.",
       "profile": "Placa / perfil",
@@ -5239,7 +5443,8 @@
           "doorbell": "Começa quando esta campainha toca (Doorbell rang do Home Assistant).",
           "event": "Começa sempre que este evento dispara.",
           "on": "Começa quando isto liga.",
-          "press": "Começa sempre que é premido."
+          "press": "Começa sempre que é premido.",
+          "signal": "Inicia sempre que isto acontece."
         },
         "back": "Voltar",
         "next": "Seguinte",
@@ -5525,6 +5730,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} secção | {n} secções",
       "from_rooms": "de uma divisão | de {n} divisões",
+      "own_room": "Começa por {room}, a divisão onde este ecrã está.",
       "left_out": "Mais uma entidade não coube neste ecrã; está na biblioteca. | Mais {n} entidades não couberam neste ecrã; estão na biblioteca.",
       "replace": "Substituir as páginas",
       "replace_hint": "O ecrã recebe estas páginas em vez das atuais.",
@@ -5535,6 +5741,7 @@
       "made": "Um esquema de {pages} página está pronto. Desfazer retira-o. | Um esquema de {pages} páginas está pronto. Desfazer retira-o.",
       "offer_title": "Quer que crie um primeiro esquema para si?",
       "offer_text": "O Tessera pode organizar este ecrã com as suas áreas e dispositivos do Home Assistant. Depois pode alterar tudo.",
+      "offer_room": "O Tessera começa por {room}, onde este ecrã está, e segue com o resto da casa. Depois pode alterar tudo.",
       "offer_make": "Criar um primeiro esquema",
       "offer_empty": "Começar vazio"
     },
@@ -5997,6 +6204,41 @@
           "text": "Verá o que está no cartão SD quando o ecrã regressar."
         }
       }
+    },
+    "signals": {
+      "create": "Criar uma automação",
+      "title": "Nova automação: {name}",
+      "description": "Criada nos eventos do Tessera: {name}.",
+      "steps": {
+        "when": {
+          "title": "Quando?",
+          "help": "O que inicia a automação."
+        },
+        "only": {
+          "title": "Só se algo estiver ligado?",
+          "help": "Por exemplo, as luzes do estúdio. Pode saltar este passo ou acrescentar mais condições depois no Home Assistant."
+        },
+        "what": {
+          "title": "O que deve acontecer?",
+          "help": "O que o ecrã faz nesse momento."
+        },
+        "screen": {
+          "title": "Que ecrã?",
+          "help": "Só aparecem os ecrãs que o podem fazer."
+        },
+        "with": {
+          "title": "Como?",
+          "help": "O que deixar desligado fica desligado."
+        }
+      },
+      "contains": "Só com isto em «{field}»",
+      "contains_hint": "Deixe vazio para todas as vezes. As maiúsculas não contam.",
+      "pick_only": "Escolha uma luz, um interruptor ou um sensor",
+      "only": "Só enquanto isto estiver ligado",
+      "nothing": "Nada",
+      "no_screen": "Nenhum ecrã o pode fazer agora. Tem de estar online, com o firmware mais recente.",
+      "tells": "O que comunica ao Home Assistant",
+      "tells_hint": "Para iniciar uma automação sua: adicione lá um acionador, escolha Editar em YAML no menu e cole isto."
     }
   }
 }

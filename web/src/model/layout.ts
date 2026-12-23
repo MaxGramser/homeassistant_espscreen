@@ -342,7 +342,7 @@ export const supportsFirmware = (firmware: string | undefined | null, major: num
 
 // What a tile shows and how big it is, in a few words (editor.displays, editor.sizes); a key it doesn't know stays as it is.
 export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter",
-  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"];
+  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride", "glow", "sky"];
 export const displayName = (display: string) => (DISPLAYS.includes(display) ? t(`editor.displays.${display}`) : display);
 export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.includes(size as Size) ? size : "single"}`);
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];

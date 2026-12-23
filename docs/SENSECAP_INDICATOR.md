@@ -18,7 +18,8 @@ since tested it on Indicators of its own, buzzer included, so the board is **sta
 ## Which panel
 
 Seeed fits the Indicator with one of two panels, **GX** or **DX**, and sells both under the same model numbers: the
-label on the back does not say which one is inside. New screen asks for it when the screen is built:
+label on the back does not say which one is inside. Seeed moved to GX in July 2025 and says most of its stock has it, so
+GX is what New screen has chosen already; take DX only when the touch says so (below):
 
 - **GX** (the default) is an ST7701S that the screen sets up over a small SPI bus, through ESPHome's
   `SEEED-INDICATOR-D1` model. This is the panel the project has tested.

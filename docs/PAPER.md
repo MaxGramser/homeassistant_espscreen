@@ -121,7 +121,10 @@ A camera's still, a cover and a map reach a paper screen the way they reach ever
 a picture of exactly the size they are drawn at. For a glass of ink the app makes that picture in the screen's inks
 before it sends it (`picture_paint.inked`, `core.inks_of`; `tests/test_picture_paint.py`): its tones are spread from
 black to white, and then every pixel becomes one of the inks, with what it lost handed on to its neighbours
-(Floyd-Steinberg). A photo keeps its shades as grain that way. The screen's own raster is made for a tint under a
+(Floyd-Steinberg). A photo keeps its shades as grain that way. The tones are spread three times as far apart at most
+(`SPREAD_MOST`), so a picture that hardly has any, a map of an empty place, stays pale, and only the picture's own tones
+are: the ground in its rounded corners stays the page's, which the screen prints as it prints the page beside it. Until
+2026-12-14 the ground was spread with the picture, and the light grey of a page stood black in the corners of a map. The screen's own raster is made for a tint under a
 word and would lay its pattern over a face, and the app is where the whole picture is known. The screen prints an ink
 as that ink, so what the app made is what stands on the glass, and whatever LVGL draws over a picture (a name on a
 shade) still goes through the ink step.
@@ -188,6 +191,13 @@ What the table says, and why:
   under a graph's line) and the pale share of a state's colour where nothing stands on it (`theme::tint`). **`FIRM`
   is for what is not there**: a tick, a field of a picture. Never a glyph or a word: a tile that cannot be reached
   shows its glyph in ink without its ring, beside the word that says so.
+- **What a fill has not reached is the lighter tone** (`theme::rail`: the rest of a gauge's arc, of a clock's ring), and
+  so is a field with nothing on it (`theme::wash`: the hour so far on a clock). What is there but not lit (`theme::unlit`:
+  the other letters of a word clock) is that tone in four greys and left out in two inks. A disc hardly larger than its
+  glyph (the small icon beside a large value) is no disc: the glyph stands alone. `tests/test_ink_layouts.py` draws every
+  card of the catalogue in two inks and in four, light and dark, and holds that its words and glyphs are ink or paper.
+- **The editor offers on paper what paper shows**: no colours for a tile, a button or a blind's cloth, and no rolling
+  names. What a tile has of them stays with it.
 - **The pale ground under a glyph or under words is paper** (`theme::field`): a module's own disc, a badge, a
   calendar's event. On a lit glass it is the tint; on paper the glyph stands alone, or in a rim where its maker
   gives the ground one. `theme::key_on`, the shade of a key on a card of any colour, is the card's own paper there
@@ -196,7 +206,7 @@ What the table says, and why:
   was no switch at all.
 - **Colour carries no state; a shape does.** A state's colour is ink for any state and the tone of what is not there
   for "off" (`theme::state`). A tile that is on is a disc of ink with its glyph left open in it; a tile that is off
-  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `render_slot`). The same pair
+  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `tile_paint_lvgl.h`). The same pair
   says it wherever a disc carries a state: a key tile, the alarm's and the lock's big disc (armed and locked are the
   disc of ink), the thermostat's mode in use, a round key that is on (`KEY_ON`, `KEY_ON_ICON`). A chosen segment of
   a row, a chosen name and the alarm's chosen mode are ink with their words left open; what is not chosen is its
@@ -337,7 +347,7 @@ pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` an
 paper glass says after every round of LVGL's drawing that drew something how many per mille of the glass it changed.
 The standby says
 whether the screen is at rest (`glass_moment::rest`, once a second from `packages/core.yaml`). `glass_moment::hold`
-is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `runtime_tiles.h`), so the first
+is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `prepared_pages_lvgl.h`), so the first
 page is one print, and `glass_moment::whole` asks for a whole refresh where something else takes the whole glass or
 it stays long: that first page, a turn of the page (`show_page`), a card that opens or closes (`show_detail`,
 `hide_detail`), a change of look (`restyle`), and the screensaver a glass shows while it rests, once, as it comes
@@ -596,8 +606,8 @@ uv run --no-project --python 3.13 --with pillow \
 
 - **The variants** are `reterminalsticky` (lying down, two columns of two cells) and `reterminalsticky-portrait`
   (standing up, one column of four).
-- **`--grid 2x4`** builds the screen with another grid than the board file's own, as New screen does when someone
-  chooses one. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
+- **`--grid 2x4`** builds the screen with another grid than the board file's own, as an owner sets one in the
+  editor. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
   column, they stop with "Invalid tile position" without it.
 - **`--greys`** turns the board's setting Greys on as the program starts, as an owner does on a screen, and every
   picture is then the panel's four greys. Without it the run turns the setting off, and a board that has it is
@@ -905,7 +915,7 @@ pictures of Greys on are pixel for pixel those of a program that started in four
   them), `page-keys.yaml` and `buzzer.yaml` for a board that
   has them, and `sleeps-at-rest.yaml` for one on a battery; the board file's `paper_panel`.
 - `screen_manager/app/`: `boards.json` `inks`, `greys` and `greys_at_first` (from `PAPER_INKS`, `PAPER_GREYS` and
-  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
+  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core/screens.py`, the settings view in `manager/settings.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
 - The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
   `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.

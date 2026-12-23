@@ -12,6 +12,7 @@
     "summary": "Says a line only its own code can say, for the test of a plugin's module in the editor's preview.",
     "tile": "Note",
     "word": "Word",
-    "card": "Probe card"
+    "card": "Probe card",
+    "wired": "Wired"
   }
 }

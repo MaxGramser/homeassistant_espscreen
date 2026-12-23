@@ -335,4 +335,23 @@ int main() {
   drags.begin(3300); assert(drags.accept_slider(3500, 205));                             // 300 ms after the last commit
   drags.begin(3550); assert(drags.accept(3650, 105));                                    // the tile itself: another id
   drags.begin(3700); assert(!drags.accept(3800, 105));                                   // the tile twice within 600 ms
+  // A slow press (screen_input::SlowPress): a tap as it lifts, unless the finger went somewhere else.
+  using Lift = screen_input::SlowPress::Lift;
+  screen_input::SlowPress slow;
+  slow.down(100, 100);
+  assert(slow.lifts(300, 100, false, 30) == Lift::TAP);  // a quick one: every part judges that itself, as it did
+  slow.down(100, 100);
+  slow.rests();
+  assert(slow.lifts(112, 91, true, 30) == Lift::TAP);         // it only rested
+  assert(slow.lifts(112, 91, false, 30) == Lift::NOTHING);    // slid off the key: it changed its mind
+  assert(slow.lifts(131, 100, true, 30) == Lift::NOTHING);    // a slow drag over a wide row
+  assert(slow.lifts(100, 69, true, 30) == Lift::NOTHING);
+  slow.nothing_held();  // a part that also knows a hold, where a hold means nothing
+  assert(slow.lifts(100, 100, true, 30) == Lift::SHORT_TAP);
+  assert(slow.lifts(100, 100, false, 30) == Lift::NOTHING);
+  slow.down(50, 50);  // the next finger starts clean
+  slow.nothing_held();  // said without a long press: a tap handed on by code
+  assert(slow.lifts(50, 50, true, 30) == Lift::TAP);
+  slow.rests();
+  assert(slow.lifts(50, 50, true, 30) == Lift::TAP);
 }

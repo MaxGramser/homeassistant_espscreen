@@ -203,7 +203,7 @@ class BareKeys(unittest.TestCase):
 
     def test_the_host_program_names_a_bare_key_after_its_own_ground(self):
         audit = (ROOT / 'components/smart_display/ink_audit.h').read_text()
-        self.assertRegex(audit, r"(?s)seen\.push_back\(\{'G', area, \"\"\}\);.*bare\(obj, d->color\)\) seen\.push_back\(\{'B', area, words_of\(obj\)\}\);")
+        self.assertRegex(audit, r"(?s)seen\.push_back\(\{'G', area, \"\"\}\);.*bare\(obj, d->color\)\)\s+seen\.push_back\(\{'B', area, words_of\(obj\)\}\);")
 
 
 class Read(unittest.TestCase):

@@ -1,0 +1,14 @@
+# ESP Screens - the FT6336 and its family, a capacitive touch controller on I2C that reports pixels of the panel (a
+# part: docs/PROFILES.md, "Parts"). ESPHome's own ft63x6 platform on the board's `touch_bus`, read every 20 ms: a finger
+# that moves between two reads is what LVGL counts as a swipe. features/capacitive-touch.yaml is what a touch then does.
+# The pixels are the panel's own, so the touch transform stays the core's.
+#
+# A board whose touch panel has its reset or its interrupt wired to the chip adds them with
+# `touchscreen: - id: !extend ts_touch` (`reset_pin`, `interrupt_pin`); with the interrupt ESPHome reads the panel on
+# that and stops polling it.
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms

@@ -42,9 +42,6 @@ packages:
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "sensecapd1"
-  # This board's own firmware revision (docs/BOARD_RELEASES.md), app 0.4.124 in the CHANGELOG.
-  # The next shared release takes this line out again.
-  SCREEN_FIRMWARE_VERSION: "0.77.1"
   DEVICE_NAME: "sensecapd1-new"
   DEVICE_FRIENDLY_NAME: "My SenseCAP Indicator"
   STANDBY_KEY_PIN: GPIO38                        # the standby key (features/standby-key.yaml)
@@ -94,7 +91,6 @@ esp32:
 # The USB-C port reaches the ESP32-S3 through a CH340, beside a second USB interface of the RP2040.
 logger:
   hardware_uart: UART0
-  tx_buffer_size: 2048
 
 # The PCA9535 expander and the touch panel share this bus.
 i2c:

@@ -13,7 +13,8 @@ from firmware import Firmware  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_ssid': 'ssid', 'wifi_password': 'password'}
@@ -58,10 +59,10 @@ class DownloadChecks(unittest.TestCase):
     def test_the_download_target_is_checked_before_anything_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
-            with patch('firmware.shutil.which', return_value=None):
+            with patch('shutil.which', return_value=None):
                 with self.assertRaisesRegex(ValueError, 'ESPHome CLI is missing'):
                     f.install({**PROFILE, 'target': 'download'})
-            with patch('firmware.shutil.which', return_value='/usr/bin/esphome'):
+            with patch('shutil.which', return_value='/usr/bin/esphome'):
                 f.task = Mock(done=lambda: False)
                 with self.assertRaisesRegex(ValueError, 'already running'):
                     f.install({**PROFILE, 'target': 'download'})
@@ -138,6 +139,22 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((name, path.read_bytes()), ('kitchen.factory.bin', b'\xe9factory-kitchen'))
             self.assertEqual((f.installed, f.downloaded), (set(), {'kitchen.yaml'}))
 
+    async def test_the_automatic_clean_up_keeps_an_image_until_the_page_fetched_it(self):
+        # GitHub #591: built for the page, the image's build folder stays until the page fetched it.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
+            f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
+            f.install({**PROFILE, 'target': 'download'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.image('kitchen.yaml')
+            self.assertEqual(f.unfetched_folders(), set())
+            f.start({'file': 'kitchen.yaml', 'action': 'build'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.start({'file': 'kitchen.yaml', 'action': 'validate'})
+            self.assertEqual(f.unfetched_folders(), set(), 'a new job withdraws the image')
+            await f.task
+
     async def test_a_screen_flashed_from_the_browser_counts_as_installed(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
@@ -161,8 +178,8 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             f.create({**PROFILE, 'board': 'guition', 'name': 'hall', 'friendly_name': 'Hall'})
             (Path(tmp) / 'esphome' / 'other.yaml').write_text('esphome:\n  name: other\n')
             status = f.status()
-            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3'},
-                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32'}, {'file': 'other.yaml'}])
+            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3', 'board': 'guition'},
+                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32', 'board': 'cyd'}, {'file': 'other.yaml'}])
             self.assertEqual({key: board['chip'] for key, board in status['boards'].items()}.get('cyd'), 'ESP32')
 
     async def test_a_build_without_a_factory_image_fails_instead_of_offering_nothing(self):

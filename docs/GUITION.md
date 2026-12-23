@@ -55,7 +55,7 @@ at six or fewer, or with **Page buttons** off, and the tiles then grow to 218 ×
 the columns and rows, from one by one up to three columns of five. Four rows fit eight smaller tiles on a page, about
 11 mm high, for a screen with many switches; three keep them larger and easier to read. The screen takes the new grid
 with the next save, without a new build, and the layout moves along: what no longer fits on a page moves on to a new
-page after it. New screen starts every Guition on three rows and offers another grid under Advanced.
+page after it. New screen starts every Guition on three rows.
 
 <img src="images/guition-four-rows.png" width="100%" alt="The same thirteen tiles on the 4-inch Guition, rendered from the firmware: three pages with three rows each above, and three pages with four rows below, where the tiles are smaller and the same tiles need fewer pages">
 

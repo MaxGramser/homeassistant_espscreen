@@ -59,5 +59,5 @@ knob of a switch or slider (3), the pressed colour on these boards (2) and a plu
 
 ## Pointers
 
-docs/THEME.md "A card's look", docs/PAGES.md "Sections", `runtime_tiles.h` (`CardScope`, `card_surface`,
+docs/THEME.md "A card's look", docs/PAGES.md "Sections", `widgets_lvgl.h` (`CardScope`, `card_surface`,
 `card_ground`), `theme.h` (`LookScope`, `restyle_card`, `Face`), `module_sections.h` (`place`).

@@ -42,20 +42,32 @@ lv_point_t position{};
 bool pressed = false, dirty = true;
 uint32_t epoch = 0, epoch_at = 1000;
 std::string last_result, diagnostics, outgoing_action;
+// The passes in which the plugins get their moments ahead of time: the second of their cards on the glass
+// (tessera::Tile::on_tick) and their own quarter of one after it (Plugin::on_interval), in which many ask the app what
+// their cards need. On a screen those come within a second of a card's page or of an answer, which nobody sees pass; the
+// editor looks at a page for a few milliseconds and keeps what it sees. Two, since a page that just came is drawn as its cards asked in the
+// second pass.
+int moments_owed = 0;
 // What each card on the glass last looked like, by its slot in the layout: a count that goes up each time the card's
 // own pixels changed in a frame (preview_cards reports it). The editor copies a card it shows only when its count
-// moved, so a frame in which nothing changed, or in which another card changed, costs it nothing. Told from the
-// pixels of the cards LVGL drew something of (`redrawn`), since a card redrawn the same has not changed.
+// moved, so a frame in which nothing changed, or in which another card changed, costs it nothing. Told from what LVGL
+// drew (`redrawn`): the flush compares as it writes and keeps no area that is drawn the same, so a card that lies in one
+// has changed and none of its pixels is read again. Only in the frames after a page came on the glass, where everything
+// was another page's, is a card told from what it looked like itself (`pixels`, 0 for not known): reading every pixel of
+// the six cards a name rolls on cost two fifths of the step (2026-12-15).
 struct Seen { uint64_t pixels = 0; uint32_t count = 0; };
 std::map<uint16_t, Seen> seen;
 std::vector<lv_area_t> redrawn;
+int came = 0;  // the frames left in which the page that came is settling
 
 // A glass of ink (docs/PAPER.md, "Seeing it without a screen"): what LVGL drew goes through the paper glass's own ink
 // step before the editor sees it, as on the screen at every flush (components/paper_glass/paper_glass.cpp): cut to the
 // RGB565 the glass is flushed in, then paper_ink::block(), edges, rasters and all. The canvas then shows the panel's
 // inks, the pixels a screen prints and the host render takes.
 std::vector<uint8_t> ink_in, ink_out;
-void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
+// Whether anything looks different for it.
+bool print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
+  uint32_t changed = 0;
   const int columns = area->x2 - area->x1 + 1, rows = area->y2 - area->y1 + 1;
   ink_in.resize(size_t(columns) * rows * 2);
   ink_out.resize(ink_in.size());
@@ -75,25 +87,33 @@ void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
       const uint32_t five = ink_out[i * 2 + 1] >> 3;
       const uint8_t inks = paper::inks();
       const uint32_t g = paper_ink::seen(paper_ink::level_of(uint8_t(five << 3 | five >> 2), inks), inks);
-      framebuffer[size_t(area->y1 + y) * width + area->x1 + x] = g | g << 8 | g << 16 | 0xFF000000u;
+      uint32_t &to = framebuffer[size_t(area->y1 + y) * width + area->x1 + x];
+      const uint32_t now = g | g << 8 | g << 16 | 0xFF000000u;
+      changed |= to ^ now;
+      to = now;
     }
   }
+  return changed != 0;
 }
 
 void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
+  uint32_t changed = 0;
   if (paper::is()) {
-    print_in_ink(area, pixels);
+    changed = print_in_ink(area, pixels);
   } else {
     // LVGL's native 32-bit pixels are BGRA; ImageData is RGBA. Its draw memory is the glass itself (direct mode): only
     // what changed was drawn in it, and only that is turned around here, whatever the size of the glass.
     for (int y = area->y1; y <= area->y2; ++y) {
       const uint32_t *from = draw_buffer.data() + size_t(y) * width;
       uint32_t *to = framebuffer.data() + size_t(y) * width;
-      for (int x = area->x1; x <= area->x2; ++x)
-        to[x] = (from[x] & 0x0000FF00u) | (from[x] & 0xFFu) << 16 | (from[x] >> 16 & 0xFFu) | 0xFF000000u;
+      for (int x = area->x1; x <= area->x2; ++x) {
+        const uint32_t now = (from[x] & 0x0000FF00u) | (from[x] & 0xFFu) << 16 | (from[x] >> 16 & 0xFFu) | 0xFF000000u;
+        changed |= to[x] ^ now;
+        to[x] = now;
+      }
     }
   }
-  redrawn.push_back(*area);
+  if (changed) redrawn.push_back(*area);
   lv_display_flush_ready(d);
 }
 
@@ -106,12 +126,13 @@ void note_cards() {
     const int x2 = std::min<int>(box.x2, width - 1), y2 = std::min<int>(box.y2, height - 1);
     if (std::none_of(redrawn.begin(), redrawn.end(), [&](const lv_area_t &a) {
           return a.x1 <= x2 && a.x2 >= x1 && a.y1 <= y2 && a.y2 >= y1; })) continue;
+    Seen &card = seen[runtime_tiles::model.slots[w.index]];
+    if (!came) { card.pixels = 0; ++card.count; continue; }
     uint64_t pixels = 1469598103934665603ull;  // FNV-1a over the card's own pixels, and its box
     const auto mix = [&pixels](uint32_t value) { pixels = (pixels ^ value) * 1099511628211ull; };
     mix(uint32_t(x1)); mix(uint32_t(y1)); mix(uint32_t(x2)); mix(uint32_t(y2));
     for (int y = y1; y <= y2; ++y)
       for (int x = x1; x <= x2; ++x) mix(framebuffer[size_t(y) * width + x]);
-    Seen &card = seen[runtime_tiles::model.slots[w.index]];
     if (!card.count || card.pixels != pixels) { card.pixels = pixels; ++card.count; }
   }
 }
@@ -121,7 +142,28 @@ void read_pointer(lv_indev_t *, lv_indev_data_t *data) {
   data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
-void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; }
+// Lines too long for their room stand at their beginning instead of rolling by (preview_still): the editor shows a page
+// nobody points at as a picture, and one taken halfway would begin in the middle of a name. Their animation is put far
+// before its start, so no step of the clock brings it on, whatever the time between two frames; let go, each begins
+// its round after a moment. The round itself stays LVGL's and rolling_line.h's.
+bool lines_held = false;
+constexpr int32_t HELD = -0x3FFFFFFF, BEGIN = -500;
+void hold_lines(lv_obj_t *part) {
+  if (lv_obj_check_type(part, &lv_label_class) && lv_label_get_long_mode(part) == LV_LABEL_LONG_SCROLL_CIRCULAR) {
+    if (lv_anim_t *a = lv_anim_get(part, nullptr)) {
+      if (lines_held) {
+        a->act_time = HELD;
+        auto &offset = reinterpret_cast<lv_label_t *>(part)->offset;
+        if (offset.x) { offset.x = 0; lv_obj_invalidate(part); }
+      } else if (a->act_time < HELD / 2) {
+        a->act_time = BEGIN;
+      }
+    }
+  }
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i) hold_lines(lv_obj_get_child(part, i));
+}
+
+void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; came = 3; }
 void nav(lv_event_t *event) {
   int step = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (screen_input::touch_guard.accept_repeat(esphome::millis(), step < 0 ? 11 : 12)) {
@@ -221,6 +263,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
+  runtime_tiles::touch_input::listen();
   show_page();
   return 1;
 }
@@ -230,6 +273,7 @@ const char *preview_receive(const char *message) {
   // A browser has no HA inbox entity, but firmware image events need an address.
   runtime_tiles::inbox = "preview";
   dirty = true;
+  moments_owed = 2;
   return last_result.c_str();
 }
 // The screen's Dark mode (app 0.4.86), through the same setting and theme::set_dark the screen's own switch takes.
@@ -241,7 +285,7 @@ void preview_dark(int on) {
   theme::set_dark(settings_screen::dark_mode != 0);
   dirty = true;
 }
-void preview_settings(const char *message) { preview_settings_host::receive(message); dirty = true; }
+void preview_settings(const char *message) { preview_settings_host::receive(message); }
 void preview_extras(const char *message) { preview_settings_host::receive_extras(message); dirty = true; }
 void preview_settings_controls(int on) {
   preview_settings_host::controls = on != 0;
@@ -333,7 +377,19 @@ int preview_show(int target) {
   if (target < 0 || target >= (int) runtime_tiles::model.pages) return 0;
   page = target;
   show_page();
+  moments_owed = 2;
   return 1;
+}
+// 1: names and lines too long for their room stand still at their beginning; 0: they roll by, as on a screen.
+// What moves by itself (an icon at work, a robot on its floor) stands at its first drawing with them.
+void preview_still(int on) {
+  const bool hold = on != 0;
+  if (hold != screen_motion::held) {
+    screen_motion::held = hold;
+    for (size_t i = 0; i < runtime_tiles::model.count; ++i) runtime_tiles::refresh_tile(i, redraw_log::TileWhy::state);
+    runtime_tiles::redraw_detail();
+  }
+  lines_held = hold;
 }
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
 int preview_render() {
@@ -350,12 +406,19 @@ int preview_render() {
     image_tick = esphome::millis(); runtime_tiles::camera_tick();
   }
   if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
+  if (moments_owed) {
+    --moments_owed;
+    plugin_host::tick_cards(runtime_tiles::now_epoch());
+    plugin_host::tick(esphome::millis(), false);
+  }
+  hold_lines(lv_screen_active());
   lv_timer_handler();
   lv_refr_now(display);
-  if (redrawn.empty()) return 0;
-  note_cards();
+  const bool drew = !redrawn.empty();
+  if (drew) note_cards();
   redrawn.clear();
-  return 1;
+  if (came) --came;
+  return drew;
 }
 const uint32_t *preview_frame() { return framebuffer.data(); }
 // The cards on the glass now, for the editor's own drawing of the same page: where each stands in the frame, which
@@ -386,8 +449,8 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
   using namespace runtime_tiles;
   if (!tile_pictures_supported() || !fresh()) return false;
   // As a round of the loader asks (card_picture_wants): a tile's own picture, a plugin's places, a player's cover.
-  const bool cover = w.extra_mode == "media" && !w.cover_mark.empty();
-  if (!t.pictured() && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
+  const bool cover = w.drawn == Drawn::MEDIA && !w.cover_mark.empty();
+  if (!(t.pictured() && !keeps_icon(t)) && !(w.drawn==Drawn::PLUGIN && plugin_host::pictured(w)) && !cover) return false;
   if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
@@ -481,7 +544,7 @@ const char *preview_layout() {
         const auto &t = runtime_tiles::model.tiles[w.index];
         auto c = cards.add<JsonObject>();
         c["object"] = id; c["entity"] = t.entity; c["display"] = t.display;
-        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = w.extra_mode;
+        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = name_of(w.drawn);
       }
     }
     lv_area_t box; lv_obj_get_coords(object, &box);
@@ -539,6 +602,7 @@ const char *preview_diagnostics() {
   JsonDocument doc;
   doc["page"] = page;
   doc["count"] = runtime_tiles::model.count;
+  doc["drawn"] = runtime_tiles::cards_drawn;
   doc["columns"] = runtime_tiles::grid.columns;
   doc["rows"] = runtime_tiles::grid.rows;
   doc["source"] = ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256;
@@ -550,7 +614,7 @@ const char *preview_diagnostics() {
     tile["x"] = bounds.x1; tile["y"] = bounds.y1;
     tile["width"] = lv_obj_get_width(w.tile); tile["height"] = lv_obj_get_height(w.tile);
     tile["title"] = lv_label_get_text(w.title);
-    tile["mode"] = w.extra_mode;
+    tile["mode"] = name_of(w.drawn);
     tile["state"] = runtime_tiles::model.tiles[w.index].state;
     // Under way: a command the tile waits for, or a wish Home Assistant has not squared yet (docs/OPTIMISTIC.md).
     tile["pending"] = runtime_tiles::model.tiles[w.index].pending || runtime_tiles::wish_live(runtime_tiles::model.tiles[w.index].entity);

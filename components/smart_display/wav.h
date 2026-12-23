@@ -1,8 +1,8 @@
 #pragma once
-// A WAV file's sound: where its samples are and what they are (docs/SCREEN_FILES.md). ESP Screen Manager sends sounds as
-// plain RIFF/WAVE with PCM samples, which a browser plays as they are too (the editor's preview of a ringtone). This reads
-// the chunks `fmt ` and `data` in any order and skips the rest (LIST and the like), and says no to anything that is not
-// PCM: a compressed format, a size that runs past the file, a block that does not match its channels and bits.
+// A WAV file's sound: where its samples are and what they are (docs/SCREEN_FILES.md). ESP Screen Manager sends sounds
+// as plain RIFF/WAVE with PCM samples, which a browser plays as they are too (the editor's preview of a ringtone). This
+// reads the chunks `fmt ` and `data` in any order and skips the rest (LIST and the like), and says no to anything that
+// is not PCM: a compressed format, a size that runs past the file, a block that does not match its channels and bits.
 //
 // Pure: tests/test_wav.cpp checks it on a PC.
 #include <cstddef>
@@ -18,7 +18,10 @@ struct Sound {
   size_t offset = 0, size = 0;  // the samples: `size` bytes from `offset`, whole frames only
 };
 
-inline uint32_t le32(const uint8_t *p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
+inline uint32_t le32(const uint8_t *p) {
+  return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
+}
+
 inline uint16_t le16(const uint8_t *p) { return uint16_t(p[0] | p[1] << 8); }
 
 inline Sound read(const uint8_t *data, size_t size) {

@@ -5,12 +5,13 @@
 //
 // What it knows: the menu as the app sends it (op "saver_menu"), which option of each row is chosen, and what a tap
 // tells the app. The app keeps the screensaver's choice (screen_manager/app/screen_saver.py): it sends the rows in the
-// screen's language with every option this screen can show, the plugins' faces among them, and the screen sends back the
-// one a finger chose (`esphome.screen_saver_choice`). The row shows it at once and the app's next menu squares it.
-// What it does not know: LVGL, the settings page, the app's rules of the order or of a face. module_saver_menu.cpp makes
-// the rows of the page from it and sends the change.
+// screen's language with every option this screen can show, the plugins' faces among them, and the screen sends back
+// the one a finger chose (`esphome.screen_saver_choice`). The row shows it at once and the app's next menu squares it.
+// What it does not know: LVGL, the settings page, the app's rules of the order or of a face. module_saver_menu.cpp
+// makes the rows of the page from it and sends the change.
 //
-// Pure: tests/test_saver_menu.cpp checks it on a PC; tests/test_saver_menu.py checks what the app sends it and takes back.
+// Pure: tests/test_saver_menu.cpp checks it on a PC; tests/test_saver_menu.py checks what the app sends it and takes
+// back.
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -28,11 +29,13 @@ struct Option {
   std::string id, words;
   bool operator==(const Option &other) const { return id == other.id && words == other.words; }
 };
+
 struct Choice {
-  std::string key, words;      // the app's key of the row ("first", "face") and its name in the screen's language
+  std::string key, words;  // the app's key of the row ("first", "face") and its name in the screen's language
   std::vector<Option> options;
-  int chosen = -1;             // the option shown as chosen, -1 for none of them
+  int chosen = -1;  // the option shown as chosen, -1 for none of them
 };
+
 struct Menu {
   std::string title, show_words;  // the words above the card, the switch's name
   bool show = false;
@@ -72,11 +75,13 @@ inline bool same_shape(const Menu &a, const Menu &b) {
 struct Change {
   std::string key, value;
 };
+
 // Show in standby turned on or off: the switch stands that way at once.
 inline Change toggle(Menu &menu, bool on) {
   menu.show = on;
   return {SHOW, on ? "1" : "0"};
 }
+
 // An option of a row chosen: it is marked at once, and the change says which. False for a row or an option that is not
 // there, or the one already chosen: nothing to tell.
 inline bool choose(Menu &menu, size_t row, int option, Change &out) {

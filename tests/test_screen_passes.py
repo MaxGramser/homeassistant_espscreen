@@ -1,4 +1,4 @@
-"""A screen that does not answer holds up nobody but itself (Manager.start_pass, the sync loop of screen_manager/app/server.py).
+"""A screen that does not answer holds up nobody but itself (Manager.start_pass, the sync loop of screen_manager/app/manager/delivery.py).
 
 The app once went over its screens in one line, and a screen that was unplugged held each of the others for its time-out:
 the keypad of an alarm that counted down came four seconds late on them, or after the code was no longer asked
@@ -21,7 +21,8 @@ from page_delivery import Sender  # noqa: E402
 from page_layout import compile_tiles  # noqa: E402
 from test_page_delivery import Screen  # noqa: E402
 try:
-    from server import HomeAssistant, Manager
+    from home_assistant import HomeAssistant
+    from manager import Manager
     from test_alert_broadcast import fake_ha
     HAS_AIOHTTP = True
 except ImportError:

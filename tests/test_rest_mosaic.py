@@ -29,7 +29,7 @@ HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import lan_address
-    from server import Manager
+    from manager import Manager
 
 PLAYER = 'media_player.spotify'
 AT_REST = 2048     # SELECT_SOURCE alone: what Spotify reports while it plays nowhere

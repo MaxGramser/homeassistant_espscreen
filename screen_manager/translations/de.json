@@ -237,8 +237,7 @@
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
       "updating": "Wird aktualisiert...",
-      "confirmed": "Von Home Assistant bestätigt",
-      "no_answer": "Keine Antwort"
+      "no_response": "Keine Reaktion"
     },
     "alert": {
       "notification": "Benachrichtigung",
@@ -287,6 +286,7 @@
       "pause_cleaning": "Reinigung pausieren",
       "pause": "Pause",
       "resume": "Fortsetzen",
+      "starting": "Startet…",
       "start_cleaning": "Reinigung starten",
       "clean": "Reinigen",
       "dock": "Station",
@@ -366,7 +366,13 @@
       "live": "Live",
       "recording": "Aufnahme",
       "tap_to_view": "Ansehen",
-      "no_image_yet": "Noch kein Bild"
+      "no_image_yet": "Noch kein Bild",
+      "zoom": "Zoom",
+      "privacy_on": "Privatsphäre-Modus ist an",
+      "privacy_hint": "Die Kamera sieht und hört nichts",
+      "privacy_end": "Ausschalten",
+      "controls": "Steuerung",
+      "hold": "Halten"
     },
     "calibration": {
       "title": "Folge der Kalibrierung",
@@ -771,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
+    },
+    "zoom": {
+      "people": "Im Meeting",
+      "everyone": "Alle",
+      "speaker": "Sprecher",
+      "mute_all": "Alle stummschalten",
+      "waits": "Möchte beitreten",
+      "hand": "Hebt die Hand",
+      "speaks": "Spricht",
+      "pinned": "Angeheftet",
+      "asked": "Um Ton gebeten",
+      "host": "Host",
+      "nobody": "Noch niemand sonst da",
+      "options": "Optionen",
+      "sound": "Ton"
+    },
+    "clock_page": {
+      "title": "Uhr",
+      "today": "Heute",
+      "this_week": "Diese Woche",
+      "day_of": "Tag {n} von {total}",
+      "days_left": "noch 1 Tag | noch {n} Tage",
+      "time_left": "noch {hours} Std. {minutes} Min.",
+      "week": "Kalenderwoche",
+      "week_note": "ISO, von {total}",
+      "day_of_year": "Tag des Jahres",
+      "of_total": "von {total}",
+      "month": "Monat",
+      "month_note": "{month}, Quartal {q}",
+      "leap_year": "Schaltjahr",
+      "yes": "Ja",
+      "no": "Nein",
+      "next_leap": "das nächste ist {year}",
+      "year_days": "{n} Tage",
+      "zone": "Zeitzone",
+      "zone_winter": "{zone}, Winterzeit",
+      "zone_summer": "{zone}, Sommerzeit",
+      "summer_time": "Sommerzeit",
+      "winter_time": "Winterzeit",
+      "clock_forward": "Uhr eine Stunde vor",
+      "clock_back": "Uhr eine Stunde zurück",
+      "no_change": "Kein Wechsel",
+      "same_all_year": "ganzjährig gleich",
+      "synced": "Synchronisiert",
+      "not_yet": "Noch nicht",
+      "unix": "Unix-Zeit",
+      "unix_note": "Sekunden seit 1970",
+      "moon": "Mond",
+      "waxing_full": "zunehmend, voll am {date}",
+      "waning_new": "abnehmend, neu am {date}"
     }
   },
   "addon": {
@@ -1150,6 +1206,7 @@
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
       },
+      "map_picture_none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
       "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC.",
       "storage": {
         "offline": "Der Bildschirm antwortet gerade nicht.",
@@ -1256,7 +1313,9 @@
           "map": "Karte",
           "rooms": "Räume wählen",
           "routines": "Routinen",
-          "map_rooms": "Karte und Räume"
+          "map_rooms": "Karte und Räume",
+          "floor": "Boden",
+          "floor_wood": "Holzboden"
         },
         "cover": {
           "buttons": "Öffnen, Stopp, Schließen",
@@ -1669,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Jetzt",
+        "none": "Kein Meeting"
+      },
       "builtin": {
         "clock": "Uhr",
         "nightstand": "Nachttischuhr",
@@ -1778,7 +1841,8 @@
           "lcd": "LCD",
           "wander": "Wandernde Stunde",
           "onedot": "Ein Punkt",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Wetter"
         }
       }
     },
@@ -1843,6 +1907,28 @@
     },
     "sounds": {
       "test": "Klingelton-Test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "planned": "Zur geplanten Zeit",
+        "planned_hint": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_hint": "Etwa eine halbe Minute, nachdem jemand dabei ist",
+        "ended": "Wenn es vorbei ist",
+        "ended_hint": "Etwa eine halbe Minute, nachdem alle gegangen sind",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Die Nummer, oder next für das nächste in deiner Liste",
+        "start": "Geplante Zeit",
+        "join": "An einem Meeting teilnehmen",
+        "join_hint": "Er wacht auf und geht in das Meeting.",
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "leave": "Das Meeting verlassen",
+        "leave_hint": "Für die anderen geht das Meeting weiter"
+      }
     }
   },
   "editor": {
@@ -1880,9 +1966,14 @@
       "ideas": "Ideen"
     },
     "api": {
-      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+      "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
+      "no_answer": "Home Assistant hat nicht rechtzeitig geantwortet."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Auftrag kopiert",
+        "selected": "Kopieren hat nicht geklappt. Markiere den Text selbst."
+      },
       "api_key": {
         "copied": "API-Schlüssel kopiert.",
         "selected": "API-Schlüssel ist markiert. Kopiere ihn mit Ctrl+C oder Command+C."
@@ -1962,7 +2053,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -2174,6 +2268,8 @@
     },
     "page": {
       "label": "Seite {page}",
+      "updating": "Wird aktualisiert",
+      "updating_hint": "Diese Kacheln sind von deinem letzten Besuch. Sie werden gerade aktualisiert.",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
       "edit_pager": "Seitennavigation und Dock einstellen",
@@ -2237,6 +2333,8 @@
       "resize": "Ziehen, um die Bibliothek zu vergrößern oder zu verkleinern",
       "filter_label": "Nach Art filtern",
       "no_room": "Ohne Raum",
+      "room_all": "Alle {n} zeigen",
+      "room_fewer": "Weniger zeigen",
       "tiles": {
         "view": "Wie die Bibliothek Entitäten zeigt",
         "best": "Passend",
@@ -2347,7 +2445,9 @@
         "card": "„{name}“, eine eigene Ansicht auf dem Bildschirm",
         "bar": "Element der Kopfleiste „{name}“",
         "settings": "Einstellungen",
-        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins"
+        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins",
+        "tells": "Kann eine Automatisierung starten: {name}",
+        "does": "Eine Automatisierung kann auslösen: {name}"
       },
       "may": {
         "title": "Was es darf",
@@ -2713,7 +2813,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Diese Kachel siehst du auf dem Bildschirm selbst.",
+      "on_screen": "Auf dem Bildschirm",
       "from": "Eine Kachel des Plugins {plugin}",
       "details": "Plugin-Details",
       "options": "Optionen",
@@ -2721,7 +2821,6 @@
       "less": "Weniger",
       "more": "Mehr",
       "from_fetch": "Die Auswahl kommt aus der eigenen Datenquelle des Plugins, über Tessera.",
-      "on_screen": "Auf dem Bildschirm",
       "sizes": "Von {min} bis {max}; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
@@ -2806,6 +2905,8 @@
       "watch": "großer Wert",
       "forecast": "Tagesvorhersage",
       "hourly": "stündliche Vorhersage",
+      "glow": "mit Licht gefüllt",
+      "sky": "Himmel",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -2857,6 +2958,11 @@
         "watch": "Großer Wert",
         "forecast": "Tagesvorhersage",
         "hourly": "Stündliche Vorhersage",
+        "glow": "Mit Licht gefüllt",
+        "sky": "Himmel",
+        "glow_hint": "Die ganze Kachel ist das Licht der Lampe, so weit sie gedimmt ist. Zum Dimmen mit dem Finger darüberziehen, zum Schalten tippen, für die Karte halten.",
+        "sky_hint": "Die Kachel ist der Himmel draußen: ziehende Wolken, Regen, Schnee und Sterne, mit der Temperatur darauf.",
+        "scene_needs_board": "Dieser Bildschirm hat nicht genug Speicher dafür und zeigt die Standardkachel.",
         "graph": "Diagramm",
         "meter": "Messanzeige",
         "sunpath": "Sonnenbahn",
@@ -2891,6 +2997,7 @@
         "onedot": "Ein Punkt",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekunden",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
@@ -3046,6 +3153,28 @@
         "50": "50 %",
         "100_hint": "Wie in Home Assistant: 0 % ist geschlossen, 100 % ganz offen.",
         "50_hint": "Für Lamellen, die bei 50 % offen und bei 0 % und 100 % in die eine und die andere Richtung geschlossen sind, wie der SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Deine eigene Karte",
+        "hint": "Ein eigener Grundriss ersetzt die Karte, die dein Roboter zeichnet. Er gehört zum Roboter: Du legst ihn einmal fest, und jede Kachel auf jedem Bildschirm hat ihn. Der Roboter fährt weiter darauf.",
+        "none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
+        "robots": "Die Karte des Roboters",
+        "download": "Diese Karte herunterladen",
+        "use": "Grundriss für {robot} wählen",
+        "belongs": "Der Standard für {robot}.",
+        "belongs_map": "Der Standard für {robot} auf der Karte {map}.",
+        "screens": "Jetzt auf {screens}. Ein Bildschirm, den du später hinzufügst, zeigt ihn auch.",
+        "another": "Anderes Bild",
+        "place": "Ausrichten",
+        "place_hint": "Ziehe dein Bild, bis seine Wände auf denen des Roboters liegen.",
+        "size": "Größe",
+        "again": "Neu auflegen",
+        "done": "Fertig",
+        "remove": "Karte des Roboters verwenden",
+        "remove_ask": "Wieder die Karte des Roboters verwenden? Dein Bild wird entfernt.",
+        "prompt_title": "Von einer KI zeichnen lassen",
+        "prompt": "Zeichne diesen Grundriss in einem klaren, modernen Stil neu. Lass jede Wand, jede Türöffnung und jeden Raum an genau derselben Stelle und in derselben Größe, und lass das ganze Bild bei 1536 x 1024 Pixeln mit denselben Rändern. Genau von oben gesehen, ohne Perspektive, ohne Text, ohne Beschriftung und ohne Möbel, die hier nicht stehen. Sanfte Farben je Raum, scharfe Wände, ein einfarbiger Hintergrund.",
+        "prompt_copy": "Auftrag kopieren"
       },
       "cover": {
         "title": "Abdeckung",
@@ -3307,7 +3436,6 @@
           "blue-grey": "Blaugrau"
         }
       },
-      "anchor_hint": "Klicke auf das Symbol, um ein anderes zu wählen, oder auf den Namen, um die Kachel umzubenennen",
       "grow": {
         "title": "Platz für mehr Steuerung",
         "applied": "Bei {columns} × {rows} passt mehr Steuerung. Wähle, was diese Kachel zeigt; ändern kannst du es später unter Steuerung.",
@@ -3411,6 +3539,8 @@
         "who": "Ruft an",
         "who_hint_all": "Ein Tippen öffnet die Liste der Bildschirme.",
         "who_hint_one": "Ein Tippen ruft diesen Bildschirm sofort an.",
+        "who_hint_zoom": "Die Kachel sagt, welches Meeting und wann. Ein Tipp und du bist dabei.",
+        "next_zoom": "Das nächste Zoom-Meeting",
         "everyone": "Aus der Liste wählen",
         "kind": "Art des Anrufs",
         "kind_hint": "Video braucht das Plugin Screen camera mit dem Teil Video auf beiden Bildschirmen, sonst wird es ein Anruf mit Ton.",
@@ -3526,6 +3656,29 @@
             "automation": "Welche Automatisierung?",
             "press": "Welche Taste?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Steuerung",
+        "panel": "Bedienfeld in der Vollansicht",
+        "panel_hint": "Neben oder unter dem Bild, wenn die Kamera geöffnet wird: die Richtungen, der Zoom und der Privatsphäre-Modus. Die anderen Schalter stehen auf einer eigenen Seite.",
+        "found": "Gefunden auf {device}: alles ist von selbst eingestellt. Schalte aus, was du nicht willst, oder wähle eine andere Entität.",
+        "none": "Am Gerät dieser Kamera wurde nichts zum Steuern oder Schalten gefunden. Wähle für jeden gewünschten Teil eine Entität.",
+        "auto": "Wie gefunden: {name}",
+        "auto_none": "Nicht gefunden",
+        "off": "Aus",
+        "roles": {
+          "move": "Richtungen",
+          "home": "Wachposition",
+          "zoom": "Zoom",
+          "presets": "Positionen",
+          "mode": "Tag und Nacht",
+          "privacy": "Privatsphäre-Modus",
+          "tracking": "Verfolgung",
+          "ir": "Infrarot",
+          "light": "Licht",
+          "sleep": "Ruhemodus",
+          "siren": "Sirene"
         }
       }
     },
@@ -3789,7 +3942,8 @@
           "lcd": "LCD",
           "wander": "Wandernde Stunde",
           "onedot": "Ein Punkt",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Wetter"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",
@@ -3798,6 +3952,9 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "library_seconds": "Sekunden",
+        "sky_clock": "Uhr anzeigen",
+        "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",
         "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
@@ -3895,7 +4052,7 @@
       "phases": {
         "install": "Wird erstellt und installiert…",
         "verify": "Warte, bis der Bildschirm wieder da ist…",
-        "settle": "Prüfe, ob er stabil bleibt…",
+        "settle": "Prüfen, ob er stabil bleibt. Lass ihn noch eine Minute am Strom…",
         "ready": "Vorab erstellt: wird installiert, sobald die Bildschirme davor ihre Prüfung bestanden haben"
       },
       "new_language": "Neue Sprache: {name}",
@@ -4109,6 +4266,11 @@
           "on": "Im Editor sichtbar",
           "off": "Aus"
         },
+        "drawing": {
+          "title": "Kacheln zeichnen",
+          "browser": "Von diesem Browser",
+          "app": "Von Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4126,6 +4288,17 @@
         "hint": "Ausgeschaltet verschwinden Schaltfläche und Chat in jedem Browser, der diese App öffnet. Deine Seiten bleiben, wie sie sind.",
         "on": "Layoutbot ist wieder im Editor.",
         "off": "Layoutbot ist aus."
+      },
+      "drawing": {
+        "text": "Der Editor zeigt deine Kacheln so, wie deine Bildschirme sie zeichnen. Dieser Browser zeichnet sie selbst, das geht am schnellsten.",
+        "label": "Home Assistant zeichnen lassen",
+        "hint": "Für ein langsames Tablet, und nur für diesen Browser. Eine Änderung siehst du etwas später, und lange Namen stehen still. Beim ersten Mal lädt Home Assistant dafür etwa 31 MB herunter.",
+        "cannot": "Dieser Browser kann deine Kacheln nicht selbst zeichnen, darum übernimmt das Home Assistant.",
+        "ahead_text": "Deine Bibliothek und Seiten können bereitstehen, bevor du den Editor öffnest.",
+        "ahead_label": "Kacheln im Voraus zeichnen",
+        "ahead_hint": "Wenn 20 Minuten lang niemand den Editor benutzt, zeichnet Home Assistant deine Kacheln im Hintergrund. Dann sind sie sofort da, auch nach einem Update. Es hört auf, sobald jemand den Editor öffnet. Beim ersten Mal lädt es dafür etwa 31 MB herunter.",
+        "ahead_ready": "{ready} von {total} Kacheln stehen bereit.",
+        "ahead_none": "Es beginnt, sobald im Editor eine Minute lang ein Bildschirm offen ist, ohne dass du etwas tust."
       }
     },
     "firmware": {
@@ -4189,7 +4362,7 @@
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4295,9 +4468,6 @@
         "limit_title": "Zu wenig Speicher, um die Firmware zu erstellen",
         "limit": "Der Speicher ging aus, auch mit einem Compiler gleichzeitig. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher, und versuche es dann erneut."
       },
-      "grid": "Raster",
-      "grid_hint": "Das vorgeschlagene Raster ist das beste für diesen Bildschirm. Du kannst es und die Ausrichtung später neben den Seiten im Editor ändern, ohne neu zu bauen.",
-      "grid_best": "Zurück zum besten",
       "waits_turn": "Gerade wird ein anderer Bildschirm gebaut. Dieser wartet, bis er dran ist, und startet danach von selbst.",
       "name_quote": "Ein Name darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
       "flow": {
@@ -4330,6 +4500,14 @@
         "name_lead": "Meistens der Raum, in dem er hängen wird.",
         "name_placeholder": "Küche",
         "rooms": "Räume in Home Assistant",
+        "room": "In welchem Raum ist er?",
+        "room_choose": "Raum wählen",
+        "room_none": "Kein Raum",
+        "room_search": "Suchen oder neuen Raum eingeben",
+        "room_add": "„{name}“ hinzufügen",
+        "room_new": "Neu",
+        "room_empty": "Noch keine Räume in Home Assistant. Gib einen Namen ein, um einen hinzuzufügen.",
+        "room_hint": "Home Assistant ordnet den Bildschirm diesem Raum zu und weiß so, wo du bist, wenn du mit ihm sprichst.",
         "hang_title": "Wie hängt er?",
         "hang_lead": "Das kannst du später ändern, ohne neu zu installieren.",
         "tiles_a_page": "{n} Kachel pro Seite | {n} Kacheln pro Seite",
@@ -4374,7 +4552,7 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
@@ -4389,8 +4567,15 @@
           "ha": "Zu Home Assistant hinzufügen"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -4879,9 +5064,28 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
+    },
+    "first_drawing": {
+      "tiles": "Deine Kacheln werden aufgebaut",
+      "screens": "Deine Bildschirme werden aufgebaut",
+      "hint": "Das dauert beim ersten Mal und nach einem Update einen Moment. Danach ist alles sofort da.",
+      "fetching": "Lade, was deine Bildschirme zeichnet: {percent} %",
+      "preparing": "Home Assistant lädt einmalig, was es zum Zeichnen braucht: {percent} %",
+      "drawing_tiles": "Deine Kacheln werden gezeichnet…",
+      "drawing_screens": "Deine Bildschirme werden gezeichnet…",
+      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal.",
+      "without": "Deine Kacheln können gerade nicht gezeichnet werden und zeigen deshalb ihren Namen. Alles andere funktioniert, und Tessera versucht es weiter. Grund: {reason}"
     },
     "preview": {
+      "title": "Vorschau",
+      "hint": "Die Firmware des Bildschirms selbst, gezeichnet aus dem Layout, das du bearbeitest. Tippe, halte und wische wie auf dem Bildschirm. Änderungen am Layout werden nicht gespeichert.",
+      "control": "Tippen steuert Geräte",
+      "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
+      "action_error": "Home Assistant-Befehl fehlgeschlagen: {message}",
+      "held": "Zu Hause hat sich nichts geändert. Schalte „Tippen steuert Geräte“ ein, um es wirklich zu tun.",
       "virtual": "Virtuelle Vorschau",
       "intro": "Gestalte einen Bildschirm mit Home Assistant-Entitäten, ohne Hardware zu koppeln. Vorschauen werden in diesem Browser gespeichert.",
       "profile": "Board / Profil",
@@ -5239,7 +5443,8 @@
           "doorbell": "Startet, wenn diese Türklingel klingelt (Doorbell rang von Home Assistant).",
           "event": "Startet jedes Mal, wenn dieses Event auslöst.",
           "on": "Startet, wenn dies angeht.",
-          "press": "Startet bei jedem Druck darauf."
+          "press": "Startet bei jedem Druck darauf.",
+          "signal": "Startet jedes Mal, wenn das passiert."
         },
         "back": "Zurück",
         "next": "Weiter",
@@ -5525,6 +5730,7 @@
       "summary": "{pages} Seite · {tiles} Kacheln | {pages} Seiten · {tiles} Kacheln",
       "summary_sections": "{n} Abschnitt | {n} Abschnitte",
       "from_rooms": "aus einem Raum | aus {n} Räumen",
+      "own_room": "Beginnt mit {room}, dem Raum, in dem dieser Bildschirm ist.",
       "left_out": "Eine weitere Entität fand keinen Platz auf diesem Bildschirm; sie ist in der Bibliothek. | {n} weitere Entitäten fanden keinen Platz auf diesem Bildschirm; sie sind in der Bibliothek.",
       "replace": "Seiten ersetzen",
       "replace_hint": "Der Bildschirm bekommt diese Seiten statt der jetzigen.",
@@ -5535,6 +5741,7 @@
       "made": "Ein Layout mit {pages} Seite ist fertig. Rückgängig nimmt es zurück. | Ein Layout mit {pages} Seiten ist fertig. Rückgängig nimmt es zurück.",
       "offer_title": "Soll ich ein erstes Layout für dich erstellen?",
       "offer_text": "Tessera kann diesen Bildschirm aus deinen Home-Assistant-Bereichen und -Geräten einrichten. Danach kannst du alles ändern.",
+      "offer_room": "Tessera beginnt mit {room}, wo dieser Bildschirm ist, und nimmt dann den Rest deines Zuhauses. Danach kannst du alles ändern.",
       "offer_make": "Erstes Layout erstellen",
       "offer_empty": "Leer beginnen"
     },
@@ -5997,6 +6204,41 @@
           "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
+    },
+    "signals": {
+      "create": "Automatisierung erstellen",
+      "title": "Neue Automatisierung: {name}",
+      "description": "In Tesseras Ereignissen erstellt: {name}.",
+      "steps": {
+        "when": {
+          "title": "Wann?",
+          "help": "Was die Automatisierung startet."
+        },
+        "only": {
+          "title": "Nur wenn etwas an ist?",
+          "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
+        },
+        "what": {
+          "title": "Was soll passieren?",
+          "help": "Was der Bildschirm dann tut."
+        },
+        "screen": {
+          "title": "Welcher Bildschirm?",
+          "help": "Nur Bildschirme, die das können, stehen hier."
+        },
+        "with": {
+          "title": "Wie?",
+          "help": "Was du aus lässt, bleibt aus."
+        }
+      },
+      "contains": "Nur mit diesen Worten in „{field}“",
+      "contains_hint": "Leer lassen für jedes Mal. Großschreibung spielt keine Rolle.",
+      "pick_only": "Licht, Schalter oder Sensor wählen",
+      "only": "Nur solange dies an ist",
+      "nothing": "Nichts",
+      "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
+      "tells": "Was es Home Assistant mitteilt",
+      "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
     }
   }
 }

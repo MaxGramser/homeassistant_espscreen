@@ -28,6 +28,7 @@ const TILES = [{ ...light('light.home', 'Home', 'on'), slot: 0, o: STILL },
   ...CASES.map((c, n) => ({ ...c.before, slot: cells + n, o: STILL }))];
 
 const m = await createFirmware();
+m._preview_still(1);  // pictures are compared: what moves by itself stands at its first drawing
 assert.equal(m._preview_init(width, height, 170, columns, rows), 1);
 m._preview_keep_pages(4);  // as a board with PSRAM: the page out of sight keeps its cards
 let ms = 0;

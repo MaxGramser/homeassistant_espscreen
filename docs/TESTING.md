@@ -47,6 +47,30 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   floor. A new catalogue type fails it until it has a case; what the firmware does today that it would flag is listed
   in its `KNOWN` and `TOUCH_FLOORS` with the code behind it. Without Node or the preview it is skipped on a laptop and
   fails in CI, and a preview older than the firmware sources fails everywhere.
+- **Two builds held against each other** (`tools/compare_glass.py`, by hand): for a change of how the code is built and
+  not of what a screen shows. It takes the preview of another commit out of Git, so there is always a "before", and
+  compares it with the working copy's to the pixel: every card of the layout audit on every board, light, dark and in
+  ink, and on a handful of glasses every key and slider of a tile, of its card and of what the card opens, pressed by a
+  finger (`web/wasm/glass_walk.mjs`): how it looks under the finger, what stands on the glass after it, and which
+  actions went to Home Assistant. `--quick` is three minutes of it; `--out <folder>` makes pictures of what differs.
+  A refactoring ends with "0 differ", or with each difference named in its commit. It does not look at the starting
+  screen, the settings or the energy history: hold those against each other by hand, or with tools/render.
+  With `--held` it holds one build against itself: a quick finger on every key against one that stays 0.7 s. What is
+  left is what a hold means of its own (a tile's card, - and +, a letter's accents, a to-do item).
+- **How the firmware's code is written** (`tests/test_firmware_rules.py`, `tests/test_kit.py`, `tools/format_cpp.py
+  --check`): one layout for every C++ file, no key, slider or row of choices made outside the kit (what is still made by
+  hand is counted, and the count only goes down), and the rules the compiler does not know.
+- **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
+  inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
+  draw there (docs/PAPER.md).
+- **The editor left open** (`tests/test_editor_endurance.py`, `tests/endurance/`): the built editor in a real Chrome over the
+  app's own server and a made-up home of a thousand entities, its browser filled with 3200 pictures, from screen to
+  screen and down the library four times over. It fails when a card keeps loading, when the page throws, and when canvases
+  are let go of without being emptied, which is what Safari stops drawing for. On a Mac with Apple's tools the same runs
+  in WebKit, Safari's engine, in a window nobody sees. It goes nowhere on the internet and takes a minute for each. It
+  runs on `screen_manager/app/static`, so build the editor first. Without Chrome it is skipped on a laptop and fails in
+  CI. Faults like these never show in a fresh tab: the version of 2026-12-14's morning left 2.3 GB behind in it and took
+  30 s for a jump.
 - **The editor shows the firmware's pixels where they belong** (`web/tests/firmware-geometry.spec.ts`): the editor draws
   no card, but it lays the pages out, so for every board in `boards.json`, lying down and standing up, with and without
   the page bar, the real preview is asked where each card stands and the editor must put it on the same pixels. A board
@@ -91,6 +115,17 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **The editor's pictures kept in the app** (`tests/test_face_store.py`): what is kept and what never is (a camera's
   card), the two routes, the room and what goes. `web/tests/shared-faces.spec.ts` is the editor's side; both hold the
   name of a picture to the same numbers.
+- **The app drawing for a browser that cannot** (`tests/test_face_drawer.py`): its process comes and goes, gets nothing of
+  the app's and gives way, Node is fetched at one version and never run when it is another file, and the route answers
+  with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
+  the pixel on every kind of glass, and `web/wasm/test_plugin_module.mjs` has it draw a plugin's own tile; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
+  becomes of its answers.
+- **An older iPad** (`web/tests/older-browsers.spec.ts`): the source uses nothing that came after Safari 15.4 and that the
+  build cannot write in an older way. It knows the list it was given, no more: what else that Safari lacks shows in its
+  own engine (Playwright 1.22's WebKit, in its container, opens the editor of a test server on this computer).
+- **The tiles drawn ahead** (`tests/test_faces_ahead.py`): what an editor hands in is drawn once, again under the new
+  firmware's name after an update, only while nobody is there, and it stops when somebody comes.
+  `web/tests/library-ahead.spec.ts` is the editor's side: the keys it tells are the keys it asks by.
 
 ### Running a test
 

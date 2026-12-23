@@ -105,7 +105,9 @@ def _boot(core, values):
     limits = re.findall(r'settings_screen::(?:hold_limit|tap_limit) = [^;]+;', core)
     touch = re.findall(r'screen_input::(?:touch_guard|edge_swipe)\.configure\([^;]+\);|screen_input::edge_snap_band = [^;]+;',
                        values.get('BOOT_TOUCH', ''))
-    return (paints, 'theme::paints();', *bindings, text_icons, *touch, *limits, hold,
+    # The styles get their colours after the widgets wear them, which LVGL has to be told once (packages/core.yaml's boot
+    # says why): without it the page keys stood in LVGL's own grey, dark on dark in the dark look.
+    return (paints, 'theme::paints();', 'lv_obj_report_style_change(nullptr);', *bindings, text_icons, *touch, *limits, hold,
             f'runtime_tiles::grid_bind(tile_scroll, {values["GRID_MARGIN"]}, {values["PAGE_BAR_H"]});')
 
 
