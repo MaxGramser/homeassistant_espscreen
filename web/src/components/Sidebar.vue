@@ -93,7 +93,7 @@ const support = flashSupport();
 const waits = (p: Pending) => {
   const build = builds.lineOf(p.file), here = builds.writtenHere, own = installsHere(p);
   if (own?.failed) return { text: t("editor.sidebar.pending.stopped"), busy: false };
-  return { text: pendingText(p, build, here, canResume(p)) + (own ? ` ${own.percent}%` : ""), busy: pendingBuilds(build) || here?.file === p.file || Boolean(p.seen && p.pairing !== "failed") };
+  return { text: pendingText(p, build, here, canResume(p)) + (own && own.percent !== null ? ` ${own.percent} %` : ""), busy: pendingBuilds(build) || here?.file === p.file || Boolean(p.seen && p.pairing !== "failed") };
 };
 /** This page installs it (New screen, behind the page that is open): the way back there, and nothing that would undo it. */
 const installsHere = (p: Pending) => (builds.installing?.file === p.file ? builds.installing : null);

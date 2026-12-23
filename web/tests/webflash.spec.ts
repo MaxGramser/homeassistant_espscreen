@@ -517,6 +517,10 @@ describe("New screen from this browser", () => {
     inv.inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall" }];
     const side = mount(Sidebar);
     expect(side.find(".back-to-install").exists()).toBe(true);
+    // The number beside it is the step's, as the page says it, never the whole way's under the same words.
+    builds.installing = { file: "hall.yaml", percent: 96, failed: false };
+    await flush();
+    expect(side.find("#pending small").text()).toContain("96 %");
     expect(side.find(".remove-pending").exists()).toBe(false);
     await side.find(".back-to-install").trigger("click");
     await flush();

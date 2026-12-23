@@ -199,8 +199,8 @@ export const useBuildsStore = defineStore("builds", () => {
   const writtenHere = ref<{ file: string; done: boolean } | null>(null);
   // The installation this page itself does, from the click until the firmware is on the screen (useInstaller.ts): New
   // screen is kept behind the other pages for it (App.vue), the sidebar leads back to it, and the page asks before it
-  // closes. `percent` is the bar of New screen; `failed` it stopped and waits for the person.
-  const installing = ref<{ file: string; percent: number; failed: boolean } | null>(null);
+  // closes. `percent` is what New screen says beside the step it is at, if it has a number; `failed` it stopped and waits for the person.
+  const installing = ref<{ file: string; percent: number | null; failed: boolean } | null>(null);
   // An installation that was broken off (the page closed, the computer asleep), taken up again: the profile New screen
   // goes on with instead of asking which screen it is.
   const resume = ref<{ file: string; friendly: string } | null>(null);

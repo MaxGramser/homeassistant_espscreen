@@ -261,7 +261,7 @@ export function useInstaller() {
   const { arrival, restart } = useArrival(() => waitsForWifi.value, () => installer.file, now, () => download.value);
   // The whole way until the screen works (model/install-progress.ts journey): done only once Home Assistant has it.
   const journey = computed(() => journeyOf(progress.value, arrival.value, download.value));
-  watch(() => (tied.value && installer.file ? { file: installer.file, percent: journey.value.percent, failed: !running.value } : null),
+  watch(() => (tied.value && installer.file ? { file: installer.file, percent: journey.value.steps.find((step) => step.state === "running")?.percent ?? null, failed: !running.value } : null),
     (now) => { builds.installing = now; });
   // The screen Home Assistant has for this installation, once it does.
   const made = computed(() => inv.inventory.screens.find((screen) => screen.node === (installer.file || "").replace(/\.yaml$/, "")) || null);
