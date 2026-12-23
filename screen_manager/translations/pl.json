@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Dźwięk dotyku",
-          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk."
         },
         "greys": {
           "label": "Odcienie szarości",

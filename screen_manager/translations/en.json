@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Tap sound",
-          "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+          "hint": "A short tick the moment the screen hears a tap or a key."
         },
         "greys": {
           "label": "Greys",

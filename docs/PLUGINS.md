@@ -351,6 +351,10 @@ A click or a buzz that answers a finger comes at the moment the finger does some
 through `on_press` and `on_step(Step)` (plugin API 0.11). A board with a buzzer on a pin of its own listens itself:
 `features/buzzer.yaml` (the reTerminal Sticky's) ticks on every press while its switch Tap sound is on, with no plugin,
 because a glass of e-paper shows a tap a part of a second later. The core's shared code plays nothing itself.
+A board whose tick comes from another part has `features/tap-sound.yaml`, which ticks on a press and on a step and leaves
+the sound to the board file (the SenseCAP Indicator's buzzer, docs/SECOND_CHIP.md, "The tick under a finger"). A screen
+whose board has a setting `tap_sound` of its own gets no plugin with a setting of that key: the app calls it built in
+(`plugins/fitting.py`) and leaves it out of the screen's next build.
 
 | Moment | When | Said by |
 |---|---|---|

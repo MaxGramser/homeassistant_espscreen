@@ -34,6 +34,8 @@ packages:
   snapshot: !include ../features/snapshot.yaml
   # The buzzer on the RP2040 as the screen's speaker (the line to that chip is CHIP_LINK_TX_PIN and CHIP_LINK_RX_PIN below).
   chip_speaker: !include ../features/chip-speaker.yaml
+  # A tick of that buzzer under a finger, with its switch Tap sound (what ticks is TAP_SOUND_PRESS and TAP_SOUND_STEP below).
+  tap_sound: !include ../features/tap-sound.yaml
   # The user button on the side, GPIO38 (low while pressed, Seeed's BSP), as the standby key: a press puts the screen in standby or wakes it.
   standby_key: !include ../features/standby-key.yaml
   # The panel, its touch and its setup, by PANEL below: GX.yaml or DX.yaml.
@@ -42,6 +44,9 @@ packages:
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "sensecapd1"
+  # This board's own firmware revision (docs/BOARD_RELEASES.md), app 0.4.126 in the CHANGELOG.
+  # The next shared release takes this line out again.
+  SCREEN_FIRMWARE_VERSION: "0.78.1"
   DEVICE_NAME: "sensecapd1-new"
   DEVICE_FRIENDLY_NAME: "My SenseCAP Indicator"
   STANDBY_KEY_PIN: GPIO38                        # the standby key (features/standby-key.yaml)
@@ -73,6 +78,9 @@ substitutions:
   # through a CH340.
   CHIP_LINK_TX_PIN: GPIO19
   CHIP_LINK_RX_PIN: GPIO20
+  # The ticks under a finger, played by the buzzer (features/tap-sound.yaml, docs/SECOND_CHIP.md).
+  TAP_SOUND_PRESS: 'id(ts_speaker).tick(chip_tick::PRESS);'
+  TAP_SOUND_STEP: 'id(ts_speaker).tick(chip_tick::STEP);'
   # The board's step in New screen, Tessera's firmware for the RP2040 (boards.yaml `steps`, docs/BOARD_STEPS.md): done
   # when that chip answers, with the firmware it runs. `steps` is there either way, empty while the chip is silent: a
   # screen whose firmware says nothing of steps is one that cannot tell, and is not asked to do one.

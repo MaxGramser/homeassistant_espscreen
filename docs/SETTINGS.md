@@ -340,7 +340,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 ### Adding one
 
 1. **The entity.** In the file of the hardware it belongs to: a feature when every board with that hardware has it
-   (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` for Tap sound,
+   (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` and `features/tap-sound.yaml` for Tap sound,
    `features/paper-greys.yaml` for Greys on a panel of e-paper that prints four greys when asked,
    `features/audio-player.yaml` for the speaker's volume, the microphone and a call's switches,
    `features/chip-speaker.yaml` for a second chip's volume), a part (`hardware/parts/es7210-controls.yaml` for the
@@ -360,7 +360,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 2. **The row on the screen.** A row in `settings_screen::board_rows`, in the same file as the entity, through that
    file's own hook in `packages/core.yaml`: `BOOT_AUDIO` (`audio-player.yaml`, `chip-speaker.yaml`),
-   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
+   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER` (`buzzer.yaml`, `tap-sound.yaml`), `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
    (`echo-cancel.yaml`) and `BOOT_BOARD_SETTINGS` (the board file), each empty in the core. A row is built with the same
    builders as the core's rows and bound to the entity. A switch is a `toggle`:
 

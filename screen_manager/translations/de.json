@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Tippton",
-          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt."
         },
         "greys": {
           "label": "Graustufen",

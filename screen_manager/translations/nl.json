@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Tikgeluid",
-          "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
+          "hint": "Een korte tik zodra het scherm een aanraking of toets hoort."
         },
         "greys": {
           "label": "Grijstinten",
