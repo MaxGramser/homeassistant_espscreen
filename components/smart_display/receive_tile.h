@@ -251,11 +251,12 @@ OWN_STACK void read_extras(Tile &tile, Extra &next, JsonVariant extra) {
 inline void take_state(Tile &tile, std::string name, std::string state, bool initial) {
   if (!initial && tile.is_key() && name != tile.name) refresh_tile(tile.parent, redraw_log::TileWhy::appearance);
   tile.name = std::move(name);
-  const std::string before = std::move(tile.state);
+  const std::string before = state_said(tile);
   tile.state = std::move(state);
   if (tile.domain() == Domain::VACUUM) {
-    vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
-    if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error")
+    // A run begins. Another tile of the robot heard it first where this one still says that it starts.
+    if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" &&
+        before != "error" && !vacuum_live::starting(before))
       vacuum_live::begins(tile.entity);
   }
   if (!initial && tile.received && before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
@@ -267,15 +268,6 @@ inline void settle_changes(Tile &tile) {
   wish_reported(tile);
   // A cover on its way keeps its target in front of the reports from the way (cover_travel.h).
   tile.travel_reported(esphome::millis());
-  // Home Assistant reports the edited value: the -/+ pill follows its state again. A range does so end by end.
-  if (!tile.edit_sent) return;
-  const auto arrived = [](float reported, float edited) { return std::fabs(reported - edited) < 0.051f; };
-  if (tile_controls::climate_range(tile)) {
-    if (arrived(tile.extra().target_low, tile.edit_value)) tile.edit_value = NAN;
-    if (arrived(tile.extra().target_high, tile.edit_high)) tile.edit_high = NAN;
-  } else if (std::isfinite(tile.edit_value) && arrived(tile_controls::edit_target(tile), tile.edit_value)) {
-    tile.edit_value = NAN;
-  }
 }
 
 // Reads what only some tiles carry and gives it to the tile in one go (Tile::set_extra).

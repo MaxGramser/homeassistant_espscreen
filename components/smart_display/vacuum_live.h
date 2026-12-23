@@ -1,12 +1,7 @@
 #pragma once
-// What a screen knows of a robot beside its state (docs/VACUUM.md): that it was asked to start, and where it is on its
-// map. Both are kept by entity, so every tile of a robot says the same and a tile that is made again goes on.
-//
-// A robot asked to start. Home Assistant answers at once, the robot leaves its dock first, and its integration asks it
-// how it is twice a minute: a Roborock S8 said "cleaning" 29 seconds after the tap (2026-12-15), and for all that time
-// the tile stood as if nothing had come through. So it says "Starting..." from the tap until the robot says anything
-// else, Home Assistant refuses, or a minute passed. Of the module vacuum_card, so only on a board with 8 MB of flash or
-// more: a lite screen keeps none of it and shows what Home Assistant says, as it did. Pure: tests/test_map_robot.cpp.
+// What a screen knows of a robot beside its state (docs/VACUUM.md): where it is on its map. Kept by entity, so every
+// tile of a robot says the same and a tile that is made again goes on. Of the module vacuum_card, so only on a board
+// with 8 MB of flash or more: a lite screen keeps none of it. Pure: tests/test_map_robot.cpp.
 // The glass: web/wasm/test_vacuum_live.mjs; the app that tells the place: tests/test_vacuum_live.py.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
@@ -21,48 +16,12 @@
 #include "sd_global.h"
 
 namespace vacuum_live {
+// A robot asked to start. It leaves its dock first, and its integration asks it how it is twice a minute: a Roborock S8
+// said "cleaning" 29 seconds after the tap (2026-12-15). Until then this is its state on the screen, a wish as any
+// other command (optimistic::Field::ROBOT); Home Assistant has no such state.
+inline bool starting(const std::string &state) { return state == "starting"; }
+
 #ifdef SD_MOD_VACUUM_CARD
-constexpr uint32_t GIVES_UP = 60000;
-struct Start {
-  std::string entity, from;
-  uint32_t at;
-};
-
-SD_GLOBAL std::vector<Start> starts;
-
-inline void forget(const std::string &entity) {
-  for (size_t i = 0; i < starts.size();)
-    if (starts[i].entity == entity) starts.erase(starts.begin() + i);
-    else ++i;
-}
-
-// An action went out for a robot that says `state`.
-inline void asked(const std::string &entity, const std::string &service, const std::string &state, uint32_t now) {
-  if (service == "vacuum.locate" || service == "vacuum.set_fan_speed") return;
-  forget(entity);
-  if (service == "vacuum.start" || service == "vacuum.clean_area") starts.push_back({entity, state, now});
-}
-
-inline bool starting(const std::string &entity, const std::string &state) {
-  for (const auto &s : starts)
-    if (s.entity == entity) return s.from == state;
-  return false;
-}
-
-// A report of the robot's state: anything but what it said at the tap ends the wait.
-inline void said(const std::string &entity, const std::string &state) {
-  if (!starts.empty() && !starting(entity, state)) forget(entity);
-}
-
-// The waits that took too long are over; their robots.
-inline std::vector<std::string> expired(uint32_t now) {
-  std::vector<std::string> out;
-  for (const auto &s : starts)
-    if (now - s.at > GIVES_UP) out.push_back(s.entity);
-  for (const auto &e : out) forget(e);
-  return out;
-}
-
 // Where a robot is, in ten-thousandths of its map's picture, with the places of this run.
 using Spot = std::pair<uint16_t, uint16_t>;
 constexpr Spot BLIND{0xFFFF, 0xFFFF};  // in a lane: how it came from the one before to the next nobody saw
@@ -189,10 +148,6 @@ inline bool waits(const std::string &entity, uint32_t now) {
   return p && (!p->moved || now - p->moved > STANDS);
 }
 #else
-inline void asked(const std::string &, const std::string &, const std::string &, uint32_t) {}
-inline void forget(const std::string &) {}
-inline void said(const std::string &, const std::string &) {}
 inline void begins(const std::string &) {}
-inline constexpr bool starting(const std::string &, const std::string &) { return false; }
 #endif
 }  // namespace vacuum_live

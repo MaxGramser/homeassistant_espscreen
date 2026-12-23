@@ -3,29 +3,14 @@
 // only while nothing is heard, and back to the last known level with "No response" after ten seconds of silence. The
 // reports are those of a real Zigbee lamp (2026-12-23), which made the slider jump and the tile show a spinner.
 import assert from 'node:assert/strict';
-import createFirmware from './firmware.mjs';
-import { connection, configure } from './test_protocol.mjs';
+import { oneTile } from './one_tile.mjs';
 
-const W = 800, H = 480;
 async function lamp({ inks = 0, o = { size: 'wide', controls: 'brightness' }, entity = 'light.desk', start = 135 } = {}) {
-  const m = await createFirmware();
-  if (inks) m._preview_inks(inks);
-  m._preview_init(W, H, 170, 3, 3);
-  const receive = connection(m);
-  let ms = 0;
-  const run = (n) => { for (const end = ms + n; ms < end;) { ms += 20; m._preview_time(ms, 1789401840, 0); m._preview_render(); } };
   const a = (brightness) => ({ supported_color_modes: ['brightness'], ...(brightness ? { brightness } : {}) });
-  const says = (b) => receive({ op: 'state', i: 0, entity, name: 'Desk', state: b ? 'on' : 'off', a: a(b) });
-  configure(receive, 'Lamp', 1, [{ entity, name: 'Desk', state: 'on', slot: 0, o, a: a(start) }]);
-  run(1000);
-  const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
-  const card = () => { const l = layout(); return l.objects.find((x) => x.id === l.cards[0].object); };
-  const texts = () => layout().objects.filter((x) => x.text).map((x) => x.text);
+  const t = await oneTile({ entity, state: 'on', o, a: a(start) }, { inks });
+  const { m, run, layout, card, actions, glass } = t;
+  const says = (b) => t.says(b ? 'on' : 'off', { a: a(b) });
   const slider = (open = false) => layout().objects.find((x) => x.type === 'slider' && (x.card < 0) === open);
-  const actions = () => { const out = []; for (let s = m.ccall('preview_next_action', 'string', [], []); s; s = m.ccall('preview_next_action', 'string', [], [])) out.push(JSON.parse(s)); return out.filter((x) => !x.event); };
-  const answer = (call, ok = 1, why = '') => m.ccall('preview_action_response', null, ['number', 'number', 'string'], [call.call_id, ok, why]);
-  // The glass inside a box, as one string: equal strings are equal pictures.
-  const glass = ({ x1, y1, x2, y2 }) => { const f = m._preview_frame(); let s = ''; for (let y = Math.max(0, y1); y <= Math.min(H - 1, y2); ++y) s += Buffer.from(m.HEAPU8.buffer, f + (y * W + x1) * 4, (Math.min(W - 1, x2) - x1 + 1) * 4).toString('latin1'); return s; };
   const drag = (s, to) => {
     const y = (s.y1 + s.y2) / 2, at = (v) => s.x1 + 12 + v * (s.x2 - s.x1 - 24);
     actions();
@@ -39,7 +24,7 @@ async function lamp({ inks = 0, o = { size: 'wide', controls: 'brightness' }, en
   const head = () => { const c = card(), s = slider(); return { x1: c.x1, x2: s.x1 - 8, y1: c.y1, y2: c.y2 }; };
   // How many different pictures of the tile's head there are in 1.6 seconds, a whole breath.
   const breaths = () => { const seen = new Set(); for (let i = 0; i < 20; ++i) { run(80); seen.add(glass(head())); } return seen.size; };
-  return { m, run, says, layout, card, texts, slider, actions, answer, glass, drag, head, breaths };
+  return { ...t, says, slider, drag, head, breaths };
 }
 
 // 1. The real lamp: the target, a place on the way, the target. Nothing of the tile changes but at the finger.

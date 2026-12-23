@@ -45,7 +45,6 @@ inline void media_large_key_event(lv_event_t *e) {
   std::array<tile_controls::Key, 3> keys;
   if (n >= media_large_keys(t, keys)) return;
   const uint32_t now = esphome::millis();
-  // Play or pause is a wish; the track keys are not (control_event).
   if (!(tile_controls::wanted(t, keys[n].command, keys[n].arg).valid
             ? allowed_wish(now, 400 + slot * 16 + n, "control " + std::to_string(slot))
             : allowed(now, 400 + slot * 16 + n, "control " + std::to_string(slot))))
@@ -189,6 +188,8 @@ inline void media_large_track(Widgets &w, const Tile &t, const MediaLargeWords &
   marquee(by, true, tile_picture_marquee_ready(w, t));
   lv_obj_set_height(by, std::max(1, l.artist.h));
   set_hidden(by, words.artist.empty());
+  media_fades(title, t);
+  media_fades(by, t);
 }
 
 // The bar keeps its room whatever the player does, so nothing moves between two tracks; its fill runs on once a second

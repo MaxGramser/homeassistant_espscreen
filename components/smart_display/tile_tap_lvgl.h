@@ -152,7 +152,8 @@ inline void tap_plugin(Widgets &w, const Tile &t, bool held) {
 // something keeps the guard. A part of the card under the finger (a to-do item) is a button of its own to it.
 inline bool take_entity_tap(Widgets &w, const Tile &t, bool held) {
   const auto route = tile_controls::tap_route(t, held);
-  const bool switches = route.route == tile_controls::TapRoute::ACTION && toggle_tap(t, route.service);
+  const bool switches = route.route == tile_controls::TapRoute::ACTION &&
+                        (toggle_tap(t, route.service) || tile_controls::meant(t, route.service).valid);
   int guard = TILE_TOUCH + static_cast<int>(w.index), radius = 0;
   lv_point_t at;
   lv_area_t part;
@@ -186,9 +187,10 @@ inline bool open_picture(const Widgets &w, const Tile &t, bool held) {
 inline void follow_route(size_t index, Tile &t, const tile_controls::Tap &tap) {
   switch (tap.route) {
     case tile_controls::TapRoute::ACTION:
-      // On / off shows the new stand at once, as Home Assistant's switch does; other actions have nothing to show yet.
+      // On / off shows the new stand at once, as Home Assistant's switch does, and a timer that it runs or stands
+      // still.
       if (toggle_tap(t, tap.service)) toggle_wish(t);
-      else action(tap.service, t.entity, "", "", true);
+      else command(t, tap.service);
       return;
     case tile_controls::TapRoute::CUSTOM: perform(t); return;
     case tile_controls::TapRoute::LOCK: lock_tap(index); return;

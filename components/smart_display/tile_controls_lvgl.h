@@ -285,7 +285,7 @@ inline void control_event(lv_event_t *e) {
   bool step = command == tile_controls::STEP_DOWN || command == tile_controls::STEP_UP;
   bool held = lv_event_get_code(e) == LV_EVENT_LONG_PRESSED_REPEAT;
   if (held) {
-    if (!step || now - t.edit_since < 300) return;
+    if (!step || !step_held()) return;
   }  // three steps a second while holding
   else if (step) {
     if (!screen_input::touch_guard.accept_repeat(now, 400 + slot * 16 + n)) {
@@ -306,24 +306,8 @@ inline void control_event(lv_event_t *e) {
     refresh_tile(w.index, redraw_log::TileWhy::finger);
     return;
   }
-  if (step && tile_controls::climate_range(t)) {
-    range_step(t, command == tile_controls::STEP_UP ? 1 : -1);
-    if (detail_shown() && detail_index == w.index) climate_paint_ends(t);
-    refresh_tile(w.index, redraw_log::TileWhy::finger);
-    return;
-  }
   if (step) {
-    // Local at once, tap after tap; tick() sends the last value after a short pause.
-    float current = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
-    t.edit_value = tile_controls::step_value(current, tile_controls::edit_step(t), t.minimum, t.maximum,
-                                             command == tile_controls::STEP_UP ? 1 : -1);
-    t.edit_since = now;
-    t.edit_sent = false;
-    if (w.pill_value) {
-      std::string suffix =
-          tile_controls::thermostat(t) ? tile_controls::setpoint_suffix(t) : screen_text::unit_suffix(t.unit);
-      label(w.pill_value, tile_controls::format_value(t.edit_value, tile_controls::edit_step(t), suffix.c_str()));
-    }
+    step_wish(t, command == tile_controls::STEP_UP ? 1 : -1);
     return;
   }
   if (command == tile_controls::OPEN_CARD) {
@@ -394,8 +378,8 @@ inline void media_tile_key_event(lv_event_t *e) {
   if (lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_DISABLED)) return;
   const uint32_t now = esphome::millis();
   auto &t = model.tiles[w.index];
-  // Play or pause is a wish; the track keys are not.
-  if (!(n == 1 && !media_off(t) ? allowed_wish(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))
+  // Play or pause and the track keys are wishes; power is not.
+  if (!(n != 1 || !media_off(t) ? allowed_wish(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))
                                 : allowed(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))))
     return;
   if (!t.available() || t.waiting(now)) return;
@@ -499,12 +483,16 @@ inline void full_player_title(const FullPlayer &p) {
                   *artist = control_font ? control_font : p.w.title_font;
   const lv_text_align_t align = p.m.art ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
   const std::string idle = media_card::idle_text(p.usable ? p.t.state : "unavailable");
-  marquee(full_player_words(p, media_part::TITLE, title, p.l.title, align,
-                            p.track && !x.media_title.empty() ? x.media_title : idle, theme::INK));
+  auto *name = full_player_words(p, media_part::TITLE, title, p.l.title, align,
+                                 p.track && !x.media_title.empty() ? x.media_title : idle, theme::INK);
+  media_fades(name, p.t);
+  marquee(name);
   if (!p.l.artist) return show_part(p.w, media_part::ARTIST, false);
-  marquee(full_player_words(p, media_part::ARTIST, artist, p.l.artist_line, align,
-                            p.track ? media_card::subtitle(x.media_artist, x.media_album) : std::string(),
-                            theme::MUTED));
+  auto *by =
+      full_player_words(p, media_part::ARTIST, artist, p.l.artist_line, align,
+                        p.track ? media_card::subtitle(x.media_artist, x.media_album) : std::string(), theme::MUTED);
+  media_fades(by, p.t);
+  marquee(by);
 }
 
 // The progress bar and its times, wherever the keys are: at nought with 0:00 at both ends without a track or a length
@@ -598,6 +586,7 @@ inline void render_media_full(Widgets &w, const Tile &t, int content_w, int cont
                      media_card::playing(t.state)};
   full_player_square(p);
   full_player_cover(p);
+  media_fades(w.parts[media_part::PICTURE], t, LV_STYLE_IMAGE_OPA);
   full_player_title(p);
   full_player_bar(p);
   full_player_keys(p);

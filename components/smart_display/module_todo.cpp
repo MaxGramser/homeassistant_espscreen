@@ -29,8 +29,9 @@ namespace rt = runtime_tiles;
 namespace td = todo;
 namespace cc = calendar_card;
 
-// How long a ticked item keeps its place, and how long a tick waits for Home Assistant before it is taken back.
-constexpr uint32_t HOLD_MS = 2000, ANSWER_MS = 8000;
+// How long a ticked item keeps its place, and how long a tick waits for Home Assistant before it is taken back and the
+// list says "No response", as any wish (docs/OPTIMISTIC.md).
+constexpr uint32_t HOLD_MS = 2000, ANSWER_MS = optimistic::NO_RESPONSE;
 // On a still glass the list closing up is a print, and until it is printed a finger taps the rows as they stood: so
 // there the ticked items keep their place until the fingers have rested a while (a reTerminal Sticky, 2026-12-04,
 // where the next tick landed on the row that had already moved).
@@ -41,7 +42,7 @@ struct View : rt::FaceState {
   std::shared_ptr<const td::Data> data;
   int width = -1, height = -1;  // the content the plan was made for
   uint32_t stamp = 0;           // the marks the plan was made with
-  std::string name, icon;
+  std::string name, icon, note;
 };
 
 // ---- What a finger did and Home Assistant has not confirmed, and the list a finger is busy on.
@@ -124,6 +125,17 @@ static std::shared_ptr<const td::Data> shown(const Tile &t) {
 }
 
 static void repaint(const std::string &entity);
+// The list did not take a tick, or the finger asks again: its tiles say so until something is heard (Tile::observe).
+static void unanswered(const std::string &entity, bool on) {
+  for (size_t i = 0; i < rt::model.count; ++i) {
+    auto &t = rt::model.tiles[i];
+    if (t.entity != entity) continue;
+    t.unanswered = on;
+    t.refused_at = on ? std::max<uint32_t>(1, esphome::millis()) : 0;
+  }
+}
+
+static std::string note_of(const Tile &t) { return t.refused_at ? rt::refused_words(t) : ""; }
 // After the moment a ticked item keeps its place, and when a tick stays unanswered: the cards follow.
 static void settle(lv_timer_t *) {
   const uint32_t now = esphome::millis();
@@ -136,6 +148,7 @@ static void settle(lv_timer_t *) {
     const td::Data *latest = latest_of(it->entity);
     if (now - it->at > ANSWER_MS && !(latest && answered(*it, *latest))) {
       changed.push_back(it->entity);
+      unanswered(it->entity, true);
       it = pending.erase(it);
       ++marks_stamp;
     } else ++it;
@@ -202,10 +215,11 @@ static void date_of(int z, int &m, int &d) {
 }
 
 // The card's words in the screen's language: its own (screen.todo) and the shared date words.
-static const td::Words &words() {
+static const td::Words &words(const std::string &note = "") {
   using namespace rt;
   static td::Words w;
   w = td::screen_words();
+  w.note = note;
   w.day = [](int days) -> std::string {
     if (days == 0) return tr(txt::calendar_today);
     if (days == 1) return tr(txt::calendar_tomorrow);
@@ -240,6 +254,7 @@ static void tick(const Tile &t, unsigned index, const td::Item &it, const td::Ma
   // Ticked back to what Home Assistant says: nothing is pending any more, and the app still hears it.
   if (bool(it.flags & td::DONE) != done) pending.push_back({t.entity, it.id, done, now});
   ++marks_stamp;
+  unanswered(t.entity, false);
   for (auto &h : held)
     if (h.entity == t.entity) {
       h.ticked = now;
@@ -284,10 +299,10 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   View &v = rt::state_on<View>(w);
   const auto data = shown(t);
-  const std::string name = t.name.empty() ? t.entity : t.name;
+  const std::string name = t.name.empty() ? t.entity : t.name, note = note_of(t);
   // A plan only for what changed: the same list with the same ticks in the same room keeps the plan it has.
   if (data != v.data || width != v.width || height != v.height || v.stamp != marks_stamp || name != v.name ||
-      t.icon != v.icon) {
+      t.icon != v.icon || note != v.note) {
     // In the same room only what changed is painted again: a tick is its row and the count.
     const bool same_room = width == v.width && height == v.height;
     cc::Scene before = std::move(v.scene);
@@ -297,8 +312,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     v.stamp = marks_stamp;
     v.name = name;
     v.icon = t.icon;
+    v.note = note;
     const cc::Measure m = measure();
-    td::plan_tile(v.scene, m, width, height, name, *data, marks_of(t.entity), words(), t.icon);
+    td::plan_tile(v.scene, m, width, height, name, *data, marks_of(t.entity), words(note), t.icon);
     if (same_room) invalidate_changed(canvas, before, v.scene, m);
     else lv_obj_invalidate(canvas);
   }
@@ -619,8 +635,8 @@ static void apply(bool keep_scroll) {
   // The plan before, so that what stays as it stood is not painted again (invalidate_changed).
   const td::FullPlan prior = std::move(full.plan);
   full.plan = td::FullPlan{};
-  td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(),
-                full.state);
+  td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity),
+                words(note_of(*t)), full.state);
   const auto &pl = full.plan;
   if (pl.scroll_y != was_y || pl.scroll_h != was_h || !keep_scroll) {
     kit::place(full.scroller, {0, pl.scroll_y, w, std::max(1, pl.scroll_h)});

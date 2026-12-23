@@ -116,6 +116,96 @@ static void levels() {
   }
 }
 
+// What a device is told and says itself where it is with: a lock, a robot, a timer, a player's next track.
+static void commands() {
+  const auto out = [](Wish &w, Field f, const char *was, const char *want_, uint32_t now) {
+    tap(w, "x.y", f, was, want_, now);
+    assert(tick(w, now) == Outcome::SEND);
+    sent(w, true);
+  };
+  // A lock: "unlocking" ends in its own report, or in "No response" when it never moved, also after "it worked".
+  {
+    Wish w;
+    out(w, Field::LOCK, "locked", "unlocking", 1);
+    assert(answer(w, true, 400) == Outcome::KEEP && report(w, "locked", 500) == Outcome::KEEP);
+    assert(tick(w, NO_RESPONSE) == Outcome::KEEP && tick(w, NO_RESPONSE + 1) == Outcome::REVERT && w.silent && w.before == "locked");
+    out(w, Field::LOCK, "locked", "unlocking", 1);
+    assert(report(w, "unlocked", 900) == Outcome::CORRECTED);
+    out(w, Field::LOCK, "locked", "unlocking", 1);
+    assert(report(w, "jammed", 900) == Outcome::CORRECTED);
+    // A latch that opened and shut may be over before it is told of: quietly back, but not without any answer.
+    out(w, Field::LOCK, "locked", "opening", 1);
+    answer(w, true, 300);
+    assert(tick(w, QUIET_END) == Outcome::KEEP && tick(w, QUIET_END + 1) == Outcome::REVERT && !w.silent);
+    out(w, Field::LOCK, "locked", "opening", 1);
+    assert(tick(w, QUIET_END + 1) == Outcome::KEEP && tick(w, NO_RESPONSE + 1) == Outcome::REVERT && w.silent);
+  }
+  // A robot sent home cleans on for a while, stops, turns and drives: it has a minute once Home Assistant passed it on.
+  {
+    Wish w;
+    out(w, Field::ROBOT, "cleaning", "returning", 1);
+    assert(slow(w, 1200));
+    answer(w, true, 1300);
+    assert(!slow(w, 1400));
+    for (const char *on_the_way : {"cleaning", "paused", "idle"}) assert(report(w, on_the_way, 9000) == Outcome::KEEP);
+    assert(tick(w, 29000) == Outcome::KEEP && report(w, "returning", 29000) == Outcome::DONE);
+    out(w, Field::ROBOT, "cleaning", "returning", 1);
+    assert(report(w, "docked", 9000) == Outcome::CORRECTED);
+    out(w, Field::ROBOT, "cleaning", "returning", 1);
+    assert(tick(w, NO_RESPONSE + 1) == Outcome::REVERT && w.silent);  // Home Assistant gave no answer
+    // A start has the same minute; cleaning is what it means, also right after it was called back.
+    out(w, Field::ROBOT, "docked", "starting", 1);
+    answer(w, true, 300);
+    assert(report(w, "docked", 20000) == Outcome::KEEP && report(w, "cleaning", 29000) == Outcome::DONE);
+    out(w, Field::ROBOT, "cleaning", "starting", 1);
+    assert(report(w, "cleaning", 200) == Outcome::DONE);
+    out(w, Field::ROBOT, "docked", "starting", 1);
+    tap(w, "x.y", Field::ROBOT, "starting", "returning", 100);
+    assert(report(w, "cleaning", 200) == Outcome::KEEP && tick(w, 300) == Outcome::SEND && w.sent == "returning");
+    // Paused and then sent home before the robot said it paused.
+    out(w, Field::ROBOT, "cleaning", "paused", 1);
+    tap(w, "x.y", Field::ROBOT, "paused", "returning", 200);
+    assert(answer(w, true, 300) == Outcome::KEEP && tick(w, 300) == Outcome::SEND);
+    assert(report(w, "cleaning", 400) == Outcome::KEEP && report(w, "paused", 500) == Outcome::KEEP);
+    answer(w, true, 600);
+    assert(tick(w, 300 + ROBOT_PATIENCE) == Outcome::REVERT && w.before == "paused");
+    out(w, Field::ROBOT, "cleaning", "idle", 1);
+    assert(report(w, "cleaning", 400) == Outcome::KEEP && report(w, "paused", 500) == Outcome::CORRECTED);
+  }
+  // Three taps on next are three actions, and three tracks to come by; the second it began may wander.
+  {
+    Wish w;
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 1);
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 200);
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 400);
+    assert(w.tracks == 3);
+    assert(report(w, "One|A|X|1002", 500) == Outcome::KEEP && report(w, "", 600) == Outcome::KEEP && !w.moved_at);
+    assert(report(w, "Two|A|X|1100", 700) == Outcome::KEEP && report(w, "Three|A|X|1101", 900) == Outcome::KEEP);
+    assert(report(w, "Four|A|X|1102", 1100) == Outcome::DONE);
+    // A player that tells only of the last.
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 1);
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 200);
+    report(w, "Three|A|X|1101", 900);
+    assert(tick(w, 900 + TRACK_REST - 1) == Outcome::KEEP && tick(w, 900 + TRACK_REST) == Outcome::REVERT && !w.silent);
+    // The same track from its start is another one; the last of a list has none, which "it worked" does not say.
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 1);
+    assert(report(w, "One|A|X|1090", 500) == Outcome::DONE);
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 1);
+    answer(w, true, 200);
+    assert(tick(w, QUIET_END + 1) == Outcome::REVERT && !w.silent);
+    out(w, Field::TRACK, "One|A|X|1000", SKIP, 1);
+    assert(tick(w, NO_RESPONSE + 1) == Outcome::REVERT && w.silent);
+  }
+  // A range tells its two ends one after the other.
+  {
+    Wish w;
+    out(w, Field::RANGE, "20|24", "21|25", 1);
+    assert(report(w, "21|24", 300) == Outcome::KEEP && report(w, "21|25", 400) == Outcome::DONE);
+    out(w, Field::RANGE, "20|24", "21|25", 1);
+    assert(report(w, "19|24", 300) == Outcome::CORRECTED);
+  }
+}
+
 int main() {
   // A tap: the wish shows at once and goes out at once; Home Assistant's report of it ends it.
   {
@@ -249,6 +339,7 @@ int main() {
     assert(report(w, "on", 1) == Outcome::DONE && !slow(w, 4300));
   }
   levels();
+  commands();
   // The clock wraps around.
   {
     Wish w;

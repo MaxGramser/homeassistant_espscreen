@@ -50,8 +50,8 @@ inline media_card::Metrics media_metrics(bool large, uint32_t duration = 0) {
 }
 
 // ---- What a player's keys do, on its card and on its tile over the whole page ----
-// Play or pause, shuffle and repeat show at once (docs/OPTIMISTIC.md); the track keys and power wait for the player,
-// whose next track and state after power the screen cannot know. Each acts on the speaker the player follows.
+// Play or pause, shuffle, repeat and that a track is on its way out show at once (docs/OPTIMISTIC.md); power waits for
+// the player, whose state after it the screen cannot know. Each acts on the speaker the player follows.
 inline void media_play(Tile &t, int = 0) {
   const auto a = tile_controls::media_play_action(t);
   const auto w = tile_controls::wanted(t, tile_controls::MEDIA_PLAY_PAUSE);
@@ -59,8 +59,15 @@ inline void media_play(Tile &t, int = 0) {
   else action("media_player.media_play_pause", media_entity(t));
 }
 
-inline void media_previous(Tile &t, int = 0) { action("media_player.media_previous_track", media_entity(t)); }
-inline void media_next(Tile &t, int = 0) { action("media_player.media_next_track", media_entity(t)); }
+// Every tap is a track; the one that plays fades until the next is there.
+inline void media_previous(Tile &t, int = 0) { command(t, "media_player.media_previous_track"); }
+inline void media_next(Tile &t, int = 0) { command(t, "media_player.media_next_track"); }
+// A track on its way out: its title, its artist and its cover stand back until the player names another. A glass of
+// ink prints no half tones of a word, so there the tile's line says that it waits.
+inline void media_fades(lv_obj_t *part, const Tile &t, lv_style_prop_t prop = LV_STYLE_TEXT_OPA) {
+  if (part) set_number(part, prop, t.extra().media_skips && !screen_motion::still() ? LV_OPA_40 : LV_OPA_COVER);
+}
+
 inline void media_turn_on(Tile &t, int = 0) { action("media_player.turn_on", media_entity(t)); }
 inline void media_turn_off(Tile &t, int = 0) { action("media_player.turn_off", media_entity(t)); }
 // Shuffle and repeat on the card (firmware 0.24.0+): the other way round, and repeat's next step.
@@ -699,8 +706,9 @@ inline void media_placeholder_paint(lv_obj_t *icon, const Tile &t, const CardPar
 }
 
 // The cover over the square, or nothing over it.
-inline void media_picture_paint(lv_obj_t *picture, const Tile &, const CardPart &) {
+inline void media_picture_paint(lv_obj_t *picture, const Tile &t, const CardPart &) {
 #if LV_USE_IMAGE
+  media_fades(picture, t, LV_STYLE_IMAGE_OPA);
   lv_image_dsc_t *src = media_face.src && media_face.src->data ? media_face.src : nullptr;
   if (lv_image_get_src(picture) != src) {
     lv_image_set_src(picture, src);
@@ -709,6 +717,7 @@ inline void media_picture_paint(lv_obj_t *picture, const Tile &, const CardPart 
   set_hidden(picture, !src);
 #else
   (void) picture;
+  (void) t;
 #endif
 }
 
@@ -723,14 +732,17 @@ inline void media_title_paint(lv_obj_t *line, const Tile &t, const CardPart &) {
   label(line, media_track(t) && !x.media_title.empty()
                   ? x.media_title
                   : std::string(media_card::idle_text(media_usable(t) ? t.state : "unavailable")));
+  media_fades(line, t);
 }
 
 inline void media_artist_paint(lv_obj_t *line, const Tile &t, const CardPart &part) {
   const auto &x = t.extra();
-  label(line, media_track(t)     ? media_card::subtitle(x.media_artist, x.media_album)
+  label(line, t.refused_at       ? std::string(refused_words(t))
+              : media_track(t)   ? media_card::subtitle(x.media_artist, x.media_album)
               : media_at_rest(t) ? std::string(tr(txt::media_library_hint))
                                  : std::string());
   media_soft_paint(line, t, part);
+  media_fades(line, t);
 }
 
 // The main key (play or pause, power on) is white with the card's colour in its icon.
@@ -985,14 +997,15 @@ inline void media_card_keys(const MediaCard &c) {
     return;
   }
   const uint32_t ground = media_face.ground;
-  media_dark_key(
-      c.key(c.l.prev, glyph::PREVIOUS, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_PREVIOUS), {media_previous}),
-      false, false, ground);
+  media_dark_key(c.key(c.l.prev, glyph::PREVIOUS, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_PREVIOUS),
+                       {media_previous, 0, When::WISH}),
+                 false, false, ground);
   card_bind(c.key(c.l.play, media_card::playing(c.t.state) ? glyph::PAUSE : glyph::PLAY, tile_icon_font(), kit::ACCENT,
                   c.can(feature::MEDIA_PLAY | feature::MEDIA_PAUSE), {media_play, 0, When::WISH}),
             c.t, media_play_paint);
-  media_dark_key(c.key(c.l.next, glyph::NEXT, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_NEXT), {media_next}),
-                 false, false, ground);
+  media_dark_key(
+      c.key(c.l.next, glyph::NEXT, c.key_font, kit::RIMLESS, c.can(feature::MEDIA_NEXT), {media_next, 0, When::WISH}),
+      false, false, ground);
   media_card_sides(c);
   if (std::isfinite(c.t.volume))
     media_volume_row(detail_root, nullptr, c.at(c.l.minus), c.at(c.l.volume), c.at(c.l.plus), c.t, ui::large(),

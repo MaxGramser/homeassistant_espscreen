@@ -79,8 +79,8 @@ inline int climate_columns(const Tile &t) {
 }
 
 inline std::string climate_number_text(const Tile &t) {
-  const float shown = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
-  return tile_controls::format_value(shown, tile_controls::edit_step(t), tile_controls::setpoint_suffix(t));
+  return tile_controls::format_value(tile_controls::edit_target(t), tile_controls::edit_step(t),
+                                     tile_controls::setpoint_suffix(t));
 }
 
 // A range (firmware 0.19.0): its two ends side by side in the number's place, as on Home Assistant's thermostat card.
@@ -135,42 +135,38 @@ inline void climate_paint_ends(const Tile &t) {
     lv_obj_set_x(climate_widgets.now_mark, range_x(t, t.current) - ui::px(2) / 2);
 }
 
-// One step of a range's chosen end, never past the other end: the number follows the finger at once, tick() sends both
-// ends after a short pause.
-inline void range_step(Tile &t, int direction) {
-  const float step = tile_controls::edit_step(t);
-  const float low = tile_controls::range_end(t, tile_controls::RANGE_LOW),
-              high = tile_controls::range_end(t, tile_controls::RANGE_HIGH);
-  if (t.range_end == tile_controls::RANGE_HIGH)
-    t.edit_high = tile_controls::step_value(high, step, low, t.maximum, direction);
-  else t.edit_value = tile_controls::step_value(low, step, t.minimum, high, direction);
-  t.edit_since = esphome::millis();
-  t.edit_sent = false;
-}
-
-// A -/+ tap: the number follows the finger at once, tick() sends the last value after a short pause, exactly
-// as the -/+ pill on a wide tile does. On a range it moves the chosen end.
-inline void climate_step(Tile &t, int direction) {
-  if (tile_controls::climate_range(t)) {
-    range_step(t, direction);
-    climate_paint_ends(t);
-    if (detail_index < model.count) refresh_tile(detail_index, redraw_log::TileWhy::finger);
-    return;
-  }
-  const uint32_t now = esphome::millis();
-  const float current = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
-  t.edit_value = tile_controls::step_value(current, tile_controls::edit_step(t), t.minimum, t.maximum, direction);
-  t.edit_since = now;
-  t.edit_sent = false;
-  // The number and the keys at the ends of the span follow in place (docs/CARD_PARTS.md).
-  if (!card_repaint(t) && climate_widgets.number) label(climate_widgets.number, climate_number_text(t));
-}
-
-// Holding a key steps three times a second.
+// A -/+ key of the card, exactly as on the tile (step_wish): a range moves its chosen end. Held, it steps on.
+inline void climate_step(Tile &t, int direction) { step_wish(t, direction); }
 inline void climate_hold(Tile &t, int direction) {
-  if (esphome::millis() - t.edit_since < 300) return;
+  if (!step_held()) return;
   climate_step(t, direction);
   touch_feedback::step(direction);  // each step of a held key clicks, as a detent (touch_feedback.h)
+}
+
+// ---- A part of the card that is a picture of its values ----
+// A range's band and a humidifier's ring stand on a layer of their own under the keys. The layer is drawn again when
+// one of its values changed, so a step moves the picture while the key under the finger stays (docs/CARD_PARTS.md).
+inline uint32_t climate_picture = 0;  // what the layer shows now
+inline lv_obj_t *climate_layer() {
+  climate_picture = 0;
+  auto *layer = lv_obj_create(detail_root);
+  lv_obj_remove_style_all(layer);
+  lv_obj_set_size(layer, LV_PCT(100), LV_PCT(100));
+  lv_obj_remove_flag(layer, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(layer, LV_OBJ_FLAG_SCROLLABLE);
+  return layer;
+}
+
+// Whether the layer has to be drawn again for these values; it is empty then.
+inline bool climate_redraws(lv_obj_t *layer, const Tile &t, std::initializer_list<float> values) {
+  Fingerprint f;
+  for (const float v : values) f.add(plugin_wish::number(std::isfinite(v) ? v : -999) + "|");
+  f.add(std::to_string(tile_controls::accent(t)));
+  f.write(tile_controls::climate_off(t));
+  if (f.value == climate_picture) return false;
+  climate_picture = f.value;
+  lv_obj_clean(layer);
+  return true;
 }
 
 // A humidifier's dial (firmware 0.42.0+): Home Assistant's humidity ring (ha-control-circular-slider) round the number,
@@ -178,11 +174,19 @@ inline void climate_hold(Tile &t, int direction) {
 // from the minimum to the target filled at half strength (from the target to the maximum for a dehumidifier), the part
 // still to go from the humidity now to the target in full while the device has work to do, a dot at the humidity now
 // and a white knob at the target.
-inline void humidity_ring(const Tile &t, const Rect &card, const Rect &minus, const Rect &plus, bool large) {
+struct HumidityRing {
+  Rect card, minus, plus;
+};
+
+inline HumidityRing humidity_ring_at;
+inline void humidity_ring(lv_obj_t *layer, const Tile &t, const CardPart &) {
 #if LV_USE_ARC
+  const auto &[card, minus, plus] = humidity_ring_at;
+  const bool large = ui::large();
   // Only on a glass that shades: the ring is a track and a part at half strength, and where those are rasters the
   // number and the line above it say the same.
   if (!theme::shades()) return;
+  if (!climate_redraws(layer, t, {t.target, t.current, t.minimum, t.maximum})) return;
   const int d = std::min(plus.x - minus.right() - ui::px(large ? 16 : 8), card.h - ui::px(large ? 16 : 8));
   if (d < ui::px(70)) return;
   const int cx = card.cx(), cy = card.cy(), w = std::max(ui::px(large ? 10 : 6), d / 14);
@@ -190,7 +194,7 @@ inline void humidity_ring(const Tile &t, const Rect &card, const Rect &minus, co
   const uint32_t colour = off ? theme::hex(theme::OFF) : theme::state(tile_controls::accent(t));
   auto arc = [&](int a0, int a1, uint32_t c, lv_opa_t opa) {
     if (a1 <= a0) return;
-    auto *o = lv_arc_create(detail_root);
+    auto *o = lv_arc_create(layer);
     lv_obj_remove_style_all(o);
     kit::place(o, {cx - d / 2, cy - d / 2, d, d});
     lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -207,7 +211,7 @@ inline void humidity_ring(const Tile &t, const Rect &card, const Rect &minus, co
     const int r = d / 2 - w / 2;
     const int x = cx + (int) std::lround(r * std::cos(a * 3.14159265f / 180)),
               y = cy + (int) std::lround(r * std::sin(a * 3.14159265f / 180));
-    auto *o = kit::box(detail_root, {{x - size / 2, y - size / 2, size, size}, c, LV_RADIUS_CIRCLE});
+    auto *o = kit::box(layer, {{x - size / 2, y - size / 2, size, size}, c, LV_RADIUS_CIRCLE});
     lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_opa(o, opa, 0);
     if (knob) {
@@ -216,7 +220,7 @@ inline void humidity_ring(const Tile &t, const Rect &card, const Rect &minus, co
     }
   };
   arc(135, 405, theme::hex(theme::TRACK), LV_OPA_COVER);
-  const float target = std::isfinite(t.edit_value) ? t.edit_value : t.target;
+  const float target = t.target;
   if (std::isfinite(target)) {
     if (!off) arc(dry ? angle(target) : 135, dry ? 405 : angle(target), colour, LV_OPA_50);
     const bool work = !off && std::isfinite(t.current) && (dry ? t.current > target : t.current < target);
@@ -226,11 +230,8 @@ inline void humidity_ring(const Tile &t, const Rect &card, const Rect &minus, co
     point(angle(target), w + ui::px(large ? 8 : 4), theme::hex(theme::CARD), LV_OPA_COVER, true);
   }
 #else
+  (void) layer;
   (void) t;
-  (void) card;
-  (void) minus;
-  (void) plus;
-  (void) large;
 #endif
 }
 
@@ -262,7 +263,7 @@ inline void climate_number_paint(lv_obj_t *number, const Tile &t, const CardPart
 
 // - or + (arg -1 or 1): faded at the end of the device's span.
 inline void climate_limit_paint(lv_obj_t *key, const Tile &t, const CardPart &part) {
-  const float shown = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
+  const float shown = tile_controls::edit_target(t);
   const bool known = std::isfinite(shown) && !tile_controls::climate_range(t);
   const bool end = known && (part.arg < 0 ? shown <= t.minimum : shown >= t.maximum);
   paint_state(key, LV_STATE_DISABLED, card_blocked || end);
@@ -434,8 +435,8 @@ inline void card_status_paint(lv_obj_t *line, const Tile &t, const CardPart &par
   label(line, card_status(t, part.arg != 0));
 }
 
-// What decides the climate card's parts: its modes and rows, a range's band and a humidifier's ring, which draw their
-// values into their shape. A mode, a fan speed, the number, on and off are painted.
+// What decides the climate card's parts: its modes and rows, and whether it has a range's band or a humidifier's ring.
+// A mode, a fan speed, the number, the band, the ring, on and off are painted.
 inline uint32_t climate_card_shape(const Tile &t) {
   Fingerprint f;
   auto add = [&](const std::string &text) {
@@ -474,21 +475,6 @@ inline uint32_t climate_card_shape(const Tile &t) {
   f.write(climate_list);
   if (climate_list) add(std::to_string(select_page));
   f.write((char) climate_page);
-  if (range) {
-    number(tile_controls::range_end(t, tile_controls::RANGE_LOW));
-    number(tile_controls::range_end(t, tile_controls::RANGE_HIGH));
-    number(t.current);
-    number(t.edit_value);
-    number(t.edit_high);
-    f.write(t.range_end);
-  }
-  if (wet) {
-    number(t.current);
-    number(tile_controls::edit_target(t));
-    number(t.edit_value);
-    add(t.extra().hvac_action);
-    f.write(tile_controls::climate_off(t));
-  }
   return f.value;
 }
 
@@ -556,11 +542,11 @@ inline climate_card::Layout climate_layout(const CardPage &page, const climate_c
 // A range's band: the scale with its degrees, coloured by its sections. The band's centre line is climate_track_y: the
 // scale draws its main line just inside its top edge. Its side padding holds the band's round ends, which reach half a
 // width past the first and last value.
-inline lv_obj_t *climate_scale(const Tile &t, const climate_card::Rect &at, int thick) {
-  auto *scale = lv_scale_create(detail_root);
+inline lv_obj_t *climate_scale(lv_obj_t *layer, const Tile &t, int height, int thick) {
+  auto *scale = lv_scale_create(layer);
   lv_obj_remove_style_all(scale);
   kit::place(scale, {climate_track_x - thick / 2, climate_track_y - thick / 2, climate_track_w + thick,
-                     at.h - climate_knob_d / 2 - ui::px(2) + thick / 2});
+                     height - climate_knob_d / 2 - ui::px(2) + thick / 2});
   lv_obj_set_style_pad_left(scale, thick / 2, LV_PART_MAIN);
   lv_obj_set_style_pad_right(scale, thick / 2, LV_PART_MAIN);
   lv_scale_set_mode(scale, LV_SCALE_MODE_HORIZONTAL_BOTTOM);
@@ -596,8 +582,8 @@ inline lv_obj_t *climate_scale(const Tile &t, const climate_card::Rect &at, int 
 }
 
 // Its colours: half of heat under the range and half of cool over it, the track between, and whole where the room is
-// outside the range. Whether it is, is the answer: the device has work to do then.
-inline bool climate_band(lv_obj_t *scale, const Tile &t, int thick) {
+// outside the range: the device has work to do then, and the room's mark shows.
+inline void climate_band(lv_obj_t *layer, lv_obj_t *scale, const Tile &t, int thick) {
   enum Part : uint8_t { HEAT_SIDE, COOL_SIDE, HEATING, COOLING, BETWEEN };
   if (!climate_sec_init) {
     for (auto &style : climate_sec_style) lv_style_init(&style);
@@ -631,11 +617,21 @@ inline bool climate_band(lv_obj_t *scale, const Tile &t, int thick) {
   // are two discs, opaque in the half-mixed colour, so where they overlap the section's end nothing darkens.
   for (int i = 0; i < 2; ++i) {
     const int x = climate_track_x + (i ? climate_track_w : 0) - thick / 2;
-    kit::box(detail_root, {{x, climate_track_y - thick / 2, thick, thick},
-                           theme::mix(tile_controls::mode_color(sides[i]), theme::hex(theme::CARD), 128),
-                           kit::ROUND});
+    kit::box(layer, {{x, climate_track_y - thick / 2, thick, thick},
+                     theme::mix(tile_controls::mode_color(sides[i]), theme::hex(theme::CARD), 128),
+                     kit::ROUND});
   }
-  return cold || hot;
+  if (climate_widgets.now_mark) lv_obj_set_flag(climate_widgets.now_mark, LV_OBJ_FLAG_HIDDEN, !(cold || hot));
+}
+
+// The band with its two knobs, the number and the keys' tint, as the range stands (arg: the height of its room).
+inline void climate_range_paint(lv_obj_t *layer, const Tile &t, const CardPart &part) {
+  using namespace tile_controls;
+  if (climate_redraws(layer, t, {range_end(t, RANGE_LOW), range_end(t, RANGE_HIGH), t.current})) {
+    const int thick = std::max(ui::px(6), climate_knob_d / 3);
+    climate_band(layer, climate_scale(layer, t, (int) part.arg, thick), t, thick);
+  }
+  climate_paint_ends(t);
 }
 
 // A range: one number, the end last chosen, and under it the band with a knob for each end (climate_paint_ends).
@@ -645,7 +641,7 @@ inline void climate_range_band(const Tile &t, const climate_card::Metrics &m, co
   climate_track_w = at.w - climate_knob_d;
   climate_track_y = at.y + climate_knob_d / 2 + ui::px(2);
   const int thick = std::max(ui::px(6), climate_knob_d / 3);
-  const bool works = climate_band(climate_scale(t, at, thick), t, thick);
+  auto *layer = climate_layer();
   for (const int end : {tile_controls::RANGE_LOW, tile_controls::RANGE_HIGH}) {
     const bool high = end == tile_controls::RANGE_HIGH;
     auto *knob = card_key({.at = {0, 0, climate_knob_d, climate_knob_d},
@@ -661,8 +657,7 @@ inline void climate_range_band(const Tile &t, const climate_card::Metrics &m, co
   // gap in its arc of 24 px; in a band this thin a gap reads as a stain, a line reads.
   climate_widgets.now_mark = kit::box(
       detail_root, {{0, climate_track_y - thick / 2 - ui::px(2), ui::px(2), thick + ui::px(4)}, theme::INK, ui::px(1)});
-  if (!works) lv_obj_add_flag(climate_widgets.now_mark, LV_OBJ_FLAG_HIDDEN);
-  climate_paint_ends(t);
+  card_bind(layer, t, climate_range_paint, "", at.h);
 }
 
 // The setpoint: the number between the two keys, and under it the word or, for a range, the band. On the glass's
@@ -680,7 +675,10 @@ inline void climate_setpoint(const Tile &t, const climate_card::Metrics &m, cons
   auto *down = step(l.minus, tile_controls::glyph::MINUS, -1);
   auto *up = step(l.plus, tile_controls::glyph::PLUS, 1);
   const bool range = tile_controls::climate_range(t);
-  if (!range && tile_controls::humidifier(t)) humidity_ring(t, l.setpoint, l.minus, l.plus, ui::large());
+  if (!range && tile_controls::humidifier(t)) {
+    humidity_ring_at = {l.setpoint, l.minus, l.plus};
+    card_bind(climate_layer(), t, humidity_ring);
+  }
   const lv_font_t *digits = l.small_number && watch_font ? watch_font : climate_setpoint_face(&t);
   climate_widgets.number = kit::words(detail_root, "",
                                       {.x = l.number.x,

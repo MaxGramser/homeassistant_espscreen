@@ -84,6 +84,14 @@ inline int preset_pending(const Tile &t) {
   return -1;
 }
 #endif
+// The track that plays and the second it began; empty between two tracks, when the player names none.
+inline std::string wish_track(const Tile &t) {
+  const auto &x = t.extra();
+  if (x.media_title.empty()) return {};
+  return x.media_title + "|" + x.media_artist + "|" + x.media_album + "|" +
+         std::to_string((int64_t) x.media_position_at - (int64_t) x.media_position);
+}
+
 inline std::string wish_read(const Tile &t, optimistic::Field field, const std::string &item = "") {
   using F = optimistic::Field;
   const auto &x = t.extra();
@@ -117,7 +125,11 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::ON_OFF:
     case F::OPTION:
     case F::HVAC_MODE:
+    case F::LOCK:
+    case F::ROBOT:
+    case F::TIMER:
     case F::TEXT: return t.state;
+    case F::TRACK: return wish_track(t);
     case F::HUMIDIFIER_MODE: return x.humidifier_mode;
     case F::AWAY_MODE: return x.away_mode;
     case F::FAN_MODE: return x.fan_mode;
@@ -134,6 +146,10 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
       return std::isfinite(n) ? plugin_wish::number(n) : std::string();
     }
     case F::TEMPERATURE: return std::isfinite(t.target) ? plugin_wish::number(t.target) : std::string();
+    case F::RANGE:
+      return std::isfinite(x.target_low) && std::isfinite(x.target_high)
+                 ? plugin_wish::number(x.target_low) + "|" + plugin_wish::number(x.target_high)
+                 : std::string();
     case F::VOLUME: return std::isfinite(t.volume) ? std::to_string((int) std::lround(t.volume * 100)) : std::string();
     case F::BRIGHTNESS:
       if (!t.available()) return {};
@@ -195,6 +211,17 @@ inline void wish_playing(Tile &t, bool play) {
     x.media_position_at = now;
   }
   t.state = play ? "playing" : "paused";
+}
+
+// A timer runs on with what it had left, or from its whole length, and stands still with what is left now. The moment
+// it ends stays known while it stands still by a wish: refused, it ran on all along.
+inline void wish_timer_state(Tile &t, const std::string &state) {
+  auto &x = t.edit_extra();
+  const uint32_t now = now_epoch();
+  if (state == "active" && now && x.timer_end <= now)
+    x.timer_end = now + duration_seconds(t.state == "paused" ? x.remaining : x.duration);
+  if (state == "paused" && t.state == "active") x.remaining = countdown(timer_left(x.timer_end, now, x.duration));
+  t.state = state;
 }
 
 #ifdef SD_MOD_LIGHT_PRESETS
@@ -283,6 +310,13 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::HVAC_MODE:
     case F::TEXT: t.state = value; break;
     case F::NUMBER: t.state = wish_number(t.state, value); break;
+    case F::LOCK:
+    case F::ROBOT:
+      t.state = value;
+      if (extra) extra->state_word.clear();  // the word for the state before it
+      break;
+    case F::TIMER: wish_timer_state(t, value); break;
+    case F::TRACK: t.edit_extra().media_skips = value == optimistic::SKIP; break;
     case F::BRIGHTNESS: wish_level(t, t.brightness, number); break;
     case F::PERCENTAGE: wish_level(t, t.percentage, number); break;
     case F::EFFECT: t.edit_extra().effect = value; break;
@@ -301,6 +335,13 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::HUE: wish_hue(t, number, 100); break;
     case F::KELVIN: wish_white(t, number); break;
     case F::TEMPERATURE: t.target = std::strtof(value.c_str(), nullptr); break;
+    case F::RANGE:
+      if (const auto high = value.find('|'); high != std::string::npos) {
+        auto &x = t.edit_extra();
+        x.target_low = std::strtof(value.c_str(), nullptr);
+        x.target_high = std::strtof(value.c_str() + high + 1, nullptr);
+      }
+      break;
     case F::VOLUME: t.volume = number / 100.0f; break;
     case F::PRESET:
 #ifdef SD_MOD_LIGHT_PRESETS
@@ -462,6 +503,42 @@ inline void wish(Tile &t, optimistic::Field field, const std::string &value, con
   wish_entity(t.entity, field, wish_read(t, field, item), value, service, key, data, target, item, rendered, key2,
               value2);
 }
+
+// A command to the tile's entity: a wish where the screen knows the word for it (tile_controls::meant), an ordinary
+// action where it does not. `key` and `value`: what comes with it, which Home Assistant renders (the rooms a robot
+// cleans).
+inline void command(Tile &t, const std::string &service, const std::string &key = "", const std::string &value = "") {
+  const auto w = tile_controls::meant(t, service);
+  const bool rendered = !key.empty();
+  if (w.valid)
+    wish(t, w.field, w.value, service, key, value, w.field == optimistic::Field::TRACK ? media_entity(t) : "", "",
+         rendered);
+  else if (rendered) action_template(service, t.entity, key, value);
+  else action(service, t.entity);
+}
+
+// What Home Assistant last said of the tile's state, behind the word of a wish that is on its way.
+inline const std::string &state_said(const Tile &t) {
+  using F = optimistic::Field;
+  for (const auto &w : wishes.wishes)
+    if (w.live() && w.entity == t.entity && (w.field == F::LOCK || w.field == F::ROBOT || w.field == F::TIMER))
+      return w.before;
+  return t.state;
+}
+
+// A -/+ key, on a tile and on a card (docs/OPTIMISTIC.md): the number moves at once, tap after tap, and the last one
+// goes out once the finger rested. Held, a key steps three times a second (step_held).
+inline uint32_t stepped_at = 0;
+inline void step_wish(Tile &t, int direction) {
+  const auto s = tile_controls::stepped(t, direction);
+  if (!s.valid() || !valid_entity(t.entity)) return;
+  stepped_at = esphome::millis();
+  const auto &a = s.action;
+  wish_entity(t.entity, s.field, wish_read(t, s.field), s.value, a.service, a.key, a.value, "", "", false, a.key2,
+              a.value2, plugin_wish::STEP_QUIET);
+}
+
+inline bool step_held() { return esphome::millis() - stepped_at >= 300; }
 
 // A wish of a page over a card (the lamps of a group, a light's effects): the tile is the group or the light.
 inline void wish_part(const std::string &entity, optimistic::Field field, const std::string &item,

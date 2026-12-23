@@ -13,6 +13,7 @@
 #include "theme.h"
 #include "media_card.h"
 #include "optimistic.h"
+#include "plugin_wish.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -523,8 +524,7 @@ constexpr uint8_t RANGE_LOW = 1, RANGE_HIGH = 2;
 // An end of the range as the screen shows it: what the finger set while it is on its way, else what Home Assistant
 // says.
 inline float range_end(const Tile &t, uint8_t end) {
-  if (end == RANGE_HIGH) return std::isfinite(t.edit_high) ? t.edit_high : t.extra().target_high;
-  return std::isfinite(t.edit_value) ? t.edit_value : t.extra().target_low;
+  return end == RANGE_HIGH ? t.extra().target_high : t.extra().target_low;
 }
 
 inline float edit_step(const Tile &t) {
@@ -571,9 +571,23 @@ inline bool subtitle_by_hand(const std::string &choice) {
   return choice == "none" || choice.compare(0, 5, "text:") == 0 || choice.compare(0, 5, "attr:") == 0;
 }
 
+// A robot's state in the screen's own words, or none (an error, a state of its own): they stand there from the tap,
+// when no word for the state has come from Home Assistant yet.
+inline const char *vacuum_text(const std::string &state) {
+  using namespace screen_text;
+  return state == "cleaning"            ? tr(txt::ha_vacuum_cleaning)
+         : state == "docked"            ? tr(txt::ha_vacuum_docked)
+         : state == "paused"            ? tr(txt::ha_vacuum_paused)
+         : state == "returning"         ? tr(txt::ha_vacuum_returning)
+         : state == "idle"              ? tr(txt::ha_vacuum_idle)
+         : vacuum_live::starting(state) ? tr(txt::vacuum_starting)
+                                        : nullptr;
+}
+
 // The battery a vacuum's own status line ends on ("Docked / 100 %"), the end that stays readable in a narrow tile.
 // Only that line carries it: a line chosen by hand is that line alone, and Nothing is nothing (#293).
 inline std::string vacuum_tail(const Tile &t) {
+  if (vacuum_live::starting(t.state)) return {};
   if (t.domain() != Domain::VACUUM || !std::isfinite(t.battery) || subtitle_by_hand(t.subtitle)) return {};
   return " / " + screen_text::percent(static_cast<int>(t.battery));
 }
@@ -721,8 +735,7 @@ inline bool climate_setpoint(const Tile &t) {
 // a device that does not say (no `hvac_action`) the mode it is in. A room at its temperature rests.
 inline bool at_work(const Tile &t) {
   const auto d = t.domain();
-  if (d == Domain::VACUUM)
-    return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.entity, t.state);
+  if (d == Domain::VACUUM) return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.state);
   if (d != Domain::CLIMATE || t.state == "off" || !t.available()) return false;
   const auto &does = t.extra().hvac_action;
   return does.empty() || (does != "idle" && does != "off");
@@ -1151,8 +1164,6 @@ inline const char *binary_state_text(const std::string &device_class, bool on) {
 // Status line beside a control panel: what Home Assistant shows under the name.
 inline std::string status_text(const Tile &t) {
   auto d = t.domain();
-  if (d == Domain::VACUUM && vacuum_live::starting(t.entity, t.state))
-    return screen_text::tr(screen_text::txt::vacuum_starting);
   if (d == Domain::HUMIDIFIER) return climate_card_status(t, true);
   if (degrees(t)) {
     std::string text = climate_action_text(t.extra().hvac_action);
@@ -1434,13 +1445,48 @@ inline Action key_action(const Tile &t, int command, const std::string &arg = ""
 }
 
 // The value a key wishes for (docs/OPTIMISTIC.md): what the tile shows at once while key_action's call is on its way.
-// A key without one (a cover's open, a timer's start) is an ordinary action. Asked before anything changes the tile, as
+// A key without one (a cover's open, a scene's run) is an ordinary action. Asked before anything changes the tile, as
 // key_action is: both follow what the tile shows now, so a second tap in a burst undoes the first.
 struct Wanted {
   bool valid = false;
   optimistic::Field field = optimistic::Field::ON_OFF;
   std::string value;
 };
+
+// What a device was told, in the word it has for being on its way there; none where that is what it says already, or
+// where nobody can know (an unlock of a lock Home Assistant only assumes the state of).
+inline Wanted meant(const Tile &t, const std::string &service) {
+  using F = optimistic::Field;
+  static constexpr struct {
+    const char *service;
+    F field;
+    const char *value;
+  } WORDS[] = {
+      {"vacuum.start", F::ROBOT, "starting"},
+      {"vacuum.turn_on", F::ROBOT, "starting"},
+      {"vacuum.clean_area", F::ROBOT, "starting"},
+      {"vacuum.pause", F::ROBOT, "paused"},
+      {"vacuum.stop", F::ROBOT, "idle"},
+      {"vacuum.return_to_base", F::ROBOT, "returning"},
+      {"timer.start", F::TIMER, "active"},
+      {"timer.pause", F::TIMER, "paused"},
+      {"timer.cancel", F::TIMER, "idle"},
+      {"media_player.media_next_track", F::TRACK, optimistic::SKIP},
+      {"media_player.media_previous_track", F::TRACK, optimistic::SKIP},
+      {"lock.lock", F::LOCK, "locking"},
+      {"lock.unlock", F::LOCK, "unlocking"},
+      {"lock.open", F::LOCK, "opening"},
+  };
+  for (const auto &w : WORDS) {
+    if (service != w.service) continue;
+    if (w.field == F::LOCK && t.extra().assumed) return {};
+    // A robot in its dock is where Dock and Stop would bring it, one that cleans is past its start.
+    if (w.field == F::ROBOT && t.state == (vacuum_live::starting(w.value) ? "cleaning" : "docked")) return {};
+    // The same command again while it is on its way is no second one (wish).
+    return t.state == w.value && !vacuum_live::starting(w.value) ? Wanted{} : Wanted{true, w.field, w.value};
+  }
+  return {};
+}
 
 inline Wanted wanted(const Tile &t, int command, const std::string &arg = "") {
   using F = optimistic::Field;
@@ -1458,7 +1504,7 @@ inline Wanted wanted(const Tile &t, int command, const std::string &arg = "") {
     case MEDIA_PLAY_PAUSE:
       return key_action(t, command).valid() ? Wanted{true, F::PLAYING, media_card::playing(t.state) ? "0" : "1"}
                                             : Wanted{};
-    default: return {};
+    default: return meant(t, key_action(t, command).service);
   }
 }
 
@@ -1562,40 +1608,49 @@ inline std::string step_text(const Tile &t, float value) {
 // The widest a stepper's number gets between its ends, as `width` measures a text: what its - and + stay clear of.
 template <class F>
 inline int widest_step(const Tile &t, F &&width) {
-  int most = width(step_text(t, std::isfinite(t.edit_value) ? t.edit_value : edit_target(t)));
+  int most = width(step_text(t, edit_target(t)));
   if (thermostat(t)) return std::max<int>(most, width(widest_setpoint(t)));
   for (const float end : {t.minimum, t.maximum})
     if (std::isfinite(end)) most = std::max<int>(most, width(step_text(t, end)));
   return most;
 }
 
-// A value as a service call takes it: a point, and no trailing zeros ("21.5", "70").
-inline std::string format_number(float value) {
-  char b[24];
-  snprintf(b, sizeof(b), "%.2f", value);
-  std::string text = b;
-  while (text.size() > 1 && text.back() == '0') text.pop_back();
-  if (text.back() == '.') text.pop_back();
-  return text;
+// A -/+ key's step (docs/OPTIMISTIC.md): the value it asks for, as the field says it, and the action that makes it so.
+struct Step {
+  optimistic::Field field = optimistic::Field::NUMBER;
+  std::string value;  // empty: there is nothing to set
+  Action action;
+  bool valid() const { return !value.empty() && action.valid(); }
+};
+
+// The tile set to `value`; a range moves the end its keys are on (Tile::range_end) and goes out whole, both ends, as
+// Home Assistant asks for it.
+inline Step set_to(const Tile &t, float value) {
+  using F = optimistic::Field;
+  if (!std::isfinite(value)) return {};
+  const auto d = t.domain();
+  if (climate_range(t)) {
+    const bool cool = t.range_end == RANGE_HIGH;
+    const std::string low = plugin_wish::number(cool ? range_end(t, RANGE_LOW) : value),
+                      high = plugin_wish::number(cool ? value : range_end(t, RANGE_HIGH));
+    return {F::RANGE, low + "|" + high, {"climate.set_temperature", "target_temp_low", low, "target_temp_high", high}};
+  }
+  // Home Assistant takes a whole percentage (set_humidity: Coerce(int)).
+  const std::string text = plugin_wish::number(d == Domain::HUMIDIFIER ? std::round(value) : value);
+  if (degrees(t)) return {F::TEMPERATURE, text, {t.service("set_temperature"), "temperature", text}};
+  if (d == Domain::HUMIDIFIER) return {F::TEMPERATURE, text, {"humidifier.set_humidity", "humidity", text}};
+  if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER)
+    return {F::NUMBER, text, {t.service("set_value"), "value", text}};
+  return {};
 }
 
-// The debounced -/+ edit lands as one service call.
-inline Action edit_action(const Tile &t, float value) {
-  if (!std::isfinite(value) && !climate_range(t)) return {};
-  const std::string text = std::isfinite(value) ? format_number(value) : std::string();
-  auto d = t.domain();
-  // A range goes out whole, both ends, as Home Assistant asks for it.
-  if (climate_range(t)) {
-    const float low = range_end(t, RANGE_LOW), high = range_end(t, RANGE_HIGH);
-    if (!std::isfinite(low) || !std::isfinite(high)) return {};
-    return {"climate.set_temperature", "target_temp_low", format_number(low), "target_temp_high", format_number(high)};
-  }
-  if (degrees(t)) return {t.service("set_temperature"), "temperature", text};
-  // Home Assistant takes a whole percentage (set_humidity: Coerce(int)).
-  if (d == Domain::HUMIDIFIER)
-    return {"humidifier.set_humidity", "humidity", std::to_string(static_cast<int>(std::lround(value)))};
-  if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER) return {t.service("set_value"), "value", text};
-  return {};
+// One step up (1) or down (-1) from what the tile shows. The end of a range never passes the other end.
+inline Step stepped(const Tile &t, int direction) {
+  const float step = edit_step(t);
+  if (!climate_range(t)) return set_to(t, step_value(edit_target(t), step, t.minimum, t.maximum, direction));
+  const float low = range_end(t, RANGE_LOW), high = range_end(t, RANGE_HIGH);
+  return set_to(t, t.range_end == RANGE_HIGH ? step_value(high, step, low, t.maximum, direction)
+                                             : step_value(low, step, t.minimum, high, direction));
 }
 
 // ---- What a finger on a tile does ----

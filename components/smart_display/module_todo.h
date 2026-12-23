@@ -62,6 +62,7 @@ inline bool is_done(const Item &it, const Marks &marks) {
 // the date words) and for its test on a PC (tests/test_todo.cpp, with the English table).
 struct Words {
   std::string open, all_done, more, completed, add, added, rename, remove, cancel, clear, waiting, empty;
+  std::string note;                     // stands in the count's place while it has something to say: "No response"
   std::function<std::string(int)> day;  // a due day by its distance from today: "Today", "Friday", "12 Nov"
 };
 
@@ -91,6 +92,7 @@ inline std::string fill(const std::string &pattern, const std::string &value) {
 
 inline std::string count_words(const Data &d, const Marks &marks, const Words &w) {
   if (d.waiting) return w.waiting;
+  if (!w.note.empty()) return w.note;
   int open = d.open;
   // What a finger ticked counts at once, before the list comes back.
   for (const auto &it : d.items) open += (is_done(it, marks) ? 0 : 1) - ((it.flags & DONE) ? 0 : 1);

@@ -69,6 +69,7 @@ node web/wasm/test_grid.mjs
 node web/wasm/test_controls_drawn.mjs
 node web/wasm/test_level_keys.mjs
 node web/wasm/test_slow_lamp.mjs
+node web/wasm/test_told.mjs
 # The firmware's own Settings page in the preview: hold, Extras, a write only with Taps control devices, Back.
 node web/wasm/test_settings.mjs
 

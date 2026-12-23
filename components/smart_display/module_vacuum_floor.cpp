@@ -218,7 +218,8 @@ void floor(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool wood, int ro
       }
   }
   const auto &state = robot.state;
-  const Does now = state == "cleaning"                    ? Does::CLEAN
+  const Does now = robot.starting                         ? f.does  // where it was, until it goes
+                   : state == "cleaning"                  ? Does::CLEAN
                    : state == "paused" || state == "idle" ? Does::PAUSE
                    : state == "returning"                 ? Does::HOME
                    : state == "error"                     ? Does::ERROR

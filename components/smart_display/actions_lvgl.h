@@ -120,7 +120,6 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
             model.tiles[i].pending = false;
             model.tiles[i].release_travel();
             model.tiles[i].refused_at = std::max<uint32_t>(1, esphome::millis());
-            vacuum_live::forget(entity);
             model.tiles[i].unanswered = false;
             refresh_tile(i, redraw_log::TileWhy::answer);
           }
@@ -202,43 +201,12 @@ inline const std::string &media_entity(const Tile &t) {
   return t.extra().media_target.empty() ? t.entity : t.extra().media_target;
 }
 
-// A robot asked to start: its tiles say so from the tap until it says anything itself (vacuum_live.h).
-inline void vacuum_asked(const std::string &entity, const std::string &service) {
-#ifdef SD_MOD_VACUUM_CARD
-  if (domain_of(service) != Domain::VACUUM) return;
-  static lv_timer_t *clock = nullptr;
-  for (size_t i = 0; i < model.count; ++i)
-    if (model.tiles[i].entity == entity) {
-      vacuum_live::asked(entity, service, model.tiles[i].state, esphome::millis());
-      break;
-    }
-  wish_refresh(entity, true);
-  if (clock || vacuum_live::starts.empty()) return;
-  clock = lv_timer_create(
-      [](lv_timer_t *timer) {
-        for (const auto &entity : vacuum_live::expired(esphome::millis())) wish_refresh(entity, true);
-        if (vacuum_live::starts.empty()) {
-          lv_timer_delete(timer);
-          clock = nullptr;
-        }
-      },
-      1000, nullptr);
-#else
-  (void) entity;
-  (void) service;
-#endif
-}
-
 // Returns whether Home Assistant will answer it.
 inline bool action(const std::string &service, const std::string &entity, const std::string &key = "",
                    const std::string &value = "", bool watch = true, const std::string &key2 = "",
                    const std::string &value2 = "", bool busy = true) {
   // Of any domain: a tile's entity was checked when it came, and a plugin may act on one Tessera draws no tile for.
   if (!fresh() || !entity_id(entity)) return false;
-#ifdef SD_MOD_VACUUM_CARD
-  if (service == "vacuum.start") busy = false;  // the tile says itself that it starts
-#endif
-  vacuum_asked(entity, service);
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
   request.data.init(1 + !key.empty() + !key2.empty());
@@ -301,10 +269,6 @@ inline void remote_key(const std::string &entity, const std::string &command) {
 inline bool action_template(const std::string &service, const std::string &entity, const std::string &key,
                             const std::string &value, bool busy, const std::string &key2, const std::string &value2) {
   if (!fresh() || !valid_entity(entity)) return false;
-#ifdef SD_MOD_VACUUM_CARD
-  if (service == "vacuum.clean_area") busy = false;
-#endif
-  vacuum_asked(entity, service);
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
   request.data.init(1);

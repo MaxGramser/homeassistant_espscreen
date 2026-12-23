@@ -78,8 +78,11 @@ opens, as on every tile.
 Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
 tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
 only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
-light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, when Home
-Assistant refuses, or after a minute (`vacuum_live.h`).
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, or when Home
+Assistant refuses. After a minute without a sign the tile says what Home Assistant says, and "No response".
+
+Pause, Stop and Dock say **Paused**, **Idle** and **Returning** from the tap in the same way, and have the same minute. All
+of them are one wish, `optimistic::Field::ROBOT` (docs/OPTIMISTIC.md, "A command to a device"), on every board.
 
 ### A floor
 

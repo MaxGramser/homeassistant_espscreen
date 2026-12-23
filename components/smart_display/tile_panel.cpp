@@ -326,7 +326,7 @@ static void show_mode_bar(Panel &p) {
 static void show_stepper(Panel &p) {
   Widgets &w = p.w;
   const Tile &t = p.t;
-  float shown = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
+  float shown = tile_controls::edit_target(t);
   std::string suffix =
       tile_controls::thermostat(t) ? tile_controls::setpoint_suffix(t) : screen_text::unit_suffix(t.unit);
   // A range: the chip says the chosen end (range_chip); the number keeps it too, which the tall form measures by.

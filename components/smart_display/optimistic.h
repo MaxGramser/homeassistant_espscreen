@@ -17,6 +17,11 @@
 //   a lamp told 250 reported 250 after 0.2 s, 234 after 1.7 s and 250 again after 2.2 s. So no value on the way ends
 //   it. The level stays where the finger left it until the device stood still for REST, and only then a value elsewhere
 //   shows, as Apple's Home shows where a blind goes and never where it is;
+// - a command to a device that says itself where it is on the way (a lock, a robot, a timer) wishes that word:
+//   "unlocking", "starting", "paused". Never the end, which the screen cannot know. A robot is asked how it is twice a
+//   minute, so it has a minute (patience());
+// - another track cannot be shown before it is there: what the player plays now is said to be on its way out, every tap
+//   is a track of its own, and it ends when as many tracks came by as were asked for;
 // - a refusal puts the old value back at once (the mode selects' catch), and nothing heard for NO_RESPONSE puts it back
 //   and says so.
 //
@@ -39,6 +44,15 @@ constexpr uint32_t NO_RESPONSE = 10000;
 constexpr uint32_t REST = 3000;
 // And no level is held longer than this, for a device that never stands still (a lamp that runs through its colours).
 constexpr uint32_t LEVEL_CAP = 60000;
+// A robot that Home Assistant passed the command on to has this long to say so: a Roborock S8 took 29 s.
+constexpr uint32_t ROBOT_PATIENCE = 60000;
+// Where "it worked" may be all there is to hear (a door's latch that opened and shut again, no next track), the wish
+// ends without a word this long after it went out.
+constexpr uint32_t QUIET_END = 5000;
+// A player that skipped several tracks at once told of one: it plays the last once it said nothing new for this long.
+constexpr uint32_t TRACK_REST = 2000;
+// The value of TRACK.
+constexpr const char *SKIP = "skip";
 // A newer wish waits for the answer to the one on its way; where none will come (watch_call had no place free), it
 // goes this long after the one before.
 constexpr uint32_t NEXT_UNWATCHED = 400;
@@ -80,12 +94,18 @@ enum class Field : uint8_t {
   // A level a slider sets, off as "0": a light's brightness 0-255, a fan's speed 0-100.
   BRIGHTNESS,
   PERCENTAGE,
-  // A step a plugin wishes for (plugin API 0.31, plugin_wish.h): sent once the finger rests.
+  // The steps of the -/+ keys and of a plugin (plugin API 0.31, plugin_wish.h): sent once the finger rests.
   NUMBER,       // the state of a number or input_number
-  TEMPERATURE,  // a thermostat's or water heater's target
+  TEMPERATURE,  // a thermostat's, water heater's or humidifier's target (its -/+ keys and its slider too)
+  RANGE,        // both ends of a thermostat set to a range, "20|24"
   VOLUME,       // a player's volume, 0-100 (its slider too)
   // A text's value (text, input_text: state = the text), sent from its field (module text_edit, docs/TEXT_ENTITY.md).
   TEXT,
+  // What a device was told to do, in its own word for being on the way (tile_controls::meant).
+  LOCK,   // "locking", "unlocking" or "opening"; never "locked" or "unlocked"
+  ROBOT,  // a vacuum's "starting" (vacuum_live.h), "paused", "returning" or "idle"
+  TIMER,  // "active", "paused" or "idle", with the time it has left
+  TRACK,  // "skip": another track is on its way; as it is read, the track that plays and when it began
 };
 
 // A level: its device moves to the value and may report where it is on the way.
@@ -173,6 +193,7 @@ struct Wish {
   Phase phase = Phase::IDLE;
   uint32_t quiet = 0;  // 0 for a choice; a step's rest before it goes out
   uint32_t changed_at = 0, sent_at = 0, answered_at = 0;
+  uint8_t tracks = 0;       // TRACK: how many tracks are still to come by
   uint32_t moved_at = 0;    // when a level last reported another value than before; 0 while nothing was heard of it
   bool refused = false;     // REVERT because Home Assistant said no: the tile says so
   bool silent = false;      // REVERT because nothing was heard: the tile says that
@@ -195,7 +216,7 @@ inline void want(Wish &w, const std::string &entity, const std::string &target, 
     w.item = item;
     w.before = shown;
     w.phase = Phase::READY;
-  } else if (w.phase == Phase::SENT && travels(field)) {
+  } else if (w.phase == Phase::SENT && (travels(field) || field == Field::TRACK)) {
     w.phase = Phase::READY;
   } else if (w.phase == Phase::SENT && w.answered_at && value != w.sent) {
     w.before = w.sent;  // taken already: the newer one goes out from there
@@ -204,8 +225,35 @@ inline void want(Wish &w, const std::string &entity, const std::string &target, 
   w.target = target;
   w.want = value;
   w.quiet = quiet;
+  if (field == Field::TRACK && w.tracks < 99) ++w.tracks;
   w.changed_at = now;
   w.refused = w.silent = false;
+}
+
+// Whether two readings of TRACK are the same track, played from the same start: the words before the last '|', and the
+// second it began, which wanders a little from report to report.
+inline bool same_track(const std::string &a, const std::string &b) {
+  const auto cut_a = a.rfind('|'), cut_b = b.rfind('|');
+  if (cut_a == std::string::npos || cut_b == std::string::npos) return a == b;
+  if (a.compare(0, cut_a, b, 0, cut_b) != 0) return false;
+  return std::llabs(std::atoll(a.c_str() + cut_a + 1) - std::atoll(b.c_str() + cut_b + 1)) <= 4;
+}
+
+// A report from half way: a range of which only one end has arrived, which no device says for long, or what a robot
+// still does before it does as it was told (it cleans on, stands a moment before it drives home).
+inline bool half_way(const Wish &w, const std::string &reported) {
+  if (w.field == Field::ROBOT) {
+    if (w.sent == "starting") return false;
+    if (reported == "cleaning" || reported == "returning") return true;
+    return w.sent == "returning" && (reported == "paused" || reported == "idle");
+  }
+  if (w.field != Field::RANGE) return false;
+  const auto low = [](const std::string &range) { return range.substr(0, range.find('|')); };
+  const auto high = [](const std::string &range) { return range.substr(range.find('|') + 1); };
+  const auto either = [&](const std::string &end, const std::string &was, const std::string &asked) {
+    return end == was || end == asked;
+  };
+  return either(low(reported), low(w.before), low(w.sent)) && either(high(reported), high(w.before), high(w.sent));
 }
 
 // The action on its way is taken (Home Assistant answered or reported it): a newer wish goes out next.
@@ -238,8 +286,26 @@ inline Outcome report(Wish &w, const std::string &reported, uint32_t now) {
     }
     return w.field == Field::PRESET && near(w.field, reported, w.want) ? Outcome::THERE : Outcome::KEEP;
   }
+  if (w.field == Field::TRACK) {
+    if (reported.empty() || same_track(reported, w.before)) return Outcome::KEEP;
+    w.before = reported;
+    w.moved_at = now ? now : 1;
+    if (w.tracks && --w.tracks) return Outcome::KEEP;
+    w.phase = Phase::IDLE;
+    return Outcome::DONE;
+  }
   if (reported == w.sent) return settle(w, reported);
+  // A robot that cleans did start, also where it cleaned before it was called back.
+  if (w.field == Field::ROBOT && w.sent == "starting" && reported == "cleaning") {
+    if (w.want != w.sent) return settle(w, reported);
+    w.phase = Phase::IDLE;
+    return Outcome::DONE;
+  }
   if (reported == w.before) return Outcome::KEEP;
+  if (half_way(w, reported)) {
+    if (w.field == Field::ROBOT) w.before = reported;  // what it does shows if it never obeys
+    return Outcome::KEEP;
+  }
   w.phase = Phase::IDLE;
   return Outcome::CORRECTED;
 }
@@ -252,6 +318,16 @@ inline Outcome give_up(Wish &w, bool heard) {
   if (w.before == w.want || (there && w.field == Field::PRESET)) return Outcome::DONE;
   w.silent = !heard && !there;
   return Outcome::REVERT;
+}
+
+// How long a device may leave a wish unanswered.
+inline uint32_t patience(const Wish &w) {
+  return w.field == Field::ROBOT && w.answered_at ? ROBOT_PATIENCE : NO_RESPONSE;
+}
+
+// A wish whose "it worked" may be the last there is to hear of it.
+inline bool ends_quietly(const Wish &w) {
+  return w.answered_at && (w.field == Field::TRACK || (w.field == Field::LOCK && w.sent == "opening"));
 }
 
 // The clock: a wish ready to go out, a hold running out.
@@ -277,8 +353,11 @@ inline Outcome tick(Wish &w, uint32_t now) {
       return tick(w, now);
     }
     if (w.moved_at) {
-      if (now - w.moved_at >= REST || now - w.sent_at >= LEVEL_CAP) return give_up(w, true);
-    } else if (now - w.sent_at >= NO_RESPONSE) {
+      const uint32_t rest = w.field == Field::TRACK ? TRACK_REST : REST;
+      if (now - w.moved_at >= rest || now - w.sent_at >= LEVEL_CAP) return give_up(w, true);
+    } else if (ends_quietly(w) && now - w.sent_at >= QUIET_END) {
+      return give_up(w, true);
+    } else if (now - w.sent_at >= patience(w)) {
       return give_up(w, false);
     }
   }
@@ -302,9 +381,10 @@ inline Outcome answer(Wish &w, bool ok, uint32_t now) {
   return Outcome::KEEP;
 }
 
-// Sent, and nothing heard of the value after SLOW_SHOW: the tile shows that it waits.
+// Sent, and nothing heard of the value after SLOW_SHOW: the tile shows that it waits. Not for a robot that has the
+// command: its word says what it does, and it says so itself within the minute.
 inline bool slow(const Wish &w, uint32_t now) {
-  return w.phase == Phase::SENT && !w.moved_at && now - w.sent_at >= SLOW_SHOW &&
+  return w.phase == Phase::SENT && !w.moved_at && now - w.sent_at >= SLOW_SHOW && patience(w) == NO_RESPONSE &&
          !(travels(w.field) && near(w.field, w.before, w.want));
 }
 

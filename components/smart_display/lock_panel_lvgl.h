@@ -98,6 +98,7 @@ inline std::string lock_status(const Tile &t, bool card) {
 }
 
 inline std::string lock_card_line(const Tile &t) {
+  if (t.refused_at) return refused_words(t);
   if (alarm_card_note && esphome::millis() - alarm_card_note_at < 6000) return tr(alarm_card_note);
   return lock_status(t, true);
 }
@@ -152,9 +153,8 @@ inline void lock_do(unsigned index, lock_panel::Act act, bool card) {
     }
   }
   t.ask_act = -1;
-  alarm_attempt.begin(act, false, now);
-  alarm_attempt_entity = t.entity;
-  action(service(act), t.entity);
+  // "Unlocking" at once, never "unlocked": what a lock came to only the lock can say (docs/OPTIMISTIC.md).
+  command(t, service(act));
   if (card) redraw_detail();
   else refresh_tile(index, redraw_log::TileWhy::finger);
 }

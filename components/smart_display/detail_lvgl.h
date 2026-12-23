@@ -53,13 +53,12 @@ inline void key_press(Tile &t, int command, const std::string &arg = "") {
     climate_mode_wish(t, w.value);
     return;
   }
-  wish(t, w.field, w.value, a.service, a.key, a.value,
-       w.field == optimistic::Field::PLAYING ? media_entity(t) : std::string());
+  const bool plays = w.field == optimistic::Field::PLAYING || w.field == optimistic::Field::TRACK;
+  wish(t, w.field, w.value, a.service, a.key, a.value, plays ? media_entity(t) : std::string());
 }
 
 inline const lv_font_t *detail_font = nullptr;
 inline std::string detail_state(const Tile &t) {
-  if (t.domain() == Domain::VACUUM && vacuum_live::starting(t.entity, t.state)) return tr(txt::vacuum_starting);
   if (tile_controls::text_value(t)) return tile_controls::text_shown(t);
   if (t.domain() == Domain::PERSON)
     return t.state == "home" ? tr(txt::ha_person_home) : t.state == "not_home" ? tr(txt::ha_person_not_home) : t.state;
@@ -73,11 +72,7 @@ inline std::string detail_state(const Tile &t) {
     return tile_controls::binary_state_text(t.device_class, t.state == "on");
   if (t.state == "on") return tr(txt::ha_on);
   if (t.state == "off") return tr(txt::ha_off);
-  if (t.state == "docked") return tr(txt::ha_vacuum_docked);
-  if (t.state == "cleaning") return tr(txt::ha_vacuum_cleaning);
-  if (t.state == "paused") return tr(txt::ha_vacuum_paused);
-  if (t.state == "returning") return tr(txt::ha_vacuum_returning);
-  if (t.state == "idle") return tr(txt::ha_vacuum_idle);
+  if (const char *word = tile_controls::vacuum_text(t.state)) return word;
   if (t.state == "error") return tr(txt::vacuum_check_robot);
   if (!t.available()) return tr(txt::ha_unavailable);
   // A weather's condition is Home Assistant's key ("clear-night"), never a word: the screen says it in its own

@@ -92,10 +92,14 @@ inline std::string cover_status_line(const Tile &t) {
   return t.available() ? tile_controls::cover_card_status(t) : tr(txt::ha_unavailable);
 }
 
+// Why the value a finger asked for is not there: nothing was heard of it, or Home Assistant said no.
+inline const char *refused_words(const Tile &t) { return tr(t.unanswered ? txt::tile_no_response : txt::tile_refused); }
+
 // The line under a card's name: the domain that writes its own says it here, so the card, its refresh and the
 // second-by-second tick all show the same words.
 inline std::string card_status(const Tile &t, bool brief = false) {
   if (says_wait(t)) return tr(txt::tile_updating);
+  if (!brief && t.refused_at) return refused_words(t);
   const auto d = t.domain();
   if (d == Domain::COVER) return cover_status_line(t);
   if (tile_controls::thermostat(t)) return tile_controls::climate_card_status(t, brief);

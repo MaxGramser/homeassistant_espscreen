@@ -62,13 +62,9 @@ static bool has_map(const Tile &t) {
 }
 
 static vacuum_model::Can can_of(const Tile &t) { return vacuum_model::can(t.supported); }
-static bool starting(const Tile &t) { return vacuum_live::starting(t.entity, t.state); }
+static bool starting(const Tile &t) { return vacuum_live::starting(t.state); }
 // The second key; while the robot starts it is Dock, so it can still be called back.
-static Key second_of(const Tile &t) {
-  const auto can = can_of(t);
-  const Key k = vacuum_model::tile_second_key(t.state, can);
-  return k == Key::NONE && starting(t) && can.dock ? Key::DOCK : k;
-}
+static Key second_of(const Tile &t) { return vacuum_model::tile_second_key(t.state, can_of(t)); }
 
 // ---- Words and the board's faces ----
 static const lv_font_t *face(vt::Face f) {
@@ -448,12 +444,12 @@ static void finger(lv_event_t *e) {
   if (code == LV_EVENT_PRESSED) v.pressed = hit_at(*w, canvas);
   // The robot on its floor may be taken along by the finger; the page and the card keep off it meanwhile.
   if (w->index < model.count && v.pressed.kind == vt::HIT_NONE && model.tiles[w->index].available()) {
-    const Tile &t = model.tiles[w->index];
+    Tile &t = model.tiles[w->index];
     const auto took = vacuum_floor::finger(v.scene, code, t.state);
     if (took != vacuum_floor::Took::NOTHING) {
       captured_slider = code == LV_EVENT_PRESSED || code == LV_EVENT_PRESSING ? canvas : nullptr;
-      if (took == vacuum_floor::Took::START && fresh()) action("vacuum.start", t.entity);
-      if (took == vacuum_floor::Took::HOME && fresh() && can_of(t).dock) action("vacuum.return_to_base", t.entity);
+      if (took == vacuum_floor::Took::START && fresh()) command(t, "vacuum.start");
+      if (took == vacuum_floor::Took::HOME && fresh() && can_of(t).dock) command(t, "vacuum.return_to_base");
       return;
     }
     if (captured_slider == canvas) captured_slider = nullptr;
@@ -691,16 +687,16 @@ bool card_tap(Widgets &w, const Tile &tile) {
       // Start with rooms picked cleans those, in the order of the taps (vacuum.clean_area, Home Assistant 2026.3+).
       if (k == Key::START && !v->picks.empty() && can.by_area && d) {
         const std::string areas = vacuum_model::areas_template(*d, v->picks);
-        if (!areas.empty()) action_template("vacuum.clean_area", t.entity, "cleaning_area_id", areas);
+        if (!areas.empty()) command(t, "vacuum.clean_area", "cleaning_area_id", areas);
         v->picks.clear();
       } else if (k != Key::NONE) {
-        action(vacuum_model::service(k), t.entity);
+        command(t, vacuum_model::service(k));
       }
       break;
     }
     case vt::HIT_SECOND: {
       const Key k = second_of(t);
-      if (k != Key::NONE) action(vacuum_model::service(k), t.entity);
+      if (k != Key::NONE) command(t, vacuum_model::service(k));
       break;
     }
     default: break;

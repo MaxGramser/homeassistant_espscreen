@@ -491,6 +491,7 @@ struct Extra {
   std::vector<std::string> media_inputs;
   std::string media_input, media_target;
   int8_t media_shuffle = -1;
+  bool media_skips = false;  // another track was asked for: this one is on its way out (optimistic::Field::TRACK)
   // ground: the media card's colour, read from the cover by the app (has_ground). ground_known: the app read the cover
   // (its colour, or that it has none to speak of), so its cover may be asked for.
   uint32_t media_features = 0, ground = 0;
@@ -557,7 +558,7 @@ struct Extra {
            effect.empty() && option_rows.empty() && number_rows.empty() && lamps.empty() && blinds.empty() &&
            code_format.empty() && changed_by.empty() && !arm_code_free && !code_saved && !alarm_end && !alarm_delay &&
            !assumed && activity.empty() && keypad.empty() && media_source.empty() && media_repeat.empty() &&
-           media_sources.empty() && media_shuffle < 0 && !media_features && speaker_flags.empty() &&
+           media_sources.empty() && media_shuffle < 0 && !media_skips && !media_features && speaker_flags.empty() &&
            speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
            !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() &&
            fav_mark.empty() && fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() &&
@@ -804,15 +805,8 @@ struct Tile {
   bool muted = false;
   // A text entity in mode password (docs/TEXT_ENTITY.md): its tile and its field show dots instead of its value.
   bool secret = false;
-  // A -/+ edit shows at once and is sent as one call after a short pause; the
-  // value stays until Home Assistant reports it (or a timeout clears it).
-  float edit_value = NAN;
-  uint32_t edit_since = 0;
-  bool edit_sent = false;
-  // A thermostat set to a range (firmware 0.19.0): edit_value is the low end then, and this the high end; range_end is
-  // the end its -/+ move, on the tile and on its card alike (tile_controls::RANGE_LOW, the heat, or RANGE_HIGH, the
-  // cool).
-  float edit_high = NAN;
+  // A thermostat set to a range (firmware 0.19.0): the end its -/+ move, on the tile and on its card alike
+  // (tile_controls::RANGE_LOW, the heat, or RANGE_HIGH, the cool).
   uint8_t range_end = 1;
   // A cover on its way (cover_travel.h): the target and the way show from the command until Home Assistant reports the
   // cover there or stopped, and its sliders take no finger meanwhile.
@@ -1015,8 +1009,7 @@ struct Tile {
     if (d == Domain::COVER) return state != "closed";
     if (d == Domain::PERSON) return state != "not_home";
     if (d == Domain::MEDIA_PLAYER) return state != "standby";
-    if (d == Domain::VACUUM)
-      return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
+    if (d == Domain::VACUUM) return state != "idle" && state != "docked" && state != "paused";
     if (d == Domain::TIMER) return state == "active";
     if (d == Domain::CAMERA) return state == "streaming" || state == "recording";
     if (d == Domain::ALARM_CONTROL_PANEL) return state != "disarmed";

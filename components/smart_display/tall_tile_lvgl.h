@@ -48,7 +48,7 @@ inline std::array<const lv_font_t *, climate_tile::FACES> climate_tile_faces(con
 
 // What a thermostat's controls on a taller card are made of (climate_tile.h): its faces as its target needs them.
 inline climate_tile::Metrics climate_tile_metrics(const Widgets &w, const Tile &t, int touch, int gap, int caption_h) {
-  const float value = std::isfinite(t.edit_value) ? t.edit_value : tile_controls::edit_target(t);
+  const float value = tile_controls::edit_target(t);
   // A range's chip carries an icon beside the number (two digits' room for it) and is measured by its widest
   // temperature.
   const std::string target = tile_controls::climate_range(t) ? tile_controls::widest_setpoint(t) + "88"
@@ -633,7 +633,10 @@ inline void style_tall(Widgets &w, const Tile &t) {
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
   set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
   for (unsigned i = 0; i < 2; ++i)
-    if (w.parts[i]) set_color(w.parts[i], LV_STYLE_TEXT_COLOR, i ? muted : ink);
+    if (w.parts[i]) {
+      set_color(w.parts[i], LV_STYLE_TEXT_COLOR, i ? muted : ink);
+      media_fades(w.parts[i], t);
+    }
   if (photo) {
     set_color(w.circle, LV_STYLE_BG_COLOR, theme::color(theme::CAMERA_TRACK));
     set_color(w.icon, LV_STYLE_TEXT_COLOR, ink);

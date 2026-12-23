@@ -23,7 +23,7 @@ The rules copy what Home Assistant's own frontend does between a tap and the new
 |---|---|---|
 | `ha-entity-toggle.ts` | flips the switch at once; if no new state came two seconds after the call returned, flips it back | the same, after `NO_RESPONSE` (10 s) and with words ("The wait") |
 | `hui-mode-select-card-feature-base.ts` (modes, options) | shows the chosen mode at once; puts the old one back when the call fails | a refusal reverts at once |
-| `ha-state-control-lock-toggle.ts` | the same for a lock's toggle | (the lock keeps its own confirm flow, see below) |
+| `ha-state-control-lock-toggle.ts` | the same for a lock's toggle | the word for being on the way, never the end ("A command to a device") |
 | `ha-state-control-climate-temperature.ts` | moves the target with each press, sends the last one after a pause (debounce) | a step's quiet |
 | `more-info-media_player.ts` | volume slider sends after a short pause while it is dragged | a step's quiet |
 | `ha-control-slider.ts` | the slider stays where it was let go until a new state arrives | it stays until the device is at rest ("A level on its way") |
@@ -73,9 +73,27 @@ A control that wishes takes every clean tap (`allowed_wish`, the -/+ keys' guard
 action, so only a bounce of the same key within 150 ms is dropped. A control that is no wish keeps the 600 ms guard
 against a second tap.
 
-What a wish never does: guess a value the screen cannot know. The next track's title, the mode a thermostat returns
-to when it is switched on, the state of a player after power on: those wait for Home Assistant, and the tile's icon
-breathes when that takes longer than a second (`Tile::begin`).
+What a wish never does: guess a value the screen cannot know. That a lock is open, the next track's title, the mode a
+thermostat returns to when it is switched on, the state of a player after power on. Where the screen knows what the device
+was told, it says that ("A command to a device"); the rest waits for Home Assistant, and the tile's icon breathes when
+that takes longer than a second (`Tile::begin`).
+
+## A command to a device
+
+A lock, a robot vacuum, a timer and a player's track are told to do something, and only they can say what came of it. The
+screen shows at once what they were told, in Home Assistant's own word for being on the way, and squares that as any wish.
+Which word belongs to which action is one table, `tile_controls::meant`, and every control, card and tap goes through one
+function, `command(t, service)`: a wish where the table has a word, an ordinary action where it does not.
+
+| Told | Shown at once | Ends with |
+|---|---|---|
+| `lock.lock`, `lock.unlock`, `lock.open` | Locking, Unlocking, Opening | the lock's next state. Still the old one after ten seconds: "No response", also where Home Assistant said "it worked", since a door that stayed shut is what matters. Opening ends quietly after 5 s (`QUIET_END`): a latch is back before anyone reads its state. A lock whose state Home Assistant only assumes gets no word |
+| `vacuum.start`, `vacuum.clean_area` | Starting... | any other state. A robot has a minute once Home Assistant passed the command on (`ROBOT_PATIENCE`): it is asked how it is twice a minute, and a Roborock S8 took 29 s |
+| `vacuum.pause`, `vacuum.stop`, `vacuum.return_to_base` | Paused, Idle, Returning | that state, or one it cannot be on the way from. Cleaning on for a while, or standing still before it drives home, is on the way (`half_way`) |
+| `timer.start`, `timer.pause`, `timer.cancel` | the time runs, stands still, is gone | the timer's own state |
+| next and previous track | the title, the artist and the cover fade to 40 % | as many tracks as there were taps came by (`Wish::tracks`), or the player named none for 2 s after the last (`TRACK_REST`), or 5 s after "it worked" (the last track of a list). Every tap goes out: three taps are three tracks |
+
+On a glass of ink a track does not fade; its line says that it waits.
 
 ## A level on its way
 
@@ -162,6 +180,12 @@ value; they keep no hold of their own. A value Home Assistant renders itself (a 
 A wish writes its value into the tile and paints every tile and the open card of the entity. A card that paints itself
 (docs/CARD_PARTS.md) changes only the parts that show the value, in a few milliseconds; another card is built again.
 
+### A step
+
+The -/+ of a thermostat, a water heater, a humidifier or a number calls `step_wish(t, direction)`: the number moves with
+every tap and the last one goes out once the finger rested 700 ms (`plugin_wish::STEP_QUIET`). What a step from here is,
+within the device's limits, is `tile_controls::stepped`. A held key asks `step_held()` and steps three times a second.
+
 ### The fields
 
 | Field | Value | Read from and written to |
@@ -193,17 +217,23 @@ A wish writes its value into the tile and paints every tile and the open card of
 | `HUE` | 0-360 | a light's own colour at full saturation (its colour card) |
 | `KELVIN` | kelvin | a light's own white shade (its colour card) |
 | `PRESET` | `80\|k2700`, `60\|h280,41`, `30\|`; `0\|` for off | a light's brightness and white shade or colour at once (its presets, docs/LIGHT_PRESETS.md), sent as one `light.turn_on` with two values |
-| `NUMBER` | the number | the state of a number or input_number (its slider, a plugin's step) |
-| `TEMPERATURE` | degrees | a thermostat's or water heater's target (its slider, a plugin's step) |
+| `NUMBER` | the number | the state of a number or input_number (its slider, its -/+, a plugin's step) |
+| `TEMPERATURE` | degrees | a thermostat's, water heater's or humidifier's target (its slider, its -/+, a plugin's step) |
+| `RANGE` | `20\|24.5` | a thermostat's two ends, sent together (its -/+); one end that arrived before the other is on the way |
 | `VOLUME` | 0-100 | a player's volume (its slider, a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
+| `LOCK` | `locking`, `unlocking`, `opening` | the state ("A command to a device") |
+| `ROBOT` | `starting`, `paused`, `returning`, `idle` | the state; `starting` is the screen's own word (`vacuum_live::starting`) |
+| `TIMER` | `active`, `paused`, `idle` | the state, with what is left of the time |
+| `TRACK` | `skip` | read as the track that plays and when it began; written as `media_skips`, which fades it |
 
 ### Adding a field
 
 1. Add it to `optimistic::Field` in `optimistic.h`.
 2. Read and write it in `wish_read` and `wish_write` in `optimistic_lvgl.h`, in the same words Home Assistant reports.
    A write that touches more than the value (the progress bar under `PLAYING`) does it there, once.
-3. If a key of a tile's key row wishes it, say so in `tile_controls::wanted`.
+3. If a key of a tile's key row wishes it, say so in `tile_controls::wanted`; a command to a device is a row of
+   `tile_controls::meant` and nothing else.
 4. Add it to the table above. `tests/test_optimistic_rule.py` fails while the table and the enum differ.
 5. Call `wish()` from the control.
 
@@ -215,30 +245,27 @@ taps on a level's keys all count, `web/wasm/test_level_keys.mjs`), the options o
 a humidifier's modes (card and the tile's mode bar), a water heater's modes and its away mode, a thermostat's fan and swing rows, a remote's activities, a
 player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row and favourite), a vacuum's chips,
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
-on its colour card (`HUE`, `KELVIN`) and every row of a light's effects page
-(the effect, the device's selects and numbers), and a text's value sent from its field (docs/TEXT_ENTITY.md).
+on its colour card (`HUE`, `KELVIN`) every row of a light's effects page
+(the effect, the device's selects and numbers), a text's value sent from its field (docs/TEXT_ENTITY.md), the -/+ of a
+thermostat, water heater, humidifier or number, and the commands to a lock, a robot vacuum, a timer and a player's track. The
+screensaver's player keeps the same rules in a pool of its own (`saver_wishes`): it is no tile of a page.
 
 Not a wish, and why:
 
-- the -/+ of a thermostat or number: a step that already shows at once and goes out once the finger rests
-  (`Tile::edit_value`, 700 ms, as Home Assistant's target temperature waits for the last press). It follows the rules of
-  a step and can move onto a wish with a `quiet` when it needs to;
-- the screensaver's play key: it has no tile to write into (`saver_flipped` flips its face for five seconds);
 - a player's speaker and input in the library menu: the pill shows the choice at once, and a speaker is picked through
   the add-on (an event), not through an action Home Assistant answers.
 - a tick on a to-do card (docs/TODO.md): an item of a list is no value of the entity, whose state is only the number of
   open items, and the item is ticked through the add-on (an event), which knows its uid. The card marks the item itself
   (`module_todo.cpp`): the tick shows at once, the item keeps its place for two seconds so the list does not move under
-  the finger, the list Home Assistant sends back squares it, and a tick unanswered for eight seconds is taken back.
+  the finger, the list Home Assistant sends back squares it, and a tick unanswered for ten seconds is taken back, with
+  "No response" where the count stands.
 
 Not optimistic on purpose:
 
-- a lock's and an alarm panel's end states: "locked" or "armed" is never shown before Home Assistant says so. Their
-  attempt (`alarm_panel::Attempt`) shows that a command is under way instead;
-- a vacuum's and a timer's commands, which have transitional states of their own (`returning`); a later round may
-  show those words at once as wishes. A robot asked to start says "Starting..." meanwhile (docs/VACUUM.md, "From the tap
-  to the first metre"): that it was asked is known, that it cleans is not. A cover's commands travel instead (below);
-- next and previous track, turning a player or thermostat on, a scene, script or button: nothing the screen could show
+- a lock's and an alarm panel's end states: "unlocked" or "armed" is never shown before Home Assistant says so. A panel,
+  and a lock that asks a code, show the attempt on their keypad instead (`alarm_panel::Attempt`);
+- a cover's commands: they travel (below);
+- turning a player or thermostat on, a scene, script or button: nothing the screen could show
   is known before Home Assistant reports it.
 
 A tile that runs something (a scene, a script, a button) has no wish: its tap waits for Home Assistant instead
@@ -302,6 +329,7 @@ cannot know (the way a cover stopped half way went last), and the card shows the
   change, silence, slow devices, a lamp's fade as it was measured, the clock wrapping around.
 - `web/wasm/test_slow_lamp.mjs` runs the same on the glass: a slider let go through a real lamp's reports, the breath, "No
   response", a refusal, a glass of ink and a lamp drawn as its own light.
+- `web/wasm/test_told.mjs` does it for a step, a lock, a robot, a timer, a player's track and a to-do list.
 - `tests/test_tile_controls.cpp` checks what each key wishes for and which action it sends.
 - On a screen, every wish logs under the tag `wish`: the value wished, what Home Assistant said, and every value put
   back. `runtime_action` logs each action sent.

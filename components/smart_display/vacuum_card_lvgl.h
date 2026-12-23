@@ -89,7 +89,7 @@ inline int vacuum_power(lv_obj_t *parent, const Tile &t, int x, int y, const lv_
 enum VacuumAction : int { VACUUM_START, VACUUM_PAUSE, VACUUM_DOCK, VACUUM_LOCATE };
 inline void vacuum_tap(Tile &t, int what) {
   static const char *const ACTIONS[] = {"vacuum.start", "vacuum.pause", "vacuum.return_to_base", "vacuum.locate"};
-  action(ACTIONS[what], t.entity);
+  command(t, ACTIONS[what]);
 }
 
 // A choice of one of its rows, as a wish (docs/OPTIMISTIC.md): the suction is the vacuum's own, the mode and the water
@@ -133,7 +133,7 @@ inline void vacuum_segments(const Tile &t, const Choice &row, const Rect &at, co
 
 // What the vacuum card's state line says: Home Assistant's word, or on a still glass the wait.
 inline std::string vacuum_badge_text(const Tile &t) {
-  return says_wait(t) ? std::string(tr(txt::tile_updating)) : detail_state(t);
+  return says_wait(t) ? std::string(tr(txt::tile_updating)) : t.refused_at ? refused_words(t) : detail_state(t);
 }
 
 // Its line on the open card, or null.

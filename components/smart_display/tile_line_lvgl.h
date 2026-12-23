@@ -60,6 +60,10 @@ inline std::string state_words(const Tile &t, bool watch) {
                                      : t.state.c_str();
     case Domain::SUN: return sun_line(t);
     case Domain::TIMER: return timer_text(t);
+    case Domain::VACUUM:
+      if (const char *word = tile_controls::vacuum_text(t.state)) return word;
+      if (t.state == "error" && t.extra().state_word.empty()) return tr(txt::vacuum_check_robot);
+      break;
     // A remote that runs an activity names it, as the Harmony hub does (firmware 0.22.0+); otherwise On or Off.
     case Domain::REMOTE:
       if (on && !t.extra().activity.empty()) return t.extra().activity;
@@ -84,8 +88,6 @@ inline std::string state_words(const Tile &t, bool watch) {
   }
   if (on) return tr(txt::ha_on);
   if (t.state == "off") return tr(txt::ha_off);
-  if (t.state == "cleaning") return tr(txt::ha_vacuum_cleaning);
-  if (t.state == "docked") return tr(txt::ha_vacuum_docked);
   // A favourite says what it plays and where (firmware 0.24.0+), never the player's state.
   if (t.favorite()) return favorite_line(t);
   // Home Assistant's word where the screen has none of its own (firmware 0.2.58+): a cover says Open, a washer Rinsing.
@@ -122,7 +124,7 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
                               : std::string(tr(txt::tile_tap_to_open));
   // The two lines that say the screen cannot answer win over the line set by hand (firmware 0.2.90+).
   else if (!fresh() || !t.available()) line.text = tr(txt::ha_unavailable);
-  else if (t.refused_at) line.text = tr(t.unanswered ? txt::tile_no_response : txt::tile_refused);
+  else if (t.refused_at) line.text = refused_words(t);
   else if (by_hand) line.text = chosen;
   else {
     line.text = state_words(t, t.display == "watch");

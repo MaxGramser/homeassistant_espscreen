@@ -158,30 +158,6 @@ inline void tick_waits(uint32_t now) {
   }
 }
 
-// A -/+ edit goes out as one call once the finger rests; a value Home Assistant never reports is dropped after a while.
-inline void tick_edits(uint32_t now) {
-  for (size_t i = 0; i < model.count; ++i) {
-    auto &t = model.tiles[i];
-    if (!std::isfinite(t.edit_value) && !std::isfinite(t.edit_high)) continue;
-    if (t.edit_sent) {
-      if (now - t.edit_since <= 10000) continue;
-      t.edit_value = t.edit_high = NAN;
-      tick_card(i);
-      continue;
-    }
-    if (now - t.edit_since < 700 || t.waiting(now)) continue;
-    const auto a = tile_controls::edit_action(t, t.edit_value);
-    if (!a.valid()) {
-      t.edit_value = t.edit_high = NAN;
-      continue;
-    }
-    // The number already shows the value: nothing greys or waits while Home Assistant takes it (docs/OPTIMISTIC.md).
-    t.edit_sent = true;
-    t.edit_since = now;
-    action(a.service, t.entity, a.key, a.value, true, a.key2, a.value2, false);
-  }
-}
-
 // ---- Once a second ----
 // Running timers advance once per second without any traffic of Home Assistant; clocks show hours and minutes, so they
 // are drawn again only when the minute (or the time's validity) changes.
@@ -316,7 +292,6 @@ inline void tick() {
   lock_tick();
   // Asked again: what ran before this may have taken a while, and a wait that started meanwhile lies after `now`.
   tick_waits(esphome::millis());
-  tick_edits(esphome::millis());
   tick_second(esphome::millis() / 1000);
   if (tick_redraws && refresh) refresh();
 }

@@ -119,6 +119,7 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   // comes from one font or the other: two thirds of the disc or more, where a tile's own disc leaves half around it.
   const int disc = lv_obj_get_style_width(w.circle, LV_PART_MAIN), glyph = line_height(w.icon);
   const bool tight = !w.key && t.display == "watch" && disc * 2 < glyph * 3;
+  media_fades(w.value, t);
   const PaintedFrom from = painted_from(w, t, tone, face, bare, bold_key, tight);
   if (w.painted == from && !w.panel_dirty) {
     style_tall(w, t);
