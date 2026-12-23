@@ -23,9 +23,9 @@ Glass glass() {
   static const bool psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0;
   g.pictures = psram;
 #else
-  // The editor's preview stands in for every board, and is built with every module: the compact look is that of the
-  // boards without this one (tests/test_cover_window.py).
-  g.pictures = ui::large();
+  // The editor's preview is built once per tier, and the lite one is without this module: what has it draws the window,
+  // whatever its look, as the board does (tests/test_cover_window.py).
+  g.pictures = true;
 #endif
 #endif
   return g;
