@@ -62,10 +62,10 @@ inline void media_play(Tile &t, int = 0) {
 // Every tap is a track; the one that plays fades until the next is there.
 inline void media_previous(Tile &t, int = 0) { command(t, "media_player.media_previous_track"); }
 inline void media_next(Tile &t, int = 0) { command(t, "media_player.media_next_track"); }
-// A track on its way out: its title, its artist and its cover stand back until the player names another. A glass of
-// ink prints no half tones of a word, so there the tile's line says that it waits.
+// A track on its way out: its title, its artist and its cover stand back until the player names another
+// (theme::whole: on a glass of ink they stand as they are, and the tile's line says that it waits).
 inline void media_fades(lv_obj_t *part, const Tile &t, lv_style_prop_t prop = LV_STYLE_TEXT_OPA) {
-  if (part) set_number(part, prop, t.extra().media_skips && !screen_motion::still() ? LV_OPA_40 : LV_OPA_COVER);
+  if (part) set_number(part, prop, t.extra().media_skips ? theme::whole(LV_OPA_40) : LV_OPA_COVER);
 }
 
 inline void media_turn_on(Tile &t, int = 0) { action("media_player.turn_on", media_entity(t)); }

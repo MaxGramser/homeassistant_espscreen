@@ -131,6 +131,8 @@
 - The slider on the card of a number (a number or an input number) now has the screen's own blue, as every other slider.
 - A remote that Home Assistant cannot reach greys out its arrows and OK too, like its other keys.
 - On an e-paper screen the keys of a cover, a lock and a robot vacuum have the same clear line around them as every other key.
+- **A new SenseCAP Indicator: take GX.** New screen now says plainly that the GX panel is almost always the right one.
+  Seeed has built the Indicator with it since July 2025.
 
 ## 0.4.124 (firmware 0.77.1 for sensecapd1)
 

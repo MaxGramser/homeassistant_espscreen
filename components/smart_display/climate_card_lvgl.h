@@ -149,12 +149,7 @@ inline void climate_hold(Tile &t, int direction) {
 inline uint32_t climate_picture = 0;  // what the layer shows now
 inline lv_obj_t *climate_layer() {
   climate_picture = 0;
-  auto *layer = lv_obj_create(detail_root);
-  lv_obj_remove_style_all(layer);
-  lv_obj_set_size(layer, LV_PCT(100), LV_PCT(100));
-  lv_obj_remove_flag(layer, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(layer, LV_OBJ_FLAG_SCROLLABLE);
-  return layer;
+  return kit::room(detail_root, {0, 0, LV_PCT(100), LV_PCT(100)});
 }
 
 // Whether the layer has to be drawn again for these values; it is empty then.

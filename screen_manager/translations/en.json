@@ -3865,7 +3865,7 @@
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
-        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
+        "PANEL": "GX is almost always right: Seeed has built with it since July 2025. Take DX only when the screen does not answer your touch with GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {

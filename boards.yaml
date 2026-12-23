@@ -231,7 +231,8 @@ sensecapd1:
   # Seeed's SenseCAP Indicator D1 series with the GX panel (GitHub #277): the four models share the ESP32-S3 side.
   # Tested by the project on its own units with the GX panel, buzzer included.
   choices:
-    # Seeed fits a GX or a DX panel under the same model numbers, and both are out there (docs/SENSECAP_INDICATOR.md,
+    # GX first, so it is the choice New screen starts at: Seeed builds with it since July 2025. Older units may have a DX
+    # panel under the same model numbers (docs/SENSECAP_INDICATOR.md,
     # "Which panel"). The DX one sets itself up and its touch answers elsewhere, as Seeed's SDK has it; not yet run
     # on a unit.
     PANEL: [GX, DX]
