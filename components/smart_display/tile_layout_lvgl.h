@@ -353,8 +353,7 @@ inline void layout_row(Widgets &w, const Tile &t, const CardForm &form, const Ti
     kit::shape(w.slider, {.at = {0, 0, room.width, strip_h}});
     lv_obj_set_ext_click_area(w.slider, slider_zone(w, strip_h));
     travel_look(w.slider, t, false, true);
-    if (!lv_obj_has_state(w.slider, LV_STATE_PRESSED) && lv_slider_get_value(w.slider) != slider_value(t))
-      lv_slider_set_value(w.slider, slider_value(t), LV_ANIM_OFF);
+    slider_follow(w.slider, t);
   }
   if (graph_strip) render_graph(w, t, 0, room.height - strip_h, room.width, strip_h);
   else if (graph_side) render_graph(w, t, room.width - chart_w, 0, chart_w, room.height);

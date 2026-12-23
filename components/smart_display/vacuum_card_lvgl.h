@@ -131,12 +131,9 @@ inline void vacuum_segments(const Tile &t, const Choice &row, const Rect &at, co
     card_bind(made[i], t, vacuum_chip_paint, row.values[i], row.kind);
 }
 
-// What the vacuum card's state line says: the wait, a slow wish, or Home Assistant's word.
+// What the vacuum card's state line says: Home Assistant's word, or on a still glass the wait.
 inline std::string vacuum_badge_text(const Tile &t) {
-  const uint32_t now = esphome::millis();
-  return t.loading(now)             ? tr(txt::tile_command_sent)
-         : wish_slow(t.entity, now) ? tr(txt::tile_updating)
-                                    : detail_state(t);
+  return says_wait(t) ? std::string(tr(txt::tile_updating)) : detail_state(t);
 }
 
 // Its line on the open card, or null.
@@ -144,7 +141,9 @@ inline lv_obj_t *vacuum_badge = nullptr;
 // The card lays its state out with the room and battery beside it, so a new text draws the card again; once Home
 // Assistant answered, the new state says enough.
 inline void vacuum_badge_tick(Tile &t) {
-  if (vacuum_badge && vacuum_badge_text(t) != lv_label_get_text(vacuum_badge)) refresh_detail(detail_index);
+  if (!vacuum_badge) return;
+  if (vacuum_badge_text(t) != lv_label_get_text(vacuum_badge)) refresh_detail(detail_index);
+  else wait_sign::show(vacuum_badge, tile_waits(t, esphome::millis()));
 }
 
 inline void vacuum_badge_paint(lv_obj_t *line, const Tile &t, const CardPart &) { label(line, vacuum_badge_text(t)); }

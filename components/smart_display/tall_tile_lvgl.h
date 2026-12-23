@@ -24,8 +24,7 @@ inline void media_standing(Widgets &w, const Tile &t, int x, int y, int width, i
   const lv_color_t fill = t.muted ? theme::color(theme::OFF) : w.panel_accent, card = lv_color_hex(card_surface(w));
   set_color(s, LV_STYLE_BG_COLOR, lv_color_mix(fill, card, 51), LV_PART_MAIN);
   set_color(s, LV_STYLE_BG_COLOR, fill, LV_PART_INDICATOR);
-  if (!lv_obj_has_state(s, LV_STATE_PRESSED) && !(t.pending && !t.confirmed))
-    lv_slider_set_value(s, slider_value(t), LV_ANIM_OFF);
+  slider_follow(s, t);
   lv_obj_remove_flag(s, LV_OBJ_FLAG_HIDDEN);
 }
 

@@ -57,18 +57,6 @@ inline void key_press(Tile &t, int command, const std::string &arg = "") {
        w.field == optimistic::Field::PLAYING ? media_entity(t) : std::string());
 }
 
-inline bool wish_unanswered(const std::string &target) {
-  bool any = false;
-  for (auto &w : wishes.wishes) {
-    if (w.target != target) continue;
-    const auto outcome = optimistic::unanswered(w);
-    if (outcome == optimistic::Outcome::DONE) continue;
-    any = true;
-    wish_revert(w, true, true, outcome == optimistic::Outcome::REVERT);
-  }
-  return any;
-}
-
 inline const lv_font_t *detail_font = nullptr;
 inline std::string detail_state(const Tile &t) {
   if (t.domain() == Domain::VACUUM && vacuum_live::starting(t.entity, t.state)) return tr(txt::vacuum_starting);
@@ -123,8 +111,10 @@ inline void hide_detail();
 inline int slider_value(const Tile &t) {
   auto d = t.domain();
   float value = 0;
-  if (d == Domain::LIGHT) value = std::isfinite(t.brightness) ? t.brightness / 255 : 0;
-  if (d == Domain::FAN) value = std::isfinite(t.percentage) ? t.percentage / 100 : 0;
+  // What is off stands at nothing, also in the moment a finger switched it off and the level is still known.
+  const bool on = t.state == "on";
+  if (d == Domain::LIGHT) value = on && std::isfinite(t.brightness) ? t.brightness / 255 : 0;
+  if (d == Domain::FAN) value = on && std::isfinite(t.percentage) ? t.percentage / 100 : 0;
   // A blind's bar is the blind itself: the closed part is filled, so a closed cover is a full bar, as on its card and
   // in Home Assistant's own cover dialog (firmware 0.2.66+; before, the bar filled with the open part, the other way
   // round).
@@ -141,18 +131,24 @@ inline int slider_value(const Tile &t) {
   return std::clamp((int) std::lround(value * 1000), 0, 1000);
 }
 
+inline void slider_follow(lv_obj_t *slider, const Tile &t) {
+  const int raw = slider_value(t);
+  if (lv_obj_has_state(slider, LV_STATE_PRESSED) || lv_slider_get_value(slider) == raw) return;
+  const bool glides = levels_glide && !screen_motion::still();
+  if (glides) lv_obj_set_style_anim_duration(slider, 300, LV_PART_MAIN);
+  lv_slider_set_value(slider, raw, glides ? LV_ANIM_ON : LV_ANIM_OFF);
+}
+
 inline bool slider_changed = false;
 inline int slider_held = 0;
 inline void commit_slider(unsigned i, int raw, bool tilt = false) {
   if (i >= model.count || !fresh()) return;
   auto &t = model.tiles[i];
   if (!t.available()) return;
-  // A slider says where to, never a step from where Home Assistant was: a second value while the first is on its way
-  // goes out too and the last one holds, as Home Assistant's own slider. Dropped until the first was confirmed, the
-  // fast taps on a level's keys were lost (a reTerminal Sticky, 2026-12-03). A cover keeps its travel's own rules.
+  // A cover keeps its travel's own rules (cover_travel.h).
   if (t.domain() == Domain::COVER && t.waiting(esphome::millis())) return;
   float value = std::clamp(raw, 0, 1000) / 1000.0f;
-  auto d = t.domain();
+  const auto d = t.domain();
   if (d == Domain::COVER) {
     if (tilt && !tile_controls::cover_tilt_selected(t)) return;
     const auto call = tile_controls::cover_position_action(t, raw, tilt);
@@ -161,31 +157,34 @@ inline void commit_slider(unsigned i, int raw, bool tilt = false) {
     return;
   }
   if (tilt) return;
-  // A light's slider stops at 1 %, as in Home Assistant; tapping the card turns it off.
-  // The slider stays where the finger left it while the light fades towards it (Tile::hold_slider).
-  // On an off light or fan the slider turns it on: that goes out as a wish (docs/OPTIMISTIC.md), so the tile lights up
-  // at once and goes dark again when Home Assistant does not follow.
-  auto slide = [&](const char *service, const char *key, int sent) {
-    if (t.state == "off") wish(t, optimistic::Field::ON_OFF, "on", service, key, std::to_string(sent));
-    else action(service, t.entity, key, std::to_string(sent));
-    t.hold_slider(esphome::millis(), sent);
+  using optimistic::Field;
+  // Every other slider is a wish (docs/OPTIMISTIC.md): it stays where the finger left it, on every tile and card of the
+  // entity, whatever the device reports on its way there. On an off light or fan it turns it on.
+  const auto sets = [&](Field field, int to, const char *service, const char *key) {
+    const std::string text = std::to_string(to);
+    wish(t, field, text, service, key, text);
   };
-  if (d == Domain::LIGHT) slide("light.turn_on", "brightness", std::max(3, (int) std::lround(value * 255)));
-  if (d == Domain::FAN) slide("fan.set_percentage", "percentage", (int) std::lround(value * 100));
+  // A light's slider stops at 1 %, as in Home Assistant; tapping the card turns it off.
+  if (d == Domain::LIGHT)
+    sets(Field::BRIGHTNESS, std::max(3, (int) std::lround(value * 255)), "light.turn_on", "brightness");
+  if (d == Domain::FAN) sets(Field::PERCENTAGE, (int) std::lround(value * 100), "fan.set_percentage", "percentage");
   if (d == Domain::MEDIA_PLAYER) {
-    action("media_player.volume_set", media_entity(t), "volume_level", std::to_string(value));
-    t.hold_slider(esphome::millis(), value);
+    const int percent = (int) std::lround(value * 100);
+    wish(t, Field::VOLUME, std::to_string(percent), "media_player.volume_set", "volume_level",
+         plugin_wish::number(percent / 100.0), media_entity(t));
   }
   if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER) {
     if (!std::isfinite(t.minimum) || !std::isfinite(t.maximum) || t.maximum <= t.minimum || t.step <= 0) return;
     value = std::clamp(t.minimum + std::round(value * (t.maximum - t.minimum) / t.step) * t.step, t.minimum, t.maximum);
-    action(t.service("set_value"), t.entity, "value", std::to_string(value));
+    const std::string text = plugin_wish::number(value);
+    wish(t, Field::NUMBER, text, t.service("set_value"), "value", text);
   }
   if (d == Domain::HUMIDIFIER && t.maximum > t.minimum) {
     const float step = std::max(1.0f, tile_controls::edit_step(t));
-    const int sent = (int) std::lround(
-        std::clamp(t.minimum + std::round(value * (t.maximum - t.minimum) / step) * step, t.minimum, t.maximum));
-    action("humidifier.set_humidity", t.entity, "humidity", std::to_string(sent));
+    sets(Field::TEMPERATURE,
+         (int) std::lround(
+             std::clamp(t.minimum + std::round(value * (t.maximum - t.minimum) / step) * step, t.minimum, t.maximum)),
+         "humidifier.set_humidity", "humidity");
   }
 }
 

@@ -335,7 +335,7 @@ inline void control_event(lv_event_t *e) {
   key_press(t, command, w.key_args[n]);
 }
 
-// The one spinner of the firmware: a busy card, the starting screen and a camera that loads (firmware 0.2.73+). The
+// The one spinner of the firmware: the starting screen and a camera that loads (firmware 0.2.73+). The
 // ring in the spinner paint, the arc in Home Assistant's blue. Null where the board builds no spinner.
 inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
   // None on a still glass: a spinner says "busy" by turning, and one that stands is a grey ring that says nothing. The
@@ -361,33 +361,8 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
 #endif
 }
 
-// A busy card is covered by a translucent white sheet with a small spinner until
-// Home Assistant confirms; the sheet also swallows taps meanwhile.
-inline void set_busy(Widgets &w, bool busy) {
-  const bool large = ui::large();
-  if (!busy) {
-    if (w.busy) lv_obj_add_flag(w.busy, LV_OBJ_FLAG_HIDDEN);
-    return;
-  }
-  if (!w.busy) {
-    w.busy = kit::box(w.tile, {.radius = lv_obj_get_style_radius(w.tile, LV_PART_MAIN)});
-    lv_obj_add_flag(w.busy, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_style(w.busy, theme::style(theme::Paint::veil), 0);
-    lv_obj_set_style_bg_opa(w.busy, LV_OPA_60, 0);
-    w.spinner = spinner_create(w.busy, ui::px(large ? 30 : 20), ui::px(large ? 4 : 3));
-    if (w.spinner) lv_obj_center(w.spinner);
-  }
-  // Cover the whole card, padding included, at the width the card asks for: a slot that just turned
-  // wide is still single width in LVGL's own coordinates. Unchanged sizes cost LVGL nothing.
-  kit::place(w.busy, {-lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN), -lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN),
-                      tile_width(w), tile_height(w)});
-  lv_obj_remove_flag(w.busy, LV_OBJ_FLAG_HIDDEN);
-  // Controls and custom parts created after the sheet would otherwise paint over its right side.
-  if (lv_obj_get_index(w.busy) != (int32_t) lv_obj_get_child_count(w.tile) - 1) lv_obj_move_foreground(w.busy);
-}
-
 // A camera whose picture fills its card turns the firmware's one spinner in the middle of the card while that picture
-// loads (firmware 0.3.3), the size a busy card's has: a page turn to a camera shows it coming, never an empty card.
+// loads (firmware 0.3.3): a page turn to a camera shows it coming, never an empty card.
 inline void set_loading(Widgets &w, bool on, int width, int height) {
   if (!on) {
     if (w.loading) lv_obj_add_flag(w.loading, LV_OBJ_FLAG_HIDDEN);

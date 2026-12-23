@@ -4,12 +4,116 @@
 
 using namespace optimistic;
 
-// Home Assistant's frontend (ha-entity-toggle.ts) puts a toggle back two seconds after the call returned unchanged.
-static_assert(TAP_HOLD == 2000, "TAP_HOLD is ha-entity-toggle.ts's two seconds");
+static_assert(NO_RESPONSE == 10000 && REST == 3000 && SLOW_SHOW == 1000, "docs/OPTIMISTIC.md, \"The wait\" names these");
 
 // A choice tapped, as wish() does it (it sends at once with a tick).
 static void tap(Wish &w, const char *entity, Field field, const std::string &shown, const std::string &value, uint32_t now) {
   want(w, entity, entity, field, shown, value, now);
+}
+
+// A level: a brightness, a speed, a volume. Its device moves there and says so on the way.
+static void level(Wish &w, Field field, const std::string &shown, const std::string &value, uint32_t now) {
+  want(w, "light.desk", "light.desk", field, shown, value, now);
+  assert(tick(w, now) == Outcome::SEND);
+}
+
+static void levels() {
+  // A lamp over Zigbee as it was measured (2026-12-23): told 250 it says 250, then 234, then 250. The level stands where
+  // the finger left it through all of it, and is let go three seconds after the last word.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "135", "250", 0);
+    assert(report(w, "250", 160) == Outcome::KEEP && report(w, "234", 1700) == Outcome::KEEP &&
+           report(w, "250", 2200) == Outcome::KEEP);
+    assert(!slow(w, 1500));
+    assert(tick(w, 2200 + REST - 1) == Outcome::KEEP && w.want == "250");
+    assert(tick(w, 2200 + REST) == Outcome::DONE && !w.live());
+  }
+  // A lamp that dims for twenty seconds; one that comes to rest elsewhere shows where that is, without a word.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "10", "250", 0);
+    for (int i = 1; i <= 20; ++i) {
+      assert(report(w, std::to_string(10 + i * 10), i * 1000) == Outcome::KEEP);
+      assert(tick(w, i * 1000 + 900) == Outcome::KEEP && !slow(w, i * 1000 + 900));
+    }
+    assert(tick(w, 20000 + REST) == Outcome::REVERT && w.before == "210" && !w.silent && !w.refused);
+  }
+  // Nothing heard: it breathes after a second, and after ten the last known level comes back with "No response".
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "135", "250", 0);
+    assert(report(w, "135", 400) == Outcome::KEEP);  // from before the finger
+    assert(slow(w, 1000) && tick(w, NO_RESPONSE - 1) == Outcome::KEEP);
+    assert(tick(w, NO_RESPONSE) == Outcome::REVERT && w.silent && w.before == "135");
+  }
+  // Let go where it already was: no report comes, and that is no silence.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "250", "250", 0);
+    assert(!slow(w, 5000) && tick(w, NO_RESPONSE) == Outcome::DONE);
+    level(w, Field::PERCENTAGE, "66", "60", 0);  // a fan of three speeds, already at the nearest
+    assert(!slow(w, 5000) && tick(w, NO_RESPONSE) == Outcome::REVERT && !w.silent && w.before == "66");
+  }
+  // Dragged again on the way: the newer one goes out at once and stands, whatever is still said of the first.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "135", "250", 0);
+    report(w, "250", 200);
+    level(w, Field::BRIGHTNESS, "250", "40", 600);
+    assert(w.sent == "40" && w.before == "250" && !w.moved_at);
+    assert(report(w, "234", 1700) == Outcome::KEEP && report(w, "40", 1900) == Outcome::KEEP);
+    assert(tick(w, 1900 + REST) == Outcome::DONE);
+  }
+  // Switched off by someone else on the way: that shows at once. A drag from off starts from off.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "135", "250", 0);
+    report(w, "180", 300);
+    assert(report(w, "0", 900) == Outcome::CORRECTED && !w.live());
+    level(w, Field::BRIGHTNESS, "0", "250", 2000);
+    assert(report(w, "0", 2100) == Outcome::KEEP && report(w, "250", 2200) == Outcome::KEEP);
+    assert(report(w, "", 2300) == Outcome::CORRECTED);  // unavailable
+  }
+  // A refusal puts it back at once.
+  {
+    Wish w;
+    level(w, Field::VOLUME, "20", "60", 0);
+    assert(answer(w, false, 300) == Outcome::REVERT && w.refused && w.before == "20");
+  }
+  // A lamp that never stands still is let go after a minute.
+  {
+    Wish w;
+    level(w, Field::BRIGHTNESS, "10", "250", 0);
+    uint32_t now = 0;
+    while (w.live()) {
+      now += 1000;
+      report(w, std::to_string(20 + now / 1000 % 7), now);
+      tick(w, now);
+    }
+    assert(now == LEVEL_CAP);
+  }
+  // A preset shows what the lamp made of it, and stays on guard for the rest of the fade.
+  {
+    Wish w;
+    level(w, Field::PRESET, "30|k4000", "80|k2700", 0);
+    assert(report(w, "81|k2702", 200) == Outcome::THERE && report(w, "60|k3100", 900) == Outcome::KEEP);
+    assert(report(w, "81|k2702", 1500) == Outcome::THERE && tick(w, 1500 + REST) == Outcome::DONE);
+  }
+  assert(near(Field::HUE, "358", "2") && !near(Field::HUE, "300", "2") && near(Field::PRESET, "60|h280,41", "61|h284,40"));
+  assert(!near(Field::PRESET, "60|h280,41", "60|k2700") && !near(Field::BRIGHTNESS, "0", "3") && near(Field::MUTED, "1", "1"));
+  // Two words for one thing: the one a finger said last stands. A lamp switched off is not held at its brightness.
+  {
+    Pool<3> pool;
+    Wish &w = pool.slot("light.desk", Field::BRIGHTNESS);
+    level(w, Field::BRIGHTNESS, "135", "250", 0);
+    pool.slot("light.other", Field::ON_OFF);
+    assert(w.live());
+    pool.slot("light.desk", Field::KELVIN);
+    assert(w.live());
+    pool.slot("light.desk", Field::ON_OFF);
+    assert(!w.live());
+  }
 }
 
 int main() {
@@ -20,8 +124,8 @@ int main() {
     assert(w.live() && w.before == "1" && w.want == "0");
     assert(tick(w, 1000) == Outcome::SEND && w.phase == Phase::SENT && w.sent == "0");
     // A message from before the tap still says playing: the pause stays in front.
-    assert(report(w, "1") == Outcome::KEEP && w.live());
-    assert(report(w, "0") == Outcome::DONE && !w.live());
+    assert(report(w, "1", 1) == Outcome::KEEP && w.live());
+    assert(report(w, "0", 1) == Outcome::DONE && !w.live());
   }
   // A burst while the first is on its way: only the last wish goes out, once Home Assistant took the first, and nothing
   // when the burst ends on what was sent.
@@ -36,22 +140,22 @@ int main() {
     assert(tick(w, 200) == Outcome::KEEP);  // waits for the answer, never a second action meanwhile
     assert(answer(w, true, 300) == Outcome::KEEP && w.phase == Phase::READY && w.before == "on");
     assert(tick(w, 300) == Outcome::SEND && w.sent == "off");
-    assert(report(w, "on") == Outcome::KEEP);  // the first action's own report: what the second starts from
-    assert(report(w, "off") == Outcome::DONE);
+    assert(report(w, "on", 1) == Outcome::KEEP);  // the first action's own report: what the second starts from
+    assert(report(w, "off", 1) == Outcome::DONE);
     Wish v;
     tap(v, "light.desk", Field::ON_OFF, "off", "on", 0);
     tick(v, 0);
     tap(v, "light.desk", Field::ON_OFF, "on", "off", 40);
     tap(v, "light.desk", Field::ON_OFF, "off", "on", 80);
     assert(!v.queued());
-    assert(answer(v, true, 300) == Outcome::KEEP && v.phase == Phase::SENT);  // nothing newer: the hold starts
-    assert(report(v, "on") == Outcome::DONE);
+    assert(answer(v, true, 300) == Outcome::KEEP && v.phase == Phase::SENT);  // nothing newer
+    assert(report(v, "on", 1) == Outcome::DONE);
     // Home Assistant's report of the first ends the wait as its answer does.
     Wish r;
     tap(r, "light.desk", Field::ON_OFF, "off", "on", 0);
     tick(r, 0);
     tap(r, "light.desk", Field::ON_OFF, "on", "off", 40);
-    assert(report(r, "on") == Outcome::KEEP && r.phase == Phase::READY);
+    assert(report(r, "on", 1) == Outcome::KEEP && r.phase == Phase::READY);
     assert(tick(r, 60) == Outcome::SEND && r.sent == "off");
   }
   // A step (-/+) waits for the finger to rest: 16 to 20 is one call.
@@ -74,7 +178,7 @@ int main() {
   {
     Wish w;
     want(w, "select.scene", "select.scene", Field::OPTION, "Day", "Night", 0, 700);
-    assert(report(w, "Night") == Outcome::KEEP && w.before == "Night");
+    assert(report(w, "Night", 1) == Outcome::KEEP && w.before == "Night");
     assert(tick(w, 700) == Outcome::DROP);
   }
   // Home Assistant decides: another value than the wish (a fan that took the nearest speed, a mode it refused to keep)
@@ -83,7 +187,7 @@ int main() {
     Wish w;
     tap(w, "climate.hall", Field::HVAC_MODE, "heat", "heat_cool", 0);
     tick(w, 0);
-    assert(report(w, "cool") == Outcome::CORRECTED && !w.live());
+    assert(report(w, "cool", 1) == Outcome::CORRECTED && !w.live());
   }
   // A refusal puts the old value back at once and says so, also over a newer wish.
   {
@@ -97,50 +201,30 @@ int main() {
     tap(q, "switch.pump", Field::ON_OFF, "on", "off", 100);
     assert(answer(q, false, 500) == Outcome::REVERT && q.before == "off");
   }
-  // "It worked" without a change: TAP_HOLD after the answer the old value comes back, as Home Assistant's toggle does.
-  {
+  // "It worked" without a change, or no word at all: after ten seconds the old value comes back and the tile says so.
+  for (bool answered : {true, false}) {
     Wish w;
     tap(w, "switch.pump", Field::ON_OFF, "off", "on", 0);
     tick(w, 0);
-    assert(answer(w, true, 600) == Outcome::KEEP);
-    assert(tick(w, 600 + TAP_HOLD - 1) == Outcome::KEEP);
-    assert(tick(w, 600 + TAP_HOLD) == Outcome::REVERT && !w.refused && w.phase == Phase::IDLE);
+    if (answered) answer(w, true, 600);
+    assert(tick(w, NO_RESPONSE - 1) == Outcome::KEEP);
+    assert(tick(w, NO_RESPONSE) == Outcome::REVERT && w.silent && !w.refused && !w.live() && w.before == "off");
   }
   // A Hue room (#159): tapped off, its lamps report at once and the manager sends the room again with its old "on";
-  // Home Assistant said "it worked" at 260. The tap's stand holds two seconds from there, and the room reporting itself
-  // off a second later is the answer.
+  // the room reporting itself off seconds later is the answer.
   {
     Wish w;
     tap(w, "light.room", Field::ON_OFF, "on", "off", 0);
     tick(w, 0);
-    assert(report(w, "on") == Outcome::KEEP);
+    assert(report(w, "on", 1) == Outcome::KEEP);
     answer(w, true, 260);
-    assert(tick(w, 260 + TAP_HOLD - 1) == Outcome::KEEP);
-    assert(report(w, "on") == Outcome::KEEP);
-    assert(report(w, "off") == Outcome::DONE);
+    assert(tick(w, 3000) == Outcome::KEEP);
+    assert(report(w, "on", 1) == Outcome::KEEP);
+    assert(report(w, "off", 1) == Outcome::DONE);
     Wish v;
     tap(v, "light.room", Field::ON_OFF, "on", "off", 0);
     tick(v, 0);
-    assert(report(v, "unavailable") == Outcome::CORRECTED);
-  }
-  // No answer where none was asked for: back after HOLD_CAP; the eight-second verdict still finds it to say why.
-  {
-    Wish w;
-    tap(w, "switch.pump", Field::ON_OFF, "off", "on", 0);
-    tick(w, 0);
-    assert(tick(w, HOLD_CAP) == Outcome::REVERT && w.phase == Phase::LAPSED && !w.live());
-    assert(unanswered(w) == Outcome::KEEP && w.phase == Phase::IDLE);
-    assert(unanswered(w) == Outcome::DONE);
-    Wish waiting;
-    tap(waiting, "switch.pump", Field::ON_OFF, "off", "on", 0);
-    tick(waiting, 0);
-    sent(waiting, true);
-    assert(unanswered(waiting) == Outcome::REVERT && !waiting.live());
-    Wish late;
-    tap(late, "switch.pump", Field::ON_OFF, "off", "on", 0);
-    tick(late, 0);
-    tick(late, HOLD_CAP);
-    assert(tick(late, LAPSED_KEEP) == Outcome::KEEP && late.phase == Phase::IDLE);
+    assert(report(v, "unavailable", 1) == Outcome::CORRECTED);
   }
   // Where no answer will come, a newer wish goes NEXT_UNWATCHED after the one before.
   {
@@ -152,8 +236,7 @@ int main() {
     assert(tick(w, NEXT_UNWATCHED - 1) == Outcome::KEEP);
     assert(tick(w, NEXT_UNWATCHED) == Outcome::SEND && w.sent == "off" && w.before == "on");
   }
-  // A slow device: Home Assistant was asked to answer, and the call takes four seconds. The wish waits for the answer
-  // (as Home Assistant's toggle waits for its call), then the state; a second after it went out the tile says so.
+  // A slow device: a second after the action went out its tile shows that it waits, until the value comes.
   {
     Wish w;
     tap(w, "switch.slow", Field::ON_OFF, "off", "on", 0);
@@ -161,23 +244,18 @@ int main() {
     tick(w, 0);
     sent(w, true);
     assert(!slow(w, SLOW_SHOW - 1) && slow(w, SLOW_SHOW));
-    assert(tick(w, HOLD_CAP) == Outcome::KEEP);
     answer(w, true, 4200);
-    assert(report(w, "on") == Outcome::DONE && !slow(w, 4300));
-    Wish never;
-    tap(never, "switch.slow", Field::ON_OFF, "off", "on", 0);
-    tick(never, 0);
-    sent(never, true);
-    assert(tick(never, WATCHED_CAP - 1) == Outcome::KEEP);
-    assert(tick(never, WATCHED_CAP) == Outcome::REVERT);
+    assert(slow(w, 4300));
+    assert(report(w, "on", 1) == Outcome::DONE && !slow(w, 4300));
   }
+  levels();
   // The clock wraps around.
   {
     Wish w;
     want(w, "light.desk", "light.desk", Field::ON_OFF, "off", "on", 0xFFFFFF00u, 700);
     assert(tick(w, 0xFFFFFF00u + 699) == Outcome::KEEP);
     assert(tick(w, 0xFFFFFF00u + 700) == Outcome::SEND);
-    assert(tick(w, 0xFFFFFF00u + 700 + HOLD_CAP - 1) == Outcome::KEEP);
+    assert(tick(w, 0xFFFFFF00u + 700 + NO_RESPONSE - 1) == Outcome::KEEP);
   }
   // Two lamps of one group are two wishes: a part (`item`) is part of what a wish is about.
   {

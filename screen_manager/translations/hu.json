@@ -237,8 +237,7 @@
       "refused": "Elutasítva",
       "command_sent": "Parancs elküldve...",
       "updating": "Frissítés...",
-      "confirmed": "A Home Assistant megerősítette",
-      "no_answer": "Nincs válasz"
+      "no_response": "Nincs válasz"
     },
     "alert": {
       "notification": "Értesítés",

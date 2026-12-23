@@ -70,7 +70,7 @@ inline int preset_pending(const Tile &t) {
   if (!t.presets) return -1;
   const auto on_way = [&](optimistic::Field field, const std::string &want, const std::string &item = "") {
     const auto *w = wishes.find(t.entity, field, item);
-    return w && w->want == want;
+    return w && w->want == want && !w->moved_at;  // on its way until the lamp gives the first sign of it
   };
   for (unsigned n = 0; n < t.presets->count; ++n) {
     const auto &p = t.presets->items[n];
@@ -135,6 +135,12 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     }
     case F::TEMPERATURE: return std::isfinite(t.target) ? plugin_wish::number(t.target) : std::string();
     case F::VOLUME: return std::isfinite(t.volume) ? std::to_string((int) std::lround(t.volume * 100)) : std::string();
+    case F::BRIGHTNESS:
+      if (!t.available()) return {};
+      return t.state != "on" ? "0" : std::isfinite(t.brightness) ? std::to_string((int) std::lround(t.brightness)) : "";
+    case F::PERCENTAGE:
+      if (!t.available()) return {};
+      return t.state != "on" ? "0" : std::isfinite(t.percentage) ? std::to_string((int) std::lround(t.percentage)) : "";
     case F::PRESET: {
 #ifdef SD_MOD_LIGHT_PRESETS
       const auto l = preset_light(t);
@@ -224,6 +230,23 @@ inline void wish_preset(Tile &t, const light_presets::Preset &p) {
 }
 #endif
 
+// A number's state with as many decimals as Home Assistant wrote the one before it: 21 over "20.5" is "21.0".
+inline std::string wish_number(const std::string &was, const std::string &value) {
+  const auto decimals = [](const std::string &text) {
+    const auto dot = text.find('.');
+    return dot == std::string::npos ? size_t(0) : text.size() - dot - 1;
+  };
+  const size_t have = decimals(value), need = decimals(was);
+  if (need <= have || need > 3) return value;
+  return value + (have ? "" : ".") + std::string(need - have, '0');
+}
+
+// A level of a lamp or a fan, "0" for off: its slider switches it on, as Home Assistant's own.
+inline void wish_level(Tile &t, float &level, int value) {
+  t.state = value > 0 ? "on" : "off";
+  if (value > 0) level = (float) value;
+}
+
 // The parts of a list of an entity's own (a group's blinds, a lamp's rows) that are `item`.
 template <typename List, typename Do>
 inline void wish_each(List &list, const std::string &item, Do &&write) {
@@ -258,8 +281,10 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::ON_OFF:
     case F::OPTION:
     case F::HVAC_MODE:
-    case F::TEXT:
-    case F::NUMBER: t.state = value; break;
+    case F::TEXT: t.state = value; break;
+    case F::NUMBER: t.state = wish_number(t.state, value); break;
+    case F::BRIGHTNESS: wish_level(t, t.brightness, number); break;
+    case F::PERCENTAGE: wish_level(t, t.percentage, number); break;
     case F::EFFECT: t.edit_extra().effect = value; break;
     case F::HUMIDIFIER_MODE: t.edit_extra().humidifier_mode = value; break;
     case F::AWAY_MODE: t.edit_extra().away_mode = value; break;
@@ -337,20 +362,27 @@ inline void wish_show(const std::string &entity, optimistic::Field field, const 
   wish_refresh(entity, !painted);
 }
 
-// The old value back: Home Assistant refused (the tile says so for a moment, as after any refused tap), never answered
-// (the tile says that, and the screen once why), or said "it worked" and nothing changed (quietly, as its toggle does).
-inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered, bool show) {
+// The old value back: Home Assistant refused (the tile says so for a moment, as after any refused tap), nothing was
+// heard (the tile says "No response" until something is), or a level came to rest elsewhere (quietly).
+inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered) {
   const uint32_t now = esphome::millis();
   if (refused)
     for (size_t i = 0; i < model.count; ++i)
       if (model.tiles[i].entity == w.entity) {
         model.tiles[i].refused_at = std::max<uint32_t>(1, now);
         model.tiles[i].unanswered = unanswered;
-        if (!show) refresh_tile(i, redraw_log::TileWhy::wish);
       }
-  if (show) wish_show(w.entity, w.field, w.before, w.item);
+  // Back as it came: a slider glides to where the value is.
+  levels_glide = true;
+  wish_show(w.entity, w.field, w.before, w.item);
+  levels_glide = false;
   ESP_LOGI("wish", "%s back to '%s'%s", w.entity.c_str(), w.before.c_str(),
-           refused ? (unanswered ? " (no answer)" : " (refused)") : "");
+           unanswered ? " (no response)"
+           : refused  ? " (refused)"
+                      : "");
+#ifdef USE_API_HOMEASSISTANT_ACTION_RESPONSES
+  if (unanswered && w.watched && !w.answered_at) tell_unanswered(w.entity);
+#endif
 }
 
 // One wish's turn (docs/OPTIMISTIC.md): it goes out when it is ready, its old value comes back when Home Assistant
@@ -361,7 +393,10 @@ inline void wish_run(optimistic::Wish &w, uint32_t now) {
       optimistic::sent(w, w.rendered ? action_template(w.service, w.target, w.key, w.value, false, w.key2, w.value2)
                                      : action(w.service, w.target, w.key, w.value, true, w.key2, w.value2, false));
       break;
-    case optimistic::Outcome::REVERT: wish_revert(w, false, false); break;
+    case optimistic::Outcome::REVERT: wish_revert(w, w.silent, w.silent); break;
+    case optimistic::Outcome::DONE:
+      if (w.slow_shown) wish_refresh(w.entity, false);
+      break;
     default:
       if (!w.slow_shown && optimistic::slow(w, now)) {
         w.slow_shown = true;
@@ -454,12 +489,12 @@ inline void wish_reported(Tile &t) {
       // A step only a plugin shows (the tile was not sent that value): no report of it.
       if (reported.empty() && plugin_wish::step(w.field)) continue;
     }
-    const auto outcome = optimistic::report(w, reported);
+    const auto outcome = optimistic::report(w, reported, esphome::millis());
     if (outcome == optimistic::Outcome::KEEP) {
       if (plugin) plugin_host::wish_write(t, w.entity, w.field, w.want);
       else wish_write(t, w.field, w.want, w.item);
       wish_run(w, esphome::millis());
-    } else
+    } else if (outcome != optimistic::Outcome::THERE)
       ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", w.entity.c_str(), reported.c_str(),
                outcome == optimistic::Outcome::DONE ? "" : " (not the wish)");
   }
@@ -542,7 +577,7 @@ inline void climate_power(Tile &t) {
 }
 
 // A cover's command (cover_travel.h): every tile and the card of the cover show where it goes and which way at once,
-// and the action goes out without the busy sheet, so a finger can send the cover elsewhere while it is on its way.
+// and the action goes out without a wait, so a finger can send the cover elsewhere while it is on its way.
 // `to` the position or tilt asked for, `dir` +1 open, -1 close, 0 from the positions. A stop ends the travel: Home
 // Assistant's next report says where the cover stood still.
 inline void cover_go(Tile &t, const tile_controls::Action &a, float to, int dir, bool tilt = false) {

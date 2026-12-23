@@ -177,6 +177,7 @@ inline void restyle();
 
 // ---- A card on the glass, and the cells the cards stand in ----
 #include "widgets_lvgl.h"
+#include "wait_sign_lvgl.h"
 #include "tile_grid_lvgl.h"
 #include "icon_centre_lvgl.h"
 

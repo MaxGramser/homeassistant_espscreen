@@ -237,8 +237,7 @@
       "refused": "Refused",
       "command_sent": "Command sent...",
       "updating": "Updating...",
-      "confirmed": "Confirmed by Home Assistant",
-      "no_answer": "No answer"
+      "no_response": "No response"
     },
     "alert": {
       "notification": "Notification",

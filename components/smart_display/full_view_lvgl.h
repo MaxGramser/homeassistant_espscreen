@@ -373,7 +373,7 @@ inline void map_keys_create() {
   key(map_pad, 0, step, "\U000F0141", MK_LEFT);
   key(map_pad, 2 * step, step, "\U000F0142", MK_RIGHT);
   key(map_pad, step, 2 * step, "\U000F0140", MK_DOWN);
-  // The busy card's spinner (set_busy), in the top bar's row across from the back key.
+  // The firmware's spinner, in the top bar's row across from the back key.
   const int spin = ui::px(ui::large() ? 30 : 20);
   map_waiting = spinner_create(camera_root, spin, ui::px(ui::large() ? 4 : 3));
   if (map_waiting) {

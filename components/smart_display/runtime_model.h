@@ -814,11 +814,6 @@ struct Tile {
   // cool).
   float edit_high = NAN;
   uint8_t range_end = 1;
-  // A slider the finger let go stays where it was put while the light fades towards it (firmware 0.2.60+): the value
-  // sent, in the attribute's own unit (brightness 0-255, a fan's percent, a volume 0-1), the value Home Assistant
-  // reported meanwhile, and when the last of those came.
-  float slider_sent = NAN, slider_real = NAN;
-  uint32_t slider_sent_at = 0, slider_state_at = 0;
   // A cover on its way (cover_travel.h): the target and the way show from the command until Home Assistant reports the
   // cover there or stopped, and its sliders take no finger meanwhile.
   cover_travel::Travel travel;
@@ -902,16 +897,17 @@ struct Tile {
   // script's button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding
   // runs.
   bool runs() const { return tap == "run" && domain() == Domain::AUTOMATION; }
-  // Waiting for Home Assistant. It answered in 342-599 ms for every command measured on a real installation, so the
-  // tile draws nothing for the first 400 ms: a command that lands looks instant (firmware 0.2.59+). After that the busy
-  // sheet shows until the new state arrives, Home Assistant refuses, its "it worked" answer has stood for a moment
-  // without a state following (a stop on a cover that already stands still), or the wait runs out.
-  static constexpr uint32_t BUSY_GRACE = 400, BUSY_AFTER_ANSWER = 800, BUSY_CAP = 3000;
+  // Waiting for Home Assistant, for an action that has no value to show at once (a scene, a robot's dock). It answered
+  // in 342-599 ms for every command measured on a real installation, so the tile shows nothing for the first second: a
+  // command that lands looks instant. After that its icon breathes (wait_sign_lvgl.h) until the new state arrives, Home
+  // Assistant refuses, its "it worked" answer has stood for a moment without a state following (a stop on a cover that
+  // already stands still), or the wait runs out.
+  static constexpr uint32_t BUSY_GRACE = 1000, BUSY_AFTER_ANSWER = 800, BUSY_CAP = 11000;
   bool waiting(uint32_t now) const {
     if (!pending || confirmed || local_feedback) return false;
     return now - pending_since < (answered_at ? answered_at - pending_since + BUSY_AFTER_ANSWER : BUSY_CAP);
   }
-  // What the busy sheet, the card's "Command sent..." and its greyed keys follow: the wait, once it takes long enough
+  // What the breathing icon and the card's greyed keys follow: the wait, once it takes long enough
   // to be worth showing.
   bool loading(uint32_t now) const { return waiting(now) && now - pending_since >= BUSY_GRACE; }
   void begin(uint32_t now, bool local = false) {
@@ -922,61 +918,14 @@ struct Tile {
     pending_revision = revision;
     answered_at = 0;
   }
-  // `keep_tap`: the message is stale (below), so it neither ends the tap's stand nor answers the command.
   void observe(uint32_t next) {
+    // Something new was heard of a tile that said "No response": that is over.
+    if (unanswered && next != revision) {
+      unanswered = false;
+      refused_at = 0;
+    }
     revision = next;
     if (pending && revision != pending_revision) confirmed = true;
-  }
-  // The attribute a small slider sets: nothing for a cover, whose position slider follows the blind as it moves.
-  float *slider_field() {
-    auto d = domain();
-    return d == Domain::LIGHT          ? &brightness
-           : d == Domain::FAN          ? &percentage
-           : d == Domain::MEDIA_PLAYER ? &volume
-                                       : nullptr;
-  }
-  // Holding a slider: from the send until Home Assistant reports a value within 3 % of it, reports the entity off or
-  // unavailable, refuses, or reports once and then stays quiet for SLIDER_SETTLE (a fan that only knows 33/66/100
-  // took the nearest step). A hold never outlives SLIDER_HOLD_CAP, and with no report at all it ends with the wait.
-  static constexpr uint32_t SLIDER_HOLD_CAP = 8000, SLIDER_SETTLE = 1500;
-  bool slider_holding(uint32_t now) const {
-    if (!std::isfinite(slider_sent) || refused_at || now - slider_sent_at >= SLIDER_HOLD_CAP) return false;
-    // A slider that switched its lamp on went out as a wish (docs/OPTIMISTIC.md), without a wait of the tile's own.
-    if (!slider_state_at) return pending ? waiting(now) || answered_at : now - slider_sent_at < BUSY_CAP;
-    return now - slider_state_at < SLIDER_SETTLE;
-  }
-  float slider_span() const { return domain() == Domain::LIGHT ? 255 : domain() == Domain::MEDIA_PLAYER ? 1 : 100; }
-  // The finger let go: the field shows the value sent from now on.
-  void hold_slider(uint32_t now, float value) {
-    float *field = slider_field();
-    if (!field) return;
-    slider_sent = value;
-    slider_real = *field;
-    slider_sent_at = now;
-    slider_state_at = 0;
-    *field = value;
-  }
-  // A state came in with `field` already parsed: keep the sent value in front while the hold goes on.
-  void slider_reported(uint32_t now) {
-    float *field = slider_field();
-    if (!field || !std::isfinite(slider_sent)) return;
-    float real = *field;
-    bool moved = !std::isfinite(slider_real)
-                     ? std::isfinite(real)
-                     : std::isfinite(real) && std::fabs(real - slider_real) > 0.5f * slider_span() / 100;
-    slider_real = real;
-    bool reached = std::isfinite(real) && std::fabs(real - slider_sent) <= 3 * slider_span() / 100;
-    bool off = !slider_active();
-    if (reached || off || refused_at) {
-      slider_sent = NAN;
-      return;
-    }
-    if (moved) slider_state_at = std::max<uint32_t>(1, now);
-    if (!slider_holding(now)) {
-      slider_sent = NAN;
-      return;
-    }
-    *field = slider_sent;
   }
   // A cover's command went out: `to` the position or tilt asked for (NAN for open or close without positions), `dir`
   // +1 open, -1 close, 0 from the positions.
@@ -1006,12 +955,6 @@ struct Tile {
     }
     position = travel.real;
     if (travel.real_state != cover_travel::State::OTHER) state = cover_travel::state_word(travel.real_state);
-  }
-  // The hold ran out without a report that ended it: what Home Assistant last said shows again.
-  void release_slider() {
-    float *field = slider_field();
-    if (field && std::isfinite(slider_sent)) *field = slider_real;
-    slider_sent = NAN;
   }
   Domain domain() const { return domain_of(entity); }
   // Home Assistant's name of an action on this tile's entity: service("toggle") is "light.toggle" on a light.

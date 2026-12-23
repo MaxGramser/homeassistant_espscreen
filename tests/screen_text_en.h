@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0x1DB43C12u && screen_text::KEY_COUNT == 689,
+static_assert(screen_text::KEYS_HASH == 0x8E046794u && screen_text::KEY_COUNT == 688,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -208,8 +208,7 @@ const char *const screen_text::TABLE[] = {
     "Refused",
     "Command sent...",
     "Updating...",
-    "Confirmed by Home Assistant",
-    "No answer",
+    "No response",
     "Notification",
     "OK",
     "Color",

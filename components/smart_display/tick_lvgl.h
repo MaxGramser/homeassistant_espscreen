@@ -85,10 +85,8 @@ inline void tick_open_card(uint32_t now) {
     card_keys_wait(blocked);
     card_repaint(t);
   }
-  if (opened.status) {
-    label(opened.status, waiting ? std::string(tr(t.confirmed ? txt::tile_confirmed : txt::tile_command_sent))
-                                 : screen_text::with_unit(card_status(t, opened.status_brief), t.unit));
-  }
+  if (opened.status) label(opened.status, screen_text::with_unit(card_status(t, opened.status_brief), t.unit));
+  wait_sign::show(opened.status ? opened.status : light_value, tile_waits(t, now));
   if (const auto &kind = card_kind(t); kind.tick) kind.tick(t);
 }
 
@@ -142,13 +140,9 @@ inline void tick_feed() {
 inline void tick_waits(uint32_t now) {
   for (size_t i = 0; i < model.tiles.size(); ++i) {
     auto &t = model.tiles[i];
-    if (t.refused_at && now - t.refused_at >= 4000) {
+    // "Refused" shows for a moment; "No response" until the entity says something or a finger tries again.
+    if (t.refused_at && !t.unanswered && now - t.refused_at >= 4000) {
       t.refused_at = 0;
-      tick_card(i);
-    }
-    // A held slider whose light never got there shows what Home Assistant last reported again.
-    if (std::isfinite(t.slider_sent) && !t.slider_holding(now)) {
-      t.release_slider();
       tick_card(i);
     }
     // A cover that gave no sign of getting where it was sent shows where Home Assistant last said it is.

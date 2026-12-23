@@ -18,7 +18,7 @@ namespace runtime_tiles {
 // fill was rounded less than its track, which made LVGL draw it through a buffer of 61 KB (0.2.93). It is a
 // card like the others now - light_card.h says where the parts go, this draws them, the card is made when it
 // opens and cleaned away when it closes - and the value it sends goes the way a tile's own slider goes
-// (commit_slider: the 1 % floor of a light, the held value while it fades, the touch guard).
+// (commit_slider: the 1 % floor of a light, a wish that stands while it fades, the touch guard).
 inline lv_obj_t *light_value = nullptr;
 
 // What the board brings to the card: its class, the fonts it writes with and its top bar.
@@ -69,7 +69,7 @@ inline void light_slider_event(lv_event_t *e) {
     if (light_value) label(light_value, screen_text::percent((int) std::lround(raw / 10.0f)));
     return;
   }
-  // The send is the tile slider's own: the 1 % floor, the value held while the light fades, the touch guard.
+  // The send is the tile slider's own: the 1 % floor, a wish that stands while the light fades, the touch guard.
   if (code == LV_EVENT_RELEASED && screen_input::touch_guard.accept_slider(esphome::millis(), 380))
     commit_slider(detail_index, lv_slider_get_value(slider));
 }
@@ -83,8 +83,7 @@ inline void light_slider_paint(lv_obj_t *slider, const Tile &t, const CardPart &
             LV_PART_MAIN);
   set_color(slider, LV_STYLE_BG_COLOR, lv_color_hex(tile_controls::accent(t)), LV_PART_INDICATOR);
   paint_state(slider, LV_STATE_DISABLED, !t.available());
-  if (!lv_obj_has_state(slider, LV_STATE_PRESSED) && lv_slider_get_value(slider) != std::clamp(raw, 0, 1000))
-    lv_slider_set_value(slider, std::clamp(raw, 0, 1000), LV_ANIM_OFF);
+  slider_follow(slider, t);
 }
 
 // The round field of a light that only switches: pale amber while it is on.

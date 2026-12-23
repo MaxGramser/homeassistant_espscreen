@@ -19,6 +19,9 @@ struct SaverFace;
 namespace scene_tiles {
 // Whether this tile is drawn as one: its display says so, and the glass moves (a glass of ink has neither).
 bool shows(const Tile &t);
+// The part of the card that breathes while the lamp is waited for (wait_sign_lvgl.h): a sheet of glass over its icon,
+// whose strength the icon is drawn at.
+constexpr int SIGN = 1;
 // Into the slot's extra layer, over the whole card; `value` is the tile's second line, in words.
 void render(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h);
 // A page took the glass: its skies go on at once, and the clouds are worked out before a page with one is opened.

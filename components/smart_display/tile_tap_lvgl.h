@@ -276,7 +276,7 @@ inline void event(lv_event_t *event) {
 // The push that wakes a screen in standby only wakes it (dim_wake_overlay), with one exception (firmware 0.2.65+): on a
 // page that is one full tile which switches something on or off, the push also switches it, as a light switch on the
 // wall does in the dark. It is handed to the tile as its own tap, so it goes the way a tap on a lit screen goes (the
-// touch guard, the busy sheet, the new stand at once) and counts once. A push on the tile's slider or keys, the top bar
+// touch guard, the wait, the new stand at once) and counts once. A push on the tile's slider or keys, the top bar
 // or the page bar only wakes, as does a flick. Called by both boards' dim_wake_overlay; true when it tapped the tile.
 inline bool wake_tap() {
   // A touch on the screensaver only wakes: what it lay over was not on the glass to be aimed at (firmware 0.29.0+).

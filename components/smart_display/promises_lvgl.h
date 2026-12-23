@@ -23,8 +23,7 @@ inline const lv_font_t *cell_icon_face();
 SD_GLOBAL optimistic::Pool<6> wishes;
 inline lv_timer_t *wish_timer{};
 inline void wish_answered(const std::string &target, bool ok);
-inline bool wish_unanswered(const std::string &target);
-inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered, bool show = true);
+inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered);
 inline void wish_refresh(const std::string &entity, bool card = true);
 // A wish of the entity is still under way (ready to go out, or sent and not yet squared).
 inline bool wish_live(const std::string &entity) {
@@ -33,14 +32,20 @@ inline bool wish_live(const std::string &entity) {
   return false;
 }
 
-// A wish of the entity went out a while ago and Home Assistant has not squared it: its tile says "Updating..."
-// (docs/OPTIMISTIC.md), the one sign of a wait a wish shows.
+// A wish of the entity went out a while ago and nothing was heard of it: its tile shows that it waits
+// (wait_sign_lvgl.h).
 inline bool wish_slow(const std::string &entity, uint32_t now) {
   for (const auto &w : wishes.wishes)
     if (w.entity == entity && optimistic::slow(w, now)) return true;
   return false;
 }
 
+// ---- A slider and its tile (detail_lvgl.h) ----
+inline int slider_value(const Tile &t);
+// Set while a value comes back (wish_revert): sliders glide to it, so it is seen where the value went.
+inline bool levels_glide = false;
+// The slider at the tile's value, unless a finger is on it.
+inline void slider_follow(lv_obj_t *slider, const Tile &t);
 // ---- A tile's words and icon (tile_words_lvgl.h) ----
 inline const char *icon_for(const Tile &tile);
 inline const char *weather_text(const std::string &condition);

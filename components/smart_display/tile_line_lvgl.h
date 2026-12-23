@@ -122,8 +122,7 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
                               : std::string(tr(txt::tile_tap_to_open));
   // The two lines that say the screen cannot answer win over the line set by hand (firmware 0.2.90+).
   else if (!fresh() || !t.available()) line.text = tr(txt::ha_unavailable);
-  else if (t.refused_at && esphome::millis() - t.refused_at < 4000)
-    line.text = tr(t.unanswered ? txt::tile_no_answer : txt::tile_refused);
+  else if (t.refused_at) line.text = tr(t.unanswered ? txt::tile_no_response : txt::tile_refused);
   else if (by_hand) line.text = chosen;
   else {
     line.text = state_words(t, t.display == "watch");
@@ -150,8 +149,7 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
       }
     }
   }
-  // A wish Home Assistant takes long to square says so where the state stands (docs/OPTIMISTIC.md).
-  if (!t.builtin() && wish_slow(t.entity, esphome::millis())) line = {tr(txt::tile_updating), "", ""};
+  if (says_wait(t)) line = {tr(txt::tile_updating), "", ""};
   return line;
 }
 }  // namespace runtime_tiles

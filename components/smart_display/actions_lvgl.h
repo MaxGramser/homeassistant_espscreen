@@ -8,7 +8,7 @@
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 // Between the manager's messages nothing redraws a card, so a command under way gets its own 200 ms LVGL timer: it
-// brings the busy sheet up once the grace has passed, takes it away as soon as Home Assistant answered or the wait ran
+// shows the wait once the grace has passed, takes it away as soon as Home Assistant answered or the wait ran
 // out, and deletes itself when no tile waits any more (firmware 0.2.59+).
 inline lv_timer_t *busy_timer{};
 inline void end_wait(size_t index) {
@@ -25,7 +25,7 @@ inline void busy_watch(lv_timer_t *) {
     if (!t.pending) continue;
     if (!t.waiting(now) && !t.confirmed) end_wait(w.index);
     any = any || t.pending;
-    if (t.loading(now) != w.busy_drawn) refresh_tile(w.index, redraw_log::TileWhy::wait);
+    if (tile_waits(t, now) != w.waits) refresh_tile(w.index, redraw_log::TileWhy::wait);
   }
   if (!any && busy_timer) {
     lv_timer_delete(busy_timer);
@@ -40,7 +40,7 @@ inline void watch_busy() {
 #ifdef USE_API_HOMEASSISTANT_ACTION_RESPONSES
 // Home Assistant answers an action sent with a call id (firmware 0.2.58+, Home Assistant 2025.10+). ESPHome keeps each
 // answer's callback until the answer arrives and has no timeout of its own, so a tap asks for at most four answers at a
-// time and ends the ones Home Assistant never gives (actions not allowed, an older Home Assistant) after eight seconds.
+// time and ends the ones Home Assistant never gives (actions not allowed, an older Home Assistant) after ten seconds.
 // Only a refusal shows: the tile says Refused for a moment instead of waiting.
 struct WatchedCall {
   uint32_t id = 0, since = 0;
@@ -54,6 +54,17 @@ inline void (*hint_alert)(const std::string &title, const std::string &text) = n
 inline bool unanswered_told = false;
 inline std::array<WatchedCall, 4> watched_calls{};
 inline const char *const NO_ANSWER = "no answer";
+// Home Assistant took an action and neither answered nor did anything, which is what it does when the screen may not
+// perform actions (the ESPHome integration's option); it answers every other call since 2025.10. The first time a card
+// says why, and the app shows the fix in the editor.
+inline void tell_unanswered(const std::string &entity) {
+  ESP_LOGW("runtime_action", "Home Assistant neither answered nor acted on %s: may this screen perform actions?",
+           entity.c_str());
+  if (unanswered_told || !hint_alert) return;
+  unanswered_told = true;
+  hint_alert(tr(txt::status_no_answer_title), tr(txt::status_no_answer_text));
+}
+
 // Returns whether Home Assistant will answer this one (a free place among the four).
 inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const std::string &entity) {
   static uint32_t last_id = 0x5C000000u;  // apart from ESPHome's own counter for YAML actions, which starts at 1
@@ -68,38 +79,26 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
         for (auto &c : watched_calls)
           if (c.id == id) c = {};
         if (!transfer.active || transfer.lease != session || transfer.revision != revision) return;
-        // No answer and no new state in eight seconds (firmware 0.38.0): Home Assistant took the action and did
-        // nothing, which is what it does when the screen may not perform actions (the ESPHome integration's option); it
-        // answers every other call since 2025.10. The tile says so, the first time a card says why, and the app shows
-        // the fix in the editor.
+        // No answer and no new state in ten seconds: the tile that waits for it says so. A wish keeps its own time
+        // (wish_run).
         if (answer.get_error_message().c_str() == NO_ANSWER) {
           bool silent = false;
           const uint32_t now = esphome::millis();
           for (size_t i = 0; i < model.tiles.size(); ++i) {
             auto &t = model.tiles[i];
-            // The tile's own wait ended after BUSY_CAP and it went back already; what counts is that no state changed
-            // since the tap and no "it worked" came.
+            // What counts is that no state changed since the tap and no "it worked" came.
             if (t.entity != entity || t.confirmed || t.answered_at || t.revision != t.pending_revision ||
-                now - t.pending_since > 12000)
+                now - t.pending_since > Tile::BUSY_CAP + 2000)
               continue;
             silent = true;
             t.pending = false;
-            t.release_slider();
             t.release_travel();
             t.refused_at = std::max<uint32_t>(1, esphome::millis());
             t.unanswered = true;
             refresh_tile(i, redraw_log::TileWhy::answer);
           }
           if (silent) card_follows(entity);
-          silent = wish_unanswered(entity) || silent;
-          if (silent)
-            ESP_LOGW("runtime_action",
-                     "Home Assistant neither answered nor acted on %s: may this screen perform actions?",
-                     entity.c_str());
-          if (silent && !unanswered_told && hint_alert) {
-            unanswered_told = true;
-            hint_alert(tr(txt::status_no_answer_title), tr(txt::status_no_answer_text));
-          }
+          if (silent) tell_unanswered(entity);
           return;
         }
         if (answer.is_success()) {
@@ -119,7 +118,6 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
         for (size_t i = 0; i < model.tiles.size(); ++i)
           if (model.tiles[i].entity == entity) {
             model.tiles[i].pending = false;
-            model.tiles[i].release_slider();
             model.tiles[i].release_travel();
             model.tiles[i].refused_at = std::max<uint32_t>(1, esphome::millis());
             vacuum_live::forget(entity);
@@ -133,7 +131,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
 
 inline void expire_calls(uint32_t now) {
   for (auto &c : watched_calls) {
-    if (!c.id || now - c.since < 8000) continue;
+    if (!c.id || now - c.since < optimistic::NO_RESPONSE) continue;
     const uint32_t id = c.id;
     c = {};
     esphome::api::global_api_server->handle_action_response(id, false, esphome::StringRef(NO_ANSWER, 9));
@@ -175,9 +173,8 @@ inline void log_action(const std::string &entity) {
 }
 
 // Marks every tile of the entity busy and sends; `watch` asks Home Assistant for an answer (a tap).
-// `busy`: the tiles of the entity wait for the answer (the busy sheet, greyed keys); a wish (docs/OPTIMISTIC.md) shows
-// its value instead and waits for nothing.
-// Returns whether Home Assistant will answer it (watch_call).
+// `busy`: the tiles of the entity wait for the answer (wait_sign_lvgl.h, greyed keys); a wish (docs/OPTIMISTIC.md)
+// shows its value instead and waits for nothing. Returns whether Home Assistant will answer it (watch_call).
 inline bool send_action(esphome::api::HomeassistantActionRequest &request, const std::string &entity, bool watch,
                         bool busy = true) {
   if (busy) {

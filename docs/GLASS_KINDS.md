@@ -171,7 +171,8 @@ glass" and "A level", has the rules.
 A few controls ask `still()` for a form rather than to stop something. Their lit form works by moving: a finger drags
 a light's colour through a gradient and watches the light follow. Where a change is a print that cannot follow a
 finger, they take another form: named keys for a colour and a white shade in place of the two sliders
-(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`). Such
+(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`). A tile that waits
+for a word from its device says so in words, where on a lit glass its icon breathes (`wait_sign_lvgl.h`). Such
 an asker follows from the glass being still, not from its inks, and it changes what the control is, never a colour:
 a colour is a part. `tests/test_glass_kinds.py` names every asker of `still()`, in `MOVES` with what stands still or
 in `FORMS` with the form it takes, and every caller of `lv_anim_start` in `ANIMATES`.

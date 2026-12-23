@@ -265,8 +265,6 @@ inline void take_state(Tile &tile, std::string name, std::string state, bool ini
 // (docs/OPTIMISTIC.md).
 inline void settle_changes(Tile &tile) {
   wish_reported(tile);
-  // A held slider keeps its value in front of the fade (after the wish: an off light a slider turned on stays on).
-  tile.slider_reported(esphome::millis());
   // A cover on its way keeps its target in front of the reports from the way (cover_travel.h).
   tile.travel_reported(esphome::millis());
   // Home Assistant reports the edited value: the -/+ pill follows its state again. A range does so end by end.

@@ -128,8 +128,7 @@ inline lv_obj_t *media_slider(lv_obj_t *parent, lv_obj_t *existing, const media_
   set_color(s, LV_STYLE_BG_COLOR, theme::rgb(theme::tint(theme::ha::LIGHT_BLUE, 64)), LV_PART_MAIN);
   set_color(s, LV_STYLE_BG_COLOR, theme::rgb(t.muted ? theme::hex(theme::OFF) : media_accent()), LV_PART_INDICATOR);
   set_color(s, LV_STYLE_BG_COLOR, theme::color(theme::SLIDER_KNOB), LV_PART_KNOB);
-  if (!lv_obj_has_state(s, LV_STATE_PRESSED) && lv_slider_get_value(s) != slider_value(t))
-    lv_slider_set_value(s, slider_value(t), LV_ANIM_OFF);
+  slider_follow(s, t);
   if (enabled) {
     lv_obj_remove_state(s, LV_STATE_DISABLED);
     lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
@@ -351,8 +350,7 @@ inline void media_volume_paint(lv_obj_t *slider, const Tile &t, const CardPart &
   set_color(slider, LV_STYLE_BG_COLOR, theme::rgb(theme::mix(media_ink(), media_face.ground, 70)), LV_PART_MAIN);
   set_color(slider, LV_STYLE_BG_COLOR, theme::rgb(t.muted ? media_soft(media_face.ground) : media_ink()),
             LV_PART_INDICATOR);
-  if (!lv_obj_has_state(slider, LV_STATE_PRESSED) && lv_slider_get_value(slider) != slider_value(t))
-    lv_slider_set_value(slider, slider_value(t), LV_ANIM_OFF);
+  slider_follow(slider, t);
 }
 
 // Volume down and volume up, a tile's two kept across redraws (`minus`, `plus`; null: made anew).

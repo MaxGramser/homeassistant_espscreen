@@ -237,8 +237,7 @@
       "refused": "Отклонено",
       "command_sent": "Команда отправлена...",
       "updating": "Обновление...",
-      "confirmed": "Подтверждено Home Assistant",
-      "no_answer": "Нет ответа"
+      "no_response": "Нет ответа"
     },
     "alert": {
       "notification": "Уведомление",

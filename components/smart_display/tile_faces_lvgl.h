@@ -56,7 +56,7 @@ inline constexpr TileFace FACES[] = {
     {.shows = [](const Widgets &, const Tile &t) { return scene_tiles::shows(t); },
      .render = [](Widgets &w, const Tile &t,
                   const FaceRoom &room) { scene_tiles::render(w, t, room.line, room.width, room.height); },
-     .busy_itself = true},
+     .waits = [](const Widgets &w) { return w.parts[scene_tiles::SIGN]; }},
 #endif
 #ifdef SD_MOD_VACUUM_CARD
     // A robot's larger tile (docs/VACUUM.md, "A larger tile"): a map, rooms or routines with its keys, on a tall card.

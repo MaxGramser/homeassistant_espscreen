@@ -535,7 +535,7 @@ Wi-Fi doesn't work it says why, as far as it can tell: the network isn't found, 
 signal is too weak. A step that takes more than 30 seconds adds what usually fixes it, and when Home Assistant tried to
 connect with a key that is not this screen's, the screen says so at once. Once the screen runs, **This screen** on its
 settings page shows the network and its signal, and the **Wi-Fi signal** item can stand in the top bar. A tap that Home
-Assistant ignores says "No answer" and, the first time, shows where to allow the screen's actions.
+Assistant ignores says "No response" after ten seconds and, the first time, shows where to allow the screen's actions.
 
 - **No screen in the list:** check that the new Easy Setup firmware is running,
   the ESPHome integration is connected, and the **Tile settings** text entity

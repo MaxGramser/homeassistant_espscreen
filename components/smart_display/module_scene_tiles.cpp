@@ -53,7 +53,7 @@ struct Weather {
 };
 
 struct View {
-  lv_obj_t *obj = nullptr;
+  lv_obj_t *obj = nullptr, *sign = nullptr;
   int tag = -1;
   std::string entity;
   bool sky = false, dims = false, fed = false, row = false;
@@ -131,6 +131,7 @@ static void words(const View &v, lv_layer_t *layer, const lv_area_t &card, int e
     d.align = word.align;
     d.text = word.text.c_str();
     d.flag = LV_TEXT_FLAG_EXPAND;
+    if (v.disc && &word == &v.words.front()) d.opa = lv_obj_get_style_opa(v.sign, LV_PART_MAIN);
     const lv_area_t a = {card.x1 + word.x, card.y1 + word.y, card.x1 + word.x + word.w - 1,
                          card.y1 + word.y + lv_font_get_line_height(word.font) - 1};
     // Where the lamp's light ends the words change colour, a letter in two if it must.
@@ -616,6 +617,7 @@ static void lay_light(View &v, Widgets &w, const Tile &t, const std::string &val
   v.disc = c;
   v.disc_x = left;
   v.disc_y = top;
+  kit::place(v.sign, {left, top, c, c});
   const auto look = theme::tile_disc(theme::STATE_OFF, available, false, false);
   v.disc_ground = look.ground;
   v.words.clear();
@@ -704,6 +706,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
     v = new View();
     v->obj = obj;
+    v->sign = w.parts[SIGN] = kit::room(obj);
     views.push_back(v);
     lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, v);
     lv_obj_add_event_cb(obj, gone, LV_EVENT_DELETE, v);

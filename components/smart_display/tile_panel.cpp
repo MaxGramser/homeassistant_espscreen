@@ -254,14 +254,12 @@ static void set_disabled(Widgets &w, unsigned n, bool disabled) {
   else lv_obj_remove_state(w.keys[n], LV_STATE_DISABLED);
 }
 
-// The slider at the entity's value. A dragged value stays while its command is under way; Home Assistant's report takes
-// over afterwards.
+// The slider at the entity's value.
 static void show_value(Panel &p, int y) {
   auto *slider = p.w.control_slider;
   lv_obj_set_pos(slider, 0, y);
   travel_look(slider, p.t, false, true);
-  if (!lv_obj_has_state(slider, LV_STATE_PRESSED) && !(p.t.pending && !p.t.confirmed))
-    lv_slider_set_value(slider, slider_value(p.t), LV_ANIM_OFF);
+  slider_follow(slider, p.t);
 }
 
 static bool sets_volume(const Tile &t) { return t.supported & tile_controls::feature::MEDIA_VOLUME_SET; }

@@ -95,8 +95,7 @@ inline std::string cover_status_line(const Tile &t) {
 // The line under a card's name: the domain that writes its own says it here, so the card, its refresh and the
 // second-by-second tick all show the same words.
 inline std::string card_status(const Tile &t, bool brief = false) {
-  // A wish Home Assistant takes long to square says so on every card, as on its tile (docs/OPTIMISTIC.md).
-  if (wish_slow(t.entity, esphome::millis())) return tr(txt::tile_updating);
+  if (says_wait(t)) return tr(txt::tile_updating);
   const auto d = t.domain();
   if (d == Domain::COVER) return cover_status_line(t);
   if (tile_controls::thermostat(t)) return tile_controls::climate_card_status(t, brief);

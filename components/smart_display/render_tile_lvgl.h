@@ -69,10 +69,7 @@ inline void render_slot(size_t slot) {
   lv_obj_set_height(w.value, line_height(w.value));
   const CardRoom room{content_width(w), content_height(w)};
   lap(swipe_profile::LAYOUT);
-  w.busy_drawn = t.loading(esphome::millis()) && !t.builtin();
-  // A light drawn as its glow stands where the finger left it: no sheet over it, which would take the next finger too.
-  set_busy(w, w.busy_drawn && !(w.face && w.face->busy_itself));
-  lap(swipe_profile::BUSY);
+  w.waits = tile_waits(t, esphome::millis());
 
   for (auto *o : {w.title, w.value, w.circle, w.unit}) set_hidden(o, w.face != nullptr);
   if (!w.key) set_hidden(w.icon, false);  // a key that showed a value hid its icon
@@ -92,6 +89,7 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
   }
   paint_card(slot, w, t);
+  show_wait(w);
   lap(swipe_profile::PALETTE);
 }
 }  // namespace runtime_tiles

@@ -59,7 +59,7 @@ enum class TileWhy : uint8_t {
   appearance,  // its name or its ground changed
   wish,        // a wish was shown, squared or put back (docs/OPTIMISTIC.md)
   answer,      // Home Assistant answered, refused or said nothing to an action
-  wait,        // its wait for Home Assistant began or ended (the busy sheet)
+  wait,        // its wait for Home Assistant began or ended (its icon breathes)
   picture,     // its picture or its cover arrived or went
   minute,      // the minute turned and it shows the time
   finger,      // a finger on one of its controls

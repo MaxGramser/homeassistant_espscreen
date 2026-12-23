@@ -132,14 +132,14 @@ int main() {
   robot.state = "cleaning";
   assert(keys_for(robot, keys) == 3 && keys[0].command == VACUUM_PAUSE && !keys[1].disabled && !keys[2].disabled);
   // The one thing that does grey a key: a command of this tile is out and Home Assistant has not answered. The
-  // whole row waits with it, after the same 400 ms grace the busy sheet and the cards use, and no longer than
+  // whole row waits with it, after the same second the breathing icon and the cards use, and no longer than
   // the same cap. A timer's Cancel follows the same rule: idle is a state, not a reason to close the key.
   robot.begin(10000);
   assert(keys_for(robot, keys, 10000) == 3 && !keys[0].disabled);       // inside the grace: nothing flickers
-  assert(keys_for(robot, keys, 10500) == 3 && keys[0].disabled && keys[1].disabled && keys[2].disabled);
-  assert(keys_for(robot, keys, 20000) == 3 && !keys[0].disabled);       // the wait ran out
+  assert(keys_for(robot, keys, 11000) == 3 && keys[0].disabled && keys[1].disabled && keys[2].disabled);
+  assert(keys_for(robot, keys, 22000) == 3 && !keys[0].disabled);       // the wait ran out
   robot.observe(robot.revision + 1);                                     // Home Assistant answered
-  assert(keys_for(robot, keys, 10500) == 3 && !keys[0].disabled);
+  assert(keys_for(robot, keys, 11000) == 3 && !keys[0].disabled);
 
   Tile old_robot = make("vacuum.old", "docked", feature::VACUUM_TURN_ON | feature::VACUUM_RETURN); old_robot.controls = "buttons";
   assert(keys_for(old_robot, keys) == 2 && key_action(old_robot, VACUUM_START).service == "vacuum.turn_on");

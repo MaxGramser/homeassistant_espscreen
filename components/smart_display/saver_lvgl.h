@@ -261,7 +261,7 @@ inline bool saver_wish(optimistic::Field field, const std::string &value, const 
 inline void saver_wish_reported(SaverChoice &next) {
   for (auto &w : saver_wishes.wishes) {
     if (!w.live() || w.entity != next.entity || next.kind != "media") continue;
-    if (optimistic::report(w, saver_read(next, w.field)) == optimistic::Outcome::KEEP)
+    if (optimistic::report(w, saver_read(next, w.field), esphome::millis()) == optimistic::Outcome::KEEP)
       saver_write(next, w.field, w.want);
   }
 }

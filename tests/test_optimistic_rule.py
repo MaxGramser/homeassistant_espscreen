@@ -2,7 +2,7 @@
 
 The wish in optimistic.h is that way: these checks keep the doc's field table equal to the code and keep the tile's old
 private hold for on and off from coming back. The wish's behaviour is proven in tests/test_optimistic.cpp (a tap goes out
-at once, a burst folds into one, TAP_HOLD is Home Assistant's two seconds as a static_assert), and a card painted in
+at once, a burst folds into one, a level stands through its fade, ten seconds without a word put it back), and a card painted in
 place against the same card built anew in web/wasm/test_card_parts.mjs.
 """
 from firmware_sources import runtime_source

@@ -750,7 +750,7 @@ api:
             runtime_tiles::wanted_page = {};
             id(open_page).execute(runtime_tiles::asked_page(ask));
 
-    # Diagnostics: the busy sheet of a tile, without touching the glass or Home Assistant.
+    # Diagnostics: a tile that waits, without touching the glass or Home Assistant.
     - action: preview_busy
       variables:
         index: int
@@ -2435,7 +2435,7 @@ lvgl:
       scrollable: false
       scrollbar_mode: 'OFF'
       widgets:
-        # Never shown: it only makes ESPHome compile LVGL's spinner, which the busy sheet on a tile draws.
+        # Never shown: it only makes ESPHome compile LVGL's spinner, which the starting screen and a camera draw.
         - spinner:
             id: busy_spinner_seed
             hidden: true

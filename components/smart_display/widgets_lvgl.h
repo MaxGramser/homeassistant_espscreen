@@ -106,10 +106,10 @@ struct Widgets {
   lv_obj_t *pill{}, *pill_value{}, *knob{}, *control_slider{};
   int knob_on = -1;
   lv_color_t panel_accent{}, panel_text{};
-  // Busy sheet: a translucent white cover with a small spinner while a command is under way.
-  lv_obj_t *busy{}, *spinner{};
-  bool busy_drawn = false;
-  // The same spinner, alone on a camera card while its picture loads (firmware 0.3.3).
+  // The tile was drawn waiting (tile_waits), and the part of it that breathes for that (wait_sign_lvgl.h).
+  bool waits = false;
+  lv_obj_t *breathes{};
+  // The firmware's spinner on a camera card while its picture loads (firmware 0.3.3).
   lv_obj_t *loading{};
   // A camera tile's live picture (firmware 0.2.77+) or a media tile's album cover (0.2.78+) in the icon's place.
   lv_obj_t *picture{};

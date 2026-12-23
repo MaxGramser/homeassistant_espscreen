@@ -21,12 +21,12 @@ The rules copy what Home Assistant's own frontend does between a tap and the new
 
 | Home Assistant | What it does | Here |
 |---|---|---|
-| `ha-entity-toggle.ts` | flips the switch at once; if no new state came two seconds after the call returned, flips it back | `TAP_HOLD` |
+| `ha-entity-toggle.ts` | flips the switch at once; if no new state came two seconds after the call returned, flips it back | the same, after `NO_RESPONSE` (10 s) and with words ("The wait") |
 | `hui-mode-select-card-feature-base.ts` (modes, options) | shows the chosen mode at once; puts the old one back when the call fails | a refusal reverts at once |
 | `ha-state-control-lock-toggle.ts` | the same for a lock's toggle | (the lock keeps its own confirm flow, see below) |
 | `ha-state-control-climate-temperature.ts` | moves the target with each press, sends the last one after a pause (debounce) | a step's quiet |
 | `more-info-media_player.ts` | volume slider sends after a short pause while it is dragged | a step's quiet |
-| `ha-control-slider.ts` | the slider stays where it was let go until a new state arrives | `Tile::hold_slider` |
+| `ha-control-slider.ts` | the slider stays where it was let go until a new state arrives | it stays until the device is at rest ("A level on its way") |
 | any of them | a new state from Home Assistant replaces what the control shows | Home Assistant decides |
 
 Home Assistant's frontend shows play, pause, shuffle, repeat and mute only after the player reports them. The screen
@@ -39,29 +39,29 @@ A wish is one wanted value of one field of one entity (`optimistic::Field`). Its
 
 1. **Shown at once.** The value is written into every tile and the open card of the entity. A card that paints itself
    (docs/CARD_PARTS.md) changes only the parts that show the value, in the same frame as the finger; another card is
-   built again. Nothing greys out, no busy sheet appears, and the next tap is accepted.
+   built again. Nothing greys out, nothing covers the tile, and the next tap is accepted.
 2. **Out.** A choice goes out at the moment of the tap, so a fast Home Assistant is never held back. One action of a
    wish is on its way at a time: taps that come while it is (five fast taps on play) only change what is wished, and
    when Home Assistant has taken the one on its way (its answer, or its report of the value) the last wish goes out,
    and nothing when it is what was sent already. A fast Home Assistant gets nearly every tap, a slow device a whole
    burst as one action, without a timer that guesses. Where Home Assistant gives no answers the next one goes
-   `NEXT_UNWATCHED` (400 ms) after the one before. A step (`quiet` in `optimistic::want`) instead goes out once the
+   `NEXT_UNWATCHED` (400 ms) after the one before. A level says where to go, so each value it is let go at goes out at
+   once, also while the one before is on its way, as Home Assistant's own slider does. A step (`quiet` in `optimistic::want`) instead goes out once the
    finger rested that long, as Home Assistant's target temperature waits a second for the last press.
-3. **Sent.** The action asks Home Assistant for an answer where it can (`watch_call`). A device that takes longer
-   than `SLOW_SHOW` (1 s) to come round gets "Updating..." on the tile's second line and on its card, as Apple's Home
-   app says for a slow accessory; the wished value stays. A device that answers in time never shows it.
+3. **Sent.** The action asks Home Assistant for an answer where it can (`watch_call`). A device nothing is
+   heard of for `SLOW_SHOW` (1 s) makes the tile's icon breathe ("The wait"); the wished value stays. A device that
+   answers in time never shows it.
 4. **Squared** by whatever comes first:
    - Home Assistant reports the wished value: the wish ends. This is the normal case.
    - Home Assistant reports the value from before the tap: that message left before the action arrived (a Hue room
      reports its lamps first and itself a second later). The wish stays in front.
    - Home Assistant reports any other value: the wish ends and that value shows. A fan that only knows three speeds
-     took the nearest one; Home Assistant decides.
+     took the nearest one; Home Assistant decides. A level is the exception: what it reports on its way is no answer
+     ("A level on its way").
    - Home Assistant refuses the action: the old value comes back at once, and the tile says "Refused" for a moment.
-   - Home Assistant answers "it worked" but the value does not change within `TAP_HOLD` (2 s): the old value comes back
-     quietly, as Home Assistant's toggle does.
-   - No answer at all: the old value comes back after `WATCHED_CAP` (9 s) when an answer was asked for, `HOLD_CAP` (3 s)
-     when none could be. When Home Assistant's eight-second verdict says it never answered (the screen may not perform
-     actions), the tile says so and the screen explains why once, as for any tap.
+   - Nothing is heard of the value for `NO_RESPONSE` (10 s), whether Home Assistant said "it worked" or nothing at all:
+     the old value comes back and the tile says "No response" ("The wait"). Where Home Assistant did not even answer
+     (the screen may not perform actions) the screen explains why once, as for any tap.
 5. **A refusal ends the burst**: the value from before the first tap comes back, and what was wished after it is
    dropped.
 
@@ -74,8 +74,54 @@ action, so only a bounce of the same key within 150 ms is dropped. A control tha
 against a second tap.
 
 What a wish never does: guess a value the screen cannot know. The next track's title, the mode a thermostat returns
-to when it is switched on, the state of a player after power on: those wait for Home Assistant, with the tile's busy
-sheet (`Tile::begin`).
+to when it is switched on, the state of a player after power on: those wait for Home Assistant, and the tile's icon
+breathes when that takes longer than a second (`Tile::begin`).
+
+## A level on its way
+
+A brightness, a colour, a volume, a speed: a device gets to a level on the way, and says so. Measured on a Zigbee lamp
+on 2026-12-23, dragged from 53 % to 98 %: the screen's action reached Home Assistant at once, the lamp's integration
+reported 250 of 255 after 0.2 s, then 234 after 1.7 s, a place in its fade, and 250 again after 2.2 s. The screen heard
+the first of these 0.6 s after the finger let go. Shown as it came, the slider jumped back and forward again, as it does
+in Home Assistant's own frontend.
+
+So a level (`travels()` in `optimistic.h`) stays where the finger left it:
+
+- **No value on the way shows.** Each new value the device reports only says that it is still moving (`moved_at`).
+- **At rest it is squared.** Once the device reported nothing new for `REST` (3 s) the level it reported last shows: the
+  wished one, or the place it stopped at when it did not get there, and the slider glides to it. The gaps between the
+  reports of one fade were up to 1.6 s. A device that never rests (a lamp that runs through its colours) lets go after
+  `LEVEL_CAP` (60 s).
+- **Off is off.** A light or a fan switched off elsewhere while it was on its way shows as off at once.
+- **The newest finger wins.** A lamp switched off is no longer on its way to the brightness it was dragged to, and a
+  white shade ends a colour (`overrules()`).
+
+A cover is the one level with a drawing of its own for the way ("A cover on its way").
+
+## The wait
+
+What a tile shows between a finger and its device:
+
+| Moment | On the glass |
+|---|---|
+| The finger lets go | the new value, at once; it stays |
+| 1 s, and nothing heard | the icon breathes softly (`wait_sign_lvgl.h`); every key and slider keeps working |
+| The device is heard of | the breath ends in the whole colour |
+| 3 s at rest on another level | the slider glides to where the device is |
+| 10 s, and nothing heard | the breath ends, the old value comes back and the tile says "No response" |
+| Home Assistant refuses | the old value at once, and "Refused" for four seconds |
+
+"No response" stays until the device reports something or a finger asks again: it is news about the device, not about
+the tap. A device that answers later than ten seconds is followed as any change. On a glass of ink nothing breathes: the
+tile's second line says "Updating..." (docs/GLASS_KINDS.md, "What moves").
+
+There is one sign, the same on every tile and card, and it never covers anything. A sheet with a spinner, which was
+there before, says that the tile is out of order at the very moment the lamp is doing what was asked.
+
+How others do it, for whoever wants to change this: Apple's Home shows only where an accessory goes, never the values on
+the way, says "Updating..." while it waits and "No Response" about ten seconds later, when HomeKit gives an accessory
+up. Android's device controls keep the new value and let the status text pulse (to 45 %, 500 ms each way) after 900 ms.
+Home Assistant's frontend shows nothing while it waits and jumps with every report.
 
 ## Using it
 
@@ -121,6 +167,8 @@ A wish writes its value into the tile and paints every tile and the open card of
 | Field | Value | Read from and written to |
 |---|---|---|
 | `ON_OFF` | `on`, `off` | the state: lights, switches, input booleans, fans, automations, remotes, humidifiers |
+| `BRIGHTNESS` | 0-255, `0` for off | a light's brightness, and on with it (its slider, sent as `brightness`) |
+| `PERCENTAGE` | 0-100, `0` for off | a fan's speed, and on with it (its slider) |
 | `OPTION` | the option | the state: select, input_select |
 | `HVAC_MODE` | the mode | the state: climate, water_heater (also from the power key: `off`, and the one mode of a device that has one) |
 | `AWAY_MODE` | `on`, `off` | a water heater's `away_mode` attribute |
@@ -145,9 +193,9 @@ A wish writes its value into the tile and paints every tile and the open card of
 | `HUE` | 0-360 | a light's own colour at full saturation (its colour card) |
 | `KELVIN` | kelvin | a light's own white shade (its colour card) |
 | `PRESET` | `80\|k2700`, `60\|h280,41`, `30\|`; `0\|` for off | a light's brightness and white shade or colour at once (its presets, docs/LIGHT_PRESETS.md), sent as one `light.turn_on` with two values |
-| `NUMBER` | the number | the state of a number or input_number (a plugin's step) |
-| `TEMPERATURE` | degrees | a thermostat's or water heater's target (a plugin's step) |
-| `VOLUME` | 0-100 | a player's volume (a plugin's step) |
+| `NUMBER` | the number | the state of a number or input_number (its slider, a plugin's step) |
+| `TEMPERATURE` | degrees | a thermostat's or water heater's target (its slider, a plugin's step) |
+| `VOLUME` | 0-100 | a player's volume (its slider, a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
 
 ### Adding a field
@@ -162,11 +210,12 @@ A wish writes its value into the tile and paints every tile and the open card of
 ## Where it is used, and where not yet
 
 Through a wish today: the tap on a toggling tile, the toggle key of a wide tile, the switch and power key of a card, a
-slider that switches an off lamp or fan on, the options of a select (card rows and a tile's arrows), a thermostat's and
+slider of anything but a cover (`commit_slider`: a brightness, a fan's speed, a volume, a number, a temperature; the fast
+taps on a level's keys all count, `web/wasm/test_level_keys.mjs`), the options of a select (card rows and a tile's arrows), a thermostat's and
 a humidifier's modes (card and the tile's mode bar), a water heater's modes and its away mode, a thermostat's fan and swing rows, a remote's activities, a
 player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row and favourite), a vacuum's chips,
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
-on its colour card (`HUE`, `KELVIN`; its brightness row is the tile's slider) and every row of a light's effects page
+on its colour card (`HUE`, `KELVIN`) and every row of a light's effects page
 (the effect, the device's selects and numbers), and a text's value sent from its field (docs/TEXT_ENTITY.md).
 
 Not a wish, and why:
@@ -174,10 +223,6 @@ Not a wish, and why:
 - the -/+ of a thermostat or number: a step that already shows at once and goes out once the finger rests
   (`Tile::edit_value`, 700 ms, as Home Assistant's target temperature waits for the last press). It follows the rules of
   a step and can move onto a wish with a `quiet` when it needs to;
-- the brightness, fan and volume sliders: they follow a fade towards the value let go (`Tile::hold_slider`), not one
-  value, so they keep their own hold. A slider let go again while the last value is on its way goes out too
-  (`commit_slider`): it says where to, so the last one holds, and the fast taps on a level's keys all count
-  (`web/wasm/test_level_keys.mjs`);
 - the screensaver's play key: it has no tile to write into (`saver_flipped` flips its face for five seconds);
 - a player's speaker and input in the library menu: the pill shows the choice at once, and a speaker is picked through
   the add-on (an event), not through an action Home Assistant answers.
@@ -199,10 +244,11 @@ Not optimistic on purpose:
 A tile that runs something (a scene, a script, a button) has no wish: its tap waits for Home Assistant instead
 (`Tile::waiting`, `runtime_model.h`). The wait ends when a state follows, which for these is always a new one (a scene's
 and a button's state is the moment it ran, a script's `last` from the app), or `BUSY_AFTER_ANSWER` (800 ms) after
-Home Assistant's "it worked" when none follows. Meanwhile the tile's sheet swallows taps, and the 600 ms guard keeps a
+Home Assistant's "it worked" when none follows. Meanwhile further taps are swallowed, the icon breathes after a
+second (`BUSY_GRACE`), ten seconds without an answer say "No response", and the 600 ms guard keeps a
 bounce from running it twice. Home Assistant answers in 342 to 599 ms, so a finger that taps once a second runs it
-every time (`web/wasm/test_page_frame.mjs`); only an answer that comes seconds late leaves the next tap under the
-sheet.
+every time (`web/wasm/test_page_frame.mjs`); only an answer that comes seconds late swallows the
+next tap.
 
 ## A plugin's wish
 
@@ -235,7 +281,7 @@ slider, its open and close keys, its slats) starts a **travel** (`components/sma
   chevrons drift the way it goes, so the cover is seen to move, and which way, also where it is out of sight
   (docs/COVERS.md, "How it moves"). The slats' own bar shows its target in its fill, faint, with a thin stripe that
   glides over it.
-- Nothing is disabled and no busy sheet shows: a finger can send the cover elsewhere on its way. A press takes
+- Nothing is disabled and nothing covers the tile: a finger can send the cover elsewhere on its way. A press takes
   the handle where it stands, and its release starts a new travel; stop, open and close work as always. Stop ends the
   travel, and Home Assistant's next report says where the cover stood still.
 - The travel ends when Home Assistant reports the cover at the target (within 2 %), reports it standing still after it
@@ -253,11 +299,13 @@ cannot know (the way a cover stopped half way went last), and the card shows the
 ## Testing
 
 - `tests/test_optimistic.cpp` runs every rule on the host: bursts, stale reports, refusals, "it worked" without a
-  change, silence, slow devices, the clock wrapping around.
+  change, silence, slow devices, a lamp's fade as it was measured, the clock wrapping around.
+- `web/wasm/test_slow_lamp.mjs` runs the same on the glass: a slider let go through a real lamp's reports, the breath, "No
+  response", a refusal, a glass of ink and a lamp drawn as its own light.
 - `tests/test_tile_controls.cpp` checks what each key wishes for and which action it sends.
 - On a screen, every wish logs under the tag `wish`: the value wished, what Home Assistant said, and every value put
   back. `runtime_action` logs each action sent.
 - On the bench (docs/TESTING.md): a demo light, select, climate, remote and media player in the test Home Assistant,
   tapped by hand, with the screen's log open. The paths that need Home Assistant to misbehave use template switches: one
-  whose action fails (a refusal), one whose action does nothing (the two-second hold) and one whose action takes a few
+  whose action fails (a refusal), one whose action does nothing (ten seconds, then "No response") and one whose action takes a few
   seconds (a slow device).

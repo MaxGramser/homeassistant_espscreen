@@ -178,8 +178,8 @@ def node(*args, finger=None):
 
 def uncounted(line):
     """A moment without the numbers that only count what went before it: one slow press that opens a card where a quick
-    one sent an action shifts them for every moment after."""
-    return re.sub(r'(\\"(?:call_id|view)\\":(?:\\")?)\d+', r'\g<1>0', line)
+    one sent an action shifts them for every moment after. A session and its revision number the pages walked so far."""
+    return re.sub(r'(\\"(?:session|rev)\\":\\")[0-9a-f]+', r'\g<1>0', re.sub(r'(\\"(?:call_id|view)\\":(?:\\")?)\d+', r'\g<1>0', line))
 
 
 def pictures(work, builds, screen_list, keys, out, fingers):
@@ -238,7 +238,7 @@ def main():
         with ThreadPoolExecutor(chosen.jobs) as pool:
             jobs = {(label, path): pool.submit(node, build, path, finger=fingers.get(label)) for path in lists for label, build in builds.items()}
             try:
-                answers = {key: [json.loads(uncounted(line) if chosen.held else line) for line in job.result().splitlines()] for key, job in jobs.items()}
+                answers = {key: [json.loads(uncounted(line)) for line in job.result().splitlines()] for key, job in jobs.items()}
             except SystemExit:
                 pool.shutdown(cancel_futures=True)  # the first that fails says why; the rest would say the same
                 raise

@@ -160,9 +160,7 @@ class Paints(unittest.TestCase):
         tiles = runtime_source()
         self.assertIn('lv_obj_add_style(s, theme::style(theme::Paint::knob), LV_PART_KNOB);', (COMPONENT / 'kit.cpp').read_text(),
                       "a slider's handle wears its paint")
-        for needle in ('lv_obj_add_style(w.busy, theme::style(theme::Paint::veil), 0);',
-                       'lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);'):
-            self.assertIn(needle, tiles, f'a long-lived part wears its paint: {needle}')
+        self.assertIn('lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);', tiles, 'the spinner wears its paint')
         self.assertIn('lv_obj_add_style(part, theme::style(theme::Paint::slate), 0);',
                       (COMPONENT / 'page_header.h').read_text(), 'the page header wears the slate paint')
         # Rule: Dark mode is kept in a preference of its own, next to the others outside the frozen settings block.

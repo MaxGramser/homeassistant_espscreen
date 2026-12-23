@@ -74,6 +74,7 @@ MOVES = {
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',
     'picture_rounds_lvgl.h': 'the screensaver\'s photos that drift',
     'full_view_lvgl.h': 'the small ring before a screensaver\'s first picture: a glass of ink keeps its last print until then',
+    'detail_lvgl.h': 'a slider that glides to where its device is',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',
     'tile_widgets_lvgl.h': 'the fade of a press as the finger lifts',
     'module_scene_tiles.cpp': 'a lamp\'s glow and a sky that moves: a still glass draws the standard tile',
@@ -84,6 +85,7 @@ MOVES = {
 FORMS = {
     'light_controls.h': 'named keys for a colour and a white shade in place of the two sliders a finger drags',
     'light_card_lvgl.h': 'no icon on the foot of a level, where its minus key stands',
+    'wait_sign_lvgl.h': 'words for a tile that waits, in place of its icon that breathes',
 }
 # lv_anim_start is screen_motion::start()'s to call, which on a still glass stands an animation at its end. What starts
 # LVGL's own animation all the same, and why.

@@ -120,10 +120,8 @@ int preset_panel(Widgets &w, const Tile &t, const PanelMetrics &m, bool taller, 
   if (pair_light && w.control_slider) {
     lv_obj_remove_flag(w.control_slider, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_pos(w.control_slider, (panel_w - slider_w) / 2, 0);
-    // Keep the dragged value while the command is under way; HA's report takes over afterwards.
     travel_look(w.control_slider, t, false, true);
-    if (!lv_obj_has_state(w.control_slider, LV_STATE_PRESSED) && !(t.pending && !t.confirmed))
-      lv_slider_set_value(w.control_slider, slider_value(t), LV_ANIM_OFF);
+    slider_follow(w.control_slider, t);
     if (!r.count) panel_h = m.slider_h;
   }
   return panel_w;
