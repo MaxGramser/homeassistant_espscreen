@@ -1,0 +1,18 @@
+# ESP Screens - a GT1151 read without its reset or interrupt line, on the board's touch bus (a part: docs/PROFILES.md,
+# "Parts"). The board declares `i2c: id: touch_bus` and `display: id: my_display`; this part reads the controller at
+# its primary I2C address (0x14) every 20 ms and reports panel pixels, with no configuration writes.
+#
+# The ESP32-S31-Korvo-1's SUB3 subboard carries this controller. Espressif's esp_lcd_touch_gt1151 driver uses the
+# controller's defaults and never writes its configuration, so the ESPHome component here does the same: a GT911
+# driver would write a GT9xx configuration the GT1151 does not expect.
+touchscreen:
+  - platform: gt1151
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+    calibration:
+      x_min: 0
+      x_max: ${PANEL_W}
+      y_min: 0
+      y_max: ${PANEL_H}

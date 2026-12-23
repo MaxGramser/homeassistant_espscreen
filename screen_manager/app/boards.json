@@ -393,6 +393,155 @@
   "wide_slots": true,
   "width": 320
  },
+ "checkout/esp32s31korvo1.yaml": {
+  "alert": {
+   "line": 32,
+   "title_line": 40
+  },
+  "battery": false,
+  "board": "esp32s31korvo1",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    349,
+    196
+   ]
+  },
+  "can_standby": false,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.3,
+   "model": "ESP32-S31-KORVO-1",
+   "name": "Espressif",
+   "order": 34,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "GT1151"
+  },
+  "chip": "ESP32-S31",
+  "columns": 3,
+  "dimmable": false,
+  "dpi": 217,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 34,
+   "icon": 54,
+   "icon_home": 43,
+   "icon_mini": 33,
+   "label": 23,
+   "setpoint": 82,
+   "sublabel": 20,
+   "sublabel_big": 27,
+   "watch_icon": 23,
+   "watch_value": 49
+  },
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      349,
+      196
+     ]
+    },
+    "columns": 3,
+    "height": 480,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 3,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      386,
+      217
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 69,
+   "gap": 12,
+   "gap_y": 13,
+   "margin": 16,
+   "page_bar": 60,
+   "radius": 28,
+   "tile_pad": 15,
+   "top": 64
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
  "checkout/freenovefnk0104s.yaml": {
   "alert": {
    "line": 21,
@@ -5822,6 +5971,155 @@
   "wide_slots": true,
   "width": 320
  },
+ "esp32s31korvo1": {
+  "alert": {
+   "line": 32,
+   "title_line": 40
+  },
+  "battery": false,
+  "board": "esp32s31korvo1",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    349,
+    196
+   ]
+  },
+  "can_standby": false,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.3,
+   "model": "ESP32-S31-KORVO-1",
+   "name": "Espressif",
+   "order": 34,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "GT1151"
+  },
+  "chip": "ESP32-S31",
+  "columns": 3,
+  "dimmable": false,
+  "dpi": 217,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 34,
+   "icon": 54,
+   "icon_home": 43,
+   "icon_mini": 33,
+   "label": 23,
+   "setpoint": 82,
+   "sublabel": 20,
+   "sublabel_big": 27,
+   "watch_icon": 23,
+   "watch_value": 49
+  },
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      349,
+      196
+     ]
+    },
+    "columns": 3,
+    "height": 480,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 3,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      386,
+      217
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 69,
+   "gap": 12,
+   "gap_y": 13,
+   "margin": 16,
+   "page_bar": 60,
+   "radius": 28,
+   "tile_pad": 15,
+   "top": 64
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
  "freenovefnk0104s": {
   "alert": {
    "line": 21,
@@ -8000,6 +8298,155 @@
   "tier": "lite",
   "wide_slots": true,
   "width": 320
+ },
+ "packages/esp32s31korvo1.yaml": {
+  "alert": {
+   "line": 32,
+   "title_line": 40
+  },
+  "battery": false,
+  "board": "esp32s31korvo1",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    349,
+    196
+   ]
+  },
+  "can_standby": false,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.3,
+   "model": "ESP32-S31-KORVO-1",
+   "name": "Espressif",
+   "order": 34,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "GT1151"
+  },
+  "chip": "ESP32-S31",
+  "columns": 3,
+  "dimmable": false,
+  "dpi": 217,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 34,
+   "icon": 54,
+   "icon_home": 43,
+   "icon_mini": 33,
+   "label": 23,
+   "setpoint": 82,
+   "sublabel": 20,
+   "sublabel_big": 27,
+   "watch_icon": 23,
+   "watch_value": 49
+  },
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      349,
+      196
+     ]
+    },
+    "columns": 3,
+    "height": 480,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 3,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      386,
+      217
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 69,
+   "gap": 12,
+   "gap_y": 13,
+   "margin": 16,
+   "page_bar": 60,
+   "radius": 28,
+   "tile_pad": 15,
+   "top": 64
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
  },
  "packages/freenovefnk0104s.yaml": {
   "alert": {

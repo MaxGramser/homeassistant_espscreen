@@ -130,6 +130,12 @@ class P4Build(unittest.TestCase):
         self.assertEqual(s3.flags, wraps(s3.diagnostic) + wraps(engine_build.ENGINES['s3']['wraps']))
         self.assertEqual(s3.components, [('espressif/esp_new_jpeg', '1.0.2')])
         self.assertEqual(s3.added, ['glass::bind(lvgl_component)'])
+        # An ESP32-S31 with an RGB panel and PSRAM gets the same engine and glass as an S3.
+        s31 = FakeBuild('ESP32S31').run()
+        self.assertEqual(s31.sdkconfig, {})
+        self.assertEqual(s31.flags, wraps(s31.diagnostic) + wraps(engine_build.ENGINES['s3']['wraps']))
+        self.assertEqual(s31.components, [('espressif/esp_new_jpeg', '1.0.2')])
+        self.assertEqual(s31.added, ['glass::bind(lvgl_component)'])
         # Without PSRAM, a plain ESP32 (a CYD) and a host build: no engine, no glass, no streams.
         for build in (FakeBuild('ESP32S3', psram=False), FakeBuild('ESP32'), FakeBuild('ESP32P4', lvgl=False)):
             build.run()
@@ -180,7 +186,9 @@ class P4Build(unittest.TestCase):
         self.assertEqual(engine_build.picture_engine('esp32p4', True), 'p4')
         self.assertEqual(engine_build.picture_engine('esp32p4', False), 'software')
         self.assertEqual(engine_build.picture_engine('esp32s3', True, True), 's3')
+        self.assertEqual(engine_build.picture_engine('esp32s31', True, True), 's3')
         self.assertEqual(engine_build.picture_engine('esp32s3', True, False), 'software')  # nowhere to decode into
+        self.assertEqual(engine_build.picture_engine('esp32s31', True, False), 'software')
         self.assertEqual(engine_build.picture_engine('esp32s3', False, True), 'software')
         # A paper glass streams nothing and decodes no JPEG, on any chip.
         self.assertEqual(engine_build.picture_engine('esp32s3', True, True, paper=True), 'software')
@@ -225,13 +233,14 @@ class Sockets(unittest.TestCase):
     _sockets): the count follows live_view.h's MAX_STREAMS, and the downloads are picture_fetch's slots."""
 
     def test_the_count_follows_the_code(self):
-        p4, s3 = FakeBuild('ESP32P4').run(), FakeBuild('ESP32S3').run()
+        p4, s3, s31 = FakeBuild('ESP32P4').run(), FakeBuild('ESP32S3').run(), FakeBuild('ESP32S31').run()
         with FakeBuild('ESP32P4').component() as component:
             # The streams, the downloads, the talk, and a direct call's own server (call_serve.h): its door and its viewer.
             counts = (component.P4_STREAM_SOCKETS, component.PICTURE_SOCKETS, component.TALK_SOCKETS, component.CALL_SOCKETS)
         self.assertEqual(p4.sockets, [sum(counts)])
         self.assertEqual(s3.sockets, [sum(counts)], 'an S3 that streams counts the same sockets')
-        for build in (FakeBuild('ESP32'), FakeBuild('ESP32S3', psram=False), FakeBuild(None)):
+        self.assertEqual(s31.sockets, [sum(counts)], 'an S31 that streams counts the same sockets')
+        for build in (FakeBuild('ESP32'), FakeBuild('ESP32S3', psram=False), FakeBuild('ESP32S31', psram=False), FakeBuild(None)):
             self.assertEqual(build.run().sockets, [], 'a screen without streams counts none')
         streams = re.search(r'constexpr int MAX_STREAMS = (\d+);', (COMPONENT / 'live_view.h').read_text())
         self.assertEqual(counts[0], int(streams[1]), 'P4_STREAM_SOCKETS is live_view::MAX_STREAMS')

@@ -1,0 +1,41 @@
+# ESP Screens - ESP32-S31-KORVO-1 with the SUB3 LCD subboard (800 x 480, 4.3 inch), EXPERIMENTAL.
+# ESP32-S31-WROOM-3 (320 MHz RISC-V, 16 MB flash, 16 MB octal PSRAM), an ST7262E43 RGB565 panel and a GT1151
+# capacitive touch panel. Display and touch only: the ES8389 codec, the DVP camera connector, Ethernet, microSD and
+# the USB-A host port on this kit are not driven by this firmware. No project acceptance test yet.
+#
+# A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
+# features it has; docs/PROFILES.md says how the files of a screen fit together.
+packages:
+  hardware: !include ../hardware/esp32s31-korvo1.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "esp32s31korvo1"
+  DEVICE_NAME: "esp32s31korvo1-new"
+  DEVICE_FRIENDLY_NAME: "My ESP32-S31 Korvo-1"
+
+  # The glass: the panel's own pixels and its density, 933 diagonal pixels over 4.3 inches.
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "217"
+  TOUCH_CONTROLLER: "GT1151"
+
+  # The tile grid: columns and rows of cells. The 4.3-inch glass is 56 x 94 mm standing up, so one column of four
+  # cards of 51 x 17 mm; two columns would be under the 30 mm a card needs.
+  GRID_COLS: "3"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  GRID_GAP_Y: "13"
+
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): the tile list, the cards
+  # and the extras live in PSRAM here, and the memory budget says how many of them a layout really takes.
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  # A quarter of 800 x 480 is 188 KB; the S31 counterpart of the S3's 12% keeps the same share of the frame in PSRAM.
+  LVGL_BUFFER_SIZE: "12%"
