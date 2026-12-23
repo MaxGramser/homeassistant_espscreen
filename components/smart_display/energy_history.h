@@ -161,6 +161,12 @@ struct Ask {
   }
 };
 
+// How long an answer counts as news (GitHub #609). An older one of the same day still shows while the app is asked
+// again; one of another day does not, since "today" is another day by then. The app keeps what it worked out
+// (energy_history.py, CACHE_SECONDS), so a question about a period in the past costs Home Assistant next to nothing.
+constexpr uint32_t FRESH_MS = 2 * 60 * 1000;
+inline bool fresh(uint32_t came_ms, uint32_t now_ms) { return now_ms - came_ms < FRESH_MS; }
+
 // ---- Numbers, as Home Assistant writes energy: two decimals below 10, one below 100, none above
 // (formatEnergy in data/energy.ts), in the screen's number style.
 inline int decimals(float v) {
@@ -190,6 +196,13 @@ inline Date date_of(int64_t epoch, int32_t offset) {
   d.month = int(mp < 10 ? mp + 3 : mp - 9);
   d.year = int(yoe + era * 400 + (d.month <= 2));
   return d;
+}
+
+// Two moments of one day in Home Assistant's zone; yes while the screen does not know the time (0).
+inline bool same_day(uint32_t a, uint32_t b, int32_t offset) {
+  if (!a || !b) return true;
+  const Date x = date_of(a, offset), y = date_of(b, offset);
+  return x.day == y.day && x.month == y.month && x.year == y.year;
 }
 
 // The start of bucket `i`: an hour for a day, a day for a week or a month, a month for a year (calendar months).

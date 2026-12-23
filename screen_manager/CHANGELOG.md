@@ -152,6 +152,8 @@
 - **A list of choices in your own language.** The card of a select listed its options as the device writes them, such as
   now, smart and off, while the tile showed Home Assistant's word. The list now has the same words, and the tile shows
   the new word the moment you choose. Thanks to carlos22. (#606)
+- **The energy history is up to date.** It could show the hours of when you last opened it, until you had looked at a
+  few other periods. It now asks again when you open it and while it stays open. Thanks to FloE1988. (#609)
 - **Only USB in the list of ports.** When you install a screen from your computer, the browser's list no longer names
   your Bluetooth headphones, on a Mac, Windows and Linux alike. Is your screen not in it? **Show every port** brings the
   whole list back.

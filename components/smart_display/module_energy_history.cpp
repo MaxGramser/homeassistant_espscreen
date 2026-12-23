@@ -36,11 +36,15 @@ static std::vector<std::string> groups;  // the groups opened on the way here, f
 static bool device_from_list = false;    // a device opened from the list goes back to it
 static eh::Ask list_ask;                 // ... the list it came from
 static std::string title_name;           // the device's or the group's name while its answer is on its way
-static std::vector<std::shared_ptr<const eh::Data>> kept;  // the last answers, newest last
-static uint8_t house_tabs = eh::TABS_ALL;                  // the tabs the house has, from the last answer (`tb`)
+struct Kept {
+  std::shared_ptr<const eh::Data> data;
+  uint32_t came_ms, came_at;  // when it came: on the screen's own clock, and the time of day (unix)
+};
+static std::vector<Kept> kept;             // the last answers, newest last
+static uint8_t house_tabs = eh::TABS_ALL;  // the tabs the house has, from the last answer (`tb`)
 constexpr size_t KEPT = 6;
 static uint32_t asked_at = 0;
-static lv_timer_t *again = nullptr;  // asks once more when no answer came
+static lv_timer_t *again = nullptr;  // looks every ten seconds, while the card is open, whether to ask (again)
 
 // ---- What a finger changes while the card is open
 struct Open {
@@ -50,6 +54,7 @@ struct Open {
   std::shared_ptr<const eh::Data> data, panel;  // held while the card shows them: a row's tap reads its device
   eh::Scale scale;
   int finger = -1;
+  bool late = false;                       // an answer came under the finger: drawn once it lifts
   int plot_x = 0, plot_w = 0, plot_h = 0;  // in the chart object
   int zero = 0;                            // the line bars stand on, from the plot's top (below it: what went in)
   bool stacked_legend = false;
@@ -66,10 +71,21 @@ static bool visible() {
          rt::detail_index == rt::SENSOR_DETAIL && rt::detail_sensor.entity == ENTITY;
 }
 
-static std::shared_ptr<const eh::Data> answer_to(const eh::Ask &a) {
+static const Kept *kept_for(const eh::Ask &a) {
   for (auto it = kept.rbegin(); it != kept.rend(); ++it)
-    if (a.answered_by(**it)) return *it;
+    if (a.answered_by(*it->data) && eh::same_day(it->came_at, rt::now_epoch(), it->data->offset)) return &*it;
   return nullptr;
+}
+
+static std::shared_ptr<const eh::Data> answer_to(const eh::Ask &a) {
+  const Kept *k = kept_for(a);
+  return k ? k->data : nullptr;
+}
+
+// Nothing is known of it, or what is known is no longer news.
+static bool to_ask(const eh::Ask &a) {
+  const Kept *k = kept_for(a);
+  return !k || !eh::fresh(k->came_ms, esphome::millis());
 }
 
 static void send(const eh::Ask &a) {
@@ -84,14 +100,21 @@ static void send(const eh::Ask &a) {
 static bool wants_panel();
 // The panel's list of devices: Usage and Solar have one; Storage's panel is the batteries' own.
 static bool wants_devices() { return wants_panel() && ask.what != eh::STORAGE; }
+static void rebuild();
 static void ask_again(lv_timer_t *);
-// Asks for what the card stands on (and the devices of its panel) unless an answer is kept; once more after a while.
-static void request() {
-  if (!answer_to(ask)) send(ask);
-  if (wants_devices() && !answer_to(panel_ask)) send(panel_ask);
-  asked_at = esphome::millis();
+static bool anything_to_ask() { return to_ask(ask) || (wants_devices() && to_ask(panel_ask)); }
+
+static void watch() {
   if (!again) again = lv_timer_create(ask_again, 10000, nullptr);
   else lv_timer_reset(again);
+}
+
+// Asks for what the card stands on (and the devices of its panel) unless a fresh answer is kept.
+static void request() {
+  if (to_ask(ask)) send(ask);
+  if (wants_devices() && to_ask(panel_ask)) send(panel_ask);
+  asked_at = esphome::millis();
+  watch();
 }
 
 static void ask_again(lv_timer_t *) {
@@ -100,11 +123,9 @@ static void ask_again(lv_timer_t *) {
     again = nullptr;
     return;
   }
-  if (!answer_to(ask) || (wants_devices() && !answer_to(panel_ask))) request();
-  else {
-    lv_timer_delete(again);
-    again = nullptr;
-  }
+  if (shown.finger >= 0) return;
+  if (shown.late) rebuild();
+  else if (anything_to_ask()) request();
 }
 
 // Where a key stands on the glass, for the render harness's taps (tools/render/energy_history.py); nothing on a screen.
@@ -188,15 +209,18 @@ void start(eh::What what, const std::string &id, const std::string &name) {
 void receive(std::shared_ptr<const eh::Data> data) {
   if (!data) return;
   house_tabs = data->tabs;
-  for (auto it = kept.begin(); it != kept.end();)
-    if ((*it)->what == data->what && (*it)->span == data->span && (*it)->back == data->back && (*it)->id == data->id &&
-        (*it)->page == data->page)
-      it = kept.erase(it);
-    else ++it;
-  kept.push_back(data);
+  const auto same = [&](const Kept &k) {
+    return k.data->what == data->what && k.data->span == data->span && k.data->back == data->back &&
+           k.data->id == data->id && k.data->page == data->page;
+  };
+  kept.erase(std::remove_if(kept.begin(), kept.end(), same), kept.end());
+  kept.push_back({data, esphome::millis(), rt::now_epoch()});
   if (kept.size() > KEPT) kept.erase(kept.begin());
-  // Drawn when it is what the card shows; an answer to an earlier question waits in `kept`.
-  if (visible() && (ask.answered_by(*data) || (wants_devices() && panel_ask.answered_by(*data)))) rebuild();
+  // Drawn when it is what the card shows, once no finger reads its bars; an answer to an earlier question waits in
+  // `kept`.
+  if (!visible() || !(ask.answered_by(*data) || (wants_devices() && panel_ask.answered_by(*data)))) return;
+  if (shown.finger >= 0) shown.late = true;
+  else rebuild();
 }
 
 // ---- Keys
@@ -476,6 +500,7 @@ static void touch(lv_event_t *e) {
   const auto code = lv_event_get_code(e);
   if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
     show_finger(-1);
+    if (shown.late && again) lv_timer_ready(again);
     return;
   }
   if (!shown.data || shown.data->n == 0) return;
@@ -1426,7 +1451,8 @@ void open(lv_obj_t *root) {
   period_keys(s);
   graph_card(s, headline(s));
   if (s.panel.w > 0) side_panel(s);
-  if ((!s.data || (wants_devices() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+  if (anything_to_ask() && esphome::millis() - asked_at > 3000) request();
+  else if (!again) watch();
   tell_layout(root);
 }
 

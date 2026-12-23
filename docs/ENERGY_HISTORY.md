@@ -108,6 +108,11 @@ the energy card's circles), `page` and `per` (the rows its card holds). The app 
 whose sensor is a tile of its own. Answers are kept two minutes for the period that holds now and half an hour for an
 older one, and screens asking at the same time share one fetch.
 
+The screen keeps its last six answers, so a step back shows at once. One of more than two minutes old is asked again
+(`fresh` in `energy_history.h`), as the card opens or steps to it and every ten seconds while it stays open; the kept one
+shows until the new one is here, and one that came on another day not at all (`same_day`). An answer that comes while a
+finger reads the bars is drawn once it lifts.
+
 The answer is the op `energy` (`receive_answers.h`):
 
 | key | what |
