@@ -7,7 +7,7 @@ import preview_questions
 import reports
 import screen_labels
 from core import (BAR_CARDS_FEATURE, BOARD_KEYS, board_of, device_prefixes, discover, discover_screens, has_battery,
-    HEADER_MIN_FIRMWARE, message_action, screen_firmware, screen_items, SECTIONS_FEATURE, TRANSPORT_MIN_FIRMWARE,
+    HEADER_MIN_FIRMWARE, message_action, screen_firmware, screen_items, SECTIONS_FEATURE, SHAPES, TRANSPORT_MIN_FIRMWARE,
     version_text)
 from i18n import t
 
@@ -121,7 +121,16 @@ class Screens:
             return preview.screen
         screens = self.screens()
         inbox = self.aliases.get(inbox, inbox)
-        return next((s for s in screens if s['id'] == inbox), None)
+        return self.with_its_board(next((s for s in screens if s['id'] == inbox), None))
+
+    def with_its_board(self, screen):
+        """The screen with the board package its profile builds from while it says no board itself: off or restarting, its
+        "Screen board" sensor says nothing. Without it a save for a screen that is off was judged as one for a board
+        that can do nothing: refused for a camera on it, or kept without its sections (a Guition 7, 2026-12-23)."""
+        if screen is None or screen.get('package') or (board_of(screen) in SHAPES and not screen.get('board_hinted')):
+            return screen
+        package = self.package_of(screen)
+        return {**screen, 'package': package} if package else screen
 
     async def link_base(self, screen):
         """Where `screen` fetches this app's pictures: Home Assistant's address on the screen's own network (GitHub #276)."""

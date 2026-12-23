@@ -8,6 +8,8 @@
 - Two photos with the same name, put on a screen's SD card at the same moment, no longer get in each other's way: the second gets a number.
 - **A weather tile that says what is wrong.** A weather tile whose forecast is unavailable now says Unavailable instead of an old temperature, and a second line you typed for it yourself stays.
 - **A tile with keys tells you too when Home Assistant refused.** A tile with a slider or keys on it showed its state as if nothing had happened; it now says it as every other tile does.
+- **A screen that is off can be edited whole.** Saving pages for a screen that was off could be refused when a camera
+  was on them, or lose the titles of its sections. It now saves everything, and the screen gets it when it is back.
 - **A screen that is off keeps its own settings in the editor.** A screen that was not connected since Tessera started showed the settings and screensaver of a plain board. It now shows those of its own.
 - Changing the language no longer stops at a screen whose YAML file has a mistake in it: the other screens still get it.
 - **Who is in your Zoom meeting, beside its picture** (an experiment, docs/ZOOM.md). A call to a Zoom meeting has a new key: the people. Tap a name to pin them, choose everyone or only who speaks, and as the host mute someone, let in who waits, or mute everyone at once. Your own microphone key now shows in Zoom too. On a small screen the views and the rarer keys are behind one key in the panel, so the names keep their room.

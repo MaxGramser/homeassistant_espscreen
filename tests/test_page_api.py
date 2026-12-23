@@ -110,6 +110,27 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.record()['layout']['homePageId'], draft['homePageId'])
         sender.send.assert_not_awaited()
 
+    async def test_a_screen_that_is_off_keeps_its_sections_and_its_camera(self):
+        # Off, a screen says no board; its profile still does (a Guition 7 with a camera and sections, 2026-12-23).
+        away = {**self.manager.screen('text.screen'), 'board': 'unknown', 'firmware_known': '0.77.0', 'firmware': 'unavailable'}
+        self.manager.ha.states['camera.door'] = {'state': 'idle', 'attributes': {}}
+        self.manager.page_sender('text.screen', away).last_protocol = 2
+        before = self.record()
+        draft = deepcopy(before['layout'])
+        page = draft['pages'][0]
+        page['sections'] = [{'id': 'a' * 16, 'title': 'Lamps', 'icon': 'lightbulb-group',
+                             'placement': {'row': 0, 'column': 0, 'columns': before['sourceGrid']['columns'], 'rows': 1}}]
+        page['tiles'][0]['content'] = {'kind': 'entity', 'entityId': 'camera.door'}
+        request = {'format': 'pages-v2', 'revision': before['revision'], 'layout': draft}
+        with patch.object(self.manager, 'screens', return_value=[away]):
+            with patch.object(self.manager, 'package_of', return_value=None):
+                refused = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+            with patch.object(self.manager, 'package_of', return_value='packages/jc1060p470v2.yaml'):
+                kept = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+        self.assertEqual(refused.status, 400)
+        self.assertEqual(kept.status, 200, await kept.text())
+        self.assertEqual([s['title'] for s in self.record()['layout']['pages'][0]['sections']], ['Lamps'])
+
     async def test_old_firmware_tile_limit_is_enforced_by_the_save_endpoint(self):
         raw = {'title': 'Many tiles', 'tiles': [{'entity': f'light.test_{i}', 'slot': i} for i in range(21)]}
         document = migrate_legacy(raw, Grid())['layout']
