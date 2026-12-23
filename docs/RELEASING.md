@@ -357,6 +357,11 @@ On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Gu
 15.0 KB of flash.
 On 2026-12-22 the clock's faces, once in small functions of their own, left the 4-inch Guition 5.7 KB (`render_flip`):
 they went to `clock_tile.cpp`, and every margin is over the floor again.
+On 2026-12-23 ESPHome 2026.12 (GCC 15, whose code is a little larger) failed the link of the SenseCAP Indicator on
+`climate_scale`: the climate card's drawing went to `climate_view.cpp`. The reTerminal Sticky then had 4.6 KB left on
+`render_graph` and the 4-inch Guition 8.8 KB: it went to `graph_tile.cpp`, and the margins of main.cpp there are 42.6 KB
+and 48.4 KB. The tightest is now LVGL's own `lv_draw_sw_mask.c` on the CYD, 12.9 KB. The two units cost the CYD 2.4 KB of
+flash (1,856,192 bytes on 2026.12, 1,848,528 on 2026.11: 91 % of its slot).
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own

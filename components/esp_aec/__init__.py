@@ -1,7 +1,7 @@
 from esphome import automation
 import esphome.codegen as cg
 from esphome.components import psram
-from esphome.components.esp32 import add_idf_component
+from esphome.components.esp32 import add_idf_component, idf_version
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_MODE, CONF_SAMPLE_RATE, Framework
 from esphome.core import CORE
@@ -94,6 +94,15 @@ async def to_code(config):
     # move esp-sr's row in smart_display/idf_pins.py with it: esp-sr asks for
     # esp-dl and the rest with ranges, and that row holds them.
     add_idf_component(name="espressif/esp-sr", ref="2.5.5")
+
+    # ESP-IDF 6 (ESPHome 2026.12), for two libraries whose pins stay where
+    # ESP-IDF 5.5 was tried with them: esp-dl 3.3.15 uses uint32_t without its
+    # header, which GCC 15 no longer brings along, and the audio stack names
+    # the type of an I2S port, which is a plain int from ESP-IDF 6.
+    if idf_version() >= cv.Version(6, 0, 0):
+        # One word: ESPHome keeps the flags as a set, which would part two.
+        cg.add_cxx_build_flag("-includecstdint")
+        cg.add_build_flag("-Di2s_port_t=int")
 
 
 @automation.register_action(
