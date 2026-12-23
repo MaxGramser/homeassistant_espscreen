@@ -17,21 +17,25 @@ inline std::vector<std::function<void(uint32_t)>> &tick() {
   static std::vector<std::function<void(uint32_t)>> list;
   return list;
 }
+
 // The cards closed (runtime_tiles::dismiss): Back, standby, Back to page 1, another card.
 inline std::vector<std::function<void()>> &cards_closed() {
   static std::vector<std::function<void()>> list;
   return list;
 }
+
 // Something on the glass that keeps the settings page from opening over it (a camera full screen): any true says so.
 inline std::vector<std::function<bool()>> &keeps_settings_closed() {
   static std::vector<std::function<bool()>> list;
   return list;
 }
+
 // Something on the glass that counts as away from page 1, so "Back to page 1" closes it in time: any true says so.
 inline std::vector<std::function<bool()>> &away() {
   static std::vector<std::function<bool()>> list;
   return list;
 }
+
 // An alert is about to show, after the settings page closed and before its card is made.
 inline std::vector<std::function<void()>> &alert_show() {
   static std::vector<std::function<void()>> list;

@@ -50,13 +50,12 @@ substitutions:
     runtime_tiles::alert_frame = id(alert_image_frame);
     runtime_tiles::alert_frame_icon = id(alert_image_icon);
     // The camera in the screen's moments (screen_hooks.h): it closes with the cards, keeps the settings page closed and
-    // counts as away from page 1 while it is full screen, follows the clock every 250 ms, and an alert closes it and
-    // makes room in its card for an image the app announced.
-    screen_hooks::cards_closed().push_back([]() { runtime_tiles::camera_close(); });
+    // counts as away from page 1 while it is full screen, and follows the clock every 250 ms. A ring's view and a call's
+    // do not close with the cards (camera_close_opened).
+    screen_hooks::cards_closed().push_back([]() { runtime_tiles::camera_close_opened(); });
     screen_hooks::keeps_settings_closed().push_back([]() { return runtime_tiles::camera_visible(); });
     screen_hooks::away().push_back([]() { return runtime_tiles::camera_visible(); });
     screen_hooks::tick().push_back([](uint32_t) { runtime_tiles::camera_tick(); });
-    screen_hooks::alert_show().push_back([]() { runtime_tiles::alert_prepare(); });
     // The governor (runtime_tiles.h, pressure.h; docs/PLATFORM_PLAN.md 4.10), on the camera's tick: its signs from the
     // log (the wake word falling behind, the main loop held up) through ESPHome's log listeners, and what it does in
     // the "Pressure" sensor below.
@@ -83,7 +82,11 @@ api:
         entity: string
       then:
         - lambda: |-
-            if (entity.empty()) { runtime_tiles::camera_close(); return; }
+            if (entity.empty()) { runtime_tiles::camera_close_opened(); return; }
+            if (runtime_tiles::full_view_taken()) {
+              ESP_LOGI("camera", "%s not opened: a doorbell's ring or a call has the full view", entity.c_str());
+              return;
+            }
             screen_standby::the().use(millis());
             screen_standby::the().wake(millis());
             std::string name = entity;
@@ -118,7 +121,7 @@ interval:
   # live_view.h; nothing on the other boards).
   - interval: 50ms
     then:
-      - lambda: 'picture_fetch::tick(); file_fetch::tick(); kept_sound::loop(); runtime_tiles::live_tick();'
+      - lambda: 'picture_fetch::tick(); file_fetch::tick(); storage_link::tick(); kept_sound::loop(); runtime_tiles::live_tick();'
 
 lvgl:
   style_definitions:

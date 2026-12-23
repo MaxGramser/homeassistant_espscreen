@@ -6,7 +6,10 @@
 
 namespace tile_catalogue {
 
-// Every type a tile can show, the screen's own cards (screen.*) included.
+// Every type a tile can show, the screen's own cards (screen.*) included, by its Home Assistant domain; OTHER is one
+// this firmware does not know, PLUGIN a tile a plugin draws (it has no entity).
+enum class Domain : uint8_t { ALARM_CONTROL_PANEL, AUTOMATION, BINARY_SENSOR, BUTTON, CALENDAR, CAMERA, CLIMATE, COVER, FAN, HUMIDIFIER, IMAGE, INPUT_BOOLEAN, INPUT_BUTTON, INPUT_NUMBER, INPUT_SELECT, INPUT_TEXT, LIGHT, LOCK, MEDIA_PLAYER, NUMBER, PERSON, REMOTE, SCENE, SCREEN, SCRIPT, SELECT, SENSOR, SUN, SWITCH, TEXT, TIMER, TODO, VACUUM, WATER_HEATER, WEATHER, PLUGIN, OTHER };
+// Their names, in the order of the enum.
 inline constexpr const char *DOMAINS[] = {"alarm_control_panel", "automation", "binary_sensor", "button", "calendar", "camera", "climate", "cover", "fan", "humidifier", "image", "input_boolean", "input_button", "input_number", "input_select", "input_text", "light", "lock", "media_player", "number", "person", "remote", "scene", "screen", "script", "select", "sensor", "sun", "switch", "text", "timer", "todo", "vacuum", "water_heater", "weather"};
 
 // What one tile of each type keeps in the memory inside the chip besides the tile itself, in bytes, measured on a board
@@ -26,11 +29,14 @@ inline constexpr Memory CARDS[] = {{"screen.energy", 6144, true}, {"screen.text"
 
 // The direct controls each type has on a tile (catalogue `controls`), in the catalogue's order: a panel is drawn
 // only for a control its type has (tile_controls::has_control, panel_available).
-struct Control { const char *domain; const char *key; };
-inline constexpr Control CONTROLS[] = {{"automation", "toggle"}, {"automation", "run"}, {"button", "run"}, {"climate", "setpoint"}, {"climate", "mode"}, {"climate", "setpoint_mode"}, {"cover", "buttons"}, {"cover", "position"}, {"cover", "tilt"}, {"cover", "buttons_tilt"}, {"cover", "position_tilt"}, {"fan", "toggle"}, {"fan", "speed"}, {"humidifier", "setpoint"}, {"humidifier", "slider"}, {"humidifier", "mode"}, {"humidifier", "setpoint_mode"}, {"humidifier", "toggle"}, {"input_boolean", "toggle"}, {"input_button", "run"}, {"input_number", "stepper"}, {"input_number", "slider"}, {"input_select", "stepper"}, {"light", "toggle"}, {"light", "brightness"}, {"light", "presets"}, {"light", "brightness_presets"}, {"media_player", "volume"}, {"media_player", "playback"}, {"media_player", "volume_playback"}, {"number", "stepper"}, {"number", "slider"}, {"remote", "toggle"}, {"scene", "run"}, {"script", "run"}, {"select", "stepper"}, {"switch", "toggle"}, {"timer", "buttons"}, {"vacuum", "buttons"}, {"vacuum", "map"}, {"vacuum", "rooms"}, {"vacuum", "routines"}, {"vacuum", "map_rooms"}, {"water_heater", "setpoint"}, {"water_heater", "mode"}, {"water_heater", "setpoint_mode"}};
+struct Control { Domain domain; const char *key; };
+inline constexpr Control CONTROLS[] = {{Domain::AUTOMATION, "toggle"}, {Domain::AUTOMATION, "run"}, {Domain::BUTTON, "run"}, {Domain::CLIMATE, "setpoint"}, {Domain::CLIMATE, "mode"}, {Domain::CLIMATE, "setpoint_mode"}, {Domain::COVER, "buttons"}, {Domain::COVER, "position"}, {Domain::COVER, "tilt"}, {Domain::COVER, "buttons_tilt"}, {Domain::COVER, "position_tilt"}, {Domain::FAN, "toggle"}, {Domain::FAN, "speed"}, {Domain::HUMIDIFIER, "setpoint"}, {Domain::HUMIDIFIER, "slider"}, {Domain::HUMIDIFIER, "mode"}, {Domain::HUMIDIFIER, "setpoint_mode"}, {Domain::HUMIDIFIER, "toggle"}, {Domain::INPUT_BOOLEAN, "toggle"}, {Domain::INPUT_BUTTON, "run"}, {Domain::INPUT_NUMBER, "stepper"}, {Domain::INPUT_NUMBER, "slider"}, {Domain::INPUT_SELECT, "stepper"}, {Domain::LIGHT, "toggle"}, {Domain::LIGHT, "brightness"}, {Domain::LIGHT, "presets"}, {Domain::LIGHT, "brightness_presets"}, {Domain::MEDIA_PLAYER, "volume"}, {Domain::MEDIA_PLAYER, "playback"}, {Domain::MEDIA_PLAYER, "volume_playback"}, {Domain::NUMBER, "stepper"}, {Domain::NUMBER, "slider"}, {Domain::REMOTE, "toggle"}, {Domain::SCENE, "run"}, {Domain::SCRIPT, "run"}, {Domain::SELECT, "stepper"}, {Domain::SWITCH, "toggle"}, {Domain::TIMER, "buttons"}, {Domain::VACUUM, "buttons"}, {Domain::VACUUM, "map"}, {Domain::VACUUM, "rooms"}, {Domain::VACUUM, "routines"}, {Domain::VACUUM, "map_rooms"}, {Domain::VACUUM, "floor"}, {Domain::VACUUM, "floor_wood"}, {Domain::WATER_HEATER, "setpoint"}, {Domain::WATER_HEATER, "mode"}, {Domain::WATER_HEATER, "setpoint_mode"}};
 // Which of its controls the small slider beside a tile's name is, per type that has one (catalogue `inline`
 // `control`, tile_controls::inline_kind).
-inline constexpr Control INLINE[] = {{"cover", "position"}, {"fan", "speed"}, {"input_number", "slider"}, {"light", "brightness"}, {"media_player", "volume"}, {"number", "slider"}};
+inline constexpr Control INLINE[] = {{Domain::COVER, "position"}, {Domain::FAN, "speed"}, {Domain::INPUT_NUMBER, "slider"}, {Domain::LIGHT, "brightness"}, {Domain::MEDIA_PLAYER, "volume"}, {Domain::NUMBER, "slider"}};
+
+// The clock's faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).
+inline constexpr const char *CLOCK_SECONDS[] = {"analog", "dial", "fan", "onedot", "pride", "stack", "lcd"};
 
 namespace alarm_control_panel {
 inline constexpr uint32_t ARM_AWAY = 2;

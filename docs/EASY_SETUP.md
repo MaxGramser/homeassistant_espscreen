@@ -98,9 +98,11 @@ Use the GitHub version for updates; a local test add-on is a separate app.
      between boards (a CYD's display controller). The back of the board says which one you have; the most common
      one is chosen to begin with.
    - **What is this screen called?** For example `Kitchen`; the rooms of your home in Home Assistant are offered as
-     names, and the drawing of your screen shows the name as you type. **More options** shows the device name
-     (`kitchen`, which follows from the name), the grid it starts with (columns and rows) and what the board can and
-     cannot do.
+     names, and the drawing of your screen shows the name as you type. **Which room is it in?** under it is the area
+     the screen gets in Home Assistant, which a voice command needs to know where you are. The room the name speaks of
+     is filled in; pick another one from the list, or type a new room to add it. **More options** shows the device name
+     (`kitchen`, which follows from the name) and what the board can and cannot do. A screen starts with the grid that
+     suits its glass; you change it in the editor, not here.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
@@ -148,14 +150,26 @@ opened over https (see below):
 2. In **New screen**, choose **In this computer** where it asks for the cable, and click **Install**.
 3. The browser asks which port to use: choose the screen's. Tessera first checks that the
    board carries the chip the chosen board needs (an ESP32, ESP32-S3 or ESP32-P4), then builds the
-   firmware the same way as over USB. Keep the tab open. As soon as the build is ready, the page
+   firmware the same way as over USB. Keep the tab open; other pages of Tessera are fine, the installation goes on behind them. As soon as the build is ready, the page
    erases the board and writes the firmware, which takes about two minutes, and the screen
    restarts and joins your Wi-Fi.
 
 A browser only reaches USB ports on a secure page. Home Assistant opened as
 `http://homeassistant.local:8123` isn't one: open it over https, for example through your
 Home Assistant Cloud address or your own certificate. On a plain http page, **In this computer** says so and
-makes a file to download instead (below). Not in the port list? Use a cable that carries data
+makes a file to download instead (below).
+
+The browser's list holds only the USB ports a screen can be on: Espressif's own USB, and the USB chips of WCH (CH340,
+CH9102), Silicon Labs (CP210x), FTDI and Prolific (`SCREEN_PORTS` in `web/src/flasher/logic.ts`). Without that filter
+Chrome and Edge also list every paired Bluetooth device, on macOS, Windows and Linux. A board with another USB chip is
+not in the list: close it, and **Show every port** opens it again with everything the computer has. Does the board have two USB-C connectors, as
+several ESP32-P4 boards do? Try the other one: only one of them carries the serial port.
+
+Was the installation broken off, because the tab was closed, something else was opened in Home Assistant or the computer
+went to sleep? The build goes on without the page. **Go on installing** in the sidebar connects to the screen again and
+writes the software that was made, or builds it first when the app was restarted in between.
+
+Not in the port list? Use a cable that carries data
 (some only charge), and install the driver for the board's USB chip (CP210x, CH340 or CH9102) if
 your computer needs one. The board doesn't answer? Hold its **BOOT** button while you choose the
 port, until the installation starts. The page waits 20 seconds for the chip on the chosen port. Without an
@@ -214,6 +228,10 @@ There is nothing to do here. As soon as the screen is on your Wi-Fi, Tessera add
 integration with the key it wrote into the screen's profile, and allows it to perform Home Assistant actions, which a
 tile needs to control anything (Home Assistant leaves that off for every new ESPHome device). The screen then shows up
 in Tessera's sidebar, ready for its tiles; until then it waits there under its name.
+
+It also stands in the room you chose in **New screen**: Tessera remembers it until Home Assistant has the screen, makes
+the area when it is a new one, and sets it once (`screen_rooms.py`). After that the area is Home Assistant's: change it
+on the device's page there and Tessera leaves it. A screen that went without a room gets one there too.
 
 Tessera keeps at it until that holds. It answers Home Assistant's discovery of the screen, finds the screen by its name
 on the network when Home Assistant didn't discover it (or the discovery was dismissed or ignored), gives Home Assistant
@@ -463,7 +481,7 @@ that screen and says where it is set.
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |
-| `GRID_COLS`, `GRID_ROWS` | every board | the grid a screen starts with lying down (`GRID_COLS_PORTRAIT` and `GRID_ROWS_PORTRAIT` standing up). New screen writes them when **Advanced** chose another grid. Since firmware 0.53.0 the editor changes columns and rows beside the mockup without a build, and the screen keeps the grid it was given |
+| `GRID_COLS`, `GRID_ROWS` | every board | the grid a screen starts with lying down (`GRID_COLS_PORTRAIT` and `GRID_ROWS_PORTRAIT` standing up). Since firmware 0.53.0 the editor changes columns and rows beside the mockup without a build, and the screen keeps the grid it was given |
 | `GRID_MAX_COLUMNS`, `GRID_MAX_ROWS` | every board | the most columns and rows the editor offers lying down (`GRID_MAX_COLUMNS_PORTRAIT` and `GRID_MAX_ROWS_PORTRAIT` standing up), at most `8`; worked out from the glass (docs/RESPONSIVE.md, "The grid a screen is given") |
 | `GRID_MIN_COLUMNS`, `GRID_MIN_ROWS` | every board | the fewest columns and rows the editor offers (`1`) |
 | `GRID_CELL_MIN_W_MM`, `GRID_CELL_MIN_H_MM` | every board | the smallest cell the range is worked out from, in millimetres (`20` x `8` on the standard look, `15` x `6.5` on the compact one) |
@@ -529,7 +547,7 @@ Wi-Fi doesn't work it says why, as far as it can tell: the network isn't found, 
 signal is too weak. A step that takes more than 30 seconds adds what usually fixes it, and when Home Assistant tried to
 connect with a key that is not this screen's, the screen says so at once. Once the screen runs, **This screen** on its
 settings page shows the network and its signal, and the **Wi-Fi signal** item can stand in the top bar. A tap that Home
-Assistant ignores says "No answer" and, the first time, shows where to allow the screen's actions.
+Assistant ignores says "No response" after ten seconds and, the first time, shows where to allow the screen's actions.
 
 - **No screen in the list:** check that the new Easy Setup firmware is running,
   the ESPHome integration is connected, and the **Tile settings** text entity

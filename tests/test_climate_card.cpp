@@ -20,13 +20,18 @@ static void sound(const Metrics &m, const Layout &l, int width, int top, int bot
   for (const Rect *r : parts) { assert(r->w > 0 && r->h > 0); assert(inside(*r, width, top, bottom)); }
   assert(inside(l.power, width, 0, bottom));
   // The keys stand beside the number, the same distance from the middle on either side, all on one centre line, and
-  // no bigger than a mode key: the card has one size of key.
-  assert(l.minus.w == l.minus.h && l.plus.w == l.plus.h && l.minus.w == l.plus.w);
-  assert(l.minus.w >= m.touch && l.minus.cy() == l.plus.cy());
+  // no higher than a mode key: the card has one height of key. Round beside the number, or a pill from the column's edge.
+  assert(l.minus.h == l.plus.h && l.minus.w == l.plus.w);
+  if (l.minus.w != l.minus.h) {
+    assert(l.minus.w * 4 >= l.minus.h * 5 && l.minus.x == l.setpoint.x && l.plus.right() == l.setpoint.right());
+    const int gap = l.plus.x - l.minus.right() - (l.small_number ? m.small_number_w : m.number_w);
+    assert(gap >= 2 * m.key_gap() && gap <= 2 * m.key_gap() + 2);
+  }
+  assert(l.minus.h >= m.touch && l.minus.cy() == l.plus.cy());
   if (!l.range) assert(std::abs(l.minus.cy() - l.setpoint.cy()) <= 1);
   assert(l.minus.right() <= l.number.x && l.number.right() <= l.plus.x);
   assert(std::abs((l.minus.x - l.setpoint.x) - (l.setpoint.right() - l.plus.right())) <= 1);
-  if (l.mode_count) assert(l.minus.w <= std::max(m.touch, l.modes.h));
+  if (l.mode_count) assert(l.minus.h <= std::max(m.touch, l.modes.h));
   if (!l.caption.empty() && !l.range) assert(l.caption.y == l.number.bottom() && l.caption.x == l.number.x);
   // The blocks share one width: the fan row is never wider than the setpoint above it (0.2.92 and before drew
   // the settings card at 94 % of the glass while its rows kept the capped width, leaving a white strip).
@@ -100,8 +105,9 @@ int main() {
     assert(l.columns == 1 && l.mode_count == 3 && l.row_count == 1);
     assert(!l.status.empty() && !l.caption.empty());
     // The - and + are a mode key's size and stand a gap from the widest number, not at the far edges of the glass.
-    assert(l.setpoint.h >= 160 && l.minus.w == l.modes.h);
-    assert(l.plus.x - l.minus.right() == m.number_w + 2 * m.key_gap());
+    assert(l.setpoint.h >= 160 && l.minus.h == l.modes.h);
+    assert(l.minus.x == l.modes.x && l.plus.right() == l.modes.right());
+    assert(std::abs(l.plus.x - l.minus.right() - m.number_w - 2 * m.key_gap()) <= 1);
     // Three modes and a fan row still leave the setpoint most of the card.
     assert(l.setpoint.h > l.modes.h && l.setpoint.h > l.settings.h);
   }

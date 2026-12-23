@@ -9,6 +9,7 @@ edits and the first layout (Auto layout) place tiles, as one step of undo. The p
 nothing it says can switch a device, and nothing is saved here. tests/test_layoutbot.py.
 """
 import json
+from pathlib import Path
 import time
 
 import tile_icons
@@ -72,7 +73,7 @@ change the layout, by returning pages.
 
 The screen: {columns} columns x {rows} rows of cells per page, at most {pages} pages and {tiles} tiles in all. \
 A page holds tiles; every tile shows one entity in one cell. {sections_rule}
-
+{room_rule}
 Each item of `pages` is one page:
 - screen: empty for this screen. Only when the person asks for other screens or for all of them: the name of another \
 screen from the list of other screens, or "all" for every screen, this one included.
@@ -147,6 +148,12 @@ SCOPE_SCREEN = ("These are the tiles of every page of the screen. Return as many
                 "{pages}, each page one topic or a room or a few rooms of one floor; the pages hold "
                 "{columns} x {rows} cells each.")
 
+# Where the screen hangs (its area in Home Assistant, which New screen asks): what someone in that room reaches for first.
+ROOM_RULE = """The screen hangs in the area "{area}". When the person names no room, that area is what they mean: "the \
+lights" are its lights, and a page or a whole layout they leave open starts with that area, with everything in it a \
+person uses there (light groups before single lights, blinds and curtains, climate, media players, a vacuum), before \
+other rooms and the things of the whole house. When they name another room, or the whole house, do as they say.
+"""
 SECTIONS_RULE = "A section is a titled block of tiles on a page."
 NO_SECTIONS_RULE = "This screen has no sections: put every entity in `tiles`."
 
@@ -198,9 +205,10 @@ def other_lines(others):
     return "\n".join(out) + "\n"
 
 
-def instructions(prompt, document, grid, entities, sections=True, domains=None, name="", others=()):
+def instructions(prompt, document, grid, entities, sections=True, domains=None, name="", others=(), area=""):
     return RULES.format(columns=grid.columns, rows=grid.rows, pages=grid.page_cap, tiles=grid.tile_cap,
                         sections_rule=SECTIONS_RULE if sections else NO_SECTIONS_RULE,
+                        room_rule=ROOM_RULE.format(area=_fenced(area)) if area else "",
                         icons=", ".join(tile_icons.ICONS), pages_text=page_lines(document), name=name,
                         others_text=other_lines(others), entities_text=_fenced(entity_lines(entities, domains)),
                         prompt=_fenced(prompt.strip()))
@@ -312,13 +320,14 @@ def for_screens(plan, others):
 
 
 async def ask(request, prompt, document, grid, entities, sections=True, agent=None, domains=None, name="", others=(),
-              restructure=None):
+              restructure=None, area=""):
     """Ask Home Assistant's AI Task for a plan. `request` is the add-on's HA websocket request (HomeAssistant.request).
 
-    Returns (plan, seconds). `agent`: an ai_task entity; None takes the one the person set as default in Home
-    Assistant (Settings > System > General > AI suggestions), and Home Assistant refuses when there is none."""
+    Returns (plan, seconds). `area`: the room the screen hangs in, when Home Assistant knows it. `agent`: an ai_task
+    entity; None takes the one the person set as default in Home Assistant (Settings > System > General > AI
+    suggestions), and Home Assistant refuses when there is none."""
     text = (restructure_instructions(prompt, document, grid, entities, restructure, sections) if restructure
-            else instructions(prompt, document, grid, entities, sections, domains, name, others))
+            else instructions(prompt, document, grid, entities, sections, domains, name, others, area))
     data = {"task_name": "ESP Screens layoutbot", "structure": STRUCTURE, "instructions": text}
     if agent:
         data["entity_id"] = agent

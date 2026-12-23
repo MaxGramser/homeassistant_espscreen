@@ -68,4 +68,20 @@ the others. Then read the ten community `plugin.yaml` files and sort them: the s
 ## Pointers
 `web/wasm/build_plugin.py` (`build`, `Unfit`, `glue`), `web/wasm/host_include/`, `web/wasm/toolchain.py`;
 the plugins repository's `tools/build_modules.py`, its workflow `modules` and `plugins/waste_collection/`;
-`screen_manager/app/plugins.py` (`module`, `modules_on`); docs/EMULATOR_ARCHITECTURE.md, "Plugins", "Known limits".
+`screen_manager/app/plugins/previews.py` (`module`, `modules_on`); docs/EMULATOR_ARCHITECTURE.md, "Plugins", "Known limits".
+
+## Solved
+
+2026-12-14, on dev. The road is in docs/EMULATOR_ARCHITECTURE.md, "What a plugin is wired to". Two of the choices above
+went another way:
+
+- `to_code` is read (`web/wasm/plugin_wiring.py`), not run. Running it needs ESPHome for every module, and gives a
+  community plugin's Python a place to run that holds a token. All the plugins' files were read first: what they use of
+  `to_code` is a handful of calls, and one plugin has a lambda, on a button that its component never sees.
+- The values do not travel on the entity stream. The module names what it reads, the app answers with the values beside
+  the tiles' packets, and the stream only says that there are new ones.
+
+Every plugin of the index was built with the plugins repository's `build_modules.py`: 50 of 56 have a module. Drawn in
+the editor, each in the library at two sizes of the CYD with its own example: `birthdays`, `buienradar`, `energy_flow_plus`, `ora`, `pollen`, `pomodoro`, `tankerkoenig`, `timers`,
+`waste_collection`, `waste_overview`, `waze_traveltime`, `weather_warnings`, `world_clock`. `scmt` builds and was not
+looked at. `wifi_qr` is left out: its `plugin.yaml` adds a widget to the screen's build, and its card is a password.

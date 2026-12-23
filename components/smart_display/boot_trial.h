@@ -1,6 +1,6 @@
 #pragma once
-// A firmware on trial (docs/CAMERA.md, "A new firmware's first minute"). After an update ESPHome's safe mode confirms the
-// new firmware once it has run boot_is_good_after (a minute); a restart before that and the bootloader puts the old
+// A firmware on trial (docs/CAMERA.md, "A new firmware's first minute"). After an update ESPHome's safe mode confirms
+// the new firmware once it has run boot_is_good_after (a minute); a restart before that and the bootloader puts the old
 // firmware back. Live streams wait for that confirmation: on a P4 the first streams of a boot load the SDIO link to the
 // Wi-Fi co-processor at the moment the Wi-Fi itself is set up over it, and a Tab5 with two live tiles restarted inside
 // that minute on every boot of a new firmware, so the rollback took every fix away with it, and the crash record and

@@ -2,14 +2,11 @@
 // each a brightness with a white shade or a colour, kept in the tile's options as `presets` and checked by the add-on's
 // light_presets.py. The colours, the match with the light's state and the row the keys stand in are the firmware's
 // (module_light_presets.h), ported here number for number; tests/test_editor_parity.py compares the two.
-import { touchMin, uiScale, type Shape } from "./ui-scale";
 
 export const MAX = 4;
 /** The white shades a preset may name, in kelvin (light_presets.KELVIN). */
 export const KELVIN = [1000, 15000] as const;
 export const OPTION = "presets";
-/** Whether each disc shows its brightness (light_presets.LEVELS): stored only when it does. */
-export const LEVELS = "preset_levels";
 
 /** A setting of the light's device (a row of its effects page): a select's option, or a number's value. */
 export type RowValue = string | number;
@@ -219,36 +216,6 @@ export function presetLit(list: readonly Preset[], live: Live, liveOf: (entity: 
   if (!members.length || lives.some((l) => !Array.isArray(l?.a?.supported_color_modes) && l?.state !== "unavailable")) return shown(list, light);
   const lamps = lives.map((l) => lampNow(l));
   return list.findIndex((p) => (device(p) ? settingsShow(p, light) : groupShows(p, lamps) && settingsShow(p, light)));
-}
-
-// ---- Where the keys go ----
-export type Row = { count: number; size: number; gap: number; length: number };
-/** A row of `count` round keys in `length` x `across` (light_presets::row): each `wanted` where that fits, smaller down to
- * `least`, `gap` apart; as many as fit, the first first. */
-export function row(length: number, across: number, count: number, wanted: number, least: number, gap: number): Row {
-  const none = { count: 0, size: 0, gap: 0, length: 0 };
-  if (count <= 0 || length <= 0 || across <= 0) return none;
-  const size = Math.min(wanted, across);
-  for (let n = Math.min(count, MAX); n > 0; --n) {
-    const fit = Math.min(size, Math.trunc((length - (n - 1) * gap) / n));
-    if (fit >= Math.min(least, size)) return { count: n, size: fit, gap, length: n * fit + (n - 1) * gap };
-  }
-  return none;
-}
-/** ui::mm on this glass. */
-export const mm = (shape: Shape, n: number) => Math.floor(((shape.dpi || (shape.look === "compact" ? 143 : 170)) * n + 12) / 25);
-/** The keys' sizes on this glass (module_light_presets.h): Home Assistant's 40 px disc is 6 mm, never below 5 mm, a card's a
- * finger wide; the ring stands its pad outside the disc and is `ringWidth` wide, `ring` the room it takes round a key. */
-export function presetSizes(shape: Shape) {
-  const { large, px } = uiScale(shape), ringPad = Math.max(2, px(3)), ringWidth = Math.max(2, px(2));
-  return { tileKey: mm(shape, 6), cardKey: touchMin(shape), least: mm(shape, 5), gap: px(large ? 10 : 6), ringPad, ringWidth, ring: ringPad + ringWidth };
-}
-/** The keys a light's panel lays out in `room` x `across` (runtime_tiles layout_panel, presets): the row inside the ring's
- * room, its width and height with that room round it, and each key's place in it. */
-export function presetPanel(shape: Shape, count: number, room: number, across: number) {
-  const z = presetSizes(shape), r = row(room - 2 * z.ring, across, count, z.tileKey, z.least, z.gap), ring = r.count ? z.ring : 0;
-  return { row: r, ring, width: r.length + 2 * ring, height: r.count ? r.size + 2 * ring : 0,
-    keys: Array.from({ length: r.count }, (_, n) => ({ x: ring + n * (r.size + r.gap), y: ring, size: r.size })) };
 }
 
 // ---- What the light can be set to ----

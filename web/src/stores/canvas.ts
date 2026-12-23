@@ -1,13 +1,12 @@
 // The mockup's sizes (the canvas): the screen's glass drawn at the editor's scale, with the top bar, the margins and gaps
-// of the grid and the page bar as the screen draws them (model/ui-scale.ts, model/topbar.ts), the compact look, and the
-// larger names a roomy cell takes. Only getters, worked out from the draft's shape and grid (stores/document.ts) and the
-// screen's navigation settings; nothing here changes.
+// of the grid and the page bar as the screen draws them (model/ui-scale.ts, model/topbar.ts). Only getters, worked out
+// from the draft's shape and grid (stores/document.ts) and the screen's navigation settings; nothing here changes.
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { usePreference } from "../composables/usePreference";
 import * as pages from "../model/pages";
 import { barMetricsFor } from "../model/topbar";
-import { frameOf, labelWeight, pillMetrics, uiScale } from "../model/ui-scale";
+import { frameOf } from "../model/ui-scale";
 import { useDocumentStore } from "./document";
 import { useSettingsStore } from "./settings";
 import { useUiStore } from "./ui";
@@ -42,7 +41,7 @@ export const useCanvasStore = defineStore("canvas", () => {
     zoom.value = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, (at < 0 ? ZOOMS.length - 1 : at) + step))];
   }
 
-  // The top bar of the mockup at the screen's own width and density (model/topbar.ts).
+  // The top bar at the screen's own width and density (model/topbar.ts): which items fit.
   const barMetrics = computed(() => barMetricsFor(doc.screenShape));
   // Whether the screen keeps room for its page bar under the tiles: on every page, once the layout has more than one
   // (page_protocol.h footer), so a card is lower on all of them.
@@ -51,8 +50,7 @@ export const useCanvasStore = defineStore("canvas", () => {
   // The page mockup takes its scale from its room (deviceStyle); the library's shelf draws its tiles at a scale of its
   // own (shelfGlass, styleFor), the same way.
   function styleAt(glass: number, width: number) {
-    const shape = doc.screenShape, grid = doc.documentGrid, pill = pillMetrics(shape);
-    const [watch, text] = [pill.faces[0] ?? 22, pill.faces[1] ?? pill.faces[0] ?? 14];
+    const shape = doc.screenShape, grid = doc.documentGrid;
     // The page in the glass's proportions (app 0.4.74): the top bar from the top of the glass down to where the tile area
     // starts, the margins and gaps of the grid, and the page bar where the layout has one, so a card is as high against
     // its page as on the screen (ui-scale cardHeight). Before, the mockup's own 10 px frame, 8 px gaps and 24 px page bar
@@ -61,28 +59,16 @@ export const useCanvasStore = defineStore("canvas", () => {
     const g = (n: number) => `${(n * glass).toFixed(2)}px`;
     return {
       "--glass": String(glass),
-      // A tile's name: bold, or medium on the compact look (model/ui-scale.ts labelWeight).
-      "--label-weight": String(labelWeight(shape)),
       "--frame-top": g(frame.top),
       "--frame-side": g(frame.margin),
       "--frame-bottom": g(paged ? 0 : frame.margin),
       "--frame-bar": g(frame.page_bar),
       "--frame-gap-x": g(frame.gap),
       "--frame-gap-y": g(frame.gap_y),
-      "--frame-pad": g(frame.tile_pad),
-      "--pill-h": `${(pill.height * glass).toFixed(2)}px`,
-      "--pill-in": `${(pill.inset * glass).toFixed(2)}px`,
-      "--pill-key": `${(pill.key * glass).toFixed(2)}px`,
-      "--face-watch": `${(watch * glass).toFixed(2)}px`,
-      "--face-text": `${(text * glass).toFixed(2)}px`,
-      // A range's chip (runtime_tiles range_chip): its icon is a key's icon, beside the number with the glass's gap.
-      "--chip-icon": `${((("fonts" in shape ? shape.fonts?.icon_mini : undefined) ?? (uiScale(shape).large ? 26 : 18)) * glass).toFixed(2)}px`,
-      "--chip-pad": `${(uiScale(shape).px(6) * glass).toFixed(2)}px`,
+      "--card-corner": g(frame.radius),
       "--screen-aspect": `${shape.width} / ${shape.height}`,
       "--screen-columns": String(grid?.columns ?? shape.columns),
       "--screen-rows": String(grid?.rows ?? shape.rows),
-      // A wide tile is two cells, or the only one on a single-column screen (layout.ts: spanOf).
-      "--screen-wide-span": String(Math.min(2, grid?.columns ?? shape.columns)),
       "--mockup-width": `${width}px`,
     };
   }
@@ -118,25 +104,5 @@ export const useCanvasStore = defineStore("canvas", () => {
   const pageScale = computed(() => pageWidth.value / Math.max(1, layoutGlass.value * doc.screenShape.width));
   /** The glass's sizes for a page's layout (`--mockup-width` is the width it is laid out at, not the width it is shown at). */
   const deviceStyle = computed(() => styleFor(layoutGlass.value));
-  // The compact look: the board declares it (LOOK in its board file, served with the shape); a shape from an add-on that
-  // does not say it is taken by its shorter side, the CYD being the only compact board there was. The shorter side and not
-  // the width, because a screen keeps its look when it is built standing up: a 480 x 800 Waveshare is still the standard
-  // look, and on its width alone it would have read as a CYD.
-  const isCompact = computed(() => {
-    const shape = doc.screenShape;
-    return shape.look ? shape.look === "compact" : Math.min(shape.width, shape.height) < 300;
-  });
-  // A plain card's name gets larger letters on the compact look where its cell has 30 mm of room
-  // (runtime_tiles::name_font): one column standing up, a 4-inch glass. The cell's width as the screen lays it out: its
-  // 9 px margins and 8 px gaps, then the card's padding (8 px of the look) and border.
-  const roomyNames = computed(() => {
-    const shape = doc.screenShape;
-    if (!isCompact.value || !shape.dpi) return false;
-    const columns = doc.documentGrid?.columns ?? shape.columns;
-    const pad = Math.round((8 * shape.dpi) / 143);
-    const cell = (shape.width - 18 - (columns - 1) * 8) / columns - 2 * pad - 2;
-    return cell >= Math.floor((shape.dpi * 30 + 12) / 25);
-  });
-
-  return { barMetrics, pageBarShown, deviceStyle, styleFor, lifeGlass, pageWidth, pageScale, isCompact, roomyNames, zoom, zoomBy, room };
+  return { barMetrics, pageBarShown, deviceStyle, styleFor, lifeGlass, pageWidth, pageScale, zoom, zoomBy, room };
 });

@@ -78,7 +78,7 @@ To go back, stop the dev app and start the stable one. When it starts, it points
 again (both lines say its tag, below), and the screen's next update builds that release.
 
 How the app knows: the Supervisor names an app `<hash>_<slug>`, where the hash comes from the repository URL as it
-was added. `screen_manager/app/core.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
+was added. `screen_manager/app/core/release.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
 URL (a local copy, a fork) has no channel: new screens build from main and existing ones keep their `ref:`, so a
 screen pointed at dev or `release-candidate` by hand stays there. Without a Supervisor, `SCREEN_CHANNEL` says it
 (`core.start_channel`): the Docker image of dev, `:dev`, carries `SCREEN_CHANNEL=dev`, so Docker has the dev app too
@@ -352,6 +352,11 @@ Sticky, 24.2 KB on the E1001, 29.3 KB on the Waveshare 4-inch and the SenseCAP, 
 480 bytes smaller. Such a unit costs a little flash, because GCC makes
 its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
 CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
+On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Guition: their views went to
+`cover_view.cpp`, and the tightest margin is `render_flip`, 27.9 KB there and 19.0 KB on the Sticky. They cost the CYD
+15.0 KB of flash.
+On 2026-12-22 the clock's faces, once in small functions of their own, left the 4-inch Guition 5.7 KB (`render_flip`):
+they went to `clock_tile.cpp`, and every margin is over the floor again.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own
@@ -433,10 +438,15 @@ new one and stopped at "CMake configure failed", on packages that had built the 
   screensaver's HEIC) are one version each, with everything they take in that the image lacks. The image's own
   packages are a constraint of that install, so nothing of the image moves either, and a later image whose packages no
   longer fit fails the build instead. aiohttp and PyYAML, which the app runs on, come with the image.
+- **Node**, with which the app draws the editor's tiles for a browser that cannot (docs/EMULATOR_ARCHITECTURE.md, "Who
+  draws" and "Drawn ahead"), is fetched from nodejs.org by each home the first time there is something to draw, at one version with the SHA-256 of each machine's file
+  (`screen_manager/app/node_runtime.py`); another file is never run. To move it: the version, and per machine the digest from that
+  version's `SHASUMS256.txt` and the size of the file; then draw with it on a Raspberry Pi. It builds nothing, so it moves
+  only when something needs it to, and a home that cannot fetch it keeps an editor that works.
 - **ESP-IDF's own Python packages** (esptool, the component manager that picks every registry version, the size and
   monitor tools) are installed by ESPHome at a machine's first build, under a list of constraints it downloads.
   Espressif's list moves (between 2026-10-23 and 2026-12-07 it raised the component manager and esptool), so the app
-  sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware.py`) to this repository's frozen list,
+  sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware/environment.py`) to this repository's frozen list,
   `screen_manager/idf/espidf.constraints.v<ESP-IDF major.minor>.txt`, as an asset of the app's own GitHub release and
   then of the latest one (`tools/release.py publish` puts every list on the release it makes). Never from
   raw.githubusercontent.com: it sends text gzipped under the length of the gzipped bytes, and ESPHome holds the
@@ -526,7 +536,7 @@ http://localhost:5173 with hot reload and proxies `/api` to a server on 127.0.0.
 home). `npm test` runs the Vitest suite in `web/tests` (grid and top bar rules, the store, the components in jsdom),
 `npm run check` type-checks the page and its tests (`tsconfig.tests.json`), `npm run build` does the same and writes
 the page into `screen_manager/app/static` (clearing `assets/` first). Vite names every file after a hash of its content, which is what keeps a browser
-from combining an old script with a new page; `server.py` serves `index.html` as built and `/assets/`.
+from combining an old script with a new page; `routes/page.py` serves `index.html` as built and `/assets/`.
 Everything the page asks for is a relative URL (`api/...`, `./assets/...`), so it works under Home
 Assistant's ingress path as well as on a bare localhost. The Python tests read the source through
 `tests/editor_sources.py`.

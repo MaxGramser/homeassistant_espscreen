@@ -20,7 +20,7 @@
   },
   {
    "action": "replaced",
-   "label": "A new alert came over it"
+   "label": "The same alert came again, or more than five stood"
   },
   {
    "action": "remote",
@@ -95,7 +95,7 @@
  "action": {
   "name": "action",
   "label": "Action",
-  "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout or a new alert leaves it unperformed. Only through the esp_screens_show_alert event.",
+  "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout leaves it unperformed. Only through the esp_screens_show_alert event.",
   "example": "script.open_gate"
  },
  "choice": {
@@ -307,6 +307,18 @@
   {
    "name": "puzzle-outline",
    "cp": "F0A66"
+  },
+  {
+   "name": "eye-off",
+   "cp": "F0209"
+  },
+  {
+   "name": "fullscreen",
+   "cp": "F0293"
+  },
+  {
+   "name": "fullscreen-exit",
+   "cp": "F0294"
   },
   {
    "name": "white-balance-sunny",

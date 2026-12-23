@@ -28,6 +28,7 @@ struct Field {
   bool text;
   std::string value;
 };
+
 using Pairs = std::vector<std::pair<std::string, std::string>>;
 struct Encoded {
   Pairs data, templates;
@@ -73,7 +74,10 @@ inline std::string literal(const std::string &json) {
         if (i + 1 >= json.size()) return "";
         const char next = json[++i];
         if (next == '/') out += '/';
-        else { out += '\\'; out += next; }
+        else {
+          out += '\\';
+          out += next;
+        }
       } else if (c == '{') {
         out += "\\x7b";
       } else if (c == '}') {
@@ -106,7 +110,8 @@ inline std::string literal(const std::string &json) {
 // The fields of one action as the ESPHome integration takes them. `entity`: the entity it acts on, its `entity_id`
 // (empty: the fields name their own target, such as an entity_id list, or there is none). False, with `why`, when it
 // does not fit: a name that is no field's, a field given twice with the entity, too many or too much.
-inline bool encode(const std::string &entity, const std::vector<Field> &fields, Encoded &out, const char **why = nullptr) {
+inline bool encode(const std::string &entity, const std::vector<Field> &fields, Encoded &out,
+                   const char **why = nullptr) {
   auto no = [&](const char *reason) {
     if (why) *why = reason;
     return false;
@@ -121,8 +126,10 @@ inline bool encode(const std::string &entity, const std::vector<Field> &fields, 
   for (const auto &field : fields) {
     if (!key_name(field.key)) return no("a field's name is a-z, 0-9 and _");
     if (field.key == "entity_id" && !entity.empty()) return no("entity_id is given twice");
-    for (const auto &pair : out.data) if (pair.first == field.key) return no("a field is given twice");
-    for (const auto &pair : out.templates) if (pair.first == field.key) return no("a field is given twice");
+    for (const auto &pair : out.data)
+      if (pair.first == field.key) return no("a field is given twice");
+    for (const auto &pair : out.templates)
+      if (pair.first == field.key) return no("a field is given twice");
     if (field.text) {
       out.data.emplace_back(field.key, field.value);
       bytes += field.key.size() + field.value.size();

@@ -85,9 +85,9 @@ substitutions:
 # A call's keys (module call, docs/CALLS.md): glyphs only a board with sound needs, so a CYD pays nothing for them.
 font:
   - id: !extend materialdesign_icons
-    glyphs: ["\U000F036D", "\U000F03F5", "\U000F03FA", "\U000F0567", "\U000F0568", "\U000F05CB", "\U000F0ED4", "\U000F0A45"]
+    glyphs: ["\U000F036D", "\U000F03F5", "\U000F03FA", "\U000F0567", "\U000F0568", "\U000F05CB", "\U000F0ED4", "\U000F0A45", "\U000F0E46", "\U000F0403"]
   - id: !extend materialdesign_icons_mini
-    glyphs: ["\U000F036D", "\U000F03F5", "\U000F03FA", "\U000F0567", "\U000F0568", "\U000F05CB", "\U000F0ED4", "\U000F0A45"]
+    glyphs: ["\U000F036D", "\U000F03F5", "\U000F03FA", "\U000F0567", "\U000F0568", "\U000F05CB", "\U000F0ED4", "\U000F0A45", "\U000F0E46", "\U000F0403"]
 
 # Whether the microphone listens: off mutes it for everything that reads it, kept over a restart. The same switch in
 # Home Assistant, in the app (boards.yaml `settings`) and on the screen's settings page.

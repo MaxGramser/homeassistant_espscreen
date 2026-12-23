@@ -1,0 +1,211 @@
+"""One WebRTC session of Home Assistant's for a camera: the offer, its answer, the frames as they come, and what the log
+says of them (docs/CAMERA.md, "Live on the P4 boards"). What is done with a frame is camera_source's.
+tests/test_camera_source.py"""
+import asyncio
+import logging
+import time
+
+import live_pictures
+
+LOG = logging.getLogger(__name__)
+FIRST_SECONDS = 20        # a session without a frame by then gives way to the snapshots
+LAG_REPORT_SECONDS = 60   # how often a camera's pictures say how far behind the camera they are (Lag)
+
+
+class NoFrame(Exception):
+    """The session never gave a frame: it could not start, was refused, or nothing came."""
+
+
+class Lag:
+    """How far a camera's pictures come behind the camera: the time since the first picture on this host's clock less
+    the time since it on the camera's (a frame's `time`, which aiortc starts at 0 with the first frame). A frame that
+    came ahead of the first one's pace (the camera's timestamps jumped, as after a new key frame) starts the count again.
+    Measured first, before anything acts on it: whether the pictures fall behind a screen over hours (2026-10-25, a
+    D1001 with two live tiles, by eye), and where (`waiting`: decoded frames aiortc holds for this app)."""
+
+    def __init__(self, clock=time.monotonic):
+        self.clock, self.origin, self.seen, self.reported = clock, None, [], clock()
+
+    def feed(self, at):
+        """The seconds behind the camera of a frame of camera time `at`."""
+        now = self.clock()
+        if self.origin is None:
+            self.origin = (now, at)
+        behind = (now - self.origin[0]) - (at - self.origin[1])
+        if behind < 0:
+            self.origin, behind = (now, at), 0.0
+        self.seen.append(behind)
+        return behind
+
+    def report(self):
+        """(average, most, pictures) since the last report once LAG_REPORT_SECONDS went by, else None."""
+        if not self.seen or self.clock() - self.reported < LAG_REPORT_SECONDS:
+            return None
+        seen, self.seen, self.reported = self.seen, [], self.clock()
+        return sum(seen) / len(seen), max(seen), len(seen)
+
+
+class Session:
+    """`take(kind, frame)` for each frame of the camera's `kinds` ('video', 'audio') while `keep()`. The first kind is
+    the one the session is for: its first frame is the session's start."""
+
+    def __init__(self, source, kinds, take, keep):
+        self.source, self.entity = source, source.entity
+        self.kinds, self.kind, self.take, self.keep = kinds, kinds[0], take, keep
+        self.first = asyncio.Event()
+        self.pulls = []
+        self.connection = self.receiver = None
+        self.watch = source.watch if self.kind == 'video' else None
+        self.nacks = self.plis = 0
+
+    async def run(self):
+        """Until `keep` says no or the session ends; NoFrame when it never began."""
+        self.connect()
+        try:
+            await self.connection.setLocalDescription(await self.connection.createOffer())
+            self.mark('offer')
+            async with self.source.feed.websocket() as ws:
+                await ws.send_json({'id': 1, 'type': 'camera/webrtc/offer', 'entity_id': self.entity,
+                                    'offer': self.connection.localDescription.sdp})
+                await self.play(asyncio.create_task(self.signals(ws)))
+        except (ConnectionError, OSError, asyncio.TimeoutError) as error:
+            raise NoFrame(error) from error
+        finally:
+            for task in self.pulls:
+                ended(task)
+                task.cancel()
+            await self.connection.close()
+
+    def mark(self, what):
+        if self.kind == 'video':
+            self.source.mark(what)
+
+    def connect(self):
+        from aiortc import RTCConfiguration, RTCPeerConnection
+        # No STUN server: this app and Home Assistant share a network (the Supervisor's, or the LAN), where the host's
+        # own addresses reach each other. aiortc asks Google's STUN server by default and the offer waited for its answer,
+        # about five seconds on a LAN without one, before every live camera started (2026-10-20, a full view and a tile).
+        self.connection = RTCPeerConnection(RTCConfiguration(iceServers=[]))
+        for kind in self.kinds:
+            self.connection.addTransceiver(kind, direction='recvonly')
+        if self.watch is not None:
+            self.receiver = self.connection.getTransceivers()[0].receiver
+            self.count_asks()
+        self.connection.on('track', self.on_track)
+
+    async def play(self, listening):
+        """The first frame, or the end of the session before it: Home Assistant refuses the offer of a camera without
+        WebRTC at once (a camera with HLS alone), and the snapshots take over then, not after FIRST_SECONDS."""
+        arrived = asyncio.create_task(self.first.wait())
+        try:
+            await asyncio.wait((arrived, listening), timeout=FIRST_SECONDS, return_when=asyncio.FIRST_COMPLETED)
+            if not self.first.is_set():
+                raise NoFrame(ended(listening) or f'nothing in {FIRST_SECONDS} s')
+            while self.keep() and not listening.done() and not any(pull.done() for pull in self.pulls):
+                await asyncio.sleep(1)
+                if self.watch is not None and self.watch.due():
+                    await self.tell_watch()
+            if why := ended(listening):
+                LOG.info('Live %s: WebRTC %s ended (%s)', self.entity, self.kind, why)
+        finally:
+            arrived.cancel()
+            listening.cancel()
+
+    # ----- What Home Assistant says of the session
+
+    async def signals(self, ws):
+        async for message in ws:
+            data = message.json()
+            if data.get('type') == 'result' and not data.get('success'):
+                raise ConnectionError((data.get('error') or {}).get('message') or 'refused')
+            event = data.get('event') or {}
+            if event.get('type') == 'answer':
+                await self.answered(event['answer'])
+            elif event.get('type') == 'candidate':
+                await self.add_candidate(event.get('candidate') or {})
+            elif event.get('type') == 'error':
+                raise ConnectionError(event.get('message') or 'error')
+
+    async def answered(self, sdp):
+        from aiortc import RTCSessionDescription
+        self.mark('answer')
+        await self.connection.setRemoteDescription(RTCSessionDescription(sdp, 'answer'))
+
+    async def add_candidate(self, found):
+        if not found.get('candidate'):
+            return
+        from aiortc.sdp import candidate_from_sdp
+        candidate = candidate_from_sdp(found['candidate'].split(':', 1)[1])
+        candidate.sdpMid, candidate.sdpMLineIndex = found.get('sdpMid'), found.get('sdpMLineIndex')
+        await self.connection.addIceCandidate(candidate)
+
+    # ----- The frames
+
+    def on_track(self, track):
+        if track.kind in self.kinds:
+            self.pulls.append(asyncio.create_task(self.pull(track)))
+
+    async def pull(self, track):
+        lag = Lag()
+        while True:
+            frame = await track.recv()
+            if track.kind == self.kind:
+                self.first.set()
+            # The sound measured as the pictures are: both behind together is this app (its loop) slow, the pictures
+            # alone behind is the host's H.264 decoder. The sound is never skipped.
+            if frame.time is not None:
+                lag.feed(frame.time)
+                if told := lag.report():
+                    self.tell_lag(track, told)
+            await self.take(track.kind, frame)
+
+    def tell_lag(self, track, told):
+        # aiortc's own queue of decoded frames, read for the log alone (no public way to it).
+        waiting = getattr(track, '_queue', None)
+        dropped = ''
+        if track.kind == 'audio':
+            dropped = f'; {self.source.sound_dropped} parts dropped for a screen that fell behind'
+            self.source.sound_dropped = 0
+        LOG.info('Live %s %s: %.2f s behind the camera on average, %.2f s at most, over %d frames; %s decoded waiting%s',
+                 self.entity, 'video' if track.kind == 'video' else 'sound', *told,
+                 waiting.qsize() if waiting is not None else '?', dropped)
+
+    # ----- What the pictures' receiver asks back, for the frame watch's line
+
+    def count_asks(self):
+        """The NACKs (the packets it lost) and PLIs (a new key frame after a loss it could not mend; aiortc's jitter
+        buffer asks one), counted through aiortc's own two senders."""
+        receiver = self.receiver
+        send_nack, send_pli = receiver._send_rtcp_nack, receiver._send_rtcp_pli
+
+        async def nack(media_ssrc, lost):
+            self.nacks += len(lost)
+            await send_nack(media_ssrc, lost)
+
+        async def pli(media_ssrc):
+            self.plis += 1
+            await send_pli(media_ssrc)
+        receiver._send_rtcp_nack, receiver._send_rtcp_pli = nack, pli
+
+    async def packets_lost(self):
+        """Its inbound-rtp stats, only for the log."""
+        try:
+            stats = (await self.receiver.getStats()).values()
+        except Exception:  # noqa: BLE001
+            return 0
+        return sum(max(0, getattr(each, 'packetsLost', 0) or 0) for each in stats if getattr(each, 'type', None) == 'inbound-rtp')
+
+    async def tell_watch(self):
+        told = self.watch.line(lost=await self.packets_lost(), nacks=self.nacks, plis=self.plis, stills=self.source.stills,
+                               refused=live_pictures.refused.get(self.entity, 0),
+                               not_turned=live_pictures.not_turned.get(self.entity, 0))
+        if told:
+            LOG.info('%s', told)
+
+
+def ended(task):
+    """What ended a finished task (its exception, read so asyncio never logs it as never retrieved); None while it runs,
+    when it was cancelled or ended without one."""
+    if not task.done() or task.cancelled():
+        return None
+    return task.exception()

@@ -33,10 +33,8 @@ export type PluginTile = {
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
   // Its entity options can be filled from one Home Assistant device (plugin API 0.26, `from_device`: deviceFills).
   from_device?: boolean;
-  // The add-on draws a preview of it from its data (api/plugins/<id>/preview/<tile>): the manifest names one.
-  preview?: boolean;
   // Places for pictures on the tile (plugin API 0.10, the manifest's `pictures`), shown where the screen has the
-  // memory for them; the mockup draws none (it cannot run the plugin's C++).
+  // memory for them.
   pictures?: number;
   // The entities that have every attribute the tile needs (the manifest's `has_attributes`), from the add-on; absent
   // when the tile takes any entity of its domains.
@@ -168,8 +166,6 @@ export const PLUGIN_TYPES: PluginType[] = ["tiles", "screensavers", "functions",
 // What a plugin is about, in its maker's word (plugin_manifest.TOPICS): the chips under the tabs.
 export const PLUGIN_TOPICS = ["time", "weather", "calendar", "home", "energy", "travel", "money", "sports", "news", "media",
   "photos", "fun", "voice", "tech"] as const;
-// What a screen can have that a plugin needs (plugin_manifest.FEATURES): each a promise about one ESPHome id.
-export const PLUGIN_FEATURES = ["speaker", "microphone", "media_player", "camera", "camera_sensor", "bluetooth"] as const;
 export type PluginStage = "stable" | "beta" | "example";
 export type Plugin = {
   id: string;
@@ -213,7 +209,7 @@ export type Plugin = {
   inputs?: PluginInput[];             // what a person fills in when adding it: a key, a pin, a name
   parts?: PluginPart[];               // optional parts, on or off per screen, each with its own room
   attributes: string[];               // cloud, commercial, ai-developed
-  // From the add-on (plugins.py): where it comes from (the index, or a folder someone is making it in), its label, the
+  // From the add-on (plugins/store_page.py): where it comes from (the index, or a folder someone is making it in), its label, the
   // reason it is blocked, whether this app's plugin API takes it, and its privacy statement.
   source?: PluginSource;
   label?: PluginLabel;
@@ -226,6 +222,8 @@ export type Plugin = {
   tiles?: PluginTile[];
   cards?: { id: string; name: Texts }[];
   tap_actions?: { id: string; label: Texts; domains: string[] }[];
+  // What it tells automations and does for them (plugin API 0.35, docs/SIGNALS.md).
+  signals?: { kind: "events" | "actions"; label: Texts; hint?: Texts | null }[];
   bar_items?: { id: string; label: Texts; icon: string; example?: Texts | null }[];
   settings?: { key: string; label: Texts; status?: string | null }[];
   savers?: PluginSaver[];
@@ -240,7 +238,7 @@ export type Installed = {
   state?: "building" | "active" | "failed"; reason?: string | null;
   // The key of the failed build's log the add-on keeps on disk (build_logs.py): buildLogHref downloads it.
   log?: string | null;
-  // Why the last build failed (plugins.py failure_kind): plugin, memory, offline, network, build or interrupted; or
+  // Why the last build failed (build_failures.py failure_kind): plugin, memory, offline, network, build or interrupted; or
   // cancelled, a build a person stopped (GitHub #499).
   kind?: "plugin" | "memory" | "offline" | "network" | "build" | "interrupted" | "cancelled" | null;
   // The version it ran before its last update, to go back to (go_back), and whether the screen said after the build
@@ -248,15 +246,19 @@ export type Installed = {
   before?: string | null; verified?: boolean | null;
   // When the add-on built it once more after its screen came back (a failure kind 'offline' waits for that once).
   waited?: number | null;
-  // Whether the screen's last hello names it at this version (plugins.py runs): false is a plugin that crashed at boot
+  // Whether the screen's last hello names it at this version (plugins/store_page.py runs): false is a plugin that crashed at boot
   // or a firmware built without it; null while that cannot be known (offline, building, just built).
   running?: boolean | null;
-  // The version the screen runs instead (plugins.py runs_version): a firmware built elsewhere, from another commit.
+  // The version the screen runs instead (plugins/store_page.py runs_version): a firmware built elsewhere, from another commit.
   runs_version?: string | null;
   // An update whose build failed: the screen went back to this record's version, and this is the one that did not build.
   failed_update?: { version: string; ref?: string | null; reason?: string | null; log?: string | null; kind?: Installed["kind"]; waited?: number };
   // Which of its secrets for this screen alone are set (never their values).
   secrets?: Record<string, boolean>;
+  // The newest release of its own source (plugins/fitting.py newest_for), what an update of it builds: the index's for one from
+  // the index, its link's for a branch; null for a folder or one its source no longer lists. The list has one entry of an
+  // id, a test's while one screen runs a branch, so it is not what another screen is compared with.
+  newest?: { version: string; ref?: string | null } | null;
   // The fingerprint of the rights the person agreed to when it went on (Plugin.permission_hash then).
   consent?: string | null;
 };
@@ -308,7 +310,7 @@ export const pluginTileId = (plugin: string, tile: string) => `plugin:${plugin}.
 export const isPluginTile = (entity: string) => PLUGIN_TILE.test(entity);
 // The plugin a tile is of (plugin:<plugin>.<tile>), "" for any other tile.
 export const pluginOfTile = (entity: string) => (isPluginTile(entity) ? entity.slice(7, entity.indexOf(".")) : "");
-// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core.py, which refuses any other).
+// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core/plugin_tiles.py, which refuses any other).
 export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "plugin", "plugin_entity"];
 // A plugin's tile type by its entity (plugin:<plugin>.<tile>), and what finds one: the plugins store keeps the tile types
 // of the plugins the editor knows (tileTypesOf its index) and hands its lookup to the layout model, the memory price and
@@ -328,9 +330,10 @@ export function barTypesOf(index: Plugin[]) {
   for (const plugin of index) for (const bar of plugin.bar_items || []) types.set(`plugin:${plugin.id}.${bar.id}`, { plugin, ...bar });
   return types;
 }
-/** A known bar item as the editor shows it: its label, icon and example in the editor's language, and its plugin's name. */
-export const barItemView = (known: PluginBarType | undefined) =>
-  known ? { label: text(known.label), icon: known.icon, example: known.example ? text(known.example) : "", plugin: text(known.plugin.name) } : null;
+/** A known bar item as the editor shows it: its label and its plugin's name in the editor's language, its icon, and its
+ * example in the language the screens speak (`screens`), since it stands where the screen's own words do. */
+export const barItemView = (known: PluginBarType | undefined, screens?: string) =>
+  known ? { label: text(known.label), icon: known.icon, example: known.example ? textIn(known.example, screens) : "", plugin: text(known.plugin.name) } : null;
 // A plugin's screensaver by its key (plugin:<plugin>.<saver>), from the same index.
 export type PluginSaverType = { plugin: Plugin; saver: PluginSaver };
 export const pluginSaverKey = (plugin: string, saver: string) => `plugin:${plugin}.${saver}` as const;
@@ -386,6 +389,8 @@ export const optionsFit = (values: Record<string, unknown>) => optionsBytes(valu
 // The words in the editor's language, else English.
 const own = (texts: Texts) => texts[editorLanguage()] ?? texts[editorLanguage().split("-")[0]];
 export const text = (texts: Texts) => own(texts) ?? texts.en ?? "";
+// The words in another language than the editor's (the screens'), else as the editor has them.
+export const textIn = (texts: Texts, language?: string) => (language && (texts[language] ?? texts[language.split("-")[0]])) || text(texts);
 // Whether these words exist in the editor's language, or the page falls back to English and says so.
 export const inEditorLanguage = (texts: Texts) => own(texts) !== undefined;
 

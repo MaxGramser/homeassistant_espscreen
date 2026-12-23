@@ -4,22 +4,30 @@
 // Assistant's list shows which automations came from here. Pure.
 import { yamlString } from "./alert-yaml";
 
-export type Automation = { alias: string; description?: string; triggers: Record<string, unknown>[]; actions: Record<string, unknown>[] };
+export type Automation = { alias: string; description?: string; triggers: Record<string, unknown>[]; conditions?: Record<string, unknown>[]; actions: Record<string, unknown>[] };
 /** How an entity starts an automation: a doorbell Home Assistant knows as one (its trigger doorbell.rang), any other event
  * entity, something that turns on (a sensor, a switch: Reolink's Visitor), or a button. */
-export type TriggerKind = "doorbell" | "event" | "on" | "press";
+export type TriggerKind = "doorbell" | "event" | "on" | "press" | "signal";
 export const TITLE = "Tessera: ";
 const DOMAINS: Record<string, TriggerKind> = { event: "event", binary_sensor: "on", switch: "on", input_boolean: "on", button: "press", input_button: "press" };
 
 /** How `entity` starts an automation: `known` says so for some (a doorbell's event entity), else its domain does; null for
  * an entity that cannot start one. */
 export function triggerKind(entity: string, known?: Record<string, TriggerKind>, domains: Record<string, TriggerKind> = DOMAINS): TriggerKind | null {
+  if (entity.startsWith("signal:")) return "signal";  // an event of Zoom or a plugin (model/signals.ts signalTriggers)
   return known?.[entity] ?? domains[entity.split(".", 1)[0]] ?? null;
 }
+
+/** An event of Zoom or a plugin (screen_manager/app/signals.py) as a trigger. */
+export const eventTrigger = (source: string, event: string) => ({ trigger: "event", event_type: "esp_screens_event", event_data: { source, event } });
 
 /** The trigger of an automation from the entity that starts it. An event entity's or a button's state is the moment it
  * fired or was pressed: any new one counts, but not its coming back from unavailable. */
 export function trigger(entity: string, kind: TriggerKind): Record<string, unknown> {
+  if (kind === "signal") {
+    const [source, event] = entity.slice("signal:".length).split(".");
+    return eventTrigger(source, event);
+  }
   if (kind === "doorbell") return { trigger: "doorbell.rang", target: { entity_id: entity } };
   if (kind === "on") return { trigger: "state", entity_id: entity, from: "off", to: "on" };
   return { trigger: "state", entity_id: entity, not_from: ["unavailable", "unknown"] };
@@ -40,7 +48,7 @@ const isScalar = (value: unknown) => value === null || typeof value !== "object"
 function lines(value: Record<string, unknown>, indent: string): string[] {
   const out: string[] = [];
   for (const [key, item] of Object.entries(value)) {
-    if (item === undefined || item === "") continue;
+    if (item === undefined || item === "" || (Array.isArray(item) && !item.length)) continue;
     if (Array.isArray(item)) {
       if (item.every(isScalar)) out.push(`${indent}${key}: [${item.map(scalar).join(", ")}]`);
       else {

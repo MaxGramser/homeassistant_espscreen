@@ -4,10 +4,6 @@
 # XPT2046 resistive touch: an ILI9341 or an ST7789V (cyd-2432s028.yaml, which picks one with DISPLAY_MODEL) and an
 # ILI9342 (cyd-2432s028-ili9342.yaml). This is the ESP32, the two SPI buses, the backlight and the RGB LED, the touch
 # and the display block; the board file names the controller (DISPLAY_MODEL) and anything that controller needs.
-#
-# Only the ILI9342 board includes this file for now. The first CYD carries the same sections in its own board file:
-# moving them here changes nothing it builds, but it would count as a firmware update for every CYD
-# (docs/BOARD_RELEASES.md). The next shared release moves them, and cyd-2432s028.yaml includes this file then.
 esp32:
   board: esp32dev
   framework:
@@ -80,7 +76,8 @@ display:
   - platform: mipi_spi
     id: my_display
     spi_id: lcd
-    # 40MHz matches ESPHome's presets for these boards (ESP32-2432S028, -7789 and -9342).
+    # The standard CYD has a single Micro-USB port. 40MHz matches ESPHome's presets for these boards (ESP32-2432S028,
+    # -7789 and -9342).
     model: ${DISPLAY_MODEL}
     data_rate: ${DISPLAY_DATA_RATE}
     cs_pin: 15

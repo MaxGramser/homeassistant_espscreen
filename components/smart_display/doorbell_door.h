@@ -2,9 +2,9 @@
 // The doorbell view's door key (module doorbell, docs/DOORBELL.md, "Open the door"): what it shows and what a tap does,
 // free of LVGL, so tests/test_doorbell_door.cpp checks it on a PC. module_doorbell.cpp draws it.
 //
-// The ring's automation names the door, and ESP Screens says how in the op doorbell (`d`): a lock entity, whose state it
-// sends along and again at every change (`ds`), or an action of the automation's own (a script, a gate's button). The
-// screen never performs it itself: a second tap says "door" in its report of the ring, and ESP Screens performs
+// The ring's automation names the door, and ESP Screens says how in the op doorbell (`d`): a lock entity, whose state
+// it sends along and again at every change (`ds`), or an action of the automation's own (a script, a gate's button).
+// The screen never performs it itself: a second tap says "door" in its report of the ring, and ESP Screens performs
 // lock.unlock on the lock, or the action, through Home Assistant, as it performs an alert's button.
 //
 // As the lock tile (lock_panel.h): a wall screen by the door is touched by everyone who walks past, so one tap never
@@ -36,9 +36,7 @@ struct Door {
     if (now != state) sent_at = 0;
     state = now;
   }
-  bool sending(uint32_t now) const {
-    return sent_at && now - sent_at < (kind == Kind::LOCK ? WAIT_MS : SENT_MS);
-  }
+  bool sending(uint32_t now) const { return sent_at && now - sent_at < (kind == Kind::LOCK ? WAIT_MS : SENT_MS); }
   // Whether a tap may open it now.
   bool opens(uint32_t now) const {
     if (sending(now)) return false;
@@ -65,6 +63,7 @@ struct Look {
   const char *glyph;
   Line line;
 };
+
 inline Look look(const Door &d, uint32_t now, uint32_t idle) {
   using namespace lock_panel;
   if (d.armed(now)) return {ORANGE, glyph::LOCK_OPEN, Line::TAP_AGAIN};

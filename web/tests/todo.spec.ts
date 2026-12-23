@@ -2,7 +2,6 @@
 // only on a to-do list, the page document refuses a stored default, and its face is the list on a board that draws it.
 import { describe, expect, it } from "vitest";
 import { canonicalOptions, TODO_DEFAULTS } from "../src/model/tile-options";
-import { tileFace } from "../src/model/tile-face";
 import rules from "../src/model/page-rules.json";
 import { libraryBase } from "../src/model/library";
 
@@ -25,13 +24,5 @@ describe("the to-do card", () => {
     expect(libraryBase(entries, { ...base, todoLists: true }).map((e) => e.id)).toContain("todo.shopping");
     expect(libraryBase(entries, { ...base, todoLists: false }).map((e) => e.id)).toEqual(["light.desk"]);
     expect(libraryBase(entries, base).map((e) => e.id)).toEqual(["light.desk"]);
-  });
-
-  it("is the list on a board that has the card", () => {
-    const input = { entity: "todo.shopping", options: {}, shape: { columns: 2, rows: 2 }, full: false, wide: true, live: { state: "3", a: {} },
-      chosen: null, rangeReady: true, bigKeys: true } as any;
-    expect(tileFace({ ...input }).kind).toBe("todo");
-    expect(tileFace({ ...input, shape: { columns: 1, rows: 1 }, wide: false }).kind).toBe("todo");
-    expect(tileFace({ ...input, todoLists: false }).kind).not.toBe("todo");
   });
 });

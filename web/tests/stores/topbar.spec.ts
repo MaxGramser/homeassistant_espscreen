@@ -66,9 +66,9 @@ describe("the entity items' previews", () => {
     await clock.tick(0);
     expect(asked()).toHaveLength(3);
     expect(asked().at(-1)).toBe("sensor.in,sensor.out,sensor.rain,sensor.wind");
-    // Every half minute while the screen is open.
+    // Every ten seconds while the screen is open, as often as the page beside it.
     const before = asked().length;
-    await clock.tick(30000);
+    await clock.tick(10000);
     expect(asked().length).toBe(before + 1);
     stop();
     await clock.tick(120000);

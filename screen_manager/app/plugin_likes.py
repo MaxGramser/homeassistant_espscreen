@@ -8,7 +8,7 @@ the plugins of the index, so others find the good ones and their makers see that
   the index this app's screens run, as Home Assistant's own analytics does for integrations.
 
 The Tessera website counts them; the plugins repository copies the numbers into likes.json and stats.json every hour,
-and the app reads those from GitHub with the index (plugins.py), so looking at plugins never asks the website anything.
+and the app reads those from GitHub with the index (plugins/likes.py), so looking at plugins never asks the website anything.
 A request goes to the website only when someone taps a heart or a star, or while counting is on, and carries only the
 plugin's id (with a rating its stars, version and screen model; with counting the ids, versions and screen models), with
 this app's own random key as the Bearer. The key (secrets.token_hex(32)) is made at the first request and kept here;

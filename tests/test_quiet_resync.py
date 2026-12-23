@@ -35,7 +35,7 @@ class SettingEvents(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_setting_the_screen_already_has_is_not_saved_or_resent(self):
         import test_scaling
-        from server import Manager
+        from manager import Manager
         with tempfile.TemporaryDirectory() as tmp:
             ha = test_scaling.fake_ha(firmware='0.2.47')
             ha.setting_events = []

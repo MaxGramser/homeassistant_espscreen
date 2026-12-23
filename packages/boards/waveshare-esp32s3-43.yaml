@@ -2,8 +2,9 @@
 # touch, an ESP32-S3 with 16 MB flash and 8 MB of octal PSRAM, and a CH422G expander that carries the panel's
 # reset and the line that lights it.
 #
-# The panel is one of ESPHome's own models (mipi_rgb, ESP32-S3-TOUCH-LCD-4.3), so its pins, its timings and its
-# init sequence come from ESPHome and not from a table here. The backlight is the CH422G line that model would
+# The board apart from its glass is hardware/waveshare-esp32s3-43.yaml, which the 5-inch board has as well. The panel is
+# one of ESPHome's own models (mipi_rgb, ESP32-S3-TOUCH-LCD-4.3), so its pins and its init sequence come from ESPHome and
+# not from a table of ours; its timings are Waveshare's, and that file says why. The backlight is the CH422G line that model would
 # use as the display's enable pin: this board switches the panel with it, so the firmware owns it instead, and it
 # never goes dark (features/backlight-always-on.yaml).
 #
@@ -12,9 +13,10 @@
 # like this one is added. Two entry files include this one: checkout/waveshare43.yaml (a build on this computer)
 # and packages/waveshare43.yaml (the package a screen builds from over GitHub).
 packages:
-  # The chip, the CH422G expander, the GT911 and the backlight line this board shares with the other Waveshare.
-  hardware: !include ../hardware/waveshare-ch422g.yaml
+  # The board: the chip, the CH422G expander, the GT911, the backlight line, the flash and the panel.
+  hardware: !include ../hardware/waveshare-esp32s3-43.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   backlight_always_on: !include ../features/backlight-always-on.yaml
@@ -32,7 +34,7 @@ substitutions:
   # installed with: an update over the air leaves the flash's partition table as it is.
   FLASH_SIZE: "16MB"
 
-  # The glass: the panel's own pixels, which the display block below always drives, and its density.
+  # The glass: the panel's own pixels, which the display block always drives, and its density.
   PANEL_W: "800"
   PANEL_H: "480"
   DISPLAY_DPI: "217"
@@ -62,25 +64,4 @@ substitutions:
 # ============================================================
 
 esp32:
-  flash_size: ${FLASH_SIZE}
-
-display:
-  # The timings are Waveshare's own (ESP32_Display_Panel, BOARD_WAVESHARE_ESP32_S3_TOUCH_LCD_4_3.h), not the
-  # model's. The ST7262 in this panel wants 808 to 896 pixel clocks per line and 488 to 504 lines per frame
-  # (datasheet 7.3.4: front and back porch 4 to 48, pulse 2 to 8); ESPHome's model sends 1070 per line (front
-  # porch 210, pulse 30, back porch 30), which puts the line rate at 15 kHz, right where the panel lets go. On
-  # 2026-09-20 the screen worked for a while, then stood half a centimetre to the right, then showed only
-  # white or a loop of flat colours (white, red, blue, green) while the firmware ran on, until any reset or
-  # power cycle happened to lock it again. With 820 clocks per line and 500 lines per frame at 16 MHz (39 Hz,
-  # 19.5 kHz) it stays locked, through standby and back.
-  - id: !extend my_display
-    model: ESP32-S3-TOUCH-LCD-4.3
-    # The model's enable pin is EXIO2, the backlight line hardware/waveshare-ch422g.yaml gives the firmware. No enable
-    # pin here, as on the 7-inch: ESPHome 2026.10 refuses a line used twice ("Pin 2 is used in multiple places").
-    enable_pin: []
-    hsync_pulse_width: 4
-    hsync_back_porch: 8
-    hsync_front_porch: 8
-    vsync_pulse_width: 4
-    vsync_back_porch: 8
-    vsync_front_porch: 8
+  flash_size: ${FLASH_SIZE}                    # over the 16 MB of the hardware file

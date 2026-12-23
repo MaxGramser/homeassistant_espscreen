@@ -48,7 +48,9 @@ inline Drawer drawer(int glass, int H, int pages, int line) {
   d.dots_h = ui::mm(4);
   const int room_w = d.width - 2 * d.pad;
   auto item_w_of = [&](int cols) { return (room_w - (cols - 1) * d.gap) / cols; };
-  auto item_h_of = [&](int cols) { return d.inset + (item_w_of(cols) - 2 * d.inset) * H / glass + ui::mm(1) + line + d.inset; };
+  auto item_h_of = [&](int cols) {
+    return d.inset + (item_w_of(cols) - 2 * d.inset) * H / glass + ui::mm(1) + line + d.inset;
+  };
   auto rows_of = [&](int cols, int most_rows) { return pages > cols ? most_rows : 1; };
   auto height_of = [&](int cols, int most_rows) {
     const int rows = rows_of(cols, most_rows);

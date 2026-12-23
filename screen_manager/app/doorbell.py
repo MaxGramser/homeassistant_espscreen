@@ -18,7 +18,7 @@ import secrets
 import time
 
 import tile_icons
-from core import _whole, alert_action
+from core import alert_action, whole_number
 from i18n import t
 
 FEATURE = 'doorbell'
@@ -89,7 +89,7 @@ def request(data):
         unusable.append('title')
     timeout = TIMEOUT
     if data.get('timeout') not in (None, ''):
-        whole = _whole(data.get('timeout'))
+        whole = whole_number(data.get('timeout'))
         if whole is None:
             unusable.append('timeout')
         else:
@@ -103,7 +103,7 @@ def keep_of(data):
     value = (data if isinstance(data, dict) else {}).get('keep_minutes')
     if value in (None, ''):
         return 0, []
-    whole = _whole(value)
+    whole = whole_number(value)
     if whole is None or whole < 0:
         return 0, ['keep_minutes']
     return min(KEEP_MAX, whole), []
@@ -288,6 +288,10 @@ class Doorbells:
             return []
         return [node for node in ring['nodes'] if node not in ring['gone']]
 
+    def rings_at(self, node):
+        """Whether the view of any ring may still show on `node`."""
+        return any(node in self.showing(key) for key in self.rings)
+
     def door_press(self, key, node):
         """A screen's door report: the door to open (the ring's lock or action), or None when it may not: no such ring or
         no door, a screen that did not show it or whose view closed, past the door's life, or a repeat within
@@ -351,7 +355,9 @@ class Doorbells:
 
 
 def with_missed(items, item, limit):
-    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar)."""
+    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar). In a full
+    bar the page's first item makes room, as the screen itself lets the first ones go when the bar is too narrow
+    (header_bar.h place): the last ones, the clock most often, stay."""
     if not item:
         return items
-    return [item, *items][:limit]
+    return [item, *items[max(0, len(items) - limit + 1):]]

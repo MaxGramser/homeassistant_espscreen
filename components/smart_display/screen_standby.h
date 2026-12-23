@@ -9,12 +9,13 @@
 //   with Auto standby off too, and it closes an alert that is up. Not while the touch calibration runs.
 //
 // The ways out, every one through wake():
-// - a finger on the glass, and what puts something on the glass for someone to look at (an alert, a page or a camera
-//   Home Assistant opens, an update coming in): wake() itself, which also closes the cards of a lit screen;
+// - a finger on the glass, and what puts something on the glass for someone to look at (a page or a camera Home
+//   Assistant opens, an update coming in): wake() itself, which also closes the cards of a lit screen, but never the
+//   keypad of an alarm that is going off;
 // - a wake that is no finger and shows nothing of its own goes through wake_from() as one of the kinds of `Wake`: the
-//   board's key, Home Assistant's Wake, an event (a plugin's popup, a call, a doorbell) and a sensed wake (a plugin's
-//   tessera::wake, Home Assistant's Motion, a board that moved). Each lights a screen in standby and only starts the
-//   standby time of a lit one again.
+//   board's key, Home Assistant's Wake, an event (an alert, a plugin's popup, a call, a doorbell) and a sensed wake (a
+//   plugin's tessera::wake, Home Assistant's Motion, a board that moved). Each lights a screen in standby and only
+//   starts the standby time of a lit one again.
 // One line of policy, waits_for_quiet(), says which kind waits after a standby by hand: the sensed one. The person is
 // still there then, and walking away from the glass is motion, so a sensed wake waits until the room went quiet: no
 // sensed wake for QUIET_MS, and the next one lights the screen, someone came. Each one it holds starts the quiet
@@ -32,8 +33,8 @@
 // (screen_power.h).
 //
 // Two clocks. The standby time counts from the last touch, wake, alert that ended or Auto standby turned on
-// (since_touch). Back to page 1 counts from the last touch or page Home Assistant opened (since_use), so a wake on every
-// motion holds no card or second page up.
+// (since_touch). Back to page 1 counts from the last touch or page Home Assistant opened (since_use), so a wake on
+// every motion holds no card or second page up.
 //
 // Free of LVGL and ESPHome. packages/core.yaml binds the glass at boot (`the().glass`), its scripts and entities call
 // in, and one script of it is the timer (`later`, due()). tests/test_screen_standby.cpp runs every rule above.
@@ -54,9 +55,10 @@ constexpr int FADE_OUT_MS = 1500, FADE_IN_MS = 200;
 enum class Wake : uint8_t {
   KEY,     // the board's own key: a person pressed it
   REMOTE,  // Home Assistant's Wake: a person, or an automation that means it
-  EVENT,   // something to see or hear: a plugin's popup, a call, a doorbell
+  EVENT,   // something to see or hear: an alert, a plugin's popup, a call, a doorbell
   SENSED,  // someone was sensed: a plugin's tessera::wake, Home Assistant's Motion, a board that moved
 };
+
 // The policy, in one line: which wake waits for the quiet after a standby by hand.
 constexpr bool waits_for_quiet(Wake kind) { return kind == Wake::SENSED; }
 // A caller that has only a yes or no on "this senses someone" names itself, and its kind follows here, in one place:
@@ -69,31 +71,32 @@ constexpr Wake kind_of(Asker who, bool sensed) {
 }
 
 // What holds the glass lit and keeps a standby away (Glass::owned).
-enum Owner : uint8_t { CALIBRATION = 1, ALERT = 2, RING = 4 };
+enum Owner : uint8_t { CALIBRATION = 1, ALERT = 2, RING = 4, ALARM = 8 };
 
 // What only the firmware around this can answer or do. Plain function pointers (a std::function costs flash of its
 // own), each with an answer of its own until packages/core.yaml binds it, so nothing here asks whether one is there.
 struct Glass {
-  bool (*can_standby)() = []() { return true; };      // false: this board's backlight never goes dark
+  bool (*can_standby)() = []() { return true; };       // false: this board's backlight never goes dark
   uint8_t (*owned)() = []() -> uint8_t { return 0; };  // the Owner bits of now
-  bool (*away)() = []() { return false; };            // a card, the settings page or another page than page 1 is up
+  bool (*away)() = []() { return false; };             // a card, the settings page or another page than page 1 is up
   uint32_t (*home_after)() = []() -> uint32_t { return 0; };  // Back to page 1 after so many seconds; 0: off
-  int (*standby_level)() = []() { return 0; };        // the backlight's level in standby now (night or day)
+  int (*standby_level)() = []() { return 0; };                // the backlight's level in standby now (night or day)
 
-  bool (*keeps)() = []() { return false; };           // the glass shows its picture without a light (paper)
+  bool (*keeps)() = []() { return false; };  // the glass shows its picture without a light (paper)
 
-  void (*light)(int, int) = [](int, int) {};          // the backlight to a level (percent), over so many ms
-  void (*overlay)(bool) = [](bool) {};                // the sheet over a screen in standby that takes the waking tap
-  void (*calm)(bool) = [](bool) {};                   // the page's calm look: at rest on a glass that keeps its picture
-  void (*saver)(bool) = [](bool) {};                  // the screensaver follows: in standby with the backlight lit
-  bool (*saver_wake)() = []() { return false; };      // the screensaver goes; true when one was up
-  void (*close_settings)() = []() {};                 // the settings page closes
-  void (*close_cards)() = []() {};                    // every card closes
-  void (*page_1)() = []() {};                         // page 1 of the tiles comes
-  void (*alert_close)() = []() {};                    // an alert that is up closes, as closed from Home Assistant
-  void (*apply)() = []() {};                          // the glass follows the settings and this state; it calls show()
-  void (*later)(uint32_t) = [](uint32_t) {};          // due() after so many ms; a new ask replaces the last
-  void (*say)(const char *) = [](const char *) {};    // one line for the log
+  void (*light)(int, int) = [](int, int) {};        // the backlight to a level (percent), over so many ms
+  void (*overlay)(bool) = [](bool) {};              // the sheet over a screen in standby that takes the waking tap
+  void (*calm)(bool) = [](bool) {};                 // the page's calm look: at rest on a glass that keeps its picture
+  void (*saver)(bool) = [](bool) {};                // the screensaver follows: in standby with the backlight lit
+  bool (*saver_wake)() = []() { return false; };    // the screensaver goes; true when one was up
+  void (*close_settings)() = []() {};               // the settings page closes
+  void (*close_cards)() = []() {};                  // every card closes
+  void (*page_1)() = []() {};                       // page 1 of the tiles comes
+  void (*alert_close)() = []() {};                  // what came by itself ends, as closed from Home Assistant: the
+                                                    // alerts that stand, a doorbell's ring
+  void (*apply)() = []() {};                        // the glass follows the settings and this state; it calls show()
+  void (*later)(uint32_t) = [](uint32_t) {};        // due() after so many ms; a new ask replaces the last
+  void (*say)(const char *) = [](const char *) {};  // one line for the log
 };
 
 class Standby {
@@ -177,7 +180,9 @@ class Standby {
     const bool from_saver = glass.saver_wake();
     glass.light(static_cast<int>(screen_settings::current.brightness), from_saver ? 0 : FADE_IN_MS);
     glass.overlay(false);
-    glass.close_cards();
+    // Not the alarm's card: whatever else comes, a page Home Assistant opens or an alert, never takes the keypad away
+    // from someone typing the code (glass_owner.h).
+    if (!(glass.owned() & ALARM)) glass.close_cards();
   }
 
   // A wake that is no finger, of one of the kinds of `Wake`; `source` goes into the log. A screen in standby lights
@@ -202,7 +207,9 @@ class Standby {
     page_1_when_due(now);
   }
   // The same for a caller that has only a yes or no on "this senses someone" (kind_of).
-  void wake_from(const char *source, Asker who, bool sensed, uint32_t now) { wake_from(source, kind_of(who, sensed), now); }
+  void wake_from(const char *source, Asker who, bool sensed, uint32_t now) {
+    wake_from(source, kind_of(who, sensed), now);
+  }
 
   // ---- page 1 ----
   // Page 1 from the loop's next pass, never at the bottom of the call that asked (the API's): the latest ask wins.
@@ -212,8 +219,8 @@ class Standby {
   }
 
   // Back to page 1 by itself: a card, the settings page or another page left open, and nobody touched the glass for
-  // the time of the setting. Not under a finger, a calibration, an alert or a doorbell's ring, and not in standby: a
-  // wake asks again, so a page whose time ran out during standby lights up on page 1.
+  // the time of the setting. Not under a finger, a calibration, an alert, a doorbell's ring or an alarm's keypad, and
+  // not in standby: a wake asks again, so a page whose time ran out during standby lights up on page 1.
   void page_1_when_due(uint32_t now) {
     const uint32_t after = glass.home_after();
     if (!after || finger_ || glass.owned() || dimmed_) return;
@@ -253,8 +260,8 @@ class Standby {
   }
 
   // ---- time ----
-  // Every second: the standby time ran out (Auto standby on, and no finger, calibration, alert or doorbell's ring
-  // holds the screen lit), and Back to page 1.
+  // Every second: the standby time ran out (Auto standby on, and no finger, calibration, alert, doorbell's ring
+  // or alarm's keypad holds the screen lit), and Back to page 1.
   void tick(uint32_t now) {
     const auto &settings = screen_settings::current;
     if (settings.standby_enabled && !dimmed_ && !finger_ && !glass.owned() &&
@@ -285,9 +292,9 @@ class Standby {
  private:
   bool dimmed_ = false, hand_ = false, finger_ = false;
   uint32_t last_touch_ = 0, last_use_ = 0;
-  uint32_t sensed_at_ = 0;      // the standby by hand, or the last sensed wake it held
-  bool landing_ = false;        // a standby waits one pass for page 1, then shows itself
-  bool going_home_ = false;     // page 1 was asked for, from the loop's next pass
+  uint32_t sensed_at_ = 0;   // the standby by hand, or the last sensed wake it held
+  bool landing_ = false;     // a standby waits one pass for page 1, then shows itself
+  bool going_home_ = false;  // page 1 was asked for, from the loop's next pass
 
   // The timer: every wait of the standby on one script (glass.later, one_timer.h).
   enum Wait : uint8_t { NEXT_PASS, POWER, WAITS };

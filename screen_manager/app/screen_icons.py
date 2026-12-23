@@ -5,7 +5,7 @@ names: `chosen` (what the person wants), `written` (what the screen's plugins fi
 and `built` (what went onto the screen). What a screen is sent follows `built` (tile_icons.carrying); until a build is
 done a chosen icon shows as `auto`, and a build that fails puts the file back to `built`.
 
-The icons travel in the screen's plugins file (Plugins.sidecar) as an `!extend` of the three fonts of packages/core.yaml
+The icons travel in the screen's plugins file (Plugins.sidecar) as an `!extend` of the four fonts of packages/core.yaml
 whose list they join. An icon the fixed set has must never be in that list, ESPHome stops at a glyph it finds twice, so
 the file is written again before every build (`before_build`): a release can move an icon into the set.
 """
@@ -16,7 +16,6 @@ from pathlib import Path
 
 import atomic
 import core
-import glyph_boxes
 import tile_icons
 from build_queue import Round
 from i18n import t
@@ -24,8 +23,9 @@ from i18n import t
 LOG = logging.getLogger('screen_manager')
 VERSION = 1
 # The fonts a screen's icons join: the ones that carry the whole fixed set (a card's icon, the small one of a small card
-# and of the top bar, the watch's). The big font keeps its own short list and a card falls back from it.
-FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon')
+# and of the top bar, the watch's), and the big one, which carries it on the boards that take icons of their own
+# (packages/features/large-icons.yaml): a button set to large icons, a card that fills its page.
+FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon', 'materialdesign_icons_big')
 SUGGESTED = 40
 
 
@@ -118,16 +118,7 @@ class ScreenIcons:
         return {'room': self.room(screen), 'most': tile_icons.MOST_ICONS, 'fixed': len(tile_icons.GLYPHS), 'chosen': chosen, 'built': built,
                 'waiting': [name for name in chosen if name not in built], 'leaving': [name for name in built if name not in chosen],
                 'building': any(build.icons for build in builds), 'own_yaml': own_yaml,
-                'icons': icons, 'glyphs': self.glyphs(screen, [row[0] for row in icons.values()]), 'suggested': self.suggested(chosen)}
-
-    @staticmethod
-    def glyphs(screen, codes):
-        """The boxes ESPHome builds around these icons at the faces this screen's board draws an icon in a circle with
-        (glyph_boxes.py, mdi_glyphs.json), which the editor sizes and places them by as the screen does; None for a
-        screen of a board this app has no shape of, or whose faces the table lacks, and the editor then estimates them
-        from their outlines."""
-        board = core.SHAPES.get(core.board_of(screen))
-        return glyph_boxes.part(glyph_boxes.every(), codes, glyph_boxes.faces_of([board])) if board and codes else None
+                'icons': icons, 'suggested': self.suggested(chosen)}
 
     def suggested(self, chosen):
         """The icons Home Assistant gives the entities of this house that this screen cannot draw: those on most entities first."""

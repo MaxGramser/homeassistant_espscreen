@@ -5,11 +5,9 @@
 // (the add-on sends its keys) gets the ring of arrows round OK, each key remote.send_command with that integration's
 // name, and every clean tap counts.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const POWER = 0xf0425, BACK = 0xf004d, REMOTE = 0xf0454, REMOTE_OFF = 0xf0ec4;
 const SHAPE = { width: 800, height: 480, dpi: 217, columns: 3, rows: 3 };
 const tiles = [
@@ -22,7 +20,7 @@ const tiles = [
   { entity: 'remote.ir', name: 'IR', state: 'off', slot: 2, o: {}, a: {} },
 ];
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

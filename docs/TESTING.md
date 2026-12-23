@@ -47,18 +47,45 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   floor. A new catalogue type fails it until it has a case; what the firmware does today that it would flag is listed
   in its `KNOWN` and `TOUCH_FLOORS` with the code behind it. Without Node or the preview it is skipped on a laptop and
   fails in CI, and a preview older than the firmware sources fails everywhere.
-- **The editor draws the firmware's numbers** (`tests/test_editor_parity.py`): the editor's mockup ports the firmware's
-  sizes to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
-  where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the pill and mode bar, card
-  widths and heights, the top bar, a Big number card (its head, faces and places, with and without the page bar),
-  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows.
-  `tests/test_editor_parity_faces.py` does the same for a sensor's meter (meter_card.h's plan, on a sweep of rooms) and
-  the screensaver's clock faces (module_clock_faces.cpp's Bauhaus and Glass ring), and `tests/test_language_region.py`
-  for the editor's plural rules. `tests/test_icon_glyphs.py` holds every icon of the fixed set in its circle on every
-  board: the face and the place runtime_tiles' own `center_icon` gives it, compiled against a font that answers with the
-  glyph ESPHome's `glyph_to_glyphinfo` builds, against the editor's `circleIcon` (docs/ICONS.md, "An icon in its
-  circle"); it needs the add-on's ESPHome. `tools/check.sh` runs all four with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
-  is written.
+- **Two builds held against each other** (`tools/compare_glass.py`, by hand): for a change of how the code is built and
+  not of what a screen shows. It takes the preview of another commit out of Git, so there is always a "before", and
+  compares it with the working copy's to the pixel: every card of the layout audit on every board, light, dark and in
+  ink, and on a handful of glasses every key and slider of a tile, of its card and of what the card opens, pressed by a
+  finger (`web/wasm/glass_walk.mjs`): how it looks under the finger, what stands on the glass after it, and which
+  actions went to Home Assistant. `--quick` is three minutes of it; `--out <folder>` makes pictures of what differs.
+  A refactoring ends with "0 differ", or with each difference named in its commit. It does not look at the starting
+  screen, the settings or the energy history: hold those against each other by hand, or with tools/render.
+  With `--held` it holds one build against itself: a quick finger on every key against one that stays 0.7 s. What is
+  left is what a hold means of its own (a tile's card, - and +, a letter's accents, a to-do item).
+- **How the firmware's code is written** (`tests/test_firmware_rules.py`, `tests/test_kit.py`, `tools/format_cpp.py
+  --check`): one layout for every C++ file, no key, slider or row of choices made outside the kit (what is still made by
+  hand is counted, and the count only goes down), and the rules the compiler does not know.
+- **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
+  inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
+  draw there (docs/PAPER.md).
+- **The editor left open** (`tests/test_editor_endurance.py`, `tests/endurance/`): the built editor in a real Chrome over the
+  app's own server and a made-up home of a thousand entities, its browser filled with 3200 pictures, from screen to
+  screen and down the library four times over. It fails when a card keeps loading, when the page throws, and when canvases
+  are let go of without being emptied, which is what Safari stops drawing for. On a Mac with Apple's tools the same runs
+  in WebKit, Safari's engine, in a window nobody sees. It goes nowhere on the internet and takes a minute for each. It
+  runs on `screen_manager/app/static`, so build the editor first. Without Chrome it is skipped on a laptop and fails in
+  CI. Faults like these never show in a fresh tab: the version of 2026-12-14's morning left 2.3 GB behind in it and took
+  30 s for a jump.
+- **The editor shows the firmware's pixels where they belong** (`web/tests/firmware-geometry.spec.ts`): the editor draws
+  no card, but it lays the pages out, so for every board in `boards.json`, lying down and standing up, with and without
+  the page bar, the real preview is asked where each card stands and the editor must put it on the same pixels. A board
+  whose sizes or fonts differ has a preview profile of its own (docs/EMULATOR_ARCHITECTURE.md, "Every glass its own
+  profile").
+- **The editor keeps the firmware's numbers** (`tests/test_editor_parity.py`): the few sizes and rules the editor works
+  out itself are ported to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
+  where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the room of a card and of a
+  section, the top bar, tile sizes and spans, the colours of a tile, a light's presets and what a tap does. Change one
+  side and it fails until the other follows. `tests/test_language_region.py` does the same for the editor's plural
+  rules. `tools/check.sh` runs them with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the
+  same for the range of every screen setting, in all five places it is written.
+- **A button's icon keeps one size** (`tests/test_icon_glyphs.py`): no glyph steps down on a key, by the ink ESPHome's
+  own `glyph_to_glyphinfo` builds at every board's icon fonts (docs/ICONS.md, "An icon in its circle"), so it needs the
+  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **No feature bit counted by hand** (`tests/test_feature_bits.py`): the firmware, the add-on and the editor test Home
   Assistant's `supported_features` only through the constants generated from the catalogue (docs/CATALOGUE.md).
 - **C++ tests**: every `tests/*.cpp`, compiled with `clang++ -std=c++17 -Wall -Wextra -Werror -I.` and run. They test
@@ -66,8 +93,6 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **Generated files are current**: `tools/check_packages.py` (the boards define every name the core uses, and no board
   file repeats what it would get anyway), and the `--check` of `tools/generate_board_shapes.py`,
   `generate_entries.py`, `generate_issue_templates.py`, `generate_icons.py` and `generate_catalogue.py`.
-  `generate_icons.py` asks ESPHome for the box of every icon (docs/ICONS.md, "An icon in its circle"), so it needs the
-  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **Firmware numbers** (`tools/affected_boards.py --verify`): a change that reaches a board raises that board's
   number (docs/BOARD_RELEASES.md).
 - **Home Assistant's facts**: `catalogue/_ha.json` and `catalogue/_remote_commands.json` are snapshots read from Home
@@ -87,6 +112,20 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing. A new
   ESPHome in the app's image makes it stale too, and is built with it in the same change (docs/RELEASING.md, "ESPHome
   versions").
+- **The editor's pictures kept in the app** (`tests/test_face_store.py`): what is kept and what never is (a camera's
+  card), the two routes, the room and what goes. `web/tests/shared-faces.spec.ts` is the editor's side; both hold the
+  name of a picture to the same numbers.
+- **The app drawing for a browser that cannot** (`tests/test_face_drawer.py`): its process comes and goes, gets nothing of
+  the app's and gives way, Node is fetched at one version and never run when it is another file, and the route answers
+  with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
+  the pixel on every kind of glass, and `web/wasm/test_plugin_module.mjs` has it draw a plugin's own tile; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
+  becomes of its answers.
+- **An older iPad** (`web/tests/older-browsers.spec.ts`): the source uses nothing that came after Safari 15.4 and that the
+  build cannot write in an older way. It knows the list it was given, no more: what else that Safari lacks shows in its
+  own engine (Playwright 1.22's WebKit, in its container, opens the editor of a test server on this computer).
+- **The tiles drawn ahead** (`tests/test_faces_ahead.py`): what an editor hands in is drawn once, again under the new
+  firmware's name after an update, only while nobody is there, and it stops when somebody comes.
+  `web/tests/library-ahead.spec.ts` is the editor's side: the keys it tells are the keys it asks by.
 
 ### Running a test
 

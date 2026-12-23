@@ -24,6 +24,7 @@ packages:
   # The newer LCD and its display block, the same on the V2 and the V3.
   lcd: !include ../hardware/guition-jc8012p4a1-newer-lcd.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
@@ -82,13 +83,3 @@ substitutions:
 # ============================================================
 # No need to edit below this line.
 # ============================================================
-
-esphome:
-  # This board asks for more ESPHome than the packages' own min_version (2026.6.2, packages/core.yaml): its display
-  # model, `JC8012P4A1-V2` (hardware/guition-jc8012p4a1-newer-lcd.yaml), arrived in 2026.8.0, and its audio (the speaker_source media player, the resamplers)
-  # is built and tried on 2026.9.0, as on the other boards with a speaker. A board file's min_version wins over the
-  # core's, so the CYD, the Guition and the Waveshare keep building on an older ESPHome. docs/RELEASING.md says why the
-  # packages stay behind the add-on's ESPHome.
-  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
-  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
-  min_version: 2026.9.1

@@ -13,9 +13,10 @@
 // its items with numbers of their own; the app keeps what each number stands for and plays it when asked. A folder
 // holds at most 48 items, what Home Assistant gives for Spotify, and the pager counts only those.
 //
-// The covers of a page come as one picture, the way a page's camera tiles do (picture_paint): the screen names the frames,
-// the app fills them with the thumbnails Home Assistant names and the corners rounded over the page, and every cell
-// shows its own part. Nothing waits for it: the page is whole with its placeholders, and the picture comes over them.
+// The covers of a page come as one picture, the way a page's camera tiles do (picture_paint): the screen names the
+// frames, the app fills them with the thumbnails Home Assistant names and the corners rounded over the page, and every
+// cell shows its own part. Nothing waits for it: the page is whole with its placeholders, and the picture comes over
+// them.
 //
 // Like the effects page, the library is built when it opens and thrown away when it closes, so it costs nothing while
 // closed. This header is the part a PC can test (tests/test_media_library.cpp): what a folder holds, how a page is
@@ -27,16 +28,17 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include "rect.h"
 #include "picture_loader.h"
 
 namespace media_library {
 
-constexpr unsigned LIMIT = 48;   // items a folder shows at most
+constexpr unsigned LIMIT = 48;  // items a folder shows at most
 // What an item can do, as the app sends it.
 constexpr uint8_t CAN_PLAY = 1, CAN_EXPAND = 2, PICTURED = 4, PLAYING = 8;
-constexpr uint32_t ASK_AGAIN_MS = 6000;     // a page that does not come is asked for again, this often
-constexpr uint8_t ASK_TRIES = 3;            // and then the library says it did not answer
-constexpr uint32_t STARTING_MS = 12000;     // a tapped item is marked as starting this long, or until the player plays
+constexpr uint32_t ASK_AGAIN_MS = 6000;  // a page that does not come is asked for again, this often
+constexpr uint8_t ASK_TRIES = 3;         // and then the library says it did not answer
+constexpr uint32_t STARTING_MS = 12000;  // a tapped item is marked as starting this long, or until the player plays
 
 struct Item {
   uint32_t token = 0;
@@ -44,6 +46,7 @@ struct Item {
   uint8_t flags = 0;
   uint32_t icon = 0;  // a codepoint, 0 for the library's own
 };
+
 // One message of the app: a page of a folder's items.
 struct Answer {
   std::string entity, title;
@@ -64,7 +67,7 @@ inline Tap tap_of(uint8_t flags, bool held = false) {
 
 // A folder as it comes in, page by page.
 struct Folder {
-  uint32_t token = 0;   // 0: the top of the library
+  uint32_t token = 0;  // 0: the top of the library
   std::string title;
   std::vector<Item> items;
   unsigned next = 0, pages = 0;
@@ -72,9 +75,15 @@ struct Folder {
   // Takes one page of the app's answer; whether it was the one this folder waited for.
   bool take(Answer &&answer) {
     if (complete || answer.folder != token || answer.page != next) return false;
-    if (answer.failed) { failed = complete = true; return true; }
+    if (answer.failed) {
+      failed = complete = true;
+      return true;
+    }
     if (next == 0) title = answer.title;
-    for (auto &item : answer.items) { if (items.size() >= LIMIT) break; items.push_back(std::move(item)); }
+    for (auto &item : answer.items) {
+      if (items.size() >= LIMIT) break;
+      items.push_back(std::move(item));
+    }
     pages = std::max(1u, answer.pages);
     next = answer.page + 1;
     complete = next >= pages || items.size() >= LIMIT;
@@ -86,11 +95,7 @@ struct Folder {
 };
 
 // ---- the page ----
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  int right() const { return x + w; }
-  int bottom() const { return y + h; }
-};
+using ui::Rect;
 // What the glass and the look bring: the page's width and height, its edge, where the content starts under the top
 // bar, the gaps, the line height of a cover's title, the pager's row and the least a folder's card may be.
 struct Shape {
@@ -100,6 +105,7 @@ struct Shape {
   // the cell, so a ring past its edge lost its top whenever it was drawn anew (the first row, under the top bar).
   int ring = 5;
 };
+
 struct Grid {
   bool covers = false;  // squares with a picture and the title under each; else cards with an icon and the name
   int columns = 1, rows = 1, per_page = 1;
@@ -118,6 +124,7 @@ struct Grid {
   }
   int gap = 0, ring = 0;
 };
+
 // A wide glass (three units of width to two of height, the rule the effects page and the cards keep) takes five
 // covers a row, a very wide one (1200 pixels and more) six; a square or a standing one three.
 inline bool wide(int width, int height) { return width * 2 > height * 3; }
@@ -154,7 +161,8 @@ inline Grid place(const Shape &s, bool covers, size_t count) {
       g.art = 0;
     }
     g.per_page = g.columns * g.rows;
-    const int used_w = g.columns * g.cell_w + (g.columns - 1) * s.gap, used_h = g.rows * g.cell_h + (g.rows - 1) * s.gap;
+    const int used_w = g.columns * g.cell_w + (g.columns - 1) * s.gap,
+              used_h = g.rows * g.cell_h + (g.rows - 1) * s.gap;
     g.x = (s.width - used_w) / 2;
     g.y = s.top + std::max(0, (room - used_h) / 2);
     g.pager = pager;
@@ -164,10 +172,12 @@ inline Grid place(const Shape &s, bool covers, size_t count) {
   if (std::min<size_t>(count, LIMIT) > static_cast<size_t>(g.per_page)) lay(true);
   return g;
 }
+
 inline unsigned page_count(size_t count, int per_page) {
   const size_t n = std::min<size_t>(count, LIMIT);
   return per_page <= 0 || n == 0 ? 1 : static_cast<unsigned>((n + per_page - 1) / per_page);
 }
+
 // The items of page `page`: [first, end).
 inline size_t first_of(unsigned page, int per_page) { return static_cast<size_t>(page) * std::max(1, per_page); }
 inline size_t end_of(unsigned page, int per_page, size_t count) {
@@ -191,7 +201,10 @@ inline std::vector<size_t> page_starts(const std::vector<int> &heights, int room
   const int fit = room - pager_h;
   int used = 0;
   for (size_t i = 0; i < heights.size(); ++i) {
-    if (used > 0 && used + heights[i] > fit) { starts.push_back(i); used = 0; }
+    if (used > 0 && used + heights[i] > fit) {
+      starts.push_back(i);
+      used = 0;
+    }
     used += heights[i];
   }
   return starts;

@@ -14,7 +14,7 @@ from layout_migrations import migrate_legacy  # noqa: E402
 from page_layout import compile_tiles  # noqa: E402
 
 MOVIE = {'tap': {'action': 'scene.turn_on', 'target': 'scene.movie', 'page': 2}, 'hold': {'local': 'standby'},
-         'ask': True, 'color': 'deep-orange', 'align': 'left', 'size': 'xl'}
+         'ask': True, 'color': 'deep-orange', 'align': 'left', 'size': 'xl', 'icon_size': 'l'}
 
 
 def layout(options, name='Movie'):
@@ -31,7 +31,7 @@ class Kept(unittest.TestCase):
         for wrong in ({}, {'tap': {}}, {'tap': {'page': 99}}, {'tap': {'local': 'reboot'}}, {'tap': {'page': 1, 'local': 'back'}},
                       {'tap': {'action': 'Not an action'}}, {'tap': {'action': 'light.turn_on', 'data': {'entity_id': 'light.x'}}},
                       {'tap': {'target': 'light.x'}}, {'tap': {'page': 1}, 'color': 'chartreuse'}, {'tap': {'page': 1}, 'align': 'up'}, {'tap': {'page': 1}, 'size': 'huge'},
-                      {'tap': {'page': 1}, 'size': 3},
+                      {'tap': {'page': 1}, 'size': 3}, {'tap': {'page': 1}, 'icon_size': 'xl'},
                       {'tap': {'page': 1}, 'ask': 'yes'}):
             with self.subTest(wrong=wrong), self.assertRaises(ValueError):
                 core.validate_layout(layout({'icon': 'power', 'button': wrong}))
@@ -58,6 +58,7 @@ class Sent(unittest.TestCase):
         self.assertEqual(message['o']['kc'], 0xFF6F22)
         self.assertEqual(message['o']['al'], 'left')
         self.assertEqual(message['o']['ts'], 'xl')
+        self.assertEqual(message['o']['is'], 'l')
         self.assertNotIn('button', message['o'])
         self.assertEqual(message['name'], 'Movie')
 
@@ -88,7 +89,7 @@ class Pages(unittest.TestCase):
 
 class Pressed(unittest.TestCase):
     def test_a_press_runs_its_action_on_its_entity(self):
-        import server
+        from manager import Manager
         calls = []
 
         class HA:
@@ -99,8 +100,8 @@ class Pressed(unittest.TestCase):
             session = 's1'
 
         kept = {'text.inbox': core.validate_layout(layout({'icon': 'movie-open', 'button': MOVIE}))}
-        Manager = type('Manager', (server.Manager,), {'layouts': kept})
-        manager = Manager.__new__(Manager)
+        Kept = type('Kept', (Manager,), {'layouts': kept})
+        manager = Kept.__new__(Kept)
         manager.ha = HA()
         manager.aliases = {}
         manager.page_senders = {'text.inbox': Sender()}

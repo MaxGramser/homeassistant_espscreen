@@ -23,8 +23,9 @@ epaper at 7c889ac4 (preview built with ESPHome 2026.11.1 and LVGL 9.6.0).
 
 ## Ruled out
 
-- The editor's arithmetic: tests/test_icon_glyphs.py holds `circleIcon` to `center_icon` compiled with LVGL's centring
-  on every icon and board, and both agree; the preview's label sits a pixel past both.
+- The arithmetic: `center_icon` compiled on its own with LVGL's centring and ESPHome's glyph boxes gave (9, 9) on
+  2026-11-28, as a second working-out of the same rule did for every icon and board; the preview's label sits a pixel
+  past it.
 
 ## Candidates
 
@@ -41,7 +42,6 @@ its display's dpi, which the theme scales by, may differ from the preview's.
 
 ## Pointers
 
-- `center_icon` in components/smart_display/runtime_tiles.h; `circleIcon` in web/src/model/card-layout.ts
-- tests/test_icon_glyphs.py (the rule on every icon), tests/test_editor_parity.py `CardHead` (the preview's faces and
-  boxes; it compares no place, because of this file)
+- `center_icon` in components/smart_display/icon_centre_lvgl.h
+- The editor shows the preview's own drawing of every card, so the pixel shows there too
 - docs/ICONS.md, "An icon in its circle"

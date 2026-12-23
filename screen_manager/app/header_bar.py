@@ -369,10 +369,17 @@ def status_item(item):
         wire['a'] = 1
     return wire
 
-def message(layout, states, registry=None, units=None, tz=None, words=None, features=None, cards=None):
+def plugin_example(item, example):
+    """A plugin's item with its manifest's example in the place of what the plugin would say: for a page of the editor
+    whose preview does not have the plugin's code (docs/EMULATOR_ARCHITECTURE.md, "A top bar item"). `example`: {icon:
+    codepoint, or None where no screen's font has it, text} (Plugins.bar_examples)."""
+    return {'k': 'text', **({'i': example['icon']} if example.get('icon') else {}), 't': '' if item.get('content') == 'icon' else clean_text(example.get('text') or '')}
+
+def message(layout, states, registry=None, units=None, tz=None, words=None, features=None, cards=None, examples=None):
     """`features`: what the screen's hello said it takes; the screen's own items go only to one that named them, since an
     older screen refuses a page with an item it does not know. None: the screen of this app's own firmware (the preview).
-    `cards`: which tile's card each entity's item opens (core.bar_cards), for a screen that takes cards from its top bar."""
+    `cards`: which tile's card each entity's item opens (core.bar_cards), for a screen that takes cards from its top bar.
+    `examples`: the plugins' items that show their example instead, by their key (the editor's pages alone)."""
     items = []
     for item in header_items(layout):
         if item['type'] in HEADER_BUILTIN:
@@ -386,6 +393,9 @@ def message(layout, states, registry=None, units=None, tz=None, words=None, feat
                 items.append(status_item(item))
             continue
         if item['type'] == 'plugin':
+            if examples and item['item'] in examples:
+                items.append(plugin_example(item, examples[item['item']]))
+                continue
             # Only to a screen whose firmware has plugins: an older one refuses a bar with an item it does not know.
             if features is None or 'plugins' in features:
                 items.append({'k': 'plugin', 't': item['item'], **({'o': 1} if item.get('content') == 'icon' else {})})

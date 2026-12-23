@@ -8,10 +8,6 @@ import type { BoardCatalog, BoardChoice } from "../types";
 export const boardTitle = (board: Pick<BoardCatalog, "name" | "inch">) =>
   t("editor.installer.board_title", { name: board.name, inch: editorNumber(board.inch) });
 
-/** ["ESP32-S3-4848S040", "480 × 480 · GT911"]: what is printed on it, then its pixels lying down and its touch controller. */
-export const boardDetail = (board: BoardChoice) =>
-  [board.model, [`${board.width} × ${board.height}`, board.touch].filter(Boolean).join(" · ")];
-
 /** The boards in the catalog's order. */
 export const boardList = (boards: Record<string, BoardChoice>) =>
   Object.entries(boards).map(([key, board]) => ({ key, ...board })).sort((a, b) => a.order - b.order);

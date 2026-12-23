@@ -45,19 +45,6 @@ def rgb(colour):
     return tuple((colour >> shift) & 0xFF for shift in (16, 8, 0))
 
 
-def heif():
-    """Pillow reads HEIC (an iPhone's photos) once pillow-heif is registered; without it a HEIC is skipped."""
-    try:
-        import pillow_heif
-        pillow_heif.register_heif_opener()
-        return True
-    except ImportError:
-        return False
-
-
-_HEIF = []
-
-
 @contextlib.contextmanager
 def opened(raw, draft=None):
     """A source's picture as Pillow reads it, turned the way its EXIF says. `raw` is bytes, or a picture a source drew
@@ -66,12 +53,11 @@ def opened(raw, draft=None):
     if isinstance(raw, Image.Image):
         yield raw
         return
-    if not _HEIF:
-        _HEIF.append(heif())
+    import saver_photos
+    saver_photos.heif()
     with Image.open(io.BytesIO(raw)) as source:
         # Never more pixels than a photo may have (saver_photos.readable reads the same limit): a crafted picture of a
         # billion pixels is refused from its header, before it is decoded.
-        import saver_photos
         if source.width * source.height > saver_photos.pixel_limit(source):
             raise ValueError('picture too large')
         if draft:
@@ -272,19 +258,27 @@ def picture(question, raws):
     None for a place without one). A place lies over the places before it; one that lies over none is first filled with
     its ground, so its rounded corners show its own ground (a page's tiles of different colours); one over another shows
     what is under it beside its picture (a plugin's cover flow)."""
-    from PIL import Image
+    return _laid(question, raws)[0]
+
+
+def _laid(question, raws):
+    """(the picture, its grounds, where something is drawn): the grounds as the picture has them with nothing on them, and
+    a mask that is 255 where a place's picture covers its ground. Both None where the picture is all there is."""
+    from PIL import Image, ImageChops
     width, height = question.box
     first = question.places[0] if question.places else None
     if first is not None and len(question.places) == 1 and first.fit == 'shrink':
-        return _shrunk(first, raws[0], (width, height))
+        return _shrunk(first, raws[0], (width, height)), None, None
     if first is not None and len(question.places) == 1 and first.move and first.fit in ('cover', 'auto'):
         moved = _moved(first, raws[0])
         if moved is not None:
-            return moved
+            return moved, None, None
     canvas = Image.new('RGBA', (width, height), rgb(first.ground) + (255,) if first else (0, 0, 0, 255))
+    grounds, drawn = canvas.convert('RGB'), Image.new('L', (width, height))
     for n, (place, raw) in enumerate(zip(question.places, raws)):
         if not any(_overlaps(place, earlier) for earlier in question.places[:n]):
             canvas.paste(Image.new('RGBA', (place.w, place.h), rgb(place.ground) + (255,)), (place.x, place.y))
+            grounds.paste(rgb(place.ground), (place.x, place.y, place.x + place.w, place.y + place.h))
         if raw is None:
             continue
         try:
@@ -294,7 +288,10 @@ def picture(question, raws):
                 raise
             continue
         canvas.alpha_composite(layer, (place.x, place.y))
-    return canvas.convert('RGB')
+        here = Image.new('L', (width, height))
+        here.paste(layer.getchannel('A'), (place.x, place.y))
+        drawn = ImageChops.lighter(drawn, here)
+    return canvas.convert('RGB'), grounds, drawn
 
 
 def _shrunk(place, raw, box):
@@ -416,13 +413,58 @@ def encode(image, fmt='bmp24', corners=()):
 INKS = {2: (0, 255), 4: (0, 64, 128, 255)}
 
 
-def inked(image, inks):
+def inked(image, inks, grounds=None, drawn=None):
     """`image` as a glass of `inks` greys prints it (docs/PAPER.md, "Pictures"): its tones spread from black to white,
     then every pixel one of the inks, with what it lost handed on to its neighbours (Floyd-Steinberg). A photo keeps
     its shades as grain that way, where the screen's own raster, made for a tint under a word, would lay a pattern
-    over it. The screen prints an ink as that ink, so what is made here is what stands on the glass."""
-    from PIL import Image, ImageOps
-    grey = ImageOps.autocontrast(image.convert('L'), cutoff=1)
+    over it. The screen prints an ink as that ink, so what is made here is what stands on the glass.
+
+    `grounds` and `drawn` (_laid): beside the picture, in its rounded corners, stands its ground, which is the page's or
+    the card's and no tone of the picture. It stays as it is, and the screen prints it as it prints the page beside it.
+    Spread with the picture's tones, the light grey of a page came out black in a map's four corners."""
+    from PIL import Image
+    if drawn is not None:
+        covered = drawn.point(lambda alpha: 255 if alpha >= 128 else 0)
+        if not covered.getbbox():
+            return grounds
+        if covered.getextrema() != (255, 255):
+            return Image.composite(_printed(image, inks, covered), grounds, covered)
+    return _printed(image, inks)
+
+
+# How far a picture's tones are spread apart for a glass of ink, at most. A photo of a grey day becomes readable by it; a
+# picture that hardly has any tones (a map of an empty place, a pale logo) keeps saying that it is pale.
+SPREAD_MOST = 3
+# The share of the pixels at either end that are let go of, so one dark speck does not hold up a whole photo.
+SPREAD_LOOSE = 0.01
+
+
+def _spread(grey, covered=None):
+    """The tones of a picture from black to white, or SPREAD_MOST times as far apart where that does not get there: then
+    both ends move as far, and what one has no room for goes to the other: a map's nearly white ground becomes paper."""
+    counts = grey.histogram(covered)
+    loose = sum(counts) * SPREAD_LOOSE
+
+    def end(tones):
+        seen = 0
+        for tone in tones:
+            seen += counts[tone]
+            if seen > loose:
+                return tone
+        return 0
+    low, high = end(range(256)), end(range(255, -1, -1))
+    if high <= low:
+        return grey
+    wide = min(255, SPREAD_MOST * (high - low))
+    more = wide - (high - low)
+    start = low - min(low, max(more / 2, more - (255 - high)))
+    return grey.point([max(0, min(255, round(start + (tone - low) * wide / (high - low)))) for tone in range(256)])
+
+
+def _printed(image, inks, covered=None):
+    """A picture in inks, its tones spread as they are where it is (`covered`)."""
+    from PIL import Image
+    grey = _spread(image.convert('L'), covered)
     levels = INKS.get(inks, INKS[2])
     if len(levels) == 2:
         return grey.convert('1', dither=Image.Dither.FLOYDSTEINBERG).convert('RGB')
@@ -434,8 +476,8 @@ def inked(image, inks):
 def paint(question, raws, fmt=None, inks=0):
     """The bytes a screen downloads for a question: its picture (picture()) in `fmt`, the question's own when not given,
     and in the screen's `inks` when its glass prints with them."""
-    image = picture(question, raws)
+    image, grounds, drawn = _laid(question, raws)
     if inks:
-        image = inked(image, inks)
+        image = inked(image, inks, grounds, drawn)
     fmt = fmt or question.format
     return encode(image, fmt, corners_of(question, image.size) if fmt == 'jpeg' else ())

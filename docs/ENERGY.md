@@ -134,7 +134,7 @@ energy card, as it answers the history of a tile.
 ## On the wire
 
 The card is a screen card, `screen.energy`, whose state message carries the moment in `x` (`energy_flow.payload`,
-read by `page_receiver.cpp`):
+read by `receive_types.h`):
 
 | key | what |
 |---|---|

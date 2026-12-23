@@ -12,9 +12,9 @@ const STUBS = { PopoverRoot: slot, PopoverPortal: slot, PopoverContent: slot, Po
 const FOUR = { columns: 2, rows: 3, width: 480, height: 480, look: "standard", dpi: 170, fonts: { label: 18, headline: 27, watch_value: 38 } };
 const TEN = { columns: 5, rows: 5, width: 1280, height: 800, look: "standard", dpi: 149, fonts: { label: 16, headline: 24, watch_value: 33, large_title: 47 } };
 
-function open(shape: Record<string, unknown>, button: Record<string, unknown>) {
+function open(shape: Record<string, unknown>, button: Record<string, unknown>, more: Record<string, unknown> = {}) {
   openScreen(screenFixture({ id: "keys", name: "Keys", firmware: "0.75.0", online: true, shape,
-    layout: { title: "Home", tiles: [{ entity: "screen.button", name: "Movie", slot: 0, options: { button } }] } } as any));
+    layout: { title: "Home", tiles: [{ entity: "screen.button", name: "Movie", slot: 0, options: { button, ...more } }] } } as any));
   const tile = useDocumentStore().layout!.tiles[0];
   return { tile, view: mount(ButtonSection, { props: { tile }, global: { stubs: STUBS } }) };
 }
@@ -47,5 +47,21 @@ describe("a button's text size", () => {
     large.view.unmount();
     const small = open(FOUR, { tap: { local: "home" }, size: "xl" });
     expect(sizes(small.view)[3].attributes("data-state")).toBe("on");
+  });
+
+  it("offers a large icon on a board with room for it, for a button that has an icon, and keeps a pick", async () => {
+    const icons = (view: ReturnType<typeof mount>) => view.findAll(".button-icon-size button");
+    const { view } = open({ ...FOUR, own_icons: true }, { tap: { local: "home" } }, { icon: "television" });
+    expect(icons(view).map((item) => item.text())).toEqual(["Normal", "Large"]);
+    await icons(view)[1].trigger("click");
+    await nextTick();
+    expect(useDocumentStore().layout!.tiles[0].options?.button).toEqual({ tap: { local: "home" }, icon_size: "l" });
+    await view.setProps({ tile: useDocumentStore().layout!.tiles[0] });
+    await icons(view)[0].trigger("click");
+    await nextTick();
+    expect(useDocumentStore().layout!.tiles[0].options?.button).toEqual({ tap: { local: "home" } });
+    view.unmount();
+    expect(icons(open({ ...FOUR, own_icons: true }, { tap: { local: "home" } }).view)).toHaveLength(0);
+    expect(icons(open({ ...FOUR, own_icons: false }, { tap: { local: "home" } }, { icon: "television" }).view)).toHaveLength(0);
   });
 });

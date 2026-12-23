@@ -111,7 +111,7 @@ class Generated(unittest.TestCase):
 
 class Attributes(unittest.TestCase):
     """The attributes a tile sends the screen come from the catalogue (catalogue/_tile.yaml, a type's `attributes`,
-    catalogue.attributes), where core.py kept them in lists by hand. tests/fixtures/state-messages.json holds what
+    catalogue.attributes), where core once kept them in lists by hand. tests/fixtures/state-messages.json holds what
     core.state_message built from those lists for every example of tools/tile_memory_examples.json and for an entity of
     every type that carries every attribute name the add-on knew, for a screen with and without the weather's week: the
     same message, key for key and byte for byte (in sorted order: the lists were sets, sent in no order of their own)."""
@@ -172,9 +172,9 @@ class Offers(unittest.TestCase):
         self.assertTrue(catalogue.offers('light.a', state(), ['light.turn_on'], fields=lambda action, field: True)['inline'])
 
     def test_displays_follow_what_the_entity_has(self):
-        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch', 'hourly'])  # hourly only: no days
-        self.assertEqual(self.offers('weather.a', 1)['displays'], ['standard', 'watch', 'forecast'])
-        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast', 'hourly'])  # unavailable keeps them
+        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch', 'hourly', 'sky'])  # hourly only: no days
+        self.assertEqual(self.offers('weather.a', 1)['displays'], ['standard', 'watch', 'forecast', 'sky'])
+        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast', 'hourly', 'sky'])  # unavailable keeps them
         line = catalogue.offers('sensor.t', state(), [], history=lambda entity, st: 'line')['displays']
         text = catalogue.offers('sensor.s', state(), [], history=lambda entity, st: 'state')['displays']
         self.assertEqual((line, text), (['standard', 'watch', 'graph', 'meter'], ['standard', 'watch']))

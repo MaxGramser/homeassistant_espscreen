@@ -332,7 +332,7 @@ wait. Its log is the server's.
 
 ### For developers
 
-- `screen_manager/app/build_server.py` is the pairing, the link and the build; `Firmware.compile_on_server` and
+- `screen_manager/app/build_server/` is the pairing, the link and the build; `Firmware.compile_on_server` and
   `Firmware.served_file` put it into a job; the build line carries `where`, `server`, `remote` and `fallback` to the
   page (`BuildQueue.view`, `Manager.builds`). The editor's card is `web/src/components/BuildServerCard.vue`, the steps'
   words `serverStep` in `web/src/model/screen-status.ts`.
@@ -384,14 +384,17 @@ more to build, when the app starts and after a clean-up, never during a build.
 
 ### Clean up after building
 
-Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time the
-line has nothing more to build. That keeps `/data` small, at the cost the switch says beside it: every next build of a
-screen compiles everything again and takes a few minutes longer. It keeps ESP-IDF and the compile cache.
+Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time
+the line has nothing more to build, but not the folder of an image built to be fetched from the page (Download, This
+computer) that the page has not fetched yet: the next quiet line after the fetch removes it. That keeps `/data` small,
+at the cost the switch says beside it: every next build of a screen compiles everything again and takes a few minutes
+longer. It keeps ESP-IDF and the compile cache.
 
 ### Backups
 
-`backup_exclude` in `screen_manager/config.yaml` leaves `build/`, `esphome/`, `idf/` and `platformio/` out of Home
-Assistant's backups, so a backup holds the layouts and settings only. A restored backup has none of the build files:
+`backup_exclude` in `screen_manager/config.yaml` leaves `build/`, `esphome/`, `idf/`, `platformio/` and `faces/`
+(the editor's own pictures, which a browser draws again) out of Home Assistant's backups, so a backup holds the layouts
+and settings only. A restored backup has none of the build files:
 the first build after it downloads ESP-IDF and compiles each screen as its first build did. On Docker, Home Assistant
 backs up nothing of the container; docs/DOCKER.md says which files to keep.
 

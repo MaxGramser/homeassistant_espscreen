@@ -30737,6 +30737,28 @@
 "tile": {
 "entity": "vacuum.case",
 "options": {
+"controls": "floor",
+"size": "single"
+}
+}
+},
+{
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "single"
+}
+}
+},
+{
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
 "controls": "none",
 "size": "single"
 }
@@ -30830,6 +30852,28 @@
 }
 },
 {
+"expect": "buttons",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "wide"
+}
+}
+},
+{
+"expect": "buttons",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "wide"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -30928,6 +30972,28 @@
 }
 },
 {
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "tall"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "tall"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -31026,6 +31092,28 @@
 }
 },
 {
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "square"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "square"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -31124,6 +31212,28 @@
 }
 },
 {
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "full"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "full"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -31227,6 +31337,28 @@
 "tile": {
 "entity": "vacuum.case",
 "options": {
+"controls": "floor",
+"size": "1x1"
+}
+}
+},
+{
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "1x1"
+}
+}
+},
+{
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
 "controls": "none",
 "size": "1x1"
 }
@@ -31320,6 +31452,28 @@
 }
 },
 {
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "1x3"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "1x3"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -31413,6 +31567,28 @@
 "entity": "vacuum.case",
 "options": {
 "controls": "map_rooms",
+"size": "3x1"
+}
+}
+},
+{
+"expect": "buttons",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "3x1"
+}
+}
+},
+{
+"expect": "buttons",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
 "size": "3x1"
 }
 }
@@ -31516,6 +31692,28 @@
 }
 },
 {
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "2x3"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
+"size": "2x3"
+}
+}
+},
+{
 "expect": null,
 "kind": "resolve",
 "tile": {
@@ -31609,6 +31807,28 @@
 "entity": "vacuum.case",
 "options": {
 "controls": "map_rooms",
+"size": "3x2"
+}
+}
+},
+{
+"expect": "floor",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor",
+"size": "3x2"
+}
+}
+},
+{
+"expect": "floor_wood",
+"kind": "resolve",
+"tile": {
+"entity": "vacuum.case",
+"options": {
+"controls": "floor_wood",
 "size": "3x2"
 }
 }
@@ -34053,6 +34273,970 @@
 "domain": "vacuum",
 "expect": "map_rooms",
 "key": "map_rooms",
+"kind": "roomless",
+"size": "3x2"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "floor",
+"features": null,
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor",
+"kind": "drawable"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "single"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "wide"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "tall"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "square"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "full"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "1x1"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "1x3"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "3x1"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "2x3"
+},
+{
+"domain": "vacuum",
+"expect": "floor",
+"key": "floor",
+"kind": "roomless",
+"size": "3x2"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "floor_wood",
+"features": null,
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"climate_range"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"cover_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "vacuum",
+"expect": "buttons",
+"features": [
+"media_rows"
+],
+"key": "floor_wood",
+"kind": "drawable"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "single"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "wide"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "tall"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "square"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "full"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "1x1"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "1x3"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "3x1"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
+"kind": "roomless",
+"size": "2x3"
+},
+{
+"domain": "vacuum",
+"expect": "floor_wood",
+"key": "floor_wood",
 "kind": "roomless",
 "size": "3x2"
 },

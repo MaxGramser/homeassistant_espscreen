@@ -11,8 +11,10 @@
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
 # is added.
 packages:
-  build: !include ../hardware/esp-idf.yaml
+  chip: !include ../hardware/esp32s3.yaml
+  flash: !include ../hardware/flash-32mb.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml
@@ -81,20 +83,6 @@ esphome:
   # ESPHome drives this panel with a partial refresh that leaves unchanged pixels alone from 2026.11.0, which also
   # brings the fuel gauge. A board file's min_version wins over the core's.
   min_version: 2026.11.0
-
-esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
-  flash_size: 32MB
-  cpu_frequency: 240MHz
-  framework:
-    advanced:
-      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
-      enable_idf_experimental_features: true
-
-psram:
-  mode: octal
-  speed: 80MHz
 
 # The log goes out over the board's USB bridge (a CH343 on UART0), which is also how it is flashed.
 logger:

@@ -51,7 +51,7 @@ struct Layout {
   bool upright = false;  // the blocks stand on each other, the first at the bottom
   bool keys = false;
   Box minus, plus;
-  Box blocks;            // the room of all blocks
+  Box blocks;  // the room of all blocks
   int count = MOST;
   int gap = 0;
   // The part of the room the first `level` steps fill: from the bottom of one standing up, from the start of one lying.
@@ -71,6 +71,7 @@ struct Layout {
     return {blocks.x + from, blocks.y, to - from, blocks.h};
   }
 };
+
 constexpr Layout layout(int w, int h, int count, int key_least, int gap) {
   Layout l;
   l.count = count < 1 ? 1 : count;
@@ -101,6 +102,7 @@ struct Pick {
   enum Kind : uint8_t { NONE, MINUS, PLUS, LEVEL } kind = NONE;
   int level = 0;
 };
+
 constexpr Pick pick(const Layout &l, int x, int y) {
   if (l.keys && l.minus.has(x, y)) return {Pick::MINUS, 0};
   if (l.keys && l.plus.has(x, y)) return {Pick::PLUS, 0};
@@ -132,6 +134,7 @@ constexpr int level_of(int value, int low, int high, int count) {
   if (level == 0 && value != low) level = 1;
   return level;
 }
+
 // The value of a count of blocks.
 constexpr int value_of(int level, int low, int high, int count) {
   if (count < 1) return low;
@@ -139,12 +142,13 @@ constexpr int value_of(int level, int low, int high, int count) {
   if (level >= count) return high;
   return low + static_cast<int>(static_cast<long>(high - low) * level / count);
 }
+
 // The value one step down or up from `value`: to the next whole block that way, never past an end.
 constexpr int step(int value, int direction, int low, int high, int count) {
   const int at = level_of(value, low, high, count);
   // A value between two blocks goes to the block below it for a step down, the one above for a step up. A value that is
-  // a block's but for its rounding stands on that block: a lamp set to 90 % is told 230 of 255 and reports 90.2 %, and a
-  // step down from there was 90 % again, for ever (a reTerminal Sticky, 2026-12-03). Less than one percent of the
+  // a block's but for its rounding stands on that block: a lamp set to 90 % is told 230 of 255 and reports 90.2 %, and
+  // a step down from there was 90 % again, for ever (a reTerminal Sticky, 2026-12-03). Less than one percent of the
   // range, so a lamp at 71 % still goes to 70.
   const int exact = value_of(at, low, high, count);
   const int near = (high >= low ? high - low : low - high) / 125;

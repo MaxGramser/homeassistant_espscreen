@@ -129,7 +129,8 @@ class ReferenceTests(unittest.TestCase):
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from aiohttp.test_utils import TestClient, TestServer
 
 

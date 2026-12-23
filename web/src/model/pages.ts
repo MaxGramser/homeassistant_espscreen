@@ -99,7 +99,7 @@ export function sequentialTarget(layout: PageLayout, current: string, direction:
 export type NavigationSettings = { pageButtons: boolean; swipe: boolean; homeButton: boolean; loop?: boolean };
 export type NavigationIntent = { kind: "home" | "back" } | { kind: "tile"; tileId: string }
   | { kind: "previous" | "next" | "swipe-previous" | "swipe-next" };
-/** Shared by the preview and reachability checks. Explicit links are independent
+/** What the reachability check follows. Explicit links are independent
  * of the filtered sequence; excluded pages never acquire a sequential neighbour.
  */
 export function navigationTarget(layout: PageLayout, current: string, intent: NavigationIntent, settings: NavigationSettings) {
@@ -113,22 +113,6 @@ export function navigationTarget(layout: PageLayout, current: string, intent: Na
   }
   const allowed = intent.kind.startsWith("swipe-") ? settings.swipe : settings.pageButtons;
   return allowed ? sequentialTarget(layout, current, intent.kind.endsWith("previous") ? -1 : 1, settings.loop) : current;
-}
-/** Same eight-ID route as firmware. Back never pushes another return entry. */
-export function navigationStep(layout: PageLayout, current: string, history: string[], intent: NavigationIntent, settings: NavigationSettings) {
-  const next = history.slice(-8);
-  if (intent.kind === 'back') {
-    if (!layout.pages.find((page) => page.id === current)?.navigation.excludeFromPagination) return { current, history: next };
-    while (next.length) {
-      const target = next.pop()!;
-      if (target !== current && layout.pages.some((page) => page.id === target)) return { current: target, history: next };
-    }
-    return { current: layout.homePageId, history: next };
-  }
-  const target = navigationTarget(layout, current, intent, settings);
-  if (intent.kind === 'home' && target === layout.homePageId) next.length = 0;
-  if (intent.kind === 'tile' && target !== current) { next.push(current); if (next.length > 8) next.shift(); }
-  return { current: target, history: next };
 }
 export const navigationFooter = (layout: PageLayout, settings: NavigationSettings) => layout.pages.length > 1 && settings.pageButtons;
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
@@ -356,13 +340,14 @@ export function childOf(tile: Tile, id: string): ChildTile {
 const appearanceKeys = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
   mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
   mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
-  energyFlow: "flow", textTemplate: "template",
+  energyFlow: "flow", clockSeconds: "seconds", textTemplate: "template",
   calendarStyle: "style", calendarEntities: "calendars", calendarPlaces: "places", calendarWords: "words", calendarHideWords: "hide_words",
   calendarAllDay: "all_day", calendarTentative: "tentative", calendarPrivate: "private", calendarAhead: "ahead", calendarSoon: "soon",
   calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
   calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
   todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds" } as const;
+  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
+  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
 
 /** A render view, never a second saved or editable layout. */
 export function projectLayout(layout: PageLayout, grid: PageGrid): Layout {
@@ -642,7 +627,7 @@ export function arrangeTiles(layout: PageLayout, grid: PageGrid, entries: { tile
         if (options[wire] !== undefined) Object.assign(appearance, { [key]: clone(options[wire]) });
       }
       const interaction: PageTile["interaction"] = {};
-      for (const key of ["tap", "inline", "controls", "action", "guard", "play", "speaker", "shuffle", "repeat", "tilt_open", "presets", "preset_levels", "button"] as const) {
+      for (const key of ["tap", "inline", "controls", "action", "guard", "play", "speaker", "shuffle", "repeat", "tilt_open", "presets", "preset_levels", "button", "camera"] as const) {
         if (options[key] !== undefined) Object.assign(interaction, { [key]: clone(options[key]) });
       }
       // A key keeps its id: an edit of one key is not a new key.

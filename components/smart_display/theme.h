@@ -56,8 +56,7 @@ enum Role : uint8_t {
   STEPPER_KEY_PRESSED,
   SLIDER_KNOB,          // the round knob of a card's number or volume slider
   SCRIM,                // behind an alert
-  VEIL,                 // the sheet over a busy tile, the haze over the value card
-  SPINNER_TRACK,        // the ring of the busy spinner
+  SPINNER_TRACK,        // the ring of the spinner
   // ---- text
   INK,                  // names, values, words on keys
   INK_SOFT,             // the alert's second line
@@ -174,6 +173,13 @@ enum Role : uint8_t {
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
   PRESET_INK_LIGHT,
+  // ---- what lies over a cover drawn as a window (cover_view_lvgl.h): its round handle and the line where it goes, the
+  // chevrons in the handle, the soft shade under them, and a curtain's rings. Home Assistant's own handle.
+  COVER_KNOB,
+  COVER_MARK,
+  COVER_SHADE,
+  COVER_RING,
+  COVER_RING_DRAWN,
   // ---- an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
   // gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
   // a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
@@ -231,7 +237,6 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* STEPPER_KEY_PRESSED */      {0xE4E4E4, 0x4A4A4A},
   /* SLIDER_KNOB */              {0x111111, 0xE8E8E8},
   /* SCRIM */                    {0x101820, 0x000000},
-  /* VEIL */                     {0xFFFFFF, 0x1A1A1A},
   /* SPINNER_TRACK */            {0xD9DDE2, 0x393D42},
   /* INK */                      {0x1B1B1B, 0xDADADA},
   /* INK_SOFT */                 {0x3A3A3C, 0xBABABA},
@@ -321,6 +326,11 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
+  /* COVER_KNOB */               {0xFFFFFF, 0xF2F4F6},
+  /* COVER_MARK */               {0x5F6A74, 0x3A4149},
+  /* COVER_SHADE */              {0x000000, 0x000000},
+  /* COVER_RING */               {0x77828C, 0x6A747D},
+  /* COVER_RING_DRAWN */         {0xA9B2BA, 0x97A1AA},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
   /* INSTRUMENT_LINE */          {0x2A3A4C, 0x243243},
   /* INSTRUMENT_INK */           {0xEEF3F8, 0xDADFE5},
@@ -615,6 +625,52 @@ constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C
 // Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
 constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
 }  // namespace ha
+// ---- The view behind a cover and what hangs before it (module cover_window, docs/COVERS.md): a picture's colours, the
+// same in both looks; a dark look only dims the day (palette() in module_cover_window.cpp). The sky, the grass, the
+// metal and the plain cloth keep to the tones of Home Assistant's own cover drawing (its frontend's
+// cover-drawing-styles.ts); the cloth of the drawn style is the purple of every cover here. By day, at dusk, at night.
+namespace scene {
+struct View { uint32_t high, low, far, near, orb, cloud, road; };
+constexpr View DRAWN[] = {{0x7CC0F2, 0xDDF1FD, 0xC3E2BA, 0xA3CF96, 0xFFF3C4, 0xFFFFFF, 0xDDDBD6},
+                          {0x6573B8, 0xFBC796, 0x86799F, 0x645F86, 0xFFE3B0, 0xFBE3D4, 0xB79AA6},
+                          {0x1A2140, 0x2C5490, 0x24375C, 0x1B2A48, 0xF2F4F6, 0xFFFFFF, 0x3A4460}};
+constexpr View SEEN[] = {{0x5CA8E8, 0xE4F1F8, 0x5C8F55, 0x8FBF6A, 0xFFF8E2, 0xFFFFFF, 0xCFCBC4},
+                         {0x5E6CA8, 0xFFB877, 0x4B4468, 0x5A5568, 0xFFDCA0, 0xFFDCC4, 0x9A8C93},
+                         {0x0B1430, 0x2C5490, 0x10182A, 0x141E30, 0xF2F4F6, 0xFFFFFF, 0x2A3040}};
+constexpr uint32_t FRAME = 0xF8F7FA, FRAME_LOW = 0xCACBD2, FRAME_DARK = 0x4A4B54, FRAME_DARK_LOW = 0x34353D;
+constexpr uint32_t ROD = 0x6F7A84, ROD_LIGHT = 0xA9B2BA, ROD_DARK = 0x4A535B;   // its metal
+constexpr uint32_t PLASTER = 0xE4E3E1, PAINT = 0xFAFAF9, STEEL = 0x9AA5B0, CLOTH = 0xE4E0D8, CANVAS = 0xF5F5F5;
+constexpr uint32_t GATE = 0x7B858E, ALUMINIUM = 0xB9BEC3, DOOR = 0xEFEFED;
+constexpr uint32_t LAMP = 0xFFC978;  // a lit window far away at night
+constexpr uint32_t UNLIT = 0x000000, BRIGHT = 0xFFFFFF;  // what a colour is mixed with in shade and in light
+// A weather tile that is the sky (module scene_tiles, docs/SCENES.md), the same in both looks: the sky at its top and at
+// its foot, a cloud's underside and its lit side, and what is far away in rain and fog. By day, at dusk and at night, each
+// fair, grey, with snow, in a thunderstorm and full of dust (weather_mood.h, Kind).
+struct Sky { uint32_t high, deep, shade, top, mist; };
+constexpr Sky SKY[3][5] = {
+    {{0x1E6FC4, 0x8CC4F0, 0x8FA5BF, 0xFFFFFF, 0xA9BACB}, {0x39485A, 0x76879A, 0x2C3746, 0x8795A6, 0x8FA0B2}, {0x6E8299, 0xB9C7D6, 0x5F7085, 0xC3CEDB, 0xC9D5E1},
+     {0x1A2230, 0x4C5C70, 0x121926, 0x5A687E, 0x66788E}, {0x7B6A4C, 0xC6A877, 0x574730, 0xCDB58A, 0xBFA47A}},
+    {{0x3D4F92, 0xF2A36B, 0x5B5578, 0xFFC9A0, 0xB08C92}, {0x343A52, 0x8A6F72, 0x2B2D40, 0x8D7B86, 0x7F7480}, {0x58607E, 0xB79C9C, 0x4C5068, 0xB9AAB2, 0xB3A9AF},
+     {0x191C30, 0x5A4A5E, 0x131424, 0x5F5670, 0x62596E}, {0x5E4638, 0xC07F4C, 0x44332A, 0xC7925F, 0xA87C58}},
+    {{0x060B1E, 0x24335E, 0x111A33, 0x3B4A73, 0x2E3A58}, {0x0A0F1C, 0x232C40, 0x0E1422, 0x364056, 0x323C50}, {0x141B2E, 0x3A4560, 0x1B2336, 0x56617C, 0x56617C},
+     {0x070A14, 0x1C2438, 0x090D18, 0x2C3550, 0x2A3348}, {0x1C1712, 0x4A3B28, 0x16120D, 0x5A4A34, 0x4A3C2A}}};
+constexpr uint32_t SUNLIGHT = 0xFFF2D1, LOW_SUN = 0xFFCE94, DROP = 0xDBE8F7, STAR = 0xF0F5FF, SPARK = 0xB7B4FF;
+constexpr uint32_t LAMPLIGHT = 0xFFC670;      // a lamp's light where Home Assistant names no colour
+constexpr uint32_t ON_LIGHT = 0x1C1408;  // words on a lamp's light
+}  // namespace scene
+// The floor a robot vacuum drives on and the robot itself, seen from above (docs/VACUUM.md, "A floor"), in the light and
+// the dark look: the robot's body, rim, turret and eye, its dock, the shadow, and the planks of the wooden floor, as they
+// lie, under the robot's lanes one way and back, their dust and their joints.
+struct Floor { uint32_t body, rim, top, lens, dock, dock_line, shade, plank, plank_clean, plank_clean_back, plank_dust, plank_shade; };
+constexpr Floor floor_drawn[] = {
+  {0xFFFFFF, 0x9FB1BC, 0xE3EBEF, 0x6F8592, 0x5C6870, 0x8C99A1, 0x1B2A33, 0xDDBE97, 0xFFF3DF, 0xF6E2C4, 0x7A6248, 0x3A2A1A},
+  {0xB4BDC3, 0x727F87, 0xC9D0D4, 0x46525A, 0x2A2E32, 0x6C777E, 0x1B2A33, 0x5A4837, 0x8A7257, 0x7B654C, 0x2A2119, 0x1A120A}};
+constexpr uint32_t FLOOR_LIGHT = 0x17B8A6;  // the robot's own light while it works
+// The cloth of a cover in one of the named colours: the button's full colour, a little quieter, as a dyed cloth is.
+inline uint32_t fabric(const std::string &name) {
+  for (const auto &s : KEY_SWATCHES) if (name == s.name) return mix(name == "purple" ? ha::PURPLE : s.key, 0x8A8A8A, 214);
+  return 0;
+}
 
 // ---- Home Assistant's colours on their way to the glass: state(), foreground(), tint() and icon() are parts
 // (theme_parts.h), since a glass of ink has none of them as a colour.
@@ -801,7 +857,7 @@ inline uint32_t of(lv_color_t value) { return lv_color_to_u32(value) & 0xFFFFFF;
 constexpr uint8_t NONE = 0xFF;
 enum class Paint : uint8_t {
   page, page_soft, page_pressed, card, raised, key, key_pressed, track, ink, ink_soft, muted, subtle, slate,
-  scrim, veil, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
+  scrim, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
 };
 struct PaintRoles { uint8_t bg, border, text, line, arc; };
 inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
@@ -819,7 +875,6 @@ inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
   /* subtle */              {NONE, NONE, SUBTLE, NONE, NONE},
   /* slate */               {NONE, SLATE, SLATE, SLATE, NONE},
   /* scrim */               {SCRIM, NONE, NONE, NONE, NONE},
-  /* veil */                {VEIL, NONE, NONE, NONE, NONE},
   /* accent_tint */         {ACCENT_TINT, NONE, NONE, NONE, NONE},
   /* accent_bright */       {ACCENT_BRIGHT, NONE, NONE, NONE, NONE},
   /* button_dark */         {BUTTON_DARK, NONE, ON_ACCENT, NONE, NONE},

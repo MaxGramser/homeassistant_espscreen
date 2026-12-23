@@ -46,6 +46,16 @@ a:hover { text-decoration: underline; }
 
 /* ---- Shell ---- */
 /* The sidebar's width is the page's (stores/sidebar.ts, app 0.4.85): dragged by its edge, or folded to its icons. */
+/* Before the editor is here (index.html): the mark, its four tiles one after another. Not in the first moment, so an
+   editor that is there at once starts as it always did. */
+.splash { position: fixed; inset: 0; display: grid; place-items: center; animation: splash-in 0.3s ease 0.25s backwards; }
+.splash svg > * { transform-box: fill-box; transform-origin: center; animation: splash 1.6s ease-in-out infinite; }
+.splash svg > :nth-child(2) { animation-delay: 0.15s; }
+.splash svg > :nth-child(4) { animation-delay: 0.3s; }
+.splash svg > :nth-child(3) { animation-delay: 0.45s; }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash { 0%, 60%, 100% { opacity: 1; transform: none; } 30% { opacity: 0.45; transform: scale(0.88); } }
+@media (prefers-reduced-motion: reduce) { .splash svg > * { animation: none; } }
 .app { display: grid; grid-template-columns: var(--side-w, 248px) minmax(0, 1fr); height: 100%; min-height: 100vh; transition: grid-template-columns 0.16s ease; }
 .app.side-resizing { transition: none; cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .app.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
@@ -74,7 +84,13 @@ a:hover { text-decoration: underline; }
 .brand .channel-chip { flex: none; padding: 1px 7px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 /* The logo and, beside it, the button that folds the sidebar to its icons: quiet until the sidebar is pointed at. */
 .side-top { display: flex; align-items: center; gap: 2px; }
-.side-top .brand { flex: 1; min-width: 0; }
+.side-top .brand { flex: 1; min-width: 0; position: relative; container: brand / inline-size; }
+/* The name is never cut short: where a build's ring leaves the dev app's chip no room beside it, the chip stands small
+   on the logo's corner, as it does on the folded sidebar. */
+.brand .txt { flex: none; }
+@container brand (max-width: 136px) {
+  .brand .channel-chip { position: absolute; top: -2px; left: 20px; padding: 0 4px; font-size: 9px; }
+}
 .side-fold { flex: none; width: 28px; height: 28px; border-radius: 7px; font-size: 17px; color: var(--muted); opacity: 0; transition: opacity 0.12s; }
 .side:hover .side-fold, .side-fold:focus-visible, .side-fold[aria-pressed="true"] { opacity: 1; }
 .side-fold:hover { background: var(--surface-2); color: var(--ink); }
@@ -216,6 +232,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */
@@ -345,16 +363,17 @@ a:hover { text-decoration: underline; }
 
 /* Main head */
 /* The head's three parts never lie over each other. The state and its key at the right take what they need: they are
-   what a change waits on, and their words are as long as the language makes them. The tabs stand in the middle while
-   both sides have room, the name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
-   is under 900 px the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
+   what a change waits on, and their words are as long as the language makes them. The tabs stand right after the
+   screen's name and stay there: in the middle they moved sideways each time the state changed its words or the
+   inspector opened, under a pointer on its way to one of them. The name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
+   is under 960 px (four tabs, measured in German, French, Spanish, Hungarian and Russian) the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
    2026-11-29 the right part had half of what the tabs left and lay over them when it needed more: with a tile
    selected and a change unsaved, "Save & send" covered two of the three tabs on a window of 1500 px. */
-.main-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
+.main-head { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
 .main-head .tabs, .main-head .tabs > button { min-width: 0; }
 .main-head .tabs .tab-word { overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 961px) {
-  @container head (max-width: 900px) {
+  @container head (max-width: 960px) {
     .main-head .tabs .tab-word { display: none; }
     .main-head .tabs > button { padding: 5px 10px; }
   }
@@ -384,10 +403,6 @@ a:hover { text-decoration: underline; }
 .status-row > b { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; text-align: right; }
 .status-row > b.warn { color: var(--warn); }
 .status-why { margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
-.menu { position: absolute; top: 38px; right: 0; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: grid; z-index: 6; }
-.menu button { text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--ink); display: flex; justify-content: space-between; gap: 12px; width: 100%; }
-.menu button small { color: var(--muted); display: inline; }
-.menu button:hover:not(:disabled) { background: var(--surface-2); }
 
 /* Body: the pages with the library drawer under them, and the inspector in a column of its own on the right while
    something is selected (app 0.4.32). Nothing lies over anything else. */
@@ -437,23 +452,13 @@ a:hover { text-decoration: underline; }
    around it keep the rings of a chosen page or tile, which stand just outside, from being cut off. */
 .pages { display: flex; gap: 18px; align-items: flex-start; overflow-x: auto; padding: 5px 5px 8px; margin: -5px -5px -3px; }
 /* The firmware's own pixels, drawn at the size the page gives them. */
-.firmware-preview { position: relative; width: 100%; overflow: hidden; touch-action: none; user-select: none; }
-.firmware-preview.still { pointer-events: none; }
-.firmware-preview canvas { display: block; width: 100%; height: 100%; image-rendering: auto; }
-/* Until the first frame the preview says in words what it is doing, where the screen will be (FirmwarePreview.vue). */
-.firmware-preview.waiting { background: var(--surface-2); }
-.firmware-preview-status { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; color: var(--ink); }
-.firmware-preview-status .spin { width: 22px; height: 22px; }
-.firmware-preview-status b { font-size: 14px; }
-.firmware-preview-status p { max-width: 380px; margin: 0; font-size: 12.5px; color: var(--muted); }
-.firmware-preview-status.failed b { color: var(--danger); }
-.firmware-preview-error { margin-top: 8px; font-size: 12.5px; color: var(--danger); }
-.firmware-preview-note { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.firmware-preview { position: relative; width: 100%; overflow: hidden; pointer-events: none; }
+.firmware-preview canvas { display: block; width: 100%; height: 100%; }
 .page { flex: 0 0 var(--page-width, var(--mockup-width, 292px)); display: grid; gap: 8px; }
 /* What the editor lays over a tile to work on it (the key that removes it, the handles that size it) is no part of the
    glass: it keeps its own size whatever scale the page is shown at (stores/canvas.ts pageScale), so it is as easy to hit
    on a tablet's small tiles as on a small screen's large ones. */
-.device-fit .tile > .remove, .device-fit .round-tile > .remove { transform: scale(calc(1 / var(--page-scale, 1))); transform-origin: 100% 0; }
+.device-fit .tile > .remove { transform: scale(calc(1 / var(--page-scale, 1))); transform-origin: 100% 0; }
 .device-fit .resize-handle.columns { transform: translate(50%, -50%) scale(calc(1 / var(--page-scale, 1))); }
 .device-fit .resize-handle.rows { transform: translate(-50%, 50%) scale(calc(1 / var(--page-scale, 1))); }
 /* The page is as wide as its glass and no wider: the glass keeps its proportions from its width, and the cards' least
@@ -463,13 +468,28 @@ a:hover { text-decoration: underline; }
 /* The head of a page (app 0.3.19): its handle with its number, its title, Home when it is Home, the cells in use and
    one menu for everything else. */
 .page-head { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 0 0 2px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; }
-.page-head .page-name { font-weight: 650; color: var(--ink); font-size: 12.5px; }
+.page-head .page-name { font-weight: 500; color: var(--muted); font-size: 12px; }
 .page-head .page-name.muted { color: var(--muted); font-weight: 500; }
-.page-head .page-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The page's title is its name and is typed in its place (DevicePage.vue): a field that looks like the words until it
+   is pointed at, as wide as what it holds. "Page 2" beside it is the page's place in the row, quieter than the name. */
+.page-head .page-title { position: relative; display: inline-grid; min-width: 3ch; max-width: 100%; flex: 0 1 auto; }
+.page-head .page-title::after { content: attr(data-value) " "; grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 2px 6px; font-size: 12.5px; font-weight: 650; overflow: hidden; }
+.page-head .page-title > input { grid-area: 1 / 1; width: 100%; min-width: 0; height: 24px; padding: 2px 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink);
+  font: inherit; font-size: 12.5px; font-weight: 650; text-overflow: ellipsis; box-shadow: none; }
+.page-head .page-title > input::placeholder { color: var(--ink-2); font-weight: 550; opacity: 1; }
+.page-head .page-title > input:hover { border-color: var(--line-strong); cursor: text; }
+.page-head .page-title > input:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: var(--focus); }
+/* Its free room opens the page's settings, and says so under the pointer. */
+.page-head { cursor: pointer; border-radius: 8px; }
+@media (hover: hover) { .page-head:hover { background: var(--surface-2); } .page-head:hover .page-menu { color: var(--ink); } }
 .page-head.selected .grab, .page-head.selected .page-name { color: var(--kind-page); }
 .home-chip, .detail-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; }
 .home-chip { color: var(--accent); background: var(--accent-soft); }
-.home-chip.movable { cursor: grab; touch-action: none; }
+.home-chip.movable { cursor: grab; touch-action: manipulation; }
+/* Carried to another page: the label under the pointer, faint where it came from, dashed on the page that gets it. */
+.home-chip.leaving { opacity: 0.35; }
+.home-chip.landing { outline: 1.5px dashed var(--accent); outline-offset: -1px; }
+.page.home-lands .device { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .detail-chip { color: var(--ink-2); background: var(--seg); font-weight: 500; }
 .home-chip .ui-icon, .detail-chip .ui-icon { font-size: 13px; }
 .page-side { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
@@ -479,6 +499,7 @@ a:hover { text-decoration: underline; }
    it keeps the accent under the pointer. The ghost that follows the pointer is this same chip, taken out of the
    label onto the body, so it carries its own look and not the label's. */
 .grab { display: flex; align-items: center; gap: 3px; margin: -3px 0 -3px -4px; padding: 3px 6px 3px 2px; border-radius: 7px; font-size: 12.5px; font-weight: 650; color: var(--ink); white-space: nowrap; cursor: grab; touch-action: manipulation; flex: none; }
+.page-head .grab { font-weight: 500; color: var(--ink-2); font-size: 12px; }
 .grab .grip { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .grab:hover, .grab:focus-visible { color: var(--accent); background: var(--accent-soft); }
 .drag-ghost.grab { margin: 0; background: var(--surface); border: 1px solid var(--line); color: var(--accent); cursor: grabbing; }
@@ -494,111 +515,99 @@ a:hover { text-decoration: underline; }
 
 /* The device mock keeps the Guition light palette on purpose: it is the screen, not the page. */
 /* The mockup is the screen's own glass and its own grid of cells: --screen-aspect, --screen-columns and
-   --screen-rows come from what the screen reported (stores/canvas.ts deviceStyle). The .compact class is the compact look
-   of a small screen, not a board any more. */
+   --screen-rows come from what the screen reported (stores/canvas.ts deviceStyle). */
 /* The glass's colours are the firmware's roles (model/glass-colours.ts). */
 .device { background: var(--glass-page); border-radius: 18px; padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; color: var(--glass-ink); aspect-ratio: var(--screen-aspect, 1 / 1); }
-.bar-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
-.bar-wrap:hover { background: #dedede; }
+.bar-wrap, .foot-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
+/* A wash over the bar the firmware drew, never a ground of its own: the bar stays readable under the pointer. */
+.bar-wrap:hover::after, .foot-wrap:hover::after { content: ""; position: absolute; inset: 1px -6px; border-radius: 12px; background: color-mix(in srgb, var(--glass-ink) 10%, transparent); pointer-events: none; }
 /* Inside the bar, not around it: on a compact look the bar meets the glass's top edge, and a ring outside it stood on
    the page instead. */
-.bar-wrap.selected { outline: 2px dashed var(--kind-bar); outline-offset: -2px; }
-.bar-wrap svg { display: block; width: 100%; height: auto; }
+/* In the ink of the glass it lies on, so it shows on a dark one too, and a little into the margin beside the bar: its
+   first mark and its last digits stand at the bar's very edges, and a ring there ran through them. */
+.bar-wrap.selected::before, .foot-wrap.selected::before { content: ""; position: absolute; inset: 1px -6px; border: 2px dashed var(--glass-ink); border-radius: 12px; pointer-events: none; }
 .tiles { display: grid; grid-template-columns: repeat(var(--screen-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--screen-rows, 3), minmax(0, 1fr)); gap: 8px; min-height: 0; }
 /* manipulation, not pan-y (app 0.2.78): on a phone the row of pages scrolls sideways, also when the swipe starts on a
    tile. The hold before a drag and the blocked touchmove during one still keep the page from scrolling. */
-/* A card's letters are the screens' Roboto, laid side by side without kerning as LVGL lays them (app 0.4.90). */
-.device .tile { font-family: "Bar Roboto", var(--ui-font); font-kerning: none; }
-.tile { position: relative; background: #fff; border: 1px solid #dcdcdc; border-radius: 12px; padding: 8px 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 0; cursor: pointer; text-align: left; overflow: hidden; isolation: isolate; color: #1b1b1b; touch-action: manipulation; }
-.tile:hover { border-color: #b9c4d3; }
-.tile.chosen { outline: 2px solid var(--kind-tile); outline-offset: 1px; }
+/* A card is the firmware's own drawing (components/TileFace.vue): the frame around it is the editor's, and holds nothing
+   of the card's own look but its corner while it waits. */
+.tile { position: relative; border-radius: var(--card-corner, 12px); min-height: 0; cursor: pointer; isolation: isolate; touch-action: manipulation; }
+/* The card that is open in the inspector: a ring that lies on the card's own edge, with the firmware's corner, drawn over
+   the picture (an outline around it left the page's ground showing between ring and card in Safari). As thick on a page
+   shown small as on a large one, with a halo so it shows on a dark glass and against a dark card too. */
+.tile.chosen { z-index: 2; }
+.tile.chosen::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  border: calc(2.5px / var(--page-scale, 1)) solid var(--accent); box-shadow: 0 0 0 calc(5px / var(--page-scale, 1)) color-mix(in srgb, var(--accent) 26%, transparent); }
 /* What can be carried (drag.ts vDrag) is held, not read: a finger held on it selects no text and opens no menu or picture
    drag of the browser's own, which on Android ended the pointer under a tile being carried. */
 [data-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 [data-drag] img { -webkit-user-drag: none; }
-.tile.wide { grid-column: span var(--screen-wide-span, 2); flex-direction: row; align-items: center; gap: 8px; }
-.tile.bare { background: transparent; border-style: dashed; border-color: #c3c9d0; }
-.tile.placeholder { opacity: 0.55; border: 2px dashed var(--accent); background: var(--accent-soft); cursor: default; }
-.tile .ic { font-size: 18px; line-height: 1; color: #1b1b1b; flex: none; }
-.tile .lead { display: grid; gap: 2px; min-width: 0; flex: 1; align-content: end; }
-.tile.wide .lead { display: flex; align-items: center; gap: 8px; align-content: initial; }
-.tile .tx { display: grid; min-width: 0; gap: 1px; }
-.tile .head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.tile .head.top { flex: none; }
-.tile .nm { font-size: 11.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .st { font-size: 10.5px; color: #5a5f66; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.device.compact .tile { padding: 6px 7px; }
-.device.compact .tile .nm { font-size: 10.5px; }
-/* A name with room (a single column standing up, a double-width card) a little larger, as the screen draws it
-   (runtime_tiles::name_font). */
-.device.compact.roomy .tile:not(.full) .nm, .device.compact .tile.wide .nm { font-size: 12.5px; }
-.device.compact .tile .ic { font-size: 15px; }
-.device.compact .tile .head { gap: 6px; }
-/* The screen's own numbers on its short tiles: 4 px above and below, an 8 px slider. */
-.device.compact .tile:has(> .mini-slider) { padding-block: 4px; gap: 3px; }
-.device.compact .tile .mini-slider { height: 8px; }
-.tile .mini-slider { height: 10px; border-radius: 5px; background: linear-gradient(to right, #ffbf38 60%, #fff1d3 60%); flex: none; width: 100%; }
-/* A control that fills its room takes every cell after the first, as the screens draw it (runtime_tiles::rest_content_width):
-   the first cell keeps the name, and the control the rest of the card once a gap between two cards and both paddings
-   (--tile-between) are off. On a card of two cells that is half its room; --tile-cols is the card's span. */
-.tile.wide { --tile-between: 26px; --tile-fill: calc(100% - (100% - (var(--tile-cols, 2) - 1) * var(--tile-between)) / var(--tile-cols, 2) - var(--tile-between)); }
-.device.compact .tile.wide { --tile-between: 22px; }
-.tile.wide .mini-slider { width: var(--tile-fill); }
-.tile.wide .ctl.fill { width: var(--tile-fill); }
-.tile.wide .ctl.fill .range, .tile.wide .ctl.fill .stp { flex: 1; min-width: 0; }
-.tile.wide .ctl.fill .stp { justify-content: space-between; }
-/* The -/+ pill of a wide card at the screen's own size (model/ui-scale.ts, runtime_tiles stepper_keys): its height,
-   white round keys inset in the grey, and the number in the largest face that fits between them, watch_value first. */
-.tile.wide .ctl.fill .stp { container-type: inline-size; height: var(--pill-h); padding: 0 var(--pill-in); gap: var(--pill-in); border-radius: 999px; }
-.tile.wide .ctl.fill .stp > .mdi { flex: none; display: grid; place-items: center; width: var(--pill-key); height: var(--pill-key); border-radius: 50%; background: #fff; font-size: calc(var(--pill-key) * .55); }
-.tile.wide .ctl.fill .stp > b, .tile.wide .ctl.fill .stp .range-chip b { font-weight: 500; line-height: 1; white-space: nowrap;
-  font-size: min(var(--face-watch), max(var(--face-text), calc((100cqw - 2 * var(--pill-key) - 4 * var(--pill-in)) / var(--pill-ems, 2.3)))); }
-.tile.wide .ctl.fill .stp .range-chip { height: var(--pill-key); margin: 0; }
-.tile.wide .ctl.fill .stp .range-chip { gap: calc(var(--chip-pad) / 2); padding: 0; }
-.tile.wide .ctl.fill .stp .range-chip .end-icon { font-size: var(--chip-icon); line-height: 1; }
-/* Inside the chip (its own container): the room beside its icon, as range_chip measures it. */
-.tile.wide .ctl.fill .stp .range-chip b { font-size: var(--chip-face, min(var(--face-watch), max(var(--face-text), calc((100cqw - 2 * var(--pill-in)) / var(--chip-ems, 2))))); }
-.tile .ctl { flex: none; display: flex; align-items: center; gap: 4px; color: #1b1b1b; }
-/* A cover laid out by its room (firmware 0.57.0): its controls in the right half of a wide card, under the head of a card
-   of one cell (CoverCell, CoverTilePreview measures what it is given). */
-.tile.wide .ctl.cover-row { flex: none; width: 50%; align-self: stretch; }
-.tile .tog { width: 30px; height: 17px; border-radius: 9px; background: #2196f3; position: relative; }
-.tile .tog::after { content: ""; position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
-.tile .tog.off { background: #c9ccd1; }
-.tile .tog.off::after { right: auto; left: 2px; }
-.tile .ic.lit { color: #d9930f; }
-/* A live camera tile (app 0.2.91): the picture's rounded square stands in for the icon on the mockup. */
-.tile .ic.thumb { width: 28px; height: 28px; border-radius: 7px; background: #d7dbe1; display: grid; place-items: center; font-size: 15px; color: #5a5f66; }
-.tile.full .ic.thumb { width: 54px; height: 54px; border-radius: 12px; font-size: 26px; }
-.device.compact .tile .ic.thumb { width: 22px; height: 22px; font-size: 12px; }
-.tile .big { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .big small { display: inline; font-size: 10.5px; font-weight: 500; color: #5a5f66; margin-left: 2px; }
-.device.compact .tile .big { font-size: 16px; }
-.tile .range { width: 56px; height: 14px; border-radius: 7px; background: linear-gradient(to right, #2196f3 35%, #d3e8fb 35%); }
-.tile .key { height: 20px; min-width: 22px; padding: 0 5px; border-radius: 6px; background: #eceef1; display: grid; place-items: center; font-size: 12px; }
-.tile .stp { display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 10px; background: #eceef1; font-size: 11px; font-weight: 600; }
-.tile .stp .mdi { font-size: 12px; }
-.tile .run { height: 20px; padding: 0 9px; border-radius: 10px; background: #eceef1; font-size: 11px; font-weight: 600; line-height: 20px; }
-.tile .remove, .round-tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; }
-/* A tile's own remove key, not those of the keys drawn on it (a bedside clock's round keys have their own). */
-.tile:hover > .remove, .tile:focus-within > .remove, .round-tile:hover > .remove, .round-tile:focus-within > .remove { opacity: 1; }
-.tile .remove:hover, .round-tile .remove:hover { color: var(--danger); border-color: #e7b4b0; background: #fff; }
-@media (hover: none) { .tile .remove, .round-tile .remove { opacity: 1; } }
-.tile .clockface { width: 46px; height: 46px; margin: auto; }
-.tile.wide .clockface { margin: 0; flex: none; }
-/* The energy card's diagram fills its card, as the screen draws it (app 0.4.77). */
-.tile .energy-diagram { width: 100%; height: 100%; min-height: 0; }
-/* A template tile Home Assistant rendered empty is bare on the screen (module text_card); the editor keeps a dashed
-   outline so it can still be found and chosen. */
-.tile:has(.text-face.empty) { background: transparent; border-color: transparent; outline: 1px dashed var(--line-strong); outline-offset: -1px; }
-.cell { min-height: 0; border: 1px dashed #cfd4da; border-radius: 12px; background: transparent; color: #a3abb5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 500; cursor: pointer; padding: 6px; }
+.tile.placeholder:not(:has(> .face-glass)) { opacity: 0.55; }
+.device .tile.placeholder { cursor: default; }
+/* The firmware's card, cut from the page it stands on (stores/faces.ts take). A card of an earlier visit, or one drawn for
+   other cells while the new one comes, stands dimmed. */
+.face-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.face-glass.kept { opacity: 0.82; }
+/* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
+.face-glass.cut { object-fit: cover; object-position: left top; }
+/* Off its page, a card shows no ground of the page at its corners. */
+.drag-ghost .face-glass, .tile-resize-preview .face-glass { border-radius: var(--card-corner, 12px); }
+.face-here { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+.tile.placeholder > .face-glass { opacity: 0.55; }
+/* The parts the firmware says a card has: no look of their own, only a place that answers. */
+.face-part { position: absolute; }
+.face-key { border-radius: 50%; cursor: pointer; }
+.face-key:hover { background: rgba(127, 127, 127, 0.18); }
+.face-key.insert-here, .face-key-free.insert-here { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.face-key-free { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed var(--glass-muted); background: transparent;
+  color: var(--glass-muted); display: grid; place-items: center; font-size: 15px; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
+.tile:hover > .face-key-free, .face-key-free:focus-visible, .face-key-free.insert-here { opacity: 1; }
+/* While the firmware has not drawn the card yet: the card's place in the page's own colours, and its name. */
+.face-wait { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--glass-card);
+  border: 1px solid var(--glass-line); color: var(--glass-muted); font-size: 12px; font-weight: 500; overflow: hidden; animation: face-wait 1.6s ease-in-out infinite alternate; }
+.face-wait .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Its own picture did not come (a camera that is away): its name and why, and nothing that turns. */
+.face-wait.still { animation: none; opacity: 0.9; }
+.face-wait.still .words { display: grid; min-width: 0; }
+.face-wait.still b { font-weight: 600; color: var(--glass-ink-soft); }
+/* Nothing can be drawn in this browser: its icon, its name and what it is, enough to lay a page out by. */
+.face-wait.named { opacity: 1; gap: 7px; padding: 4px 7px; }
+.face-wait.named .mdi { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+.face-wait.named .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: 11px; line-height: 1.25; }
+.face-wait.named small { font-size: 10px; }
+.face-wait.still small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
+.face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);
+  border: 1px solid var(--glass-line); color: var(--glass-ink-soft); font-size: 12px; overflow: hidden; }
+.face-unseen .mdi { font-size: 20px; line-height: 1; color: var(--glass-muted); }
+.face-unseen .words { display: grid; min-width: 0; }
+.face-unseen b, .face-unseen small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.face-unseen b { font-weight: 600; }
+.face-unseen small { font-size: 11px; color: var(--glass-muted); }
+.face-unseen .where { white-space: normal; }
+/* In a small card its name and plugin, in a larger one also what it shows and where. */
+.tile[data-rows="1"] .face-unseen .example, .tile[data-rows="1"][data-columns="1"] .face-unseen .where { display: none; }
+@keyframes face-wait { from { opacity: 0.55; } to { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .face-wait { animation: none; } }
+.tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; z-index: 1; }
+.tile:hover > .remove, .tile:focus-within > .remove { opacity: 1; }
+.tile .remove:hover { color: var(--danger); border-color: #e7b4b0; background: #fff; }
+@media (hover: none) { .tile .remove { opacity: 1; } }
+/* An empty cell, in the page's own colours: the glass's quiet words and lines (model/glass-colours.ts). */
+.cell { min-height: 0; border: 1px dashed var(--glass-tick); border-radius: 12px; background: transparent; color: var(--glass-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 500; cursor: pointer; padding: 6px; }
 .cell span { font-size: 18px; line-height: 1; }
 .cell small { font-size: 10.5px; color: inherit; }
-.cell:hover, .cell:focus-visible { border-color: #9eb6cf; color: #4b5563; background: #f6f7f9; }
+.cell:hover, .cell:focus-visible { border-color: var(--glass-muted); color: var(--glass-ink-soft); background: var(--glass-page-soft); }
 .cell.insert-here { border: 2px dashed var(--accent); color: var(--accent); background: var(--accent-soft); }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
 .device.drag-glass > .tile { width: 100%; height: 100%; box-sizing: border-box; }
+/* The band of a section under the pointer: a part of the glass, without the page's ground at its corners. */
+.drag-ghost .section-head { border-radius: 12px; overflow: hidden; }
+.drag-ghost.home-chip { background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: grabbing; }
+/* A row of a list or a page on the map under the pointer (composables/liftedCopy.ts); nothing is selected meanwhile. */
+.lifting { -webkit-user-select: none; user-select: none; }
+.lifting, .lifting * { cursor: grabbing !important; }
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; opacity: 0.92; box-shadow: var(--shadow); border-radius: 12px; }
 
 /* Library: a drawer along the bottom (app 0.4.32). Folded it is its head alone; it glides open to the height it was
@@ -815,10 +824,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .nav-row .tx { flex: 1; display: grid; min-width: 0; }
 .nav-row .tx b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-row .tx small { font-size: 11.5px; }
-.nav-row-end { display: flex; align-items: center; gap: 4px; color: var(--muted); flex: none; }
-.nav-row-end small { font-size: 11px; }
-.nav-row-chevron, .nav-row-end .ui-icon { color: var(--muted); font-size: 18px; }
-.nav-row-lead { color: var(--ink-2); font-size: 18px; }
+.nav-row-chevron { color: var(--muted); font-size: 18px; }
 .disclosure { display: inline-flex; align-items: center; gap: 2px; justify-self: start; color: var(--accent); font-weight: 500; font-size: 12px; padding: 2px 4px 2px 0; }
 .disclosure .ui-icon { font-size: 16px; }
 .search-field { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); padding: 0 10px; transition: border-color 0.12s, box-shadow 0.12s; }
@@ -907,14 +913,17 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
    font, each part a place to tap, the chosen one raised with the accent ring. Hidden items stand dashed, items the glass
    leaves out for want of room dashed in orange. Items that don't fit beside the title go on the next line, and many items
    (more than six) stand under the title in lines of their own. The bar stays while the part under it scrolls. */
-.bar-body, .page-body, .tile-body { padding-top: 0; }
-.bar-anchor, .page-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bar-body, .page-body, .tile-body:has(> .bar-anchor) { padding-top: 0; }
+.bar-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bar-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); font-family: "Bar Roboto", var(--ui-font); min-width: 0; }
 .strip-slot { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 6px; border-radius: 8px; color: var(--glass-ink); font-size: 12.5px; white-space: nowrap; flex: none; touch-action: pan-y; }
 .strip-slot .mdi { font-size: 17px; line-height: 1; }
 .strip-slot:hover:not(:disabled):not([data-state="active"]) { background: rgba(0, 0, 0, 0.06); }
-.strip-slot[data-state="active"] { background: #ffffff; box-shadow: 0 1px 3px rgba(20, 24, 40, 0.18), 0 0 0 2px var(--accent); }
+/* The chosen part: a wash of the glass's own ink and the ring, so its words stay readable on a light and a dark glass. */
+.strip-slot[data-state="active"] { background: color-mix(in srgb, var(--glass-ink) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
 .strip-left { flex: 1 1 auto; min-width: 110px; max-width: 100%; gap: 6px; }
+/* A page without a title: its Home mark alone, or an empty place to click, and no line of its own for the +. */
+.strip-left.bare { min-width: 34px; }
 .bar-strip.wrap .strip-left { flex-basis: 100%; }
 .strip-title { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .strip-home { font-size: 16px; flex: none; }
@@ -924,7 +933,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
 .strip-item.is-overflow::after { border-color: #a35f00; }
-.strip-item.dragging { cursor: grabbing; }
+.strip-item.dragging { opacity: 0.45; }
 /* Pulled off the strip: let go, it is taken off. */
 .strip-item.leaving { opacity: 0.4; }
 .strip-item.leaving::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--danger); border-radius: 6px; pointer-events: none; }
@@ -951,26 +960,17 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bar-part > .picker .icon-list { max-height: none; overflow: visible; }
 .bar-part > .topbar-add { display: grid; gap: 14px; }
 .bar-part > .insp-sec > .insp-sec-head, .bar-part > .insp-sec > .insp-sec-body { padding-left: 0; padding-right: 0; }
-/* The page in small at the head of its settings (app 0.4.89, PageInspector.vue): its top bar, which opens the bar's
-   inspector, its cells, and its place in the Dock. The part chosen is ringed in the accent. */
-.mini-page { display: grid; gap: 4px; padding: 5px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); }
-.mini-page > button { border-radius: 8px; color: var(--glass-ink); }
-.mini-page > button:hover { background: rgba(0, 0, 0, 0.06); }
-.mini-page > button[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.mini-bar { display: flex; align-items: center; gap: 4px; padding: 2px 4px; }
-.mini-bar > .ui-icon { color: #5a5f66; font-size: 16px; flex: none; }
-.mini-bar .bar-preview svg { display: block; width: 100%; height: auto; }
-.mini-tiles { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 4px; padding: 3px; }
-.mini-tiles i { height: 26px; border-radius: 6px; background: #ffffff; display: block; }
-.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 5px; margin: 0 32px; background: rgba(0, 0, 0, 0.07); border-radius: 11px !important; }
+/* The Dock in small in a page's settings (PageInspector.vue): every page it shows, as its icon or its picture, and this
+   page ringed in the accent. */
+.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 6px; background: var(--glass-page); color: var(--glass-ink); border-radius: 11px; }
 .dock-chip { width: 30px; height: 24px; border-radius: 6px; background: #ffffff; display: grid; place-items: center; }
 .dock-chip .mdi { font-size: 15px; line-height: 1; }
-.dock-chip.me { box-shadow: 0 0 0 1.5px #1b1b1b; }
+.dock-chip.me { box-shadow: 0 0 0 2px var(--accent); }
 .dock-pic { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; width: 16px; height: 12px; }
 .dock-pic i { background: #5a5f66; border-radius: 1.5px; opacity: 0.5; }
 .dock-empty { font-size: 11px; color: #5a5f66; padding: 4px; }
 /* On a low window (a phone's sheet) the small bar or page scrolls with the rest, so the settings under it keep room. */
-@media (max-height: 720px) { .bar-anchor, .page-anchor { position: static; } }
+@media (max-height: 720px) { .bar-anchor { position: static; } }
 /* The way back to what opened this inspector (app 0.4.89): its name, before the rest of the head. */
 .dr-back { display: flex; align-items: center; gap: 1px; height: 30px; padding: 0 8px 0 2px; margin-right: -3px; border-radius: 8px; color: var(--accent); font-weight: 500; font-size: 12.5px; flex: none; max-width: 120px; }
 .dr-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -982,9 +982,6 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 /* As tall as the folded library beside it (Library.vue HEAD), so their top lines meet. */
 .dr-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; min-height: 49px; padding: 7px 12px; border-top: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .dr-foot .spacer { flex: 1; }
-.live { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--glass-page); color: var(--glass-ink); justify-items: start; }
-.live small { color: #5a5f66; }
-.live svg { display: block; height: 28px; }
 .option { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); width: 100%; text-align: left; }
 .option:hover:not(:disabled) { border-color: var(--accent); }
 .option .mdi { font-size: 20px; width: 26px; text-align: center; color: var(--ink-2); flex: none; }
@@ -998,7 +995,6 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 /* Screen settings tab */
 .settings { padding: 22px; overflow: auto; display: grid; gap: 14px; align-content: start; grid-column: 1 / -1; }
 .settings .status { font-size: 12px; color: var(--muted); }
-.set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
 .set-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 8px; }
 .set-card h4 { display: flex; align-items: center; gap: 8px; padding: 10px 0 8px; }
 .set-card h4 .mdi { color: var(--muted); font-size: 16px; }
@@ -1007,18 +1003,11 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .set-card > .s-action { padding: 2px 0 4px; }
 .srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .srow > .s-label { color: var(--ink-2); }
-/* A choice of several (the rotation's four angles) goes under its name when the card is too narrow for both, and never
-   past the card's edge. */
-.srow.setting-choice { flex-wrap: wrap; row-gap: 6px; }
-.srow.setting-choice .s-control { margin-left: auto; max-width: 100%; min-width: 0; }
-.srow.setting-choice .seg { max-width: 100%; }
-.srow.setting-choice .seg button { padding-inline: 9px; }
 .srow.inactive .s-label, .srow.inactive .s-control { opacity: 0.45; }
 /* The row ⌘K found: a soft wash that fades, so the eye lands on it. */
 .srow.spotlit { animation: spotlit 1.6s ease-out; border-radius: 8px; }
 @keyframes spotlit { 0%, 35% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { .srow.spotlit { animation: none; background: var(--accent-soft); } }
-.settings.offline .set-grid { opacity: 0.6; }
 .step { display: inline-flex; align-items: center; gap: 2px; }
 .step button { width: 26px; height: 26px; border-radius: 6px; color: var(--ink-2); background: var(--seg); display: grid; place-items: center; }
 .step button .mdi { font-size: 15px; }
@@ -1046,12 +1035,13 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .set-link-tx { display: grid; gap: 2px; min-width: 0; }
 .set-link-tx b { font-weight: 500; font-size: 14px; color: var(--ink); }
 .set-link-tx small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.set-link-control { display: inline-flex; align-items: center; cursor: default; }
+.set-link-control { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
 .set-link-arrow { color: var(--muted); font-size: 20px; }
 .set-head { display: grid; gap: 4px; justify-items: start; }
 .set-head h1, .set-head h2 { font-size: 20px; }
 .set-head p { color: var(--muted); font-size: 13px; max-width: 62ch; }
 .set-back { display: inline-flex; align-items: center; gap: 2px; margin-left: -4px; padding: 2px 6px 2px 2px; border-radius: 6px; color: var(--accent); font-size: 12.5px; font-weight: 500; background: none; }
+.app.phone .set-back { min-height: 40px; }
 .set-back:hover { background: var(--accent-soft); }
 .set-back .ui-icon { font-size: 16px; }
 .set-column > .set-card, .set-column > .card { width: 100%; }
@@ -1106,64 +1096,28 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .field > .f-label, fieldset legend { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
 fieldset:disabled { opacity: 0.6; }
-/* min-width: 0 so the row of cards takes the width it is given: a grid of its own inside a grid keeps room for
-   every card side by side otherwise, and on a phone that pushed the board rows off the edge of the panel. */
-.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; min-width: 0; }
-.board { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
-.board:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.board input { width: auto; margin: 0; accent-color: var(--accent); }
-.board b { display: block; font-weight: 600; }
-.board small { display: block; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
-.board-words { display: grid; gap: 1px; min-width: 0; }
-/* Each board's glass in its own proportions, all at one height (InstallerView's glassStyle). */
-.board-glass { flex: none; width: 80px; display: flex; justify-content: center; }
-.board-glass .orient-glass { height: 48px; }
 .abilities { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .abilities li { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
 .abilities li.off { background: var(--seg); color: var(--ink-2); }
-.choice-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
 .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .choice input { width: auto; margin: 0; accent-color: var(--accent); }
 .choice b { font-weight: 600; }
 .choice span { white-space: nowrap; }
 .choice small { display: inline; margin-left: 6px; color: var(--ink-2); }
-.board em { display: block; font-style: normal; font-size: 11.5px; color: var(--accent); }
-/* Which way a screen hangs (app 0.2.107). An option is a board row with a picture of the glass in it: the same
-   frame, the same cells and the same light palette as the page mockups, because this is the screen and not the
-   page. Both pictures are drawn the same height, so the one standing up is narrower instead of taller and the two
-   options line up. The chosen one is marked exactly as a board row is. */
-/* Two options, not four: capped so they stay a pair of cards side by side instead of stretching across the whole
-   panel, and still one under the other on a phone. */
-.orients { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; max-width: 600px; min-width: 0; }
-.orient { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
-.orient:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.orient input { width: auto; margin: 0; accent-color: var(--accent); flex: none; }
-.orient-glass { flex: none; height: 68px; aspect-ratio: var(--glass-aspect, 1 / 1); background: var(--glass-page); border-radius: 7px; padding: 4px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 3px; }
-.orient-bar { height: 6px; border-radius: 3px; background: #cfcfcf; }
-.orient-cells { display: grid; grid-template-columns: repeat(var(--glass-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--glass-rows, 3), minmax(0, 1fr)); gap: 3px; min-height: 0; }
-.orient-cells i { background: #fff; border-radius: 3px; }
-.orient-words { display: grid; gap: 1px; min-width: 0; }
-.orient-words b { font-weight: 600; }
 .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .status-line { font-size: 12.5px; color: var(--ink-2); }
 .status-line.ok { color: var(--good); }
 .status-line.error { color: var(--danger); }
 .progress-head { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
-.outcome { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; }
-.outcome.ok { background: var(--good); }
-.outcome.bad { background: var(--danger); }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .steps li b { color: var(--ink); }
 .key-box { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); flex-wrap: wrap; }
 .key-box code { flex: 1; min-width: 0; background: none; padding: 0; font-size: 12px; }
 .log { max-height: 320px; }
-details.log-wrap summary { cursor: pointer; font-weight: 500; color: var(--ink-2); font-size: 12.5px; }
-details.log-wrap pre { margin-top: 8px; }
 .check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
 .check span { display: grid; gap: 2px; font-weight: 500; }
-.node-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tools { display: flex; gap: 10px; flex-wrap: wrap; }
 .tool { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-align: left; min-width: 220px; }
 .tool:hover { border-color: var(--accent); }
@@ -1210,7 +1164,6 @@ details.log-wrap pre { margin-top: 8px; }
 .alerts-reference p { margin: 0; color: var(--muted); }
 .alerts-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .alerts-nav button { background: var(--accent-soft); color: var(--accent); padding: 5px 11px; font-size: 12px; border-radius: 20px; font-weight: 500; }
-.alert-hero { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 20px; align-items: center; }
 .alert-mock { background: #101820; border-radius: 16px; padding: 22px 18px; display: grid; place-items: center; }
 .alert-mock-card { position: relative; width: 100%; background: #ffe1c6; border: 1px solid #0001; border-radius: 14px; padding: 12px 12px 48px 52px; color: #1b1b1b; display: grid; gap: 2px; }
 .alert-mock-card > .alert-mock-icon { position: absolute; left: 12px; top: 12px; font-size: 30px; color: inherit; }
@@ -1251,10 +1204,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }
@@ -1299,7 +1252,6 @@ td code { white-space: nowrap; }
   .drawer-enter-from, .drawer-leave-to { width: 100%; opacity: 1; transform: translateX(100%); }
   .drawer-enter-active, .drawer-leave-active { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .panel { padding: 16px; }
-  .alert-hero { grid-template-columns: 1fr; }
   .event-create { grid-template-columns: minmax(0, 1fr); padding: 20px; }
 }
 
@@ -1312,7 +1264,6 @@ td code { white-space: nowrap; }
 .whatsnew summary::-webkit-details-marker { display: none; }
 .whatsnew ul { margin: 6px 0 0; padding-left: 14px; display: grid; gap: 4px; font-size: 11px; color: var(--ink-2); }
 .whatsnew ul li { line-height: 1.35; }
-.log-lines { max-height: 160px; font-size: 11px; }
 
 /* Command palette */
 .palette-backdrop { position: fixed; inset: 0; background: var(--dim); z-index: 70; display: grid; align-items: start; justify-items: center; padding: 12vh 16px 16px; }
@@ -1337,31 +1288,10 @@ td code { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .palette { animation: none; } }
 @media (max-width: 640px) { .palette-foot { display: none; } }
 
-/* Menu with a second level */
-.menu .sub { display: grid; padding: 2px 0 4px 10px; }
-.menu .sub button { font-size: 12.5px; padding: 6px 10px; }
-.menu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
-
 /* Library extras */
 .ent .av.on { background: #fff3d6 !important; color: #b7791f !important; }
 .ent .av.gone { background: var(--seg) !important; color: var(--muted) !important; }
 
-/* Try it (alerts) */
-.try-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.try-grid .field.wide { grid-column: 1 / -1; }
-
-/* A full-page tile (firmware 0.2.62+): both columns and all three rows, one big button. */
-/* A full tile is the whole page, whatever the screen's grid is: two by three on the boards that shipped
-   first, three by three on a 800 x 480. The spans follow --screen-columns / --screen-rows (stores/canvas.ts). */
-.tile.full { grid-column: span var(--screen-columns, 2); grid-row: span var(--screen-rows, 3); flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
-.tile.full .ic { font-size: 34px; }
-.tile.full .lead { flex: 0 0 auto; align-content: center; justify-items: center; }
-.tile.full .nm { font-size: 14px; }
-.tile.full .st { font-size: 11px; }
-.tile.full .ctl { margin-top: 6px; }
-.tile.full .mini-slider { width: 60%; }
-.tile .goto { font-size: 10.5px; color: #5a5f66; }
-.device.compact .tile.full .ic { font-size: 26px; }
 /* The API key is needed only when Home Assistant asks for it (it often fills it in by itself), so it waits behind a
    small disclosure instead of standing out. */
 .key-more { margin-top: 8px; }
@@ -1387,6 +1317,7 @@ td code { white-space: nowrap; }
 .ui-picker-search input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; outline: none; box-shadow: none; font-size: 13px; color: var(--ink); }
 .ui-picker-list { max-height: min(320px, calc(var(--reka-popover-content-available-height, 60vh) - 52px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
 .ui-picker-empty { padding: 10px 9px; color: var(--muted); font-size: 12.5px; }
+.ui-picker-add .ui-menu-icon { color: var(--accent); }
 .ui-picker-foot { display: flex; padding: 2px 5px 5px; }
 .ui-picker-foot .btn { flex: 1; justify-content: flex-start; color: var(--muted); font-size: 12.5px; }
 .ui-menu-item { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; cursor: default; outline: none; user-select: none; color: var(--ink); line-height: 1.3; }
@@ -1441,28 +1372,12 @@ td code { white-space: nowrap; }
 .screen-details .in-tessera summary.act .ui-icon { color: var(--accent); }
 .screen-details .in-tessera p { margin: 2px 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
 
-/* ---- New screen (app 0.4.32): a setup assistant on the whole page, not a card in a page ----
-   One quiet bar with the steps, one question per step with room around it, the screen itself drawn large, and one
-   footer with Back and the step's one button. The installation keeps the same frame: the screen filling in, the
-   steps it goes through, ESPHome's own log behind Details. */
+/* ---- The Plugins page's frame: one quiet bar over a page of its own (New screen's is new-screen.css) ---- */
 /* Its own scroll area, as the other views have: the page scrolls here and the sidebar stays where it is. */
 .setup { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); }
-.setup > .setup-body { flex: 1 0 auto; }
 .setup-head { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; height: 56px; padding: 0 16px 0 24px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--line); }
 .setup-brand { font-weight: 600; font-size: 13px; color: var(--ink-2); }
 .setup-head > .icon-btn { justify-self: end; }
-.setup-steps { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.setup-steps li { display: flex; align-items: center; }
-.setup-steps li + li::before { content: ""; width: 28px; height: 1px; background: var(--line-strong); margin: 0 6px; }
-.setup-steps button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.setup-steps button:disabled { opacity: 1; cursor: default; }
-.setup-steps li.past button:hover { background: var(--surface-2); color: var(--ink); }
-.setup-steps i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 650; border: 1px solid var(--line-strong); color: var(--muted); transition: background 0.2s, color 0.2s, border-color 0.2s; }
-.setup-steps li.now button { color: var(--ink); }
-.setup-steps li.now i { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.setup-steps li.past i { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
-.setup-body { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 32px 0; display: flex; flex-direction: column; gap: 22px; }
-.setup-step { display: grid; gap: 18px; align-content: start; animation: setup-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes setup-in { from { opacity: 0; transform: translateY(6px); } }
 .setup h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
 .setup-lead { margin: -8px 0 0; color: var(--muted); font-size: 14px; max-width: 560px; }
@@ -1472,114 +1387,14 @@ td code { white-space: nowrap; }
 .setup .field small, .setup fieldset > small { color: var(--muted); font-size: 12px; }
 .setup .field input, .setup .field select { height: 38px; font-size: 14px; border-radius: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* ① The gallery: a search as wide as the question, the sizes beside it, every board drawn. */
-.pick-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pick-search { position: relative; flex: 1; min-width: 240px; display: flex; align-items: center; }
-.pick-search > .ui-icon { position: absolute; left: 12px; font-size: 18px; color: var(--muted); pointer-events: none; }
-.pick-search input { height: 42px; padding-left: 40px; font-size: 14px; border-radius: 10px; background: var(--surface-2); border-color: transparent; }
-.pick-search input:focus-visible { background: var(--surface); }
 .pick-sizes button small { display: inline; color: var(--muted); font-weight: 400; margin-left: 2px; }
-.setup .boards { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-.setup .board { position: relative; display: grid; grid-template-rows: auto auto; gap: 12px; align-items: start; padding: 14px 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-.setup .board:hover { border-color: var(--line-strong); box-shadow: 0 6px 20px rgba(20, 24, 40, 0.07); transform: translateY(-1px); }
-.setup .board.chosen { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.setup .board input { position: absolute; opacity: 0; pointer-events: none; }
-.setup .board:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.board-art { display: grid; place-items: center; height: 104px; padding: 6px 10px; border-radius: 10px; background: linear-gradient(180deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 40%, var(--surface))); }
-/* Drawn to scale against each other: a 2.8-inch CYD small, a 10-inch panel filling the tray (--inch). */
-.board-art .device-art { max-height: calc(34px + min(var(--inch, 5), 10.5) * 5.6px); max-width: calc(52px + min(var(--inch, 5), 10.5) * 11px); filter: drop-shadow(0 4px 8px rgba(20, 24, 40, 0.16)); }
-.setup .board-words b { font-size: 13.5px; }
-.setup .board-words small { font-size: 11.5px; color: var(--muted); }
-.board-badge { position: absolute; top: 20px; left: 20px; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--surface); color: var(--warn); box-shadow: 0 0 0 1px var(--line); }
-.board-badge.new { color: var(--accent); }
-.board-badge.stable { color: var(--good); }
-.board-check { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 14px; opacity: 0; transform: scale(0.6); transition: opacity 0.15s, transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
-.board.chosen .board-check { opacity: 1; transform: none; }
-/* The recommended boards stand apart (app 0.4.102): a soft panel, larger cards and drawings; every other board follows
- * under its own heading, smaller, with how far it has been tried, and space rather than a line between. */
-.board-tier { display: grid; gap: 12px; }
-.board-tier-head { display: grid; gap: 3px; }
-.board-tier-head h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); }
-.board-tier-head p { margin: 0; font-size: 12.5px; color: var(--muted); max-width: 640px; }
-.board-tier.recommended { padding: 16px; border-radius: 18px; background: color-mix(in srgb, var(--good-soft) 55%, var(--surface-2)); }
-.board-tier.recommended h2 .ui-icon { color: var(--good); font-size: 18px; }
-.setup .board-tier.recommended .boards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.board-tier.recommended .board-art { height: 132px; }
-.board-tier.recommended .board-art .device-art { max-height: calc(44px + min(var(--inch, 5), 10.5) * 7.4px); max-width: calc(64px + min(var(--inch, 5), 10.5) * 14px); }
-.board-tier.more { margin-top: 14px; }
-.setup .board-tier.more .boards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-.board-tier.more .board-art { height: 88px; }
 .pick-none { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--muted); }
-.try-virtual { justify-self: start; font-weight: 500; }
-/* ② The screen large on the left, taking its name; the questions on the right. */
-.setup-step.make { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.make-art { position: sticky; top: 96px; display: grid; gap: 14px; justify-items: center; padding: 36px 28px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent-soft) 70%, var(--surface)) 0%, var(--surface-2) 70%); }
-/* The frame takes its height and the board its width from it, so a screen standing up stays inside the panel. */
-.make-frame { --frame-h: clamp(180px, 40vh, 340px); width: min(100%, calc(var(--frame-h) * var(--art-ratio, 1))); aspect-ratio: var(--art-ratio, 1); display: grid; place-items: center; }
-.make-frame .device-art { filter: drop-shadow(0 18px 30px rgba(20, 24, 40, 0.22)); }
-.make-caption { margin: 0; font-size: 12.5px; color: var(--muted); }
-.make-caption b { color: var(--ink-2); font-weight: 600; }
-.make-fields { display: grid; gap: 20px; align-content: start; }
-.setup .orients { grid-template-columns: 1fr 1fr; max-width: none; }
-.setup .orient, .setup .choice { border-color: var(--line); border-radius: 12px; }
-.setup .orient:has(input:checked), .setup .choice:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
 .advanced { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
 .advanced summary { cursor: pointer; font-size: 12.5px; font-weight: 550; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 6px; }
 .advanced summary::-webkit-details-marker { display: none; }
 .advanced summary::before { content: "›"; font-size: 15px; transition: transform 0.15s; }
 .advanced[open] summary::before { transform: rotate(90deg); }
 .advanced[open] > :not(summary) { animation: setup-in 0.2s ease-out both; }
-.advanced .node-line { color: var(--muted); font-size: 12px; }
-/* ③ The ways in, as cards with an icon; a port found glows green. */
-.way-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.way { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
-.way:hover { border-color: var(--line-strong); }
-.way.chosen { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
-.way input { position: absolute; opacity: 0; pointer-events: none; }
-.way:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.way-icon { position: relative; flex: none; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; background: var(--surface-2); color: var(--ink-2); }
-.way.chosen .way-icon { background: var(--accent-soft); color: var(--accent); }
-.way-live { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2.5px var(--surface); }
-.way-live::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--good); animation: sonar 2.4s ease-out infinite; }
-.way-words { display: grid; gap: 2px; min-width: 0; }
-.way-words b { font-size: 14px; font-weight: 600; }
-.way-words small { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.way-hint { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; max-width: 640px; }
-/* The footer: Back on the left, the step's one button on the right, always in reach. */
-.setup-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 16px 0 22px; background: linear-gradient(to top, var(--surface) 70%, transparent); }
-.setup-foot .status-line { flex: 1; font-size: 12.5px; }
-.btn.big { height: 40px; padding: 0 18px; font-size: 13.5px; border-radius: 9px; }
-.btn.big .ui-icon { font-size: 17px; margin: 0 -4px 0 2px; }
-/* The installation: the screen and the words centred, then the bar, the steps, and what comes next. */
-.setup-body.follow { max-width: 640px; align-items: stretch; text-align: center; gap: 18px; }
-.follow-art { display: grid; place-items: center; padding: 8px 0 4px; }
-.follow-art .make-frame { --frame-h: clamp(150px, 28vh, 230px); }
-.follow-words { display: grid; justify-items: center; gap: 8px; }
-.follow-words h1 { font-size: 22px; }
-.follow-words p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 520px; }
-.follow-words .spin { width: 22px; height: 22px; }
-.follow-bar { height: 8px; border-radius: 4px; background: var(--seg); overflow: hidden; }
-.follow-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #7fc6ff)); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; overflow: hidden; }
-.follow-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); animation: follow-shine 1.6s linear infinite; transform: translateX(-100%); }
-.follow-bar.bad i { background: var(--danger); }
-.follow-bar.bad i::after { display: none; }
-@keyframes follow-shine { to { transform: translateX(100%); } }
-.follow-meta { display: flex; justify-content: space-between; margin-top: -10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.follow-steps { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 2px; text-align: left; }
-.follow-steps li { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 12px; border-radius: 9px; color: var(--muted); font-size: 13.5px; transition: background 0.2s, color 0.2s; }
-.follow-steps li.running { background: var(--surface-2); color: var(--ink); font-weight: 550; }
-.follow-steps li.done { color: var(--ink-2); }
-.follow-steps li.failed { color: var(--danger); background: var(--danger-soft); font-weight: 550; }
-.follow-dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; border: 1.5px solid var(--line-strong); }
-.follow-steps li.done .follow-dot { background: var(--good); border-color: var(--good); color: #fff; }
-.follow-steps li.failed .follow-dot { background: var(--danger); border-color: var(--danger); color: #fff; }
-.follow-steps li.running .follow-dot { border: 0; }
-.follow-steps li.running .follow-dot .spin { width: 16px; height: 16px; }
-.follow-name { flex: 1; }
-.follow-pct { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; }
-.follow-card { display: grid; gap: 12px; padding: 18px 20px; border-radius: 14px; background: var(--surface-2); text-align: left; }
-.follow-card h2 { font-size: 15px; }
-.follow-card .btn.primary { justify-self: start; }
 /* Details: ESPHome's own log in a terminal, for whoever wants to read it. */
 .follow-log { text-align: left; }
 .follow-log summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; font-weight: 550; color: var(--muted); list-style: none; padding: 4px 0; }
@@ -1587,56 +1402,17 @@ td code { white-space: nowrap; }
 .follow-log summary:hover { color: var(--ink); }
 .follow-log summary .btn { margin-left: 8px; }
 .follow-log pre { margin: 8px 0 0; max-height: 340px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: #111316; color: #d5d8de; font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
-.setup-body.follow .setup-foot { justify-content: space-between; }
 @media (max-width: 860px) {
   .setup-head { grid-template-columns: 1fr auto; padding: 0 12px 0 16px; }
-  .setup-steps { display: none; }
-  .setup-body { padding: 24px 16px 0; }
-  .setup-step.make { grid-template-columns: 1fr; gap: 20px; }
-  .make-art { position: static; padding: 20px; }
-  .make-frame { max-height: 220px; }
-  .way-list { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .setup-step, .follow-bar i::after, .board-check { animation: none; transition: none; } }
 .setup .f-label { text-transform: none; letter-spacing: 0; }
-.make-note { display: flex; gap: 8px; align-items: flex-start; margin: -6px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
-.make-note .ui-icon { color: var(--warn); font-size: 16px; flex: none; margin-top: 1px; }
-.setup .orient input, .setup .choice input { position: absolute; opacity: 0; pointer-events: none; }
-.setup .orient, .setup .choice { position: relative; }
-.setup .orient:has(input:focus-visible), .setup .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.setup .orient .orient-glass { height: 56px; }
-.setup .grid-steps { display: grid; gap: 8px; max-width: 320px; margin-top: 10px; }
-.setup .grid-step { display: grid; grid-template-columns: 1fr auto 26px auto; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
-.setup .grid-step b { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
-.setup .grid-steps .btn.link { justify-self: start; }
-/* The models of one screen, side by side with what is printed on each (app 0.4.32). */
-.model-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.setup .choice.model { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); cursor: pointer; }
-.setup .choice.model > span { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.setup .choice.model > span { white-space: normal; }
-.setup .choice.model b { font-size: 13px; overflow-wrap: anywhere; }
-.setup .choice.model small { color: var(--muted); font-size: 11.5px; }
-.board-badge.inline { position: static; justify-self: start; margin-top: 4px; box-shadow: none; background: var(--warn-soft); padding: 1px 6px; }
-.board-badge.inline.new { background: var(--accent-soft); }
-/* Wi-Fi: a line when it is ready, the two fields when it is not. */
-.wifi-state { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; color: var(--ink-2); }
-.wifi-state .ui-icon { font-size: 16px; color: var(--good); }
-.wifi-state.invalid { background: var(--warn-soft); }
-.wifi-state.invalid .ui-icon { color: var(--warn); }
-.wifi-fields { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--surface-2); }
-.wifi-fields .hint { margin: 0; }
-.wifi-fields input { background: var(--surface); }
-/* Advanced is a heading, not a fold: everything under it is in sight. */
-section.advanced { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
-section.advanced h2 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-section.advanced code { font-size: 11.5px; }
 
 /* Which of the three is open (app 0.4.32): the whole head in its colour, a tile in black, a page in the accent, the
-   top bar in white, and the ring around it in the pages in the same colour. */
+   top bar in white. The ring around it in the pages is the accent's for a tile and a page. */
 .dr-head[class*="kind-"] { --head-ink: #fff; --head-soft: rgba(255, 255, 255, 0.72); background: var(--kind); color: var(--head-ink); border-bottom-color: transparent; }
 .dr-head.kind-tile { --kind: var(--kind-tile); }
 .dr-head.kind-page { --kind: var(--kind-page); }
-.dr-head.kind-bar { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
+.dr-head.kind-bar, .dr-head.kind-pager { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
 .dr-head[class*="kind-"] .tx b { color: var(--head-ink); }
 .dr-head[class*="kind-"] .crumbs, .dr-head[class*="kind-"] .crumb, .dr-head[class*="kind-"] button.crumb { color: var(--head-soft); }
 .dr-head[class*="kind-"] button.crumb:hover { color: var(--head-ink); }
@@ -1645,29 +1421,11 @@ section.advanced code { font-size: 11.5px; }
 .dr-kind { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--head-soft); line-height: 1.3; }
 .dr-kind .ui-icon { display: none; }
 .dr-head.kind-page .av { background: rgba(255, 255, 255, 0.18); color: #fff; }
-.dr-head.kind-bar .av { background: var(--seg); color: var(--ink-2); }
+.dr-head.kind-bar .av, .dr-head.kind-pager .av { background: var(--seg); color: var(--ink-2); }
 .page.chosen > .device { outline: 2px solid var(--kind-page); outline-offset: 3px; }
-/* Did it reach the Wi-Fi (app 0.4.32): a quiet line while it waits or once it is there, a card with the way to fix it
-   when it does not come. */
-.arrive { text-align: left; }
-.arrive-line { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); }
-.arrive.seen .arrive-line, .arrive.paired .arrive-line { background: var(--good-soft); color: var(--ink); }
-.arrive.seen .arrive-line .ui-icon, .arrive.paired .arrive-line .ui-icon { color: var(--good); font-size: 17px; }
-.arrive.missing { display: grid; gap: 10px; padding: 18px 20px; border-radius: 14px; background: var(--warn-soft); }
-.arrive.missing h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
-.arrive.missing h2 .ui-icon { color: var(--warn); font-size: 18px; }
-.arrive.missing p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
-/* The memory a build has (app 0.4.65): the same card as a Wi-Fi that does not come, red once the build stopped for it (out, limit). */
-.memory-note { display: grid; gap: 10px; padding: 18px 20px; border-radius: 14px; background: var(--warn-soft); text-align: left; }
-.memory-note h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
-.memory-note h2 .ui-icon { color: var(--warn); font-size: 18px; }
-.memory-note p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
-.memory-note.stopped { background: var(--danger-soft); }
-.memory-note.stopped h2 .ui-icon { color: var(--danger); }
 .arrive-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
 .arrive-form input { background: var(--surface); height: 36px; }
 .arrive-form .btn { height: 36px; }
-.wifi-state .btn.link { margin-left: auto; }
 @media (max-width: 860px) { .arrive-form { grid-template-columns: 1fr; } }
 
 /* ---- The phone (app 0.4.40) ----
@@ -1710,7 +1468,7 @@ section.advanced code { font-size: 11.5px; }
 .app.phone #layout-preview { display: flex; flex-direction: column; align-items: center; gap: 0; overflow: visible; padding: 0; margin: 0; touch-action: pan-y; }
 .app.phone .page-head { display: none; }
 .app.phone #layout-preview .page { flex: none; width: var(--mockup-width); max-width: 100%; }
-.app.phone .tile.just-added, .app.phone .round-tile.just-added { outline: 2.5px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 16%, transparent);
+.app.phone .tile.just-added { outline: 2.5px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 16%, transparent);
   transition: outline-color 0.4s, box-shadow 0.4s; }
 .phone-pager { display: grid; justify-items: center; gap: 10px; margin-top: 16px; width: 100%; }
 .phone-page-name { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 14px; border-radius: 999px; background: var(--seg); color: var(--ink);
@@ -1738,8 +1496,8 @@ section.advanced code { font-size: 11.5px; }
    hits. Each of these keys is the box its room is placed in (LayoutBotKey.vue tells what happens when a key is not: its
    ring lay over the whole dock), and the room stays inside the gap to the key's neighbours. */
 @media (pointer: coarse) {
-  .tile .remove::after, .round-tile .remove::after, .ui-switch::after, .switch::before, .help-trigger:not(.help-label)::after { content: ""; position: absolute; }
-  .tile .remove::after, .round-tile .remove::after { inset: -9px; }
+  .tile .remove::after, .ui-switch::after, .switch::before, .help-trigger:not(.help-label)::after { content: ""; position: absolute; }
+  .tile .remove::after { inset: -9px; }
   .ui-switch::after, .switch::before { inset: -10px -6px; }
   .help-trigger:not(.help-label) { position: relative; }
   .help-trigger:not(.help-label)::after { inset: -8px; }
@@ -1858,8 +1616,6 @@ section.advanced code { font-size: 11.5px; }
 .plugins-frame { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
 .plugins.with-detail .plugins-frame { grid-template-columns: minmax(0, 1fr) auto; }
 .plugins-list { width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
-.plugins-example { display: flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 500; }
-.plugins-example .ui-icon { font-size: 15px; }
 .plugin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .plugins.with-detail .plugin-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .plugin-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px; row-gap: 10px; align-items: start; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s; }
@@ -1893,8 +1649,6 @@ section.advanced code { font-size: 11.5px; }
 .plugin-state.missing { color: var(--warn); }
 .plugin-state.elsewhere { color: var(--ink-2); }
 .plugin-state.misfit { font-weight: 400; }
-.plugins-make { color: var(--muted); font-size: 12.5px; }
-.plugins-make a { font-weight: 500; }
 
 /* The details: a column of their own, as tall as the view, scrolling on their own. */
 .plugin-detail { position: sticky; top: 56px; align-self: start; height: calc(var(--main-h, 100vh) - 56px); width: 400px; max-width: 100vw; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; }
@@ -1942,8 +1696,6 @@ section.advanced code { font-size: 11.5px; }
 @media (max-width: 860px) {
   .plugins-list { padding: 24px 16px 40px; }
   .plugins .setup-steps-spacer { display: none; }
-  .plugins .pick-search { min-width: 0; flex-basis: 100%; }
-  .plugins .pick-tools .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .plugins.with-detail .plugins-frame { grid-template-columns: minmax(0, 1fr); }
   .plugin-detail { position: fixed; inset: 0 0 0 auto; top: 0; height: 100%; width: 100%; z-index: 30; box-shadow: var(--shadow); }
   .plugin-detail-inner { width: 100%; }
@@ -2106,7 +1858,6 @@ section.advanced code { font-size: 11.5px; }
 /* A quote in a README is a notice (the Bluetooth proxy says what it costs the Wi-Fi): a box in the warning's colour, at the top of the text. */
 .pd-readme blockquote { display: grid; gap: 6px; padding: 10px 12px; border-left: 3px solid var(--warn); border-radius: 8px; background: var(--warn-soft); color: var(--ink); }
 .pd-readme blockquote > * { margin: 0; }
-.pd-package { justify-self: start; }
 .pd-attach-note { align-items: flex-start; }
 .pd-attach-note .ui-icon { margin-top: 1px; color: var(--ink-2); }
 .pd-file summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -2119,33 +1870,6 @@ section.advanced code { font-size: 11.5px; }
 .pd-action > *, .pd-file { min-width: 0; }
 .pd-yaml { max-width: 100%; }
 
-/* A plugin's tile on a page (design): a placeholder in the tile's own frame, its icon, name and one example line, and
-   the plugin it comes from at the bottom. The real drawing is the plugin's own, on the glass. */
-.plugin-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 10px 12px;
-  background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--accent) 5%, transparent) 8px 16px); border-radius: inherit; }
-.plugin-face-icon { font-size: 22px; color: var(--accent); line-height: 1; }
-.plugin-face-words { display: grid; gap: 2px; align-content: end; min-width: 0; }
-.plugin-face-words b { font-size: 13px; font-weight: 600; color: #1b1b1b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-face-words small { font-size: 11px; color: #505155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-face-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--accent); }
-.plugin-face-tag .mdi { font-size: 12px; }
-.plugin-face.compact { gap: 2px; padding: 8px 10px; }
-.plugin-face.compact .plugin-face-tag { display: none; }
-/* A plugin's card as the firmware drew it (stores/faces.ts): the picture is the whole card, edge and corners, so the
-   editor's own card under it shows no ground and no line of its own. */
-.plugin-glass { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); display: block; pointer-events: none; }
-.tile:has(> .plugin-glass), .tile:has(> .plugin-glass):hover { background: transparent; border-color: transparent; }
-/* The card of an earlier visit, until the firmware has drawn it again (model/face-cache.ts). */
-.plugin-glass.kept { opacity: 0.6; }
-.plugin-live { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: 10px 12px; min-width: 0; }
-.plugin-live-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.plugin-live-badge { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 8px; background: var(--accent); color: #fff;
-  font-size: 13px; font-weight: 700; text-align: center; line-height: 20px; }
-.plugin-live-title { min-width: 0; font-size: 12px; color: #505155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-live-value { align-self: center; font-size: 30px; font-weight: 500; color: #1b1b1b; line-height: 1.1; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; }
-.plugin-live.compact { padding: 8px 10px; }
-.plugin-live.compact .plugin-live-value { font-size: 24px; }
 /* A plugin tile's inspector (design). */
 .plugin-tile-from { margin: 12px 16px 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
 .plugin-tile-from .mdi { color: var(--accent); font-size: 14px; }

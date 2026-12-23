@@ -2,17 +2,18 @@
 // esp_new_jpeg, with the S3's SIMD, for the stills a screen downloads and a live tile's pictures
 // (docs/PICTURE_ARCHITECTURE.md, section 3.2). It decodes baseline JPEG into RGB565 in LVGL's order: a still into a
 // picture buffer of its own that LVGL draws, as a BMP's rows went before, and a live tile's picture into its stream's
-// buffer, which blit copies onto the glass with the CPU (there is no 2D engine on this chip: no scale and no turn on the
-// way).
+// buffer, which blit copies onto the glass with the CPU (there is no 2D engine on this chip: no scale and no turn on
+// the way).
 //
 // The panel of an S3 board reads its picture out of PSRAM while it draws, through bounce buffers on the bus the decoder
-// writes (packages/hardware/esp32s3-rgb.yaml: one frame shifted sideways when a refill came too late). A BMP's rows came
-// as fast as the Wi-Fi brought them; a decode writes a whole picture in tens of milliseconds. So the decoder works in
-// blocks of rows (its block mode: one MCU row a call) and lets the bus go between them (BREATH), and the panel's
+// writes (packages/hardware/esp32s3-rgb.yaml: one frame shifted sideways when a refill came too late). A BMP's rows
+// came as fast as the Wi-Fi brought them; a decode writes a whole picture in tens of milliseconds. So the decoder works
+// in blocks of rows (its block mode: one MCU row a call) and lets the bus go between them (BREATH), and the panel's
 // refills find room. Its own state and work buffers come from PSRAM (the wraps at the end of this file): asked inside
 // the chip, as the library does, they took the internal RAM a Guition 4848S040 has least of down to 33 KB at a camera's
 // full-screen stills, against 42 KB with BMP (2026-10-28).
 #include "picture_engine.h"
+#include "picture_mix.h"
 #if defined(PICTURE_ENGINE_S3) && defined(SCREEN_PICTURES)
 #include "esphome/core/log.h"
 
@@ -36,6 +37,7 @@ const std::vector<std::string> &whole_formats() {
   static const std::vector<std::string> formats{"jpeg"};
   return formats;
 }
+
 bool start() { return true; }
 bool ready() { return true; }
 uint8_t *input(size_t bytes, size_t *got) {
@@ -43,6 +45,7 @@ uint8_t *input(size_t bytes, size_t *got) {
   if (got) *got = buffer ? bytes : 0;
   return buffer;
 }
+
 uint8_t *output(size_t bytes, size_t *got) {
   const size_t size = (bytes + ALIGN - 1) & ~(ALIGN - 1);
   auto *buffer = static_cast<uint8_t *>(heap_caps_aligned_calloc(ALIGN, 1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -50,8 +53,8 @@ uint8_t *output(size_t bytes, size_t *got) {
   return buffer;
 }
 
-// A decoder for one picture, closed as it goes out of scope; `blocks` for a picture of whole MCUs (block mode: no scale,
-// no turn, sides in multiples of 8, which the app's JPEGs are, picture_paint.encode).
+// A decoder for one picture, closed as it goes out of scope; `blocks` for a picture of whole MCUs (block mode: no
+// scale, no turn, sides in multiples of 8, which the app's JPEGs are, picture_paint.encode).
 struct Decoder {
   jpeg_dec_handle_t handle = nullptr;
   jpeg_dec_io_t io{};
@@ -128,6 +131,7 @@ Client client() {
   static int token = 0;
   return &token;
 }
+
 void drop(Client) {}
 int blit(Client, const Block &b) {
   if (b.scale != AS_IS || b.turn != 0 || b.yuv420 || !b.in || !b.out) return ESP_ERR_NOT_SUPPORTED;
@@ -149,18 +153,42 @@ int blit(Client, const Block &b) {
   return ESP_OK;
 }
 
+// Three rows inside the chip, the two looks' and the mixed one: a pixel at a time out of PSRAM takes twice as long.
+constexpr int MIX_W = 800;
+Client mixer() { return heap_caps_aligned_alloc(ALIGN, MIX_W * 2 * 3, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
+int mix(Client client, const Mix &m) {
+  if (!client || !m.from || !m.to || !m.out || m.w <= 0 || m.h <= 0 || m.w > MIX_W || m.x < 0 || m.y < 0 ||
+      m.x + m.w > m.out_w || m.y + m.h > m.out_h || static_cast<size_t>(m.out_w) * m.out_h * 2 > m.out_size)
+    return ESP_ERR_INVALID_ARG;
+  auto *a = static_cast<uint16_t *>(client), *b = a + MIX_W, *c = b + MIX_W;
+  const size_t row = static_cast<size_t>(m.w) * 2;
+  for (int y = 0; y < m.h; ++y) {
+    memcpy(a, static_cast<const uint16_t *>(m.from) + static_cast<size_t>(y) * m.w, row);
+    memcpy(b, static_cast<const uint16_t *>(m.to) + static_cast<size_t>(y) * m.w, row);
+    picture_mix::row(a, b, c, m.w, m.by, m.swap);
+    memcpy(static_cast<uint16_t *>(m.out) + static_cast<size_t>(m.y + y) * m.out_w + m.x, c, row);
+  }
+  return ESP_OK;
+}
+
 }  // namespace picture_engine
 
 // esp_new_jpeg asks for its tables and work buffers inside the chip first (its jpeg_calloc*, internal RAM preferred,
-// PSRAM when there is none). On an S3 with an RGB panel the internal RAM is the Wi-Fi's and lwIP's, which must stay there
-// (packages/hardware/esp32s3-rgb.yaml), so here the decoder's memory comes from PSRAM first (-Wl,--wrap, engine_build.py).
+// PSRAM when there is none). On an S3 with an RGB panel the internal RAM is the Wi-Fi's and lwIP's, which must stay
+// there (packages/hardware/esp32s3-rgb.yaml), so here the decoder's memory comes from PSRAM first (-Wl,--wrap,
+// engine_build.py).
 extern "C" void *__wrap_jpeg_calloc(size_t count, size_t size) {
-  return heap_caps_calloc_prefer(count, size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  return heap_caps_calloc_prefer(count, size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
+                                 MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }
+
 extern "C" void *__wrap_jpeg_calloc_inner(size_t size) { return __wrap_jpeg_calloc(1, size); }
 extern "C" void *__wrap_jpeg_calloc_align(size_t size, int aligned) {
   void *p = heap_caps_aligned_calloc(aligned, 1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   return p ? p : heap_caps_aligned_calloc(aligned, 1, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }
-extern "C" void *__wrap_jpeg_calloc_align_inner(size_t size, int aligned) { return __wrap_jpeg_calloc_align(size, aligned); }
+
+extern "C" void *__wrap_jpeg_calloc_align_inner(size_t size, int aligned) {
+  return __wrap_jpeg_calloc_align(size, aligned);
+}
 #endif

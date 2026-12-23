@@ -1,7 +1,7 @@
 #pragma once
 // A player's cover tile grown large (a 10-inch panel's tile over most of its page): where its parts go. Pure
 // arithmetic, free of LVGL and ESPHome, so tests/test_media_large.cpp checks every size on a PC; media_large_lvgl.h
-// draws it, web/src/model/media-large.ts ports it for the editor's mockup (tests/test_editor_parity.py compares them).
+// draws it, in the editor too (its firmware preview).
 //
 // A tile that shows its album cover over the whole card keeps the picture free: what it says stands at the corners, as
 // on the media screensaver. The speaker at the top left, the volume at the top right, the track at the bottom left, the
@@ -22,22 +22,24 @@ constexpr int MIN_W_MM = 100, MIN_H_MM = 55;
 inline bool shown(int card_w, int card_h, int min_w, int min_h) { return card_w >= min_w && card_h >= min_h; }
 
 struct Metrics {
-  int width = 0, height = 0;         // the card's content
-  int margin = 0;                    // from the content's edges: 4 mm of the card, less its padding
-  int gap = 0;                       // between two keys
-  int space = 0;                     // between the words and the keys, and over the bar (3 mm)
-  int key = 0, play = 0, bar = 0;    // a key, the play key, the bar's height
-  int icon = 0, name_h = 0;          // the speaker's icon and name
-  int line_h = 0;                    // the line under the speaker's name, 0 for none
-  int title_h = 0, artist_h = 0;     // one line of each
-  int keys = 0, primary = -1;        // how many playback keys, and which is the play key
-  bool volume = false;               // the two volume keys
+  int width = 0, height = 0;       // the card's content
+  int margin = 0;                  // from the content's edges: 4 mm of the card, less its padding
+  int gap = 0;                     // between two keys
+  int space = 0;                   // between the words and the keys, and over the bar (3 mm)
+  int key = 0, play = 0, bar = 0;  // a key, the play key, the bar's height
+  int icon = 0, name_h = 0;        // the speaker's icon and name
+  int line_h = 0;                  // the line under the speaker's name, 0 for none
+  int title_h = 0, artist_h = 0;   // one line of each
+  int keys = 0, primary = -1;      // how many playback keys, and which is the play key
+  bool volume = false;             // the two volume keys
 };
+
 struct Layout {
   Rect icon, name, line, title, artist, bar, minus, plus;
   Rect keys[3];
-  int words_w = 0;                   // the room a title has beside the keys
+  int words_w = 0;  // the room a title has beside the keys
 };
+
 // `lines` the lines the title takes (1 or 2), `artist` whether there is an artist line.
 inline Layout layout(const Metrics &m, int lines, bool artist) {
   Layout l;

@@ -19,6 +19,8 @@ import types
 from unittest import mock
 import unittest
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import page_delivery  # noqa: E402
@@ -89,7 +91,7 @@ class Options(unittest.TestCase):
         # reads, and nothing else.
         choice = {'show': True, 'order': ['clock', 'media', 'photos', 'camera'], 'face': DIAL, 'plugins': {DIAL: {'options': {'colour': 'green'}}}}
         sent = set(message(choice, {}, plugins={'faces': {DIAL: 'clock'}, 'steps': {}}, faces=True)['pf'])
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        receiver = receiver_source()
         self.assertEqual(set(re.findall(r'\bpf\["(\w+)"\]', receiver)), sent,
                          'the saver\'s `pf` the app sends (screen_saver.plugin_face) and the fields page_receiver.cpp reads '
                          'of it are the same: change both')
@@ -99,7 +101,7 @@ class Options(unittest.TestCase):
         # for the same options: other options make it anew. That decision is saver_view::paints_in_place, which
         # saver_sync asks and tests/test_saver_view.cpp proves (a new word, other options, another saver or step,
         # nothing shown, a plugin that left). Here: the options the app sends are the ones the screen compares.
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        receiver = receiver_source()
         self.assertIn('serializeJson(pf["o"], next.plugin_options);', receiver)
 
 

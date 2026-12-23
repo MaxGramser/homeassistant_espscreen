@@ -127,6 +127,11 @@
     "input_text": [
       "standard"
     ],
+    "light": [
+      "standard",
+      "watch",
+      "glow"
+    ],
     "media_player": [
       "standard",
       "watch",
@@ -175,7 +180,8 @@
       "standard",
       "watch",
       "forecast",
-      "hourly"
+      "hourly",
+      "sky"
     ]
   },
   "wideOnly": [
@@ -265,7 +271,9 @@
       "map",
       "rooms",
       "routines",
-      "map_rooms"
+      "map_rooms",
+      "floor",
+      "floor_wood"
     ],
     "water_heater": [
       "setpoint",

@@ -57,7 +57,7 @@ mends it. Then the same on a bench board with that layout (the app's report from
 
 ## Pointers
 
-`theme.h` (`set_dark`), `runtime_tiles.h` (`restyle`, `warm_page`), `screen_power.h`,
+`theme.h` (`set_dark`), `tick_lvgl.h` (`restyle`), `prepared_pages_lvgl.h` (`warm_page`), `screen_power.h`,
 `screen_diagnostics.h` (the snapshots and the burst).
 
 ## Solved: page pictures (2026-11-19)

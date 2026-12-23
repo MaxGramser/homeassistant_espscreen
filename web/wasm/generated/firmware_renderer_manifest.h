@@ -1,3 +1,3 @@
 // Generated. Do not edit; regenerate with web/wasm/build.sh.
-#define ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256 "b17e3beb5974e1f163adf17db4d0fd92b6a7f0fed83e5e66d1370abe7ae9dd9d"
-#define ESP_SCREEN_PLUGIN_ABI "2631397437bedfe6"
+#define ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256 "b3b9da97445b8362aaed858740df6f6786806ef2dbe80922972bdfd0186b9d8f"
+#define ESP_SCREEN_PLUGIN_ABI "5600d530cbe4ab0e"

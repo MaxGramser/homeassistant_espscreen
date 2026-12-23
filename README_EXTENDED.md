@@ -423,10 +423,13 @@ a ready-to-paste example, and all fields, icons, and colors. It starts with a wi
 for you, called "Tessera: <name>", or send a test alert now. The same page has **Doorbell**, a doorbell's ring with its
 camera live on the ESP32-P4 screens (docs/DOORBELL.md).
 Home Assistant asks for all seven fields; leave a field empty (`""`, `0`, `false`) if you
-don't use it. A new alert replaces the current one. Every end is reported as the event
+don't use it. Several alerts pile up (firmware 0.78.0+): the newest is in front, the edges of the next two
+stand out under it in their own colours, and OK shows the one behind. There are five at most, and the same
+title again takes the place of the earlier one, so a reminder that repeats never fills the pile. Older firmware
+keeps one alert, the newest. Every end is reported as the event
 **`esphome.screen_alert`** with `action` (`ok`, `button2`, `timeout`, `replaced`, or `remote`), `title`,
 `screen`, and the `device_id` that Home Assistant adds, so an automation can wait for OK.
-**`esphome.<screen>_dismiss_alert`** clears the card remotely. With the event for every screen, the
+**`esphome.<screen>_dismiss_alert`** clears every alert remotely. With the event for every screen, the
 button can also perform a Home Assistant action of your choice (below).
 
 ### All screens at once
@@ -447,8 +450,20 @@ actions:
       flash: true
 ```
 
-**`esp_screens_dismiss_alert`** clears the alert on every screen. The app has to be running
-for these two events; the per-screen actions work without it.
+**`esp_screens_dismiss_alert`** clears the alerts on every screen, or with **`title`** only the one with that
+title, wherever it waits in the pile. An automation that a press on one screen starts (the event
+`esphome.screen_alert` with `action: ok`), so that the alert goes from the others too, needs no title: the app
+sees which press started it and ends that alert alone. The app has to be running for these two events; the
+per-screen actions work without it.
+
+### What goes before an alert
+
+An alert never stands in the way of something that cannot wait. When an alarm counts someone in or goes off, its
+keypad takes the glass, and a doorbell's ring and a call between screens go before an alert as well. The alert
+waits, silent and whole, and is there again as soon as the glass is free: nothing is reported and no other screen
+loses it. Its timeout runs on meanwhile. The order, highest first: the alarm's keypad, a doorbell, a call, an
+alert, a plugin's popup. What you had open yourself, such as a tile's card or the settings, is still there after
+them; only the alarm's keypad closes it (firmware 0.78.0+).
 
 ### One screen through the event
 
@@ -529,7 +544,7 @@ screen) is in [docs/CAMERA.md](docs/CAMERA.md).
 From app 0.2.91 the event takes an **`action`**: a Home Assistant action the app performs when the
 button is pressed, on whichever screen, once per alert. **`data`** gives the action's fields. The
 screen itself only reports the press (the `esphome.screen_alert` event it always sent), so this works
-with every screen from firmware 0.2.31 and needs no update. A timeout, a new alert over it or
+with every screen from firmware 0.2.31 and needs no update. A timeout or
 `esp_screens_dismiss_alert` leaves the action unperformed. The per-screen actions have no `action`
 field; for one screen, add `screen` to the event.
 
@@ -830,7 +845,7 @@ screens read main. This project works on `dev` and moves main only for a release
 made](docs/RELEASING.md)). A release bumps the add-on version in `screen_manager/config.yaml` and logs the change in
 the CHANGELOG, otherwise the HA App store won't offer an update. A change to the
 screen also gets a new firmware number: in `packages/core.yaml` and `FIRMWARE_VERSION` in
-`screen_manager/app/core.py` when it reaches every board, or in the board file alone when it is a fix for one
+`screen_manager/app/core/versions.py` when it reaches every board, or in the board file alone when it is a fix for one
 board, so the other screens are not asked to update. `tools/affected_boards.py` says which, and
 [releases per board](docs/BOARD_RELEASES.md) is the recipe.
 

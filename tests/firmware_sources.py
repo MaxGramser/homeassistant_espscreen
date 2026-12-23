@@ -4,6 +4,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / 'components/smart_display'
 
+
+
+def tight(code):
+    """C++ without the white space that says nothing, so a contract on a statement holds however it is laid out over the
+    lines (tools/format_cpp.py): compare tight('f(a, b);') with tight(source)."""
+    return re.sub(r'(?<!\w)\s+|\s+(?!\w)', '', code)
+
+
 PART = re.compile(r'^\}  // namespace runtime_tiles\n#include "(\w+_lvgl\.h)"\nnamespace runtime_tiles \{$', re.M)
 MORE = re.compile(r'^#include "(\w+_lvgl\.h)"$', re.M)
 
@@ -30,13 +38,20 @@ def runtime_source():
     # The parser lives in its own compilation unit (page_receiver.cpp, firmware 0.3.3+); the source contracts read it
     # where runtime_tiles.h names its header.
     # A player's library (media_library.cpp, firmware 0.24.0+) likewise, after the parser.
-    return text.replace('#include "page_receiver.h"', (ROOT / 'page_receiver.h').read_text() + (ROOT / 'page_receiver.cpp').read_text()
-                        + (ROOT / 'media_library.cpp').read_text() + (ROOT / 'tile_panel.cpp').read_text())
+    return text.replace('#include "page_receiver.h"', (ROOT / 'page_receiver.h').read_text() + receiver_source()
+                        + (ROOT / 'media_library.cpp').read_text() + (ROOT / 'tile_panel.cpp').read_text()
+                        + (ROOT / 'clock_tile.cpp').read_text())
+
+
+def receiver_source():
+    """page_receiver.cpp with the readers it is made of (receive_*.h) in their place: what the screen reads of a message."""
+    text = (ROOT / 'page_receiver.cpp').read_text()
+    return re.sub(r'^#include "(receive_\w+\.h)"$', lambda m: (ROOT / m.group(1)).read_text(), text, flags=re.M)
 
 
 def firmware_domains():
     """The entity types the firmware takes as tiles: the list tile_catalogue.h holds (written from catalogue/*.yaml,
     app 0.4.32), which valid_entity in runtime_model.h walks."""
-    assert 'for (const auto *allowed : tile_catalogue::DOMAINS)' in (ROOT / 'runtime_model.h').read_text()
+    assert 'return domain != Domain::OTHER;' in (ROOT / 'runtime_model.h').read_text()  # valid_entity takes what the enum has
     line = next(line for line in (ROOT / 'tile_catalogue.h').read_text().splitlines() if 'DOMAINS[] = {' in line)
     return set(re.findall(r'"([a-z_]+)"', line))

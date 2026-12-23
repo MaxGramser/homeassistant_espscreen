@@ -11,20 +11,29 @@ import re
 import unittest
 
 COMPONENT = Path(__file__).resolve().parents[1] / 'components/smart_display'
-CALL = 'lv_obj_add_event_cb('
+# LVGL's own registration, and the kit's room a maker draws itself (kit::canvas), which registers its second argument.
+CALL = re.compile(r'lv_obj_add_event_cb\(|kit::canvas\(')
 SCOPE = re.compile(r'\b(CardScope|LookScope|LookOf)\b')
 
 # A registration whose callback is a parameter: the functions handed in there, each checked like any other.
 HANDED_IN = {
-    ('module_vacuum_tile.cpp', 'draw'): ['draw_under', 'draw_over'],
+    ('module_vacuum_tile.cpp', 'draw'): ['draw_under', 'draw_scene', 'draw_over'],
+    ('kit.cpp', 'draw'): [],  # kit::canvas: each call of it is read as a registration
 }
 # Draw callbacks that need no scope, and why.
 NEEDS_NONE = {
+    ('module_vacuum_card.cpp', 'draw_map_robot'): "the robot on the open card's map, never a grid tile",
+    ('module_living_icons.cpp', 'paint'): 'the moving icon takes the colour its label has, and asks the theme for nothing',
+    ('module_living_icons.cpp', 'pill_paint'): 'the pill\'s colours came with it, worked out in the card\'s look when it was painted',
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
+    ('module_scene_tiles.cpp', 'draw'): 'a lamp\'s colours are worked out in render, inside the card scope; a sky is the same in both looks',
+    ('module_scene_tiles.cpp', 'unseen'): 'it keeps the grounds under a whole-glass sky from being drawn: nothing painted',
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
     ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
     ('module_clock_faces.cpp', 'paint_draw'): 'its colours are captured when render_slot paints the face',
+    ('module_clock_page.cpp', 'paint_draw'): "the clock tile's own page (open card), never a grid tile",
+    ('module_clock_page.cpp', 'scale_draw'): "the clock tile's own page (open card), never a grid tile",
     ('module_text_edit.cpp', 'area_draw'): 'the text editor, no card',
     ('keyboard_lvgl.h', 'draw'): 'the keyboard, no card',
     ('travel_stripe_lvgl.h', 'draw'): "the travel stripe's colour is a constant",
@@ -41,16 +50,16 @@ NEEDS_NONE = {
 
 
 def registrations(text):
-    """Every lv_obj_add_event_cb(...) for a draw event in `text`: (callback name, None) or (None, a lambda's body)."""
+    """Every draw callback registered in `text`: (callback name, None) or (None, a lambda's body)."""
     found, at = [], 0
-    while (at := text.find(CALL, at)) >= 0:
-        depth, end = 0, at + len(CALL) - 1
-        for end in range(at + len(CALL) - 1, len(text)):
+    while start := CALL.search(text, at):
+        depth, end = 0, start.end() - 1
+        for end in range(start.end() - 1, len(text)):
             depth += {'(': 1, ')': -1}.get(text[end], 0)
             if depth == 0:
                 break
-        call, at = text[at + len(CALL):end], end
-        if 'LV_EVENT_DRAW_' not in call:
+        call, at = text[start.end():end], end
+        if 'LV_EVENT_DRAW_' not in call and not start[0].startswith('kit::'):
             continue
         callback = call.split(',', 1)[1].strip() if ',' in call else ''
         if callback.startswith('['):
@@ -111,6 +120,7 @@ class CardLook(unittest.TestCase):
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",
+            'straight_paint.h': "a layer's own pixels (lv_area_intersect), for what paints them itself",
             'rolling_line.h': "a rolling label's offset (lv_label_t), which its soft edges follow",
         }
         private = sorted(name for name, text in sources().items() if '#include "lvgl_private.h"' in text)

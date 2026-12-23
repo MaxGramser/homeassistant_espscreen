@@ -3,14 +3,12 @@
 // however fast the finger is. Before, a lamp told 90 % said 90.2 % and a step down from there was 90 % again, and a tap
 // while the last one was on its way to Home Assistant was dropped (a reTerminal Sticky, 2026-12-03).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 // `after`: milliseconds until the lamp reports, `gap`: rounds of 64 ms between two taps, `lamp`: what it makes of a value.
 async function taps(start, keys, { after = 300, gap = 30, lamp = (b) => b } = {}) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m._preview_inks(4);
   m._preview_init(480, 800, 235, 1, 4);
   const attributes = (brightness) => ({ supported_color_modes: ['brightness'], brightness });
@@ -54,7 +52,7 @@ for (const [after, gap] of [[600, 3], [1500, 6], [2500, 2]])
 // A blind's position: plus opens and minus closes, on its tile (lying, plus at the left) and on its card (standing, plus
 // at the top), and the picture of each key is the plus or the minus its step is.
 for (const where of ['tile', 'card']) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m._preview_inks(2);
   m._preview_init(480, 800, 235, 1, 4);
   let ms = 0;

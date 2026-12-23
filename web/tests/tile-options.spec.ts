@@ -160,6 +160,20 @@ describe("the tile panel", () => {
     expect(() => validatePages(doc.document!, doc.documentGrid!)).not.toThrow();
   });
 
+  it("offers no colours and no rolling names on a screen of e-paper, which has neither, and keeps what the tile had", async () => {
+    const inv = useInventoryStore(), tile: Tile = { entity: "light.a", name: "", slot: 0, options: { background: "red" } };
+    inv.inventory.backgrounds = { auto: { label: "Standard" }, none: { label: "None" }, red: { label: "Red", color: "#ffcccc" } } as any;
+    appendTiles(tile);
+    const panel = mount(TileInspector, { props: { tile: current(tile)! } });
+    const offered = () => [panel.find(".name-scroll-choice").exists(), ...panel.findAll(".sw button").map((button) => button.attributes("title"))];
+    expect(offered()).toEqual([true, "Standard", "None", "Red"]);
+    (inv.inventory.screens[0] as any).shape = { ...inv.inventory.screens[0]!.shape, inks: 4 };
+    await nextTick();
+    expect(offered()).toEqual([false, "Standard", "None"]);
+    expect(current(tile)!.options?.background).toBe("red");
+    panel.unmount();
+  });
+
   it("offers Used today and Solar today no face and no second line, which the add-on keeps none of", () => {
     for (const entity of ["screen.energy_today", "screen.solar_today"]) {
       const tile: Tile = { entity, name: "", slot: 0, options: { size: "wide" } };
@@ -508,8 +522,8 @@ describe("a plugin's tile (GitHub #224)", () => {
     expect(canonicalOptions(tile, { size: "square", controls: "none", inline: "none", icon: "mdi:trash-can" }))
       .toEqual({ size: "square", icon: "mdi:trash-can" });
   });
-  it("names the options core.py's PLUGIN_TILE_OPTIONS names", () => {
-    const core = readFileSync("../screen_manager/app/core.py", "utf8");
+  it("names the options core/plugin_tiles.py's PLUGIN_TILE_OPTIONS names", () => {
+    const core = readFileSync("../screen_manager/app/core/plugin_tiles.py", "utf8");
     const listed = /^PLUGIN_TILE_OPTIONS = \{([^}]*)\}/m.exec(core)![1].match(/'([a-z_]+)'/g)!.map((word) => word.slice(1, -1));
     expect([...PLUGIN_TILE_OPTIONS].sort()).toEqual(listed.sort());
   });

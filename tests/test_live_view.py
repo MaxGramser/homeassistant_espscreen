@@ -328,7 +328,7 @@ class LiveTileName(unittest.TestCase):
     def test_the_card_and_the_live_name_lay_the_name_in_one_place(self):
         parts = {path.name: path.read_text() for path in COMPONENT.glob('*.h')}
         askers = sorted(name for name, code in parts.items() if 'camera_view::name_box(' in code)
-        self.assertEqual(askers, ['live_spots_lvgl.h', 'runtime_tiles.h'],
+        self.assertEqual(askers, ['camera_tile_lvgl.h', 'live_spots_lvgl.h'],
                          'the picture card (render_camera_card) and the live name (live_name) both ask camera_view::name_box')
         # glass: on a screen with a live tile that has no still yet, its name lies at the bottom left over the picture in
         # the picture's ink, not dark and halfway up.
