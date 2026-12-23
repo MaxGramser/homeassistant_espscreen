@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Sonido al tocar",
-          "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla, antes de que el papel electrónico haya impreso la respuesta."
+          "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla."
         },
         "greys": {
           "label": "Tonos de gris",

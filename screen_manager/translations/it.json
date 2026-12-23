@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Suono al tocco",
-          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto, prima che la carta elettronica abbia stampato la risposta."
+          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto."
         },
         "greys": {
           "label": "Toni di grigio",

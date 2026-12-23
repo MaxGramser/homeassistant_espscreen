@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Érintési hang",
-          "hint": "Rövid kattanás, amint a képernyő érintést vagy gombot érzékel, még mielőtt az e-papír kirajzolná a választ."
+          "hint": "Rövid kattanás, amint a képernyő érintést vagy gombot érzékel."
         },
         "greys": {
           "label": "Szürkeárnyalatok",

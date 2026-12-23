@@ -1439,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Son au toucher",
-          "hint": "Un court tic dès que l'écran perçoit un appui ou une touche, avant que le papier électronique ait imprimé la réponse."
+          "hint": "Un court tic dès que l'écran perçoit un appui ou une touche."
         },
         "greys": {
           "label": "Niveaux de gris",

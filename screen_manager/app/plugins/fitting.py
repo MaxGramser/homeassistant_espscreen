@@ -36,6 +36,10 @@ class Fitting:
         # A screen that had such a plugin before its board brought the feature leaves it out of its build (sidecar).
         if set(manifest['provides']) & set(core.SHAPES.get(core.board_of(screen), {}).get('features') or []):
             return 'built_in'
+        # The same for a setting: a board with a Tap sound of its own needs no plugin for it, which would tick a second
+        # time and give the screen two switches of one name, and ESPHome builds no screen with those.
+        if {s['key'] for s in manifest['settings']} & set(core.SHAPES.get(core.board_of(screen), {}).get('catalog', {}).get('settings') or []):
+            return 'built_in'
         # PSRAM: a board that draws camera pictures has it (features/camera.yaml is for PSRAM boards only).
         if manifest['requires']['psram'] and not screen.get('pictures') and not core.SHAPES.get(core.board_of(screen), {}).get('camera'):
             return 'psram'

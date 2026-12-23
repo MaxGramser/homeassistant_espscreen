@@ -3018,7 +3018,8 @@
    "order": 24,
    "recommended": true,
    "settings": [
-    "volume"
+    "volume",
+    "tap_sound"
    ],
    "status": "stable",
    "steps": [
@@ -11461,7 +11462,8 @@
    "order": 24,
    "recommended": true,
    "settings": [
-    "volume"
+    "volume",
+    "tap_sound"
    ],
    "status": "stable",
    "steps": [
@@ -15028,7 +15030,8 @@
    "order": 24,
    "recommended": true,
    "settings": [
-    "volume"
+    "volume",
+    "tap_sound"
    ],
    "status": "stable",
    "steps": [
