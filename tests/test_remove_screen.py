@@ -102,6 +102,31 @@ class RemoveScreenTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((manager.updates.hosts, manager.updates.results), ({}, {}))
             self.assertEqual(json.loads((Path(tmp) / 'updates.json').read_text())['hosts'], {})
 
+    async def test_the_screens_own_video_goes_with_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manager = self.manager(tmp, {INBOX: LAYOUT})
+            camera = {'platform': 'tessera_video', 'entity_id': 'camera.office_video', 'config_entry_id': 'v1', 'device_id': 'd1'}
+            manager.ha.registry = [*manager.ha.registry, camera, {**camera, 'entity_id': 'camera.other_video', 'config_entry_id': 'v2', 'device_id': 'd2'}]
+            manager.videos.tried['d1'] = 1e12
+            await manager.remove_screen(INBOX)
+            # The screen first, then its video; another screen's video stays, and the screen may have one again at once.
+            self.assertEqual(manager.ha.deleted, ['e1', 'v1'])
+            self.assertEqual(manager.videos.tried, {})
+
+    async def test_a_video_that_cannot_go_does_not_stop_the_rest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manager = self.manager(tmp, {INBOX: LAYOUT})
+            manager.ha.registry = [*manager.ha.registry, {'platform': 'tessera_video', 'entity_id': 'camera.office_video', 'config_entry_id': 'v1', 'device_id': 'd1'}]
+            delete = manager.ha.delete_config_entry
+
+            async def refuses(entry):
+                if entry == 'v1':
+                    raise Refused('not allowed')
+                return await delete(entry)
+            manager.ha.delete_config_entry = refuses
+            self.assertTrue((await manager.remove_screen(INBOX))['removed'])
+            self.assertEqual(manager.layouts, {})
+
     async def test_the_layout_sensor_of_an_offline_screen_goes_too(self):
         with tempfile.TemporaryDirectory() as tmp:
             manager = self.manager(tmp, {INBOX: LAYOUT})

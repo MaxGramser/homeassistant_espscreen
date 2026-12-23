@@ -254,10 +254,18 @@ class Pairing:
                + (self.build_queue.on_the_way(file=profile) if profile else [])):
             raise ValueError(t('addon.errors.updates.busy'))
         entry = await self.entry_of(screen)
+        # Its video is an integration of its own on the same device (screen_video.py), found while the device is there.
+        videos = self.videos.entries_of(self.ha, screen.get('device_id'))
         await self.ha.delete_config_entry(entry)
         LOG.info('Removed %s from Home Assistant', screen['name'])
         # From here Home Assistant no longer has the screen, so nothing below may stop the rest: what could not be
         # removed is named in the answer instead, and the page says so.
+        for video in videos:
+            try:
+                await self.ha.delete_config_entry(video)
+            except (Refused, ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
+                LOG.warning('The video of %s stays in Home Assistant (%s)', screen['name'], type(error).__name__)
+        self.videos.tried.pop(screen.get('device_id'), None)
         for build in self.build_queue.line[:]:
             if build.screen == inbox or (profile and build.file == profile):
                 self.build_queue.drop(build)

@@ -753,7 +753,11 @@ The key is the screen's ESPHome entry's, asked from Home Assistant every time a 
 (integration 1.0.2), never kept: a screen that is removed from Home Assistant and added again gets another entry and
 another key. While that entry is gone the camera is unavailable and its own entry waits for the screen. A video entry
 that Home Assistant says is waiting (`setup_retry`) is taken away by the app, which gives the screen's device of today
-an entry in the same look (`screen_video.Videos.sync`); before that, such a camera went on asking with the old key and
+an entry in the same look (`screen_video.Videos.sync`). The integration says it waits from the entry itself, before the
+camera is made (1.0.4): said from the camera, Home Assistant called the entry loaded and never tried again. For an
+older integration the app sees it another way: Home Assistant's own dialog says the screen has a video already, while
+the camera with that screen's MAC sits on no device; that entry is made again (`Videos.stranded`). A screen removed in Tessera takes its video entry along at once
+(`Manager.remove_screen`). Before all that, such a camera went on asking with the old key and
 Home Assistant's go2rtc said "wrong user/pass" for it. Only Home Assistant's own word takes an entry away, never a
 guess from the registries.
 

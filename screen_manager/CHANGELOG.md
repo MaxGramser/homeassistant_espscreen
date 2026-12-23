@@ -142,6 +142,8 @@
   the cable, and you had to begin again. Now it goes on while you open other pages of Tessera, with the way back in the
   sidebar, and your browser asks before you close the tab. Was it broken off anyway? **Go on installing** in the sidebar
   picks it up where it stopped, with the software that was already made.
+- **A screen's own camera comes back.** A screen that was removed from Home Assistant and added again kept a dead camera
+  **Video** there. The app now puts it right by itself, and removing a screen in Tessera takes its video along.
 - **Only USB in the list of ports.** When you install a screen from your computer, the browser's list no longer names
   your Bluetooth headphones, on a Mac, Windows and Linux alike. Is your screen not in it? **Show every port** brings the
   whole list back.

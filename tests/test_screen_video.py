@@ -87,6 +87,7 @@ class FakeHA:
         self.entries = [{'state': 'loaded', **{k: v for k, v in e.items() if k != 'unique_id'}} for e in entries]
         self.held = {e['entry_id']: e.get('unique_id') for e in entries}
         self.deleted, self.flows = [], {}
+        self.lost = set()   # entries whose camera lost its device: the screen was removed, and is there again
         self.apart = set()  # entries whose camera sits on a device of its own (an integration before 1.0.3 on 2026.11)
 
     def waits(self, entry_id):
@@ -95,15 +96,15 @@ class FakeHA:
 
     @property
     def devices(self):
-        return [{'id': device, 'config_entries': ['esphome-' + device], 'primary_config_entry': 'esphome-' + device}
+        return [{'id': device, 'config_entries': ['esphome-' + device], 'primary_config_entry': 'esphome-' + device, 'connections': [['mac', device]]}
                 for device in self.held.values() if device]
 
     @property
     def registry(self):
         if getattr(self, 'no_cameras', False):
             return []
-        return [{'entity_id': f'camera.{entry}_video', 'platform': 'tessera_video', 'config_entry_id': entry,
-                 'device_id': 'own-' + entry if entry in self.apart else device}
+        return [{'entity_id': f'camera.{entry}_video', 'platform': 'tessera_video', 'config_entry_id': entry, 'unique_id': f'{device}-video',
+                 'device_id': None if entry in self.lost else 'own-' + entry if entry in self.apart else device}
                 for entry, device in self.held.items()
                 if device and any(e['entry_id'] == entry and e['state'] == 'loaded' for e in self.entries)]
 
@@ -135,6 +136,7 @@ class FakeHA:
 
     async def delete_config_entry(self, entry_id):
         self.deleted.append(entry_id)
+        self.held.pop(entry_id, None)
         self.entries = [e for e in self.entries if e['entry_id'] != entry_id]
 
 
@@ -306,6 +308,26 @@ class Sync(unittest.TestCase):
             self.assertEqual(ha.deleted, ['stale'])
             # A screen built elsewhere and added by hand has a working entry: it stays.
             self.assertEqual(sorted(ha.held[e['entry_id']] for e in ha.entries), ['dev-elsewhere', 'dev-tablet'])
+
+    def test_a_screen_removed_and_added_again_gets_its_video_back(self):
+        # A reTerminal D1001 and a Guition 7, removed and added again (2026-12-23): Home Assistant gave each its old
+        # device back, called the video's entry loaded, and its camera sat on no device, unavailable for good.
+        with tempfile.TemporaryDirectory() as folder:
+            ha = FakeHA(entries=[{'entry_id': 'dead', 'unique_id': 'dev-tablet', 'title': 'Tablet'},
+                                 {'entry_id': 'other', 'unique_id': 'dev-elsewhere', 'title': 'Built elsewhere'}])
+            ha.lost = {'dead', 'other'}   # the other one lost its device as well, and is no screen of this app: it stays
+            videos, done = self.run_sync(ha, folder)
+            self.assertEqual(done, {'added': ['dev-tablet'], 'removed': ['dev-tablet']})
+            self.assertEqual(ha.deleted, ['dead'])
+            again = asyncio.run(videos.sync(ha, *screen_video.video_screens(FakePlugins(RECORDS), screens())))
+            self.assertEqual(again, {'added': [], 'removed': []})
+
+    def test_the_entry_says_it_waits_before_it_makes_a_camera(self):
+        # Home Assistant hears "not ready" only from the entry itself: raised from the camera, it calls the entry loaded
+        # and never tries again.
+        source = (INTEGRATION / '__init__.py').read_text()
+        self.assertLess(source.index('raise ConfigEntryNotReady'), source.index('async_forward_entry_setups('))
+        self.assertNotIn('raise ConfigEntryNotReady', (INTEGRATION / 'camera.py').read_text())
 
     def test_a_working_entry_whose_camera_sits_on_a_device_of_its_own_stays(self):
         # Home Assistant 2026.11 with an integration before 1.0.3: the camera is on a second device with the screen's
