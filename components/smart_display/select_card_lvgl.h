@@ -54,6 +54,7 @@ inline uint32_t select_card_shape(const Tile &t) {
   add(t.entity);
   add(std::to_string(select_page));
   for (const auto &o : t.extra().options) add(o);
+  for (const auto &o : t.extra().option_labels) add(o);
   if (t.domain() == Domain::REMOTE) f.write(t.extra().keypad.empty());
   return f.value;
 }
@@ -141,8 +142,10 @@ inline void select_option(Tile &t, int i) {
 // Every option of a select, or of a remote's activities, with the one it is on lit.
 inline void render_options(const CardPage &page, const std::string &current) {
   const auto &t = page.t;
+  // Home Assistant's words on the rows where the app sent them; a tap sends the option itself.
   const auto &options = t.extra().options;
-  if (render_choice_list(t, options, options, current, {select_option, 0, When::WISH}, select_row_paint, 0, ui::large(),
+  const auto &labels = t.extra().option_labels.empty() ? options : t.extra().option_labels;
+  if (render_choice_list(t, options, labels, current, {select_option, 0, When::WISH}, select_row_paint, 0, ui::large(),
                          page.width, page.height, page.pad, page.top))
     card_shaped(t, select_card_shape);
 }

@@ -149,6 +149,9 @@
 - **Flashing from this computer works with Clean up after building on.** The clean-up took the new software away before
   your browser had fetched it, so installing stopped with "Build the firmware first". It now waits until the software
   was fetched. Thanks to lumpenop. (#591)
+- **A list of choices in your own language.** The card of a select listed its options as the device writes them, such as
+  now, smart and off, while the tile showed Home Assistant's word. The list now has the same words, and the tile shows
+  the new word the moment you choose. Thanks to carlos22. (#606)
 - **Only USB in the list of ports.** When you install a screen from your computer, the browser's list no longer names
   your Bluetooth headphones, on a Mac, Windows and Linux alike. Is your screen not in it? **Show every port** brings the
   whole list back.

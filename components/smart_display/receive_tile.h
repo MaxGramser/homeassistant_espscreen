@@ -240,6 +240,9 @@ OWN_STACK void read_extras(Tile &tile, Extra &next, JsonVariant extra) {
   next.media_position_at = whole(extra["at"]);
   next.room = string(extra["room"], 32);
   next.state_word = string(extra["w"], 32);
+  // One word per option, or none at all: the select card's rows.
+  read_choices(next.option_labels, extra["ol"]);
+  if (next.option_labels.size() != next.options.size()) next.option_labels.clear();
   // A value of this entity the second line was set to: the finished line, or seconds for a moment in time.
   next.subtitle = string(extra["s"], 64);
   next.subtitle_at = whole(extra["sm"]);

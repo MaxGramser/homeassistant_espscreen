@@ -193,7 +193,7 @@ within the device's limits, is `tile_controls::stepped`. A held key asks `step_h
 | `ON_OFF` | `on`, `off` | the state: lights, switches, input booleans, fans, automations, remotes, humidifiers |
 | `BRIGHTNESS` | 0-255, `0` for off | a light's brightness, and on with it (its slider, sent as `brightness`) |
 | `PERCENTAGE` | 0-100, `0` for off | a fan's speed, and on with it (its slider) |
-| `OPTION` | the option | the state: select, input_select |
+| `OPTION` | the option | the state, with Home Assistant's word for it (`option_word`): select, input_select |
 | `HVAC_MODE` | the mode | the state: climate, water_heater (also from the power key: `off`, and the one mode of a device that has one) |
 | `AWAY_MODE` | `on`, `off` | a water heater's `away_mode` attribute |
 | `HUMIDIFIER_MODE` | the mode | the humidifier's `mode` attribute |

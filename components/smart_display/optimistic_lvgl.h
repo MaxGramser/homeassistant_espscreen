@@ -306,9 +306,12 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
       if (Choice *c = item.empty() ? nullptr : t.choice(item[0])) c->current = value;
       break;
     case F::ON_OFF:
-    case F::OPTION:
     case F::HVAC_MODE:
     case F::TEXT: t.state = value; break;
+    case F::OPTION:
+      t.state = value;
+      if (extra) extra->state_word = extra->option_word(value);
+      break;
     case F::NUMBER: t.state = wish_number(t.state, value); break;
     case F::LOCK:
     case F::ROBOT:

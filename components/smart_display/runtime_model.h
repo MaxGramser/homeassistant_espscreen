@@ -425,6 +425,9 @@ struct Extra {
   float target_low = NAN, target_high = NAN;
   // A select's options, sixteen at most; a remote's activities (activity_list, firmware 0.22.0+) are these too.
   std::vector<std::string> options;
+  // Home Assistant's word for each of a select's options (`ol`), in their order; empty where the app sends none, and
+  // the options themselves are shown.
+  std::vector<std::string> option_labels;
   // The activity a remote runs (current_activity, firmware 0.22.0+): Harmony's and Android TV Remote's.
   std::string activity;
   // A remote's keypad (firmware 0.22.0+): the command of each key in the order of catalogue/remote.yaml's keypad (up,
@@ -539,6 +542,12 @@ struct Extra {
   roomy::Text plugin_options, plugin_state;
   // The Home Assistant entity a plugin tile belongs to (its manifest's `entity`), "" for none.
   std::string plugin_entity;
+  // Home Assistant's word for one of the options, empty where it has none of its own.
+  std::string option_word(const std::string &option) const {
+    for (size_t i = 0; i < options.size() && i < option_labels.size(); ++i)
+      if (options[i] == option && option_labels[i] != option) return option_labels[i];
+    return "";
+  }
   Choice *choice(char kind) {
     for (auto &c : choices)
       if (c.kind == kind) return &c;
@@ -547,7 +556,7 @@ struct Extra {
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
            hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) &&
-           std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           std::isnan(target_high) && options.empty() && option_labels.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) &&
            std::isnan(visibility) && pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() &&
            sunrise.empty() && sunset.empty() && duration.empty() && remaining.empty() && !timer_end &&

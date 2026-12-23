@@ -67,4 +67,12 @@ int main() {
   runtime_tiles::Fingerprint f; f.add("on"); f.write('\n');
   const char json[]="{\"a\":1}"; f.write(reinterpret_cast<const uint8_t*>(json),sizeof(json)-1);
   assert(f.value==runtime_tiles::state_revision("on","{\"a\":1}"));
+  // A select's option in Home Assistant's word (GitHub #606): its own word, none where the option is its own word, none
+  // for what is no option or without words from the app.
+  runtime_tiles::Extra select;
+  select.options={"now","smart","off"};
+  assert(select.option_word("now").empty());
+  select.option_labels={"Fast","smart","Off"};
+  assert(select.option_word("now")=="Fast"); assert(select.option_word("off")=="Off");
+  assert(select.option_word("smart").empty()); assert(select.option_word("gone").empty());
 }

@@ -62,6 +62,9 @@ class TileMessage:
         self.player()
         self.add({'w': ha_catalogue.screen_word(self.entity, self.message['state'], self.state.get('attributes'), self.entry,
                                                 self.words)})   # the word where the screen would show the raw state (0.2.58+)
+        # A select's options in Home Assistant's words, for its card; the screen still sends the options themselves.
+        self.add({'ol': ha_catalogue.option_words(self.entity, (self.message.get('a') or {}).get('options'),
+                                                  self.state.get('attributes'), self.entry, self.words)})
         self.members()
         self.keypad()
         # A second line set to a value of this entity (app 0.2.105): the finished line, or seconds for a moment in
