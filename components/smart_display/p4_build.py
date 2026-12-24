@@ -35,6 +35,10 @@ P4_NETWORK = {
     "CONFIG_LWIP_L2_TO_L3_COPY": True,
 }
 
+# The linker wraps of a build with the Wi-Fi co-processor (esp32_hosted): the scan an older C6 refuses while it joins a
+# network by itself (wifi_chip.h, "A scan it refuses").
+WIFI_CHIP_WRAPS = ("esp_wifi_scan_start",)
+
 
 def network_options(own):
     """The options a P4 gets, less those the screen's own sdkconfig_options set."""

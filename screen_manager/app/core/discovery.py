@@ -106,6 +106,12 @@ def discover_screens(registry, states, devices, areas):
     # Firmware from before the languages (0.2.75 and older) has no such sensor: it speaks English, with fewer letters.
     speaks = {item.get('device_id') for item in registry
               if item.get('platform') == 'esphome' and item.get('original_name') in NAME_SCREEN_LANGUAGE}
+    # Tessera's firmware has had "Screen layout" and "Screen board" together since 0.2.80. A device with the first and not
+    # the second speaks the protocol from a firmware of another project (TECHO5 on an Echo Show): nothing here builds it.
+    # The registry decides and not the states, so a screen that is away is judged the same.
+    having = lambda names: {item.get('device_id') for item in registry
+                            if item.get('platform') == 'esphome' and item.get('original_name') in names}
+    foreign = having(NAME_SCREEN_LAYOUT) - having(NAME_SCREEN_BOARD)
     screens = []
     for item in registry:
         eid = item['entity_id']
@@ -124,6 +130,8 @@ def discover_screens(registry, states, devices, areas):
                         'board': boards.get(item.get('device_id'), 'unknown'),
                         # Whether that board is only the old Guition sensor's guess (board_of puts the YAML before it).
                         'board_hinted': item.get('device_id') in hinted,
+                        # Runs a firmware of another project: no update of ours is one for it (updates.py state_for).
+                        'other_firmware': item.get('device_id') in foreign,
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)

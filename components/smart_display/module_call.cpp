@@ -202,9 +202,10 @@ lv_obj_t *round_key(lv_obj_t *parent, const kit::Rect &at, uint32_t fill, const 
 
 // Who it is, on the dark page.
 lv_obj_t *who_disc(lv_obj_t *parent, const kit::Rect &at) {
+  const lv_font_t *const large = large_icon_face(disc_glyph());
   return kit::disc(parent, {.at = at,
                             .icon = disc_glyph(),
-                            .font = big_icon_font ? big_icon_font : mini_icon_font,
+                            .font = large ? large : mini_icon_font,
                             .ground = theme::CAMERA_TRACK,
                             .ink = theme::ON_ACCENT});
 }

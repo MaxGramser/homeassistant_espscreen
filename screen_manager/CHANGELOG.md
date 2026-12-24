@@ -1,5 +1,18 @@
 ## Unreleased
+- **An ESP32-P4 screen is back much sooner after a restart or an update.** On a screen whose Wi-Fi chip has older firmware, Home Assistant had to wait more than 40 seconds after every start; now it is about 12. Thanks to @mjcumming (GitHub #583).
+- **A Wi-Fi network you chose on your phone stays after an update.** A screen that got its network through its own hotspot forgot it with every new firmware and asked for it again. It now keeps it, until you change the Wi-Fi in ESPHome's `secrets.yaml`. The first update to this version may still ask once more.
+- **A weather tile no longer uses up a small screen's memory.** The forecast by the hour was kept in the few kilobytes inside the chip, and on a full Waveshare 4.3 there was no room left for it, so the screen restarted. It now goes in the large memory.
+- **A screen that does not answer is asked less often.** Tessera tried again every second or so for as long as it took, and Home Assistant wrote down every try. It now waits a little longer each time, up to 30 seconds, and starts at once when the screen is back. Thanks to @magicx78 for the idea (GitHub #535).
 - **A screen that was away shows what changed meanwhile.** When a screen restarted or lost its Wi-Fi while something changed in Home Assistant, it came back with the old state: a player showed the song from before until the next one, and a light or a door could stand wrong for up to an hour. It now hears everything anew when it is back. Updating the app is enough.
+
+## 0.4.129 (firmware 0.80.0)
+- **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.
+- **The clock shows its colon again.** On a screen that hangs upright, the screensaver's clock drew a box between the hours and the minutes from ten o'clock on (GitHub #577).
+- **A screen without Wi-Fi says what is really wrong.** It could say "Signal too weak (-128 dBm)" when it had measured no signal at all. Now it says what it does know: the network was not found, the password was not accepted, or it could not connect. This corrects the message; it does not by itself make a screen connect (GitHub #599).
+- **A screen with another project's firmware shows its layout again.** Since 0.4.125 the editor kept saying that it was drawing such a screen, a TECHO5 Echo Show for one, and never did. Tessera also no longer offers it a firmware update that is not meant for it.
+
+## 0.4.128 (firmware 0.79.0)
+- **Plugins work on the CYD again.** Since 0.4.125 the firmware of an ESP32-2432S028 (the CYD) could not be built with many of the plugins, Ora, Electricity price and Buienradar among them, so such a screen could not be updated or get the plugin (GitHub #616). It builds again, and every release now also builds a CYD with a plugin first.
 
 ## 0.4.127 (firmware 0.78.0)
 - **Builds on a build server come back again.** With ESPHome Device Builder 1.30 or newer as your build server, a larger screen or one with plugins was built there and then refused as too large, so Home Assistant built it all over again. Tessera now asks the server to leave out what it never used. That also makes the download much smaller: 16 MB instead of 102 for a Guition 10.1. Updating the app is enough.

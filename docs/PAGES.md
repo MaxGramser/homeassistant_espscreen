@@ -594,6 +594,14 @@ one message or one answer is lost now and then, and a layout is dozens of messag
 
 `tests/test_page_delivery.py` proves both, with lost messages and lost answers.
 
+### A screen that keeps failing
+
+After a round that failed, the app waits a second before that screen's next one, and twice as long for every failure in
+a row after it, to 30 seconds (`Delivery.breathe`, `RETRY_MOST_SECONDS`). One late answer costs no more than it did; a
+screen that is on but never answers gets two rounds a minute instead of one every few seconds, each of them an action
+call that Home Assistant writes to its database. A screen that comes back (its status or its being online changes) is
+asked at once, and a round that goes through starts the pauses over (`tests/test_screen_passes.py`).
+
 ## A value alone
 
 Every message to a screen is an action in Home Assistant (`esphome.<node>_screen_message`), and Home Assistant's

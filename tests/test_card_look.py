@@ -117,6 +117,7 @@ class CardLook(unittest.TestCase):
         self.assertEqual(readers, [], 'only look_trade.h reads an object\'s styles (docs/THEME.md "A card\'s look")')
         # LVGL's private headers, and why each file needs them; a new one names its reason here.
         allowed = {
+            'glyph_flash.cpp': "the letters of a text one by one (lv_text_encoded_next)",
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",

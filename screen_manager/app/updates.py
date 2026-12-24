@@ -201,6 +201,10 @@ class Updater:
         if (result and result.get('state') == 'failed' and screen.get('online') and version and not language
                 and parse_version(result.get('version')) and version >= parse_version(result.get('version'))):
             result = None
+        # A screen that runs another project's firmware (discovery.py) and has no YAML here is offered nothing: its number
+        # only says which protocol it speaks, and its own project updates it.
+        if screen.get('other_firmware') and not profile:
+            version = None
         return {'available': bool(version and version < parse_version(target)) or (bool(version) and language),
                 'language': bool(version) and language, 'target': target,
                 'profile': profile, 'host': host, 'state': state, 'phase': build.phase if state == 'running' else None,
