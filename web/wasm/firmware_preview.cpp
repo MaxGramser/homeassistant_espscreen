@@ -263,6 +263,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
+  runtime_tiles::touch_input::listen();
   show_page();
   return 1;
 }
@@ -284,7 +285,7 @@ void preview_dark(int on) {
   theme::set_dark(settings_screen::dark_mode != 0);
   dirty = true;
 }
-void preview_settings(const char *message) { preview_settings_host::receive(message); dirty = true; }
+void preview_settings(const char *message) { preview_settings_host::receive(message); }
 void preview_extras(const char *message) { preview_settings_host::receive_extras(message); dirty = true; }
 void preview_settings_controls(int on) {
   preview_settings_host::controls = on != 0;
@@ -448,8 +449,8 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
   using namespace runtime_tiles;
   if (!tile_pictures_supported() || !fresh()) return false;
   // As a round of the loader asks (card_picture_wants): a tile's own picture, a plugin's places, a player's cover.
-  const bool cover = w.extra_mode == "media" && !w.cover_mark.empty();
-  if (!(t.pictured() && !keeps_icon(t)) && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
+  const bool cover = w.drawn == Drawn::MEDIA && !w.cover_mark.empty();
+  if (!(t.pictured() && !keeps_icon(t)) && !(w.drawn==Drawn::PLUGIN && plugin_host::pictured(w)) && !cover) return false;
   if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
@@ -543,7 +544,7 @@ const char *preview_layout() {
         const auto &t = runtime_tiles::model.tiles[w.index];
         auto c = cards.add<JsonObject>();
         c["object"] = id; c["entity"] = t.entity; c["display"] = t.display;
-        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = w.extra_mode;
+        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = name_of(w.drawn);
       }
     }
     lv_area_t box; lv_obj_get_coords(object, &box);
@@ -601,6 +602,7 @@ const char *preview_diagnostics() {
   JsonDocument doc;
   doc["page"] = page;
   doc["count"] = runtime_tiles::model.count;
+  doc["drawn"] = runtime_tiles::cards_drawn;
   doc["columns"] = runtime_tiles::grid.columns;
   doc["rows"] = runtime_tiles::grid.rows;
   doc["source"] = ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256;
@@ -612,7 +614,7 @@ const char *preview_diagnostics() {
     tile["x"] = bounds.x1; tile["y"] = bounds.y1;
     tile["width"] = lv_obj_get_width(w.tile); tile["height"] = lv_obj_get_height(w.tile);
     tile["title"] = lv_label_get_text(w.title);
-    tile["mode"] = w.extra_mode;
+    tile["mode"] = name_of(w.drawn);
     tile["state"] = runtime_tiles::model.tiles[w.index].state;
     // Under way: a command the tile waits for, or a wish Home Assistant has not squared yet (docs/OPTIMISTIC.md).
     tile["pending"] = runtime_tiles::model.tiles[w.index].pending || runtime_tiles::wish_live(runtime_tiles::model.tiles[w.index].entity);

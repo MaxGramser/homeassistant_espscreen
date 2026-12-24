@@ -237,8 +237,7 @@
       "refused": "Refused",
       "command_sent": "Command sent...",
       "updating": "Updating...",
-      "confirmed": "Confirmed by Home Assistant",
-      "no_answer": "No answer"
+      "no_response": "No response"
     },
     "alert": {
       "notification": "Notification",
@@ -367,7 +366,13 @@
       "live": "Live",
       "recording": "Recording",
       "tap_to_view": "Tap to view",
-      "no_image_yet": "No image yet"
+      "no_image_yet": "No image yet",
+      "zoom": "Zoom",
+      "privacy_on": "Privacy mode is on",
+      "privacy_hint": "The camera sees and hears nothing",
+      "privacy_end": "Turn off",
+      "controls": "Controls",
+      "hold": "Hold"
     },
     "calibration": {
       "title": "Follow the calibration wizard",
@@ -772,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Missed call",
       "no_screens": "No other screen can be called"
+    },
+    "zoom": {
+      "people": "In the meeting",
+      "everyone": "Everyone",
+      "speaker": "Speaker",
+      "mute_all": "Mute everyone",
+      "waits": "Wants to join",
+      "hand": "Raised a hand",
+      "speaks": "Speaking",
+      "pinned": "Pinned",
+      "asked": "Asked to unmute",
+      "host": "Host",
+      "nobody": "Nobody else is here yet",
+      "options": "Options",
+      "sound": "Sound"
+    },
+    "clock_page": {
+      "title": "Clock",
+      "today": "Today",
+      "this_week": "This week",
+      "day_of": "day {n} of {total}",
+      "days_left": "1 day left | {n} days left",
+      "time_left": "{hours} h {minutes} min left",
+      "week": "Week number",
+      "week_note": "ISO, of {total}",
+      "day_of_year": "Day of the year",
+      "of_total": "of {total}",
+      "month": "Month",
+      "month_note": "{month}, quarter {q}",
+      "leap_year": "Leap year",
+      "yes": "Yes",
+      "no": "No",
+      "next_leap": "the next is {year}",
+      "year_days": "{n} days",
+      "zone": "Time zone",
+      "zone_winter": "{zone}, standard time",
+      "zone_summer": "{zone}, summer time",
+      "summer_time": "Summer time",
+      "winter_time": "Standard time",
+      "clock_forward": "clock one hour forward",
+      "clock_back": "clock one hour back",
+      "no_change": "No change",
+      "same_all_year": "same time all year",
+      "synced": "Synchronized",
+      "not_yet": "Not yet",
+      "unix": "Unix time",
+      "unix_note": "seconds since 1970",
+      "moon": "Moon",
+      "waxing_full": "waxing, full on {date}",
+      "waning_new": "waning, new on {date}"
     }
   },
   "addon": {
@@ -1384,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Tap sound",
-          "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+          "hint": "A short tick the moment the screen hears a tap or a key."
         },
         "greys": {
           "label": "Greys",
@@ -1673,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Now",
+        "none": "No meeting"
+      },
       "builtin": {
         "clock": "Clock",
         "nightstand": "Bedside clock",
@@ -1848,6 +1907,28 @@
     },
     "sounds": {
       "test": "Ringtone test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "An automation brings a screen into your Zoom meeting. Its microphone, sound and camera stay off unless you turn them on.",
+        "planned": "At its planned time",
+        "planned_hint": "Also when nobody is in it yet",
+        "started": "When it really starts",
+        "started_hint": "Within about half a minute after somebody is in it",
+        "ended": "When it is over",
+        "ended_hint": "Within about half a minute after everybody left",
+        "title": "Title",
+        "meeting": "Meeting",
+        "meeting_hint": "Its number, or next for the next one in your list",
+        "start": "Planned time",
+        "join": "Join a meeting",
+        "join_hint": "It wakes up and goes into the meeting.",
+        "microphone": "Microphone",
+        "speaker": "Sound",
+        "camera": "Camera",
+        "leave": "Leave the meeting",
+        "leave_hint": "The meeting goes on for the others"
+      }
     }
   },
   "editor": {
@@ -1972,7 +2053,10 @@
         "downloaded": "Firmware downloaded. Put it on the screen with ESPHome Web.",
         "not_flashed": "Not installed yet: Firmware & USB → {file}.",
         "adding": "On your Wi-Fi. Getting it ready...",
-        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below."
+        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below.",
+        "broken_off": "Not on the screen yet.",
+        "stopped": "Installing stopped.",
+        "resume": "Go on installing"
       },
       "copy_api_key": "Copy API key",
       "files": "Download screen files",
@@ -2419,6 +2503,7 @@
         "onedot": "One dot",
         "pride": "Pride"
       },
+      "clock_seconds": "Seconds",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",
@@ -2596,6 +2681,29 @@
         "prompt_title": "Have it drawn by an AI",
         "prompt": "Redraw this floor plan in a clean, modern style of your own. Keep every wall, door opening and room in exactly the same place and at the same size, and keep the whole picture at 1536 x 1024 pixels with the same margins. Seen straight from above, no perspective, no text, no labels, no furniture unless it is drawn here. Soft colors per room, crisp walls, a plain background.",
         "prompt_copy": "Copy this request"
+      },
+      "camera_controls": {
+        "title": "Controls",
+        "panel": "Panel in the full view",
+        "panel_hint": "Beside or under the picture when the camera is opened: the directions, the zoom and the privacy mode. The other switches are on a page of their own.",
+        "found": "Found on {device}: everything is set by itself. Turn off what you do not want, or choose another entity.",
+        "none": "Nothing found on this camera's device to steer or switch it with. Choose an entity for each part you want.",
+        "auto": "As found: {name}",
+        "auto_none": "Not found",
+        "off": "Off",
+        "roles": {
+          "move": "Directions",
+          "home": "Guard point",
+          "zoom": "Zoom",
+          "presets": "Positions",
+          "mode": "Day and night",
+          "privacy": "Privacy mode",
+          "tracking": "Tracking",
+          "ir": "Infrared",
+          "light": "Light",
+          "sleep": "Sleep",
+          "siren": "Siren"
+        }
       },
       "cover": {
         "title": "Cover",
@@ -2960,6 +3068,8 @@
         "who": "Calls",
         "who_hint_all": "A tap opens the list of screens.",
         "who_hint_one": "A tap calls this screen at once.",
+        "who_hint_zoom": "The tile says which meeting and when. A tap joins it.",
+        "next_zoom": "The next Zoom meeting",
         "everyone": "Choose from the list",
         "kind": "Kind of call",
         "kind_hint": "Video needs the Screen camera plugin with its part Video on both screens, otherwise it is a call with sound.",
@@ -3348,6 +3458,7 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "library_seconds": "Seconds",
         "sky_clock": "Show the clock",
         "sky_clock_hint": "Off leaves the weather alone on the whole screen: no time, date or temperature.",
         "minute_hand": "Minute hand",
@@ -3591,6 +3702,10 @@
         "mismatch_text": "{name} answered with another fingerprint than the one you checked. If you reinstalled it, pair it again.",
         "send": "Build screens on this server",
         "send_hint": "Off, or when the server can't be reached: builds run here.",
+        "symbols": "Keep debug information",
+        "symbols_hint": "For finding the cause of a crash. Turn it on and update the screen: the file needed to read the next crash is then kept here. Downloads take longer.",
+        "symbols_kept": "Kept from the last build. These files contain your Wi-Fi password and the screen's keys: share them only with someone you trust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
         "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
@@ -3757,7 +3872,7 @@
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
-        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
+        "PANEL": "GX is almost always right: Seeed has built with it since July 2025. Take DX only when the screen does not answer your touch with GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -3863,9 +3978,6 @@
         "limit_title": "Not enough memory to build the firmware",
         "limit": "The build ran out of memory, also with one compiler at a time. Stop a few add-ons for a while or give the machine more memory, then try again."
       },
-      "grid": "Grid",
-      "grid_hint": "The suggested grid is the best for this screen. You can change it, and which way it hangs, later beside the pages in the editor, without a new build.",
-      "grid_best": "Back to the best",
       "waits_turn": "Another screen is being built now. This one waits its turn and starts by itself right after.",
       "name_quote": "A name cannot hold \" or \\. Write 4 inch as 4in, for example.",
       "flow": {
@@ -3898,6 +4010,14 @@
         "name_lead": "Usually the room it will hang in.",
         "name_placeholder": "Kitchen",
         "rooms": "Rooms in Home Assistant",
+        "room": "Which room is it in?",
+        "room_choose": "Choose a room",
+        "room_none": "No room",
+        "room_search": "Search, or type a new room",
+        "room_add": "Add “{name}”",
+        "room_new": "New",
+        "room_empty": "No rooms in Home Assistant yet. Type a name to add one.",
+        "room_hint": "Home Assistant puts the screen in this room, so it knows where you are when you talk to it.",
         "hang_title": "How will it hang?",
         "hang_lead": "You can change this later, without installing it again.",
         "tiles_a_page": "{n} tile per page | {n} tiles per page",
@@ -3942,7 +4062,7 @@
         },
         "lead": {
           "build": "This usually takes 5 to 20 minutes, the first time the longest. You can close this window: it keeps going.",
-          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep this page open: it puts the software on the screen as soon as it is ready.",
+          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep Tessera open: it puts the software on the screen as soon as it is ready.",
           "write": "Leave the cable in until this is done.",
           "write_self": "Download the file and put it on the screen with ESPHome Web. This page sees the screen as soon as it is on your Wi-Fi.",
           "wifi": "It starts up and joins your Wi-Fi. That usually takes less than a minute.",
@@ -3957,8 +4077,15 @@
           "ha": "Adding it to Home Assistant"
         },
         "may_close": "you can close this window",
-        "keep_open_title": "Keep this page open",
-        "keep_open": "This page puts the software on the screen itself, as soon as it is built. Close this tab, leave the page or let the computer sleep, and nothing is written. Leave the USB cable in too.",
+        "keep_open_title": "Keep Tessera open",
+        "keep_open": "Look around in Tessera as you like: this goes on. Close this tab, open something else in Home Assistant or let the computer sleep, and it stops. Leave the USB cable in too.",
+        "goes_on": "{name} goes on in the background. Keep Tessera open.",
+        "back_to": "Back to the installation",
+        "stopped": "Installing {name} stopped.",
+        "resume_title": "{name} is not finished yet",
+        "resume_lead": "What was already made is kept. Plug the screen into this computer with its USB cable and go on.",
+        "resume_go": "Connect and go on",
+        "resume_later": "Later",
         "show_log": "What happens exactly",
         "to_pages": "Make its pages",
         "another": "Add another screen",
@@ -4447,7 +4574,9 @@
       },
       "group_ha": "Plugged into the Home Assistant machine",
       "group_here": "Plugged into this computer",
-      "group_wifi": "Over Wi-Fi"
+      "group_wifi": "Over Wi-Fi",
+      "only_usb": "Is your screen not in the list? The browser now shows USB ports only.",
+      "every_port": "Show every port"
     },
     "first_drawing": {
       "tiles": "Building your tiles",
@@ -4716,7 +4845,9 @@
         "card": "“{name}”, a screen of its own on the glass",
         "bar": "Top bar item “{name}”",
         "settings": "Settings",
-        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab"
+        "settings_where": "On the screen's settings page and here, in its details on the Plugins tab",
+        "tells": "Can start an automation: {name}",
+        "does": "An automation can ask: {name}"
       },
       "may": {
         "title": "What it may do",
@@ -5081,7 +5212,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "You see this tile on the screen itself.",
+      "on_screen": "On the screen",
       "from": "A tile of the plugin {plugin}",
       "details": "Plugin details",
       "options": "Options",
@@ -5089,7 +5220,6 @@
       "less": "Less",
       "more": "More",
       "from_fetch": "The choices come from the plugin's own data source, through Tessera.",
-      "on_screen": "On the screen",
       "sizes": "From {min} to {max}; drag an edge of the tile to change its size.",
       "sizes_or_page": "From {min} to {max}, or the whole page; drag an edge of the tile to change its size.",
       "sizes_only_page": "This tile always takes a whole page.",
@@ -5318,7 +5448,8 @@
           "doorbell": "Starts when this doorbell rings (Home Assistant's Doorbell rang).",
           "event": "Starts every time this event fires.",
           "on": "Starts when this turns on.",
-          "press": "Starts every time this is pressed."
+          "press": "Starts every time this is pressed.",
+          "signal": "Starts every time this happens."
         },
         "back": "Back",
         "next": "Next",
@@ -5603,6 +5734,7 @@
       "summary": "{pages} page · {tiles} tiles | {pages} pages · {tiles} tiles",
       "summary_sections": "{n} section in it | {n} sections in it",
       "from_rooms": "from one room | from {n} rooms",
+      "own_room": "Starts with {room}, the room this screen is in.",
       "left_out": "One more entity found no room on this screen; the library has it. | {n} more entities found no room on this screen; the library has them.",
       "replace": "Replace the pages",
       "replace_hint": "The screen gets these pages instead of the ones it has now.",
@@ -5613,6 +5745,7 @@
       "made": "A layout of {pages} page is ready. Undo takes it back. | A layout of {pages} pages is ready. Undo takes it back.",
       "offer_title": "Shall I make a first layout for you?",
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
+      "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
       "offer_empty": "Start empty"
     },
@@ -6075,6 +6208,41 @@
           "text": "You see what is on its SD card once the screen is back."
         }
       }
+    },
+    "signals": {
+      "create": "Create an automation",
+      "title": "New automation: {name}",
+      "description": "Made in Tessera's Events: {name}.",
+      "steps": {
+        "when": {
+          "title": "When?",
+          "help": "What starts the automation."
+        },
+        "only": {
+          "title": "Only when something is on?",
+          "help": "For example the lights in the studio. You can leave it out, or add more conditions in Home Assistant later."
+        },
+        "what": {
+          "title": "What should happen?",
+          "help": "What the screen does when it starts."
+        },
+        "screen": {
+          "title": "Which screen?",
+          "help": "Only the screens that can do this are listed."
+        },
+        "with": {
+          "title": "How?",
+          "help": "What you leave off stays off."
+        }
+      },
+      "contains": "Only with this in “{field}”",
+      "contains_hint": "Leave it empty for every time. Capitals make no difference.",
+      "pick_only": "Pick a light, switch or sensor",
+      "only": "Only while this is on",
+      "nothing": "Nothing",
+      "no_screen": "No screen can do this now. It has to be online, with its newest firmware.",
+      "tells": "What it tells Home Assistant",
+      "tells_hint": "To start an automation of your own: add a trigger there, choose Edit in YAML in its menu and paste this."
     }
   }
 }

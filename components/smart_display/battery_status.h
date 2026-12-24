@@ -1,14 +1,13 @@
 #pragma once
 #include "sd_global.h"
 // A battery as the glass tells it (firmware 0.41.0, docs/BATTERY.md). A screen has one when it has a sensor in Home
-// Assistant's `battery` device class, in percent: a fuel gauge or power chip that knows the percentage, a voltage turned
-// into one by a formula (packages/features/battery-voltage.yaml, with battery-adc.yaml for a pin), the Tab5's curve, or a
-// sensor in a screen's own Override YAML. A binary sensor in the `battery_charging` class says whether it charges.
-// runtime_tiles::find_battery() hands both to `level` and `charging` at boot; the screen then reads them itself, so the
-// top bar's battery item stays right while Home Assistant is away, and its hello says `battery`, so ESP Screens offers
-// the item only on a screen that has one. Everything here is free of LVGL and ESPHome, so tests/test_header_bar.cpp
-// covers it on a PC.
-// Also held by tests/test_battery_status.cpp.
+// Assistant's `battery` device class, in percent: a fuel gauge or power chip that knows the percentage, a voltage
+// turned into one by a formula (packages/features/battery-voltage.yaml, with battery-adc.yaml for a pin), the Tab5's
+// curve, or a sensor in a screen's own Override YAML. A binary sensor in the `battery_charging` class says whether it
+// charges. runtime_tiles::find_battery() hands both to `level` and `charging` at boot; the screen then reads them
+// itself, so the top bar's battery item stays right while Home Assistant is away, and its hello says `battery`, so ESP
+// Screens offers the item only on a screen that has one. Everything here is free of LVGL and ESPHome, so
+// tests/test_header_bar.cpp covers it on a PC. Also held by tests/test_battery_status.cpp.
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -29,7 +28,13 @@ struct Reading {
 #if defined(USE_HOST) || defined(ESP_SCREEN_HOST)
 // The preview and the host renders draw a battery at three quarters that is not charging, as the Wi-Fi item draws a
 // good signal there (wifi_status::host_link); the editor only offers the item for a screen that has a battery.
-inline Reading host_reading = [] { Reading r; r.present = true; r.level = 76; r.charging = 0; return r; }();
+inline Reading host_reading = [] {
+  Reading r;
+  r.present = true;
+  r.level = 76;
+  r.charging = 0;
+  return r;
+}();
 inline Reading read() { return host_reading; }
 #else
 inline Reading read() {
@@ -56,10 +61,10 @@ constexpr uint32_t UNKNOWN_GLYPH = 0xF0091;           // battery-unknown
 constexpr uint32_t ALERT_GLYPH = 0xF10CD;             // battery-alert-variant-outline
 constexpr uint32_t CHARGING_OUTLINE_GLYPH = 0xF089F;  // battery-charging-outline
 // battery-10 .. battery-90, battery (index 1 to 10: tens)
-constexpr uint32_t LEVEL_GLYPHS[11] = {0, 0xF007A, 0xF007B, 0xF007C, 0xF007D, 0xF007E,
+constexpr uint32_t LEVEL_GLYPHS[11] = {0,       0xF007A, 0xF007B, 0xF007C, 0xF007D, 0xF007E,
                                        0xF007F, 0xF0080, 0xF0081, 0xF0082, 0xF0079};
 // battery-charging-10 .. battery-charging-90, battery-charging
-constexpr uint32_t CHARGING_GLYPHS[11] = {0, 0xF089C, 0xF0086, 0xF0087, 0xF0088, 0xF089D,
+constexpr uint32_t CHARGING_GLYPHS[11] = {0,       0xF089C, 0xF0086, 0xF0087, 0xF0088, 0xF089D,
                                           0xF0089, 0xF089E, 0xF008A, 0xF008B, 0xF0084};
 
 // JavaScript's Math.round(level / 10): halves round up.

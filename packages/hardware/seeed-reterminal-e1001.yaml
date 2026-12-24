@@ -1,24 +1,14 @@
 # ESP Screens - the hardware of the Seeed Studio reTerminal E1001 (packages/boards/seeed-reterminal-e1001.yaml names it
 # with its sizes and features): the chip, its flash and PSRAM, the buses, the panel, the touch panel that is not there,
 # the battery's enable line and the air sensor. docs/RETERMINAL_E1001.md has the pins and where they come from.
+packages:
+  chip: !include esp32s3.yaml
+  flash: !include flash-32mb.yaml
+
 esphome:
   # The paper glass asks the panel for a whole refresh between partial ones (request_full_update), which ESPHome has
   # from 2026.11.0. A board's min_version wins over the core's.
   min_version: 2026.11.0
-
-esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
-  flash_size: 32MB
-  cpu_frequency: 240MHz
-  framework:
-    advanced:
-      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
-      enable_idf_experimental_features: true
-
-psram:
-  mode: octal
-  speed: 80MHz
 
 # The log goes out over the board's USB bridge (a CH340K on UART0), which is also how it is flashed. The ESP32-S3's
 # own USB would take GPIO19 and GPIO20, the board's I2C bus.

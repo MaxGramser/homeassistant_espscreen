@@ -81,7 +81,7 @@ class FaceStore:
         self.root = Path(data) / 'faces'
         self.most, self.now = most, now
         self._sizes = None   # {path: (bytes, last used)}, read once from the folder
-        # Every request is a thread of its own (server.py faces_look, faces_keep), and two browsers ask at once.
+        # Every request is a thread of its own (routes/preview.py), and two browsers ask at once.
         self._lock = threading.RLock()
 
     # ----- what is kept -----

@@ -39,7 +39,8 @@ from core import (ALERT_FIELDS, BROADCAST_SHOW, CAMERA_MIN_FIRMWARE, alert_camer
 HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import HomeAssistant, Manager
+    from home_assistant import HomeAssistant
+    from manager import Manager
 
 PROFILE = profiles.text('checkout/guition.yaml')
 PACKAGES = ROOT / 'packages'
@@ -1861,7 +1862,7 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.base('10.0.50.33', env={'SCREEN_CAMERA_URL': 'http://pictures:9000/'}), 'http://pictures:9000')
 
     async def test_the_manager_asks_for_the_screens_own_network(self):
-        import server
+        from manager import Manager
         asked = []
 
         async def base_url(request, *args, near=None):
@@ -1870,8 +1871,8 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
         manager = type('M', (), {'ha': type('HA', (), {'request': None})()})()
         with mock.patch.object(lan_address, 'base_url', base_url):
-            await server.Manager.link_base(manager, {'ip': '10.0.50.33'})
-            await server.Manager.link_base(manager, None)
+            await Manager.link_base(manager, {'ip': '10.0.50.33'})
+            await Manager.link_base(manager, None)
         self.assertEqual(asked, ['10.0.50.33', None])
 
 

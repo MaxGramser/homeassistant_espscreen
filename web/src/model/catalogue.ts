@@ -17,7 +17,7 @@ export type TypeMemory = { bytes: number; extras: boolean };
 type Type = { firmware: string | null; key: boolean; memory: TypeMemory; cards?: Record<string, TypeMemory>; features: Record<string, number>; actions: Record<string, string[][]>;
   displays: Option[]; controls: Option[]; inline: (Option & { control: string }) | null; toggle: Needs | null; taps: string[]; guards: string[]; tilt_open?: string[]; drawn?: CoverDrawn; send_after?: string[]; picture: Record<string, unknown[]> | null;
   map: { framing: string[]; distance: string[]; overlay: string[]; follow: string[]; markers: string[]; names: string[];
-    zones: string[]; streets: string[]; look: string[]; with: string[]; max: number } | null; favorite?: Option[]; energy?: { flow: string[] }; grow?: string[]; showcase?: string; beside?: string; shelf?: "single" | "wide" | "square" };
+    zones: string[]; streets: string[]; look: string[]; with: string[]; max: number } | null; favorite?: Option[]; energy?: { flow: string[] }; clock?: { seconds: string[] }; grow?: string[]; showcase?: string; beside?: string; shelf?: "single" | "wide" | "square" };
 // How a cover may be drawn (catalogue/cover.yaml `drawn`): its choices, and the edges each kind closes from, its usual
 // one first.
 export type CoverDrawn = { cover_kind: string[]; closes: string[]; cover_look: string[]; fabric: string[]; sides: Record<string, string[]> };

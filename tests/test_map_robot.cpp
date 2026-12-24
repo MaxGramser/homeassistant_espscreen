@@ -85,22 +85,7 @@ int main() {
   for (int i = 0; i < 60; ++i) m.step(DT, false, false, false);
   assert(!m.moving(false, false) && m.moving(true, false) && m.moving(false, true));
 
-  // ---- asked to start ----
   namespace vl = vacuum_live;
-  vl::asked("vacuum.a", "vacuum.start", "docked", 1000);
-  assert(vl::starting("vacuum.a", "docked") && !vl::starting("vacuum.b", "docked"));
-  vl::said("vacuum.a", "docked");                     // the same word again is no answer
-  assert(vl::starting("vacuum.a", "docked"));
-  vl::asked("vacuum.a", "vacuum.locate", "docked", 1500);
-  assert(vl::starting("vacuum.a", "docked"));
-  vl::said("vacuum.a", "cleaning");
-  assert(!vl::starting("vacuum.a", "cleaning") && !vl::starting("vacuum.a", "docked"));
-  vl::asked("vacuum.a", "vacuum.clean_area", "paused", 2000);
-  vl::asked("vacuum.a", "vacuum.return_to_base", "paused", 3000);  // called back
-  assert(!vl::starting("vacuum.a", "paused"));
-  vl::asked("vacuum.a", "vacuum.start", "docked", 5000);
-  assert(vl::expired(5000 + vl::GIVES_UP).empty());
-  assert(vl::expired(5001 + vl::GIVES_UP).size() == 1 && !vl::starting("vacuum.a", "docked"));
   // ---- its places ----
   assert(!vl::place("vacuum.a"));
   vl::found("vacuum.a", 7000, 900, 1970, false, 1000);

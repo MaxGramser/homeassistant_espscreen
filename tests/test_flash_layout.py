@@ -461,7 +461,7 @@ class FakeFirmware:
 
 class TheUpdater(unittest.IsolatedAsyncioTestCase):
     def manager(self, tmp, **screen):
-        from server import Manager
+        from manager import Manager
 
         class HA:
             online = True

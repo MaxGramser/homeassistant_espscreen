@@ -12,7 +12,6 @@
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
 # is added.
 packages:
-  build: !include ../hardware/esp-idf.yaml
   # The chip, the buses, the panel and the sensors (hardware/seeed-reterminal-e1001.yaml).
   hardware: !include ../hardware/seeed-reterminal-e1001.yaml
   look: !include ../looks/standard.yaml

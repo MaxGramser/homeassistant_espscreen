@@ -422,6 +422,22 @@ stands with its icon, its name and its kind (`TileFace.vue` `overdue`), as in a 
 dragged, added and set as ever, its picture is still asked for and takes its place when it comes, and the console says
 why, each reason once. A hidden tab and the first time, which says itself what it waits for, are not counted.
 
+**A request that is given up names itself.** A browser ends a request in its own words (Safari: "Fetch is aborted"),
+whatever reason it was ended for. `api.ts` keeps what is on its way (`outNow`), throws the reason the wait ended
+with, and writes one line to the console for a request that waited three seconds or more: its path, how long, whether
+the tab was hidden, and the others that were out with it. Several that all waited is a browser with no connection
+left (six to one host over plain http, for every tab of Home Assistant together); one alone is the app taking long.
+A firmware download that stands still says the same, with how many bytes had come (`wasm/load.ts`).
+
+**No worker of Home Assistant between the editor and its requests.** Over https Home Assistant registers a service
+worker at the root of its site that passes every request under `/api/` on, and the editor lives under
+`/api/hassio_ingress/`. Safari does not end a request that goes through a worker when the page aborts it: its
+connection stays taken until the app answers, and for good on one that died while the Mac slept. With six to a host,
+the editor stopped loading after a few of them (measured in WebKit, 2026-12-17). The app serves a worker of its own at
+`sw.js` (`routes/page.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
+narrowest worker serves a page, this one claims it at once, and it has no fetch handler, so the browser sends the
+editor's requests itself. To ever take it away, serve a `sw.js` that unregisters itself.
+
 **A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
 while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
 

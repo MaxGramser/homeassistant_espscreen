@@ -263,6 +263,23 @@ character outside the set still shows as a box.
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
 
+## Three sizes of key
+
+A key is as high as what it is for (`components/smart_display/key_sizes.h`), whichever card it stands on:
+
+| | standard | compact | for |
+|---|---|---|---|
+| `kit::main_key()` | 60, on large glass 11 mm | 40 | what the card is about: the top bar's round keys, a cover's arrows, play, start, an alarm's modes |
+| `kit::row_key()` | 52 | 36 | one of a list as wide as the card (an option, a routine), and next and previous beside play |
+| `kit::chip()` | 48 | 34 | one of a few beside each other (a room, a page of rooms), and the key on a tile |
+
+They are pixels of the look (`ui::px`), and none is ever lower than a finger (`ui::touch_min`), so on a glass of 143
+dpi the last two are both 7 mm. A row of choices on one track (`kit::choices()`: a period, a suction, a fan mode) is a
+chip that small glass draws at its 34 pixels, because the graph above it needs the height more; it takes the finger past
+its edges. A key with words on it is a pill. A card brings no size of its own: before this there were eleven heights
+between 44 and 64 for the same three things. A key that grows with its room (a lock's, a thermostat's - and +, a
+remote's) starts from one of the three.
+
 ## Keys that grow on large glass
 
 A key keeps its physical size on every glass, except on large glass: a screen of 8 inches and more (`ui::large_glass()`,
@@ -283,7 +300,7 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 
 ## The icon on a key
 
-The icon on a tile's key follows its key (`key_icon` in `runtime_tiles.h`): the largest of the board's icon faces (the
+The icon on a tile's key follows its key (`key_icon` in `icon_centre_lvgl.h`): the largest of the board's icon faces (the
 small one, the tile's, the large one) whose line is at most three fifths of the key's shorter side, and the small face
 where none is. Every key had the small face before: 2.3 mm of plus on a key of 14 mm on a 10-inch, while the card a tap
 opens already took the larger one. It asks no new face, so it costs no flash, and where a key is as small as the look's
@@ -331,7 +348,7 @@ behind it. The effects page and the colour card do the same on their own roots.
 Anything a finger must hit keeps at least `ui::touch_min()` (7 mm of glass, from the board's density) as its
 touch area, however thin it is drawn: `overlay_card::touchable(object, drawn_thickness)` grows the click area
 instead of the drawing, so a blind's slider on a small panel stays usable. A key in the last row of a card that
-fills the glass also takes the strip between it and the glass's bottom edge (`detail_reach_down`): a finger aimed
+fills the glass also takes the strip between it and the glass's bottom edge (`reach_down`): a finger aimed
 that low lands on the strip as often as on the key, and a touch panel reads a press near its edge a few pixels
 further out. The history card's range keys do this.
 
@@ -344,8 +361,8 @@ climate card ended up as six tables of pixels, and how a light's effects page pu
 think about a design**, not about which pixel goes where.
 
 **Build a component, not a screen.** A card is two parts: a header of pure arithmetic that says where
-everything goes (`media_card.h`, `climate_card.h`, `effects_page.h`'s `place()`), and a draw step in
-`runtime_tiles.h` that hangs LVGL objects on those numbers. The arithmetic knows nothing about LVGL or
+everything goes (`media_card.h`, `climate_card.h`, `effects_page.h`'s `place()`), and a draw step beside
+it (`media_card_lvgl.h`) that hangs LVGL objects on those numbers. The arithmetic knows nothing about LVGL or
 ESPHome, so `tests/test_*_card.cpp` can check every shape on a PC in a second. If you cannot test a
 layout without a board, it is not a component yet.
 
@@ -467,7 +484,7 @@ editor's own cards"). A card carried in a drag keeps all of it: it is carried in
 
 ## What is still open, and the way it becomes durable
 
-- The sizes in `runtime_tiles.h` and the metric tables of the settings, effects, media and light cards go
+- The sizes in the tile renderer's parts (`*_lvgl.h`) and the metric tables of the settings, effects, media and light cards go
   through `ui::px()` one by one. The durable form is LVGL's own: flex rows and columns with `flex_grow`,
   `min_width`/`max_width` in `ui::px()`, and `LV_EVENT_SIZE_CHANGED` for a card that changes shape with
   its width. The first component to rebuild that way is the tile row (circle | text column | panel); the
@@ -522,8 +539,11 @@ richest tier that fits, measured in the look's finger (`ui::touch_min`, 7 mm) an
 
 A position is a window where the card has room for one at least 9 mm high (`cover_tile::window_layout`, the tier
 `WINDOW`): the cover drawn as large as fits, the slats in a narrower window beside it, the keys in a row under it
-(docs/COVERS.md). Keys a tile chose are never left out for a window: without room for both the card keeps the tiers
-above. A glass of ink draws no windows and keeps those tiers too.
+(docs/COVERS.md). Where the slats are all the tile shows (a blind that only turns them, or a tile with only them
+chosen) and its style is Window or Almost real, their window takes the cover's place (`window_layout`, `alone`): as
+high as the card's room, at most three times as wide as high, centred, on a tile one row high too. In Flat such a tile
+keeps the tiers above, with the slats drawn on its bar. Keys a tile chose are never left out for a window: without room
+for both the card keeps the tiers above. A glass of ink draws no windows and keeps those tiers too.
 
 A bar or a key may be drawn at 85 % of a finger (`cover_tile::bar_height`, the size of the tile's own bars) where a
 whole finger does not fit; its touch area keeps the finger's size. A card one row high lays its controls only (two thin

@@ -237,8 +237,7 @@
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
       "updating": "Wird aktualisiert...",
-      "confirmed": "Von Home Assistant bestätigt",
-      "no_answer": "Keine Antwort"
+      "no_response": "Keine Reaktion"
     },
     "alert": {
       "notification": "Benachrichtigung",
@@ -367,7 +366,13 @@
       "live": "Live",
       "recording": "Aufnahme",
       "tap_to_view": "Ansehen",
-      "no_image_yet": "Noch kein Bild"
+      "no_image_yet": "Noch kein Bild",
+      "zoom": "Zoom",
+      "privacy_on": "Privatsphäre-Modus ist an",
+      "privacy_hint": "Die Kamera sieht und hört nichts",
+      "privacy_end": "Ausschalten",
+      "controls": "Steuerung",
+      "hold": "Halten"
     },
     "calibration": {
       "title": "Folge der Kalibrierung",
@@ -772,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
+    },
+    "zoom": {
+      "people": "Im Meeting",
+      "everyone": "Alle",
+      "speaker": "Sprecher",
+      "mute_all": "Alle stummschalten",
+      "waits": "Möchte beitreten",
+      "hand": "Hebt die Hand",
+      "speaks": "Spricht",
+      "pinned": "Angeheftet",
+      "asked": "Um Ton gebeten",
+      "host": "Host",
+      "nobody": "Noch niemand sonst da",
+      "options": "Optionen",
+      "sound": "Ton"
+    },
+    "clock_page": {
+      "title": "Uhr",
+      "today": "Heute",
+      "this_week": "Diese Woche",
+      "day_of": "Tag {n} von {total}",
+      "days_left": "noch 1 Tag | noch {n} Tage",
+      "time_left": "noch {hours} Std. {minutes} Min.",
+      "week": "Kalenderwoche",
+      "week_note": "ISO, von {total}",
+      "day_of_year": "Tag des Jahres",
+      "of_total": "von {total}",
+      "month": "Monat",
+      "month_note": "{month}, Quartal {q}",
+      "leap_year": "Schaltjahr",
+      "yes": "Ja",
+      "no": "Nein",
+      "next_leap": "das nächste ist {year}",
+      "year_days": "{n} Tage",
+      "zone": "Zeitzone",
+      "zone_winter": "{zone}, Winterzeit",
+      "zone_summer": "{zone}, Sommerzeit",
+      "summer_time": "Sommerzeit",
+      "winter_time": "Winterzeit",
+      "clock_forward": "Uhr eine Stunde vor",
+      "clock_back": "Uhr eine Stunde zurück",
+      "no_change": "Kein Wechsel",
+      "same_all_year": "ganzjährig gleich",
+      "synced": "Synchronisiert",
+      "not_yet": "Noch nicht",
+      "unix": "Unix-Zeit",
+      "unix_note": "Sekunden seit 1970",
+      "moon": "Mond",
+      "waxing_full": "zunehmend, voll am {date}",
+      "waning_new": "abnehmend, neu am {date}"
     }
   },
   "addon": {
@@ -1384,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Tippton",
-          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt."
         },
         "greys": {
           "label": "Graustufen",
@@ -1673,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Jetzt",
+        "none": "Kein Meeting"
+      },
       "builtin": {
         "clock": "Uhr",
         "nightstand": "Nachttischuhr",
@@ -1848,6 +1907,28 @@
     },
     "sounds": {
       "test": "Klingelton-Test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "planned": "Zur geplanten Zeit",
+        "planned_hint": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_hint": "Etwa eine halbe Minute, nachdem jemand dabei ist",
+        "ended": "Wenn es vorbei ist",
+        "ended_hint": "Etwa eine halbe Minute, nachdem alle gegangen sind",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Die Nummer, oder next für das nächste in deiner Liste",
+        "start": "Geplante Zeit",
+        "join": "An einem Meeting teilnehmen",
+        "join_hint": "Er wacht auf und geht in das Meeting.",
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "leave": "Das Meeting verlassen",
+        "leave_hint": "Für die anderen geht das Meeting weiter"
+      }
     }
   },
   "editor": {
@@ -1972,7 +2053,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -2361,7 +2445,9 @@
         "card": "„{name}“, eine eigene Ansicht auf dem Bildschirm",
         "bar": "Element der Kopfleiste „{name}“",
         "settings": "Einstellungen",
-        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins"
+        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins",
+        "tells": "Kann eine Automatisierung starten: {name}",
+        "does": "Eine Automatisierung kann auslösen: {name}"
       },
       "may": {
         "title": "Was es darf",
@@ -2727,7 +2813,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Diese Kachel siehst du auf dem Bildschirm selbst.",
+      "on_screen": "Auf dem Bildschirm",
       "from": "Eine Kachel des Plugins {plugin}",
       "details": "Plugin-Details",
       "options": "Optionen",
@@ -2735,7 +2821,6 @@
       "less": "Weniger",
       "more": "Mehr",
       "from_fetch": "Die Auswahl kommt aus der eigenen Datenquelle des Plugins, über Tessera.",
-      "on_screen": "Auf dem Bildschirm",
       "sizes": "Von {min} bis {max}; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
@@ -2912,6 +2997,7 @@
         "onedot": "Ein Punkt",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekunden",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
@@ -3453,6 +3539,8 @@
         "who": "Ruft an",
         "who_hint_all": "Ein Tippen öffnet die Liste der Bildschirme.",
         "who_hint_one": "Ein Tippen ruft diesen Bildschirm sofort an.",
+        "who_hint_zoom": "Die Kachel sagt, welches Meeting und wann. Ein Tipp und du bist dabei.",
+        "next_zoom": "Das nächste Zoom-Meeting",
         "everyone": "Aus der Liste wählen",
         "kind": "Art des Anrufs",
         "kind_hint": "Video braucht das Plugin Screen camera mit dem Teil Video auf beiden Bildschirmen, sonst wird es ein Anruf mit Ton.",
@@ -3568,6 +3656,29 @@
             "automation": "Welche Automatisierung?",
             "press": "Welche Taste?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Steuerung",
+        "panel": "Bedienfeld in der Vollansicht",
+        "panel_hint": "Neben oder unter dem Bild, wenn die Kamera geöffnet wird: die Richtungen, der Zoom und der Privatsphäre-Modus. Die anderen Schalter stehen auf einer eigenen Seite.",
+        "found": "Gefunden auf {device}: alles ist von selbst eingestellt. Schalte aus, was du nicht willst, oder wähle eine andere Entität.",
+        "none": "Am Gerät dieser Kamera wurde nichts zum Steuern oder Schalten gefunden. Wähle für jeden gewünschten Teil eine Entität.",
+        "auto": "Wie gefunden: {name}",
+        "auto_none": "Nicht gefunden",
+        "off": "Aus",
+        "roles": {
+          "move": "Richtungen",
+          "home": "Wachposition",
+          "zoom": "Zoom",
+          "presets": "Positionen",
+          "mode": "Tag und Nacht",
+          "privacy": "Privatsphäre-Modus",
+          "tracking": "Verfolgung",
+          "ir": "Infrarot",
+          "light": "Licht",
+          "sleep": "Ruhemodus",
+          "siren": "Sirene"
         }
       }
     },
@@ -3841,6 +3952,7 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "library_seconds": "Sekunden",
         "sky_clock": "Uhr anzeigen",
         "sky_clock_hint": "Aus lässt nur das Wetter auf dem ganzen Bildschirm: keine Uhrzeit, kein Datum, keine Temperatur.",
         "minute_hand": "Minutenzeiger",
@@ -4084,6 +4196,10 @@
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
+        "symbols": "Debug-Informationen behalten",
+        "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
+        "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
         "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
@@ -4250,7 +4366,7 @@
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4356,9 +4472,6 @@
         "limit_title": "Zu wenig Speicher, um die Firmware zu erstellen",
         "limit": "Der Speicher ging aus, auch mit einem Compiler gleichzeitig. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher, und versuche es dann erneut."
       },
-      "grid": "Raster",
-      "grid_hint": "Das vorgeschlagene Raster ist das beste für diesen Bildschirm. Du kannst es und die Ausrichtung später neben den Seiten im Editor ändern, ohne neu zu bauen.",
-      "grid_best": "Zurück zum besten",
       "waits_turn": "Gerade wird ein anderer Bildschirm gebaut. Dieser wartet, bis er dran ist, und startet danach von selbst.",
       "name_quote": "Ein Name darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
       "flow": {
@@ -4391,6 +4504,14 @@
         "name_lead": "Meistens der Raum, in dem er hängen wird.",
         "name_placeholder": "Küche",
         "rooms": "Räume in Home Assistant",
+        "room": "In welchem Raum ist er?",
+        "room_choose": "Raum wählen",
+        "room_none": "Kein Raum",
+        "room_search": "Suchen oder neuen Raum eingeben",
+        "room_add": "„{name}“ hinzufügen",
+        "room_new": "Neu",
+        "room_empty": "Noch keine Räume in Home Assistant. Gib einen Namen ein, um einen hinzuzufügen.",
+        "room_hint": "Home Assistant ordnet den Bildschirm diesem Raum zu und weiß so, wo du bist, wenn du mit ihm sprichst.",
         "hang_title": "Wie hängt er?",
         "hang_lead": "Das kannst du später ändern, ohne neu zu installieren.",
         "tiles_a_page": "{n} Kachel pro Seite | {n} Kacheln pro Seite",
@@ -4435,7 +4556,7 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
@@ -4450,8 +4571,15 @@
           "ha": "Zu Home Assistant hinzufügen"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -4940,7 +5068,9 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
     },
     "first_drawing": {
       "tiles": "Deine Kacheln werden aufgebaut",
@@ -5317,7 +5447,8 @@
           "doorbell": "Startet, wenn diese Türklingel klingelt (Doorbell rang von Home Assistant).",
           "event": "Startet jedes Mal, wenn dieses Event auslöst.",
           "on": "Startet, wenn dies angeht.",
-          "press": "Startet bei jedem Druck darauf."
+          "press": "Startet bei jedem Druck darauf.",
+          "signal": "Startet jedes Mal, wenn das passiert."
         },
         "back": "Zurück",
         "next": "Weiter",
@@ -5603,6 +5734,7 @@
       "summary": "{pages} Seite · {tiles} Kacheln | {pages} Seiten · {tiles} Kacheln",
       "summary_sections": "{n} Abschnitt | {n} Abschnitte",
       "from_rooms": "aus einem Raum | aus {n} Räumen",
+      "own_room": "Beginnt mit {room}, dem Raum, in dem dieser Bildschirm ist.",
       "left_out": "Eine weitere Entität fand keinen Platz auf diesem Bildschirm; sie ist in der Bibliothek. | {n} weitere Entitäten fanden keinen Platz auf diesem Bildschirm; sie sind in der Bibliothek.",
       "replace": "Seiten ersetzen",
       "replace_hint": "Der Bildschirm bekommt diese Seiten statt der jetzigen.",
@@ -5613,6 +5745,7 @@
       "made": "Ein Layout mit {pages} Seite ist fertig. Rückgängig nimmt es zurück. | Ein Layout mit {pages} Seiten ist fertig. Rückgängig nimmt es zurück.",
       "offer_title": "Soll ich ein erstes Layout für dich erstellen?",
       "offer_text": "Tessera kann diesen Bildschirm aus deinen Home-Assistant-Bereichen und -Geräten einrichten. Danach kannst du alles ändern.",
+      "offer_room": "Tessera beginnt mit {room}, wo dieser Bildschirm ist, und nimmt dann den Rest deines Zuhauses. Danach kannst du alles ändern.",
       "offer_make": "Erstes Layout erstellen",
       "offer_empty": "Leer beginnen"
     },
@@ -6075,6 +6208,41 @@
           "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
+    },
+    "signals": {
+      "create": "Automatisierung erstellen",
+      "title": "Neue Automatisierung: {name}",
+      "description": "In Tesseras Ereignissen erstellt: {name}.",
+      "steps": {
+        "when": {
+          "title": "Wann?",
+          "help": "Was die Automatisierung startet."
+        },
+        "only": {
+          "title": "Nur wenn etwas an ist?",
+          "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
+        },
+        "what": {
+          "title": "Was soll passieren?",
+          "help": "Was der Bildschirm dann tut."
+        },
+        "screen": {
+          "title": "Welcher Bildschirm?",
+          "help": "Nur Bildschirme, die das können, stehen hier."
+        },
+        "with": {
+          "title": "Wie?",
+          "help": "Was du aus lässt, bleibt aus."
+        }
+      },
+      "contains": "Nur mit diesen Worten in „{field}“",
+      "contains_hint": "Leer lassen für jedes Mal. Großschreibung spielt keine Rolle.",
+      "pick_only": "Licht, Schalter oder Sensor wählen",
+      "only": "Nur solange dies an ist",
+      "nothing": "Nichts",
+      "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
+      "tells": "Was es Home Assistant mitteilt",
+      "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
     }
   }
 }

@@ -4,7 +4,7 @@
 // what that comes to here. A choice under the pointer shows on the tile before it is picked.
 import { computed } from "vue";
 import { t } from "../../i18n";
-import { COVER, coverCloses, coverKind, coverLook, coverSides, usualLook } from "../../model/cover-look";
+import { COVER, coverCloses, coverDrawn, coverKind, coverLook, coverSides, usualLook } from "../../model/cover-look";
 import { offeredChoices } from "../../model/tile-options";
 import { setTileOption, setTileOptions, withOption } from "../../editor/tiles";
 import { useTilePreview } from "../../composables/useTilePreview";
@@ -21,6 +21,9 @@ const entities = useEntitiesStore(), inv = useInventoryStore(), scr = useScreenS
 
 const options = computed(() => props.tile.options ?? {});
 const deviceClass = computed(() => entities.liveOf(props.tile.entity)?.a?.device_class);
+// A blind that only turns its slats is drawn as them, whatever it is called and wherever it closes from; a cover with
+// neither a position nor its slats' angle is keys alone, and nothing here changes it.
+const drawn = computed(() => coverDrawn(entities.liveOf(props.tile.entity)?.a));
 const windows = computed(() => Boolean(scr.currentScreen?.cover_window));
 const offer = (key: string, choices: [string, string][], now: string) => offeredChoices(props.tile, key, choices, now, true);
 const byItself = (what: string) => t("editor.tile.cover.auto", { what });
@@ -60,11 +63,11 @@ cloth.offer(() => (windows.value && drawnLook.value !== "flat" ? fabrics.value.m
 </script>
 
 <template>
-  <Section :title="t('editor.tile.cover.title')" class="cover-section">
-    <PropRow :label="t('editor.tile.cover.kind')" icon="label-outline" :hint="t(deviceClass ? 'editor.tile.cover.kind_hint' : 'editor.tile.cover.kind_unknown')">
+  <Section v-if="drawn" :title="t('editor.tile.cover.title')" class="cover-section">
+    <PropRow v-if="drawn === 'cover'" :label="t('editor.tile.cover.kind')" icon="label-outline" :hint="t(deviceClass ? 'editor.tile.cover.kind_hint' : 'editor.tile.cover.kind_unknown')">
       <ChoiceField :choices="kinds" :value="kind" :tile="tile" preview-key="cover_kind" :aria-label="t('editor.tile.cover.kind')" @pick="pickKind" />
     </PropRow>
-    <PropRow v-if="sides.length > 1" :label="t('editor.tile.cover.closes')" icon="swap-horizontal">
+    <PropRow v-if="drawn === 'cover' && sides.length > 1" :label="t('editor.tile.cover.closes')" icon="swap-horizontal">
       <ChoiceField :choices="closings" :value="closes" :tile="tile" preview-key="closes" :aria-label="t('editor.tile.cover.closes')" @pick="(v) => setTileOption(tile, 'closes', v)" />
     </PropRow>
     <PropRow v-if="windows && !scr.paper" :label="t('editor.tile.cover.look')" icon="eye-outline" :hint="t(`editor.tile.cover.look_hints.${drawnLook}`)">

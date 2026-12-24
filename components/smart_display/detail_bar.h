@@ -21,9 +21,12 @@
 // stood as "Air conditioner livi" under a 4.3-inch glass's power key (2026-12-09). On a still glass it ends in dots.
 #include <algorithm>
 #include <string>
+#include "rect.h"
+#include "key_sizes.h"
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
+#include "kit.h"
 #include "overlay_card.h"
 #include "rolling_line.h"
 #include "theme.h"
@@ -31,19 +34,25 @@
 
 namespace detail_bar {
 
-
 struct Metrics {
-  int key, x, y, gap;          // a key's size, its distance from the glass's side and top, the gap between two keys
-  int bar_x, bar_y, bar_h, inset;  // the capsule's distance from the glass's side and top, its height, a key's inset in it
+  int key, x, y, gap;  // a key's size, its distance from the glass's side and top, the gap between two keys
+  int bar_x, bar_y, bar_h,
+      inset;  // the capsule's distance from the glass's side and top, its height, a key's inset in it
 };
+
 inline Metrics metrics() {
   const bool large = ui::large();
   const int inset = ui::px(large ? 4 : 3), bar_x = ui::px(large ? 12 : 7), bar_y = ui::px(large ? 8 : 4);
-  const int key = std::max(ui::px(large ? 60 : 40), ui::large_glass() ? ui::mm(11) : 0);
+  const int key = kit::main_key();
   return {key, bar_x + inset, bar_y + inset, ui::px(large ? 10 : 6), bar_x, bar_y, key + 2 * inset, inset};
 }
+
 // The bar's foot: where a page's own content may start.
-inline int bottom() { const auto m = metrics(); return m.bar_y + m.bar_h; }
+inline int bottom() {
+  const auto m = metrics();
+  return m.bar_y + m.bar_h;
+}
+
 // How many children a page's root keeps above its content for the bar that make() built: the capsule, the back key and
 // the name (overlay_card::centre leaves them where they are).
 constexpr uint32_t PINNED = 3;
@@ -53,7 +62,7 @@ constexpr uint32_t PINNED = 3;
 inline const lv_font_t *icon_font = nullptr, *title_font = nullptr;
 constexpr const char *BACK = "\U000F004D";  // mdi:arrow-left
 
-struct Rect { int x, y, w, h; };
+using ui::Rect;
 
 using overlay_card::glass_left;
 
@@ -63,14 +72,17 @@ inline Rect capsule_slot(const lv_obj_t *parent) {
   const auto m = metrics();
   return {glass_left(parent) + m.bar_x, m.bar_y, overlay_card::screen_width() - 2 * m.bar_x, m.bar_h};
 }
+
 inline Rect back_slot(const lv_obj_t *parent) {
   const auto m = metrics();
   return {glass_left(parent) + m.x, m.y, m.key, m.key};
 }
+
 inline Rect right_slot(const lv_obj_t *parent, int i = 0) {
   const auto m = metrics();
   return {glass_left(parent) + overlay_card::screen_width() - m.x - m.key - i * (m.key + m.gap), m.y, m.key, m.key};
 }
+
 // The room for the name, or for what a card shows there instead (the media card's speaker): between the back key and
 // `right` keys at the right, and as much at the left as at the right, so its middle is the glass's middle.
 inline Rect middle(const lv_obj_t *parent, int right = 1) {
@@ -81,22 +93,16 @@ inline Rect middle(const lv_obj_t *parent, int right = 1) {
 
 // A round key of the bar: the key's grey, a little darker under a finger, the glyph in ink in its middle (the glyph is
 // its first child, for a card that paints the key its own way).
-// The capsule: a card's ground and rim (theme Paint::card), rounded at both ends. Made before the keys, so it lies under
-// them; a page on a ground of its own (the media card, a camera) paints it again in its own tone.
+// The capsule: a card's ground and rim (theme Paint::card), rounded at both ends. Made before the keys, so it lies
+// under them; a page on a ground of its own (the media card, a camera) paints it again in its own tone.
 inline lv_obj_t *capsule(lv_obj_t *parent) {
-  auto *bar = lv_obj_create(parent);
-  lv_obj_remove_style_all(bar);
-  const Rect at = capsule_slot(parent);
-  lv_obj_set_pos(bar, at.x, at.y);
-  lv_obj_set_size(bar, at.w, at.h);
-  lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(bar, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(bar, LV_RADIUS_CIRCLE, 0);
+  auto *bar = kit::box(parent, {.at = capsule_slot(parent), .radius = kit::ROUND});
   lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
   lv_obj_add_style(bar, theme::style(theme::Paint::card), 0);
   lv_obj_set_style_border_width(bar, 1, 0);  // a card's hairline (card_parts_lvgl.h)
   return bar;
 }
+
 // A capsule on a ground of its own colour (the media card's stage, a camera's dark page): a haze of the words' colour
 // over that ground instead of a card's paper, fainter than the keys in it (the media card's are a haze of 40).
 inline void hazy(lv_obj_t *bar, uint32_t words) {
@@ -104,27 +110,6 @@ inline void hazy(lv_obj_t *bar, uint32_t words) {
   lv_obj_remove_style(bar, theme::style(theme::Paint::card), 0);
   lv_obj_set_style_border_width(bar, 0, 0);
   theme::wear(bar, theme::haze(words, 22));
-}
-inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_event_cb_t handler, void *user = nullptr) {
-  auto *key = lv_obj_create(parent);
-  lv_obj_remove_style_all(key);
-  lv_obj_set_pos(key, at.x, at.y);
-  lv_obj_set_size(key, at.w, at.h);
-  lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  // On a glass of ink the key's grey is the card's own paper: the rim is what shows where a finger taps.
-  theme::ground(key, theme::KEY);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-  auto *label = lv_label_create(key);
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
-  if (icon_font) lv_obj_set_style_text_font(label, icon_font, 0);
-  lv_obj_set_style_text_color(label, theme::color(theme::INK), 0);
-  lv_label_set_text(label, glyph);
-  lv_obj_center(label);
-  if (handler) lv_obj_add_event_cb(key, handler, LV_EVENT_SHORT_CLICKED, user);
-  return key;
 }
 
 // The name's room between the back key and `right` keys at the right, on the keys' middle line.
@@ -148,6 +133,7 @@ inline Rect title_room(lv_obj_t *title, const lv_obj_t *parent, int right) {
   }
   return room;
 }
+
 // Put the name in the room between the keys, on the keys' middle line; a name longer than the room rolls by.
 inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) {
   if (!title) return;
@@ -159,6 +145,7 @@ inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) 
   lv_obj_set_size(title, room.w, line);
   if (lv_obj_check_type(title, &lv_label_class)) rolling_line::roll(title);
 }
+
 // A key a page puts in its bar after make() built it (a card's power key, its lamps key: runtime_tiles' bar_key): the
 // name and the state under it (state_line) give up the room the key takes and keep their lines, so neither runs under
 // it. A thermostat's name stood under its power key, cut there, as the bar had given it the whole width (2026-12-09).
@@ -175,14 +162,22 @@ inline void make_room(const lv_obj_t *parent, lv_obj_t *title, lv_obj_t *state, 
     }
 }
 
-struct Key { const char *glyph = nullptr; lv_event_cb_t handler = nullptr; void *user = nullptr; };
-struct Bar { lv_obj_t *capsule = nullptr, *back = nullptr, *title = nullptr, *right[2] = {nullptr, nullptr}; };
+struct Key {
+  const char *glyph = nullptr;
+  lv_event_cb_t handler = nullptr;
+  void *user = nullptr;
+};
+
+struct Bar {
+  lv_obj_t *capsule = nullptr, *back = nullptr, *title = nullptr, *right[2] = {nullptr, nullptr};
+};
 
 inline void put(lv_obj_t *obj, const Rect &at) {
   lv_obj_set_align(obj, LV_ALIGN_TOP_LEFT);
   lv_obj_set_pos(obj, at.x, at.y);
   lv_obj_set_size(obj, at.w, at.h);
 }
+
 // Put a bar's parts in their places: the back key, the keys at the right that show (the first at the edge), and the
 // name in the room they leave. make() builds a bar and places it; a bar whose parts are declared elsewhere (the colour
 // card's, in packages/core.yaml) is placed the same way, again whenever a key at the right comes or goes.
@@ -199,16 +194,17 @@ inline void place(lv_obj_t *parent, const Bar &bar) {
 inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right = {}, Key right2 = {}) {
   Bar bar;
   bar.capsule = capsule(parent);
-  bar.back = key(parent, back_slot(parent), back.glyph ? back.glyph : BACK, back.handler, back.user);
-  bar.title = lv_label_create(parent);
-  lv_obj_remove_flag(bar.title, LV_OBJ_FLAG_CLICKABLE);
-  if (title_font) lv_obj_set_style_text_font(bar.title, title_font, 0);
-  lv_obj_set_style_text_color(bar.title, theme::color(theme::INK), 0);
-  lv_obj_set_style_text_align(bar.title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(bar.title, title.c_str());
+  bar.back = kit::key(
+      parent,
+      {.at = back_slot(parent), .icon = back.glyph ? back.glyph : BACK, .on_tap = back.handler, .user = back.user});
+  bar.title = kit::words(parent, title, {.lines = 0, .font = title_font, .align = LV_TEXT_ALIGN_CENTER});
   int count = 0;
   for (const Key &k : {right, right2})
-    if (k.glyph) { bar.right[count] = key(parent, right_slot(parent, count), k.glyph, k.handler, k.user); ++count; }
+    if (k.glyph) {
+      bar.right[count] =
+          kit::key(parent, {.at = right_slot(parent, count), .icon = k.glyph, .on_tap = k.handler, .user = k.user});
+      ++count;
+    }
   place(parent, bar);
   return bar;
 }
@@ -217,16 +213,12 @@ inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right 
 // says it here when the name and it fit the capsule's height one above the other, and the line under the bar it had
 // before goes. nullptr where they do not fit: the card keeps its own line under the bar. The name moves up so the two
 // stand together in the capsule's middle; the line takes the name's room and is painted by the card (card_bind).
-inline lv_obj_t *state_line(lv_obj_t *parent, Bar &bar, const lv_font_t *font) {
+inline lv_obj_t *state_line(lv_obj_t *parent, const Bar &bar, const lv_font_t *font) {
   if (!bar.title || !font || !title_font) return nullptr;
   const auto m = metrics();
   const int name = lv_font_get_line_height(title_font), line = lv_font_get_line_height(font);
   if (name + line > m.bar_h - 2 * m.inset) return nullptr;
-  auto *state = lv_label_create(parent);
-  lv_obj_remove_flag(state, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_text_font(state, font, 0);
-  lv_obj_set_style_text_color(state, theme::color(theme::MUTED), 0);
-  lv_obj_set_style_text_align(state, LV_TEXT_ALIGN_CENTER, 0);
+  auto *state = kit::words(parent, "", {.font = font, .ink = theme::MUTED, .align = LV_TEXT_ALIGN_CENTER});
   // The name's place as place_title set it (its style: LVGL lays the page out only after this).
   const int x = lv_obj_get_style_x(bar.title, LV_PART_MAIN), y = lv_obj_get_style_y(bar.title, LV_PART_MAIN);
   const int w = lv_obj_get_style_width(bar.title, LV_PART_MAIN), top = y + name / 2 - (name + line) / 2;
@@ -237,6 +229,7 @@ inline lv_obj_t *state_line(lv_obj_t *parent, Bar &bar, const lv_font_t *font) {
   lv_obj_set_user_data(state, bar.title);  // drop_state() puts the name back
   return state;
 }
+
 // A card that says its state in a way of its own (the weather, a light, a remote, an alarm) takes the line away again:
 // hidden, and the name back in the capsule's middle. Any other line is only hidden.
 inline void drop_state(lv_obj_t *state) {

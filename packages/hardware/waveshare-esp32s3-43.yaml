@@ -6,10 +6,7 @@
 # the same CH422G lines, and both carry an ESP32-S3 with 16 MB flash and 8 MB of octal PSRAM. This is that board: the
 # CH422G family (waveshare-ch422g.yaml), its flash and its panel. The board file states its glass (PANEL_W, PANEL_H,
 # DISPLAY_DPI) and its grid.
-#
-# Only the 5-inch board includes this file for now. The 4.3-inch carries the same sections in its own board file:
-# moving them here changes nothing it builds, but it would count as a firmware update for every 4.3-inch screen
-# (docs/BOARD_RELEASES.md). The next shared release moves them, and waveshare-esp32s3-43.yaml includes this file then.
+# A 4.3-inch board with 8 MB of flash states its own size (waveshare-esp32s3-43.yaml, FLASH_SIZE).
 packages:
   ch422g: !include waveshare-ch422g.yaml
 

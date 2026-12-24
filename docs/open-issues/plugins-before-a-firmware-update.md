@@ -28,6 +28,6 @@ should say so before the build and offer the plugin's update, and the build shou
 build.
 
 ## Pointers
-screen_manager/app/updates.py (`update_one`), screen_manager/app/plugins.py (`blame`, `fits`, `sidecar`),
+screen_manager/app/screen_update.py, screen_manager/app/plugins/ (`blame` in building.py, `fits` in fitting.py, `sidecar` in files.py),
 screen_manager/app/plugin_manifest.py (`api_fits`, PLUGIN_API_BREAKS), components/smart_display/__init__.py
 (PLUGIN_API, PLUGIN_API_BREAKS), docs/PLUGINS.md.

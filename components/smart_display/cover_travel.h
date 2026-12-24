@@ -7,8 +7,8 @@
 // A travel holds what the finger asked for in front of those reports: the fill stays at the target, the tile says
 // "Opening" or "Closing" from the moment of the tap, and the cover's slider shows its fill faint and no handle, so
 // nothing looks as if it waits for a finger. It still takes one: a press brings the handle back, and a new release
-// sends the cover elsewhere on its way, as the stop, open and close keys do. It ends when Home Assistant reports the cover there,
-// reports it standing still after it moved (stopped short: a stop key, an obstacle, a remote), says it is
+// sends the cover elsewhere on its way, as the stop, open and close keys do. It ends when Home Assistant reports the
+// cover there, reports it standing still after it moved (stopped short: a stop key, an obstacle, a remote), says it is
 // unavailable, refuses the action, or gives no sign of moving at all (QUIET). What Home Assistant reported shows again
 // then. A cover that reports only positions on its way, never "opening" or "closing", and the slats' tilt, which has
 // no state word, end once they are there or have stopped changing for SETTLE.
@@ -40,6 +40,7 @@ inline State state_of(const std::string &state) {
   if (state == "closing") return State::CLOSING;
   return State::OTHER;
 }
+
 inline const char *state_word(State state) {
   switch (state) {
     case State::OPEN: return "open";
@@ -51,13 +52,13 @@ inline const char *state_word(State state) {
 }
 
 struct Travel {
-  float to = NAN;     // the position asked for, 0-100; NAN for open or close of a cover without positions
-  float real = NAN;   // the position Home Assistant last reported
+  float to = NAN;    // the position asked for, 0-100; NAN for open or close of a cover without positions
+  float real = NAN;  // the position Home Assistant last reported
   State real_state = State::OTHER;
-  int8_t dir = 0;     // +1 opening, -1 closing, 0 no travel
-  bool moved = false; // Home Assistant said it is on its way
-  bool worded = false; // ...in so many words ("opening", "closing"), so a still state means it stopped
-  bool tilt = false;  // the slats' tilt travels, not the cover
+  int8_t dir = 0;       // +1 opening, -1 closing, 0 no travel
+  bool moved = false;   // Home Assistant said it is on its way
+  bool worded = false;  // ...in so many words ("opening", "closing"), so a still state means it stopped
+  bool tilt = false;    // the slats' tilt travels, not the cover
   uint32_t at = 0, sign_at = 0;
   bool active() const { return dir != 0; }
 };
@@ -100,15 +101,24 @@ inline bool reported(Travel &t, uint32_t now, float position, const std::string 
   const bool changed = std::isfinite(position) && std::isfinite(t.real) && std::fabs(position - t.real) > 0.5f;
   t.real = position;
   t.real_state = s;
-  if (s == State::OTHER) { end(t); return false; }
+  if (s == State::OTHER) {
+    end(t);
+    return false;
+  }
   const bool there = std::isfinite(t.to) ? std::isfinite(position) && std::fabs(position - t.to) <= NEAR
                                          : s == (t.dir > 0 ? State::OPEN : State::CLOSED);
-  if (there) { end(t); return false; }
+  if (there) {
+    end(t);
+    return false;
+  }
   const bool word = s == State::OPENING || s == State::CLOSING;
   if (word && !t.tilt) t.worded = true;
   // A still state from a cover that says when it moves: it stopped short of the target (or, before it moved, the
   // message is from before the command).
-  if (!word && t.worded) { end(t); return false; }
+  if (!word && t.worded) {
+    end(t);
+    return false;
+  }
   if (word || changed) {
     t.moved = true;
     t.sign_at = now ? now : 1;

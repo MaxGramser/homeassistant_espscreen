@@ -1,0 +1,10 @@
+# ESP Screens - the flash of a board with 32 MB, for every such board to include.
+#
+# ESPHome's own partition table for that size, and the ESP-IDF option its update slots ask for. The reTerminal D1001 has
+# 32 MB too and stays on the first 16 of it (packages/boards/reterminald1001.yaml).
+esp32:
+  flash_size: 32MB
+  framework:
+    advanced:
+      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
+      enable_idf_experimental_features: true

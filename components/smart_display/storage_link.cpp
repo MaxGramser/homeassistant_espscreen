@@ -1,9 +1,9 @@
 // The jobs of the SD card (storage_link.h, docs/STORAGE.md): the task, its one connection, and each job step by step.
 //
-// Two tasks meet here. The link's own has the network; the slot's has the card, and does a small piece of work at a time
-// for this one (sd_files::Slot::with), between the photos of the glass. So neither waits for the other's slow side: a
-// stalled connection holds no card, and a busy card holds no socket buffer. The main loop only starts, reaps and reports.
-// Its test: tests/test_storage_link.py, this file as a program against the app's own service.
+// Two tasks meet here. The link's own has the network; the slot's has the card, and does a small piece of work at a
+// time for this one (sd_files::Slot::with), between the photos of the glass. So neither waits for the other's slow
+// side: a stalled connection holds no card, and a busy card holds no socket buffer. The main loop only starts, reaps
+// and reports. Its test: tests/test_storage_link.py, this file as a program against the app's own service.
 #include "storage_link.h"
 #if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
 #include <algorithm>
@@ -54,13 +54,16 @@ using storage_wire::Ask;
 // One request and its answer: the body is read as it comes, never held whole.
 class Reply {
  public:
-  ~Reply() { if (this->fd_ >= 0) ::close(this->fd_); }
+  ~Reply() {
+    if (this->fd_ >= 0) ::close(this->fd_);
+  }
   bool get(const http_get::Address &base, const std::string &tail) {
     http_get::Address a = base;
     a.path += tail;
     this->fd_ = http_get::connect_to(a, WAIT_MS);
     return this->fd_ >= 0 &&
-           http_get::send_all(this->fd_, "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) + "\r\nConnection: close\r\n\r\n") &&
+           http_get::send_all(this->fd_, "GET " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" +
+                                             std::to_string(a.port) + "\r\nConnection: close\r\n\r\n") &&
            this->head_();
   }
   // The POST: its head, the body in chunks, and the end, after which the app has answered.
@@ -74,7 +77,8 @@ class Reply {
     if (!size) return true;  // an empty chunk would be the end
     char head[12];
     http_get::chunk_head(head, sizeof head, size);
-    return http_get::send_all(this->fd_, head) && http_get::send_all(this->fd_, data, size) && http_get::send_all(this->fd_, http_get::CHUNK_END);
+    return http_get::send_all(this->fd_, head) && http_get::send_all(this->fd_, data, size) &&
+           http_get::send_all(this->fd_, http_get::CHUNK_END);
   }
   bool send(const roomy::Text &text) { return this->send(reinterpret_cast<const uint8_t *>(text.data()), text.size()); }
   bool end() { return http_get::send_all(this->fd_, http_get::LAST_CHUNK) && this->head_(); }
@@ -107,7 +111,10 @@ class Reply {
     size_t have = 0;
     while (have < most) {
       const int n = this->read(to + have, most - have);
-      if (n < 0) { broke = true; break; }
+      if (n < 0) {
+        broke = true;
+        break;
+      }
       if (n == 0) break;
       have += static_cast<size_t>(n);
     }
@@ -141,8 +148,8 @@ static void pause(uint32_t ms) {
 #endif
 }
 
-// Every card that comes up gets a word of its own (the wire's `c`), another one each time, also after the screen started
-// again: what the app learned from one card is never done to the next (docs/STORAGE.md, "The same card").
+// Every card that comes up gets a word of its own (the wire's `c`), another one each time, also after the screen
+// started again: what the app learned from one card is never done to the next (docs/STORAGE.md, "The same card").
 static std::string card_word(uint32_t mounts) {
   static const uint32_t seed = esphome::random_uint32();
   char out[9];
@@ -153,16 +160,22 @@ static std::string card_word(uint32_t mounts) {
 // ---- a round of jobs ----
 class Round {
  public:
-  explicit Round(http_get::Address base) : base_(std::move(base)), piece_(static_cast<uint8_t *>(roomy::allocate(PIECE))) {
+  explicit Round(http_get::Address base)
+      : base_(std::move(base)), piece_(static_cast<uint8_t *>(roomy::allocate(PIECE))) {
     // A screen that has no room for a piece now can still hear what is asked and say that it is busy.
     if (!this->piece_) this->piece_ = static_cast<uint8_t *>(roomy::allocate(ASK_MAX)), this->busy_ = true;
   }
-  ~Round() { if (this->piece_) roomy::release(this->piece_); }
+  ~Round() {
+    if (this->piece_) roomy::release(this->piece_);
+  }
   Round(const Round &) = delete;
   Round &operator=(const Round &) = delete;
 
   void run() {
-    if (!this->piece_) { ESP_LOGW(TAG, "No memory for the card's jobs"); return; }
+    if (!this->piece_) {
+      ESP_LOGW(TAG, "No memory for the card's jobs");
+      return;
+    }
     for (;;) {
       Ask ask;
       if (!this->next_(ask)) return;
@@ -184,9 +197,11 @@ class Round {
 
  private:
   // ---- the card ----
-  // A piece of work on the slot's task. Without a card it is GONE, as it is when the card goes during it, and when another
-  // one came in its place: the whole job is done to the card it began with, and to the one the app means if it says which.
-  template <typename Work> Did on_card_(Work &&work) {
+  // A piece of work on the slot's task. Without a card it is GONE, as it is when the card goes during it, and when
+  // another one came in its place: the whole job is done to the card it began with, and to the one the app means if it
+  // says which.
+  template <typename Work>
+  Did on_card_(Work &&work) {
     Did did = Did::GONE;
     const bool ran = sd_files::slot->with([&](Volume &card) {
       const uint32_t mounts = sd_files::slot->mounts();  // it only moves on this task
@@ -203,19 +218,25 @@ class Round {
   // The next job, or false: none, a dead link, or no app.
   bool next_(Ask &ask) {
     Reply reply;
-    if (!reply.get(this->base_, "/next")) { ESP_LOGW(TAG, "The app does not answer"); return false; }
+    if (!reply.get(this->base_, "/next")) {
+      ESP_LOGW(TAG, "The app does not answer");
+      return false;
+    }
     if (reply.status() != 200) return false;
     std::string text;
     bool broke = false;
     const size_t n = reply.fill(this->piece_, ASK_MAX, broke);
     text.assign(reinterpret_cast<const char *>(this->piece_), n);
-    if (broke || !storage_wire::parse(text, ask)) { ESP_LOGW(TAG, "A job that cannot be read"); return false; }
+    if (broke || !storage_wire::parse(text, ask)) {
+      ESP_LOGW(TAG, "A job that cannot be read");
+      return false;
+    }
     return true;
   }
 
-  // The room on a card that just came up is counted once the slot has nothing else to do (it may read the whole table of
-  // a FAT32 card for it). Until then nobody can say whether a file fits, so a job waits for it a while. Without a card
-  // there is nothing to wait for: the job says so itself.
+  // The room on a card that just came up is counted once the slot has nothing else to do (it may read the whole table
+  // of a FAT32 card for it). Until then nobody can say whether a file fits, so a job waits for it a while. Without a
+  // card there is nothing to wait for: the job says so itself.
   bool counted_() {
     for (int i = 0; i < 40; ++i) {
       if (sd_files::slot->seen() != sd_files::State::READY || sd_files::slot->space().mb) return true;
@@ -230,8 +251,9 @@ class Round {
     const bool ready = sd_files::slot->seen() == sd_files::State::READY;
     const std::string why = said == "gone" && this->other_ ? "changed" : said == "gone" && ready ? "busy" : said;
     const bool card = why != "gone" && ready;
-    return storage_wire::answer(why, more, card, card ? sd_files::slot->space().free_mb : 0, sd_files::slot->changes(),
-                                this->met_ ? card_word(this->mounts_) : "");  // the card this answer is about, also when it just went
+    return storage_wire::answer(
+        why, more, card, card ? sd_files::slot->space().free_mb : 0, sd_files::slot->changes(),
+        this->met_ ? card_word(this->mounts_) : "");  // the card this answer is about, also when it just went
   }
   void say_(const std::string &why, const std::string &more = "") {
     Reply reply;
@@ -245,7 +267,10 @@ class Round {
   // ---- list ----
   void list_(const Ask &ask) {
     // The folder, and with `deep` the ones below it, one after the other: their names wait here, never a whole list.
-    struct Below { roomy::Text name; int depth; };
+    struct Below {
+      roomy::Text name;
+      int depth;
+    };
     roomy::List<Below> folders;
     folders.push_back({roomy::Text(), 0});
     Info info;
@@ -253,7 +278,10 @@ class Round {
     if (did == Did::OK && ask.path != "/" && !info.folder) did = Did::MISSING;
     if (did != Did::OK) return this->say_(did);
     Reply reply;
-    if (!reply.post(this->base_, "/" + this->id_, "application/x-ndjson")) { this->lost_ = true; return; }
+    if (!reply.post(this->base_, "/" + this->id_, "application/x-ndjson")) {
+      this->lost_ = true;
+      return;
+    }
     uint64_t given = 0;
     bool more = false;
     roomy::Text lines;
@@ -274,30 +302,50 @@ class Round {
           Info one;
           for (int i = 0; i < NAMES_AT_ONCE; ++i) {
             const Did next = card.next(name, one);
-            if (next == Did::MISSING) { end = true; card.close_folder(); break; }
-            if (next != Did::OK) { card.close_folder(); return next; }
+            if (next == Did::MISSING) {
+              end = true;
+              card.close_folder();
+              break;
+            }
+            if (next != Did::OK) {
+              card.close_folder();
+              return next;
+            }
             if (sd_files::hidden(name)) continue;
             const std::string whole = below.empty() ? name : below + "/" + name;
             if (one.folder && ask.deep) {
-              if (depth + 1 < sd_files::DEPTH_MAX) folders.push_back({roomy::Text(whole.data(), whole.size()), depth + 1});
+              if (depth + 1 < sd_files::DEPTH_MAX)
+                folders.push_back({roomy::Text(whole.data(), whole.size()), depth + 1});
               continue;  // with `deep` the files alone are the list
             }
-            if (given >= ask.most) { more = true; card.close_folder(); break; }
+            if (given >= ask.most) {
+              more = true;
+              card.close_folder();
+              break;
+            }
             ++given;
             const std::string line = storage_wire::entry(whole, one);
             lines.append(line.data(), line.size());
           }
           return Did::OK;
         });
-        if (!reply.send(lines)) { this->lost_ = true; this->close_(); return; }
+        if (!reply.send(lines)) {
+          this->lost_ = true;
+          this->close_();
+          return;
+        }
       }
     }
     // The last line is the answer: without it the app knows that the list broke off.
-    const std::string last = this->line_(storage_wire::why(did), did == Did::OK ? (more ? ",\"more\":true" : ",\"more\":false") : "") + "\n";
+    const std::string last =
+        this->line_(storage_wire::why(did), did == Did::OK ? (more ? ",\"more\":true" : ",\"more\":false") : "") + "\n";
     this->lost_ = !reply.send(reinterpret_cast<const uint8_t *>(last.data()), last.size()) || !reply.end();
   }
   void close_() {
-    this->on_card_([](Volume &card) { card.close_folder(); return card.close(); });
+    this->on_card_([](Volume &card) {
+      card.close_folder();
+      return card.close();
+    });
   }
 
   // ---- head and read ----
@@ -309,7 +357,10 @@ class Round {
       return info.folder ? Did::MISSING : card.open(ask.path, false);
     });
     if (did != Did::OK) return this->say_(did);
-    if (whole && info.size > ask.most) { this->close_(); return this->say_("large"); }
+    if (whole && info.size > ask.most) {
+      this->close_();
+      return this->say_("large");
+    }
     uint64_t left = std::min<uint64_t>(info.size, ask.most);
     Reply reply;
     bool posted = false;
@@ -320,9 +371,15 @@ class Round {
       if (did != Did::OK || got < most) break;
       if (!posted) {  // only now: a file that cannot be read at all is said so in words
         posted = true;
-        if (!reply.post(this->base_, "/" + this->id_, "application/octet-stream")) { this->lost_ = true; break; }
+        if (!reply.post(this->base_, "/" + this->id_, "application/octet-stream")) {
+          this->lost_ = true;
+          break;
+        }
       }
-      if (!reply.send(this->piece_, got)) { this->lost_ = true; break; }
+      if (!reply.send(this->piece_, got)) {
+        this->lost_ = true;
+        break;
+      }
       left -= got;
     }
     this->close_();
@@ -333,7 +390,10 @@ class Round {
       else this->say_(did == Did::OK ? Did::FAILED : did);
       return;
     }
-    if (!posted && !reply.post(this->base_, "/" + this->id_, "application/octet-stream")) { this->lost_ = true; return; }
+    if (!posted && !reply.post(this->base_, "/" + this->id_, "application/octet-stream")) {
+      this->lost_ = true;
+      return;
+    }
     this->lost_ = !reply.end();
   }
 
@@ -349,8 +409,12 @@ class Round {
     this->say_("", ",\"files\":" + std::to_string(files) + ",\"bytes\":" + std::to_string(bytes));
   }
   // Every file in a folder and the folders below it, a few names at a time.
-  template <typename Each> Did walk_(const std::string &path, Each &&each) {
-    struct Below { roomy::Text path; int depth; };
+  template <typename Each>
+  Did walk_(const std::string &path, Each &&each) {
+    struct Below {
+      roomy::Text path;
+      int depth;
+    };
     roomy::List<Below> folders;
     folders.push_back({roomy::Text(path.data(), path.size()), 0});
     for (size_t at = 0; at < folders.size(); ++at) {
@@ -368,14 +432,21 @@ class Round {
           Info info;
           for (int i = 0; i < NAMES_AT_ONCE; ++i) {
             Did did = card.next(name, info);
-            if (did == Did::MISSING) { end = true; card.close_folder(); break; }
+            if (did == Did::MISSING) {
+              end = true;
+              card.close_folder();
+              break;
+            }
             const std::string whole = storage_wire::join(folder, name);
             if (did == Did::OK && info.folder) {
               if (depth + 1 < COUNT_DEPTH) folders.push_back({roomy::Text(whole.data(), whole.size()), depth + 1});
               continue;
             }
             if (did == Did::OK) did = each(card, whole, info);
-            if (did != Did::OK) { card.close_folder(); return did; }
+            if (did != Did::OK) {
+              card.close_folder();
+              return did;
+            }
           }
           return Did::OK;
         });
@@ -436,12 +507,19 @@ class Round {
           if (one == Did::OK) one = card.remove(storage_wire::join(way.back(), name));
           // A name FatFs lists and cannot find (longer than it writes in UTF-8): the file stays, so this is no success.
           if (one == Did::MISSING) one = Did::FAILED;
-          if (one != Did::OK) { card.close_folder(); open = false; return one; }
+          if (one != Did::OK) {
+            card.close_folder();
+            open = false;
+            return one;
+          }
         }
         return Did::OK;
       });
     }
-    const Did told = this->on_card_([](Volume &card) { card.changed(); return Did::OK; });  // also what went before one that failed
+    const Did told = this->on_card_([](Volume &card) {
+      card.changed();
+      return Did::OK;
+    });  // also what went before one that failed
     return did == Did::OK ? told : did;
   }
 
@@ -454,10 +532,12 @@ class Round {
       std::string crc;
       if (!there.folder && there.size == ask.size) did = this->checksum_(ask.path, ask.size, crc);
       if (did != Did::OK) return this->say_(did);
-      return crc == ask.crc && !crc.empty() ? this->say_("", ",\"there\":true,\"time\":" + std::to_string(there.time)) : this->say_("exists");
+      return crc == ask.crc && !crc.empty() ? this->say_("", ",\"there\":true,\"time\":" + std::to_string(there.time))
+                                            : this->say_("exists");
     }
     if (did != Did::MISSING) return this->say_(did);
-    if (static_cast<uint64_t>(sd_files::slot->space().free_mb) * 1048576 < ask.size + RESERVE_MB * 1048576) return this->say_("full");
+    if (static_cast<uint64_t>(sd_files::slot->space().free_mb) * 1048576 < ask.size + RESERVE_MB * 1048576)
+      return this->say_("full");
 
     const std::string part = storage_wire::join(storage_wire::PART, ask.id);
     did = this->on_card_([&](Volume &card) {
@@ -494,7 +574,10 @@ class Round {
       failed = storage_wire::why(did);
     }
     if (!failed.empty()) {
-      this->on_card_([&](Volume &card) { card.close(); return card.remove(part); });
+      this->on_card_([&](Volume &card) {
+        card.close();
+        return card.remove(part);
+      });
       return this->say_(failed);
     }
     this->say_("", ",\"time\":" + std::to_string(made.time));
@@ -557,7 +640,7 @@ class Round {
 // ---- the main loop's side ----
 enum class Work : int { IDLE, RUNNING, DONE };
 static std::atomic<Work> state{Work::IDLE};
-static http_get::Address running;   // the task's while it runs
+static http_get::Address running;  // the task's while it runs
 static http_get::Address link;
 static bool wanted = false;
 static storage_wire::Pace pace;
@@ -644,7 +727,9 @@ void tick() {
   if (seen == sd_files::State::READY && !sd_files::slot->space().mb) seen = sd_files::State::STARTING;
   // A card that came, went, or was exchanged between two looks. What a job changed the app knows from its answer.
   const uint32_t mounts = sd_files::slot->mounts();
-  if (seen == sd_files::State::STARTING || seen == sd_files::State::NO_SLOT || (seen == reported && mounts == reported_mounts)) return;
+  if (seen == sd_files::State::STARTING || seen == sd_files::State::NO_SLOT ||
+      (seen == reported && mounts == reported_mounts))
+    return;
   reported = seen;
   reported_mounts = mounts;
   if (report) report(word(seen), sd_files::slot->changes());

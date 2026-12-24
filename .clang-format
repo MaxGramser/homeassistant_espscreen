@@ -1,0 +1,27 @@
+# How the firmware's C++ is laid out: tools/format_cpp.py writes it, tools/check.sh holds it.
+BasedOnStyle: Google
+Standard: c++20
+ColumnLimit: 120
+PointerAlignment: Right
+DerivePointerAlignment: false
+SpaceAfterCStyleCast: true
+AccessModifierOffset: -1
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: true
+# A comment that is too long goes on on the next line, the others keep their own. The includes keep their order (an
+# order here is the order the renderer's parts are read in), and a text its one piece, so a search finds it.
+ReflowComments: Always
+SortIncludes: Never
+SortUsingDeclarations: Never
+BreakStringLiterals: false
+IncludeBlocks: Preserve
+FixNamespaceComments: true
+KeepEmptyLines:
+  AtEndOfFile: false
+  AtStartOfBlock: false
+  AtStartOfFile: false
+MaxEmptyLinesToKeep: 1

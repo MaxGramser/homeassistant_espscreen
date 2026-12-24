@@ -41,7 +41,7 @@ CONSEQUENCES = {
 SHADES = {
     'cover_view_lvgl.h': 'a cover as a window: ink keeps the sliders, which are its levels',
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
-    'runtime_tiles.h': 'a favourite as a card on its picture',
+    'favorite_tile_lvgl.h': 'a favourite as a card on its picture',
     'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
@@ -52,10 +52,15 @@ SHADES = {
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
 # stands still there, so a new one is a decision someone made.
 MOVES = {
+    'kit.cpp': 'a key that gives under a finger',
     'cover_view_lvgl.h': 'a cover that glides to where it is, and its chevrons (a still glass has no views at all)',
-    'runtime_tiles.h': 'what counts each second (a time left, a picture\'s pace, the second hand, a start\'s wait, the '
-                       'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
-                       'face\'s minute hand where the app does not say (it asks for a drawing every minute)',
+    'screen_state_lvgl.h': 'what counts each second: a time left (shown_left) and a picture\'s pace (picture_pace)',
+    'tick_lvgl.h': 'the second hand of a clock, and how often an open settings page tells the network again',
+    'boot_view_lvgl.h': 'a start\'s wait, told by the second',
+    'render_tile_lvgl.h': 'a tile\'s name that rolls',
+    'tile_layout_lvgl.h': 'a tile\'s second line that rolls',
+    'swipe_glow_lvgl.h': 'the swipe\'s glow',
+    'saver_choice_lvgl.h': 'a clock face\'s minute hand where the app does not say (it asks for a drawing every minute)',
     'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
@@ -69,6 +74,7 @@ MOVES = {
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',
     'picture_rounds_lvgl.h': 'the screensaver\'s photos that drift',
     'full_view_lvgl.h': 'the small ring before a screensaver\'s first picture: a glass of ink keeps its last print until then',
+    'detail_lvgl.h': 'a slider that glides to where its device is',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',
     'tile_widgets_lvgl.h': 'the fade of a press as the finger lifts',
     'module_scene_tiles.cpp': 'a lamp\'s glow and a sky that moves: a still glass draws the standard tile',
@@ -79,6 +85,7 @@ MOVES = {
 FORMS = {
     'light_controls.h': 'named keys for a colour and a white shade in place of the two sliders a finger drags',
     'light_card_lvgl.h': 'no icon on the foot of a level, where its minus key stands',
+    'wait_sign_lvgl.h': 'words for a tile that waits, in place of its icon that breathes',
 }
 # lv_anim_start is screen_motion::start()'s to call, which on a still glass stands an animation at its end. What starts
 # LVGL's own animation all the same, and why.
@@ -170,17 +177,17 @@ class OneLayer(unittest.TestCase):
             text = (COMPONENT / name).read_text()
             start = text.index(opening)
             return text[start:text.index('\ninline ', start + len(opening))]
-        turn = body('runtime_tiles.h', 'inline void show_page(int &page')
-        self.assertRegex(turn, r'if\(applied_page>=0 && page!=applied_page\)glass_moment::whole\(',
+        turn = body('turn_page_lvgl.h', 'inline void show_page(int &page')
+        self.assertRegex(turn, r'if \(applied_page >= 0 && page != applied_page\)\s+glass_moment::whole\(',
                          'a turn of the page, whoever turned it, before the page is placed')
         self.assertLess(turn.index('glass_moment::whole('), turn.index('apply_page(page)'),
                         'also on the way that places a page without a kept set of cards')
-        opens = body('detail_show_lvgl.h', 'inline void show_detail(unsigned index){')
-        block = opens[opens.index('if(!detail_root||lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)||detail_index!=index){'):]
-        self.assertIn('glass_moment::whole(', block[:block.index('detail_index=index;')],
+        opens = body('detail_show_lvgl.h', 'inline void show_detail(unsigned index) {')
+        block = opens[opens.index('if (!detail_shown() || detail_index != index) {'):]
+        self.assertIn('glass_moment::whole(', block[:block.index('detail_index = index;')],
                       'a card that opens, and not one that is built again while it is open')
-        self.assertRegex(body('detail_lvgl.h', 'inline void hide_detail(){'),
-                         r'if\(detail_root&&!lv_obj_has_flag\(detail_root,LV_OBJ_FLAG_HIDDEN\)\)glass_moment::whole\(',
+        self.assertRegex(body('detail_show_lvgl.h', 'inline void hide_detail() {'),
+                         r'if \(detail_shown\(\)\) glass_moment::whole\(',
                          'a card that goes, only when one stands')
 
 

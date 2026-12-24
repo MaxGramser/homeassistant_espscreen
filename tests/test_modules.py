@@ -172,9 +172,9 @@ class Preview(unittest.TestCase):
                 self.assertTrue((COMPONENT / f'module_{unit}.cpp').is_file() or unit == name, f'{name}: module_{unit}.cpp')
 
     def test_what_the_app_says_the_preview_draws_it_is_built_with(self):
-        # The add-on tells the editor that its preview draws sections (server.py, the preview's pages carry them).
+        # The add-on tells the editor that its preview draws sections (routes/preview.py, the preview's pages carry them).
         self.assertIn('sections', modules.preview_modules())
-        # And that it draws a vacuum's larger tile and its card (server.py firmware_preview, core.PreviewFeatures).
+        # And that it draws a vacuum's larger tile and its card (routes/preview.py, core.PreviewFeatures).
         self.assertIn('vacuum_card', modules.preview_modules())
         self.assertEqual(modules.preview_modules(), [name for name, module in modules.MODULES.items() if module['preview']])
 

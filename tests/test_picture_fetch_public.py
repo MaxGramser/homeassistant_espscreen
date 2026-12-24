@@ -1,4 +1,4 @@
-"""A public picture's fetch (server.HomeAssistant.picture_address and picture_bytes), GitHub #552: a station's logo on
+"""A public picture's fetch (HomeAssistant.picture_address and picture_bytes), GitHub #552: a station's logo on
 Wikimedia, which refuses a library's own User-Agent, and one that moved to another host. One of Home Assistant's own
 (sent with the token) never follows a redirect (GitHub #77)."""
 import asyncio
@@ -49,7 +49,7 @@ class Session:
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class PublicPictures(unittest.TestCase):
     def ha(self, answers):
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(Session(answers), 'http://supervisor/core/api', 'token')
 
         async def public(url):

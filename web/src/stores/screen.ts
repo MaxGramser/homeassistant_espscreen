@@ -33,9 +33,9 @@ export const inksOf = (screen?: Screen): number =>
   Number(screen?.shape?.inks ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.inks ?? 0) || 0;
 
 /** A screensaver's choice as the add-on keeps it (screen_saver.validate), without what its screen says about itself. */
-export function saverChoice({ show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, minute_hand = null,
+export function saverChoice({ show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, library_seconds = false, minute_hand = null,
   look = "dark", sky_clock = true, media_face = "", photos_face = "", plugins = {}, play_on = {}, photos }: ScreensaverChoice) {
-  return { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, minute_hand, look, sky_clock,
+  return { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, library_seconds, minute_hand, look, sky_clock,
     // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
     photos: photos && typeof photos === "object" ? photos : { source: "", every: 60, order: "shuffle", fit: "auto" }, media_face, photos_face, plugins, play_on };
 }

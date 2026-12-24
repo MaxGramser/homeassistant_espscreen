@@ -20,8 +20,8 @@ neither: nothing moves on it (docs/PAPER.md).
 
 - **A finger across it dims it.** The light's edge is under the finger at once; one command goes out when it lifts, as for
   a tile's slider (`commit_slider`, docs/OPTIMISTIC.md). It starts after 1.4 mm, so a tap stays a tap: that switches the
-  lamp, and a hold opens its card. The light stays where the finger left it and takes the next one at once: no waiting
-  sheet comes over it while Home Assistant has not answered. A finger that goes up or down first is not dimming and is left to the screen.
+  lamp, and a hold opens its card. The light stays where the finger left it and takes the next one at once: while
+  nothing is heard of the lamp for a second its icon breathes and nothing else changes. A finger that goes up or down first is not dimming and is left to the screen.
 - **A change from elsewhere moves to it** on a spring (`light_glow::Spring`), a new colour runs over the card from left to
   right, and the percentage is always the real one.
 - **Words change colour where the light ends**, a letter in two if it must.
@@ -77,6 +77,12 @@ The clouds are worked out once, as a strip that meets itself at its ends, and dr
 eighth on a large one), as is the sun; the glass's dither hides it. Drops, flakes, stars and the lightning are drawn over
 it at full size.
 
+A cloud is flat and torn, not a heap of round puffs. Broad masses say where the clouds are, and their shape is noise
+pushed about by other noise (Inigo Quilez's domain warping), drawn out sideways as the wind does. A fine grain that
+repeats wears their edges into wisps where they are thin (as the clouds of Horizon Zero Dawn are eroded). The light comes
+from above: each spot looks a few steps towards the sun through the strip, so the tops are white and the bellies a
+blue grey, and far clouds fade into the sky's colour. Rain falls calmly: a drop takes one to two seconds down a card.
+
 A lightning is worked out when it strikes (`Scene::lightning`): a line whose halves step aside, and the halves of those, with
 twigs that leave it and fade. It finds its way down faintly, flashes two or three times through the same air, and lights the
 clouds along its way. Four in ten stay inside the cloud.
@@ -90,9 +96,12 @@ temperature the clock shows. Without the clock (`SaverFace::alone`) nothing stan
 ## What it costs, and when it rests
 
 Nothing runs while nothing moves: a lamp at its level has no clock at all. What a page off the glass, an
-open card or the screensaver hides makes no frames. The sky waits while a finger drags and while a page turns, draws
+open card or the screensaver hides makes no frames. The sky waits while a finger drags and for a moment after a
+page turns, and its clouds are ready before such a page is opened (`turned`). It draws
 clouds, the sun and stars at most 12 times a second and what falls at most 30, and slows down with the governor's background work
-(`pressure::BACKGROUND`). A picture that takes long to draw comes less often, so a large sky takes at most half of the time. On a whole
+(`pressure::BACKGROUND`). A picture that takes long to draw comes less often, and the
+skies on a page step together, so all of them take at most half of the time. An ESP32-S3 works a sky
+of more than 120000 pixels out two by two (`FINE`), as any board does a larger one. On a whole
 glass the sky between the clouds' cells is worked out once for every two by two pixels (`Scene::backdrop`); the moon, the
 stars and what falls stay sharp (`sharp`). With reduced motion both are one still picture (docs/MOTION.md).
 

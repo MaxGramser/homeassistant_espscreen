@@ -23,7 +23,8 @@ except ImportError:
 if READY:
     import picture_links
     import storage
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from storage_screen import Card
     spec = importlib.util.spec_from_file_location('storage_demo', ROOT / 'diagnostics' / 'storage_demo.py')
     with patch.object(sys, 'argv', ['storage_demo.py']):
@@ -80,7 +81,7 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.cards['kitchen'] | {'card': None}, {'ready': True, 'card': None, 'layout': True})
         self.assertEqual(self.cards['kitchen']['card']['state'], 'ready')
         self.assertEqual(self.cards['living']['card'], {'state': 'empty', 'n': 1})
-        self.assertIsNone(self.cards['hall'], 'a slot, and no firmware out that manages it')
+        self.assertEqual(self.cards['hall'], {'ready': False, 'card': None, 'layout': True}, 'a slot, and its update brings what manages it')
         hall = next(one for one in self.manager.screens() if one['id'] == 'text.hall')
         with patch.object(storage, 'MIN_FIRMWARE', (0, 1, 0)):
             self.assertEqual(self.manager.storage_view(hall), {'ready': False, 'card': None, 'layout': True})

@@ -3,7 +3,7 @@ whether the editor may load it.
 
 The preview is the shared firmware in WebAssembly. A plugin's C++ is built into a module of its own
 (web/wasm/build_plugin.py), which the browser loads into the preview's memory, so a plugin's tile is drawn in the
-editor by the plugin itself. This file knows the module's shape and nothing of where one comes from (plugins.py).
+editor by the plugin itself. This file knows the module's shape and nothing of where one comes from (plugins/previews.py).
 
 What is checked before a module reaches a browser:
 

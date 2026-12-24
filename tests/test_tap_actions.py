@@ -21,7 +21,9 @@ from test_ha_capabilities import ENTITIES, SERVICES, actions, state  # noqa: E40
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager, Refused, create_app
+    from home_assistant import Refused
+    from manager import Manager
+    from server import create_app
     from aiohttp.test_utils import TestClient, TestServer
     from test_ha_capabilities import fake_ha
 

@@ -125,8 +125,9 @@ choice shown as a small picture of your own glass:
   **Show the clock** off the glass is the weather alone: no time, date or temperature. Without a weather in Home Assistant the
   screen shows Digital.
 - **The clock library** (docs/CLOCK_FACES.md): Stack, Ring, Fan, Sun, Dots, Words, LCD, Wandering hour, One dot and
-  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look** and nothing else to set; none has
-  a seconds hand. Sun shows the daylight of Home Assistant's sun.
+  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look**. Sun shows the
+  daylight of Home Assistant's sun. Stack, Fan, LCD, One dot and Pride have **Seconds**, off to start with
+  (docs/CLOCK_FACES.md, "Seconds").
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
 seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
@@ -211,7 +212,7 @@ has.
   screen gets the digital clock. `scene_tiles::saver` draws it; the words are the digital clock's own.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
   The choice holds `face` (`digital`, `glass`, `classic`, `bauhaus` or a face of the clock library, `LIBRARY_FACES`), `numerals` (0, 4 or 12), `seconds`,
-  `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
+  `library_seconds` (a library face's seconds, docs/CLOCK_FACES.md), `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
   the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
   or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
   (`core.is_paper`) and true for any other, and the editor shows the same (`minuteHandOf` in

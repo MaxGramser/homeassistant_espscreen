@@ -36,15 +36,19 @@ namespace feature = tile_catalogue::lock;
 // Home Assistant's lock icons (icons.json of lock), all in the tile icon fonts (tile_icons.HA_DEFAULTS), and the
 // door of its open action.
 namespace glyph {
-constexpr const char *LOCK = "\U000F033E", *LOCK_OPEN = "\U000F0FC6", *LOCK_CLOCK = "\U000F097F", *LOCK_ALERT = "\U000F08EE";
+constexpr const char *LOCK = "\U000F033E", *LOCK_OPEN = "\U000F0FC6", *LOCK_CLOCK = "\U000F097F",
+                     *LOCK_ALERT = "\U000F08EE";
 constexpr const char *DOOR_OPEN = "\U000F081C";
-}
+}  // namespace glyph
 
 enum Act : uint8_t { LOCK, UNLOCK, OPEN, NONE };
 constexpr const char *SERVICES[] = {"lock.lock", "lock.unlock", "lock.open"};
 inline const char *service(Act a) { return a < NONE ? SERVICES[a] : ""; }
 
-inline bool moving(const std::string &state) { return state == "locking" || state == "unlocking" || state == "opening"; }
+inline bool moving(const std::string &state) {
+  return state == "locking" || state == "unlocking" || state == "opening";
+}
+
 inline bool known(const std::string &state) {
   return state == "locked" || state == "unlocked" || state == "open" || state == "jammed" || moving(state);
 }
@@ -55,6 +59,7 @@ inline uint32_t color(const std::string &state) {
   if (moving(state)) return ORANGE;
   return RED;
 }
+
 inline const char *icon(const std::string &state) {
   if (state == "jammed") return glyph::LOCK_ALERT;
   if (moving(state)) return glyph::LOCK_CLOCK;
@@ -69,7 +74,12 @@ inline Guard guard_of(const std::string &option) { return option == "lock_only" 
 // What Home Assistant's dialog allows now (canLock, canUnlock, canOpen): nothing while it moves or when it is not
 // there, unless the integration only assumes its state. The screen adds its own rule: unlock or open only from a
 // state it knows.
-struct Lock { std::string state; uint32_t supported = 0; bool assumed = false, available = true; };
+struct Lock {
+  std::string state;
+  uint32_t supported = 0;
+  bool assumed = false, available = true;
+};
+
 inline bool can(const Lock &l, Act a, Guard g) {
   if (!l.available || a >= NONE) return false;
   if (a != LOCK && g == Guard::LOCK_ONLY) return false;
@@ -81,6 +91,7 @@ inline bool can(const Lock &l, Act a, Guard g) {
   if (a == UNLOCK) return l.state != "unlocked";
   return l.state != "open";
 }
+
 // Whether an action asks for a second tap.
 inline bool confirms(Act a) { return a == UNLOCK || a == OPEN; }
 
@@ -95,7 +106,11 @@ inline Act tap(const Lock &l, Guard g) {
 // for what that one key cannot do (secondary): Unlock while the lock is jammed, since the big key then locks, as Home
 // Assistant's dialog shows both while it is jammed; and Open door where the lock has one.
 inline Act primary(const Lock &l, Guard g) { return tap(l, g); }
-struct Keys { Act act[2] = {NONE, NONE}; unsigned count = 0; };
+struct Keys {
+  Act act[2] = {NONE, NONE};
+  unsigned count = 0;
+};
+
 inline Keys secondary(const Lock &l, Guard g) {
   Keys k;
   if (g == Guard::LOCK_ONLY) return k;
@@ -113,8 +128,12 @@ struct Confirm {
   bool any(uint32_t now) const { return act != NONE && now - since < CONFIRM_MS; }
   // A first tap arms it and says false; the second within the time says true and ends it.
   bool press(Act a, uint32_t now) {
-    if (waiting(a, now)) { act = NONE; return true; }
-    act = a; since = now ? now : 1;
+    if (waiting(a, now)) {
+      act = NONE;
+      return true;
+    }
+    act = a;
+    since = now ? now : 1;
     return false;
   }
   void clear() { act = NONE; }
@@ -129,7 +148,11 @@ inline bool code_typable(const std::string &format) {
   if (format == "text") return false;
   for (size_t i = 0; i < format.size(); ++i) {
     const char c = format[i];
-    if (c == '\\') { if (i + 1 < format.size() && (format[i + 1] == 'w' || format[i + 1] == 'S' || format[i + 1] == 'D')) return false; ++i; continue; }
+    if (c == '\\') {
+      if (i + 1 < format.size() && (format[i + 1] == 'w' || format[i + 1] == 'S' || format[i + 1] == 'D')) return false;
+      ++i;
+      continue;
+    }
     if (c == '.' || (c >= 'a' && c <= 'z' && (i == 0 || format[i - 1] != '\\')) || (c >= 'A' && c <= 'Z')) return false;
   }
   return true;

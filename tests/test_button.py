@@ -89,7 +89,7 @@ class Pages(unittest.TestCase):
 
 class Pressed(unittest.TestCase):
     def test_a_press_runs_its_action_on_its_entity(self):
-        import server
+        from manager import Manager
         calls = []
 
         class HA:
@@ -100,8 +100,8 @@ class Pressed(unittest.TestCase):
             session = 's1'
 
         kept = {'text.inbox': core.validate_layout(layout({'icon': 'movie-open', 'button': MOVIE}))}
-        Manager = type('Manager', (server.Manager,), {'layouts': kept})
-        manager = Manager.__new__(Manager)
+        Kept = type('Kept', (Manager,), {'layouts': kept})
+        manager = Kept.__new__(Kept)
         manager.ha = HA()
         manager.aliases = {}
         manager.page_senders = {'text.inbox': Sender()}

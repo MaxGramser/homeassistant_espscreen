@@ -108,7 +108,8 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         import test_scaling
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         self.ha = test_scaling.fake_ha(firmware='0.2.60', node='office-1')
         self.ha.calls = []
         async def call(action, data):
@@ -166,7 +167,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
 
     async def test_display_precision_is_home_assistants_own_setting(self):
         # Home Assistant's entity settings (entity-registry-settings-editor.ts): read and set in its registry.
-        import server
+        from home_assistant import HomeAssistant
         self.ha.registry = [{'entity_id': 'sensor.t', 'options': {'sensor': {'suggested_display_precision': 2}}}]
         self.ha.states['sensor.t'] = {'state': '21.456', 'attributes': {'unit_of_measurement': '°C'}}
         sent = []
@@ -175,8 +176,8 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
             return {'entity_entry': {'entity_id': 'sensor.t', 'options': {'sensor': {'suggested_display_precision': 2,
                                                                                      'display_precision': data['options']['display_precision']}}}}
         self.ha.request = request
-        self.ha.display_precision = server.HomeAssistant.display_precision.__get__(self.ha)
-        self.ha.set_display_precision = server.HomeAssistant.set_display_precision.__get__(self.ha)
+        self.ha.display_precision = HomeAssistant.display_precision.__get__(self.ha)
+        self.ha.set_display_precision = HomeAssistant.set_display_precision.__get__(self.ha)
         answer = await (await self.client.get('/api/display-precision', params={'entity': 'sensor.t'})).json()
         self.assertEqual(answer, {'own': None, 'suggested': 2, 'editable': True, 'state': '21.456'})
         response = await self.client.put('/api/display-precision', json={'entity': 'sensor.t', 'precision': 1}, headers=self.headers)
@@ -236,7 +237,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         import asyncio
         from types import SimpleNamespace
         from aiohttp import WSMsgType
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(None, 'http://ha/api', 'unused')
         ha.relevant = {'light.physical'}
         wake = asyncio.Event()
@@ -575,7 +576,7 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
 
     async def test_home_assistant_saying_no_or_not_answering_is_a_sentence_not_a_500(self):
         # Identify and Try it answered a bare 500 with a traceback in the log (app 0.2.78).
-        from server import Refused
+        from home_assistant import Refused
         cases = ((Refused('Action esphome.office_1_show_alert not found'), 400,
                   "Home Assistant didn't take it: Action esphome.office_1_show_alert not found."),
                  (Refused(''), 400, "Home Assistant didn't take it: no reason given."),

@@ -28,7 +28,7 @@ import test_release_lint  # noqa: E402
 CHANGELOG = (ROOT / 'screen_manager/CHANGELOG.md').read_text()
 CONFIG = (ROOT / 'screen_manager/config.yaml').read_text()
 CORE_YAML = profiles.CORE.read_text()
-CORE_PY = (ROOT / 'screen_manager/app/core.py').read_text()
+VERSIONS_PY = (ROOT / 'screen_manager/app/core/versions.py').read_text()
 WORK = '## Unreleased\n\n- **A new card.** It shows a thing.\n- A fix.\n\n'
 SHARED = {'kind': 'shared', 'firmware': '0.99.0', 'boards': sorted(profiles.BOARDS)}
 
@@ -114,9 +114,9 @@ class TheNumbers(unittest.TestCase):
         core = release.with_core_number(CORE_YAML, '0.99.0')
         self.assertEqual(profiles.substitutions_in(core)['SCREEN_FIRMWARE_VERSION'].strip('"'), '0.99.0')
         self.assertEqual(core.count('0.99.0'), 1)
-        core_py = release.with_core_py_number(CORE_PY, '0.99.0')
-        self.assertIn("\nFIRMWARE_VERSION = '0.99.0'\n", core_py)
-        self.assertEqual(len(core_py.splitlines()), len(CORE_PY.splitlines()))
+        versions_py = release.with_versions_py_number(VERSIONS_PY, '0.99.0')
+        self.assertIn("\nFIRMWARE_VERSION = '0.99.0'\n", versions_py)
+        self.assertEqual(len(versions_py.splitlines()), len(VERSIONS_PY.splitlines()))
 
     def test_a_board_number_is_added_under_board_id_and_taken_out_again(self):
         for key, path in profiles.BOARDS.items():
@@ -293,7 +293,7 @@ class World:
         return any(step[:2] == ('git', 'push') and f'{self.HEAD}:refs/heads/main' in step for step in self.did)
 
 
-APP_AND_EDITOR = ('web/src/App.vue', 'screen_manager/app/core.py', 'screen_manager/app/static/index.html',
+APP_AND_EDITOR = ('web/src/App.vue', 'screen_manager/app/core/versions.py', 'screen_manager/app/static/index.html',
                   'screen_manager/config.yaml', 'screen_manager/CHANGELOG.md', 'docs/RELEASING.md')
 
 

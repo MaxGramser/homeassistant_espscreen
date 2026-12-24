@@ -19,7 +19,7 @@ import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
 import SaverPicture from "./SaverPicture.vue";
 import SaverGlass from "./SaverGlass.vue";
-import { isLibraryFace, twelveFits, type SaverFaceKind } from "../model/clock-faces";
+import { hasSeconds, isLibraryFace, twelveFits, type SaverFaceKind } from "../model/clock-faces";
 import Segmented from "./Segmented.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -86,6 +86,9 @@ const pluginFace = computed(() => screensaver.clockPluginFace);
 const pluginFaceKind = computed(() => (pluginFace.value ? plugins.saverOf(pluginFace.value) : undefined));
 // Glass, Classic and Bauhaus have hands to set; a face of the clock library (Stack, Fan, Words...) has its look alone.
 const library = computed(() => !pluginFace.value && isLibraryFace(faceKind.value));
+// A face of the library that can show its seconds (the faces with hands, Stack and LCD) offers them, off to start with;
+// a screen of e-paper prints the minute.
+const librarySeconds = computed(() => library.value && hasSeconds(faceKind.value) && !screensaver.paper);
 // The weather, with the clock on it or alone.
 const sky = computed(() => !pluginFace.value && faceKind.value === "sky");
 const skyClock = computed(() => screensaver.saver?.sky_clock ?? true);
@@ -196,6 +199,8 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
         <PropRow v-if="library" :label="T('look')" icon="theme-light-dark" stack>
           <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
         </PropRow>
+        <SwitchRow v-if="librarySeconds" id="saver-library-seconds" :label="T('library_seconds')" :model-value="screensaver.saver.library_seconds ?? false"
+          @update:model-value="(on: boolean) => screensaver.changeSaver({ library_seconds: on })" />
         <template v-if="analog">
           <PropRow :label="T('look')" icon="theme-light-dark" stack>
             <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />

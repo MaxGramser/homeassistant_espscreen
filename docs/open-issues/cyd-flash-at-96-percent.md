@@ -51,7 +51,7 @@ Read from the build's map and symbols, not built as a change:
   text fonts (bitmaps and 28 bytes of glyph table each).
 - Every compilation unit that includes `runtime_tiles.h` carries its own guarded start-up code for the header's
   inline globals with a constructor (strings, vectors, functions, about 87 of them): 3.2 to 3.9 KB each, in seven
-  units (main.cpp, page_receiver, calendar_view, energy_view, meter_view, tile_panel, media_library), 25 KB in all.
+  units (main.cpp, page_receiver, calendar_view, energy_view, meter_view, tile_panel, media_library, and clock_tile since 2026-12-22), 25 KB in all.
   Defined once, six of those copies would go: an estimate of 21 KB, on every board.
 - The calendar's unit is 65 KB and the energy card's 39 KB; neither is a module.
 - The self test's layout check (`check_tile_geometry`, `screen_diagnostics`) is about 6 KB.

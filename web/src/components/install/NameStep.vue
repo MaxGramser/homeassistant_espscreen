@@ -1,19 +1,27 @@
 <script setup lang="ts">
 // New screen's question about the name (app 0.4.103): the screen drawn large with the name typed so far, one field, and
-// the rooms of the home as names a tap fills in. More options holds what few people change: the device name, the grid
-// it starts with, and what the board can and cannot do. A preview screen asks its name and its glass here instead.
-import { nextTick, onMounted, ref, watch } from "vue";
+// the rooms of the home as names a tap fills in. Under it the room it stands in, Home Assistant's area, as Home Assistant
+// asks it for a new device: the one the name speaks of is filled in, and a room that is not there yet
+// is typed. More options holds what few people need: the device name, and what the board can and cannot do. The grid is no
+// question here: a screen starts with the best its board has, and the editor changes it beside the pages, where the tiles
+// show what it does (GridSettings.vue). A preview screen asks its name and its glass here instead.
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { boardTitle } from "../../model/boards";
-import { canStep } from "../../model/installer";
 import { customPreview } from "../../model/preview";
 import { injectInstaller } from "../../composables/useInstaller";
 import { t } from "../../i18n";
 import DeviceArt from "../DeviceArt.vue";
 import Icon from "../ui/Icon.vue";
+import UiPicker from "../ui/UiPicker.vue";
 
 const install = injectInstaller();
-const gridAxes = ["columns", "rows"] as const;
-function stepGrid(axis: "columns" | "rows", by: number) { if (canStep(install.form.grid, install.range, axis, by)) install.form.grid[axis] += by; }
+// The room it has stands first, so an Enter on the list as it opens changes nothing; "No room" is the last line.
+const NONE = "\0none";
+const roomItems = computed(() => {
+  const now = install.form.room?.id, areas = install.areas.map((area) => ({ id: area.id, name: area.name, hint: area.floor }));
+  return [...areas.filter((area) => area.id === now), ...areas.filter((area) => area.id !== now),
+    ...(install.form.room ? [{ id: NONE, name: t("editor.installer.flow.room_none") }] : [])];
+});
 // The field is ready to type in as the step opens; More options comes into sight when it opens.
 const field = ref<HTMLInputElement | null>(null), moreBox = ref<HTMLElement | null>(null);
 onMounted(() => field.value?.focus({ preventScroll: true }));
@@ -42,9 +50,23 @@ watch(() => install.more, async (open) => { if (open) { await nextTick(); moreBo
       <div v-if="install.rooms.length" class="ob-chips" id="room-names" :aria-label="t('editor.installer.flow.rooms')">
         <button v-for="room in install.rooms" :key="room" type="button" class="ob-chip" :aria-pressed="install.form.friendly_name.trim() === room" @click="install.form.friendly_name = room">{{ room }}</button>
       </div>
+      <div class="ob-room" id="room-field">
+        <span class="ob-room-label" id="room-label">{{ t("editor.installer.flow.room") }}</span>
+        <UiPicker id="room-search" :items="roomItems" :placeholder="t('editor.installer.flow.room_search')" :empty="t('editor.installer.flow.room_empty')"
+          :add="(name: string) => t('editor.installer.flow.room_add', { name })" align="center" width="min(440px, calc(100vw - 32px))"
+          @pick="(id: string) => install.pickRoom(id === NONE ? null : id)" @add="install.addRoom">
+          <template #trigger>
+            <button type="button" class="ob-room-pick" id="room-pick" :class="{ empty: !install.form.room }" aria-labelledby="room-label room-value" aria-describedby="room-hint">
+              <Icon name="home" /><span id="room-value">{{ install.form.room?.name || t("editor.installer.flow.room_choose") }}</span>
+              <small v-if="install.form.room && !install.form.room.id">{{ t("editor.installer.flow.room_new") }}</small><Icon name="chevron-down" />
+            </button>
+          </template>
+        </UiPicker>
+        <small id="room-hint">{{ t("editor.installer.flow.room_hint") }}</small>
+      </div>
       <p v-if="install.chosen && install.chosen.status !== 'stable'" class="ob-note" id="board-status"><Icon name="information-outline" />{{ t(`editor.installer.status_hint.${install.chosen.status}`) }}</p>
 
-      <!-- More options: what few people change, all of it changeable later without a new build but the device name. -->
+      <!-- More options: what few people need. -->
       <div v-if="install.more" ref="moreBox" class="ob-more-box" id="more-box">
         <p v-if="install.chosen" class="ob-more-head"><b>{{ boardTitle(install.chosen) }}</b> · {{ install.chosen.model }}</p>
         <div class="field" id="node-label">
@@ -52,21 +74,6 @@ watch(() => install.more, async (open) => { if (open) { await nextTick(); moreBo
           <input id="node-name" name="name" v-model="install.form.name" pattern="[a-z][a-z0-9\-]{0,29}" maxlength="30" autocomplete="off" @input="install.installer.nodeEdited = true" />
           <small>{{ t("editor.installer.device_name_hint") }}</small>
         </div>
-        <fieldset id="grid-fields" class="grid-fields">
-          <legend class="f-label">{{ t("editor.installer.grid") }}</legend>
-          <div class="grid-steps">
-            <div v-for="axis in gridAxes" :key="axis" class="grid-step">
-              <span>{{ t(`editor.grid.${axis}`) }}</span>
-              <button type="button" class="icon-btn" :id="`install-${axis}-less`" :disabled="!canStep(install.form.grid, install.range, axis, -1)"
-                :aria-label="t(`editor.grid.${axis}_less`)" @click="stepGrid(axis, -1)"><Icon name="minus" /></button>
-              <b>{{ install.form.grid[axis] }}</b>
-              <button type="button" class="icon-btn" :id="`install-${axis}-more`" :disabled="!canStep(install.form.grid, install.range, axis, 1)"
-                :aria-label="t(`editor.grid.${axis}_more`)" @click="stepGrid(axis, 1)"><Icon name="plus" /></button>
-            </div>
-            <button v-if="install.gridChosen" type="button" class="btn link mini" id="install-grid-best" @click="install.bestGrid">{{ t("editor.installer.grid_best") }}</button>
-          </div>
-          <small>{{ t("editor.installer.grid_hint") }}</small>
-        </fieldset>
         <ul v-if="install.abilities.length" class="abilities" id="board-abilities">
           <li v-for="ability in install.abilities" :key="ability.key" :class="{ off: !ability.on }">{{ ability.text }}</li>
         </ul>

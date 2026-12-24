@@ -2267,6 +2267,17 @@
      "dots",
      "lines"
     ]
+   },
+   "clock": {
+    "seconds": [
+     "analog",
+     "dial",
+     "fan",
+     "onedot",
+     "pride",
+     "stack",
+     "lcd"
+    ]
    }
   },
   "script": {

@@ -1,4 +1,4 @@
-"""A board Home Assistant already has, flashed again under a new name (app 0.4.96, server.py known_board).
+"""A board Home Assistant already has, flashed again under a new name (app 0.4.96, manager/pairing.py known_board).
 
 Home Assistant keeps one ESPHome device per board, keyed on its MAC: a board flashed with a new profile cannot be added
 while its old device is there (the discovery aborts with already_configured, and Home Assistant then asks the old
@@ -21,7 +21,8 @@ if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
     from firmware import Firmware
     from manager_fixtures import with_screen_grid
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 MAC = 'aa:bb:cc:dd:ee:ff'

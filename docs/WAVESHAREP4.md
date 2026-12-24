@@ -58,9 +58,11 @@ board file includes the matching file from `packages/hardware/wavesharep4-lcd/`.
   It is **proven only by their screens** (four people, on the 86 panel and on a 4B), not on the project's own glass.
   One of them on a 4B changed two of the table's power registers against washed-out colours; that stays a screen's
   own Override YAML.
+- **Its colours**: the form says `color_order: RGB`. Left out, ESPHome takes BGR for this custom panel and red
+  shows as blue (GitHub #514, confirmed on the 86 panel and on a 4B). The ST7703 gets RGB from its ESPHome model.
 - An Override YAML that already carries that `display: - id: !extend my_display` block keeps building and gives the
-  same configuration as the `JD9365` choice (`tests/fixtures/overrides/wavesharep4-jd9365-extend.yaml`). It can be
-  replaced by the one line `DISPLAY_MODEL: "JD9365"` under `substitutions:`.
+  same configuration as the `JD9365` choice (`tests/fixtures/overrides/wavesharep4-jd9365-extend.yaml`), but for
+  the colour order, so its red stays blue. Replace it by the one line `DISPLAY_MODEL: "JD9365"` under `substitutions:`.
 
 ## Installation
 

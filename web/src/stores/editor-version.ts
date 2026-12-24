@@ -3,11 +3,12 @@
 // one, but an open page goes on running the old editor against the new app, which may not know what the app sends.
 // Every live answer names the editor the app serves (`editor`: its index-<hash>.js). When that is not the one this page
 // runs, the page reloads itself as soon as nothing is in progress: no unsaved change of a screen, no plugin work this
-// page holds (the tray, a change on its way), not in New screen or Firmware & USB (a browser flash would break off), not
-// writing a troubleshooting report. Until then it says so once, with a key to reload now. It reloads at most once for
+// page holds (the tray, a change on its way), not in New screen or Firmware & USB (a browser flash would break off), nor
+// on another page while New screen goes on behind it, not writing a troubleshooting report. Until then it says so once, with a key to reload now. It reloads at most once for
 // one editor the app serves (kept for this tab), so an app that names one it cannot serve never loops the page.
 import { watch } from "vue";
 import { t } from "../i18n";
+import { useBuildsStore } from "./builds";
 import { useDocumentStore } from "./document";
 import { useInventoryStore } from "./inventory";
 import { usePluginsStore } from "./plugins";
@@ -33,15 +34,16 @@ export function startEditorVersion(reload: () => void = () => window.location.re
   const doc = useDocumentStore();
   const plugins = usePluginsStore();
   const ui = useUiStore();
+  const builds = useBuildsStore();
   const own = ownBundle();
   let told = false;
   const reloadFor = (served: string) => {
     sessionStorage.setItem(RELOADED, served);
     reload();
   };
-  return watch(() => [inv.inventory.editor, doc.dirty, plugins.pending, ui.route] as const, ([served, dirty, pending, route]) => {
+  return watch(() => [inv.inventory.editor, doc.dirty, plugins.pending, ui.route, Boolean(builds.installing)] as const, ([served, dirty, pending, route, installing]) => {
     if (!served || !stale(own, served) || sessionStorage.getItem(RELOADED) === served) return;
-    if (!dirty && !pending && !BUSY_ROUTES.includes(route || "")) { reloadFor(served); return; }
+    if (!dirty && !pending && !installing && !BUSY_ROUTES.includes(route || "")) { reloadFor(served); return; }
     if (told) return;
     told = true;
     ui.toast(t("editor.update.editor_new"), { label: t("editor.update.editor_reload"), run: () => reloadFor(served) });

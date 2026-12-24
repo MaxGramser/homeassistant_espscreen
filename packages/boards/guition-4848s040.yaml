@@ -10,6 +10,7 @@ packages:
   # The chip, its PSRAM and the ESP-IDF settings every ESP32-S3 RGB panel shares (and through it how every board's
   # firmware is built).
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   # Every size of the standard look, scaled to DISPLAY_DPI below. This glass is where that look was drawn.
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
@@ -80,7 +81,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   hardware_uart: UART0
 
 text_sensor:
@@ -119,12 +119,9 @@ output:
     min_power: 0.01
     zero_means_zero: true
 
+# The GT911 (parts/gt911.yaml), with this panel's range.
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     # The GT911 reports pixels, 0 to 479 either way. Without this range ESPHome reads it from the chip's own
     # configuration, and some panels ship a generic 1024 x 600 there, which squeezes every touch towards the top
     # left corner (GitHub #78). On a panel that reports 480 x 480 this changes nothing.

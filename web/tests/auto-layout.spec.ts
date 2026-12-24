@@ -348,3 +348,45 @@ describe("a room's sensors", () => {
     expect(tileFor(make({ ...MIDDLE, firmware: "0.55.0" }, things).layout, "sensor.kitchen_co2")?.appearance.display).toBeUndefined();
   });
 });
+
+describe("the room the screen is in", () => {
+  const LIVING_CAMERA = { id: "camera.living", name: "Living room Camera", area: "living" };
+  const ofLiving = (id: string) => HOUSE.concat(LIVING_CAMERA).find((thing) => thing.id === id)?.area === "living";
+
+  it("holds everything of that room: its vacuum and its camera too, before the house and the other rooms", () => {
+    const { result, layout } = make(TEN, [...HOUSE, LIVING_CAMERA]);
+    expect(result.own).toBe("Living room");
+    const pageOf = (id: string) => layout.pages.findIndex((page) => allTiles(page).some((tile) => (tile.content as { entityId?: string }).entityId === id));
+    const last = Math.max(...entityIds(layout).filter(ofLiving).map(pageOf));
+    expect(pageOf("vacuum.robot")).toBeGreaterThanOrEqual(0);
+    expect(layout.pages.slice(0, last + 1).map((page) => (page.topbar.title as { text: string }).text)).toEqual(Array(last + 1).fill("Living room"));
+    for (const id of ["light.living_room", "media_player.sonos_living", "climate.airco", "vacuum.robot", "camera.living"]) expect(pageOf(id), id).toBeLessThanOrEqual(last);
+    expect(pageOf("light.kitchen")).toBeGreaterThan(last);
+    // The screen streams one camera at once: the one of its own room.
+    expect(tileFor(layout, "camera.living")!.appearance.display).toBe("live");
+    expect(tileFor(layout, "camera.garden")?.appearance.display).not.toBe("live");
+  });
+  it("comes first on every size, with its name on Home", () => {
+    for (const screen of [TEN, MIDDLE, CYD]) for (const area of ["Bedroom", "kitchen"]) {
+      const { result, layout } = make({ ...screen, area });
+      const home = layout.pages.find((page) => page.id === layout.homePageId)!;
+      expect(layout.pages[0].id).toBe(home.id);
+      expect(home.topbar.title).toEqual({ source: "text", text: result.own });
+      expect(result.own!.toLowerCase()).toBe(area.toLowerCase());
+      const first = (home.sections?.length ? tilesIn(home, home.sections[0]) : home.tiles)[0];
+      expect(HOUSE.find((thing) => thing.id === (first.content as { entityId: string }).entityId)!.area).toBe(area.toLowerCase());
+    }
+  });
+  it("keeps all of its room when the screen takes few tiles, and leaves out what other rooms have", () => {
+    const roomy = entityIds(make(TEN).layout).filter(ofLiving);
+    const { result, layout } = make({ ...TEN, tiles: roomy.length + 3 });
+    expect(entityIds(layout)).toEqual(expect.arrayContaining(roomy));
+    expect(result.leftOut).toBeGreaterThan(0);
+  });
+  it("says nothing of a room it does not know, and the vacuum of another room stays with the house", () => {
+    for (const area of [undefined, "Attic"]) expect(make({ ...TEN, area }).result.own, String(area)).toBeUndefined();
+    const { layout } = make({ ...TEN, area: "Kitchen" });
+    const page = layout.pages.find((one) => allTiles(one).some((tile) => (tile.content as { entityId?: string }).entityId === "vacuum.robot"))!;
+    expect((page.topbar.title as { text: string }).text).not.toBe("Living room");
+  });
+});

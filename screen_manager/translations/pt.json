@@ -237,8 +237,7 @@
       "refused": "Recusado",
       "command_sent": "Comando enviado...",
       "updating": "A atualizar...",
-      "confirmed": "Confirmado pelo Home Assistant",
-      "no_answer": "Sem resposta"
+      "no_response": "Sem resposta"
     },
     "alert": {
       "notification": "Notificação",
@@ -367,7 +366,13 @@
       "live": "Em direto",
       "recording": "A gravar",
       "tap_to_view": "Toque para ver",
-      "no_image_yet": "Sem imagem"
+      "no_image_yet": "Sem imagem",
+      "zoom": "Zoom",
+      "privacy_on": "O modo de privacidade está ligado",
+      "privacy_hint": "A câmara não vê nem ouve nada",
+      "privacy_end": "Desligar",
+      "controls": "Controlos",
+      "hold": "Manter"
     },
     "calibration": {
       "title": "Siga a calibração",
@@ -772,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Chamada perdida",
       "no_screens": "Nenhum outro ecrã para ligar"
+    },
+    "zoom": {
+      "people": "Na reunião",
+      "everyone": "Todos",
+      "speaker": "Orador",
+      "mute_all": "Silenciar todos",
+      "waits": "Quer entrar",
+      "hand": "Levantou a mão",
+      "speaks": "A falar",
+      "pinned": "Fixado",
+      "asked": "Pedido para falar",
+      "host": "Anfitrião",
+      "nobody": "Ainda não há mais ninguém",
+      "options": "Opções",
+      "sound": "Som"
+    },
+    "clock_page": {
+      "title": "Relógio",
+      "today": "Hoje",
+      "this_week": "Esta semana",
+      "day_of": "dia {n} de {total}",
+      "days_left": "falta 1 dia | faltam {n} dias",
+      "time_left": "faltam {hours} h {minutes} min",
+      "week": "Número da semana",
+      "week_note": "ISO, de {total}",
+      "day_of_year": "Dia do ano",
+      "of_total": "de {total}",
+      "month": "Mês",
+      "month_note": "{month}, trimestre {q}",
+      "leap_year": "Ano bissexto",
+      "yes": "Sim",
+      "no": "Não",
+      "next_leap": "o próximo é {year}",
+      "year_days": "{n} dias",
+      "zone": "Fuso horário",
+      "zone_winter": "{zone}, hora de inverno",
+      "zone_summer": "{zone}, hora de verão",
+      "summer_time": "Hora de verão",
+      "winter_time": "Hora de inverno",
+      "clock_forward": "adiantar uma hora",
+      "clock_back": "atrasar uma hora",
+      "no_change": "Sem mudança",
+      "same_all_year": "mesma hora o ano todo",
+      "synced": "Sincronizado",
+      "not_yet": "Ainda não",
+      "unix": "Hora Unix",
+      "unix_note": "segundos desde 1970",
+      "moon": "Lua",
+      "waxing_full": "crescente, cheia a {date}",
+      "waning_new": "minguante, nova a {date}"
     }
   },
   "addon": {
@@ -1384,7 +1439,7 @@
         },
         "tap_sound": {
           "label": "Som ao tocar",
-          "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla, antes de o papel eletrónico imprimir a resposta."
+          "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla."
         },
         "greys": {
           "label": "Tons de cinzento",
@@ -1673,6 +1728,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Agora",
+        "none": "Sem reunião"
+      },
       "builtin": {
         "clock": "Relógio",
         "nightstand": "Relógio de cabeceira",
@@ -1848,6 +1907,28 @@
     },
     "sounds": {
       "test": "Teste do toque de chamada"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Uma automação leva um ecrã para a sua reunião Zoom. O microfone, o som e a câmara ficam desligados, a menos que os ligue.",
+        "planned": "À hora prevista",
+        "planned_hint": "Mesmo que ainda não esteja ninguém",
+        "started": "Quando começa mesmo",
+        "started_hint": "Cerca de meio minuto depois de alguém entrar",
+        "ended": "Quando termina",
+        "ended_hint": "Cerca de meio minuto depois de todos saírem",
+        "title": "Título",
+        "meeting": "Reunião",
+        "meeting_hint": "O número, ou next para a próxima da sua lista",
+        "start": "Hora prevista",
+        "join": "Entrar numa reunião",
+        "join_hint": "Acorda e entra na reunião.",
+        "microphone": "Microfone",
+        "speaker": "Som",
+        "camera": "Câmara",
+        "leave": "Sair da reunião",
+        "leave_hint": "A reunião continua para os outros"
+      }
     }
   },
   "editor": {
@@ -1972,7 +2053,10 @@
         "downloaded": "Firmware transferido. Instale-o no ecrã com o ESPHome Web.",
         "not_flashed": "Ainda não instalado: Firmware e USB → {file}.",
         "adding": "Na sua Wi-Fi. A preparar...",
-        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo."
+        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo.",
+        "broken_off": "Ainda não está no ecrã.",
+        "stopped": "A instalação parou.",
+        "resume": "Continuar a instalação"
       },
       "copy_api_key": "Copiar chave API",
       "files": "Transferir ficheiros do ecrã",
@@ -2361,7 +2445,9 @@
         "card": "«{name}», uma vista própria no ecrã",
         "bar": "Elemento da barra superior «{name}»",
         "settings": "Definições",
-        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins"
+        "settings_where": "Na página de definições do ecrã e aqui, nos detalhes do separador Plugins",
+        "tells": "Pode iniciar uma automação: {name}",
+        "does": "Uma automação pode pedir: {name}"
       },
       "may": {
         "title": "O que pode fazer",
@@ -2727,7 +2813,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Este mosaico vê-se no próprio ecrã.",
+      "on_screen": "No ecrã",
       "from": "Um mosaico do plugin {plugin}",
       "details": "Detalhes do plugin",
       "options": "Opções",
@@ -2735,7 +2821,6 @@
       "less": "Menos",
       "more": "Mais",
       "from_fetch": "As opções vêm da fonte de dados do próprio plugin, através do Tessera.",
-      "on_screen": "No ecrã",
       "sizes": "De {min} a {max}; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_or_page": "De {min} a {max}, ou a página inteira; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_only_page": "Este mosaico ocupa sempre uma página inteira.",
@@ -2912,6 +2997,7 @@
         "onedot": "Um ponto",
         "pride": "Pride"
       },
+      "clock_seconds": "Segundos",
       "refresh": {
         "label": "Atualizar",
         "seconds": "A cada {n} s",
@@ -3453,6 +3539,8 @@
         "who": "Liga a",
         "who_hint_all": "Um toque abre a lista de ecrãs.",
         "who_hint_one": "Um toque liga de imediato a este ecrã.",
+        "who_hint_zoom": "O mosaico diz qual a reunião e quando. Um toque para entrar.",
+        "next_zoom": "A próxima reunião Zoom",
         "everyone": "Escolher da lista",
         "kind": "Tipo de chamada",
         "kind_hint": "O vídeo precisa do plugin Screen camera com a sua parte Video nos dois ecrãs; caso contrário, é uma chamada com som.",
@@ -3568,6 +3656,29 @@
             "automation": "Que automação?",
             "press": "Que botão?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Controlos",
+        "panel": "Painel na vista completa",
+        "panel_hint": "Ao lado ou por baixo da imagem quando a câmara abre: as direções, o zoom e o modo de privacidade. Os outros interruptores têm uma página própria.",
+        "found": "Encontrado em {device}: tudo fica definido sozinho. Desliga o que não queres ou escolhe outra entidade.",
+        "none": "Não foi encontrado nada no dispositivo desta câmara para a mover ou ligar. Escolhe uma entidade para cada parte que queres.",
+        "auto": "Como encontrado: {name}",
+        "auto_none": "Não encontrado",
+        "off": "Desligado",
+        "roles": {
+          "move": "Direções",
+          "home": "Posição de guarda",
+          "zoom": "Zoom",
+          "presets": "Posições",
+          "mode": "Dia e noite",
+          "privacy": "Modo de privacidade",
+          "tracking": "Seguimento",
+          "ir": "Infravermelhos",
+          "light": "Luz",
+          "sleep": "Repouso",
+          "siren": "Sirene"
         }
       }
     },
@@ -3841,6 +3952,7 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "library_seconds": "Segundos",
         "sky_clock": "Mostrar o relógio",
         "sky_clock_hint": "Desativado, fica só o tempo em todo o ecrã: sem hora, data ou temperatura.",
         "minute_hand": "Ponteiro dos minutos",
@@ -4084,6 +4196,10 @@
         "mismatch_text": "{name} respondeu com outra impressão digital, diferente da que verificou. Se o reinstalou, emparelhe-o de novo.",
         "send": "Compilar os ecrãs neste servidor",
         "send_hint": "Desligado, ou se o servidor estiver inacessível: as compilações correm aqui.",
+        "symbols": "Guardar informações de depuração",
+        "symbols_hint": "Para encontrar a causa de uma falha. Ative e atualize o ecrã: o ficheiro para ler a próxima falha fica guardado aqui. As transferências demoram mais.",
+        "symbols_kept": "Guardado da última compilação. Estes ficheiros contêm a sua palavra-passe do Wi-Fi e as chaves do ecrã: partilhe-os apenas com alguém de confiança.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila com o ESPHome {version}, o mesmo que o Tessera.",
         "version_other": "Compila com o ESPHome {ours}, que o Tessera usa. O servidor instala-o uma vez, ao lado do seu {theirs}.",
         "update_text": "{name} não conseguiu instalar o ESPHome {ours}, a versão com que o Tessera compila. Por isso cada ecrã é compilado aqui, o que demora muito mais. Atualize o ESPHome no servidor de compilação para {ours} ou mais recente e compile de novo. Abaixo está o que o servidor indicou: se ele não conseguir de todo instalar este ESPHome, use outro computador como servidor de compilação.",
@@ -4250,7 +4366,7 @@
         "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
         "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
-        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX apenas se o ecrã não responder ao toque com GX."
+        "PANEL": "GX está quase sempre certo: a Seeed monta-o desde julho de 2025. Escolha DX apenas se o ecrã não responder ao toque com GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4356,9 +4472,6 @@
         "limit_title": "Memória insuficiente para compilar o firmware",
         "limit": "A memória esgotou-se, também com um compilador de cada vez. Para alguns complementos por um tempo ou dá mais memória à máquina, depois tenta de novo."
       },
-      "grid": "Grelha",
-      "grid_hint": "A grelha proposta é a melhor para este ecrã. Pode alterá-la, e a orientação, mais tarde ao lado das páginas no editor, sem nova compilação.",
-      "grid_best": "Voltar à melhor",
       "waits_turn": "Outro ecrã está a ser compilado agora. Este espera a sua vez e começa sozinho logo a seguir.",
       "name_quote": "Um nome não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
       "flow": {
@@ -4391,6 +4504,14 @@
         "name_lead": "Normalmente, a divisão onde vai ficar pendurado.",
         "name_placeholder": "Cozinha",
         "rooms": "Divisões no Home Assistant",
+        "room": "Em que divisão está?",
+        "room_choose": "Escolher uma divisão",
+        "room_none": "Sem divisão",
+        "room_search": "Procurar ou escrever uma nova",
+        "room_add": "Adicionar “{name}”",
+        "room_new": "Nova",
+        "room_empty": "Ainda não há divisões no Home Assistant. Escreve um nome para adicionar uma.",
+        "room_hint": "O Home Assistant coloca o ecrã nesta divisão e assim sabe onde estás quando falas com ele.",
         "hang_title": "Como vai ficar pendurado?",
         "hang_lead": "Pode mudar isto mais tarde, sem instalar de novo.",
         "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
@@ -4435,7 +4556,7 @@
         },
         "lead": {
           "build": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Pode fechar esta janela: continua sozinho.",
-          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe esta página aberta: ela põe o software no ecrã assim que estiver pronto.",
+          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe o Tessera aberto: ela põe o software no ecrã assim que estiver pronto.",
           "write": "Deixe o cabo ligado até isto terminar.",
           "write_self": "Transfira o ficheiro e ponha-o no ecrã com o ESPHome Web. Esta página vê o ecrã assim que ele estiver no seu Wi-Fi.",
           "wifi": "Inicia e liga-se ao seu Wi-Fi. Isto demora normalmente menos de um minuto.",
@@ -4450,8 +4571,15 @@
           "ha": "A adicionar ao Home Assistant"
         },
         "may_close": "pode fechar esta janela",
-        "keep_open_title": "Mantenha esta página aberta",
-        "keep_open": "É esta página que põe o software no ecrã, assim que estiver compilado. Se fechar este separador, sair da página ou deixar o computador entrar em suspensão, nada é escrito. Deixe também o cabo USB ligado.",
+        "keep_open_title": "Mantenha o Tessera aberto",
+        "keep_open": "Pode ver outras páginas do Tessera: isto continua. Se fechar este separador, abrir outra coisa no Home Assistant ou deixar o computador entrar em suspensão, para. Deixe também o cabo USB ligado.",
+        "goes_on": "{name} continua em segundo plano. Mantenha o Tessera aberto.",
+        "back_to": "Voltar à instalação",
+        "stopped": "A instalação de {name} parou.",
+        "resume_title": "{name} ainda não está pronto",
+        "resume_lead": "O que já estava feito fica guardado. Ligue o ecrã a este computador com o cabo USB e continue.",
+        "resume_go": "Ligar e continuar",
+        "resume_later": "Mais tarde",
         "show_log": "O que acontece exatamente",
         "to_pages": "Criar as suas páginas",
         "another": "Adicionar outro ecrã",
@@ -4940,7 +5068,9 @@
       },
       "group_ha": "Ligado ao computador do Home Assistant",
       "group_here": "Ligado a este computador",
-      "group_wifi": "Por Wi-Fi"
+      "group_wifi": "Por Wi-Fi",
+      "only_usb": "O seu ecrã não está na lista? O navegador agora só mostra portas USB.",
+      "every_port": "Mostrar todas as portas"
     },
     "first_drawing": {
       "tiles": "A preparar os seus mosaicos",
@@ -5317,7 +5447,8 @@
           "doorbell": "Começa quando esta campainha toca (Doorbell rang do Home Assistant).",
           "event": "Começa sempre que este evento dispara.",
           "on": "Começa quando isto liga.",
-          "press": "Começa sempre que é premido."
+          "press": "Começa sempre que é premido.",
+          "signal": "Inicia sempre que isto acontece."
         },
         "back": "Voltar",
         "next": "Seguinte",
@@ -5603,6 +5734,7 @@
       "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
       "summary_sections": "{n} secção | {n} secções",
       "from_rooms": "de uma divisão | de {n} divisões",
+      "own_room": "Começa por {room}, a divisão onde este ecrã está.",
       "left_out": "Mais uma entidade não coube neste ecrã; está na biblioteca. | Mais {n} entidades não couberam neste ecrã; estão na biblioteca.",
       "replace": "Substituir as páginas",
       "replace_hint": "O ecrã recebe estas páginas em vez das atuais.",
@@ -5613,6 +5745,7 @@
       "made": "Um esquema de {pages} página está pronto. Desfazer retira-o. | Um esquema de {pages} páginas está pronto. Desfazer retira-o.",
       "offer_title": "Quer que crie um primeiro esquema para si?",
       "offer_text": "O Tessera pode organizar este ecrã com as suas áreas e dispositivos do Home Assistant. Depois pode alterar tudo.",
+      "offer_room": "O Tessera começa por {room}, onde este ecrã está, e segue com o resto da casa. Depois pode alterar tudo.",
       "offer_make": "Criar um primeiro esquema",
       "offer_empty": "Começar vazio"
     },
@@ -6075,6 +6208,41 @@
           "text": "Verá o que está no cartão SD quando o ecrã regressar."
         }
       }
+    },
+    "signals": {
+      "create": "Criar uma automação",
+      "title": "Nova automação: {name}",
+      "description": "Criada nos eventos do Tessera: {name}.",
+      "steps": {
+        "when": {
+          "title": "Quando?",
+          "help": "O que inicia a automação."
+        },
+        "only": {
+          "title": "Só se algo estiver ligado?",
+          "help": "Por exemplo, as luzes do estúdio. Pode saltar este passo ou acrescentar mais condições depois no Home Assistant."
+        },
+        "what": {
+          "title": "O que deve acontecer?",
+          "help": "O que o ecrã faz nesse momento."
+        },
+        "screen": {
+          "title": "Que ecrã?",
+          "help": "Só aparecem os ecrãs que o podem fazer."
+        },
+        "with": {
+          "title": "Como?",
+          "help": "O que deixar desligado fica desligado."
+        }
+      },
+      "contains": "Só com isto em «{field}»",
+      "contains_hint": "Deixe vazio para todas as vezes. As maiúsculas não contam.",
+      "pick_only": "Escolha uma luz, um interruptor ou um sensor",
+      "only": "Só enquanto isto estiver ligado",
+      "nothing": "Nada",
+      "no_screen": "Nenhum ecrã o pode fazer agora. Tem de estar online, com o firmware mais recente.",
+      "tells": "O que comunica ao Home Assistant",
+      "tells_hint": "Para iniciar uma automação sua: adicione lá um acionador, escolha Editar em YAML no menu e cole isto."
     }
   }
 }

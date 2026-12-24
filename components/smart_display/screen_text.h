@@ -21,9 +21,9 @@ extern const char *LANGUAGE;
 extern int (*plural_index)(int n);
 bool choose(const char *code);
 #else
-extern const char *const TABLE[];     // this build's language, one text per key
-extern const char *const LANGUAGE;    // its code, such as "nl"; the "Screen language" sensor reports it
-int plural_index(int n);              // which form of a plural text fits n in this language
+extern const char *const TABLE[];   // this build's language, one text per key
+extern const char *const LANGUAGE;  // its code, such as "nl"; the "Screen language" sensor reports it
+int plural_index(int n);            // which form of a plural text fits n in this language
 #endif
 
 inline const char *tr(uint16_t id) { return id < KEY_COUNT ? TABLE[id] : ""; }
@@ -36,7 +36,11 @@ inline std::string fill(const std::string &text, const char *name, const std::st
     out.replace(at, mark.size(), value);
   return out;
 }
-inline std::string fill(uint16_t id, const char *name, const std::string &value) { return fill(std::string(tr(id)), name, value); }
+
+inline std::string fill(uint16_t id, const char *name, const std::string &value) {
+  return fill(std::string(tr(id)), name, value);
+}
+
 inline std::string fill(uint16_t id, const char *name, int value) { return fill(id, name, std::to_string(value)); }
 
 // The form of a plural text ("1 hour ago | {n} hours ago") for n, with {n} filled in. The forms stand in the order
@@ -57,18 +61,20 @@ inline std::string plural(uint16_t id, int n) {
   return fill(form, "n", std::to_string(n));
 }
 
-// How numbers are written (app 0.2.90): ESP Screens sends the choice of Settings -> Language & region with every layout,
-// the one place for every screen, worked out for the language Home Assistant speaks. Until a screen has it (and with an
-// app that doesn't send it), the screen writes numbers the way its own language does (screen.number); 0 means that.
-inline uint8_t number_style = 0;       // 1 "1,234.5", 2 "1.234,5", 3 "1 234,5"
-inline uint8_t number_group_min = 0;   // CLDR's minimum grouping digits: 2 writes 1234 but 12.345 (Spanish, Polish)
-inline uint8_t number_percent = 0;     // 1 "54%", 2 "54 %" (German, French: Home Assistant's own rule)
+// How numbers are written (app 0.2.90): ESP Screens sends the choice of Settings -> Language & region with every
+// layout, the one place for every screen, worked out for the language Home Assistant speaks. Until a screen has it (and
+// with an app that doesn't send it), the screen writes numbers the way its own language does (screen.number); 0 means
+// that.
+inline uint8_t number_style = 0;      // 1 "1,234.5", 2 "1.234,5", 3 "1 234,5"
+inline uint8_t number_group_min = 0;  // CLDR's minimum grouping digits: 2 writes 1234 but 12.345 (Spanish, Polish)
+inline uint8_t number_percent = 0;    // 1 "54%", 2 "54 %" (German, French: Home Assistant's own rule)
 inline char decimal_mark() {
   if (number_style == 1) return '.';
   if (number_style == 2 || number_style == 3) return ',';
   const char *mark = tr(txt::number_decimal);
   return mark[0] ? mark[0] : '.';
 }
+
 // The separator between thousands.
 inline const char *group_mark() {
   if (number_style == 1) return ",";
@@ -76,12 +82,14 @@ inline const char *group_mark() {
   if (number_style == 3) return " ";
   return tr(txt::number_group);
 }
+
 // How many digits a whole number needs before it gets separators: 4 ("1,234") in most languages, 5 in Italian, Spanish
 // and Polish, which write 1234 but 12.345 (CLDR's minimum grouping digits, as Home Assistant's own numbers do).
 inline size_t group_from() {
   int minimum = number_group_min ? number_group_min : atoi(tr(txt::number_group_min));
   return minimum >= 2 ? 5 : 4;
 }
+
 // A number the way this screen writes numbers: `whole` digits (no sign) and the digits after the point.
 inline std::string write_number(const std::string &whole, const std::string &fraction) {
   std::string out = whole;
@@ -92,6 +100,7 @@ inline std::string write_number(const std::string &whole, const std::string &fra
   if (!fraction.empty()) out += std::string(1, decimal_mark()) + fraction;
   return out;
 }
+
 // A state as Home Assistant sends a number ("1234.5", "-3") written the way this screen writes numbers ("1.234,5" in
 // Dutch); any other text as it is.
 inline std::string localize(const std::string &state) {
@@ -105,12 +114,14 @@ inline std::string localize(const std::string &state) {
   std::string fraction = dot == std::string::npos ? std::string() : state.substr(dot + 1);
   return state.substr(0, start) + write_number(whole, fraction);
 }
+
 // What follows a number for a percentage: "%" or " %".
 inline const char *percent_sign() {
   if (number_percent == 1) return "%";
   if (number_percent == 2) return " %";
   return tr(txt::number_percent);
 }
+
 // What follows a number for its unit, spaced as Home Assistant spaces them: " °C", "%" (" %" in German and French),
 // "°" (Home Assistant's blankBeforeUnit).
 inline std::string unit_suffix(const std::string &unit) {
@@ -118,6 +129,7 @@ inline std::string unit_suffix(const std::string &unit) {
   if (unit == "%") return percent_sign();
   return " " + unit;
 }
+
 // A value with its unit: "21.5 °C", "54%", "18°".
 inline std::string with_unit(const std::string &value, const std::string &unit) { return value + unit_suffix(unit); }
 // A whole percentage: "54%", "54 %" in German and French.
@@ -135,6 +147,7 @@ inline std::string clock_text(const std::string &hhmm, bool h24, bool compact = 
   else snprintf(buffer, sizeof(buffer), "%d:%02d %s", hour % 12 ? hour % 12 : 12, minute, period);
   return buffer;
 }
+
 // "point", "comma", "space" or "auto" as its number_style; -1 for anything else.
 inline int number_style_of(const std::string &name) {
   if (name == "auto") return 0;
@@ -143,6 +156,7 @@ inline int number_style_of(const std::string &name) {
   if (name == "space") return 3;
   return -1;
 }
+
 // A number with `decimals` places, written the way this language writes it ("21,5" in Dutch).
 inline std::string decimal(float value, int decimals) {
   char buffer[24];
