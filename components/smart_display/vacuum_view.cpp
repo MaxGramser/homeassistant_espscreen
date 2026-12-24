@@ -3,7 +3,7 @@
 //
 // Compiled on its own, as weather_view.cpp and calendar_view.cpp are: every header of this component lands in main.cpp,
 // and on Xtensa the literal pool of one object file must stay within reach of all of its code. On 2026-12-24 a CYD with
-// any plugin in it no longer linked, 4.2 KB out of reach on this card's vacuum_card_shape (GitHub #616;
+// many a plugin in it no longer linked, 4.2 KB out of reach on this card's vacuum_card_shape (GitHub #616;
 // docs/RELEASING.md, "The Xtensa literal range").
 // What it knows nothing of: the rules themselves, which are plain C++ without LVGL in vacuum_model.h.
 // What proves it: tests/test_vacuum_model.cpp, tests/test_vacuum_card.py, tools/check.sh --firmware (a CYD with a
