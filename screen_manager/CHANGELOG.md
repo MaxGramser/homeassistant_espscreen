@@ -1,3 +1,6 @@
+## Unreleased
+- **An ESP32-P4 screen is back much sooner after a restart or an update.** On a screen whose Wi-Fi chip has older firmware, Home Assistant had to wait more than 40 seconds after every start; now it is about 12. Thanks to @mjcumming (GitHub #583).
+
 ## 0.4.129 (firmware 0.80.0)
 - **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.
 - **The clock shows its colon again.** On a screen that hangs upright, the screensaver's clock drew a box between the hours and the minutes from ten o'clock on (GitHub #577).
