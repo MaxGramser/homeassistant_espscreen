@@ -1,6 +1,6 @@
 # Letters and icons stay in the flash
 
-How a screen that runs its firmware from PSRAM draws its fonts, since firmware 0.79.0: `components/smart_display/font_flash.py`
+How a screen that runs its firmware from PSRAM draws its fonts, since firmware 0.80.0: `components/smart_display/font_flash.py`
 (the build), `glyph_flash.h` (the rules, free of LVGL, with a test) and `glyph_flash.cpp` (the flash and the fonts).
 
 ## Why

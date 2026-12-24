@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.129 (firmware 0.80.0)
 - **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.
 - **The clock shows its colon again.** On a screen that hangs upright, the screensaver's clock drew a box between the hours and the minutes from ten o'clock on (GitHub #577).
 - **A screen without Wi-Fi says what is really wrong.** It could say "Signal too weak (-128 dBm)" when it had measured no signal at all. Now it says what it does know: the network was not found, the password was not accepted, or it could not connect. This corrects the message; it does not by itself make a screen connect (GitHub #599).

@@ -28,7 +28,7 @@ another way.
 The rest of the set costs, with the glyph tables (2026-12-13, 320 icons, worked out with ESPHome 2026.11.1's own glyphs):
 382 KB at 170 dpi (the 4-inch Guition), 237 KB at 133 dpi, 618 KB at 217 dpi, 1,132 KB on the Tab5, 55 and 178 KB on the
 paper boards, whose icons take one bit a pixel. That is flash alone. On a board that runs its firmware from PSRAM it stood in
-PSRAM too until firmware 0.79.0, and a photo of 1024 x 600 no longer fitted on a board with 8 MB (GitHub #615); now only what
+PSRAM too until firmware 0.80.0, and a photo of 1024 x 600 no longer fitted on a board with 8 MB (GitHub #615); now only what
 is drawn is copied there ([FONTS_IN_FLASH.md](FONTS_IN_FLASH.md)).
 
 ## An icon in the fixed set
