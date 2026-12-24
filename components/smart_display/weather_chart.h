@@ -60,8 +60,8 @@ struct Chart {
   bool hourly = false;
   bool icon_only = false;  // the first day's icon alone, in the largest face (the card's weather now)
   bool strip = false;      // the days are hours (weather_week::hour_columns): the form of one line only
-  std::vector<Day> days;
-  std::vector<Hour> hours;
+  weather_week::Days days;
+  weather_week::Hours hours;
   std::vector<std::string> weekdays;  // the hours' midnights, Sunday first
   std::string unit;                   // the rain's unit
   bool fahrenheit = false;

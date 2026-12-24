@@ -420,9 +420,8 @@ inline void full_player_square(const FullPlayer &p) {
   }
   const std::string glyph = icon_for(p.t);
   // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
-  const bool big =
-      big_icon_font && font_has(big_icon_font, glyph) && lv_font_get_line_height(big_icon_font) <= p.l.art.h;
-  set_font(icon, big ? big_icon_font : w.icon_font);
+  const lv_font_t *const large = large_icon_face(glyph);
+  set_font(icon, large && lv_font_get_line_height(large) <= p.l.art.h ? large : w.icon_font);
   set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));
   label(icon, glyph);
   lv_obj_center(icon);
@@ -700,8 +699,13 @@ inline void draw_mode_bar(Widgets &w, const Tile &t, lv_obj_t *parent, lv_obj_t 
   std::array<tile_controls::Key, CLIMATE_MODE_PARTS> modes;
   const unsigned count = tile_controls::climate_bar_keys(t, modes, std::max(0, room));
   const auto seg = climate_tile::segments(cm, bar, (int) count);
-  const lv_font_t *glyphs = count ? key_icon_face(seg[0].w, seg[0].h, tile_controls::glyph::FIRE)
-                                  : (mini_icon_font ? mini_icon_font : w.icon_font);
+  // One face for the whole rail: the smallest any of its modes takes, so a mode the big font lacks is never a box.
+  const lv_font_t *glyphs =
+      count ? key_icon_face(seg[0].w, seg[0].h, modes[0].icon) : (mini_icon_font ? mini_icon_font : w.icon_font);
+  for (unsigned n = 1; n < count; ++n)
+    if (const auto *face = key_icon_face(seg[0].w, seg[0].h, modes[n].icon);
+        lv_font_get_line_height(face) < lv_font_get_line_height(glyphs))
+      glyphs = face;
   bool words = count > 0;
   for (unsigned n = 0; n < count && words; ++n)
     words = modes[n].command != tile_controls::HVAC_MODE ||

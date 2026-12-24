@@ -220,6 +220,10 @@ past midnight one round; the summary sends `hour` and `window`, so the editor sh
 screen and what waits, made again when that changes and taken away once nothing waits (`update_notice.py`, every
 fifteen minutes, from `Updater.firmware_waiting` and `Plugins.updates_on`).
 
+A screen that runs another project's firmware (TECHO5 on an Echo Show) is offered no firmware update: its number only says
+which protocol it speaks. It is known by its **Screen layout** sensor without a **Screen board**, which Tessera's firmware
+has had together since 0.2.80 (`other_firmware` in `core/discovery.py`, `Updater.state_for`).
+
 ## Before a build
 
 `build_room` in the live answer says whether this Home Assistant has the memory a build needs: free memory against the

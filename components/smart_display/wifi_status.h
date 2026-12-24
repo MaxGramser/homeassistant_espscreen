@@ -59,6 +59,9 @@ inline int percent(int rssi) {
 }
 
 inline bool weak(int rssi) { return rssi < WEAK_DBM; }
+// Whether a number is a signal that was measured. ESP-IDF's disconnect event says -128, the least its field holds, when
+// it heard no access point at all, and ESPHome says -127 without a network: neither is a weak signal (#599).
+inline bool measured(int rssi) { return rssi < 0 && rssi > -127; }
 
 struct Link {
   bool wifi = false;       // the board has Wi-Fi and it is switched on
@@ -88,7 +91,7 @@ inline Trouble trouble(const Link &l) {
   if (!l.wifi || l.connected) return Trouble::none;
   const int signal = l.seen ? l.seen_rssi : l.reason_rssi;
   if (l.scanned && !l.seen) return Trouble::not_found;
-  if (signal < 0 && weak(signal) && (l.failures || l.seen)) return Trouble::weak;
+  if (measured(signal) && weak(signal) && (l.failures || l.seen)) return Trouble::weak;
   if (password_reason(l.reason)) return Trouble::password;
   if (not_found_reason(l.reason)) return Trouble::not_found;
   return l.failures ? Trouble::failed : Trouble::none;

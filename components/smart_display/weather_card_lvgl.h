@@ -65,6 +65,8 @@ inline weather_chart::Chart weather_chart_of(const Tile &t, bool hourly) {
   const int today = weather_today();
   c.today = today >= 0 ? today : (x.forecast.size() && x.forecast[0].weekday >= 0 ? x.forecast[0].weekday : 0);
   for (int k = 0; k < 7; ++k) c.weekdays.push_back(tr(txt::date_weekdays_short + k));
+  c.days.reserve(std::min(x.forecast.size(), (size_t) ww::DAYS));
+  c.hours.reserve(std::min(x.hours.size(), (size_t) ww::HOURS));
   for (size_t k = 0; k < x.forecast.size() && k < (size_t) ww::DAYS; ++k) {
     const auto &f = x.forecast[k];
     ww::Day d;
