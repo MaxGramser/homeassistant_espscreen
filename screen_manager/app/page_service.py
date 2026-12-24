@@ -121,13 +121,14 @@ class Saving:
             return grid
         # A screen that takes another grid (firmware 0.53.0+) takes any its glass holds now: the editor's own choice of
         # columns and rows, which the layout carries to the screen. Any other screen only follows its own grid.
+        source = self.previous.get('sourceGrid') if self.previous else {'columns': grid.columns, 'rows': grid.rows}
         chosen = manager.chosen_grid(inbox, self.data)
         grid = chosen or grid
-        expected = {'from': self.previous.get('sourceGrid') if self.previous else None, 'to': {'columns': grid.columns, 'rows': grid.rows}}
+        expected = {'from': source, 'to': {'columns': grid.columns, 'rows': grid.rows}}
         # Standing up or lying down with it: only on a screen whose glass turns, and then on that way's grid.
         if chosen is not None and isinstance(self.adaptation, dict) and 'upright' in self.adaptation:
             expected['upright'] = self.adaptation['upright']
-        if not self.kept or self.adaptation != expected or manager.verified_grid(inbox) is None:
+        if (self.previous and not self.kept) or self.adaptation != expected or manager.verified_grid(inbox) is None:
             raise GridAdaptationRequired(t('addon.errors.pages.adaptation'))
         return grid
 
