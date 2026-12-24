@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.128 (firmware 0.79.0)
 - **Plugins work on the CYD again.** Since 0.4.125 the firmware of an ESP32-2432S028 (the CYD) with any plugin could not be built, so such a screen could not be updated or get its first plugin (GitHub #616). It builds again, and every release now also builds a CYD with a plugin first.
 
 ## 0.4.127 (firmware 0.78.0)
