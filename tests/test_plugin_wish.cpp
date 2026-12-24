@@ -37,5 +37,5 @@ int main() {
     now += 200;
   }
   assert(optimistic::tick(w, now + STEP_QUIET) == optimistic::Outcome::SEND && w.sent == "22" && w.before == "20");
-  assert(optimistic::report(w, "20") == optimistic::Outcome::KEEP && optimistic::report(w, "22") == optimistic::Outcome::DONE);
+  assert(optimistic::report(w, "20", now) == optimistic::Outcome::KEEP && optimistic::report(w, "22", now) == optimistic::Outcome::DONE);
 }

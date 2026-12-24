@@ -7,6 +7,7 @@
 #include <cstring>
 
 using namespace tile_controls;
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 
 static Tile make(const char *entity, const char *state, uint32_t supported = 0) {
@@ -47,6 +48,8 @@ int main() {
   blind.state = "closing";
   assert(cover_keys(blind, keys) == 3 && keys[2].checked && !keys[0].checked);
   assert(cover_tilt_keys(blind, keys) == 3 && keys[0].command == COVER_OPEN_TILT && keys[2].command == COVER_CLOSE_TILT);
+  // Home Assistant's own tilt keys (ha-cover-tilt-controls): arrows, never a blind that seems to go up or down.
+  assert(std::string(keys[0].icon) == glyph::TILT_OPEN && std::string(keys[2].icon) == glyph::TILT_CLOSE);
   assert(key_action(blind, COVER_OPEN_TILT).service == "cover.open_cover_tilt");
   assert(key_action(blind, COVER_STOP_TILT).service == "cover.stop_cover_tilt" && key_action(blind, COVER_CLOSE_TILT).service == "cover.close_cover_tilt");
   CoverCard curtain_card = cover_card(curtain);
@@ -129,14 +132,14 @@ int main() {
   robot.state = "cleaning";
   assert(keys_for(robot, keys) == 3 && keys[0].command == VACUUM_PAUSE && !keys[1].disabled && !keys[2].disabled);
   // The one thing that does grey a key: a command of this tile is out and Home Assistant has not answered. The
-  // whole row waits with it, after the same 400 ms grace the busy sheet and the cards use, and no longer than
+  // whole row waits with it, after the same second the breathing icon and the cards use, and no longer than
   // the same cap. A timer's Cancel follows the same rule: idle is a state, not a reason to close the key.
   robot.begin(10000);
   assert(keys_for(robot, keys, 10000) == 3 && !keys[0].disabled);       // inside the grace: nothing flickers
-  assert(keys_for(robot, keys, 10500) == 3 && keys[0].disabled && keys[1].disabled && keys[2].disabled);
-  assert(keys_for(robot, keys, 20000) == 3 && !keys[0].disabled);       // the wait ran out
+  assert(keys_for(robot, keys, 11000) == 3 && keys[0].disabled && keys[1].disabled && keys[2].disabled);
+  assert(keys_for(robot, keys, 22000) == 3 && !keys[0].disabled);       // the wait ran out
   robot.observe(robot.revision + 1);                                     // Home Assistant answered
-  assert(keys_for(robot, keys, 10500) == 3 && !keys[0].disabled);
+  assert(keys_for(robot, keys, 11000) == 3 && !keys[0].disabled);
 
   Tile old_robot = make("vacuum.old", "docked", feature::VACUUM_TURN_ON | feature::VACUUM_RETURN); old_robot.controls = "buttons";
   assert(keys_for(old_robot, keys) == 2 && key_action(old_robot, VACUUM_START).service == "vacuum.turn_on");
@@ -185,9 +188,12 @@ int main() {
   assert(status_text(ac) == "Cool · 21.5°");
   ac.edit_extra().hvac_action = "cooling"; assert(status_text(ac) == "Cooling · 21.5°");
   assert(edit_target(ac) == 20 && edit_step(ac) == 1);
-  Action set = edit_action(ac, step_value(edit_target(ac), edit_step(ac), ac.minimum, ac.maximum, 1));
+  using F = optimistic::Field;
+  const Step warm = stepped(ac, 1);
+  const Action &set = warm.action;
+  assert(warm.valid() && warm.field == F::TEMPERATURE && warm.value == "21");
   assert(set.service == "climate.set_temperature" && set.key == "temperature" && set.value == "21");
-  assert(edit_action(ac, 20.5f).value == "20.5");
+  assert(set_to(ac, 20.5f).action.value == "20.5" && !set_to(ac, NAN).valid());
 
   // A thermostat set to a range (firmware 0.19.0), decided as Home Assistant's thermostat card decides it: a single target
   // it supports and reports first, else a range with both ends. A -/+ edit of one end sends both.
@@ -195,12 +201,16 @@ int main() {
   assert(!climate_range(ecobee));
   ecobee.edit_extra().target_low = 20; ecobee.edit_extra().target_high = 24;
   assert(climate_range(ecobee) && range_end(ecobee, RANGE_LOW) == 20 && range_end(ecobee, RANGE_HIGH) == 24);
-  ecobee.edit_high = 25;
-  assert(range_end(ecobee, RANGE_HIGH) == 25 && range_end(ecobee, RANGE_LOW) == 20);
-  Action range = edit_action(ecobee, ecobee.edit_value);
+  ecobee.range_end = RANGE_HIGH;
+  const Step wider = stepped(ecobee, 1);
+  const Action &range = wider.action;
+  assert(wider.field == F::RANGE && wider.value == "20|25");
   assert(range.service == "climate.set_temperature" && range.key == "target_temp_low" && range.value == "20" &&
          range.key2 == "target_temp_high" && range.value2 == "25");
-  ecobee.edit_value = 21.5f; assert(edit_action(ecobee, ecobee.edit_value).value == "21.5");
+  ecobee.range_end = RANGE_LOW;
+  assert(set_to(ecobee, 21.5f).value == "21.5|24" && stepped(ecobee, 1).value == "21|24");
+  // The ends never pass each other.
+  Tile narrow = ecobee; narrow.edit_extra().target_high = 20; assert(stepped(narrow, 1).value == "20|20");
   Tile both = ecobee; both.supported = 3; assert(climate_range(both));
   both.target = 22; assert(!climate_range(both));           // a single target it reports comes first
   Tile single = ecobee; single.supported = 385; assert(!climate_range(single));
@@ -251,9 +261,9 @@ int main() {
   assert(vacuum_tail(make("sensor.robot_battery", "100")).empty());
   assert(subtitle_by_hand("none") && !subtitle_by_hand("") && !subtitle_by_hand("auto") && !subtitle_by_hand("later:x"));
   assert(std::strcmp(setpoint_suffix(dry), "%") == 0 && edit_target(dry) == 55);
-  const auto humid = edit_action(dry, step_value(55, 1, 0, 100, 1));
+  const auto humid = stepped(dry, 1).action;
   assert(humid.service == "humidifier.set_humidity" && humid.key == "humidity" && humid.value == "56");
-  assert(edit_action(dry, 54.6f).value == "55");   // Home Assistant takes a whole percentage
+  assert(set_to(dry, 54.6f).action.value == "55");   // Home Assistant takes a whole percentage
   assert(named_modes(dry) && climate_modes(dry).size() == 2 && climate_rows(dry).empty());
   assert(climate_bar_keys(dry, mode_row) == 2 && mode_row[0].arg == "normal" && mode_row[0].checked && !mode_row[1].checked);
   assert(std::strcmp(mode_row[1].icon, humidifier_mode_icon("away")) == 0);
@@ -294,7 +304,7 @@ int main() {
   const auto gas = key_action(boiler, HVAC_MODE, "gas");
   assert(gas.service == "water_heater.set_operation_mode" && gas.key == "operation_mode" && gas.value == "gas");
   assert(wanted(boiler, HVAC_MODE, "gas").field == optimistic::Field::HVAC_MODE);
-  const auto warmer = edit_action(boiler, step_value(55, 0.5f, 40, 65, 1));
+  const auto warmer = stepped(boiler, 1).action;
   assert(warmer.service == "water_heater.set_temperature" && warmer.key == "temperature" && warmer.value == "55.5");
   assert(!climate_range(boiler));  // its OPERATION_MODE is a thermostat's TARGET_TEMPERATURE_RANGE bit
   boiler.edit_extra().target_low = 40; boiler.edit_extra().target_high = 60; assert(!climate_range(boiler));
@@ -348,8 +358,8 @@ int main() {
 
   // Numbers edit their own state; selects step through their options with wrap-around.
   Tile number = make("number.target", "55"); number.minimum = 0; number.maximum = 100; number.step = 5;
-  assert(edit_target(number) == 55 && edit_action(number, step_value(55, 5, 0, 100, -1)).value == "50");
-  assert(edit_action(number, 50).service == "number.set_value");
+  assert(edit_target(number) == 55 && stepped(number, -1).value == "50" && stepped(number, 1).field == F::NUMBER);
+  assert(set_to(number, 50).action.service == "number.set_value");
   Tile select = make("select.stand", "Comfort"); select.edit_extra().options = {"Eco", "Comfort", "Boost"}; select.controls = "stepper";
   assert(panel_kind(select) == "chevrons");
   assert(keys_for(select, keys) == 2 && !keys[0].disabled);
@@ -364,7 +374,7 @@ int main() {
   assert(key_action(make("scene.evening", "unknown"), RUN).service == "scene.turn_on");
   assert(key_action(make("script.all", "off"), RUN).service == "script.turn_on");
   assert(key_action(make("input_button.bell", "unknown"), RUN).service == "input_button.press");
-  assert(!strcmp(run_label("scene"), "Activate") && !strcmp(run_label("button"), "Press"));
+  assert(!strcmp(run_label(Domain::SCENE), "Activate") && !strcmp(run_label(Domain::BUTTON), "Press"));
   assert(key_action(make("switch.desk", "on"), TOGGLE).service == "switch.turn_off");
   assert(key_action(make("light.lamp", "off"), TOGGLE).service == "light.turn_on");
   assert(!key_action(make("sensor.x", "1"), TOGGLE).valid());
@@ -389,7 +399,19 @@ int main() {
   assert(wanted(playing, MEDIA_PLAY_PAUSE).value == "0");
   playing.state = "paused";
   assert(wanted(playing, MEDIA_PLAY_PAUSE).value == "1" && key_action(playing, MEDIA_PLAY_PAUSE).service == "media_player.media_play");
-  assert(!wanted(make("cover.blind", "open"), COVER_CLOSE).valid && !wanted(make("timer.tea", "idle"), TIMER_START).valid);
+  assert(!wanted(make("cover.blind", "open"), COVER_CLOSE).valid);
+  // What a device is told, in its own word for being on the way there: never the end, and none where it is already.
+  {
+    const auto says = [](const Tile &t, const char *service) { return meant(t, service).valid ? meant(t, service).value : ""; };
+    const Tile door = make("lock.door", "locked"), tea = make("timer.tea", "idle"), robot = make("vacuum.robot", "cleaning");
+    assert(says(door, "lock.unlock") == "unlocking" && says(door, "lock.open") == "opening" && says(door, "lock.lock") == "locking");
+    Tile guessed = door; guessed.edit_extra().assumed = true; assert(says(guessed, "lock.unlock").empty());
+    assert(wanted(tea, TIMER_START).field == F::TIMER && wanted(tea, TIMER_START).value == "active");
+    assert(says(tea, "timer.cancel").empty() && says(make("timer.tea", "active"), "timer.pause") == "paused");
+    assert(wanted(robot, VACUUM_PAUSE).value == "paused" && wanted(robot, VACUUM_DOCK).value == "returning");
+    assert(!wanted(robot, VACUUM_START).valid && says(make("vacuum.robot", "paused"), "vacuum.start") == "starting" && says(make("vacuum.robot", "docked"), "vacuum.return_to_base").empty());
+    assert(wanted(make("media_player.x", "playing"), MEDIA_NEXT).field == F::TRACK && says(make("scene.x", "0"), "scene.turn_on").empty());
+  }
   Tile shut = make("cover.shutter", "closed", 3);
   assert(key_action(shut, COVER_OPEN).service == "cover.open_cover" && !wanted(shut, COVER_OPEN).valid);
 
@@ -447,7 +469,7 @@ int main() {
   // choice an existing layout can hold must route exactly as before, so no screen changes behaviour on the update.
   struct Legacy { TapRoute route; std::string service; bool busy; };
   auto legacy = [](const Tile &tile, bool hold) -> Legacy {
-    const std::string d = tile.domain();
+    const std::string d = tile.entity.substr(0, tile.entity.find('.'));
     if (tile.tap == "none") return {TapRoute::NONE, "", false};
     bool open = hold || d == "climate" || d == "vacuum" || d == "cover";
     if (!hold && tile.tap == "detail") open = true;
@@ -541,9 +563,9 @@ int main() {
     assert(held.route == TapRoute::ACTION && held.service == "automation.toggle");
     // The key of its card, and of a script's, a scene's and a button's (run_card_lvgl.h), runs what a tap runs; only a
     // script that runs can be stopped.
-    for (const char *domain : {"script", "scene", "button", "input_button"})
-      assert(runnable(domain) && tap_route(make((std::string(domain) + ".x").c_str(), "off"), false).service == run_action(domain));
-    assert(run_action("automation") == "automation.trigger" && runnable("automation") && !runnable("switch"));
+    for (const auto domain : {Domain::SCRIPT, Domain::SCENE, Domain::BUTTON, Domain::INPUT_BUTTON})
+      assert(runnable(domain) && tap_route(make(runtime_tiles::service(domain, "x").c_str(), "off"), false).service == run_action(domain));
+    assert(run_action(Domain::AUTOMATION) == "automation.trigger" && runnable(Domain::AUTOMATION) && !runnable(Domain::SWITCH));
     assert(run_stops(make("script.x", "on")) && !run_stops(make("script.x", "off")) && !run_stops(make("automation.x", "on")));
     automation.tap = "none";
     assert(tap_route(automation, false).route == TapRoute::NONE && tap_route(automation, true).route == TapRoute::NONE);
@@ -559,7 +581,7 @@ int main() {
     Tile on = make("automation.a", "on"), off = make("automation.a", "off");
     assert(key_action(on, TOGGLE).service == "automation.turn_off" && key_action(off, TOGGLE).service == "automation.turn_on");
     assert(key_action(on, RUN).service == "automation.trigger" && key_action(on, RUN).key.empty());
-    assert(!strcmp(run_label("automation"), "Run"));
+    assert(!strcmp(run_label(Domain::AUTOMATION), "Run"));
     on.controls = "toggle"; assert(panel_available(on));
     on.controls = "run"; assert(panel_available(on));
     // Colours: on amber, off grey, unavailable grey.

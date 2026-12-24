@@ -7,10 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FirmwareView from "../src/components/FirmwareView.vue";
 import { t } from "../src/i18n";
 import { useInventoryStore } from "../src/stores/inventory";
+import App from "../src/App.vue";
 import InstallerView from "../src/components/InstallerView.vue";
+import Sidebar from "../src/components/Sidebar.vue";
+import { useBuildsStore } from "../src/stores/builds";
+import { useUiStore } from "../src/stores/ui";
 import FirmwareDownload from "../src/components/FirmwareDownload.vue";
 import { chipMatches, CONNECT_SECONDS, connectProblem, flashSupport, imageChip, imageRevisions, otherChip, pickProblem, revisionFits, revisionOf, revisionText,
-  writtenPercent } from "../src/flasher/logic";
+  SCREEN_PORTS, writtenPercent } from "../src/flasher/logic";
 import { setFlasherLoader, useBrowserFlash } from "../src/flasher/session";
 
 // A factory image as ESPHome writes it (esptool merge_bin from address 0), small: erased flash (0xFF) up to the
@@ -239,6 +243,19 @@ describe("one installation from the browser", () => {
     expect(flash.state.phase).toBe("failed");
     expect(flash.state.problem).toBe("no_port");
     expect(flasher.createLoader).not.toHaveBeenCalled();
+  });
+
+  it("asks the browser for the USB chips boards have, so no Bluetooth is in its list, and for every port on request", async () => {
+    fakeFlasher();
+    const flash = useBrowserFlash();
+    await flash.connect("ESP32");
+    expect(requestPort).toHaveBeenLastCalledWith({ filters: SCREEN_PORTS });
+    const vendors = SCREEN_PORTS.map((filter) => filter.usbVendorId);
+    // Espressif's own USB and WCH's, Silicon Labs', FTDI's and Prolific's chips; never an RP2040 beside the screen.
+    for (const vendor of [0x303a, 0x1a86, 0x10c4, 0x0403, 0x067b]) expect(vendors).toContain(vendor);
+    expect(SCREEN_PORTS.some((filter) => otherChip(filter) || filter.usbVendorId === 0x2886)).toBe(false);
+    await flash.connect("ESP32", true);
+    expect(requestPort).toHaveBeenLastCalledWith({});
   });
 
   it("reads the chip's silicon revision, and refuses an image for other revisions before it writes", async () => {
@@ -475,6 +492,77 @@ describe("New screen from this browser", () => {
     // On the screen is not the end: it starts and joins the Wi-Fi, and then Home Assistant (app 0.4.103).
     expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.now.wifi", { name: "Hall" }));
     expect(view.find('#follow-steps [data-step="write"]').classes()).toContain("done");
+  });
+
+  it("goes on behind another page of Tessera, with the way back in the sidebar, and asks before the tab closes", async () => {
+    const flasher = fakeFlasher("ESP32", 301);
+    addonWithBuild(factoryImage(0, 0x1000));
+    const ui = useUiStore(), builds = useBuildsStore(), inv = useInventoryStore();
+    ui.go("#new-screen");
+    await flush();
+    const app = mount(App, { shallow: true, global: { stubs: { InstallerView: false, KeepAlive: false, transition: true, BoardStep: false, NameStep: false, CableStep: false, ConnectStep: false, Progress: false, ModelStep: false, HangStep: false } } });
+    await flush();
+    await toInstall(app as any);
+    await app.find("#install-form").trigger("submit");
+    await flush();
+    expect(builds.installing).toMatchObject({ file: "hall.yaml", failed: false });
+    const closing = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
+    // The cross: the overview opens, the port stays, and the sidebar leads back.
+    await app.find("#close-install").trigger("click");
+    await flush();
+    expect(app.find("#installer").exists()).toBe(false);
+    expect(flasher.disconnect).not.toHaveBeenCalled();
+    inv.inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall" }];
+    const side = mount(Sidebar);
+    expect(side.find(".back-to-install").exists()).toBe(true);
+    // The number beside it is the step's, as the page says it, never the whole way's under the same words.
+    builds.installing = { file: "hall.yaml", percent: 96, failed: false };
+    await flush();
+    expect(side.find("#pending small").text()).toContain("96 %");
+    expect(side.find(".remove-pending").exists()).toBe(false);
+    await side.find(".back-to-install").trigger("click");
+    await flush();
+    expect(app.find("#follow-steps").exists()).toBe(true);
+    // Away again, and the build ends: the page writes the screen all the same, and then lets go of it.
+    ui.go("");
+    await flush();
+    inv.applyLive({ line: [build("success") as any] });
+    await flush();
+    await vi.waitFor(() => expect(flasher.writeImage).toHaveBeenCalledOnce());
+    await flush();
+    expect(builds.installing).toBeNull();
+    const after = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+    side.unmount();
+    app.unmount();
+  });
+
+  it("takes an installation up again that was broken off: connect, and the software that was made goes on the screen", async () => {
+    const flasher = fakeFlasher("ESP32", 301);
+    const { posted, calls } = addonWithBuild(factoryImage(0, 0x1000));
+    const inv = useInventoryStore(), builds = useBuildsStore();
+    inv.inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall", downloaded: true }];
+    inv.applyLive({ line: [build("success") as any] });
+    const side = mount(Sidebar);
+    expect(side.find("#pending small").text()).toBe(t("editor.sidebar.pending.broken_off"));
+    await side.find(".resume-install").trigger("click");
+    const view = installer();
+    await flush();
+    expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.resume_title", { name: "Hall" }));
+    expect(view.find('#follow-steps [data-step="build"]').classes()).toContain("done");
+    expect(flasher.writeImage).not.toHaveBeenCalled();
+    expect(builds.installing).toBeNull();
+    await view.find("#install-resume").trigger("click");
+    await flush();
+    await vi.waitFor(() => expect(flasher.writeImage).toHaveBeenCalledOnce());
+    expect(flasher.writeImage.mock.calls[0][2]).toBe(true);
+    expect(posted).toEqual([]);
+    expect(calls.some((call) => call.url.endsWith("api/firmware/jobs"))).toBe(false);
+    side.unmount();
+    view.unmount();
   });
 
   it("installs a board Home Assistant already has again inside the wizard, on the port it holds, without wiping", async () => {

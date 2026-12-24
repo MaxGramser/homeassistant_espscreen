@@ -94,6 +94,9 @@ export const useFacesStore = defineStore("faces", () => {
   const glass = ref("");
   // The firmware ended, or never came, and is started again after a while (GlassFaces.vue): nothing is drawn meanwhile.
   const stopped = ref(false);
+  // Why nothing is drawn now, as whoever draws last said it: a question the app refused as well, which is asked again and
+  // stops nothing. Empty once the firmware has a layout.
+  const trouble = ref("");
   const faces = shallowReactive(new Map<string, Face>());
   // What is asked for now, each with how many ask for it.
   const asks = shallowReactive(new Map<string, Asked>());
@@ -328,7 +331,7 @@ export const useFacesStore = defineStore("faces", () => {
     dropAll(faces); dropAll(pages); drawn.clear();
   }
 
-  return { glass, stopped, faces, asks, pages, pointed, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, stopped, trouble, faces, asks, pages, pointed, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The screen a glass is of: what it is named by begins with it (GlassFaces.vue `made`). */

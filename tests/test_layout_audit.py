@@ -394,9 +394,9 @@ MARGIN = 2  # px a text keeps from its card's edge
 KNOWN = [
     {'layout': r': (screen(-dial)? |every cell$)', 'problem': r"^texts '\d+:\d+' and '[^']+' lie over each other$",
      'cause': 'by design: the date stands under the digits\' ink, c.digits, which ends above the time\'s line box '
-              '(clock_tile_lvgl.h place_face_text, firmware 0.3.6); the boxes overlap, the letters do not'},
+              '(clock_tile.cpp place_face_text, firmware 0.3.6); the boxes overlap, the letters do not'},
     {'layout': r': screen-nightstand ', 'problem': r"^texts '\d+' and '\d+' lie over each other$",
-     'cause': 'by design: standing up, the minutes stand a digit height under the hours (clock_tile_lvgl.h render_bedside, '
+     'cause': 'by design: standing up, the minutes stand a digit height under the hours (bedside_clock_lvgl.h render_bedside, '
               'l.digit_h), inside the hours\' line box; the digits do not touch'},
     {'layout': r': [a-z_]+-watch ', 'problem': "^text '[\U000f0000-\U000fffff]' is cut by its object$",
      'cause': 'the watch face\'s circle is half the board\'s icon disc while its glyph keeps '

@@ -409,7 +409,34 @@ other. So every request the editor makes by itself ends after a time of its own 
 twenty seconds, a picture after twelve, a question to the app's keeping after ten, the top bar's values after fifteen.
 The one who asked asks again, so a preview is drawing once more within half a minute of the app's return. A save,
 which the app answers at once, is given up after thirty seconds; the draft stays and the saved revision is read
-before the next attempt.
+before the next attempt. Every read has a time too, in the one place all of them pass (`api.ts` `getJson`, twenty
+seconds): the inventory, without which the editor stands at "Loading your configuration" and whose poll waited for the
+answer before it set the next one; what an entity can do, which a tile of the library waits for before it asks for its
+picture (six seconds there, `entities.ts` `LEARN_WAIT`, after which it is drawn as the plain tile and asked again); and
+the library's states. Until the inventory has been read once every poll asks for all of it, since a light answer has
+no entities.
+
+**No card waits for good.** Each wait before a picture has a time of its own, and a new way to wait would still show
+as a card that turns its spinner for as long as the page stands. So a card without a picture after eight seconds
+stands with its icon, its name and its kind (`TileFace.vue` `overdue`), as in a browser that cannot draw: it is
+dragged, added and set as ever, its picture is still asked for and takes its place when it comes, and the console says
+why, each reason once. A hidden tab and the first time, which says itself what it waits for, are not counted.
+
+**A request that is given up names itself.** A browser ends a request in its own words (Safari: "Fetch is aborted"),
+whatever reason it was ended for. `api.ts` keeps what is on its way (`outNow`), throws the reason the wait ended
+with, and writes one line to the console for a request that waited three seconds or more: its path, how long, whether
+the tab was hidden, and the others that were out with it. Several that all waited is a browser with no connection
+left (six to one host over plain http, for every tab of Home Assistant together); one alone is the app taking long.
+A firmware download that stands still says the same, with how many bytes had come (`wasm/load.ts`).
+
+**No worker of Home Assistant between the editor and its requests.** Over https Home Assistant registers a service
+worker at the root of its site that passes every request under `/api/` on, and the editor lives under
+`/api/hassio_ingress/`. Safari does not end a request that goes through a worker when the page aborts it: its
+connection stays taken until the app answers, and for good on one that died while the Mac slept. With six to a host,
+the editor stopped loading after a few of them (measured in WebKit, 2026-12-17). The app serves a worker of its own at
+`sw.js` (`routes/page.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
+narrowest worker serves a page, this one claims it at once, and it has no fetch handler, so the browser sends the
+editor's requests itself. To ever take it away, serve a `sw.js` that unregisters itself.
 
 **A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
 while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
@@ -528,7 +555,8 @@ stood still for 54 s; since 2026-12-14, with 3200 pictures kept and a thousand e
 0.3 s after a jump through the library and what is new in 1 to 2 s, in Chrome and in WebKit, over 24 changes of screen
 and 120 jumps. A firmware that ended (a bad frame, a browser short of memory) starts again after 2 s, longer each time.
 
-**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and the
+**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and
+further away its place on the shelf holds no card at all (`LibraryShelf.vue`, docs/PAGES.md "The library"). The
 pictures of cards nobody shows any more stay up to 48 MB (`stores/faces.ts` `trim`): a home has a thousand entities, and
 Safari gives a page's canvases a few hundred MB in all and draws in none of them after that. A card whose own picture
 did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again
@@ -598,6 +626,15 @@ are some 6,300 pictures of about 3 KB, 18 MB in one language, and they would car
 **Where neither can draw, the editor still works.** The message of the first time stands for six seconds and then goes
 (`first.without`): every tile is a card with its icon in the colours of its kind, its name and what it is (`TileFace.vue`
 `known`), which is dragged, resized, added and sent as ever, and drawing is tried again behind it.
+
+**No wait is for good.** The message ended only once something was drawn or the firmware ended, so a layout the app refused
+each time it was asked, a download that stood still and plugins' code that never came each left it there for hours with
+nothing in any log (a tester on dev, 2026-12-16; held by `first-drawing.spec.ts`, `plugin-faces.spec.ts`,
+`stalled-download.spec.ts`). Now it ends after 20 s in which nothing came nearer (`QUIET`), not counting a hidden tab or the
+Preview in front, and one toast says why (`faces.trouble`). A file of which nothing comes in for 15 s has failed
+(`wasm/load.ts` `STALLED`), and after two of those the app draws. Plugins' code is waited for 15 s (`plugin-code.ts`
+`PATIENCE`): the pages are drawn without it, and again with it when it comes after all. The app writes a layout it refuses
+in its log, each reason once (`server.py` `undrawn`: "The editor cannot draw its tiles").
 
 **A pale card is an old one.** A card that was kept from the last visit stands dimmed until it is drawn with what its tile
 reads now. At home that is half a second, and for a card with a picture of its own a second and a half more; from far

@@ -28,7 +28,7 @@ export const FULL_REFRESH_MS = 300000;
 // How often the inventory is polled: rarely while the stream is open and the add-on answers, every three seconds while
 // something builds (or the add-on updates), every ten otherwise.
 export const POLL_MS = { live: 60000, busy: 3000, down: 10000 };
-// The add-on says something on the stream every three seconds, a ping when nothing changed (server.py events): a stream
+// The add-on says something on the stream every three seconds, a ping when nothing changed (routes/inventory.py events): a stream
 // that spoke and has been silent this long is dead though the browser still counts it open, as one a phone kept through
 // hours in the background, and a new one is opened in its place.
 export const SILENT_MS = 20000;
@@ -137,7 +137,7 @@ export const useInventoryStore = defineStore("inventory", () => {
       inventory.value.screens = [...inventory.value.screens.filter((screen) => !screen.virtual), ...virtual];
       if (data.csrf) setCsrf(data.csrf);
       reachable.value = true;
-      loaded.value = true;
+      if (full) loaded.value = true;
       arrived();
     } catch {
       reachable.value = false;
@@ -149,7 +149,7 @@ export const useInventoryStore = defineStore("inventory", () => {
     arrived();
   }
 
-  // The build server's state goes by its own number (build_server.py `rev`): an answer that left the add-on before a live
+  // The build server's state goes by its own number (build_server/ `rev`): an answer that left the add-on before a live
   // message never puts an older state back over a newer one, and the stream would not send that state again.
   function newerServer(next: BuildServerView | undefined) {
     const now = inventory.value.build_server;
@@ -210,7 +210,9 @@ export const useInventoryStore = defineStore("inventory", () => {
     pollTimer = window.setTimeout(async () => {
       if (!document.hidden) {
         revive();
-        const full = !reachable.value || Date.now() - lastFull >= FULL_REFRESH_MS;
+        // Until the inventory has been read once every poll asks for all of it: a light answer has no entities and no
+        // catalogues, and an editor that started on one stood without its library for five minutes.
+        const full = !loaded.value || !reachable.value || Date.now() - lastFull >= FULL_REFRESH_MS;
         if (full) lastFull = Date.now();
         if (full || !live) await refresh(full);
       }

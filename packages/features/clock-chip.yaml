@@ -1,0 +1,19 @@
+# ESP Screens - a PCF8563 clock on the board, which keeps the time while the board is off or Home Assistant away.
+#
+# Read at the start, so a clock shows the time before Home Assistant has given it, and written once an hour from Home
+# Assistant's time (`homeassistant_time`, packages/core.yaml). The chip stands on the board's second I2C bus,
+# `board_bus`, where the reTerminal D1001 has it; a board with the chip on another bus says so with
+# `time: - id: !extend board_rtc` and its `i2c_id`.
+time:
+  - platform: pcf8563
+    id: board_rtc
+    i2c_id: board_bus
+
+interval:
+  - interval: 1h
+    then:
+      - if:
+          condition:
+            lambda: 'return id(homeassistant_time).now().is_valid();'
+          then:
+            - pcf8563.write_time: board_rtc

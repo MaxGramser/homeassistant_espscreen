@@ -22,7 +22,8 @@ namespace speaker_feed {
 
 // Hands `length` bytes to `speaker` if it runs and returns what it took; 0 while it is not running (and starts one
 // that is stopped).
-template<typename Speaker> size_t play(Speaker &speaker, const uint8_t *data, size_t length) {
+template <typename Speaker>
+size_t play(Speaker &speaker, const uint8_t *data, size_t length) {
   if (!speaker.is_running()) {
     if (speaker.is_stopped()) speaker.start();
     return 0;

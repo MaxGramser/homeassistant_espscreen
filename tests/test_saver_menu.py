@@ -27,7 +27,7 @@ from core import validate_layout  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 PLAYER, CAMERA = 'media_player.living_room', 'camera.front_door'
 FLIP, DECK, ART = 'plugin:flip_clock.flip', 'plugin:vinyl_deck.deck', 'plugin:gallery.art'
@@ -114,6 +114,9 @@ class Message(unittest.TestCase):
         library = rows(CHOICE, Screen(faces=True, library=True, plugins=many))['face'][0]
         self.assertEqual(len(library), saver_menu.LIBRARY_MAX_OPTIONS)
         self.assertEqual(library[:14], ('digital', 'glass', 'classic', 'bauhaus', *screen_saver.LIBRARY_FACES))
+        # The weather behind the clock, only on a screen that draws a sky.
+        self.assertNotIn('sky', library)
+        self.assertEqual(rows(CHOICE, Screen(faces=True, library=True, skies=True))['face'][0][-1], 'sky')
         # A card of many plugins with long names stays within one message: the last options go that are not chosen,
         # and the chosen one stays wherever it stands.
         # The longest keys a plugin's saver has (72 bytes, screen_saver.PLUGIN_KEY) and names past the screen's 48.

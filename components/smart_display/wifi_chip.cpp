@@ -62,7 +62,8 @@ esp_err_t __wrap_esp_wifi_scan_start(const wifi_scan_config_t *config, bool bloc
   return wifi_chip::scan_or_leave(
       wifi_chip::wifi_up(), ESP_ERR_WIFI_STATE, [&] { return __real_esp_wifi_scan_start(config, block); },
       [] {
-        ESP_LOGI(wifi_chip::TAG, "The Wi-Fi co-processor was joining a network by itself: ended, for the screen's own scan");
+        ESP_LOGI(wifi_chip::TAG,
+                 "The Wi-Fi co-processor was joining a network by itself: ended, for the screen's own scan");
         esp_wifi_disconnect();
       });
 }

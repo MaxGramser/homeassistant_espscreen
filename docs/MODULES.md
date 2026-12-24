@@ -70,10 +70,10 @@ the add-on and the editor offer a module's options only on boards that have it.
 4. Say it in the hello: for each feature of its `hello`, `features.add("<feature>")` in the hello of
    `packages/core.yaml`, inside `#ifdef SD_MOD_<NAME>`, with a comment that says what the add-on sends for it.
 5. Where the add-on sends something only the module draws, it sends it to a screen whose hello says that feature, and
-   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core.py`, read in
-   `server.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
+   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core/grid.py`, read in
+   `routes/screen_view.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
    `text_tile.py`, `todo_feed.py` and `doorbell.py`, `FACES_FEATURE` in `screen_saver.py`, `CALL_FEATURE` in
-   `server.py`). A lite screen, or one built before the module, says nothing and gets what it had.
+   `manager/calls.py`). A lite screen, or one built before the module, says nothing and gets what it had.
 6. If the add-on or the editor offers something for it, check the board's `modules` in `boards.json`
    (`core.has_module`).
 7. Give it a line under "The modules" below: what it draws, its doc and its files, what its hello says and what ESP
@@ -110,12 +110,18 @@ the add-on and the editor offer a module's options only on boards that have it.
   `module_cover_window.cpp` with its header, which keeps the picture `cover_scene.h` draws). Its screens say
   `cover_window` in their hello, and the editor offers the styles only there. Lite draws every cover flat, with the same
   sides and the same movement.
+- **scene_tiles** (full): a light's card filled with its light and a weather card that is the sky (docs/SCENES.md,
+  `module_scene_tiles.cpp` with its header, `light_glow.h` and `weather_sky.h`). Its screens say `light_glow` and
+  `weather_sky` in their hello; any other gets the standard tile.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
-  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
+  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`, drawn by `clock_tile.cpp`). Its screens say `clock_faces` and
   `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
   The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
-  and the four faces of `clock_tile_lvgl.h` on its tiles.
+  and the four faces of `clock_tile.cpp` on its tiles.
+- **clock_page** (full): the clock tile's own page, which a tap or a hold on a clock tile opens (docs/CLOCK_FACES.md,
+  "The clock's page", `module_clock_page.cpp`, `clock_page.h`). It needs nothing from ESP Screens and says nothing in
+  its hello. Lite keeps a clock tile that does nothing under a finger.
 - **text_card** (full): the template tile, `screen.text` (docs/TEXT_TILE.md, `module_text_card.cpp` with its headers).
   Its screens say `text_card` in their hello, with `text_tiles` and `text_bytes` in their caps, and ESP Screens offers
   the tile and sends its rows (`md`) to those only; the editor offers it where `boards.json` lists the module.
@@ -129,6 +135,9 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **doorbell** (full): a doorbell's ring (the event `esp_screens_doorbell`) opens its camera full screen, live with its
   sound and a chime (docs/DOORBELL.md, `module_doorbell.cpp` with its header). Its screens say `doorbell` in their hello
   when they stream (a P4), and ESP Screens sends them the op `doorbell`; every other screen gets the camera's alert.
+- **camera_controls** (full): a camera's directions, zoom and switches in a panel beside or under the picture of its full
+  view (docs/CAMERA.md, "Controls", `module_camera_controls.cpp` with its header, `camera_controls.h`). Its screens say
+  `camera_controls` in their hello when they show pictures, and ESP Screens sends them the `cc` block of a camera.
 - **todo** (full): the to-do card, a Home Assistant to-do list as a list to tick, its full screen, and the keyboard that
   adds an item (docs/TODO.md, `module_todo.cpp` with its headers). Its screens say `todo_card` in their hello, with
   `todo_items` in their caps, and ESP Screens sends them the list's items (`todo`); the editor offers to-do lists where
@@ -148,7 +157,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   tiles have a line around them.
   Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
   plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
-  swipe up from the page (`over_page` in `runtime_tiles.h`, `edge_move`).
+  swipe up from the page (`over_page` in `edge_swipe_lvgl.h`, `edge_move`).
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
   Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in

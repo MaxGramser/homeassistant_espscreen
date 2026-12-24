@@ -9,25 +9,39 @@
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 // A cover slider while its cover is on its way (cover_travel.h). The fill stands faint at the target and the handle is
-// gone, so nothing looks as if it waits for a finger, and a thin stripe glides over the slider from where Home Assistant
-// last had the cover towards where it goes, about once a second: the cover moves, and which way, also where it cannot
-// be seen. The slider still takes a finger: a press brings the handle back (the pressed state outranks the travel's)
-// and the release sends the cover elsewhere. The slats' slider has no fill, so its handle goes faint instead.
+// gone, so nothing looks as if it waits for a finger, and a thin stripe glides over the slider from where Home
+// Assistant last had the cover towards where it goes, about once a second: the cover moves, and which way, also where
+// it cannot be seen. The slider still takes a finger: a press brings the handle back (the pressed state outranks the
+// travel's) and the release sends the cover elsewhere. The slats' slider has no fill, so its handle goes faint instead.
 // Only the sliders on the glass are redrawn, by one timer that lives while a stripe runs.
 namespace travel_stripe {
-struct Run { lv_obj_t *slider = nullptr; int from = 0, to = 0; };
+struct Run {
+  lv_obj_t *slider = nullptr;
+  int from = 0, to = 0;
+};
+
 inline std::array<Run, 8> runs{};
 inline lv_timer_t *timer = nullptr;
 constexpr uint32_t PERIOD = 1100, FRAME = 50;
 inline Run *find(lv_obj_t *slider) {
-  for (auto &r : runs) if (r.slider == slider) return &r;
+  for (auto &r : runs)
+    if (r.slider == slider) return &r;
   return nullptr;
 }
+
 inline void tick(lv_timer_t *) {
   bool any = false;
-  for (auto &r : runs) if (r.slider) { lv_obj_invalidate(r.slider); any = true; }
-  if (!any && timer) { lv_timer_delete(timer); timer = nullptr; }
+  for (auto &r : runs)
+    if (r.slider) {
+      lv_obj_invalidate(r.slider);
+      any = true;
+    }
+  if (!any && timer) {
+    lv_timer_delete(timer);
+    timer = nullptr;
+  }
 }
+
 // The slider's pixel along its axis for a raw value, in its own range (a reversed range runs the other way).
 inline int at(lv_obj_t *slider, const lv_area_t &c, int raw) {
   const int lo = lv_slider_get_min_value(slider), hi = lv_slider_get_max_value(slider);
@@ -36,6 +50,7 @@ inline int at(lv_obj_t *slider, const lv_area_t &c, int raw) {
   return lying ? c.x1 + (int) std::lround(share * (lv_area_get_width(&c) - 1))
                : c.y2 - (int) std::lround(share * (lv_area_get_height(&c) - 1));
 }
+
 inline void draw(lv_event_t *e) {
   auto *slider = lv_event_get_target_obj(e);
   const Run *r = find(slider);
@@ -64,14 +79,22 @@ inline void draw(lv_event_t *e) {
                            : lv_area_t{middle - length / 2, at_ - half, middle + length / 2, at_ - half + thick - 1};
   lv_draw_rect(lv_event_get_layer(e), &d, &stripe);
 }
+
 inline void forget(lv_event_t *e) {
   if (Run *r = find(lv_event_get_target_obj(e))) *r = Run();
 }
+
 // The stripe of one slider: from and to in the slider's raw values, or none.
 inline void set(lv_obj_t *slider, bool on, int from, int to) {
   Run *r = find(slider);
   // A stripe that glides is motion: a still glass has none (the level's blocks say where the cover is).
-  if (!on || screen_motion::still()) { if (r) { *r = Run(); lv_obj_invalidate(slider); } return; }
+  if (!on || screen_motion::still()) {
+    if (r) {
+      *r = Run();
+      lv_obj_invalidate(slider);
+    }
+    return;
+  }
   if (!r) {
     r = find(nullptr);
     if (!r) return;

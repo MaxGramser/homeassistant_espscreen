@@ -26,7 +26,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import test_scaling
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 REGISTRY = '0.2.63 (ESPHome 2026.6.2)'
 

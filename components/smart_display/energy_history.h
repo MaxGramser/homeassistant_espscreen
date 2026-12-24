@@ -7,7 +7,8 @@
 // in the screen's language. It picks the card's arrangement from the room the glass gives it, never from a board.
 // What it does not know: LVGL, the app, Home Assistant. module_energy_history.cpp paints it and hears the finger.
 //
-// Pure: tests/test_energy_history.cpp checks it on a PC; tests/test_energy_history.py checks the app's numbers it draws.
+// Pure: tests/test_energy_history.cpp checks it on a PC; tests/test_energy_history.py checks the app's numbers it
+// draws.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -25,7 +26,11 @@ enum Span : uint8_t { DAY, WEEK, MONTH, YEAR };
 constexpr const char *WHAT_WORDS[] = {"usage", "solar", "devices", "device", "storage"};
 constexpr const char *SPAN_WORDS[] = {"day", "week", "month", "year"};
 inline bool what_of(const std::string &word, What &out) {
-  for (uint8_t i = 0; i < 5; ++i) if (word == WHAT_WORDS[i]) { out = What(i); return true; }
+  for (uint8_t i = 0; i < 5; ++i)
+    if (word == WHAT_WORDS[i]) {
+      out = What(i);
+      return true;
+    }
   return false;
 }
 
@@ -39,8 +44,13 @@ inline std::vector<What> tabs_of(uint8_t mask) {
   if (mask & TAB_DEVICES) out.push_back(DEVICES);
   return out;
 }
+
 inline bool span_of(const std::string &word, Span &out) {
-  for (uint8_t i = 0; i < 4; ++i) if (word == SPAN_WORDS[i]) { out = Span(i); return true; }
+  for (uint8_t i = 0; i < 4; ++i)
+    if (word == SPAN_WORDS[i]) {
+      out = Span(i);
+      return true;
+    }
   return false;
 }
 
@@ -51,10 +61,15 @@ constexpr size_t NAME_BYTES = 48;
 
 // The colour of a layer, by the app's key: Home Assistant's energy colours, and a device's from its chart palette by
 // its place in the Energy settings (c0 ... c8). "home" is what a whole-home meter counts that no source explains, the
-// usage graph's used_home, in Home Assistant's primary colour. "charge" is what went into a battery: it stands below the
-// line, as Home Assistant's usage graph draws charging. A key has eight letters at most (page_receiver reads no more).
+// usage graph's used_home, in Home Assistant's primary colour. "charge" is what went into a battery: it stands below
+// the line, as Home Assistant's usage graph draws charging. A key has eight letters at most (page_receiver reads no
+// more).
 enum Paint : uint8_t { P_SOLAR, P_BATTERY, P_GRID, P_RETURN, P_DEVICE, P_HOME, P_BATTERY_IN };
-struct Layer { Paint paint = P_GRID; uint8_t device = 0; };
+struct Layer {
+  Paint paint = P_GRID;
+  uint8_t device = 0;
+};
+
 inline Layer layer_of(const std::string &key) {
   if (key == "solar") return {P_SOLAR, 0};
   if (key == "battery") return {P_BATTERY, 0};
@@ -64,58 +79,70 @@ inline Layer layer_of(const std::string &key) {
   if (key.size() == 2 && key[0] == 'c' && key[1] >= '0' && key[1] <= '8') return {P_DEVICE, uint8_t(key[1] - '0')};
   return {P_GRID, 0};
 }
+
 // A device's colour is theme::CHART_1 + its `device`: Home Assistant's chart palette (theme.h).
 
 struct Row {
   std::string entity, name;
   float value = 0;
-  uint8_t color = 0;       // its place in the palette; 255 for Untracked
-  uint16_t inside = 0;     // the devices inside it: a tap opens them
-  uint32_t icon = 0;       // a glyph of the icon font, 0 for none
+  uint8_t color = 0;    // its place in the palette; 255 for Untracked
+  uint16_t inside = 0;  // the devices inside it: a tap opens them
+  uint32_t icon = 0;    // a glyph of the icon font, 0 for none
 };
 
 struct Data {
   What what = USAGE;
   Span span = DAY;
   uint16_t back = 0;
-  uint32_t t0 = 0;         // the first bucket's start, unix time
-  int32_t offset = 0;      // Home Assistant's zone east of UTC at the start, seconds
-  uint8_t n = 0;           // buckets
-  int8_t now = -1;         // the bucket that holds now, -1 for a period in the past
+  uint32_t t0 = 0;     // the first bucket's start, unix time
+  int32_t offset = 0;  // Home Assistant's zone east of UTC at the start, seconds
+  uint8_t n = 0;       // buckets
+  int8_t now = -1;     // the bucket that holds now, -1 for a period in the past
   std::vector<Layer> layers;
   std::vector<std::vector<float>> series;  // per layer, per bucket; NAN where the recorder has nothing
   std::vector<float> totals;               // per layer, the period's
   std::vector<float> forecast;             // empty, or a bucket's solar forecast from now on
-  float used = 0;                          // the house's use (usage, devices), what the sun made (solar), the device's (device)
-  std::string id, name;                    // the device or the group the answer is of
+  float used = 0;        // the house's use (usage, devices), what the sun made (solar), the device's (device)
+  std::string id, name;  // the device or the group the answer is of
   // The devices: the page of rows, what they measure together and what none of them does.
   std::vector<Row> rows;
   float tracked = 0, untracked = 0, biggest = 0;
   uint8_t page = 0, pages = 1;
   bool error = false;
-  uint8_t tabs = TABS_ALL;                 // the tabs the house has
+  uint8_t tabs = TABS_ALL;  // the tabs the house has
   // Storage (docs/ENERGY_HISTORY.md, "Storage"): the batteries' charge per bucket (NAN where none), and for the period
   // that holds now the charge, the power (W, + out, - in) and when they are full or empty at it (unix time, 0 for not).
   std::vector<float> charge;
   float soc_now = NAN, power = NAN, capacity = NAN, cycles = NAN;
   uint32_t full_at = 0, empty_at = 0;
-  float split[4] = {NAN, NAN, NAN, NAN};   // from the sun, from the grid, to the house, to the grid
-  int8_t coverage = -1, efficiency = -1;   // percent; -1 for none
-  struct Battery { std::string name; float soc = NAN, capacity = NAN; };
-  std::vector<Battery> batteries;          // each battery, when there are more than one
+  float split[4] = {NAN, NAN, NAN, NAN};  // from the sun, from the grid, to the house, to the grid
+  int8_t coverage = -1, efficiency = -1;  // percent; -1 for none
+  struct Battery {
+    std::string name;
+    float soc = NAN, capacity = NAN;
+  };
+  std::vector<Battery> batteries;  // each battery, when there are more than one
   bool below(size_t layer) const { return layer < layers.size() && layers[layer].paint == P_BATTERY_IN; }
   // A bucket's whole bar above the line, the layers summed; NAN where none has a value.
   float bucket(int i) const {
-    float sum = 0; bool any = false;
+    float sum = 0;
+    bool any = false;
     for (size_t l = 0; l < series.size(); ++l)
-      if (!below(l) && i < int(series[l].size()) && std::isfinite(series[l][i])) { sum += series[l][i]; any = true; }
+      if (!below(l) && i < int(series[l].size()) && std::isfinite(series[l][i])) {
+        sum += series[l][i];
+        any = true;
+      }
     return any ? sum : NAN;
   }
   // And what stands below it (what went into the batteries); NAN where nothing does.
   float under(int i) const {
-    float sum = 0; bool any = false;
+    float sum = 0;
+    bool any = false;
     for (size_t l = 0; l < series.size(); ++l)
-      if (below(l) && i < int(series[l].size()) && std::isfinite(series[l][i])) { sum += series[l][i]; any = true; }
+      if (below(l) && i < int(series[l].size()) && std::isfinite(series[l][i])) {
+        sum += series[l][i];
+        any = true;
+      }
     return any ? sum : NAN;
   }
   float charge_at(int i) const { return i >= 0 && i < int(charge.size()) ? charge[i] : NAN; }
@@ -126,24 +153,36 @@ struct Ask {
   What what = USAGE;
   Span span = DAY;
   uint16_t back = 0;
-  std::string id;          // the device (DEVICE), or the group whose devices the list shows (DEVICES)
+  std::string id;  // the device (DEVICE), or the group whose devices the list shows (DEVICES)
   uint8_t page = 0, per = 4;
   bool answered_by(const Data &d) const {
-    return d.what == what && d.span == span && d.back == back && (what == USAGE || what == SOLAR || what == STORAGE || d.id == id) &&
-           (what != DEVICES || d.page == page);
+    return d.what == what && d.span == span && d.back == back &&
+           (what == USAGE || what == SOLAR || what == STORAGE || d.id == id) && (what != DEVICES || d.page == page);
   }
 };
 
+// How long an answer counts as news (GitHub #609). An older one of the same day still shows while the app is asked
+// again; one of another day does not, since "today" is another day by then. The app keeps what it worked out
+// (energy_history.py, CACHE_SECONDS), so a question about a period in the past costs Home Assistant next to nothing.
+constexpr uint32_t FRESH_MS = 2 * 60 * 1000;
+inline bool fresh(uint32_t came_ms, uint32_t now_ms) { return now_ms - came_ms < FRESH_MS; }
+
 // ---- Numbers, as Home Assistant writes energy: two decimals below 10, one below 100, none above
 // (formatEnergy in data/energy.ts), in the screen's number style.
-inline int decimals(float v) { v = std::fabs(v); return v >= 100 ? 0 : v >= 10 ? 1 : 2; }
+inline int decimals(float v) {
+  v = std::fabs(v);
+  return v >= 100 ? 0 : v >= 10 ? 1 : 2;
+}
+
 inline std::string kwh(float v, bool unit = true) {
   if (!std::isfinite(v)) return "--";
   return history_view::number(v, decimals(v), unit ? "kWh" : "");
 }
 
 // ---- Dates, in Home Assistant's zone
-struct Date { int year = 1970, month = 1, day = 1, weekday = 4; };  // weekday counts from Sunday
+struct Date {
+  int year = 1970, month = 1, day = 1, weekday = 4;
+};  // weekday counts from Sunday
 inline Date date_of(int64_t epoch, int32_t offset) {
   int64_t local = epoch + offset;
   int64_t days = local >= 0 ? local / 86400 : (local - 86399) / 86400;
@@ -158,14 +197,25 @@ inline Date date_of(int64_t epoch, int32_t offset) {
   d.year = int(yoe + era * 400 + (d.month <= 2));
   return d;
 }
+
+// Two moments of one day in Home Assistant's zone; yes while the screen does not know the time (0).
+inline bool same_day(uint32_t a, uint32_t b, int32_t offset) {
+  if (!a || !b) return true;
+  const Date x = date_of(a, offset), y = date_of(b, offset);
+  return x.day == y.day && x.month == y.month && x.year == y.year;
+}
+
 // The start of bucket `i`: an hour for a day, a day for a week or a month, a month for a year (calendar months).
 inline int64_t bucket_start(const Data &d, int i) {
   if (d.span == DAY) return int64_t(d.t0) + int64_t(i) * 3600;
   if (d.span != YEAR) return int64_t(d.t0) + int64_t(i) * 86400;  // a day with a clock change moves its label an hour
-  return int64_t(d.t0) + int64_t(i) * 2629746;                     // within the month it names
+  return int64_t(d.t0) + int64_t(i) * 2629746;                    // within the month it names
 }
 
-inline std::string weekday_short(int weekday) { return screen_text::tr(screen_text::txt::date_weekdays_short + weekday); }
+inline std::string weekday_short(int weekday) {
+  return screen_text::tr(screen_text::txt::date_weekdays_short + weekday);
+}
+
 inline std::string month_name(int month) { return screen_text::tr(screen_text::txt::date_months + (month - 1)); }
 inline std::string month_short(int month) { return screen_text::tr(screen_text::txt::date_months_short + (month - 1)); }
 inline std::string day_month(const Date &d) {
@@ -181,8 +231,8 @@ inline std::string period_label(const Data &d) {
     case DAY:
       if (d.back == 0) return tr(txt::energy_history_today);
       if (d.back == 1) return tr(txt::energy_history_yesterday);
-      return fill(fill(fill(txt::date_full, "weekday", weekday_short(first.weekday)), "day", std::to_string(first.day)), "month",
-                  month_short(first.month));
+      return fill(fill(fill(txt::date_full, "weekday", weekday_short(first.weekday)), "day", std::to_string(first.day)),
+                  "month", month_short(first.month));
     case WEEK: {
       if (d.back == 0) return tr(txt::energy_history_this_week);
       if (d.back == 1) return tr(txt::energy_history_last_week);
@@ -191,11 +241,11 @@ inline std::string period_label(const Data &d) {
     }
     case MONTH:
       if (d.back == 0) return tr(txt::energy_history_this_month);
-    {
-      // A month of another year than this one says its year.
-      const int now_year = (first.year * 12 + (first.month - 1) + d.back) / 12;
-      return month_name(first.month) + (now_year != first.year ? " " + std::to_string(first.year) : "");
-    }
+      {
+        // A month of another year than this one says its year.
+        const int now_year = (first.year * 12 + (first.month - 1) + d.back) / 12;
+        return month_name(first.month) + (now_year != first.year ? " " + std::to_string(first.year) : "");
+      }
     case YEAR:
       if (d.back == 0) return tr(txt::energy_history_this_year);
       return std::to_string(first.year);
@@ -208,7 +258,9 @@ inline std::string bucket_label(const Data &d, int i, bool h24) {
   const int64_t at = bucket_start(d, i);
   const Date day = date_of(at, d.offset);
   switch (d.span) {
-    case DAY: return history_view::clock(at, d.offset, h24, false) + " – " + history_view::clock(at + 3600, d.offset, h24, false);
+    case DAY:
+      return history_view::clock(at, d.offset, h24, false) + " – " +
+             history_view::clock(at + 3600, d.offset, h24, false);
     case WEEK:
     case MONTH: return weekday_short(day.weekday) + " " + day_month(day);
     case YEAR: return month_name(day.month) + " " + std::to_string(day.year);
@@ -238,7 +290,8 @@ std::vector<std::pair<int, std::string>> axis(const Data &d, bool h24, Fits fits
   switch (d.span) {
     case DAY: {
       const int step = fits(4) ? 6 : 12;
-      for (int h = 0; h < d.n; h += step) out.push_back({h, history_view::axis_clock(bucket_start(d, h), d.offset, h24)});
+      for (int h = 0; h < d.n; h += step)
+        out.push_back({h, history_view::axis_clock(bucket_start(d, h), d.offset, h24)});
       break;
     }
     case WEEK:
@@ -253,7 +306,9 @@ std::vector<std::pair<int, std::string>> axis(const Data &d, bool h24, Fits fits
     case YEAR:
       for (int i = 0; i < d.n; ++i) {
         std::string m = month_short(i + 1);
-        if (!fits(12)) { if (i % 3) continue; }
+        if (!fits(12)) {
+          if (i % 3) continue;
+        }
         out.push_back({i, m});
       }
       break;
@@ -263,13 +318,19 @@ std::vector<std::pair<int, std::string>> axis(const Data &d, bool h24, Fits fits
 
 // The graph's height: the tallest bar (or forecast) and a tenth over it, and one line across at a round value. What
 // stands below the line (a battery's charging) has a depth of its own, on the same kWh per pixel, with its own line.
-struct Scale { float top = 1, line = 0.5f, bottom = 0, line_below = 0; };
+struct Scale {
+  float top = 1, line = 0.5f, bottom = 0, line_below = 0;
+};
+
 inline float round_line(float span) {
-  static const float steps[] = {0.05f, 0.1f, 0.2f, 0.25f, 0.5f, 1, 2, 2.5f, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000};
+  static const float steps[] = {0.05f, 0.1f, 0.2f, 0.25f, 0.5f, 1,   2,   2.5f, 5,    10,
+                                20,    25,   50,   100,   200,  250, 500, 1000, 2000, 5000};
   float line = steps[0];
-  for (float step : steps) if (step <= span * 0.8f) line = step;
+  for (float step : steps)
+    if (step <= span * 0.8f) line = step;
   return line;
 }
+
 inline Scale scale(const Data &d) {
   float most = 0, deepest = 0;
   for (int i = 0; i < d.n; ++i) {
@@ -291,8 +352,8 @@ inline Scale scale(const Data &d) {
 
 // ---- The arrangement, from the room the card has (docs/ENERGY_HISTORY.md, "On every glass"): a big glass lying down
 // puts a panel of the sources and the devices beside the graph and standing up under it; a wide, low glass puts the
-// number beside the graph, a narrow, tall one above it with its legend under it; a glass that is neither puts the number
-// above the graph with its legend at its right.
+// number beside the graph, a narrow, tall one above it with its legend under it; a glass that is neither puts the
+// number above the graph with its legend at its right.
 enum Arrangement : uint8_t { STACK, SIDE, TALL, PANEL, PANEL_TALL };
 inline Arrangement arrange(int width, int height, int panel_min_px) {
   if (width >= panel_min_px && width > height) return PANEL;
@@ -303,7 +364,11 @@ inline Arrangement arrange(int width, int height, int panel_min_px) {
 }
 
 // The legend under or beside the number: a layer's total, or for a device its average and its highest bucket.
-struct Legend { std::string name, value; int layer = -1; };
+struct Legend {
+  std::string name, value;
+  int layer = -1;
+};
+
 inline std::vector<Legend> legend(const Data &d, int finger, bool h24) {
   using namespace screen_text;
   std::vector<Legend> out;
@@ -319,18 +384,24 @@ inline std::vector<Legend> legend(const Data &d, int finger, bool h24) {
         if (d.below(l) != (pass == 0)) continue;
         float v = l < d.totals.size() ? d.totals[l] : 0;
         if (finger >= 0 && l < d.series.size() && finger < int(d.series[l].size())) v = d.series[l][finger];
-        out.push_back({tr(d.below(l) ? txt::energy_history_charged : txt::energy_history_discharged), kwh(std::isfinite(v) ? v : 0), int(l)});
+        out.push_back({tr(d.below(l) ? txt::energy_history_charged : txt::energy_history_discharged),
+                       kwh(std::isfinite(v) ? v : 0), int(l)});
       }
     return out;
   }
   if (d.what == DEVICE) {
     if (d.series.empty()) return out;
     const auto &s = d.series[0];
-    float sum = 0, high = -1; int count = 0, at = -1;
+    float sum = 0, high = -1;
+    int count = 0, at = -1;
     for (int i = 0; i < int(s.size()); ++i) {
       if (!std::isfinite(s[i])) continue;
-      sum += s[i]; ++count;
-      if (s[i] > high) { high = s[i]; at = i; }
+      sum += s[i];
+      ++count;
+      if (s[i] > high) {
+        high = s[i];
+        at = i;
+      }
     }
     if (count) out.push_back({tr(txt::energy_history_average), kwh(sum / count), -1});
     if (at >= 0) out.push_back({tr(txt::energy_history_highest), kwh(high) + " · " + bucket_short(d, at, h24), -1});
@@ -361,6 +432,7 @@ inline bool headline_percent(const Data &d, int finger) {
   if (finger >= 0 && finger < d.n) return d.span == DAY && std::isfinite(d.charge_at(finger));
   return today(d) && std::isfinite(d.soc_now);
 }
+
 inline float headline(const Data &d, int finger) {
   if (headline_percent(d, finger)) return finger >= 0 ? d.charge_at(finger) : d.soc_now;
   if (finger >= 0 && finger < d.n) return d.bucket(finger);
@@ -385,11 +457,13 @@ inline std::string storage_until(const Data &d, bool h24) {
   using namespace screen_text;
   if (d.what != STORAGE || !today(d)) return "";
   if (d.full_at) return fill(txt::energy_history_full_at, "time", history_view::clock(d.full_at, d.offset, h24, false));
-  if (d.empty_at) return fill(txt::energy_history_empty_at, "time", history_view::clock(d.empty_at, d.offset, h24, false));
+  if (d.empty_at)
+    return fill(txt::energy_history_empty_at, "time", history_view::clock(d.empty_at, d.offset, h24, false));
   return "";
 }
 
-// A step back or forward stays within what the app answers: two years of days, two years of weeks and months, ten years.
+// A step back or forward stays within what the app answers: two years of days, two years of weeks and months, ten
+// years.
 inline uint16_t max_back(Span s) { return s == DAY ? 730 : s == WEEK ? 104 : s == MONTH ? 24 : 10; }
 
 }  // namespace energy_history

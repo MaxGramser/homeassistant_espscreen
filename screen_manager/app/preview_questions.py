@@ -2,7 +2,7 @@
 
 The real firmware in the browser does what a screen does on a tap: it calls an action of Home Assistant, or asks this app
 for what a card shows (its history, the details of an event, the folders of a player). It is answered by the very code
-that answers a screen (the `answer_*` of server.Manager): the preview is an inbox of its own, as it is for its pictures
+that answers a screen (the `answer_*` of Manager): the preview is an inbox of its own, as it is for its pictures
 (preview_images.inbox_of), and while one of its questions is being answered that inbox has a screen, a layout and a place
 where the answers go (`asking`). So a card's window shows here what it shows on the glass, and nothing of it is written twice.
 

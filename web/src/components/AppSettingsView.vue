@@ -262,7 +262,7 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
         <p>{{ t("editor.settings.esphome.text", { version: esphome }) }}</p>
         <p class="hint">{{ t("editor.settings.esphome.elsewhere", { version: esphome, month: esphomeMonth }) }}</p>
       </section>
-      <!-- Build firmware on a faster computer: an ESPHome build server (BuildServerCard, the add-on's build_server.py). -->
+      <!-- Build firmware on a faster computer: an ESPHome build server (BuildServerCard, the add-on's build_server/). -->
       <BuildServerCard v-if="inv.inventory.build_server" />
       <!-- The room the builds take in the app's data, and cleaning it up (BuildFilesCard, the add-on's build_files.py). -->
       <BuildFilesCard />

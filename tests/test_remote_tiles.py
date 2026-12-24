@@ -147,7 +147,7 @@ class KeypadReachesTheScreen(unittest.IsolatedAsyncioTestCase):
     async def test_a_remote_with_a_keypad_sends_its_integrations_keys(self):
         import test_scaling
         from manager_fixtures import with_screen_grid
-        from server import Manager
+        from manager import Manager
         with tempfile.TemporaryDirectory() as tmp:
             ha = test_scaling.fake_ha(firmware='0.22.0')
             ha.registry = ha.registry + [{'entity_id': 'remote.box', 'platform': 'apple_tv'},

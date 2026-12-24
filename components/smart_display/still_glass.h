@@ -1,7 +1,7 @@
 #pragma once
 // A still glass, the rules (docs/PAPER.md, "A still glass"): what a screen does differently when a change of its
-// picture is a print that takes a part of a second (glass_kind::still(), a glass of ink). Nothing on such a glass runs by
-// itself: no hand that steps each second, no bar that creeps, no ring that turns, no dot that travels. What counts
+// picture is a print that takes a part of a second (glass_kind::still(), a glass of ink). Nothing on such a glass runs
+// by itself: no hand that steps each second, no bar that creeps, no ring that turns, no dot that travels. What counts
 // time counts it in steps a print can keep up with, and says a time that is true at the moment it is printed.
 //
 // This file is the sums, free of LVGL and of the screen. screen_motion.h asks the kind of glass and stops what moves
@@ -33,6 +33,8 @@ constexpr uint32_t picture_every(uint32_t lit_ms) { return lit_ms > PICTURE_MS ?
 // The minute of the day such a face is drawn for, and the one a face is drawn for with or without its minute hand:
 constexpr int CLOCK_STEP_MINUTES = 10;
 constexpr int clock_minute(int minute_of_day) { return minute_of_day - minute_of_day % CLOCK_STEP_MINUTES; }
-constexpr int clock_drawn_for(int minute_of_day, bool minute_hand) { return minute_hand ? minute_of_day : clock_minute(minute_of_day); }
+constexpr int clock_drawn_for(int minute_of_day, bool minute_hand) {
+  return minute_hand ? minute_of_day : clock_minute(minute_of_day);
+}
 
 }  // namespace still_glass

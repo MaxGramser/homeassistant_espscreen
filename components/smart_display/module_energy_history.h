@@ -1,6 +1,7 @@
 #pragma once
 // The energy history's full screen (module energy_history, tier full; docs/ENERGY_HISTORY.md): what runtime_tiles.h
-// reaches of it. The card itself is module_energy_history.cpp, a compilation unit of its own; a lite screen has neither.
+// reaches of it. The card itself is module_energy_history.cpp, a compilation unit of its own; a lite screen has
+// neither.
 #ifdef SD_MOD_ENERGY_HISTORY
 #include <memory>
 #include <string>

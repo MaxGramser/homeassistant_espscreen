@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 PROFILES = ['checkout/cyd.yaml', 'checkout/guition.yaml', 'packages/cyd.yaml', 'packages/guition.yaml']
 HEADERS = sorted((ROOT / 'components/smart_display').glob('*.h'))
+SOURCES = HEADERS + sorted((ROOT / 'components/smart_display').glob('*.cpp'))
 
 # Style properties that give a widget a layer (lv_obj_style.c calculate_layer_type, lv_refr.c clip corners).
 YAML_LAYER_STYLES = re.compile(r'^\s*(opa_layered|transform_rotation|transform_scale(?:_x|_y)?|transform_zoom|transform_skew(?:_x|_y)?'
@@ -26,7 +27,7 @@ C_LAYER_STYLES = re.compile(r'lv_obj_set_style_(opa_layered|transform_rotation|t
 
 # The corners clipped on purpose, each a layer of LVGL's while it draws: the clock library's Pride face fills its card to
 # the edges with its stripes and chevron, once a minute, on the boards of the module clock_faces, which all have PSRAM.
-CLIPPED = {('clock_tile_lvgl.h', 'stage,face==clock_faces::PRIDE,0')}
+CLIPPED = {('clock_tile.cpp', 'stage, face == clock_faces::PRIDE, 0')}
 
 
 class LayerFreeTests(unittest.TestCase):
@@ -48,10 +49,10 @@ class LayerFreeTests(unittest.TestCase):
 
     def test_slider_fill_keeps_the_track_radius_in_code(self):
         """Every fill radius in the firmware is the same expression as a track radius set beside it."""
-        statement = re.compile(r'(?:lv_obj_set_style_radius\((\w+(?:\.\w+)?),\s*|set_number\((\w+),\s*LV_STYLE_RADIUS,\s*)'
+        statement = re.compile(r'(?:lv_obj_set_style_radius\((\w+(?:\.\w+)?),\s*|(?:set_number|theme::put)\((\w+),\s*LV_STYLE_RADIUS,\s*)'
                                r'([^;]*?),\s*(LV_PART_MAIN|LV_PART_INDICATOR)\s*\)')
         checked = 0
-        for path in HEADERS:
+        for path in SOURCES:
             text = path.read_text()
             found = [(m.group(1) or m.group(2), m.group(3).strip(), m.group(4)) for m in statement.finditer(text)]
             for widget, value, part in found:
@@ -59,7 +60,7 @@ class LayerFreeTests(unittest.TestCase):
                     continue
                 checked += 1
                 self.assertIn((widget, value, 'LV_PART_MAIN'), found, f'{path.name}: fill radius {value} of {widget} differs from its track')
-        self.assertGreaterEqual(checked, 2)
+        self.assertGreaterEqual(checked, 1, 'the kit\'s slider (kit.cpp, corners) is one')
 
     def test_yaml_lambdas_keep_the_track_radius(self):
         """A lambda in the YAML that rounds a fill gives it the same expression as the track it rounds beside it.

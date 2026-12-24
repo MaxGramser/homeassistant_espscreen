@@ -1,0 +1,25 @@
+# The bridge as a Home Assistant app (docs/ZOOM.md). It holds nothing of Zoom's: its owner adds the SDK on its page.
+name: Tessera Zoom
+version: "0.2.0"
+slug: tessera_zoom
+description: Your own Zoom meetings on a Tessera screen
+arch: [aarch64, amd64]
+init: false
+boot: auto
+startup: application
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:video
+panel_title: Zoom
+# The key that lets the bridge into Tessera stands in Home Assistant's folder, where both can read it (setup.py).
+map:
+  - homeassistant_config:rw
+backup_exclude:
+  - '*/sdk/'
+  - '*/sdk.new/'
+  - '*/engine/'
+  - '*/upload.part'
+options:
+  app: http://172.30.32.1:8098
+schema:
+  app: url

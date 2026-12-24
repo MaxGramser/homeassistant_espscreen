@@ -1291,10 +1291,57 @@ describe("a favourite from a pasted link (app 0.4.84)", () => {
 });
 
 describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
-  beforeEach(() => { useUiStore().libraryOpen = true; });
+  // A tile's card stands only while a scroll can reach it (LibraryShelf.vue): here every tile is near.
+  let sight: ReturnType<typeof inSight>;
+  beforeEach(() => { useUiStore().libraryOpen = true; sight = inSight(); });
+
+  it("holds a tile's place alone while it is far from sight, and its card again when it comes near", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
+    const places = library.findAll(".shelf").length;
+    expect(places).toBeGreaterThan(1);
+    expect(library.findAll(".shelf .sample").length).toBe(places);
+    const cells = library.findAll(".shelf").map((place) => place.attributes("style"));
+    sight.see(false);
+    await flushPromises();
+    // Every place keeps its cells in the grid, so nothing on the shelf moves; no card, no name, nothing that watches.
+    expect(library.findAll(".shelf").map((place) => place.attributes("style"))).toEqual(cells);
+    expect([library.find(".sample").exists(), library.find(".shelf-name").exists(), library.find(".tile").exists()]).toEqual([false, false, false]);
+    sight.see(true);
+    await flushPromises();
+    expect(library.findAll(".shelf .sample").length).toBe(places);
+    library.unmount();
+  });
+
+  it("shows All as an overview: each room by its first line, with a key that opens the room where it stands", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
+    const rooms = () => library.findAll(".lib-group").filter((room) => room.find(".lib-group-title").exists());
+    const count = (room: ReturnType<typeof rooms>[number]) => Number(room.find(".lib-group-title small").text());
+    const folded = rooms().find((room) => room.find(".lib-room-all").exists())!;
+    expect(folded).toBeTruthy();
+    const title = folded.find(".lib-group-title").text(), same = () => rooms().find((room) => room.find(".lib-group-title").text().startsWith(title.split(" ")[0]!))!;
+    const held = count(folded), shown = folded.findAll(".shelf").length;
+    // The room's number is the whole room's, and the key says so.
+    expect(shown).toBeLessThan(held);
+    expect(folded.find(".lib-room-all").text()).toContain(`Show all ${held}`);
+    await folded.find(".lib-room-all").trigger("click");
+    await flushPromises();
+    expect(same().findAll(".shelf, .ent").length).toBeGreaterThan(shown);
+    expect(same().find(".lib-room-all").attributes("aria-expanded")).toBe("true");
+    await same().find(".lib-room-all").trigger("click");
+    await flushPromises();
+    expect(same().findAll(".shelf").length).toBe(shown);
+    // A kind shows everything it holds: no key.
+    useUiStore().filter = "light";
+    await flushPromises();
+    expect(library.find(".lib-room-all").exists()).toBe(false);
+    library.unmount();
+  });
 
   it("is the default: every entity as one real tile at the size that suits it, and the list one click away and remembered", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     expect(useUiStore().libraryView).toBe("best");
     const shelf = library.find(".shelf");
     expect(shelf.exists()).toBe(true);
@@ -1321,6 +1368,7 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
 
   it("adds the tile it showed, at its size, on a click: a light as a row of two, and as one cell once that size is chosen", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     const cell = () => library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
     await cell().find(".sample").trigger("click");
     await flushPromises();
@@ -1337,6 +1385,7 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
 
   it("opens a card with all of an entity's sizes over the tile the pointer rests on, and adds the one that is clicked", async () => {
     const library = mount(Library, { attachTo: document.body });
+    await flushPromises();
     const cell = library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
     await cell.trigger("pointerenter", { pointerType: "mouse" });
     expect(document.body.querySelector(".lib-sizes")).toBeNull();

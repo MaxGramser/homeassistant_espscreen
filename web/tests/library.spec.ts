@@ -36,7 +36,9 @@ describe("the library", () => {
   it("stands the entities under their room, the screen's own cards first and the plugins' tiles last", () => {
     const groups = libraryGroups(libraryBase(ENTRIES, filter()), true);
     expect(groups.map((g) => g.title)).toEqual([t("editor.library.filters.screen"), "Bedroom", "Hall", "Kitchen", t("editor.library.no_room"), t("editor.library.plugins")]);
-    expect(libraryGroups(ENTRIES.slice(0, 2), false)).toEqual([{ key: "", title: "", entities: ENTRIES.slice(0, 2) }]);
+    // Which of them are rooms of the house: what the overview of All counts (Library.vue).
+    expect(groups.map((g) => g.room)).toEqual([false, true, true, true, false, false]);
+    expect(libraryGroups(ENTRIES.slice(0, 2), false)).toEqual([{ key: "", title: "", room: false, entities: ENTRIES.slice(0, 2) }]);
   });
 
   it("groups everything first and then lists it a part at a time, so a room's number is the whole room's", () => {

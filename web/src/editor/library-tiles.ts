@@ -4,7 +4,7 @@
 // drag puts that very tile on the page. What a size may hold comes from the catalogue and the add-on's rules, as everywhere else in
 // the editor (model/tile-options.ts): this file only chooses among what they offer. Tested by library-tiles.test.ts.
 import { canonicalOptions, controlSets, displayChoices, optionsSave } from "../model/tile-options";
-import { controlParts, growOrder, resolveControls, shelfOf, showcaseOf } from "../model/catalogue";
+import { besideOf, controlParts, growOrder, resolveControls, shelfOf, showcaseOf } from "../model/catalogue";
 import { dimensions } from "../model/layout";
 import { presetsOf, starterPresets } from "../model/light-presets";
 import type { ShelfView } from "../model/library";
@@ -35,6 +35,19 @@ export function samplesOf(id: string): Sample[] {
   // whole page: that is the inspector's choice, and it would stand larger than the page beside it.
   if (!samples.some((item) => item.size === first) && offered.includes(first) && first !== "full") samples.push(sample(first, start));
   return samples;
+}
+
+/** The same sizes in the second face its type has (catalogue `beside`: a light filled with its light), where this screen
+ * draws it and the add-on saves it. They stand in the card with all sizes, never on the shelf. */
+export function besideSamples(id: string, samples = samplesOf(id)): Sample[] {
+  const face = besideOf(id.split(".")[0]), start = startTile(id);
+  if (!face || !displayChoices(start, tilePanel(start)).some(([key]) => key === face)) return [];
+  return samples.flatMap((sample) => {
+    const { size } = sample, options = { ...start.options, size, display: face } as NonNullable<Tile["options"]>;
+    if (size === "single") delete options.size;
+    const tile: Tile = { ...start, options: canonicalOptions(id, options, false) };
+    return saves(tile, size) ? [{ ...sample, tile, controls: "none" }] : [];
+  });
 }
 
 const STEP: Record<Exclude<ShelfView, "best">, number> = { small: 0, wide: 1, large: 2 };

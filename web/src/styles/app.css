@@ -232,6 +232,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */
@@ -1080,6 +1082,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 13.5em; overflow-y: auto; }
 .bs-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
+.bs-kept { display: grid; gap: 6px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }
 .bs-building { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* The build files (BuildFilesCard): what each kind takes, and the clean-up. */
@@ -1202,10 +1205,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }
@@ -1315,6 +1318,7 @@ td code { white-space: nowrap; }
 .ui-picker-search input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; outline: none; box-shadow: none; font-size: 13px; color: var(--ink); }
 .ui-picker-list { max-height: min(320px, calc(var(--reka-popover-content-available-height, 60vh) - 52px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
 .ui-picker-empty { padding: 10px 9px; color: var(--muted); font-size: 12.5px; }
+.ui-picker-add .ui-menu-icon { color: var(--accent); }
 .ui-picker-foot { display: flex; padding: 2px 5px 5px; }
 .ui-picker-foot .btn { flex: 1; justify-content: flex-start; color: var(--muted); font-size: 12.5px; }
 .ui-menu-item { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; cursor: default; outline: none; user-select: none; color: var(--ink); line-height: 1.3; }

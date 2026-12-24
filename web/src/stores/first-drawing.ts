@@ -5,12 +5,14 @@
 //
 // It begins when something is waited for and nothing of it has a picture, drawn now or kept from an earlier visit (which
 // takes a moment to look up: until that is known nothing is said), and ends when all of it has one. What comes after (a tile added, a library scrolled on) takes a moment and says so itself.
-import { useTimeoutFn } from "@vueuse/core";
+import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, ref, shallowReactive, watch } from "vue";
+import { t } from "../i18n";
 import { arrival } from "../model/arrival";
 import { useDocumentStore } from "./document";
 import { isAhead, useFacesStore } from "./faces";
+import { useUiStore } from "./ui";
 import { useWhoDrawsStore } from "./who-draws";
 
 // A first time that is over in this time says nothing; one that was said stands at least this long, so it can be read.
@@ -20,11 +22,16 @@ const LAST = 8000;
 // A firmware that does not come at all (a browser that cannot run it, files that never arrive) is said for this long, and then
 // it is out of the way: the pages stand with the tiles' names and everything else works on them, while it is tried again.
 const SAID = 6000;
+// And whatever the reason is, a first time in which nothing at all comes nearer for this long is over too: the app refuses the
+// question each time it is asked, or an answer never comes. It stood for hours at a tester's home (2026-12-16).
+const QUIET = 20000;
+// Why is a sentence or two, and stands long enough to be read.
+const TOLD = 15000;
 // What of the bar is the files': they are the wait, the drawing is quick.
 const FILES = 0.9;
 
 export const useFirstDrawingStore = defineStore("first-drawing", () => {
-  const faces = useFacesStore(), doc = useDocumentStore(), who = useWhoDrawsStore();
+  const faces = useFacesStore(), doc = useDocumentStore(), who = useWhoDrawsStore(), ui = useUiStore();
   // The screens of the overview that have their picture, or have none kept and wait to be drawn (ScreenPicture.vue).
   const screens = shallowReactive(new Map<symbol, boolean>());
   /** A screen's picture that is waited for, by who shows it; `null` once nobody does. */
@@ -77,9 +84,20 @@ export const useFirstDrawingStore = defineStore("first-drawing", () => {
   const stuck = computed(() => busy.value && what.value === "tiles" && faces.stopped);
   watch(() => faces.stopped, () => { part.value = 0; });
   // Counted over the tries: each of them says for a moment that it is not stuck.
-  const said = useTimeoutFn(() => { without.value = true; end(); }, SAID, { immediate: false });
+  const said = useTimeoutFn(giveUp, SAID, { immediate: false });
   watch(stuck, (now) => { if (now && !said.isPending.value) said.start(); });
   watch(busy, (now) => { if (!now) said.stop(); });
+  // Out of the way, and why is said once: the person goes on with the tiles' names, and it is tried again behind them.
+  function giveUp() {
+    without.value = true; end();
+    ui.toast(t("editor.first_drawing.without", { reason: faces.trouble || t("editor.api.no_answer") }), undefined, TOLD);
+  }
+  // Nothing is drawn in a hidden tab or behind the Preview (GlassFaces.vue), so that time does not count. The overview's
+  // screens each end by themselves (ScreenPicture.vue).
+  const sight = useDocumentVisibility();
+  const quiet = useTimeoutFn(giveUp, QUIET, { immediate: false });
+  watch([() => busy.value && what.value === "tiles" && sight.value !== "hidden" && !ui.previewOpen, () => arrival.got, () => who.preparing, () => count.value.done],
+    ([waits]) => { if (waits) quiet.start(); else quiet.stop(); });
 
   return { busy, shown, what, count, fetching, preparing, percent, stuck, without, screen };
 });

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager' / 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import calls  # noqa: E402
 try:
-    from server import Manager
+    from manager import Manager
     from test_alert_broadcast import fake_ha
     HAS_AIOHTTP = True
 except ImportError:

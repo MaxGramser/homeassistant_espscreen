@@ -42,17 +42,35 @@ Outside it is day, dusk or night, from the sunrise and sunset Home Assistant rep
 slats stand at the angle the blind reports, in the window and in a narrower window beside it that a finger turns them
 with, drawn in the same style.
 
+A blind that only turns its slats (Home Assistant reports a tilt position, but no position and no open and close) is
+drawn as its slats alone: one window of them, in the tile's style and cloth, at the angle they stand. Slats are a
+blind's whatever the cover is called and wherever it would close from, so the editor asks neither for such a cover,
+only its style and cloth. In Flat it keeps its bar with the slats on it, which is that style's form of them. A cover
+with neither a position nor a tilt position has its keys alone, and the editor shows no Cover section for it.
+
 A glass of ink draws no window: a slider there is a level and nothing moves by itself (docs/PAPER.md).
 
 ## Where it is drawn
 
 - **On a tile** with its position as a control, or with its keys on a tile of two rows, as large as the card has room (`cover_tile::window_layout`,
   docs/RESPONSIVE.md, "A cover's controls by its room"). A blind with its slats chosen gets
-  both windows side by side, also on a tile one row high. A card too low for a window keeps its bar, which closes from
-  the same side.
+  both windows side by side, also on a tile one row high. Where its slats are all the tile shows (a blind that only
+  turns them, or a tile with only them chosen) their window takes the cover's place, as large. A card too low for a
+  window keeps its bar, which closes from the same side.
 - **On the cover's own card**: the window, the slats beside it, the keys under it, with arrows that point the way the
-  cover goes. On a wide, low glass the keys stand beside the window in one stack (`cover_tile::card_keys`): a little
+  cover goes. A blind that only turns its slats has their window alone, with their angle under it. On a wide, low glass the keys stand beside the window in one stack (`cover_tile::card_keys`): a little
   lower where three whole keys just miss, and a blind's slat keys in a second stack, never narrower than a finger.
+  The window is at most 110 by 70 mm, in the middle of the room it leaves: a larger one is no clearer, and every frame
+  of a move draws all of it. Where the card has room for that and a stack of keys beside it (a 10-inch glass), the keys
+  stand there, and a blind's slats get Home Assistant's open, stop and close of them too, under the cover's own, with its
+  slanted arrows (a blind's icon on them would say the whole blind goes up or down).
+  The picture behind a window is worked out once, when it is first drawn; the last one whose window went is kept, so a
+  card closed and opened again shows at once. On a chip with two cores the other one works out every other row of its
+  view. With Debug mode on, the log says what it costs: `Window WxH made in N ms` with its parts, and, once a second
+  while a card's window is drawn, its paints and LVGL's frames around them. On a 10-inch glass (ESP32-P4), a card's
+  window of 656 by 416 pixels: made in 136 ms (408 before the work above), almost all of it the view; the card's
+  objects 4 ms; the first frame of the card 332 ms (599 before), 172 ms when it opens again; its slats move at about
+  ten frames a second.
 - **On a cover group's page**: each cover's bar.
 
 ## How it moves
@@ -124,8 +142,11 @@ to say what Automatic comes to.
 ## What proves it
 
 - `tests/test_cover_look.cpp`, `tests/test_cover_motion.cpp`, `tests/test_cover_scene.cpp`: the rules, the movement and
-  the picture, without a screen.
+  the picture, without a screen, also that slats alone, shut, close their window to its last row.
+- `tests/test_tall_tile.cpp`: where a window goes on a tile of every size, the slats' window alone too.
 - `tests/test_cover_window.py`: the choices against the firmware, what a layout keeps, and which boards have the module.
 - `web/wasm/test_cover_window.mjs`: a finger on a cover in the editor's own firmware.
 - `tools/render/run.py <board> --only cover`: the pictures of every kind, card and bar, and a finger of software that
   drags, taps, lets go, is taken away and takes the cover over on its way, with what the screen sent each time.
+  `COVER_ONLY=turns` draws a blind that only turns its slats, on its tiles and its card, in every style.
+- `web/tests/cover-look.spec.ts`: what the editor's Cover section offers, a blind that only turns its slats too.

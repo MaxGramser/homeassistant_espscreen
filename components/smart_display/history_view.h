@@ -32,7 +32,9 @@ inline std::string clock(int64_t epoch, int32_t offset, bool h24, bool weekday) 
   int hour = seconds / 3600, minute = seconds % 3600 / 60;
   char b[24];
   if (h24) snprintf(b, sizeof(b), "%02d:%02d", hour, minute);
-  else snprintf(b, sizeof(b), "%d:%02d %s", hour % 12 ? hour % 12 : 12, minute, tr(hour < 12 ? txt::time_am : txt::time_pm));
+  else
+    snprintf(b, sizeof(b), "%d:%02d %s", hour % 12 ? hour % 12 : 12, minute,
+             tr(hour < 12 ? txt::time_am : txt::time_pm));
   if (!weekday) return b;
   // Day 0 of the unix epoch was a Thursday; the names count from Sunday.
   int sunday_first = static_cast<int>((((days + 4) % 7) + 7) % 7);
@@ -71,7 +73,10 @@ inline std::string number(float value, int decimals, const std::string &unit) {
   char b[40];
   snprintf(b, sizeof(b), "%.*f", std::clamp(decimals, 0, 4), value);
   std::string text = b, sign;
-  if (text[0] == '-') { sign = "-"; text.erase(0, 1); }
+  if (text[0] == '-') {
+    sign = "-";
+    text.erase(0, 1);
+  }
   auto dot = text.find('.');
   std::string whole = text.substr(0, dot), rest = dot == std::string::npos ? "" : text.substr(dot);
   bool zero = whole.find_first_not_of('0') == std::string::npos && rest.find_first_not_of(".0") == std::string::npos;
@@ -112,7 +117,8 @@ inline int through(float *xs, float *ys, unsigned &n, unsigned capacity, float x
   int nearest = -1;
   for (unsigned i = 0; i < n; ++i) {
     const float distance = std::fabs(xs[i] - x);
-    if (static_cast<int>(i) != keep && distance <= snap && (nearest < 0 || distance < std::fabs(xs[nearest] - x))) nearest = static_cast<int>(i);
+    if (static_cast<int>(i) != keep && distance <= snap && (nearest < 0 || distance < std::fabs(xs[nearest] - x)))
+      nearest = static_cast<int>(i);
   }
   if (nearest >= 0) {
     ys[nearest] = y;
@@ -143,7 +149,7 @@ inline unsigned curve_steps(float spacing, int length) {
 // two points it stays between their values, so a step in a setpoint does not dip below its lowest value and the
 // highest and lowest moment stay on the line. Writes `steps` points per stretch and the last point into `out`
 // (anything with x and y), at most `capacity`; returns how many.
-template<typename Point>
+template <typename Point>
 inline unsigned monotone(const float *xs, const float *ys, unsigned n, unsigned steps, Point *out, unsigned capacity) {
   using Value = decltype(out[0].x);
   auto put = [&](unsigned at, float x, float y) {
@@ -165,10 +171,12 @@ inline unsigned monotone(const float *xs, const float *ys, unsigned n, unsigned 
   }
   tangent[0] = slope[0];
   tangent[n - 1] = slope[n - 2];
-  for (unsigned i = 1; i + 1 < n; ++i)
-    tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0.0f : (slope[i - 1] + slope[i]) / 2;
+  for (unsigned i = 1; i + 1 < n; ++i) tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0.0f : (slope[i - 1] + slope[i]) / 2;
   for (unsigned i = 0; i + 1 < n; ++i) {
-    if (slope[i] == 0) { tangent[i] = tangent[i + 1] = 0; continue; }
+    if (slope[i] == 0) {
+      tangent[i] = tangent[i + 1] = 0;
+      continue;
+    }
     const float a = tangent[i] / slope[i], b = tangent[i + 1] / slope[i], sum = a * a + b * b;
     if (sum > 9) {
       const float scale = 3 / std::sqrt(sum);
@@ -181,7 +189,8 @@ inline unsigned monotone(const float *xs, const float *ys, unsigned n, unsigned 
     const float h = xs[i + 1] - xs[i];
     for (unsigned s = 0; s < steps && count + 1 < capacity; ++s) {
       const float t = static_cast<float>(s) / steps, t2 = t * t, t3 = t2 * t;
-      const float y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * tangent[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * tangent[i + 1];
+      const float y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * tangent[i] +
+                      (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * tangent[i + 1];
       put(count++, xs[i] + t * h, y);
     }
   }

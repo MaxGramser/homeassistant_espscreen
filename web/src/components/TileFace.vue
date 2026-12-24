@@ -1,3 +1,8 @@
+<script lang="ts">
+// Why cards stood without a picture, as the console was told: each reason once for the page.
+const said = new Set<string>();
+</script>
+
 <script setup lang="ts">
 // A tile's card as the screen draws it: the card the firmware drew, cut from the editor's firmware preview
 // (stores/faces.ts useFace, components/GlassFaces.vue, model/faces.ts faceOf). The editor draws no card of its own: the
@@ -10,6 +15,7 @@
 // dimmed until the new one comes: stretched over its new place where the card was made larger, and cut to it from the top
 // left where it was made smaller, so its words are never pressed together. A plugin that runs on a screen only (it brings hardware or
 // entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
+import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import CanvasPicture from "./CanvasPicture.vue";
 import { useSight } from "../composables/useSight";
@@ -74,6 +80,23 @@ const known = computed(() => {
   return { icon: glyph(entities.tileIconCp(props.tile)), ink, ground, kind: plugin ? pluginText(plugin.plugin.name) : kind };
 });
 
+// No card waits for good. One that has no picture after this long stands with its icon, its name and its kind, as in a
+// browser that cannot draw, and can be dragged, added and set as ever; its picture is still asked for and takes its place
+// when it comes. Every wait before a picture has a time of its own, but a card that turned its spinner for as long as the
+// page stood is what a new way to wait looks like, and reads as an editor that hangs. The console says why, each reason
+// once. Not counted: a hidden tab, where nothing is drawn, and the first time, which says itself what it waits for.
+const OVERDUE = 8000;
+const shown = useDocumentVisibility();
+const waits = computed(() => !face.value && !far.value && !unseen.value && !faces.lacking.has(faceKey.value) && !first.without && !first.busy && shown.value !== "hidden");
+const overdue = ref(false);
+const late = useTimeoutFn(() => {
+  overdue.value = true;
+  const why = unknown.value ? "Home Assistant has not said what it can do" : faces.trouble || (faces.stopped ? "the firmware ended"
+    : faces.looking.has(faceKey.value) || faces.reading.has(faceKey.value) ? "its kept picture did not come" : "it was not drawn");
+  if (!said.has(why)) { said.add(why); console.warn(`TileFace: no picture after ${OVERDUE / 1000} s, first for ${props.tile.entity}: ${why}`); }
+}, OVERDUE, { immediate: false });
+watch(waits, (now) => { if (now) late.start(); else { late.stop(); overdue.value = false; } }, { immediate: true });
+
 // A part's place on the card, as a share of the picture, so it stands where the firmware drew it at any zoom.
 const place = (box: Box) => {
   const found = face.value!;
@@ -122,7 +145,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
       <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
-  <span v-else-if="first.without" class="face-wait still named" aria-hidden="true">
+  <span v-else-if="first.without || overdue" class="face-wait still named" aria-hidden="true">
     <span class="mdi" :style="{ color: known.ink, background: known.ground }">{{ known.icon }}</span>
     <span class="words"><b class="nm">{{ name }}</b><small v-if="known.kind !== name">{{ known.kind }}</small></span>
   </span>

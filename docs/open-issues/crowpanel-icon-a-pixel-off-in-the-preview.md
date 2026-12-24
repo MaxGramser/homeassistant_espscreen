@@ -42,6 +42,6 @@ its display's dpi, which the theme scales by, may differ from the preview's.
 
 ## Pointers
 
-- `center_icon` in components/smart_display/runtime_tiles.h
+- `center_icon` in components/smart_display/icon_centre_lvgl.h
 - The editor shows the preview's own drawing of every card, so the pixel shows there too
 - docs/ICONS.md, "An icon in its circle"

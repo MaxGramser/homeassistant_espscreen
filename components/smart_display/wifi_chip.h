@@ -43,7 +43,8 @@ std::string firmware();
 // attempt and the scan is asked again, three times at most. With Wi-Fi `up` the connection is the screen's own (a scan
 // for a better access point) and is never left. Pure (tests/test_wifi_chip.cpp); gives the last answer.
 constexpr int SCAN_AGAIN = 3;
-template <typename Scan, typename Leave> int scan_or_leave(bool up, int refused, Scan &&scan, Leave &&leave) {
+template <typename Scan, typename Leave>
+int scan_or_leave(bool up, int refused, Scan &&scan, Leave &&leave) {
   int answer = scan();
   for (int i = 0; i < SCAN_AGAIN && !up && answer == refused; ++i) {
     leave();
@@ -52,13 +53,14 @@ template <typename Scan, typename Leave> int scan_or_leave(bool up, int refused,
   return answer;
 }
 
-// firmware()'s rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the question goes
-// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the C6
-// and returns its words.
+// firmware()'s rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the
+// question goes over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected,
+// `ask` asks the C6 and returns its words.
 struct FirmwareOnce {
   std::string told;
   int asked = 0;
-  template <typename Up, typename Ask> std::string get(Up &&up, Ask &&ask) {
+  template <typename Up, typename Ask>
+  std::string get(Up &&up, Ask &&ask) {
     if (!told.empty()) return told;
     if (!up()) return "unknown";
     ++asked;

@@ -148,7 +148,7 @@ class Study(run.Run):
         url = self.pictures.url(f'map-full-{self.served}.bmp', body)
         sheet = {'h': self.hits[:16], 'f': focus}
         if focus:
-            # As server.Manager.map_sheet answers: Home Assistant's icon, its word, the value at the right.
+            # As Manager.map_sheet answers: Home Assistant's icon, its word, the value at the right.
             name = STATES[focus]['attributes']['friendly_name']
             sheet['c'] = {'t': name, 'r': [['F0B53', 'Office', 'since 14:02'], ['F0081', 'Battery', '82%'],
                                            ['F0B53', 'Office', '14:02'], ['F0B53', 'Away', '08:31'], ['F0004', 'Home', '07:12']]}

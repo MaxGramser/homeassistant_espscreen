@@ -19,17 +19,21 @@ struct Shown {
   bool slats = false;  // the slats alone, from near by: what turns them
   bool quick = false;  // it moves on a large glass: drawn a little coarser, and whole again at rest
 };
+
 // What the caller lays over the picture: where the moving edge stands, in pixels of the picture, and the rings.
 struct Marks {
   cover_look::Track track;
-  float middle = 0;       // the handle's place across the way it moves
-  float gauge = 0, gauge_from = 0, gauge_to = 0;  // the rail beside the slats their handle runs along (its width, 0 for none)
+  float middle = 0;  // the handle's place across the way it moves
+  float gauge = 0, gauge_from = 0,
+        gauge_to = 0;                // the rail beside the slats their handle runs along (its width, 0 for none)
   float line_from = 0, line_to = 0;  // the opening the target's line crosses
   int ring = 0, ring_y = 0, rings = 0;
   float ring_x[40]{};
 };
-// Draws it in `area`; makes the picture on the first call and again when its size, light or look changed. False when the
-// board has no memory left for it: the caller then draws the cover flat. `marks` is filled either way it returns true.
+
+// Draws it in `area`; makes the picture on the first call and again when its size, light or look changed. False when
+// the board has no memory left for it: the caller then draws the cover flat. `marks` is filled either way it returns
+// true.
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &shown, Marks &marks);
 // Where its edge runs at a size, without drawing.
 Marks marks(int w, int h, const Shown &shown);

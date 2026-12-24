@@ -35,7 +35,7 @@ VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 FIRST_TYPES = frozenset('alarm_control_panel automation binary_sensor button camera climate cover fan image input_boolean input_button '
                         'input_number input_select light lock media_player number person scene screen script select sensor sun switch '
                         'timer vacuum weather'.split())
-TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'drawn', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'attributes', 'shelf'}
+TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'drawn', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'clock', 'grow', 'showcase', 'beside', 'attributes', 'shelf'}
 # What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md): `bytes`
 # measured on a board with PSRAM, `extras` whether it keeps a block of extras. Every type says it, so a new one cannot
 # leave the screen's memory budget guessing; the most a tile may keep is a sanity bound, not a rule.
@@ -284,6 +284,10 @@ def normalise(tile, types, translations, facts, commands=None):
         showcase = data.get('showcase')
         if showcase is not None and showcase not in displays:
             fail(where, f'showcase names {showcase}, which is no display here')
+        # A second face the library shows beside the usual tiles, at each of their sizes (the same section).
+        beside = data.get('beside')
+        if beside is not None and beside not in displays:
+            fail(where, f'beside names {beside}, which is no display here')
         # The size the library's shelf shows a tile of this type at, the one that suits it best (docs/CATALOGUE.md,
         # "The library's tiles"): one cell, a row of two, or two rows of two. A type without it stands at the size it starts at.
         shelf = data.get('shelf')
@@ -312,6 +316,12 @@ def normalise(tile, types, translations, facts, commands=None):
             check_keys(f'{where} energy', energy, {'flow'})
             if domain != 'screen' or 'energy' not in cards_of(data):
                 fail(where, 'energy options belong to the screen\'s energy card')
+        # The clock's faces that can show their seconds (docs/CLOCK_FACES.md, "Seconds"): each one of the clock's displays.
+        clock = data.get('clock')
+        if clock is not None:
+            check_keys(f'{where} clock', clock, {'seconds'})
+            if domain != 'screen' or not set(clock.get('seconds') or []) <= set(displays) or len(set(clock['seconds'])) != len(clock['seconds']):
+                fail(where, 'clock seconds name the screen\'s clock displays, each once')
         memory = data.get('memory')
         if memory is None:
             fail(where, 'says what one tile of it keeps in the memory inside the chip (memory: {bytes: N, extras: true or '
@@ -341,6 +351,7 @@ def normalise(tile, types, translations, facts, commands=None):
             'inline': small_slider(f'{where} inline', domain, data['inline'], controls) if 'inline' in data else None,
             **({'grow': grow} if grow else {}),
             **({'showcase': showcase} if showcase else {}),
+            **({'beside': beside} if beside else {}),
             **({'attributes': attributes(f'{where} attributes', data['attributes'], every)} if data.get('attributes') else {}),
             **({'shelf': shelf} if shelf else {}),
             'toggle': needs(f'{where} toggle', domain, data['toggle']) if 'toggle' in data else None,
@@ -355,6 +366,7 @@ def normalise(tile, types, translations, facts, commands=None):
             **({'favorite': [option(f'{where} favorite {key}', domain, key, value, favorite) for key, value in favorite.items()]}
                if favorite else {}),
             **({'energy': energy} if energy else {}),
+            **({'clock': {'seconds': list(clock['seconds'])}} if clock else {}),
         }
     check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
@@ -387,7 +399,10 @@ def header(catalogue):
              '// The entity types a screen draws, and Home Assistant\'s feature bits of each by the names its source gives them',
              '// (catalogue/_ha.json, read from Home Assistant core by tools/read_ha_source.py), so no firmware code counts bits by hand.',
              '#include <cstdint>', '', 'namespace tile_catalogue {', '',
-             '// Every type a tile can show, the screen\'s own cards (screen.*) included.',
+             '// Every type a tile can show, the screen\'s own cards (screen.*) included, by its Home Assistant domain; OTHER is one',
+             '// this firmware does not know, PLUGIN a tile a plugin draws (it has no entity).',
+             'enum class Domain : uint8_t { ' + ', '.join([d.upper() for d in catalogue['domains']] + ['PLUGIN', 'OTHER']) + ' };',
+             '// Their names, in the order of the enum.',
              'inline constexpr const char *DOMAINS[] = {' + ', '.join(f'"{d}"' for d in catalogue['domains']) + '};', '']
     lines += ['// What one tile of each type keeps in the memory inside the chip besides the tile itself, in bytes, measured on a board',
               '// with PSRAM, and whether it keeps a block of extras (catalogue `memory`, docs/TILE_MEMORY.md): tile_memory.h works out',
@@ -409,13 +424,16 @@ def header(catalogue):
                   for data in catalogue['domains'].values() for e, price in data.get('cards', {}).items()) + '};', '']
     lines += ['// The direct controls each type has on a tile (catalogue `controls`), in the catalogue\'s order: a panel is drawn',
               '// only for a control its type has (tile_controls::has_control, panel_available).',
-              'struct Control { const char *domain; const char *key; };',
+              'struct Control { Domain domain; const char *key; };',
               'inline constexpr Control CONTROLS[] = {' + ', '.join(
-                  f'{{"{d}", "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
+                  f'{{Domain::{d.upper()}, "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
               '// Which of its controls the small slider beside a tile\'s name is, per type that has one (catalogue `inline`',
               '// `control`, tile_controls::inline_kind).',
               'inline constexpr Control INLINE[] = {' + ', '.join(
-                  f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+                  f'{{Domain::{d.upper()}, "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+    lines += ['// The clock\'s faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).',
+              'inline constexpr const char *CLOCK_SECONDS[] = {' + ', '.join(
+                  f'"{key}"' for key in catalogue['domains']['screen'].get('clock', {}).get('seconds', [])) + '};', '']
     keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:

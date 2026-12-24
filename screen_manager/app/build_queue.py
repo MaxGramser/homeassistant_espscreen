@@ -98,7 +98,7 @@ class Build:
         # A person cancelled it (BuildQueue.cancel): it ends `cancelled`, whatever its steps were doing.
         self.cancelled = False
         self.log = None     # the key of its log kept on disk (build_logs.py), from its first ESPHome step
-        # Where its compile ran (build_server.py): 'server' or 'here' after a fallback (its reason in `fallback`), None for
+        # Where its compile ran (build_server/): 'server' or 'here' after a fallback (its reason in `fallback`), None for
         # a build that never asked the server.
         self.where, self.server, self.fallback = None, None, None
         self.ends = []      # called with the build once it ended, whatever the outcome

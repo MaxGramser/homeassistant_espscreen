@@ -65,13 +65,13 @@ export const useEntitiesStore = defineStore("entities", () => {
   // Per entity, the values its second line may say: Home Assistant's own named attributes (app 0.2.105).
   const subtitleValues = ref<Record<string, { key: string; name: string }[] | undefined>>({});
   const askedCapabilities = new Set<string>(), askedSubtitles = new Set<string>(), askedActions = new Set<string>();
-  async function loadCapabilities(entities: string[]) {
+  async function loadCapabilities(entities: string[], wait?: number) {
     const wanted = [...new Set(entities)].filter((id) => !askedCapabilities.has(id) && !id.startsWith("screen."));
     if (!wanted.length) return;
     wanted.forEach((id) => askedCapabilities.add(id));
     try {
       for (let i = 0; i < wanted.length; i += 40)
-        Object.assign(capabilities.value, (await getJson(`capabilities?${query(wanted.slice(i, i + 40))}`)).capabilities || {});
+        Object.assign(capabilities.value, (await getJson(`capabilities?${query(wanted.slice(i, i + 40))}`, wait)).capabilities || {});
     } catch {
       wanted.forEach((id) => askedCapabilities.delete(id));
     }
@@ -144,11 +144,11 @@ export const useEntitiesStore = defineStore("entities", () => {
     }
   }
   /** The states of what the library shows, the first 80 of them. */
-  async function loadLibraryStates(ids: string[], still: Still = always) {
+  async function loadLibraryStates(ids: string[], still: Still = always, wait?: number) {
     const entities = own(ids).slice(0, 80);
     try {
       for (let i = 0; i < entities.length; i += 60) {
-        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`);
+        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`, wait);
         if (!still()) return;
         Object.assign(liveStates.value, values.states || {});
       }
@@ -162,10 +162,14 @@ export const useEntitiesStore = defineStore("entities", () => {
   const learned = reactive(new Set<string>()), toLearn = new Set<string>();
   let lesson: ReturnType<typeof setTimeout> | undefined;
   const PIECE = 40, TOGETHER = 20;
+  // An answer that is not there after this long is no answer (api.ts getJson): the tile is drawn as the plain one, and what
+  // it can do is asked again while it stands in the list (Library.vue loadSoon). Before, a request that was never answered
+  // (the app restarted under the page) left its tiles at their spinner for good, since none was asked for a picture.
+  const LEARN_WAIT = 6000;
   async function learn(ids: string[]) {
     for (let i = 0; i < ids.length; i += PIECE) {
       const some = ids.slice(i, i + PIECE);
-      await Promise.all([loadCapabilities(some), loadLibraryStates(some)]);
+      await Promise.all([loadCapabilities(some, LEARN_WAIT), loadLibraryStates(some, always, LEARN_WAIT)]);
       for (const id of some) learned.add(id);
     }
   }

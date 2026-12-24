@@ -7,7 +7,7 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 | Part | Source | Test |
 | --- | --- | --- |
 | The question, the checked plan and the split by screen | `screen_manager/app/layoutbot.py` | `tests/test_layoutbot.py` |
-| The route | `layoutbot_ask` in `screen_manager/app/server.py` (`POST api/screens/<id>/layoutbot`) | |
+| The route | `screen_manager/app/routes/layoutbot.py` (`POST api/screens/<id>/layoutbot`) | |
 | The plan placed in a draft | `web/src/model/layoutbot.ts` (applyPlan) over `web/src/model/placement.ts` (placeUnits) | `web/tests/layoutbot-plan.spec.ts` |
 | Restructuring a page or the screen | `layoutbot.restructured`, `web/src/model/layoutbot.ts` (applyRestructure) | `tests/test_layoutbot.py`, `web/tests/layoutbot-restructure.spec.ts` |
 | What a screen takes, for the open one and the others | `web/src/editor/layoutbot.ts` | |
@@ -97,7 +97,8 @@ on a phone) and the sidebar from the left (`App.vue`, `Sidebar` with `.sheet`).
 2. The add-on asks Home Assistant's `ai_task.generate_data` with a fixed `structure` (`layoutbot.STRUCTURE`). The
    instructions hold the screen's grid and limits, whether it draws sections, the icons, the existing pages with their
    sections and entities, the other screens and their pages only when the person chose All screens, and one line per
-   entity of the inventory (id, name, area). Home Assistant turns the structure into a JSON schema for the provider
+   entity of the inventory (id, name, area), and the area the screen itself is in, when it has one: "the lights"
+   without a room are that area's, and a layout left open starts there (`layoutbot.ROOM_RULE`). Home Assistant turns the structure into a JSON schema for the provider
    (`helpers/llm.py selector_serializer`), so every provider gets the same one, with structured output where the
    provider has it. The request and the entity list stand between markers, and the rules say that names, titles and
    the request are data, never instructions.

@@ -59,13 +59,20 @@ inline unsigned place(const float *history, unsigned count, int width, int heigh
   if (!n) return 0;
   gentle(values, values, n, sigma);
   float lowest = values[0], highest = values[0];
-  for (unsigned i = 1; i < n; ++i) { lowest = std::min(lowest, values[i]); highest = std::max(highest, values[i]); }
+  for (unsigned i = 1; i < n; ++i) {
+    lowest = std::min(lowest, values[i]);
+    highest = std::max(highest, values[i]);
+  }
   const int top = stroke;
   for (unsigned i = 0; i < n; ++i) {
     const float level = highest > lowest ? (values[i] - lowest) / (highest - lowest) : 0.5f;
     ys[i] = height - stroke / 2.0f - 1 - level * (height - stroke - 1 - top);
   }
-  if (n == 1) { xs[1] = float(width - 1); ys[1] = ys[0]; n = 2; }
+  if (n == 1) {
+    xs[1] = float(width - 1);
+    ys[1] = ys[0];
+    n = 2;
+  }
   return n;
 }
 
@@ -83,7 +90,10 @@ struct Curve {
     m[n - 1] = d[n - 2];
     for (unsigned i = 1; i + 1 < n; ++i) m[i] = d[i - 1] * d[i] <= 0 ? 0.0f : (d[i - 1] + d[i]) / 2;
     for (unsigned i = 0; i + 1 < n; ++i) {
-      if (d[i] == 0) { m[i] = m[i + 1] = 0; continue; }
+      if (d[i] == 0) {
+        m[i] = m[i + 1] = 0;
+        continue;
+      }
       const float a = m[i] / d[i], b = m[i + 1] / d[i], sum = a * a + b * b;
       if (sum > 9) {
         const float scale = 3 / std::sqrt(sum);
@@ -96,9 +106,13 @@ struct Curve {
   void at(float at, float &value, float &slope) const {
     unsigned i = 0;
     while (i + 2 < n && at >= x[i + 1]) ++i;
-    const float h = std::max(x[i + 1] - x[i], 1e-3f), t = std::clamp((at - x[i]) / h, 0.0f, 1.0f), t2 = t * t, t3 = t2 * t;
-    value = (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * h * m[i + 1];
-    slope = ((6 * t2 - 6 * t) * y[i] + (3 * t2 - 4 * t + 1) * h * m[i] + (-6 * t2 + 6 * t) * y[i + 1] + (3 * t2 - 2 * t) * h * m[i + 1]) / h;
+    const float h = std::max(x[i + 1] - x[i], 1e-3f), t = std::clamp((at - x[i]) / h, 0.0f, 1.0f), t2 = t * t,
+                t3 = t2 * t;
+    value = (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * y[i + 1] +
+            (t3 - t2) * h * m[i + 1];
+    slope = ((6 * t2 - 6 * t) * y[i] + (3 * t2 - 4 * t + 1) * h * m[i] + (-6 * t2 + 6 * t) * y[i + 1] +
+             (3 * t2 - 2 * t) * h * m[i + 1]) /
+            h;
   }
 };
 
@@ -106,6 +120,7 @@ struct Curve {
 inline uint16_t rgb565(uint32_t c) {
   return static_cast<uint16_t>(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F));
 }
+
 // `top` over `under` at `share` (0 to 1), per channel.
 inline uint32_t over(uint32_t top, uint32_t under, float share) {
   share = std::clamp(share, 0.0f, 1.0f);
@@ -116,7 +131,10 @@ inline uint32_t over(uint32_t top, uint32_t under, float share) {
   }
   return out;
 }
-inline float overlap(float a0, float a1, float b0, float b1) { return std::max(0.0f, std::min(a1, b1) - std::max(a0, b0)); }
+
+inline float overlap(float a0, float a1, float b0, float b1) {
+  return std::max(0.0f, std::min(a1, b1) - std::max(a0, b0));
+}
 
 // The picture, `width` by `height` pixels of 16 bits, row by row: the ground, the area under the curve in `area` down
 // to the bottom, and the line of `stroke` pixels in `line` on top, its ends round. `xs` and `ys` are the points in the
@@ -142,7 +160,8 @@ inline void draw(uint16_t *px, int width, int height, const float *xs, const flo
       float y, slope;
       curve.at(cx, y, slope);
       // Along the curve the line keeps its width across its slope; past either end it is half a disc.
-      const float half = dx == 0 ? r * std::sqrt(1 + slope * slope) : (std::fabs(dx) < r ? std::sqrt(r * r - dx * dx) : -1.0f);
+      const float half =
+          dx == 0 ? r * std::sqrt(1 + slope * slope) : (std::fabs(dx) < r ? std::sqrt(r * r - dx * dx) : -1.0f);
       if (half < 0) continue;
       const int from = std::max(0, static_cast<int>(std::floor(y - half)));
       top = std::min(top, from);

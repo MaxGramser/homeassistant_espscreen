@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const BACK = 0xf004d, OPEN = 0xf005d, CLOSE = 0xf0045, OPEN_SLATS = 0xf1011, FADED = 127;
+const BACK = 0xf004d, OPEN = 0xf005d, CLOSE = 0xf0045, OPEN_SLATS = 0xf005c, FADED = 127;
 const TILES = [
   { entity: 'cover.blind', name: 'Blind', state: 'open', o: {}, a: { supported_features: 255, current_position: 60, current_tilt_position: 40, device_class: 'blind' } },
   { entity: 'cover.full', name: 'Full', state: 'open', o: {}, a: { supported_features: 15, current_position: 100 } },

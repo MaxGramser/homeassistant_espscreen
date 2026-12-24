@@ -4,11 +4,15 @@
 # What these boards share: the chip (hardware/esp32s3-rgb.yaml), the one I2C bus the GT911 and the expander share, the
 # expander's lines for the touch reset (EXIO1) and the backlight enable (EXIO2), its PWM output for the backlight's
 # level, and the GT911 with its interrupt line on GPIO4. The board file names its panel (`display:` with its pins and
-# timings, the expander's EXIO2 among its enable pins) and its log port, and states `esphome: min_version: 2026.7.0`
-# for the expander. The Waveshare 4 V4.0 has the same expander on other pins, with lines of its own, and does not
-# include this file.
+# timings, the expander's EXIO2 among its enable pins) and its log port. The Waveshare 4 V4.0 has the same expander on
+# other pins, with lines of its own, and does not include this file.
 packages:
   chip: !include esp32s3-rgb.yaml
+  touch_panel: !include parts/gt911.yaml
+
+esphome:
+  # ESPHome has the expander, `waveshare_io_ch32v003` below, from 2026.7.0.
+  min_version: 2026.7.0
 
 # The GT911 and the expander share the board's only I2C bus.
 i2c:
@@ -40,11 +44,7 @@ output:
 # The GT911's reset line hangs on the expander; its interrupt line is GPIO4, which ESPHome holds low while the chip
 # resets so that it answers at 0x5D, as Waveshare's own code does. It reports pixels of the panel.
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     interrupt_pin: GPIO4
     reset_pin:
       waveshare_io_ch32v003: expander

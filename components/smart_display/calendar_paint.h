@@ -14,8 +14,10 @@ namespace cc = calendar_card;
 // A plan's paint as this look draws it: the theme's roles, and a calendar's own colour from the card's data.
 inline uint32_t colour(cc::Paint p, const std::vector<uint32_t> &colors) {
   // The room's state (calendar_card FREE_COLOUR, BUSY_COLOUR): Home Assistant's green and red, painted as a calendar's.
-  const uint32_t key = p.cal == cc::FREE_COLOUR ? theme::ha::GREEN : p.cal == cc::BUSY_COLOUR ? theme::ha::RED
-                       : p.cal < colors.size() ? colors[p.cal] : theme::ha::BLUE;
+  const uint32_t key = p.cal == cc::FREE_COLOUR   ? theme::ha::GREEN
+                       : p.cal == cc::BUSY_COLOUR ? theme::ha::RED
+                       : p.cal < colors.size()    ? colors[p.cal]
+                                                  : theme::ha::BLUE;
   // Every role as a part of the theme: the head's circle is a disc that says a state (an event running or none),
   // now is a mark, and a calendar's own colour is the theme's calendar parts.
   switch (p.role) {
@@ -48,14 +50,17 @@ inline uint32_t colour(cc::Paint p, const std::vector<uint32_t> &colors) {
     default: return theme::hex(theme::INK);
   }
 }
+
 using Faces = std::array<const lv_font_t *, cc::FACES>;
 inline bool meets(const lv_area_t &clip, int x1, int y1, int x2, int y2) {
   return x1 <= clip.x2 && x2 >= clip.x1 && y1 <= clip.y2 && y2 >= clip.y1;
 }
+
 // Paints `sc` with its origin at (ox, oy); only what meets the layer's clip area is handed to LVGL, so a scroll redraws
 // the strip that comes into view, not the day. The boxes, then the texts; a scene with a layer above (Scene::lift)
 // paints that layer's boxes and texts after all the rest.
-inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const Faces &faces, const std::vector<uint32_t> &colors) {
+inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const Faces &faces,
+                  const std::vector<uint32_t> &colors) {
   const lv_area_t clip = layer->_clip_area;
   auto boxes = [&](size_t from, size_t to) {
     for (size_t i = from; i < to; ++i) {
@@ -80,8 +85,10 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
       // keyboard's shift).
       if (const int rim = theme::shape_rim(); rim && !b.border && b.radius > 0 && d.bg_opa) {
         const auto role = b.paint.role;
-        const bool own_blank = (role == cc::CAL_KEY || role == cc::CAL_KEY_PAST) && colour(b.paint, colors) == theme::hex(theme::CARD);
-        if (own_blank || role == cc::ACCENT_TINT || role == cc::CAL_BLOCK || role == cc::CAL_BLOCK_PAST || role == cc::OFF_TINT || role == cc::TRACK || role == cc::KEY) {
+        const bool own_blank =
+            (role == cc::CAL_KEY || role == cc::CAL_KEY_PAST) && colour(b.paint, colors) == theme::hex(theme::CARD);
+        if (own_blank || role == cc::ACCENT_TINT || role == cc::CAL_BLOCK || role == cc::CAL_BLOCK_PAST ||
+            role == cc::OFF_TINT || role == cc::TRACK || role == cc::KEY) {
           d.border_width = rim;
           d.border_color = lv_color_hex(theme::hex(theme::INK));
           d.border_opa = LV_OPA_COVER;
@@ -92,7 +99,8 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
         // Cut to its strip: the shape keeps its corners, only the part inside the strip is drawn.
         const lv_area_t keep = layer->_clip_area;
         const lv_area_t both{std::max<int32_t>(keep.x1, ox + b.cx), std::max<int32_t>(keep.y1, oy + b.cy),
-                             std::min<int32_t>(keep.x2, ox + b.cx + b.cw - 1), std::min<int32_t>(keep.y2, oy + b.cy + b.ch - 1)};
+                             std::min<int32_t>(keep.x2, ox + b.cx + b.cw - 1),
+                             std::min<int32_t>(keep.y2, oy + b.cy + b.ch - 1)};
         if (both.x1 > both.x2 || both.y1 > both.y2) continue;
         layer->_clip_area = both;
         lv_draw_rect(layer, &d, &a);
@@ -114,7 +122,9 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
       d.font = f;
       d.color = lv_color_hex(colour(t.paint, colors));
       d.text = t.s.c_str();
-      d.align = t.align == cc::CENTRE ? LV_TEXT_ALIGN_CENTER : t.align == cc::RIGHT ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT;
+      d.align = t.align == cc::CENTRE  ? LV_TEXT_ALIGN_CENTER
+                : t.align == cc::RIGHT ? LV_TEXT_ALIGN_RIGHT
+                                       : LV_TEXT_ALIGN_LEFT;
       // The plan already fitted the line to its box; a glyph's overhang may not wrap a left-aligned line onto a second.
       if (t.align == cc::LEFT) d.flag = LV_TEXT_FLAG_EXPAND;
       lv_area_t a{x1, y1, x1 + t.w - 1, y1 + h - 1};
@@ -127,21 +137,26 @@ inline void paint(lv_layer_t *layer, const cc::Scene &sc, int ox, int oy, const 
   boxes(nb, sc.boxes.size());
   texts(nt, sc.texts.size());
 }
+
 // The hit under a point in the scene's coordinates (the last one drawn wins: sheets lie over the page).
 inline const cc::Hit *hit(const cc::Scene &sc, int x, int y) {
   for (auto it = sc.hits.rbegin(); it != sc.hits.rend(); ++it)
     if (x >= it->x && x < it->x + it->w && y >= it->y && y < it->y + it->h) return &*it;
   return nullptr;
 }
+
 // The shape a press of `hit` shows on: the key drawn in its touch area, with its own corners, else the area itself.
 inline cc::Hit pressed_shape(const cc::Scene &sc, const cc::Hit &hit, int &radius) {
   cc::Hit out = hit;
   int best = 0;
   for (const auto &b : sc.boxes) {
     if (!b.opa || b.x < hit.x || b.y < hit.y || b.x + b.w > hit.x + hit.w || b.y + b.h > hit.y + hit.h) continue;
-    if (b.w * b.h <= best || b.w * b.h * 3 < hit.w * hit.h) continue;   // a mark in a row is not the row
+    if (b.w * b.h <= best || b.w * b.h * 3 < hit.w * hit.h) continue;  // a mark in a row is not the row
     best = b.w * b.h;
-    out.x = b.x; out.y = b.y; out.w = b.w; out.h = b.h;
+    out.x = b.x;
+    out.y = b.y;
+    out.w = b.w;
+    out.h = b.h;
     radius = b.radius;
   }
   return out;

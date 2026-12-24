@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import FIRMWARE_VERSION, discover
-import firmware
+from firmware import profiles as profile_files
 from firmware import Firmware
 import updates
 from updates import Updater, parse_version
@@ -92,8 +92,8 @@ class ProfileNameTests(unittest.TestCase):
             a.write_text('esphome:\n  name: a\n  friendly_name: A\n')
             b.write_text('esphome:\n  name: b\n  friendly_name: B\n')
             parsed = []
-            original = firmware.profile_meta
-            firmware.profile_meta = lambda text: parsed.append(text) or original(text)
+            original = profile_files.profile_meta
+            profile_files.profile_meta = lambda text: parsed.append(text) or original(text)
             try:
                 self.assertEqual(set(f.profile_names()), {'a.yaml', 'b.yaml'})
                 self.assertEqual(len(parsed), 2)
@@ -109,7 +109,7 @@ class ProfileNameTests(unittest.TestCase):
                 self.assertEqual(set(f.profile_names()), {'b.yaml'})
                 self.assertEqual(len(parsed), 3)
             finally:
-                firmware.profile_meta = original
+                profile_files.profile_meta = original
 
 
 class FakeFirmware:
@@ -142,7 +142,7 @@ class FakeFirmware:
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class UpdaterTests(unittest.IsolatedAsyncioTestCase):
     def setup_manager(self, path, outcome='success'):
-        from server import Manager
+        from manager import Manager
         class HA:
             online = True
             time_zone = timezone.utc

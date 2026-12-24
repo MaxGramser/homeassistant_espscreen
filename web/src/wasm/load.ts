@@ -2,6 +2,8 @@ import type { FirmwarePreviewModule } from "./firmware_preview.js";
 import { firmware, fonts } from "virtual:firmware-preview-files";
 import { arriving } from "../model/arrival";
 import { profileOf, type GlassKind } from "../model/preview";
+import { outNow } from "../api";
+import { noAnswer } from "../model/within";
 
 // A plugin's own code for the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): a module the add-on checked and
 // handed over (stores/plugin-code.ts), built for this preview (web/wasm/build_plugin.py).
@@ -27,6 +29,9 @@ async function received(response: Response, came: (bytes: number) => void): Prom
   for (const piece of pieces) { whole.set(piece, at); at += piece.byteLength; }
   return whole.buffer;
 }
+// A download of which nothing came in for this long will not come: it failed, and is asked again by the next. One that comes
+// in slowly takes as long as it takes.
+const STALLED = 15000;
 // One download for every preview on the page, kept for the next one; one that failed is asked again by the next.
 const kept = new Map<string, Promise<unknown>>();
 function once<T>({ url, size }: { url: string; size: number }, made: (bytes: ArrayBuffer) => Promise<T> | T): Promise<T> {
@@ -34,9 +39,19 @@ function once<T>({ url, size }: { url: string; size: number }, made: (bytes: Arr
   if (!found) {
     const { came, done, lost } = arriving(size);
     found = (async () => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`The preview's firmware did not load (${response.status} ${response.statusText}).`);
-      return made(await unpack(await received(response, came)));
+      const stop = new AbortController(), still = () => setTimeout(() => stop.abort(noAnswer()), STALLED);
+      let timer = still(), file: ArrayBuffer, got = 0;
+      try {
+        const response = await fetch(url, { signal: stop.signal });
+        if (!response.ok) throw new Error(`The preview's firmware did not load (${response.status} ${response.statusText}).`);
+        file = await received(response, (bytes) => { clearTimeout(timer); timer = still(); got += bytes; came(bytes); });
+      } catch (e) {
+        // Given up here, and said in our words with what else was out (api.ts): a browser says only that it was ended.
+        if (!stop.signal.aborted) throw e;
+        console.warn(`load: ${url.split("/").pop()} stood still for ${STALLED / 1000} s at ${got} of ${size} bytes; out with it: ${outNow() || "nothing"}`);
+        throw stop.signal.reason;
+      } finally { clearTimeout(timer); }
+      return made(await unpack(file));
     })();
     found.then(done, () => { lost(); kept.delete(url); });
     kept.set(url, found);

@@ -68,7 +68,7 @@ Under Standby and Night stands a **Screensaver** card:
   Photos once a folder is, Camera once a camera is, and the Clock always. A plugin's step of its own is offered once it
   is in the order.
 - **Clock face**: Digital, Glass, Classic, Bauhaus, the faces of the clock library (docs/CLOCK_FACES.md: Stack, Ring, Fan,
-  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), and the clock face of every plugin this screen runs (Flip clock).
+  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), Weather, and the clock face of every plugin this screen runs (Flip clock).
 - **Music face** and **Photos face**: the step's own picture (Standard) or a plugin's face for it (Vinyl deck, Photo
   clock). A row shows only when there is something to choose: on a screen without such a plugin it is not there.
 
@@ -119,9 +119,15 @@ choice shown as a small picture of your own glass:
 - **Bauhaus**: the whole glass is a grid of squares, each a circle, a half or quarter circle, a half square or stripes
   in red, yellow, blue, black and cream, with a round clock on top.
 
+- **Weather**: the digital clock on the sky outside, moving as a weather tile's Sky does (docs/SCENES.md): sun, clouds,
+  rain, snow, lightning, a slow sunset, the moon and the stars. The weather is the one chosen under Temperature, and Home
+  Assistant's first when none is. It has the row of entities, as Digital has. With
+  **Show the clock** off the glass is the weather alone: no time, date or temperature. Without a weather in Home Assistant the
+  screen shows Digital.
 - **The clock library** (docs/CLOCK_FACES.md): Stack, Ring, Fan, Sun, Dots, Words, LCD, Wandering hour, One dot and
-  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look** and nothing else to set; none has
-  a seconds hand. Sun shows the daylight of Home Assistant's sun.
+  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look**. Sun shows the
+  daylight of Home Assistant's sun. Stack, Fan, LCD, One dot and Pride have **Seconds**, off to start with
+  (docs/CLOCK_FACES.md, "Seconds").
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
 seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
@@ -199,9 +205,14 @@ has.
   measure and word each item, and `header_bar::centre`, beside the bar's `place`, centres the line with the bar's gaps
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
+- **The weather behind the clock** is the module `scene_tiles`. The choice's `face` is `sky`; a screen whose hello lists
+  `weather_sky` gets `sky` in the clock's message (`screen_saver.sky`): the condition `c`, what is measured beside it `a`
+  (`weather_air.py`, with the hourly forecast the app fetches for it) and today's sunrise and sunset `sr`, `ss`,
+  with `o` 1 for the weather alone (`sky_clock` false in the choice). Any other
+  screen gets the digital clock. `scene_tiles::saver` draws it; the words are the digital clock's own.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
   The choice holds `face` (`digital`, `glass`, `classic`, `bauhaus` or a face of the clock library, `LIBRARY_FACES`), `numerals` (0, 4 or 12), `seconds`,
-  `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
+  `library_seconds` (a library face's seconds, docs/CLOCK_FACES.md), `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
   the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
   or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
   (`core.is_paper`) and true for any other, and the editor shows the same (`minuteHandOf` in

@@ -29,6 +29,7 @@ struct Record {
   uint32_t count;     // how many of `at` hold an address
   uint32_t at[MOST];  // the words of its stack that point at code, newest first: the calls that led to the abort
 };
+
 __NOINIT_ATTR Record record;
 Record taken{};
 bool had = false;
@@ -104,8 +105,9 @@ void IRAM_ATTR __attribute__((noreturn)) __wrap_panic_abort(const char *details)
     const auto *from = static_cast<const uint32_t *>(__builtin_frame_address(0));
     const auto *end = reinterpret_cast<const uint32_t *>(snapshot.pxEndOfStack);
     if (from < end)
-      abort_record::record.count = loop_record::scan(from, end, abort_record::record.at, abort_record::MOST,
-                                                     [](uint32_t w) { return esp_ptr_executable(reinterpret_cast<const void *>(w)); });
+      abort_record::record.count =
+          loop_record::scan(from, end, abort_record::record.at, abort_record::MOST,
+                            [](uint32_t w) { return esp_ptr_executable(reinterpret_cast<const void *>(w)); });
     const char *name = pcTaskGetName(self);
     int n = 0;
     for (; name != nullptr && name[n] != '\0' && n < 15; ++n) abort_record::record.task[n] = name[n];

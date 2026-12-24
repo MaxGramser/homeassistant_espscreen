@@ -42,6 +42,14 @@ goes there and back rests where it began. An animation that keeps time for somet
 is not motion and keeps LVGL's own call. Whoever draws again by itself, once a frame or once a second, asks `still()`
 and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
 
+## A tile that waits
+
+A tile whose device has not been heard of a second after a finger asked something of it breathes with its icon: down to
+40 % and back in 1.6 seconds, eased both ways, for as long as it waits, and in 200 ms up to the whole colour once
+something is heard (`wait_sign_lvgl.h`; docs/OPTIMISTIC.md, "The wait"). It is a style animation of one small part, so
+every board has it, the CYD too, and nothing of the tile but the icon is drawn again. A value that has to go back glides
+there in 300 ms (`slider_follow`).
+
 ## A dissolve
 
 `dissolve.h` lets an opaque part of the glass, a photo in its place, go over into its next look. LVGL would draw both

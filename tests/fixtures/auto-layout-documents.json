@@ -858,40 +858,6 @@
        "id": "0000000000000039",
        "content": {
         "kind": "entity",
-        "entityId": "binary_sensor.balcony_door"
-       },
-       "appearance": {
-        "label": "Balcony door"
-       },
-       "interaction": {},
-       "placement": {
-        "row": 2,
-        "column": 2,
-        "columns": 1,
-        "rows": 1
-       }
-      },
-      {
-       "id": "000000000000003a",
-       "content": {
-        "kind": "entity",
-        "entityId": "scene.evening"
-       },
-       "appearance": {
-        "label": "Evening"
-       },
-       "interaction": {},
-       "placement": {
-        "row": 2,
-        "column": 3,
-        "columns": 1,
-        "rows": 1
-       }
-      },
-      {
-       "id": "000000000000003b",
-       "content": {
-        "kind": "entity",
         "entityId": "vacuum.robot"
        },
        "appearance": {
@@ -901,10 +867,44 @@
         "controls": "map_rooms"
        },
        "placement": {
-        "row": 3,
+        "row": 2,
         "column": 2,
         "columns": 3,
         "rows": 2
+       }
+      },
+      {
+       "id": "000000000000003a",
+       "content": {
+        "kind": "entity",
+        "entityId": "binary_sensor.balcony_door"
+       },
+       "appearance": {
+        "label": "Balcony door"
+       },
+       "interaction": {},
+       "placement": {
+        "row": 4,
+        "column": 0,
+        "columns": 1,
+        "rows": 1
+       }
+      },
+      {
+       "id": "000000000000003b",
+       "content": {
+        "kind": "entity",
+        "entityId": "scene.evening"
+       },
+       "appearance": {
+        "label": "Evening"
+       },
+       "interaction": {},
+       "placement": {
+        "row": 4,
+        "column": 1,
+        "columns": 1,
+        "rows": 1
        }
       },
       {
@@ -921,7 +921,7 @@
        "interaction": {},
        "placement": {
         "row": 4,
-        "column": 0,
+        "column": 2,
         "columns": 2,
         "rows": 1
        }
@@ -964,9 +964,9 @@
        "title": "Devices",
        "icon": "power-plug",
        "placement": {
-        "row": 2,
-        "column": 2,
-        "columns": 3,
+        "row": 4,
+        "column": 0,
+        "columns": 2,
         "rows": 1
        }
       }
@@ -1123,6 +1123,24 @@
        "id": "000000000000004a",
        "content": {
         "kind": "entity",
+        "entityId": "camera.front"
+       },
+       "appearance": {
+        "label": "Camera",
+        "display": "live"
+       },
+       "interaction": {},
+       "placement": {
+        "row": 2,
+        "column": 0,
+        "columns": 2,
+        "rows": 2
+       }
+      },
+      {
+       "id": "000000000000004b",
+       "content": {
+        "kind": "entity",
         "entityId": "todo.shopping_list"
        },
        "appearance": {
@@ -1131,27 +1149,9 @@
        "interaction": {},
        "placement": {
         "row": 2,
-        "column": 0,
-        "columns": 2,
-        "rows": 3
-       }
-      },
-      {
-       "id": "000000000000004b",
-       "content": {
-        "kind": "entity",
-        "entityId": "weather.home"
-       },
-       "appearance": {
-        "label": "Home",
-        "display": "forecast"
-       },
-       "interaction": {},
-       "placement": {
-        "row": 2,
         "column": 2,
         "columns": 2,
-        "rows": 2
+        "rows": 3
        }
       }
      ],
@@ -1209,10 +1209,11 @@
        "id": "0000000000000051",
        "content": {
         "kind": "entity",
-        "entityId": "alarm_control_panel.house"
+        "entityId": "weather.home"
        },
        "appearance": {
-        "label": "Alarm"
+        "label": "Home",
+        "display": "forecast"
        },
        "interaction": {},
        "placement": {
@@ -1226,11 +1227,10 @@
        "id": "0000000000000052",
        "content": {
         "kind": "entity",
-        "entityId": "camera.front"
+        "entityId": "alarm_control_panel.house"
        },
        "appearance": {
-        "label": "Living room",
-        "display": "live"
+        "label": "Alarm"
        },
        "interaction": {},
        "placement": {
@@ -1252,6 +1252,26 @@
        "interaction": {},
        "placement": {
         "row": 2,
+        "column": 2,
+        "columns": 2,
+        "rows": 2
+       }
+      },
+      {
+       "id": "0000000000000054",
+       "content": {
+        "kind": "entity",
+        "entityId": "calendar.birthdays"
+       },
+       "appearance": {
+        "label": "Calendar",
+        "calendarEntities": [
+         "calendar.family"
+        ]
+       },
+       "interaction": {},
+       "placement": {
+        "row": 2,
         "column": 0,
         "columns": 2,
         "rows": 2
@@ -1261,7 +1281,7 @@
      "topbar": {
       "leading": [
        {
-        "id": "0000000000000054",
+        "id": "0000000000000055",
         "kind": "home"
        }
       ],
@@ -1271,7 +1291,7 @@
       },
       "trailing": [
        {
-        "id": "0000000000000055",
+        "id": "0000000000000056",
         "type": "clock"
        }
       ]
@@ -1279,26 +1299,26 @@
      "icon": "home",
      "sections": [
       {
-       "id": "0000000000000056",
+       "id": "0000000000000057",
        "title": "Security",
        "icon": "shield-home",
        "placement": {
         "row": 0,
-        "column": 0,
-        "columns": 5,
+        "column": 2,
+        "columns": 3,
         "rows": 5
        }
       }
      ]
     },
     {
-     "id": "0000000000000057",
+     "id": "0000000000000058",
      "navigation": {
       "excludeFromPagination": false
      },
      "tiles": [
       {
-       "id": "0000000000000058",
+       "id": "0000000000000059",
        "content": {
         "kind": "entity",
         "entityId": "light.kitchen"
@@ -1317,7 +1337,7 @@
        }
       },
       {
-       "id": "0000000000000059",
+       "id": "000000000000005a",
        "content": {
         "kind": "entity",
         "entityId": "light.kitchen_counter"
@@ -1334,7 +1354,7 @@
        }
       },
       {
-       "id": "000000000000005a",
+       "id": "000000000000005b",
        "content": {
         "kind": "entity",
         "entityId": "light.kitchen_spot"
@@ -1351,7 +1371,7 @@
        }
       },
       {
-       "id": "000000000000005b",
+       "id": "000000000000005c",
        "content": {
         "kind": "entity",
         "entityId": "switch.coffee"
@@ -1368,7 +1388,7 @@
        }
       },
       {
-       "id": "000000000000005c",
+       "id": "000000000000005d",
        "content": {
         "kind": "entity",
         "entityId": "light.hall"
@@ -1385,7 +1405,7 @@
        }
       },
       {
-       "id": "000000000000005d",
+       "id": "000000000000005e",
        "content": {
         "kind": "entity",
         "entityId": "light.bath_1"
@@ -1402,7 +1422,7 @@
        }
       },
       {
-       "id": "000000000000005e",
+       "id": "000000000000005f",
        "content": {
         "kind": "entity",
         "entityId": "light.bath_mirror"
@@ -1419,7 +1439,7 @@
        }
       },
       {
-       "id": "000000000000005f",
+       "id": "0000000000000060",
        "content": {
         "kind": "entity",
         "entityId": "switch.boiler"
@@ -1436,7 +1456,7 @@
        }
       },
       {
-       "id": "0000000000000060",
+       "id": "0000000000000061",
        "content": {
         "kind": "entity",
         "entityId": "media_player.sonos_bedroom"
@@ -1454,7 +1474,7 @@
        }
       },
       {
-       "id": "0000000000000061",
+       "id": "0000000000000062",
        "content": {
         "kind": "entity",
         "entityId": "light.bedroom"
@@ -1471,7 +1491,7 @@
        }
       },
       {
-       "id": "0000000000000062",
+       "id": "0000000000000063",
        "content": {
         "kind": "entity",
         "entityId": "cover.curtains"
@@ -1491,7 +1511,7 @@
      "topbar": {
       "leading": [
        {
-        "id": "0000000000000063",
+        "id": "0000000000000064",
         "kind": "home"
        }
       ],
@@ -1501,14 +1521,14 @@
       },
       "trailing": [
        {
-        "id": "0000000000000064",
+        "id": "0000000000000065",
         "type": "clock"
        }
       ]
      },
      "sections": [
       {
-       "id": "0000000000000065",
+       "id": "0000000000000066",
        "title": "Kitchen",
        "icon": "silverware-fork-knife",
        "summary": "sensor.kitchen_temperature",
@@ -1520,7 +1540,7 @@
        }
       },
       {
-       "id": "0000000000000066",
+       "id": "0000000000000067",
        "title": "Bathroom",
        "icon": "shower",
        "placement": {
@@ -1531,7 +1551,7 @@
        }
       },
       {
-       "id": "0000000000000067",
+       "id": "0000000000000068",
        "title": "Bedroom",
        "icon": "bed",
        "summary": "sensor.bedroom_temperature",
@@ -1545,31 +1565,11 @@
      ]
     },
     {
-     "id": "0000000000000068",
+     "id": "0000000000000069",
      "navigation": {
       "excludeFromPagination": false
      },
      "tiles": [
-      {
-       "id": "0000000000000069",
-       "content": {
-        "kind": "entity",
-        "entityId": "calendar.birthdays"
-       },
-       "appearance": {
-        "label": "Calendar",
-        "calendarEntities": [
-         "calendar.family"
-        ]
-       },
-       "interaction": {},
-       "placement": {
-        "row": 0,
-        "column": 0,
-        "columns": 2,
-        "rows": 2
-       }
-      },
       {
        "id": "000000000000006a",
        "content": {
@@ -1584,7 +1584,7 @@
        },
        "placement": {
         "row": 0,
-        "column": 2,
+        "column": 0,
         "columns": 2,
         "rows": 2
        }
@@ -1600,8 +1600,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 2,
-        "column": 0,
+        "row": 0,
+        "column": 2,
         "columns": 1,
         "rows": 1
        }
@@ -1617,8 +1617,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 2,
-        "column": 1,
+        "row": 0,
+        "column": 3,
         "columns": 1,
         "rows": 1
        }
@@ -1634,8 +1634,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 2,
-        "column": 2,
+        "row": 0,
+        "column": 4,
         "columns": 1,
         "rows": 1
        }
@@ -1651,8 +1651,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 3,
-        "column": 0,
+        "row": 1,
+        "column": 2,
         "columns": 1,
         "rows": 1
        }
@@ -1668,8 +1668,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 3,
-        "column": 1,
+        "row": 1,
+        "column": 3,
         "columns": 1,
         "rows": 1
        }
@@ -1685,8 +1685,8 @@
        },
        "interaction": {},
        "placement": {
-        "row": 3,
-        "column": 2,
+        "row": 1,
+        "column": 4,
         "columns": 1,
         "rows": 1
        }
@@ -1717,10 +1717,10 @@
        "title": "Scenes",
        "icon": "palette",
        "placement": {
-        "row": 2,
-        "column": 0,
+        "row": 0,
+        "column": 2,
         "columns": 3,
-        "rows": 3
+        "rows": 2
        }
       }
      ]

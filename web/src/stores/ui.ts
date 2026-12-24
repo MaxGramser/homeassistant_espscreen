@@ -13,13 +13,13 @@ import { flagSerializer, usePreference } from "../composables/usePreference";
 import { showText } from "../composables/useConfirm";
 import { atMost, useAtMost } from "../composables/useWidths";
 import { iconsRoute, overrideRoute, reportRoute, router } from "../router";
-import { APP_SETTINGS_PARTS, EVENT_PARTS, SCREEN_SETTINGS_PARTS, type AppSettingsPart, type EventPart as EventKind, type ScreenSettingsPart } from "../model/settings-parts";
+import { APP_SETTINGS_PARTS, SCREEN_SETTINGS_PARTS, type AppSettingsPart, type ScreenSettingsPart } from "../model/settings-parts";
 
 // ---- Routes: the pages of the app as the code names them, "" for the main view (the open screen, else the overview) ----
 // The address itself is the router's (router.ts: #/settings, #/screens/<id>, ...); these names stay for every caller.
 export const routes = ["", "#settings", "#new-screen", "#firmware", "#events", "#override", "#plugins", "#report", "#icons"] as const;
-/** The parts of Events (#/events/<kind>): model/settings-parts.ts EVENT_PARTS. */
-export { EVENT_PARTS as eventKinds, type EventPart as EventKind } from "../model/settings-parts";
+/** A part of Events (#/events/<kind>): one of EVENT_PARTS (model/settings-parts.ts) or a source of signals by its id. */
+export type EventKind = string;
 export type Route = (typeof routes)[number];
 export type Toast = { message: string; action?: { label: string; run: () => void } };
 // What was copied, each with its own sentences so every language can say it its own way.
@@ -27,13 +27,14 @@ export type Copied = "api_key" | "log" | "layout_json" | "action_name" | "yaml" 
 
 export const useUiStore = defineStore("ui", () => {
   // ---- Toasts ----
-  // A toast goes by itself after five seconds, eight when it offers something to do (Undo); a new one starts the count again.
+  // A toast goes by itself after five seconds, eight when it offers something to do (Undo), or after the time
+  // given for one that takes longer to read; a new one starts the count again.
   const notice = ref<Toast | null>(null);
   let toastMs = 5000;
   const toastExpiry = useTimeoutFn(() => { notice.value = null; }, () => toastMs, { immediate: false });
-  function toast(message: string, action?: Toast["action"]) {
+  function toast(message: string, action?: Toast["action"], ms = action ? 8000 : 5000) {
     notice.value = { message, action };
-    toastMs = action ? 8000 : 5000;
+    toastMs = ms;
     toastExpiry.start();
   }
   function dismissToast() {
@@ -178,7 +179,7 @@ export const useUiStore = defineStore("ui", () => {
   // The part of Events that is open (#/events/<kind>), or null for the list of its parts (#/events).
   const eventsKind = computed<EventKind | null>(() => {
     const kind = current.value.name === "events" ? current.value.params.kind : undefined;
-    return (EVENT_PARTS as readonly unknown[]).includes(kind) ? (kind as EventKind) : null;
+    return kind ? String(kind) : null;
   });
   function openEvents(kind: EventKind | null) { return router.push(kind ? { name: "events", params: { kind } } : { name: "events" }); }
   // The part of Settings that is open (#/settings/<part>), or null for the list of its parts.

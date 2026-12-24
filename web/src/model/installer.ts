@@ -57,16 +57,8 @@ export function boardOrientations(board: BoardChoice | undefined): (BoardOrienta
     .filter((row) => row.side && row.side.columns > 0 && row.side.rows > 0);
   return sides.length === 2 ? sides.map((row) => ({ key: row.key, ...(row.side as BoardOrientation) })) : [];
 }
-/** The grids a board takes the way it hangs (app 0.4.85): from its least to its most, the board's own when it says none. */
-export const gridRange = (side: BoardOrientation | undefined) =>
-  ({ min: side?.min || [1, 1], max: side?.max || [side?.columns || 2, side?.rows || 3] }) as { min: [number, number]; max: [number, number] };
 /** The grid a board starts with the way it hangs: the best that board has. */
 export const bestGrid = (side: BoardOrientation | undefined): Grid => ({ columns: side?.columns || 2, rows: side?.rows || 3 });
-/** Whether one axis of the grid may go a step up or down and stay within the range. */
-export function canStep(grid: Grid, range: ReturnType<typeof gridRange>, axis: keyof Grid, by: number) {
-  const index = axis === "columns" ? 0 : 1;
-  return grid[axis] + by >= range.min[index] && grid[axis] + by <= range.max[index];
-}
 /** The drawing of a board on the list: lying down, with the cells of one page. */
 export function boardArt(board: BoardChoice) {
   const side = board.orientations.landscape;
@@ -89,17 +81,20 @@ export function portLabel(port: string) {
   const id = port.replace(/^\/dev\/serial\/by-id\/usb-/, "").replace(/-if\d+(-port\d+)?$/, "").replace(/_/g, " ");
   return `USB · ${id === port ? port.replace(/^\/dev\//, "") : id}`;
 }
+/** A room of the home, Home Assistant's area: one it has (`id`), or a new one that is made once the screen is there. */
+export type Room = { id?: string; name: string };
+export type Area = { id: string; name: string; floor?: string };
 export type InstallForm = { board: string; orientation: Orientation; grid: Grid; choices: Record<string, string>; friendly_name: string; name: string;
-  wifi_ssid: string; wifi_password: string; target: string };
-/** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, the grid
- * only when it is not the board's best, the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
+  room: Room | null; wifi_ssid: string; wifi_password: string; target: string };
+/** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, never a
+ * grid (the screen starts with the board's best), the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
  * download. */
-export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; gridChosen: boolean; wifiMissing: readonly string[] | null; browser: boolean }) {
+export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean }) {
   const payload: Record<string, unknown> = { board: form.board, orientation: form.orientation, friendly_name: form.friendly_name, name: form.name,
     target: options.browser ? "download" : form.target };
   const picked = Object.fromEntries(options.choices.filter((choice) => form.choices[choice.key] !== choice.options[0]).map((choice) => [choice.key, form.choices[choice.key]]));
   if (Object.keys(picked).length) payload.choices = picked;
-  if (options.gridChosen) payload.grid = { ...form.grid };
+  if (form.room) payload.area = form.room.id ? { id: form.room.id } : { name: form.room.name };
   if (options.wifiMissing) {
     if (options.wifiMissing.includes("wifi_ssid")) payload.wifi_ssid = form.wifi_ssid;
     if (options.wifiMissing.includes("wifi_password")) payload.wifi_password = form.wifi_password;
@@ -159,6 +154,18 @@ export function areaNames(entities: readonly { area?: string }[], taken: readonl
   for (const entity of entities) if (entity.area) count.set(entity.area, (count.get(entity.area) || 0) + 1);
   const used = new Set(taken.map((name) => name.trim().toLowerCase()));
   return [...count.entries()].filter(([name]) => !used.has(name.toLowerCase())).sort((a, b) => b[1] - a[1]).slice(0, most).map(([name]) => name);
+}
+// A name the way Home Assistant compares two areas: no spaces, no case (screen_manager/app/screen_rooms.py same_name).
+const sameName = (name: string) => name.toLowerCase().replace(/ /g, "");
+/** The area that is called `name`, so a room typed as new that is there already is that one. */
+export const areaCalled = (areas: readonly Area[], name: string) => areas.find((area) => sameName(area.name) === sameName(name));
+/** The room a screen's name speaks of: "Kitchen" and "Kitchen wall" stand in the Kitchen. Whole words only, and the
+ * longest name that fits, so "Living room window" is not in a "Room". */
+export function roomOf(areas: readonly Area[], name: string): Room | null {
+  const words = (text: string) => ` ${text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+  const said = words(name);
+  const found = areas.filter((area) => words(area.name).trim() && said.includes(words(area.name))).sort((a, b) => b.name.length - a.name.length)[0];
+  return found ? { id: found.id, name: found.name } : null;
 }
 /** What the Plugins step sends with the profile: what stayed ticked is built in, what was unticked is kept as a no. */
 export function pluginChoice(suggested: readonly { id: string }[], picks: Readonly<Record<string, boolean>>) {
