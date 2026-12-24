@@ -73,6 +73,19 @@ int main() {
   l.reason_rssi = -88;
   l.failures = 1;
   assert(trouble(l) == Trouble::weak);
+  // -128 and -127 are no reading, not a weak signal: the reason is said instead (#599).
+  assert(measured(-126) && measured(-50) && !measured(-127) && !measured(-128) && !measured(0));
+  for (int unread : {-127, -128}) {
+    l = trying("Home");
+    l.reason_rssi = unread;
+    l.failures = 1;
+    l.reason = 201;
+    assert(trouble(l) == Trouble::not_found);
+    l.reason = 15;
+    assert(trouble(l) == Trouble::password);
+    l.reason = 205;
+    assert(trouble(l) == Trouble::failed);
+  }
   // Anything else after a failure: it could not connect and tries again.
   l = trying("Home");
   l.reason = 205;
