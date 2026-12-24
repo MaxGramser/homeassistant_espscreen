@@ -144,6 +144,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "weather_chart.h"
 #include "climate_tile.h"
 #include "swipe_profile.h"
+#include "glyph_flash_font.h"
 #include "lvgl.h"
 #include <functional>
 #include <memory>

@@ -61,6 +61,12 @@ int main() {
   assert(piece_of(0x2000, 100, 0x9000).key != piece_of(0x2000, 1500, 0x9000).key);
   assert(piece_of(0x2000, 100, 0x9000).key == piece_of(0x2100, 100, 0x9000).key);
 
+  assert(keep_bytes(1000 * 1024, 5000, 8 << 20) == 128 * 1024);
+  assert(keep_bytes(3200 * 1024, 5000, 16 << 20) == 400 * 1024);
+  assert(keep_bytes(1000 * 1024, 50000, 8 << 20) == 200000);
+  assert(keep_bytes(3200 * 1024, 5000, 28 << 20) == 1024 * 1024);
+  assert(keep_bytes(700 * 1024, 5000, 28 << 20) == 700 * 1024);
+
   std::mt19937 random(615);
   // The bits, against ESPHome's own way, with a stride wider than the glyph.
   for (int bpp : {1, 2, 4})
@@ -83,7 +89,7 @@ int main() {
     std::map<uint32_t, uint32_t> length;
     int hits = 0;
     for (int round = 0; round < 60000; round++) {
-      const uint32_t address = 0x1000 + (random() % 900) * 64;
+      const uint32_t address = 0x1000 + (random() % 1800) * 64;
       const uint32_t bytes = length.count(address) ? length[address] : (length[address] = 1 + random() % 700);
       const auto fill = [&](uint32_t i) { return static_cast<uint8_t>(address / 64 * 31 + i); };
       if (const uint8_t *kept = ring.find(address)) {

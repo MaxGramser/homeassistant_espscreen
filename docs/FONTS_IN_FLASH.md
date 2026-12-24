@@ -20,8 +20,11 @@ screen was on, drawn or not: 1,007 KB on a 4-inch board with 8 MB. That is the r
   the gap in front of the code, so `Segments` reads the headers of the image that runs.
 - **The screen.** `glyph_flash::hook` takes over one function of every font, the one LVGL asks for a glyph's picture. The
   glyph tables (which characters there are, their sizes) stay in PSRAM, so laying text out costs what it did. A picture is
-  read the first time it is drawn, and kept in one block of 128 KB, the newest over the oldest (`Ring`). One block, taken
-  once at boot, so PSRAM never falls to pieces.
+  read the first time it is drawn, and kept in one block, the newest over the oldest (`Ring`): an eighth of
+  what all fonts take and 128 KB at the least, 1 MB on a board with 32 MB of PSRAM (`keep_bytes`). One block, taken once at
+  boot, so PSRAM never falls to pieces.
+- **Pages prepared ahead bring theirs along** (`ahead`): under "Preparing pages" the labels of each page are read at once, so
+  the first turn to it has little or nothing left to read. They take three quarters of the block at the most.
 - **A small glyph brings its neighbours** (`piece_of`): a letter is about 100 bytes, and asking the flash takes longer than
   reading them. The 2 KB it stands in hold some twenty letters of its font.
 
@@ -44,7 +47,15 @@ fonts in PSRAM and in the flash; milliseconds from a page switch to the finished
 | the same, after that | 67 / 75 | 69 / 76 |
 
 Ten pages together read 70 KB. Showing the first one took 12 ms of reading, each new one after it about 1 ms, a page seen
-before none; one read takes 0.5 ms at most. To measure it again: a build with `SWIPE_PROFILE` ([SWIPE_PROFILE.md](SWIPE_PROFILE.md)) says so after
+before none; one read takes 0.5 ms at most. 
+
+On a Guition 10.1 (ESP32-P4, 32 MB), two pages of 32 and 18 tiles with no icon twice, one with the large size, against the
+fonts in PSRAM (median): 128 against 126 ms. Without `ahead` the first turn to a page read 42 pieces in 13 ms and took 147 ms;
+with it that turn reads nothing and takes 134 to 137 ms, and preparing the page took 33 ms in all. Three such layouts, 150 different icons, came to about 155 KB.
+
+A home app that puts its own pages back right after a restart spoils such a measurement: look which pages are on the glass.
+
+To measure it again: a build with `SWIPE_PROFILE` ([SWIPE_PROFILE.md](SWIPE_PROFILE.md)) says so after
 every page switch, and any screen in Debug mode every five minutes in its health lines (`glyphs read=`).
 
 ## When you change something

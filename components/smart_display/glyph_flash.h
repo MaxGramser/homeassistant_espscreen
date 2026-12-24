@@ -77,12 +77,21 @@ inline Piece piece_of(uint32_t address, uint32_t bytes, uint32_t end) {
 // How many bytes a glyph takes, as ESPHome packs it: pixel after pixel, a row starting where the one before it ended.
 inline uint32_t packed(uint32_t w, uint32_t h, int bpp) { return (w * h * bpp + 7) / 8; }
 
+// How much memory the glyphs on the glass get: an eighth of all there are, for the letters of a sharp or large glass
+// are as many times larger as its fonts are together, and 128 KB at the least. Ten pages of a 4-inch board, whose fonts
+// are 1 MB, took 70 KB of it. And four of the largest digits, or a clock would read each of them again at every step.
+// A board with 32 MB of PSRAM has it to spare and keeps 1 MB: every icon of a full layout stays.
+inline uint32_t keep_bytes(uint32_t all, uint32_t largest, uint32_t psram) {
+  const uint32_t roomy = psram >= 20 * 1024 * 1024 ? std::min(uint32_t{1024 * 1024}, all) : 0;
+  return std::max({uint32_t{128 * 1024}, all / 8, 4 * largest, roomy});
+}
+
 // What is kept, in one block of memory given once: the newest glyph goes behind the one before it, and at the end of
 // the block over the oldest. One block and no allocation after it, so the memory of a picture never falls to pieces.
 // What is looked up often and was written over is read again: 0.1 ms for a letter.
 class Ring {
  public:
-  static constexpr int SLOTS = 1024;  // a power of two; at most half in use
+  static constexpr int SLOTS = 2048;  // a power of two; at most half in use
   struct Slot {
     uint32_t address, at, bytes;  // address 0: free
   };
@@ -135,7 +144,7 @@ class Ring {
  private:
   static constexpr int MOST = SLOTS / 2;
   Slot &order(int i) { return slots_[SLOTS + i]; }
-  static uint32_t place(uint32_t address) { return (address * 2654435761u) >> 22; }
+  static uint32_t place(uint32_t address) { return (address * 2654435761u) >> 21; }
   void put(const Slot &slot) {
     uint32_t i = place(slot.address);
     while (slots_[i].address) i = (i + 1) & (SLOTS - 1);

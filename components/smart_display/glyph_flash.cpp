@@ -7,6 +7,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "glyph_flash_font.h"
+#include "lvgl_private.h"  // lv_text_encoded_next, which LVGL 9 keeps out of lvgl.h
 #include <esp_app_format.h>
 #include <esp_heap_caps.h>
 #include <esp_ota_ops.h>
@@ -14,8 +15,6 @@
 
 namespace glyph_flash {
 static const char *const TAG = "glyphs";
-// What a busy page draws with, clock included, fits in this (docs/FONTS_IN_FLASH.md has the figures).
-static constexpr uint32_t KEEP = 128 * 1024;
 
 static const esp_partition_t *partition = nullptr;
 static Segments segments;
@@ -96,8 +95,7 @@ static void bind(std::initializer_list<esphome::font::Font *> fonts) {
       }
   if (!any) return;  // the linker left them where they were: ESPHome's own way draws them
   const bool found = find_image();
-  // Four of the largest digits at the least, or a clock would read each of them again at every step.
-  const uint32_t size = std::max(KEEP, 4 * largest);
+  const uint32_t size = keep_bytes(segments.bytes(), largest, heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
   auto *block = static_cast<uint8_t *>(heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   auto *slots = static_cast<Ring::Slot *>(
       heap_caps_malloc(sizeof(Ring::Slot) * Ring::RECORDS, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -116,5 +114,32 @@ void hook(std::initializer_list<esphome::font::Font *> fonts) {
 }
 
 Counts counts() { return seen; }
+
+static uint32_t until = 0;  // ahead() reads while `seen.bytes` is under this
+static bool may_read() { return static_cast<int32_t>(until - seen.bytes) > 0; }
+
+void layout() { until = seen.bytes + ring.size() / 4 * 3; }
+
+void ahead(lv_obj_t *part) {
+  if (!part || !ring.ready() || !may_read() || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return;
+  if (lv_obj_check_type(part, &lv_label_class)) {
+    const lv_font_t *font = lv_obj_get_style_text_font(part, LV_PART_MAIN);
+    const char *text = lv_label_get_text(part);
+    uint32_t at = 0;
+    while (font && text && text[at] && may_read()) {
+      const uint32_t letter = lv_text_encoded_next(text, &at);
+      lv_font_glyph_dsc_t dsc{};
+      if (!letter || !lv_font_get_glyph_dsc(font, &dsc, letter, 0) || !dsc.resolved_font ||
+          dsc.resolved_font->get_glyph_bitmap != bitmap)
+        continue;
+      auto *own = static_cast<esphome::font::Font *>(const_cast<void *>(dsc.resolved_font->dsc));
+      const auto *g = own->find_glyph(dsc.gid.index);
+      const uint32_t bytes = g ? packed(g->width, g->height, own->get_bpp()) : 0;
+      if (bytes && in_flash(reinterpret_cast<uintptr_t>(g->data))) glyph(reinterpret_cast<uintptr_t>(g->data), bytes);
+    }
+  }
+  const uint32_t children = lv_obj_get_child_count(part);
+  for (uint32_t i = 0; i < children; i++) ahead(lv_obj_get_child(part, i));
+}
 }  // namespace glyph_flash
 #endif

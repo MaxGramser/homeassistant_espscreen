@@ -4,6 +4,7 @@
 #ifdef SCREEN_GLYPHS_IN_FLASH
 #include <cstdint>
 #include <initializer_list>
+#include "lvgl.h"
 namespace esphome::font {
 class Font;
 }
@@ -16,5 +17,17 @@ struct Counts {
 };
 
 Counts counts();
+
+// The pages prepared ahead bring their letters and icons along, so the first turn to one reads nothing
+// (prepared_pages_lvgl.h). layout(): new pages come, which may fill three quarters of what is kept; the page on the
+// glass keeps the rest. ahead(): the labels in `part` that show, until that is used.
+void layout();
+void ahead(lv_obj_t *part);
+}  // namespace glyph_flash
+#else
+#include "lvgl.h"
+namespace glyph_flash {
+inline void layout() {}
+inline void ahead(lv_obj_t *) {}
 }  // namespace glyph_flash
 #endif
