@@ -30,9 +30,6 @@ substitutions:
   # translation file says `"script": "cyrillic"` (a test as well).
   SCRIPT_GLYPHS_CYRILLIC: "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№"
   SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else "" }'
-  # The icons this screen shows large, beyond those the big icon font always has (docs/ICONS.md, "The large size"). Tessera
-  # writes them into the screen's plugins file before each build, from what stands on its pages.
-  LARGE_ICONS: ""
   # Swipe between pages on a screen that has stored no choice of its own: off, as every screen set up before had it, so
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
@@ -1060,9 +1057,6 @@ api:
                     // cover_rows (firmware 0.57.0): a cover card lays out what its room holds (cover_tile.h), so ESP
                     // Screens sends a card one row high its slats and a 1x1 card its control, which it draws when they fit.
                     features.add("cover_rows");
-                    // large_icons (firmware 0.79.0, docs/ICONS.md "The large size"): the big icon font holds only what this
-                    // build was given, so the editor can say which icon waits for a build; an older one had them all.
-                    features.add("large_icons");
                     // media_rows: a taller player card draws its volume over its playback keys (volume_playback), so
                     // ESP Screens sends the pair; an older screen gets the keys.
                     features.add("media_rows");
@@ -1801,7 +1795,6 @@ font:
       - "\U000F05D6" # alert-circle-outline
       - "\U000F059C" # weather-sunset-up
       - "\U000F059B" # weather-sunset-down
-      - "${LARGE_ICONS}"
 
 
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"
@@ -1848,6 +1841,15 @@ sensor:
             ESP_LOGI("health", "kept_pages=%u pictures=%u B psram_free=%u", runtime_tiles::kept_count(),
                      (unsigned) runtime_tiles::pictures.size(),
                      (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+            #endif
+            #ifdef SCREEN_GLYPHS_IN_FLASH
+            // Letters and icons read from the flash since boot, and how long that held the drawing up (glyph_flash.h).
+            {
+              const auto g = glyph_flash::counts();
+              ESP_LOGI("health", "glyphs read=%u kept=%u failed=%u bytes=%u ms=%u longest=%u us", (unsigned) g.read,
+                       (unsigned) g.kept, (unsigned) g.failed, (unsigned) g.bytes, (unsigned) (g.micros / 1000),
+                       (unsigned) g.longest);
+            }
             #endif
     fragmentation:
       name: "Heap Fragmentation"

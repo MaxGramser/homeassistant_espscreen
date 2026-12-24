@@ -510,8 +510,8 @@ DIAGRAM_TILES = {'screen.energy': 'lightning-bolt', 'screen.text': 'format-list-
                  'screen.energy_today': 'lightning-bolt', 'screen.solar_today': 'solar-power'}
 FALLBACK = 'power'
 # The large icon font of a card that takes the whole page (firmware 0.2.62+): what the screen draws on its own for a
-# domain, a state or a built-in card, at 64 px on the Guition and 40 px on the CYD. Kept to these: a font costs flash, and
-# PSRAM on most boards. What a screen's own pages show large joins them in its own build (large_icons.py).
+# domain, a state or a built-in card, at 64 px on the Guition and 40 px on the CYD. Kept to these so the CYD's flash
+# stays free; a chosen icon outside this set shows at its usual size in the big circle.
 BIG_GLYPHS = tuple(dict.fromkeys(list(DEFAULTS.values()) + list(BUILTIN_TILES.values()) + ['lightbulb-off', 'robot-off', 'robot-confused', 'remote-off', 'air-humidifier-off', 'water-boiler-off', 'calendar-check', 'calendar-blank', FALLBACK] +
                                  # A camera's privacy screen, which also stands over a doorbell no page shows.
                                  ['eye-off'] +
@@ -617,22 +617,6 @@ def ha_default_icon(entity_id, state, attributes, entry, icons):
     if not icon and domain in FALLBACK_DOMAIN_ICONS:
         return FALLBACK_DOMAIN_ICONS[domain]
     return icon[4:] if isinstance(icon, str) and icon.startswith('mdi:') else None
-
-def ha_default_icons(entity_id, attributes, entry, icons=None):
-    """Every icon ha_default_icon can give this entity, over all the states and steps its integration names."""
-    icons = HA_ICONS if icons is None else icons
-    if not isinstance(icons, dict):
-        return []
-    domain = entity_id.split('.', 1)[0]
-    entry = entry if isinstance(entry, dict) else {}
-    component = (icons.get('entity_component') or {}).get(domain) or {}
-    device_class = (attributes or {}).get('device_class')
-    platform = ((icons.get('entity') or {}).get(entry.get('platform')) or {}).get(domain) or {}
-    specs = (platform.get(entry.get('translation_key')), component.get(device_class) if isinstance(device_class, str) else None, component.get('_'))
-    spec = next((spec for spec in specs if isinstance(spec, dict)), {})
-    states = [None, *(spec.get('state') or {}), *(spec.get('range') or {})]
-    found = (ha_default_icon(entity_id, state, attributes, entry, icons) for state in states)
-    return list(dict.fromkeys(name for name in found if name))
 
 def default_glyph(entity_id, state, attributes, entry=None, icons=None):
     """Codepoint of Home Assistant's default icon when the firmware fonts carry it; None keeps the screen's own icon."""

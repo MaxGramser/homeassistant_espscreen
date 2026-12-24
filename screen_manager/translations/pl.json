@@ -3587,7 +3587,6 @@
         "size_xl": "XL",
         "icon_size": "Rozmiar ikony",
         "icon_size_hint": "Duży tam, gdzie przycisk ma na to miejsce.",
-        "icon_size_waits": "Na ekranie będzie duża po następnej aktualizacji. W ustawieniach ekranu, Ikony możesz to zrobić od razu po zapisaniu.",
         "icon_size_normal": "Normalny",
         "icon_size_large": "Duży",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "Na tym ekranie",
       "none_yet": "Jeszcze żadnej. Wybierz z ikon poniżej.",
       "waiting": "1 ikona czeka na kompilację | {n} ikony czekają na kompilację | {n} ikon czeka na kompilację",
-      "large_waiting": "1 ikona będzie duża po następnej kompilacji | {n} ikony będą duże po następnej kompilacji | {n} ikon będzie dużych po następnej kompilacji",
       "leaving": "1 ikona zniknie przy następnej kompilacji | {n} ikony znikną przy następnej kompilacji | {n} ikon zniknie przy następnej kompilacji",
       "changes": "Skompiluj, aby te zmiany trafiły na ekran. Zajmuje to kilka minut, a ekran uruchomi się ponownie.",
       "build": "Skompiluj {name}",

@@ -11,9 +11,6 @@ import { useUiStore } from "./ui";
 export type IconRow = [string, number, number, number, number];
 export type ScreenIconsView = {
   room: number; most: number; fixed: number; chosen: string[]; built: string[]; waiting: string[]; leaving: string[];
-  // What the screen can draw large (null: not known, or everything) and what waits for a build to be drawn so; an app from
-  // before 0.4.128 says neither.
-  large?: string[] | null; large_waiting?: string[];
   building: boolean; own_yaml: boolean; icons: Record<string, IconRow>; suggested: string[];
 };
 export type EverywhereResult = { queued: string[]; off: string[]; own_yaml: string[]; view: ScreenIconsView };

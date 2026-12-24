@@ -13,6 +13,7 @@ packages:
   chip: !include ../hardware/esp32s3.yaml
   touch_panel: !include ../hardware/parts/ft63x6.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   self_test: !include ../features/self-test.yaml

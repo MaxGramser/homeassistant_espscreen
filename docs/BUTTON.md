@@ -82,9 +82,9 @@ does, its soft ends in the key's own colour (`face_under`), and ends in dots on 
 Without a choice a key says its name in a tile's name size, and a key two rows tall in the page's headline size where
 the whole name fits. Its icon has the size of a tile's icon on every key, whatever the icon, the key's
 size or the words beside it, so keys beside each other match. `icon_size` `l` (Icon size, Large) draws it one size larger,
-in the big icon font, where the key's face holds it with its words; elsewhere it keeps the usual size. A build
-brings the large icons this screen's pages show, on a board with more than 4 MB of flash (docs/ICONS.md, "The large size"),
-so the editor offers the choice only there and says when an icon waits for the next build. `center_icon` steps a wide glyph down to the smaller keys' font in a disc; on a key it never does (`icon_box` in
+in the big icon font, where the key's face holds it with its words; elsewhere it keeps the usual size. The big font holds
+every icon on a board with more than 4 MB of flash (docs/ICONS.md, "The large size"), so the editor offers the choice only
+there. `center_icon` steps a wide glyph down to the smaller keys' font in a disc; on a key it never does (`icon_box` in
 `button_view.cpp`, `tests/test_icon_glyphs.py`). A key at least twice as wide as it is tall, set to the left or the right, puts its
 icon beside its words.
 

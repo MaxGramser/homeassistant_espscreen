@@ -3587,7 +3587,6 @@
         "size_xl": "XL",
         "icon_size": "Taille de l'icône",
         "icon_size_hint": "Grande là où la touche a la place.",
-        "icon_size_waits": "Sur l'écran, elle devient grande à la prochaine mise à jour. Réglages de l'écran, Icônes permet de le faire tout de suite, après l'enregistrement.",
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "Sur cet écran",
       "none_yet": "Aucune pour l'instant. Choisissez parmi les icônes ci-dessous.",
       "waiting": "{n} icône attend une compilation | {n} icônes attendent une compilation",
-      "large_waiting": "{n} icône devient grande à la prochaine compilation | {n} icônes deviennent grandes à la prochaine compilation",
       "leaving": "{n} icône part à la prochaine compilation | {n} icônes partent à la prochaine compilation",
       "changes": "Compilez pour mettre ces changements sur l'écran. Cela prend quelques minutes et l'écran redémarre.",
       "build": "Compiler {name}",

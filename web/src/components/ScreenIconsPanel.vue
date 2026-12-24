@@ -27,8 +27,7 @@ const screen = computed(() => inv.inventory.screens.find((s) => s.id === icons.s
 const view = computed(() => icons.view);
 const left = computed(() => (view.value ? view.value.room - view.value.chosen.length : 0));
 const building = computed(() => Boolean(view.value?.building || (screen.value && builds.buildOf(screen.value))));
-const turnsLarge = computed(() => view.value?.large_waiting?.length ?? 0);
-const changes = computed(() => (view.value ? view.value.waiting.length + view.value.leaving.length + turnsLarge.value : 0));
+const changes = computed(() => (view.value ? view.value.waiting.length + view.value.leaving.length : 0));
 
 // The fixed set by name (the groups and what every screen carries beyond them): those need no room and no build.
 const fixed = computed(() => new Set([...(inv.inventory.icons?.groups || []).flatMap((group) => group.icons.map((i) => i.name)),
@@ -113,7 +112,6 @@ const everywhere = () => runOnce(async () => {
           <template v-else-if="changes">
             <strong v-if="view.waiting.length">{{ t("editor.screen_icons.waiting", { n: view.waiting.length }, view.waiting.length) }}</strong>
             <strong v-if="view.leaving.length">{{ t("editor.screen_icons.leaving", { n: view.leaving.length }, view.leaving.length) }}</strong>
-            <strong v-if="turnsLarge">{{ t("editor.screen_icons.large_waiting", { n: turnsLarge }, turnsLarge) }}</strong>
             <span>{{ t("editor.screen_icons.changes") }}</span>
           </template>
           <strong v-else>{{ t("editor.screen_icons.all_up_to_date") }}</strong>

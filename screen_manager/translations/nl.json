@@ -3116,7 +3116,6 @@
         "size_xl": "XL",
         "icon_size": "Icoongrootte",
         "icon_size_hint": "Groot waar de knop er ruimte voor heeft.",
-        "icon_size_waits": "Op het scherm wordt het groot bij de volgende update. Bij Scherminstellingen, Iconen kan dat ook nu, als je hebt opgeslagen.",
         "icon_size_normal": "Normaal",
         "icon_size_large": "Groot",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "Op dit scherm",
       "none_yet": "Nog geen. Kies uit de iconen hieronder.",
       "waiting": "1 icoon wacht op een build | {n} iconen wachten op een build",
-      "large_waiting": "1 icoon wordt groot bij de volgende build | {n} iconen worden groot bij de volgende build",
       "leaving": "1 icoon verdwijnt bij de volgende build | {n} iconen verdwijnen bij de volgende build",
       "changes": "Bouw om deze wijzigingen op het scherm te zetten. Dat duurt een paar minuten en het scherm start opnieuw op.",
       "build": "{name} bouwen",

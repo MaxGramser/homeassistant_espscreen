@@ -59,8 +59,6 @@ class IconSetTests(unittest.TestCase):
             self.assertEqual(dict(fonts)['materialdesign_icons_big'].split('  #')[0].strip(), '&tile_icons_big', name)
             big = text.split('glyphs: &tile_icons_big', 1)[1].split('\n\n', 1)[0]
             self.assertEqual(re.findall(r'- "(\\U000F[0-9A-F]{4})"', big), [f'\\U000{tile_icons.GLYPHS[n]}' for n in tile_icons.BIG_GLYPHS], name)
-            # Last, the ones this screen's own build adds (large_icons.py): nothing in a build that was given none.
-            self.assertIn('- ""', big, name)
             self.assertNotIn('MDI_GLYPH', text, name)
         self.assertTrue((ROOT / 'web/src/assets/tile-icons.woff').exists())
 

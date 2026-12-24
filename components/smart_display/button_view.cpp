@@ -180,7 +180,7 @@ void Face::choose_name_font() {
 
 // The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each other
 // match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with its words
-// and the font has the glyph: a build brings the icons its screen's pages show large (LARGE_ICONS, docs/ICONS.md).
+// and the font has the glyph: a board with 4 MB of flash has only the domains' own there (docs/ICONS.md).
 void Face::choose_icon_font() {
   this->icon_font = this->w.icon_font;
   this->icon_h = this->glyph_h();

@@ -3587,7 +3587,6 @@
         "size_xl": "XL",
         "icon_size": "Tamaño del icono",
         "icon_size_hint": "Grande donde la tecla tiene espacio.",
-        "icon_size_waits": "En la pantalla se verá grande con la próxima actualización. En Ajustes de la pantalla, Iconos puedes hacerlo ya, después de guardar.",
         "icon_size_normal": "Normal",
         "icon_size_large": "Grande",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "En esta pantalla",
       "none_yet": "Ninguno todavía. Elige entre los iconos de abajo.",
       "waiting": "1 icono espera una compilación | {n} iconos esperan una compilación",
-      "large_waiting": "1 icono será grande con la próxima compilación | {n} iconos serán grandes con la próxima compilación",
       "leaving": "1 icono se quita con la próxima compilación | {n} iconos se quitan con la próxima compilación",
       "changes": "Compila para llevar estos cambios a la pantalla. Tarda unos minutos y la pantalla se reinicia.",
       "build": "Compilar {name}",

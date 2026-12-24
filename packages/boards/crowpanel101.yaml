@@ -18,6 +18,7 @@ packages:
   hardware: !include ../hardware/esp32p4-c6.yaml
   touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml

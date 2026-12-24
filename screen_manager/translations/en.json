@@ -3116,7 +3116,6 @@
         "size_xl": "XL",
         "icon_size": "Icon size",
         "icon_size_hint": "Large where the key has room for it.",
-        "icon_size_waits": "On the screen it turns large with the next update. Screen settings, Icons can do that now, once you have saved.",
         "icon_size_normal": "Normal",
         "icon_size_large": "Large",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "On this screen",
       "none_yet": "None yet. Pick from the icons below.",
       "waiting": "1 icon waits for a build | {n} icons wait for a build",
-      "large_waiting": "1 icon turns large with the next build | {n} icons turn large with the next build",
       "leaving": "1 icon leaves with the next build | {n} icons leave with the next build",
       "changes": "Build to put these changes on the screen. It takes a few minutes and the screen restarts.",
       "build": "Build {name}",

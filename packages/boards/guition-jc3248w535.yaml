@@ -13,6 +13,7 @@ packages:
   # The chip with its PSRAM, which ESPHome's JC3248W535 model requires: the panel is driven from a frame in it.
   chip: !include ../hardware/esp32s3.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

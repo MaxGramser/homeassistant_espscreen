@@ -5,13 +5,8 @@ names: `chosen` (what the person wants), `written` (what the screen's plugins fi
 and `built` (what went onto the screen). What a screen is sent follows `built` (tile_icons.carrying); until a build is
 done a chosen icon shows as `auto`, and a build that fails puts the file back to `built`.
 
-Beside them go the icons this screen's pages show large (large_icons.py), which nobody has to pick: every build brings
-those of the layout of that moment (`large_written`), and `large_built` is what went onto the screen, missing for a
-firmware this app has not built yet.
-
-The icons travel in the screen's plugins file (Plugins.sidecar): its own as an `!extend` of the three fonts of
-packages/core.yaml whose list they join, the large ones as the substitution LARGE_ICONS, which packages from before it
-read past. An icon the fixed set has must never be in that list, ESPHome stops at a glyph it finds twice, so
+The icons travel in the screen's plugins file (Plugins.sidecar) as an `!extend` of the four fonts of packages/core.yaml
+whose list they join. An icon the fixed set has must never be in that list, ESPHome stops at a glyph it finds twice, so
 the file is written again before every build (`before_build`): a release can move an icon into the set.
 """
 import json
@@ -21,20 +16,16 @@ from pathlib import Path
 
 import atomic
 import core
-import large_icons
 import tile_icons
 from build_queue import Round
 from i18n import t
 
 LOG = logging.getLogger('screen_manager')
 VERSION = 1
-# A firmware that says this holds only the large icons its build was given (packages/core.yaml).
-LARGE_FEATURE = 'large_icons'
 # The fonts a screen's icons join: the ones that carry the whole fixed set (a card's icon, the small one of a small card
-# and of the top bar, the watch's). The big one takes only what the screen shows large.
-FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon')
-LISTS = ('chosen', 'written', 'built')
-LARGE = ('large_written', 'large_built')
+# and of the top bar, the watch's), and the big one, which carries it on the boards that take icons of their own
+# (packages/features/large-icons.yaml): a button set to large icons, a card that fills its page.
+FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon', 'materialdesign_icons_big')
 SUGGESTED = 40
 
 
@@ -56,12 +47,11 @@ class ScreenIcons:
     # ---- what a screen has ----
     def record(self, inbox):
         entry = self.screens.get(inbox) or {}
-        return {key: [name for name in entry.get(key) or [] if isinstance(name, str)] for key in LISTS + LARGE
-                if key in LISTS or key in entry}
+        return {key: [name for name in entry.get(key) or [] if isinstance(name, str)] for key in ('chosen', 'written', 'built')}
 
     def _put(self, inbox, record):
         with self.lock:
-            if any(record.values()) or 'large_built' in record:
+            if any(record.values()):
                 self.screens[inbox] = record
             else:
                 self.screens.pop(inbox, None)
@@ -85,42 +75,6 @@ class ScreenIcons:
         """How many icons of its own this screen may have: none on a board with 4 MB of flash, or one this app has no shape of."""
         board = core.SHAPES.get(core.board_of(screen)) if isinstance(screen, dict) else None
         return tile_icons.room() if board and board.get('own_icons') else 0
-
-    def large_wanted(self, inbox, written=()):
-        """The icons this screen's saved pages show large, as far as its firmware can have them: the fixed set's and those of
-        its own its next build brings (`written`). None on a board without room."""
-        if not self.room(self.manager.screen(inbox)):
-            return []
-        states = self.manager.ha.states or {}
-        names = large_icons.wanted(self.manager.layout_tiles(inbox), states, self.manager.registry_index())
-        if not states:
-            # Home Assistant has not told its icons yet: what the screen has now stays.
-            names = list(dict.fromkeys([*names, *self.record(inbox).get('large_built', ())]))
-        return [name for name in names if name in tile_icons.GLYPHS or name in written]
-
-    def large_on_screen(self, inbox):
-        """The icons this screen's firmware can draw large. None when that is not known: one from before 0.79.0, which had
-        the whole fixed set large, or a screen that is off and was never built by this app."""
-        record = self.record(inbox)
-        said = getattr(self.manager.page_senders.get(inbox), 'features', None) or ()
-        if 'large_built' not in record and LARGE_FEATURE not in said:
-            return None
-        return [*tile_icons.BIG_GLYPHS, *record.get('large_built', ())]
-
-    def large_waiting(self, inbox):
-        """The icons someone set to large that the screen still draws in the usual size: they wait for a build."""
-        has, record = self.large_on_screen(inbox), self.record(inbox)
-        if has is None or not self.room(self.manager.screen(inbox)):
-            return []
-        return [name for name in large_icons.asked(self.manager.layout_tiles(inbox))
-                if name not in has and (name in tile_icons.GLYPHS or name in record['chosen'])]
-
-    def large_lines(self, inbox):
-        """The `substitutions:` part of this screen's plugins file; nothing for a screen that shows nothing large."""
-        names = large_icons.beyond_font(self.record(inbox).get('large_written') or [])
-        table = tile_icons.mdi()
-        glyphs = ''.join(f'\\U000{table[name][0]}' for name in names)
-        return ['substitutions:', f'  LARGE_ICONS: "{glyphs}"'] if glyphs else []
 
     def font_lines(self, inbox):
         """The `font:` part of this screen's plugins file; nothing for a screen without icons of its own, whose build stays
@@ -163,8 +117,6 @@ class ScreenIcons:
         icons = {name: table[name] for name in dict.fromkeys(chosen + built)}
         return {'room': self.room(screen), 'most': tile_icons.MOST_ICONS, 'fixed': len(tile_icons.GLYPHS), 'chosen': chosen, 'built': built,
                 'waiting': [name for name in chosen if name not in built], 'leaving': [name for name in built if name not in chosen],
-                'large': self.large_on_screen(inbox),
-                'large_waiting': self.large_waiting(inbox),
                 'building': any(build.icons for build in builds), 'own_yaml': own_yaml,
                 'icons': icons, 'suggested': self.suggested(chosen)}
 
@@ -209,12 +161,11 @@ class ScreenIcons:
         record = self.record(inbox)
         wanted = self.beyond_set(record['chosen'])
         if not profile:
-            large = self.large_wanted(inbox, wanted)
-            self._put(inbox, {**record, 'written': wanted, 'built': wanted, 'large_written': large, 'large_built': large})
+            self._put(inbox, {**record, 'written': wanted, 'built': wanted})
             return {'own_yaml': True, **self.manager.plugins.file_for(inbox)}
         if not host:
             raise ValueError(t('addon.errors.plugins.offline', screen=screen.get('name') or screen.get('node') or inbox))
-        self._write(inbox, {**record, 'written': wanted, 'large_written': self.large_wanted(inbox, wanted)})
+        self._write(inbox, {**record, 'written': wanted})
         line = self.manager.build_queue
         build = line.add('icons', profile, self._build, screen=inbox, target=host, round=round)
         if self._ended not in build.ends:
@@ -252,37 +203,21 @@ class ScreenIcons:
 
     def before_build(self, build):
         """Right before a build of a screen: what it brings is what the file says, and the file fits this app's fixed set.
-        A build that was not asked for icons brings what the screen has, also when a restart left another list in the file.
-        What the screen shows large follows its pages in every build."""
-        inbox = self._screen_of(build)
-        if not inbox or (inbox not in self.screens and not self.room(self.manager.screen(inbox))):
+        A build that was not asked for icons brings what the screen has, also when a restart left another list in the file."""
+        if not build.screen or build.screen not in self.screens:
             return
-        record = self.record(inbox)
+        record = self.record(build.screen)
         if not build.icons:
             record['written'] = record['built']
-        record['large_written'] = self.large_wanted(inbox, record['written'])
-        self._write(inbox, record)
-        if self._ended not in build.ends:
-            build.ends.append(self._ended)
-
-    def _screen_of(self, build):
-        """The screen a build is for: its own, or for one a person follows on the page (Firmware & USB) the paired screen
-        with that YAML. None for a new screen, which has no pages yet."""
-        if build.screen or not build.file:
-            return build.screen
-        return next((screen['id'] for screen in self.manager.screens()
-                     if not screen.get('virtual') and self.manager.updates.resolve(screen)[0] == build.file), None)
+        self._write(build.screen, record)
 
     def _ended(self, build):
         """The firmware went on: the screen has what the file said. It did not: the file goes back to what the screen has."""
-        inbox = self._screen_of(build)
-        if not inbox:
-            return
-        record = self.record(inbox)
+        record = self.record(build.screen)
         if build.installed:
-            self._put(inbox, {**record, 'built': self.beyond_set(record['written']), 'large_built': record.get('large_written', [])})
+            self._put(build.screen, {**record, 'built': self.beyond_set(record['written'])})
         else:
-            self._write(inbox, {**record, 'written': record['built'], 'large_written': record.get('large_built', [])})
+            self._write(build.screen, {**record, 'written': record['built']})
         self.manager.notify()
 
     def forget_screen(self, inbox):

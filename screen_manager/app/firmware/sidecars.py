@@ -137,7 +137,7 @@ class Sidecars:
             parsed = read_yaml(content)
         except yaml.YAMLError as error:
             raise ValueError(t('addon.errors.plugins.file')) from error
-        if not isinstance(parsed, dict) or set(parsed) - {'packages', 'external_components', 'font', 'substitutions'}:
+        if not isinstance(parsed, dict) or set(parsed) - {'packages', 'external_components', 'font'}:
             raise ValueError(t('addon.errors.plugins.file'))
         atomic.write_text(path, content)
         self._attach(profile, 'tessera_plugins', path.name)

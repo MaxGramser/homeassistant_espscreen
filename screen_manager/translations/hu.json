@@ -3587,7 +3587,6 @@
         "size_xl": "XL",
         "icon_size": "Ikon mérete",
         "icon_size_hint": "Nagy, ahol a gombon elfér.",
-        "icon_size_waits": "A kijelzőn a következő frissítéssel lesz nagy. Mentés után a Kijelző beállításai, Ikonok oldalon ez most is megtehető.",
         "icon_size_normal": "Normál",
         "icon_size_large": "Nagy",
         "kinds": {
@@ -5619,7 +5618,6 @@
       "on_screen": "Ezen a kijelzőn",
       "none_yet": "Még nincs. Válassz az alábbi ikonok közül.",
       "waiting": "1 ikon fordításra vár | {n} ikon fordításra vár",
-      "large_waiting": "1 ikon lesz nagy a következő fordítással | {n} ikon lesz nagy a következő fordítással",
       "leaving": "1 ikon a következő fordítással eltűnik | {n} ikon a következő fordítással eltűnik",
       "changes": "Fordítsd újra, hogy ezek a változások a kijelzőre kerüljenek. Néhány percig tart, és a kijelző újraindul.",
       "build": "{name} fordítása",
