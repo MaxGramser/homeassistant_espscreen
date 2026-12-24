@@ -357,6 +357,12 @@ On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Gu
 15.0 KB of flash.
 On 2026-12-22 the clock's faces, once in small functions of their own, left the 4-inch Guition 5.7 KB (`render_flip`):
 they went to `clock_tile.cpp`, and every margin is over the floor again.
+On 2026-12-24 a CYD with any plugin in it, the empty template too, failed the link at -4.2 KB (`vacuum_card_shape`, GitHub
+#616), where the CYD without one still had 22.8 KB: only the Guition was built with a plugin. The vacuum card went to
+`vacuum_view.cpp`, and `tools/check.sh --firmware` builds the CYD with a plugin too and measures that build's margin. The
+CYD then reads 17.0 KB without a plugin and 16.5 KB with one. In those maps the linker puts the literals of many functions
+together in pools, C code of ESP-IDF and LVGL among them, so the tightest are no longer functions of main.cpp, and
+a plugin took 0.5 KB of the margin instead of 27. The unit costs the CYD 1.5 KB of flash.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own

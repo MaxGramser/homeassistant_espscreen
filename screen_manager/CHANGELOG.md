@@ -1,3 +1,6 @@
+## Unreleased
+- **Plugins work on the CYD again.** Since 0.4.125 the firmware of an ESP32-2432S028 (the CYD) with any plugin could not be built, so such a screen could not be updated or get its first plugin (GitHub #616). It builds again, and every release now also builds a CYD with a plugin first.
+
 ## 0.4.127 (firmware 0.78.0)
 - **Builds on a build server come back again.** With ESPHome Device Builder 1.30 or newer as your build server, a larger screen or one with plugins was built there and then refused as too large, so Home Assistant built it all over again. Tessera now asks the server to leave out what it never used. That also makes the download much smaller: 16 MB instead of 102 for a Guition 10.1. Updating the app is enough.
 - **Keep debug information, for finding a crash.** A new switch on the Build server card in Settings. Turn it on and update the screen, and Tessera keeps the file that says where in the firmware the next crash happened. If Home Assistant built a screen itself before, a troubleshooting report reads the crash with it; otherwise download the file and read it on a computer. It contains your Wi-Fi password and the screen's keys, so share it only with someone you trust. Off by default.
