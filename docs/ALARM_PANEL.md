@@ -50,10 +50,25 @@ Measured by `tests/test_alarm_panel.cpp` with the card's bar at the top, a key i
 While the panel is `pending` (someone came in and the entry delay counts) or `triggered`, and disarming asks for a code
 the screen can type, the card is the keypad at once, on red over the whole glass. The line under the dots says what is
 going on and how long is left ("Pending · 0:24"). Back closes the card, since there is no card behind it, and a tap on
-the tile opens the keypad again. The screen wakes with this keypad when the state arrives (`alarm_state_arrived`).
+the tile opens the keypad again. Closed while it counted, it comes back by itself as the alarm goes off; one that stands
+then stays as it is, with the digits that were typed. The screen wakes with this keypad when the state arrives (`alarm_state_arrived`).
 During the exit delay (`arming`) the card keeps its one Disarm key, as Home Assistant's dialog does.
 
 No automation is needed for this: every screen follows the alarm's state itself.
+
+**It comes at once.** An alarm's state has a lane of its own from Home Assistant to the screens (`Manager.alarm_now`,
+`page_delivery.Sender.hurry`). The sync loop gathers what changes for a quarter of a second, and a round may wait for a
+forecast or a calendar; an alarm waits for neither, and a round that is sending slips it in between two messages. A value
+is made at the moment it goes, so a round that worked out "armed" a moment ago never takes "pending" back. And every
+screen has a round of its own (`Manager.start_pass`), so one that does not answer holds up nobody else: in one line
+behind a screen that had just gone, the keypad came after four seconds and more (2026-12-13).
+`tests/test_screen_passes.py` holds all of it.
+
+**Nothing lies over this card** (firmware 0.78.0+). It claims the glass as the highest of everything that fills it by
+itself (`alarm_claim`; docs/ARCHITECTURE.md, "Who has the glass"): an alert, a doorbell's ring, a call and a plugin's
+popup that stood there wait, and so does what comes while the code is typed. They are there again when the panel is
+disarmed or the card is closed. The card holds the screen lit and its place until then: the standby time, Back to page 1
+and a page Home Assistant opens leave it alone. An alarm that asks for no code gets the same place for its Disarm key.
 
 ## The Alarm tab of Events
 
@@ -79,9 +94,9 @@ layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the de
 ## Where a change goes
 
 - the logic and the layouts: `alarm_panel.h`, with `tests/test_alarm_panel.cpp`;
-- the drawing: `render_code_pad`, `render_alarm_detail` and `alarm_command` in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
+- the drawing: `render_code_pad`, `render_alarm_detail` and what its keys do (`alarm_digit_tap`, `alarm_ok_tap`, `alarm_mode_tap`) in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
 - the choices per alarm: `alarm_screens.py` (with `alarm_tiles` in `page_service.py`), the lengths in
   `catalogue/alarm_control_panel.yaml`, the tab `web/src/components/AlarmView.vue` and its words under `editor.alarm` in
-  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `page_receiver.cpp`;
+  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `receive_options.h`;
 - the card read from the real firmware: `web/wasm/test_alarm_card.mjs`;
 - the walk through the card on every board: the alarm round of `tools/render/run.py`.

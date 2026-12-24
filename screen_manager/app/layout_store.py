@@ -97,8 +97,9 @@ class LayoutStore:
     def _locked(self):
         with self._mutex:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.with_suffix(self.path.suffix + ".lock").open("a", encoding="utf8") as lock:
-                os.chmod(lock.name, 0o600)
+            # Made with its rights, never given them again: a chmod at every lock was a write to the disk at every read.
+            descriptor = os.open(self.path.with_suffix(self.path.suffix + ".lock"), os.O_CREAT | os.O_RDWR | os.O_APPEND, 0o600)
+            with os.fdopen(descriptor, "a", encoding="utf8") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 try:
                     yield
@@ -294,13 +295,23 @@ class LayoutStore:
             self._reload()
             return self._stamp, deepcopy(self._records)
 
-    def records(self):
+    def _now(self):
+        """The records as the file has them, not to be changed: one stat while it is the file that was read last. Every
+        message to a screen asks (is this layout still the saved one?), and with the lock's file opened each time the
+        app stood still for up to 1.6 s whenever the disk was busy (Home Assistant Yellow, 2026-12-13). The file is
+        replaced whole, and its stamp is set after its records, so equal stamps are these records."""
+        stamp = self._stamp
+        if stamp is not None and stamp == self._file_stamp():
+            return self._records
         with self._locked():
             self._reload()
-            return deepcopy(self._records)
+            return self._records
+
+    def records(self):
+        return deepcopy(self._now())
 
     def get(self, inbox):
-        return self.records().get(inbox)
+        return deepcopy(self._now().get(inbox))
 
     def retry_migrations(self):
         with self._locked():

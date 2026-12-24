@@ -63,7 +63,7 @@ There are two version numbers, and they do different jobs.
 The firmware version is set in two places:
 
 - `SCREEN_FIRMWARE_VERSION` in `packages/core.yaml` is the **shared** version. `FIRMWARE_VERSION` in
-  `screen_manager/app/core.py` holds the same number.
+  `screen_manager/app/core/versions.py` holds the same number.
 - A board file may set its own `SCREEN_FIRMWARE_VERSION` under `BOARD_ID`. A board file's substitution wins over the
   core's (docs/PROFILES.md, "Which value wins"), so that board builds and reports its own number.
 
@@ -200,7 +200,7 @@ only it includes, its entry files.
 Anything in `packages/core.yaml`, `components/`, `fonts/` or the screen texts, or a package every board includes.
 
 1. Run `tools/affected_boards.py`. It prints the next number, say 0.5.0, and lists the boards that went ahead.
-2. Set `SCREEN_FIRMWARE_VERSION` in `packages/core.yaml` and `FIRMWARE_VERSION` in `screen_manager/app/core.py` to it.
+2. Set `SCREEN_FIRMWARE_VERSION` in `packages/core.yaml` and `FIRMWARE_VERSION` in `screen_manager/app/core/versions.py` to it.
 3. Remove `SCREEN_FIRMWARE_VERSION` from every board file that went ahead: the new shared version is higher and
    includes their fixes. `tools/check_packages.py` fails until you do.
 4. A new feature the add-on has to know about gets a gate on this shared number (docs/RELEASING.md).

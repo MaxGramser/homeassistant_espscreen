@@ -3,11 +3,9 @@
 // without light, and every frame goes through the paper glass's own ink step (paper_ink.h) as on the screen. Read
 // from the firmware's frame and layout, no line of it quoted.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 // The reTerminal E1001: 800 x 480 at 124 dpi, a grid of four by four (boards.json).
 const W = 800, H = 480, DPI = 124, NOW = 1789401840;
 const TILES = [
@@ -21,7 +19,7 @@ const TILES = [
 ];
 
 async function screen(inks, { dark = false } = {}) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_inks(inks), 1, 'the inks are taken before the preview starts');
   assert.equal(m._preview_init(W, H, DPI, 4, 4), 1);
   assert.equal(m._preview_inks(2), 0, 'a preview that runs keeps the glass it started with');
@@ -96,7 +94,7 @@ for (const dark of [false, true]) {
 // blind's level on its card says what its slider on the tile says: how far it is closed, filled from the top.
 async function sticky(inks, position) {
   const w = 480, h = 800;
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m._preview_inks(inks);
   assert.equal(m._preview_init(w, h, 235, 1, 4), 1);
   let ms = 0;

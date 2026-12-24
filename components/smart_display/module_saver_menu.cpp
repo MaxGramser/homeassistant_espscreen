@@ -1,15 +1,16 @@
 // The screensaver's card on the settings page (module saver_menu, tier full; docs/SCREENSAVER.md, "On the screen
-// itself"): the menu the app sent, as rows under Standby & night. A group row with the card's words, Show in standby as a
-// switch, and a choice for each row the app sent, its options in the app's words. The rows are settings_screen's own
+// itself"): the menu the app sent, as rows under Standby & night. A group row with the card's words, Show in standby as
+// a switch, and a choice for each row the app sent, its options in the app's words. The rows are settings_screen's own
 // kinds, so they are drawn, paged and greyed by the same code as every other row: a choice whose words fit beside its
 // name shows them side by side, one with more opens them on a sheet.
 //
-// What it does: it keeps the menu, hands the page its rows (settings_screen::add_rows) whenever a menu comes, and sends a
-// tap to the app at once while the row already shows it (choose and toggle in saver_menu.h). The app's next menu says
+// What it does: it keeps the menu, hands the page its rows (settings_screen::add_rows) whenever a menu comes, and sends
+// a tap to the app at once while the row already shows it (choose and toggle in saver_menu.h). The app's next menu says
 // what the screensaver really is. What it does not know: which step or face may be chosen, which is the app's.
 //
 // Compiled on its own, as module_energy_history.cpp is: every header of this component lands in main.cpp, and on Xtensa
-// the literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
+// the literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that
+// broke).
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
@@ -28,9 +29,9 @@ namespace saver_menu_rows {
 namespace ss = settings_screen;
 namespace {
 
-// The menu on the page, and what its rows read through: one Own for the card's words, one for the switch and one for each
-// choice, and each choice's option words as Row::options wants them. They point into the menu, so they are made again
-// with every menu that comes.
+// The menu on the page, and what its rows read through: one Own for the card's words, one for the switch and one for
+// each choice, and each choice's option words as Row::options wants them. They point into the menu, so they are made
+// again with every menu that comes.
 saver_menu::Menu menu;
 std::array<ss::Own, 2 + saver_menu::MAX_CHOICES> owns;
 std::array<std::vector<const char *>, saver_menu::MAX_CHOICES> words;

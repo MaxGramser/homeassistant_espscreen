@@ -1,12 +1,9 @@
 """The firmware preview's profiles (web/wasm/preview_profiles.py) against the boards they stand for.
 
-The preview is built once per density and look, with the fonts of one board of them (variants), and draws every board
-of that density and look with those fonts. A font's glyphs are what ESPHome builds at the board's bits a pixel: a glass
-of ink builds its letters and icons at 1 (packages/features/paper.yaml), the compact look its icons at 2. A board that
-shares a profile with one of other bits would be drawn in glyphs it does not have, and the editor, which measures an
-icon by the box ESPHome built at the board's own bits (docs/ICONS.md, "An icon in its circle"), would no longer agree
-with its preview. Today no two boards of a profile differ; the day one does, the profile's key takes the bits too
-(variants, the generated folders, profiles.h's dispatch and model/preview.ts's match), and the preview is built again.
+The preview has a profile for every way a board is drawn: boards whose files resolve to the same fonts, pictures, frame
+and boot bindings share one, and a board that differs in one of them has its own. So every board is drawn with its own
+sizes, and with glyphs of its own bits a pixel (a glass of ink builds its letters and icons at 1, the compact look its
+icons at 2). A board of 4 MB runs the lite tier of the firmware, whose cards differ, and is drawn by that build.
 """
 import json
 import sys
@@ -21,23 +18,38 @@ SHAPES = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
 
 
 class Profiles(unittest.TestCase):
-    def test_every_board_of_a_profile_has_its_fonts_bits(self):
-        drawn = {(dpi, look): entry for dpi, look, entry in preview_profiles.variants()}
-        for entry, shape in SHAPES.items():
-            if not entry.startswith('checkout/'):
-                continue
-            profile = SHAPES[drawn[(shape['dpi'], shape['look'])]]
-            self.assertEqual(shape['icon_bpp'], profile['icon_bpp'],
-                             f"{shape['board']} is drawn with the fonts of {profile['board']} ({shape['dpi']} dpi, {shape['look']}), "
-                             f"whose icons have {profile['icon_bpp']} bits a pixel and its own {shape['icon_bpp']}: "
-                             'give the preview profile its bits (this file says where)')
+    @classmethod
+    def setUpClass(cls):
+        cls.made = preview_profiles.variants()
+        cls.of = {board: profile for profile in cls.made for board in profile.boards}
 
-    def test_a_glass_of_ink_has_profiles_of_its_own(self):
-        # The two paper boards have densities no lit board has, which is why they draw with their own fonts today.
-        paper = {(s['dpi'], s['look']) for e, s in SHAPES.items() if e.startswith('checkout/') and s.get('inks')}
-        lit = {(s['dpi'], s['look']) for e, s in SHAPES.items() if e.startswith('checkout/') and not s.get('inks')}
-        self.assertTrue(paper)
-        self.assertFalse(paper & lit, 'a paper board and a lit board share a preview profile; see the head of this file')
+    def test_every_board_has_a_profile_that_is_its_own_drawing(self):
+        boards = {shape['board']: shape for entry, shape in SHAPES.items() if entry.startswith('checkout/')}
+        self.assertEqual(set(self.of), set(boards))
+        for board, shape in boards.items():
+            profile = self.of[board]
+            first = SHAPES[profile.entry]
+            self.assertEqual((profile.dpi, profile.look, profile.tier), (shape['dpi'], shape['look'], shape['tier']), board)
+            for key in ('icon_bpp', 'fonts', 'spacing', 'section'):
+                self.assertEqual(shape.get(key), first.get(key), f'{board} is drawn as {first["board"]}, whose {key} differs')
+
+    def test_a_key_names_one_profile(self):
+        keys = [profile.key for profile in self.made]
+        self.assertEqual(len(keys), len(set(keys)))
+        for key in keys:
+            self.assertRegex(key, r'^[a-z][a-z0-9_]*$', 'a key is a folder, a C++ namespace and a file')
+
+    def test_a_glass_without_a_board_takes_the_one_tried_furthest(self):
+        # The first profile of a density is the one a hand-sized preview screen gets (model/preview.ts profileOf).
+        first = {}
+        for profile in self.made:
+            first.setdefault((profile.dpi, profile.look), profile)
+        for (dpi, look), profile in first.items():
+            if not profile.boards:
+                continue
+            status = lambda board: preview_profiles.TRIED.index(SHAPES[board]['catalog']['status'])
+            others = [board for other in self.made if (other.dpi, other.look) == (dpi, look) for board in other.boards]
+            self.assertEqual(min(map(status, profile.boards)), min(map(status, others)), f'{dpi} dpi')
 
 
 if __name__ == '__main__':

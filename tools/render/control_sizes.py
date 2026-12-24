@@ -22,7 +22,7 @@ SPEAKER = {'state': 'playing', 'attributes': {'volume_level': 0.3, 'is_volume_mu
 STATES = {'water_heater.boiler': HEATER, 'climate.airco': AC, 'cover.curtains': CURTAIN, 'light.table_lamp': LAMP, 'light.ceiling': LAMP,
           'media_player.living': SPEAKER, 'cover.blind': dict(CURTAIN, attributes=dict(CURTAIN['attributes'], device_class='blind', current_position=35)),
           'switch.coffee': {'state': 'off', 'attributes': {}}, 'sensor.outside': {'state': '7.4', 'attributes': {'unit_of_measurement': '°C', 'device_class': 'temperature'}}}
-# The page as Max had it at home: one-row wide tiles, taller ones, a single cell. Placed in order where they fit.
+# A page as a home has it: one-row wide tiles, taller ones, a single cell. Placed in order where they fit.
 PAGES = {
     'wide': [('water_heater.boiler', 'Boiler', '2x1', 'setpoint'), ('climate.airco', 'Airco', '2x1', 'setpoint'),
              ('water_heater.boiler', 'Boiler modes', '2x1', 'mode'), ('cover.curtains', 'Curtains', '2x1', 'position'),

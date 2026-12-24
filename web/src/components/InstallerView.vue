@@ -45,7 +45,7 @@ watch(() => [install.step, install.browse, install.installer.view], () => root.v
         <li v-for="(key, index) in install.stages" :key="key" :class="{ on: index < install.step }" :data-stage="key"></li>
       </ol>
       <span v-else></span>
-      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="install.flash.busy()" @click="install.close"><Icon name="close" /></button>
+      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="setup && install.flash.busy()" @click="install.close"><Icon name="close" /></button>
     </header>
 
     <form v-if="setup" id="install-form" class="ob-body" novalidate @submit.prevent="install.submit">

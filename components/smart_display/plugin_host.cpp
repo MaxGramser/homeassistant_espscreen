@@ -1,9 +1,10 @@
 // The plugin API's core side (plugin_api.h, plugin_host.h, docs/PLUGINS.md). Apart from main.cpp, as energy_view.cpp
 // and page_receiver.cpp are: main.cpp's literal pool is close to the S3's l32r range.
 // USE_TESSERA_PLUGINS: set by smart_display.register_plugin() when the build has a plugin. Without one this file holds
-// only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals' start-up.
+// only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals'
+// start-up.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
-#ifndef ESP_SCREEN_HOST  // the WASM preview has no ESPHome defines (and no plugins)
+#ifndef ESP_SCREEN_HOST       // the WASM preview has no ESPHome defines (and no plugins)
 #include "esphome/core/defines.h"
 #endif
 #ifdef USE_TESSERA_PLUGINS
@@ -21,6 +22,8 @@
 #include "live_view.h"
 #include "volume_lift.h"
 #include "rolling_line.h"
+#include "dissolve.h"
+#include "sd_files.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -39,6 +42,7 @@ struct RoomyJson : ArduinoJson::Allocator {
   void deallocate(void *pointer) override { roomy::release(pointer); }
   void *reallocate(void *pointer, size_t size) override { return roomy::reallocate(pointer, size); }
 };
+
 RoomyJson json_memory;
 }  // namespace
 
@@ -66,10 +70,12 @@ std::vector<Plugin *> &plugins() {
   static std::vector<Plugin *> list;
   return list;
 }
+
 std::vector<TileType> &tile_types() {
   static std::vector<TileType> list;
   return list;
 }
+
 const TileType *tile_type(const std::string &key) {
   for (const auto &type : tile_types())
     if (type.key == key) return &type;
@@ -80,6 +86,7 @@ std::vector<CardType> &card_types() {
   static std::vector<CardType> list;
   return list;
 }
+
 std::vector<TapAction> &tap_actions() {
   static std::vector<TapAction> list;
   return list;
@@ -100,35 +107,52 @@ Plugin::Plugin() { plugins().push_back(this); }
 void Plugin::add_saver(const char *id, SaverStep step, std::function<Saver *()> make) {
   std::string key = std::string("plugin:") + plugin_id() + "." + id;
   for (auto &type : saver_types())
-    if (type.key == key) { type.step = step; type.make = std::move(make); return; }
+    if (type.key == key) {
+      type.step = step;
+      type.make = std::move(make);
+      return;
+    }
   saver_types().push_back({this, id, std::move(key), step, std::move(make)});
 }
 
 void Plugin::add_bar_item(const char *id, std::function<BarItem()> read) {
   std::string key = std::string("plugin:") + plugin_id() + "." + id;
   for (auto &item : bar_items())
-    if (item.key == key) { item.read = std::move(read); return; }
+    if (item.key == key) {
+      item.read = std::move(read);
+      return;
+    }
   bar_items().push_back({this, id, std::move(key), std::move(read)});
 }
 
 void Plugin::add_card(const char *id, std::function<Card *()> make, bool wide) {
   std::string key = std::string("plugin:") + plugin_id() + "." + id;
   for (auto &type : card_types())
-    if (type.key == key) { type.make = std::move(make); type.wide = wide; return; }
+    if (type.key == key) {
+      type.make = std::move(make);
+      type.wide = wide;
+      return;
+    }
   card_types().push_back({this, id, std::move(key), wide, std::move(make)});
 }
 
 void Plugin::add_tap_action(const char *id, std::function<void(const TapContext &)> run) {
   std::string key = std::string("plugin:") + plugin_id() + "." + id;
   for (auto &action : tap_actions())
-    if (action.key == key) { action.run = std::move(run); return; }
+    if (action.key == key) {
+      action.run = std::move(run);
+      return;
+    }
   tap_actions().push_back({this, id, std::move(key), std::move(run)});
 }
 
 void Plugin::add_tile(const char *id, std::function<Tile *()> make) {
   std::string key = std::string("plugin:") + plugin_id() + "." + id;
   for (auto &type : tile_types())
-    if (type.key == key) { type.make = std::move(make); return; }
+    if (type.key == key) {
+      type.make = std::move(make);
+      return;
+    }
   tile_types().push_back({this, id, std::move(key), std::move(make)});
 }
 
@@ -148,29 +172,38 @@ SettingsPage &SettingsPage::toggle(const char *label, std::function<bool()> read
   Item item{Item::TOGGLE};
   item.label = label ? label : "";
   item.read = [read]() { return read && read() ? 1 : 0; };
-  item.write = [write](int on) { if (write) write(on != 0); };
+  item.write = [write](int on) {
+    if (write) write(on != 0);
+  };
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::number(const char *label, int low, int high, int step, const char *unit,
                                    std::function<int()> read, std::function<void(int)> write) {
   Item item{Item::NUMBER};
   item.label = label ? label : "";
-  item.low = low; item.high = high; item.step = step > 0 ? step : 1;
+  item.low = low;
+  item.high = high;
+  item.step = step > 0 ? step : 1;
   item.unit = unit ? unit : "";
-  item.read = std::move(read); item.write = std::move(write);
+  item.read = std::move(read);
+  item.write = std::move(write);
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::choice(const char *label, std::vector<std::string> options, std::function<int()> read,
                                    std::function<void(int)> write) {
   Item item{Item::CHOICE};
   item.label = label ? label : "";
   item.options = std::move(options);
-  item.read = std::move(read); item.write = std::move(write);
+  item.read = std::move(read);
+  item.write = std::move(write);
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::action(const char *label, const char *icon, std::function<void()> run, const char *confirm,
                                    std::function<std::string()> text) {
   Item item{Item::ACTION};
@@ -182,10 +215,12 @@ SettingsPage &SettingsPage::action(const char *label, const char *icon, std::fun
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::active(std::function<bool()> running) {
   if (!items.empty() && items.back().kind == Item::ACTION) items.back().active = std::move(running);
   return *this;
 }
+
 SettingsPage &SettingsPage::info(const char *label, std::function<std::string()> text) {
   Item item{Item::INFO};
   item.label = label ? label : "";
@@ -193,6 +228,7 @@ SettingsPage &SettingsPage::info(const char *label, std::function<std::string()>
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::card(const char *label, const char *icon, const char *card) {
   Item item{Item::CARD};
   item.label = label ? label : "";
@@ -201,6 +237,7 @@ SettingsPage &SettingsPage::card(const char *label, const char *icon, const char
   items.push_back(std::move(item));
   return *this;
 }
+
 SettingsPage &SettingsPage::group(const char *title) {
   Item item{Item::GROUP};
   item.label = title ? title : "";
@@ -248,6 +285,7 @@ static int32_t civil_days(int year, unsigned month, unsigned day) {
   const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
   return era * 146097 + static_cast<int32_t>(doe) - 719468;
 }
+
 static int32_t local_day(uint32_t epoch) {
   const esphome::ESPTime t = esphome::ESPTime::from_epoch_local(epoch);
   return civil_days(t.year, t.month, t.day_of_month);
@@ -283,7 +321,7 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
     ESP_LOGW(TAG, "Not sent: %s needs a service as domain.action and its fields as an object", service ? service : "");
     return false;
   }
-  if (!entity.empty() && (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0)) return false;
+  if (!entity.empty() && (!rt::entity_id(entity) || rt::domain_of(entity) == rt::Domain::SCREEN)) return false;
   std::vector<plugin_action::Field> list;
   for (JsonPairConst pair : fields.as<JsonObjectConst>()) {
     plugin_action::Field field{pair.key().c_str(), pair.value().is<const char *>(), ""};
@@ -329,7 +367,7 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
 // action goes out alone.
 bool wish(const std::string &entity, Wish field, const std::string &value) {
   using F = optimistic::Field;
-  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0 || !rt::fresh()) return false;
+  if (!rt::entity_id(entity) || rt::domain_of(entity) == rt::Domain::SCREEN || !rt::fresh()) return false;
   F f = F::ON_OFF;
   switch (field) {
     case Wish::PLAYING: f = F::PLAYING; break;
@@ -370,24 +408,30 @@ bool wish(const std::string &entity, Wish field, const std::string &value) {
   if (f == F::HVAC_MODE)
     for (size_t i = 0; i < rt::model.count; ++i)
       if (rt::model.tiles[i].entity == entity)
-        if (auto *x = rt::model.tiles[i].extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+        if (auto *x = rt::model.tiles[i].extra_ptr()) {
+          x->hvac_action.clear();
+          x->state_word.clear();
+        }
   return rt::wish_entity(entity, f, shown, c.value, c.service, c.key, c.data, target, "", false, "", "",
                          plugin_wish::step(f) ? plugin_wish::STEP_QUIET : 0);
 }
 
 bool open_card(const char *plugin_id, const char *card, const std::string &entity, int tile, const std::string &title) {
-  return plugin_host::open_card(std::string("plugin:") + (plugin_id ? plugin_id : "") + "." + (card ? card : ""), entity,
-                                tile, title);
+  return plugin_host::open_card(std::string("plugin:") + (plugin_id ? plugin_id : "") + "." + (card ? card : ""),
+                                entity, tile, title);
 }
 
 void close_card() { plugin_host::close_card(); }
 bool show_popup(const Plugin *plugin, std::function<Popup *()> make, PopupWidth width) {
   return plugin_host::popup_show(plugin, std::move(make), width);
 }
+
 bool show_popup(const Plugin *plugin, const char *popup, std::function<Popup *()> make, PopupWidth width) {
-  const std::string key = plugin && popup && *popup ? std::string("plugin:") + plugin->plugin_id() + "." + popup : std::string();
+  const std::string key =
+      plugin && popup && *popup ? std::string("plugin:") + plugin->plugin_id() + "." + popup : std::string();
   return plugin_host::popup_show(plugin, std::move(make), width, key);
 }
+
 void close_popup(const Plugin *plugin) { plugin_host::popup_close(plugin); }
 bool popup_shown(const Plugin *plugin) { return plugin_host::popup_of(plugin); }
 
@@ -422,6 +466,13 @@ uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   return number;
 }
 
+bool emit(const Plugin *plugin, const char *event, JsonObjectConst fields) {
+  JsonDocument doc(&json_memory);
+  doc["event"] = event;
+  if (!fields.isNull()) doc["data"] = fields;
+  return send(plugin, doc.as<JsonObjectConst>()) != 0;
+}
+
 // A tone as the screen's colours (plugin API 0.8): the accent of the look, Home Assistant's amber and red made readable
 // in it; false for NORMAL, which keeps what the place has.
 static bool tone_color(Tone tone, uint32_t &color) {
@@ -437,7 +488,7 @@ static bool tone_color(Tone tone, uint32_t &color) {
 void refresh() {
   bool marked = false;
   for (auto &w : rt::widgets)
-    if (w.plugin && w.index < rt::model.count) {
+    if (w.drawn == rt::Drawn::PLUGIN && w.index < rt::model.count) {
       rt::mark_tile(w.index, redraw_log::TileWhy::plugin);
       marked = true;
     }
@@ -473,6 +524,7 @@ namespace audio {
 bool raise_volume(const Plugin *plugin, float volume) {
   return plugin && volume_lift::the().lift(reinterpret_cast<uintptr_t>(plugin), volume_lift::on_dac(volume));
 }
+
 void restore_volume(const Plugin *plugin) { volume_lift::the().drop(reinterpret_cast<uintptr_t>(plugin)); }
 }  // namespace audio
 
@@ -495,16 +547,18 @@ namespace ui {
 const lv_font_t *font(Font f) {
   const lv_font_t *face = nullptr;
   switch (f) {
-    case Font::VALUE: face = rt::watch_value_font; break;       // watch_value
-    case Font::HEADLINE: face = rt::watch_font; break;          // headline
-    case Font::TITLE: face = rt::label_font; break;             // label: a tile's name
-    case Font::BODY_LARGE: face = rt::control_font; break;      // sublabel_big: the words on a key
-    case Font::BODY: face = rt::small_font; break;              // sublabel: a tile's value, a card's second line
-    case Font::ICON: face = rt::tile_icon_font(); break;        // materialdesign_icons
-    case Font::ICON_SMALL: face = rt::mini_icon_font; break;    // materialdesign_icons_mini
-    case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;  // setpoint_digits
+    case Font::VALUE: face = rt::watch_value_font; break;     // watch_value
+    case Font::HEADLINE: face = rt::watch_font; break;        // headline
+    case Font::TITLE: face = rt::label_font; break;           // label: a tile's name
+    case Font::BODY_LARGE: face = rt::control_font; break;    // sublabel_big: the words on a key
+    case Font::BODY: face = rt::small_font; break;            // sublabel: a tile's value, a card's second line
+    case Font::ICON: face = rt::tile_icon_font(); break;      // materialdesign_icons
+    case Font::ICON_SMALL: face = rt::mini_icon_font; break;  // materialdesign_icons_mini
+    case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;   // setpoint_digits
     case Font::DIGITS_LARGE: face = rt::display_font ? rt::display_font : rt::setpoint_font; break;  // display_digits
-    case Font::DIGITS_PAGE: face = rt::bedside_digits(); break;  // bedside_digits, or display_digits where it is a place holder
+    case Font::DIGITS_PAGE:
+      face = rt::bedside_digits();
+      break;  // bedside_digits, or display_digits where it is a place holder
   }
   // Before boot handed them over (never on a screen: plugins are made after on_boot), the nearest that is there.
   if (!face) face = rt::small_font ? rt::small_font : rt::control_font ? rt::control_font : rt::detail_font;
@@ -523,21 +577,13 @@ bool covers(const std::string &text, Font f) {
 
 lv_obj_t *label(lv_obj_t *parent, Font f, theme::Role role) {
   theme::LookOf look(parent);  // a role in the look of the card it stands in, from a plugin's own moment too
-  lv_obj_t *l = lv_label_create(parent);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-  lv_label_set_text(l, "");
-  if (const lv_font_t *face = font(f)) {
-    lv_obj_set_style_text_font(l, face, 0);
-    // One line high, as the label promises: with LVGL's own height a text too long for its width wraps onto a second
-    // line (outside a tile) instead of ending in dots.
-    lv_obj_set_height(l, lv_font_get_line_height(face));
-  }
-  lv_obj_set_style_text_color(l, theme::color(role), 0);
-  return l;
+  return kit::words(parent, "", {.font = font(f), .ink = role});
 }
 
-void set_text(lv_obj_t *l, const std::string &text) { if (l) rt::label(l, text); }
+void set_text(lv_obj_t *l, const std::string &text) {
+  if (l) rt::label(l, text);
+}
+
 void set_font(lv_obj_t *l, Font f) {
   const lv_font_t *face = font(f);
   if (!face || !l) return;
@@ -548,11 +594,13 @@ void set_font(lv_obj_t *l, Font f) {
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
 }
+
 // A plugin's line rolls as every line does (rolling_line.h): the core's own cards know their picture, a plugin lays out
 // what it likes, so its soft ends stand on what LVGL draws under the line (rolling_line::drawn_under, the default).
 void marquee(lv_obj_t *l, bool on) {
   if (l && lv_obj_check_type(l, &lv_label_class)) rolling_line::roll(l, rolling_line::Roll().when(on));
 }
+
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);
   if (l) rt::set_color(l, LV_STYLE_TEXT_COLOR, theme::color(role));
@@ -578,13 +626,7 @@ void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
 
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   theme::LookOf look(parent);
-  lv_obj_t *b = lv_obj_create(parent);
-  lv_obj_remove_style_all(b);
-  lv_obj_remove_flag(b, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(b, theme::color(fill), 0);
-  lv_obj_set_style_radius(b, ::ui::px(::ui::large() ? 12 : 8), 0);
+  lv_obj_t *b = kit::box(parent, {.ground = fill, .radius = ::ui::px(::ui::large() ? 12 : 8)});
   return b;
 }
 
@@ -603,25 +645,37 @@ struct Place {
   lv_obj_t *place = nullptr, *image = nullptr;
   std::string url;
   bool contain = false;
-  uint8_t turn = 0;      // tessera::Turn
+  uint8_t turn = 0;  // tessera::Turn
   bool mirror = false;
-  bool block = true;     // tessera::Placeholder::BLOCK: its soft block shows until its picture is here (0.17)
-  bool laid = false;     // its piece of the atlas is on it now
-  int8_t told = -1;      // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
-  bool live = false;     // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
-};
-struct Card : tessera::InPsram {   // PSRAM first, as the plugin's own objects (roomy.h)
-  std::unique_ptr<tessera::Tile> tile;
-  size_t made = 0;             // what it was made from (made_from): a tile that differs in any of it makes a new card
-  size_t index = SIZE_MAX;     // the tile of the layout, for marking it to be drawn again
-  size_t state = 0;            // the data it was last given (a hash), 0 for none yet
-  bool dark = false;           // the look it last coloured itself for
-  theme::Face face;            // the colour the tile gave its card (0.26): a swatch, an instrument's face, or none
-  std::vector<Place> places;   // its places for pictures, in the order the tile made them
+  bool block = true;      // tessera::Placeholder::BLOCK: its soft block shows until its picture is here (0.17)
+  bool laid = false;      // its piece of the atlas is on it now
+  int8_t told = -1;       // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
+  bool live = false;      // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
+  bool by_shape = false;  // tessera::Fit::AUTO (0.33)
+  uint32_t dissolve_ms = 0;  // its next photo comes through the one before it in this time (0.34, ui::dissolve)
+  std::string file_key;      // the photo of the SD card on it now (0.33, "Photos of the SD card" below), "" for none
+  // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
+  bool on_sd() const { return sd_files::is_address(url); }
 };
 
+struct Card : rt::FaceState, tessera::InPsram {  // PSRAM first, as the plugin's own objects (roomy.h)
+  std::unique_ptr<tessera::Tile> tile;
+  size_t made = 0;            // what it was made from (made_from): a tile that differs in any of it makes a new card
+  size_t index = SIZE_MAX;    // the tile of the layout, for marking it to be drawn again
+  size_t state = 0;           // the data it was last given (a hash), 0 for none yet
+  bool dark = false;          // the look it last coloured itself for
+  theme::Face face;           // the colour the tile gave its card (0.26): a swatch, an instrument's face, or none
+  std::vector<Place> places;  // its places for pictures, in the order the tile made them
+};
+
+// The plugin's tile on this card, or null.
+static Card *card_on(const rt::Widgets &w) { return rt::state_of<Card>(w, rt::Drawn::PLUGIN); }
+
 // A text's hash, never 0 (0 is "nothing yet"), for a string of any allocator (roomy.h).
-template <class S> static size_t hash(const S &text) { return std::hash<std::string_view>{}(std::string_view(text.data(), text.size())) | 1; }
+template <class S>
+static size_t hash(const S &text) {
+  return std::hash<std::string_view>{}(std::string_view(text.data(), text.size())) | 1;
+}
 
 // What a card is made from, as one number: everything of its tile that create() reads (the tile type, and every field
 // of TileContext but its parent). A tile that differs in any of it gets a new card, so a rename, another option or
@@ -649,13 +703,19 @@ struct Making {
   Card *was;
   std::vector<Place> *had;
   const rt::Widgets *widgets_were;
-  explicit Making(Card *card, const rt::Widgets *w = nullptr) : was(making), had(placing), widgets_were(making_widgets) {
+  explicit Making(Card *card, const rt::Widgets *w = nullptr)
+      : was(making), had(placing), widgets_were(making_widgets) {
     making = card;
     placing = card ? &card->places : nullptr;
     making_widgets = w;
   }
-  ~Making() { making = was; placing = had; making_widgets = widgets_were; }
+  ~Making() {
+    making = was;
+    placing = had;
+    making_widgets = widgets_were;
+  }
 };
+
 // The places of the plugin card open over the page (0.13), nullptr when none is (defined with the cards below).
 static std::vector<Place> *card_places();
 // The places of the popup shown now (0.27), nullptr when none is (defined with the popup below).
@@ -665,17 +725,11 @@ static std::vector<Place> *saver_places();
 
 bool known(const rt::Tile &t) { return tessera::tile_type(t.entity) != nullptr; }
 
-theme::Face face(const rt::Widgets &w) { return w.plugin ? w.plugin->face : theme::Face{}; }
+theme::Face face(const rt::Widgets &w) { return card_on(w) ? card_on(w)->face : theme::Face{}; }
 
 // Whether the host is inside render(): the card's palette is painted right after it, so a colour the tile sets there
 // needs no second pass.
 static bool rendering = false;
-
-void release(rt::Widgets &w) {
-  if (!w.plugin) return;
-  delete w.plugin;  // the plugin's parts are the extra layer's children: whoever releases the card cleans that
-  w.plugin = nullptr;
-}
 
 void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const tessera::TileType *type = tessera::tile_type(t.entity);
@@ -684,20 +738,19 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     Rendering() { rendering = true; }
     ~Rendering() { rendering = false; }
   } in_render;
-  rt::begin_extra(w, "plugin", width, height);
+  rt::begin_extra(w, rt::Drawn::PLUGIN, width, height);
   const auto &extra = t.extra();
   const size_t made = made_from(w, t, width, height);
-  Card *card = w.plugin;
+  Card *card = card_on(w);
   if (card && card->made != made) {
-    release(w);
-    lv_obj_clean(w.extra);
+    w.face_state.reset();
     card = nullptr;
   }
   if (!card) {
     lv_obj_clean(w.extra);
     std::unique_ptr<tessera::Tile> tile(type->make());
     if (!tile) return;
-    card = w.plugin = new Card();
+    card = &rt::state_on<Card>(w);
     card->tile = std::move(tile);
     card->made = made;
     card->index = w.index;
@@ -705,9 +758,16 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     JsonDocument doc(&json_memory);
     if (extra.plugin_options.empty() || deserializeJson(doc, extra.plugin_options.data(), extra.plugin_options.size()))
       doc.to<JsonObject>();
-    tessera::TileContext context{w.extra, width, height, static_cast<uint8_t>(t.column_span()),
-                                 static_cast<uint8_t>(t.row_span()), t.name.c_str(), extra.plugin_entity.c_str(),
-                                 static_cast<int>(w.index), doc.as<JsonObjectConst>(), t.full};
+    tessera::TileContext context{w.extra,
+                                 width,
+                                 height,
+                                 static_cast<uint8_t>(t.column_span()),
+                                 static_cast<uint8_t>(t.row_span()),
+                                 t.name.c_str(),
+                                 extra.plugin_entity.c_str(),
+                                 static_cast<int>(w.index),
+                                 doc.as<JsonObjectConst>(),
+                                 t.full};
     Making call(card, &w);
     card->tile->create(context);
   }
@@ -742,19 +802,21 @@ static void point_at(rt::Widgets &w, int x, int y) {
   lv_obj_get_coords(w.extra, &area);
   tapped = {x - area.x1, y - area.y1};
 }
+
 bool tap_repeats(rt::Widgets &w, int x, int y) {
-  if (!w.plugin || !w.plugin->tile) return false;
+  if (!card_on(w) || !card_on(w)->tile) return false;
   point_at(w, x, y);
   rt::CardScope look(w);
-  Making call(w.plugin, &w);
-  return w.plugin->tile->tap_repeats();
+  Making call(card_on(w), &w);
+  return card_on(w)->tile->tap_repeats();
 }
+
 void tap(rt::Widgets &w, int x, int y) {
-  if (!w.plugin || !w.plugin->tile) return;
+  if (!card_on(w) || !card_on(w)->tile) return;
   point_at(w, x, y);
   rt::CardScope look(w);  // a tap comes outside render_slot: the card's look (docs/THEME.md "A card's look")
-  Making call(w.plugin, &w);
-  w.plugin->tile->on_tap();
+  Making call(card_on(w), &w);
+  card_on(w)->tile->on_tap();
 }
 
 static void tick_card(uint32_t epoch);
@@ -766,11 +828,11 @@ void tick_cards(uint32_t epoch) {
   tick_card(epoch);
   popup_tick(epoch);
   for (auto &w : rt::widgets) {
-    if (!w.plugin || !w.tile || !w.extra || w.extra_mode != "plugin" || w.index >= rt::model.count) continue;
+    if (!card_on(w) || !w.tile || !w.extra || w.index >= rt::model.count) continue;
     if (lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) continue;
     rt::CardScope look(w);  // once a second, outside render_slot: the card's look
-    Making call(w.plugin, &w);
-    w.plugin->tile->on_tick(epoch);
+    Making call(card_on(w), &w);
+    card_on(w)->tile->on_tick(epoch);
   }
 }
 
@@ -790,7 +852,7 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   const int cw = lv_area_get_width(&card), ch = lv_area_get_height(&card);
   int right = 0, bottom = 0;
   for (auto &p : places) {
-    if (p.url.empty() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (p.url.empty() || p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
     lv_area_t at;
     lv_obj_get_coords(p.place, &at);
     tile_picture::Part part;
@@ -801,7 +863,8 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
     part.h = lv_area_get_height(&at);
     // A place outside the card, or over its edge, is not asked for: the app refuses a frame beyond the glass, and
     // the card would cut it anyway.
-    if (part.w <= 0 || part.h <= 0 || part.x < 0 || part.y < 0 || part.x + part.w > cw || part.y + part.h > ch) continue;
+    if (part.w <= 0 || part.h <= 0 || part.x < 0 || part.y < 0 || part.x + part.w > cw || part.y + part.h > ch)
+      continue;
     part.radius = lv_obj_get_style_radius(p.place, LV_PART_MAIN);
     part.url = p.url;
     part.contain = p.contain;
@@ -815,21 +878,27 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   }
   return picture_store::fit_scale(right, bottom, rt::picture_cap());
 }
+
 static int measure(const rt::Widgets &w, std::vector<tile_picture::Part> &parts, std::vector<Place *> &owners) {
-  if (!w.plugin || !w.tile) { parts.clear(); owners.clear(); return picture_store::SCALE_ONE; }
-  return measure(w.tile, w.plugin->places, parts, owners);
+  if (!card_on(w) || !w.tile) {
+    parts.clear();
+    owners.clear();
+    return picture_store::SCALE_ONE;
+  }
+  return measure(w.tile, card_on(w)->places, parts, owners);
 }
 
 void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, const std::string &, bool)> &each) {
-  if (!w.plugin) return;
-  for (const auto &p : w.plugin->places)
+  if (!card_on(w)) return;
+  for (const auto &p : card_on(w)->places)
     if (p.live && p.place && !lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN) && p.url.rfind("camera:", 0) == 0)
       each(p.place, p.url.substr(7), p.contain);
 }
 
 bool pictured(const rt::Widgets &w) {
-  if (!w.plugin) return false;
-  for (const auto &p : w.plugin->places) if (!p.url.empty() && p.place) return true;
+  if (!card_on(w)) return false;
+  for (const auto &p : card_on(w)->places)
+    if (!p.url.empty() && !p.on_sd() && p.place) return true;
   return false;
 }
 
@@ -858,25 +927,35 @@ static void place_clear(Place &p) {
   }
 #endif
   p.laid = false;
+  if (!p.file_key.empty())
+    rt::picture_retire(p.file_key);  // a photo of the SD card: made again when it is asked for again
+  p.file_key.clear();
   if (p.place) rt::set_number(p.place, LV_STYLE_BG_OPA, p.block ? LV_OPA_COVER : LV_OPA_TRANSP);
 }
 
-// What came of each place's picture (0.17, on_picture), told once per address: SHOWN for a place its picture lies on, and
-// `missing` (NONE, FAILED) for a place with an address whose picture did not come. `on` calls the tile, card or saver.
-template <typename On> static void tell_shown(std::vector<Place> &places, On &&on) {
+// What came of each place's picture (0.17, on_picture), told once per address: SHOWN for a place its picture lies on,
+// and `missing` (NONE, FAILED) for a place with an address whose picture did not come. `on` calls the tile, card or
+// saver.
+template <typename On>
+static void tell_shown(std::vector<Place> &places, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || !p.laid || p.told == static_cast<int8_t>(tessera::PictureState::SHOWN)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || !p.laid ||
+        p.told == static_cast<int8_t>(tessera::PictureState::SHOWN))
+      continue;
     p.told = static_cast<int8_t>(tessera::PictureState::SHOWN);
     on(p.place, tessera::PictureState::SHOWN);
   }
 }
-template <typename On> static void tell_missing(std::vector<Place> &places, tessera::PictureState missing, On &&on) {
+
+template <typename On>
+static void tell_missing(std::vector<Place> &places, tessera::PictureState missing, On &&on) {
   for (auto &p : places) {
-    if (!p.place || p.url.empty() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid || p.told == static_cast<int8_t>(missing)) continue;
     p.told = static_cast<int8_t>(missing);
     on(p.place, missing);
   }
 }
+
 static tessera::PictureState missing_of(picture_loader::Outcome o) {
   return o == picture_loader::Outcome::FAILED ? tessera::PictureState::FAILED : tessera::PictureState::NONE;
 }
@@ -899,10 +978,17 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
   std::vector<Place *> owners;
   const int scale = measure(frame, places, parts, owners);
   for (auto &p : places) {
+    if (p.on_sd()) continue;
     const auto at = std::find(owners.begin(), owners.end(), &p);
-    if (!src || !src->data || at == owners.end()) { place_clear(p); continue; }
+    if (!src || !src->data || at == owners.end()) {
+      place_clear(p);
+      continue;
+    }
     const tile_picture::Piece f = tile_picture::piece(parts[at - owners.begin()], scale);
-    if (f.x + f.w > static_cast<int>(src->header.w) || f.y + f.h > static_cast<int>(src->header.h)) { place_clear(p); continue; }
+    if (f.x + f.w > static_cast<int>(src->header.w) || f.y + f.h > static_cast<int>(src->header.h)) {
+      place_clear(p);
+      continue;
+    }
     if (!p.image) {
       p.image = lv_image_create(p.place);
       lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
@@ -914,31 +1000,34 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     lv_image_set_src(p.image, src);
     lv_image_set_offset_x(p.image, -f.x);
     lv_image_set_offset_y(p.image, -f.y);
-    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - f.w) / 2, (lv_obj_get_height(p.place) - f.h) / 2);
-    lv_obj_set_size(p.image, f.w, f.h);
+    kit::place(p.image, {(lv_obj_get_width(p.place) - f.w) / 2, (lv_obj_get_height(p.place) - f.h) / 2, f.w, f.h});
     lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
     // The block goes under its picture: the piece carries the card's colour behind its corners already.
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     p.laid = true;
+    p.file_key.clear();
     lv_obj_invalidate(p.image);
   }
 #else
   (void) frame;
-  for (auto &p : places) place_clear(p);
+  for (auto &p : places)
+    if (!p.on_sd()) place_clear(p);
   (void) picture;
 #endif
 }
+
 // The picture the places draw now (their last atlas), nullptr for none.
 static const void *drawn(const std::vector<Place> &places) {
 #if LV_USE_IMAGE
   for (const auto &p : places)
-    if (p.image && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
+    if (p.image && p.file_key.empty() && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
       if (const void *src = lv_image_get_src(p.image)) return src;
 #else
   (void) places;
 #endif
   return nullptr;
 }
+
 static bool draws(const std::vector<Place> &places, const void *picture) {
   if (!picture) return false;
   for (const auto &p : places)
@@ -947,32 +1036,34 @@ static bool draws(const std::vector<Place> &places, const void *picture) {
 }
 
 void picture_place(rt::Widgets &w, void *picture) {
-  if (!w.plugin) return;
-  if (picture != picture_drawn(w)) slide_back(w.plugin->places);
-  lay(w.tile, w.plugin->places, picture);
-  Card *card = w.plugin;
+  if (!card_on(w)) return;
+  if (picture != picture_drawn(w)) slide_back(card_on(w)->places);
+  lay(w.tile, card_on(w)->places, picture);
+  Card *card = card_on(w);
   rt::CardScope look(w);  // a picture's arrival, outside render_slot: the card's look
   Making call(card, &w);
   tell_shown(card->places, [card](lv_obj_t *place, tessera::PictureState s) { card->tile->on_picture(place, s); });
 }
 
 void picture_outcome(rt::Widgets &w, picture_loader::Outcome outcome) {
-  if (!w.plugin || rt::shows(outcome)) return;
-  Card *card = w.plugin;
+  if (!card_on(w) || rt::shows(outcome)) return;
+  Card *card = card_on(w);
   rt::CardScope look(w);
   Making call(card, &w);
   tell_missing(card->places, missing_of(outcome),
                [card](lv_obj_t *place, tessera::PictureState s) { card->tile->on_picture(place, s); });
 }
 
-const void *picture_drawn(const rt::Widgets &w) { return w.plugin ? drawn(w.plugin->places) : nullptr; }
+const void *picture_drawn(const rt::Widgets &w) { return card_on(w) ? drawn(card_on(w)->places) : nullptr; }
 
-bool picture_draws(const rt::Widgets &w, const void *picture) { return w.plugin && draws(w.plugin->places, picture); }
+bool picture_draws(const rt::Widgets &w, const void *picture) {
+  return card_on(w) && draws(card_on(w)->places, picture);
+}
 
 bool picture_let_go(rt::Widgets &w, const void *picture) {
-  if (!w.plugin) return false;
+  if (!card_on(w)) return false;
   bool took = false;
-  for (auto &p : w.plugin->places) {
+  for (auto &p : card_on(w)->places) {
     if (!p.image || (picture && !rt::draws(p.image, static_cast<const lv_image_dsc_t *>(picture)))) continue;
     place_clear(p);
     took = true;
@@ -984,15 +1075,30 @@ bool picture_let_go(rt::Widgets &w, const void *picture) {
 // plugin that kept the place and sets its picture from on_message); nullptr for an object that is no place.
 static Place *find_place(lv_obj_t *obj) {
   if (!obj) return nullptr;
-  if (placing) for (auto &p : *placing) if (p.place == obj) return &p;
+  if (placing)
+    for (auto &p : *placing)
+      if (p.place == obj) return &p;
   Place *found = nullptr;
   rt::each_card([&](rt::Widgets &w) {
-    if (found || !w.plugin) return;
-    for (auto &p : w.plugin->places) if (p.place == obj) { found = &p; return; }
+    if (found || !card_on(w)) return;
+    for (auto &p : card_on(w)->places)
+      if (p.place == obj) {
+        found = &p;
+        return;
+      }
   });
-  if (!found) if (auto *places = card_places()) for (auto &p : *places) if (p.place == obj) return &p;
-  if (!found) if (auto *places = saver_places()) for (auto &p : *places) if (p.place == obj) return &p;
-  if (!found) if (auto *places = popup_places()) for (auto &p : *places) if (p.place == obj) return &p;
+  if (!found)
+    if (auto *places = card_places())
+      for (auto &p : *places)
+        if (p.place == obj) return &p;
+  if (!found)
+    if (auto *places = saver_places())
+      for (auto &p : *places)
+        if (p.place == obj) return &p;
+  if (!found)
+    if (auto *places = popup_places())
+      for (auto &p : *places)
+        if (p.place == obj) return &p;
   return found;
 }
 
@@ -1009,19 +1115,20 @@ struct OpenCard {
   size_t state = 0;
   bool dark = false;
   lv_obj_t *backdrop = nullptr, *root = nullptr;
-  lv_obj_t *room = nullptr;      // the card's own room (CardContext::parent), what its places are measured from
-  std::vector<Place> places;     // its places for pictures (0.13), in the order the card made them
-  std::string art_key;           // the picture its places want (tile_picture::card_key), "" for none
+  lv_obj_t *room = nullptr;   // the card's own room (CardContext::parent), what its places are measured from
+  std::vector<Place> places;  // its places for pictures (0.13), in the order the card made them
+  std::string art_key;        // the picture its places want (tile_picture::card_key), "" for none
 };
+
 static OpenCard *shown = nullptr;
 static std::vector<Place> *card_places() { return shown ? &shown->places : nullptr; }
 static void card_pictures_end(OpenCard &open);
 // The touch guard's keys of a card's spots (card_tap), apart from the tiles' (rt::TILE_TOUCH) and the keys'.
 constexpr int CARD_TOUCH = 300000;
 // A card may close itself, or open another in its place, from any call the host makes into it (tessera::close_card,
-// tessera::open_card in its open, on_state, on_tick, on_theme or on_back). A card that closes while such a call is under
-// way leaves the glass at once and waits here until the outermost call returns, so neither the card's own code nor
-// the host's after it runs on in freed memory.
+// tessera::open_card in its open, on_state, on_tick, on_theme or on_back). A card that closes while such a call is
+// under way leaves the glass at once and waits here until the outermost call returns, so neither the card's own code
+// nor the host's after it runs on in freed memory.
 static std::vector<OpenCard *> retired;
 static int calling = 0;
 
@@ -1033,6 +1140,7 @@ static void destroy(OpenCard *open) {
   if (open->backdrop) lv_obj_delete(open->backdrop);
   delete open;
 }
+
 static void bury() {
   while (!retired.empty() && !calling) {
     OpenCard *open = retired.back();
@@ -1040,11 +1148,13 @@ static void bury() {
     destroy(open);
   }
 }
+
 // One call into the card `open`: true when it is still the card shown afterwards, so the caller may go on with it.
-template<typename Run> static bool call(OpenCard *open, Run &&run) {
+template <typename Run>
+static bool call(OpenCard *open, Run &&run) {
   ++calling;
   std::vector<Place> *had = placing;
-  placing = &open->places;   // a place the card makes in this call is its own (ui::picture, 0.13)
+  placing = &open->places;  // a place the card makes in this call is its own (ui::picture, 0.13)
   run(*open->card);
   placing = had;
   --calling;
@@ -1068,7 +1178,8 @@ static roomy::Text card_data(int tile) {
 
 // ---- A finger's wish in a plugin tile's data (0.31) ----
 // Every part of the data that is `entity`: the tile's own, and those its entity options chose (x.entities.<option>).
-template <class Run> static void entity_parts(const rt::Tile &t, JsonObject data, const std::string &entity, Run run) {
+template <class Run>
+static void entity_parts(const rt::Tile &t, JsonObject data, const std::string &entity, Run run) {
   const auto &x = t.extra();
   if (x.plugin_entity == entity) run(data);
   JsonObject entities = data["entities"];
@@ -1078,6 +1189,7 @@ template <class Run> static void entity_parts(const rt::Tile &t, JsonObject data
   for (JsonPair part : entities)
     if (entity == (options[part.key()] | "") && part.value().is<JsonObject>()) run(part.value().as<JsonObject>());
 }
+
 // Whether the data may hold the entity at all, before it is parsed.
 static bool hears_of(const rt::Tile &t, const std::string &entity) {
   const auto &x = t.extra();
@@ -1085,6 +1197,7 @@ static bool hears_of(const rt::Tile &t, const std::string &entity) {
   return x.plugin_entity == entity ||
          std::string_view(x.plugin_options.data(), x.plugin_options.size()).find(entity) != std::string_view::npos;
 }
+
 static bool part_read(JsonObject part, optimistic::Field field, std::string &value) {
   using K = plugin_wish::Kind;
   const auto at = plugin_wish::place(field);
@@ -1094,25 +1207,41 @@ static bool part_read(JsonObject part, optimistic::Field field, std::string &val
   double n = 0;
   switch (at.kind) {
     case K::STATE: value = state; return true;
-    case K::STATE_NUMBER: if (!plugin_wish::parse(state, n)) return false; value = plugin_wish::number(n); return true;
+    case K::STATE_NUMBER:
+      if (!plugin_wish::parse(state, n)) return false;
+      value = plugin_wish::number(n);
+      return true;
     case K::ON_OFF: value = state; return state == "on" || state == "off";
     case K::PLAYING: value = media_card::playing(state) ? "1" : "0"; return state != "off" && state != "standby";
     case K::TEXT: value = a | ""; return !value.empty();
-    case K::FLAG: if (!a.is<bool>()) return false; value = a.as<bool>() ? "1" : "0"; return true;
-    case K::NUMBER: if (!a.is<double>()) return false; value = plugin_wish::number(a.as<double>()); return true;
-    case K::LEVEL: if (!a.is<double>()) return false; value = plugin_wish::number(std::round(a.as<double>() * 100)); return true;
+    case K::FLAG:
+      if (!a.is<bool>()) return false;
+      value = a.as<bool>() ? "1" : "0";
+      return true;
+    case K::NUMBER:
+      if (!a.is<double>()) return false;
+      value = plugin_wish::number(a.as<double>());
+      return true;
+    case K::LEVEL:
+      if (!a.is<double>()) return false;
+      value = plugin_wish::number(std::round(a.as<double>() * 100));
+      return true;
     default: return false;
   }
 }
+
 bool wish_read(const rt::Tile &t, const std::string &entity, optimistic::Field field, std::string &value) {
   if (!hears_of(t, entity)) return false;
   JsonDocument doc(&json_memory);
   const auto &state = t.extra().plugin_state;
   if (deserializeJson(doc, state.data(), state.size())) return false;
   bool found = false;
-  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) { if (!found) found = part_read(part, field, value); });
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) {
+    if (!found) found = part_read(part, field, value);
+  });
   return found;
 }
+
 bool wish_write(rt::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value) {
   using K = plugin_wish::Kind;
   const auto at = plugin_wish::place(field);
@@ -1162,6 +1291,7 @@ bool card_open() { return shown != nullptr; }
 static bool tap_allowed(bool repeats, int key, const char *what) {
   return repeats ? rt::allowed_wish(esphome::millis(), key, what) : rt::allowed(esphome::millis(), key, what);
 }
+
 static void card_tap(lv_event_t *event) {
   auto *room = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   lv_point_t at{-1, -1};
@@ -1197,7 +1327,10 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   std::function<tessera::Card *()> make;
   bool wide = false;
   for (const auto &t : tessera::card_types())
-    if (t.key == key) { make = t.make; wide = t.wide; }
+    if (t.key == key) {
+      make = t.make;
+      wide = t.wide;
+    }
   if (!make) return false;
   // One card at a time, as Tessera's own: the one open now, and a detail card of a tile, go first.
   close_card();
@@ -1218,16 +1351,9 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   open->dark = theme::dark;
   const bool large = ::ui::large();
   // The page's ground over everything, taking every press so nothing reaches the page under it.
-  open->backdrop = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(open->backdrop);
-  lv_obj_set_size(open->backdrop, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(open->backdrop, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(open->backdrop, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_bg_color(open->backdrop, theme::color(theme::PAGE), 0);
-  lv_obj_set_style_bg_opa(open->backdrop, LV_OPA_COVER, 0);
-  open->root = lv_obj_create(lv_screen_active());
-  lv_obj_remove_style_all(open->root);
-  lv_obj_remove_flag(open->root, LV_OBJ_FLAG_SCROLLABLE);
+  open->backdrop = kit::page(lv_screen_active(), theme::PAGE);
+  open->root = kit::room(lv_screen_active());
+  lv_obj_add_flag(open->root, LV_OBJ_FLAG_CLICKABLE);
   // The whole glass high, as every card's root (detail_root): overlay_card::frame gives the width only, and a root of
   // LVGL's default height cut off what the card draws under its top bar (GitHub #226).
   lv_obj_set_height(open->root, lv_pct(100));
@@ -1239,26 +1365,25 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   std::string words = title;
   if (words.empty() && tile >= 0 && static_cast<size_t>(tile) < rt::model.count) words = rt::model.tiles[tile].name;
   detail_bar::make(open->root, words, {detail_bar::BACK, [](lv_event_t *) {
-    if (!shown || !rt::allowed(esphome::millis(), 14, "plugin card back")) return;
-    // on_back may close the card or open another: only the card still shown closes when it lets go.
-    OpenCard *open = shown;
-    bool keep = false;
-    if (call(open, [&](tessera::Card &card) { keep = card.on_back(); }) && !keep) close_card();
-  }});
+                                         if (!shown || !rt::allowed(esphome::millis(), 14, "plugin card back")) return;
+                                         // on_back may close the card or open another: only the card still shown closes
+                                         // when it lets go.
+                                         OpenCard *open = shown;
+                                         bool keep = false;
+                                         if (call(open, [&](tessera::Card &card) { keep = card.on_back(); }) && !keep)
+                                           close_card();
+                                       }});
   // The card's own room, under the bar, with the card's padding at the sides and the foot.
   const int pad = overlay_card::pad(), top = detail_bar::bottom() + ::ui::px(large ? 12 : 6);
-  auto *area = lv_obj_create(open->root);
-  lv_obj_remove_style_all(area);
-  lv_obj_remove_flag(area, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_pos(area, pad, top);
-  lv_obj_set_size(area, std::max(1, width - 2 * pad), std::max(1, height - top - pad));
+  auto *area = kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)});
+  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(area, card_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  kit::taps(area, card_tap);
   open->room = area;
   shown = open;
-  tessera::CardContext context{area, std::max(1, width - 2 * pad), std::max(1, height - top - pad), open->entity.c_str(),
-                               tile};
+  tessera::CardContext context{area, std::max(1, width - 2 * pad), std::max(1, height - top - pad),
+                               open->entity.c_str(), tile};
   // Each step goes to the card only while it is still the one shown: it may have closed itself in the step before.
   if (!call(open, [&](tessera::Card &card) { card.open(context); })) return true;
   if (!call(open, [&](tessera::Card &) { card_state(*open, true); })) return true;
@@ -1281,20 +1406,23 @@ static void tick_card(uint32_t epoch) {
 }
 
 // ---- A plugin's popup (plugin API 0.18, docs/PLUGINS.md "A popup") ----
-// The alert's card (screen_alert::plain: its size on this glass; the alert card's corners, its colours) in the middle of
-// the glass over the alert's scrim, on the top layer: over the page, every card, the settings and the screensaver, which
-// lies at the bottom of that layer, and under an alert. The scrim takes every press, so nothing reaches what is under it.
+// The alert's card (screen_alert::plain: its size on this glass; the alert card's corners, its colours) in the middle
+// of the glass over the alert's scrim, on the top layer: over the page, every card, the settings and the screensaver,
+// which lies at the bottom of that layer. It claims the glass (glass_owner.h), so under an alert, a call, a ring and an
+// alarm's keypad it waits, hidden and alive, and is there again after them. The scrim takes every press, so nothing
+// reaches what is under it.
 struct OpenPopup {
   std::unique_ptr<tessera::Popup> popup;
   const tessera::Plugin *plugin = nullptr;
   bool dark = false;
   lv_obj_t *scrim = nullptr, *card = nullptr, *room = nullptr, *close = nullptr;
-  std::string key;                // plugin:<plugin>.<popup id> of the manifest's `popups` (0.27), "" for a popup without
-  std::vector<Place> places;      // its places for pictures (0.27), in the order it made them
-  std::string art_key;            // the picture its places want, "" for none
-  int tile = -1;                  // the tile it was shown from, whose data it hears (0.31), -1 for none
-  size_t state = 0;               // the data it was last given (a hash), 0 for none yet
+  std::string key;            // plugin:<plugin>.<popup id> of the manifest's `popups` (0.27), "" for a popup without
+  std::vector<Place> places;  // its places for pictures (0.27), in the order it made them
+  std::string art_key;        // the picture its places want, "" for none
+  int tile = -1;              // the tile it was shown from, whose data it hears (0.31), -1 for none
+  size_t state = 0;           // the data it was last given (a hash), 0 for none yet
 };
+
 static OpenPopup *popup_open = nullptr;
 std::vector<Place> *popup_places() { return popup_open ? &popup_open->places : nullptr; }
 static void popup_pictures_end(OpenPopup &open);
@@ -1306,13 +1434,14 @@ constexpr int POPUP_TOUCH = 310000;
 constexpr const char *CLOSE_GLYPH = "\U000F0156";  // mdi:close
 
 static void popup_destroy(OpenPopup *open) {
-  ++popup_calling;     // its destructor is a call into it too
+  ++popup_calling;  // its destructor is a call into it too
   open->popup.reset();
   --popup_calling;
   if (open->scrim && open->card) screen_motion::hide(open->scrim, open->card);
   if (open->scrim) lv_obj_delete(open->scrim);  // the card, its room and the popup's parts are the scrim's children
   delete open;
 }
+
 static void popup_bury() {
   while (!popup_retired.empty() && !popup_calling) {
     OpenPopup *open = popup_retired.back();
@@ -1320,11 +1449,13 @@ static void popup_bury() {
     popup_destroy(open);
   }
 }
+
 // One call into the popup `open`: true when it is still the popup shown afterwards.
-template <typename Run> static bool popup_call(OpenPopup *open, Run &&run) {
+template <typename Run>
+static bool popup_call(OpenPopup *open, Run &&run) {
   ++popup_calling;
   std::vector<Place> *had = placing;
-  placing = &open->places;   // a place the popup makes in this call is its own (ui::picture, 0.27)
+  placing = &open->places;  // a place the popup makes in this call is its own (ui::picture, 0.27)
   run(*open->popup);
   placing = had;
   --popup_calling;
@@ -1332,6 +1463,7 @@ template <typename Run> static bool popup_call(OpenPopup *open, Run &&run) {
   popup_bury();
   return still;
 }
+
 // What the tile it was shown from says now (0.31), when that changed; false when the popup went in its call.
 static bool popup_state(OpenPopup *open) {
   if (open->tile < 0) return true;
@@ -1343,16 +1475,19 @@ static bool popup_state(OpenPopup *open) {
   if (deserializeJson(doc, data.data(), data.size())) return true;
   return popup_call(open, [&](tessera::Popup &p) { p.on_state(doc.as<JsonObjectConst>()); });
 }
+
 // The open card and popup hear a wish's value after the call that wished, never within it.
 static void wish_views(void *) {
   if (OpenCard *open = shown) call(open, [&](tessera::Card &) { card_state(*open, false); });
   if (popup_open) popup_state(popup_open);
 }
+
 void wish_shown() {
   if (!shown && !popup_open) return;
   lv_async_call_cancel(wish_views, nullptr);
   lv_async_call(wish_views, nullptr);
 }
+
 static void popup_paint(OpenPopup &open) {
   rt::set_color(open.scrim, LV_STYLE_BG_COLOR, theme::color(theme::SCRIM));
   rt::set_color(open.card, LV_STYLE_BG_COLOR, theme::color(theme::RAISED));
@@ -1360,9 +1495,11 @@ static void popup_paint(OpenPopup &open) {
   if (open.close) {  // as detail_bar::key paints it
     rt::set_color(open.close, LV_STYLE_BG_COLOR, theme::color(theme::KEY));
     rt::set_color(open.close, LV_STYLE_BG_COLOR, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
-    if (lv_obj_t *glyph = lv_obj_get_child(open.close, 0)) rt::set_color(glyph, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
+    if (lv_obj_t *glyph = lv_obj_get_child(open.close, 0))
+      rt::set_color(glyph, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
   }
 }
+
 // The popup leaves the glass. `dismissed`: it goes by itself, and hears on_dismiss first (which may close it, or show
 // another in its place: then that is the end of it here).
 static void popup_end(bool dismissed, const char *why) {
@@ -1372,6 +1509,7 @@ static void popup_end(bool dismissed, const char *why) {
   if (dismissed && !popup_call(open, [](tessera::Popup &p) { p.on_dismiss(); })) return;
   popup_open = nullptr;
   popup_pictures_end(*open);
+  glass_owner::the().release(glass_owner::View::POPUP);
   if (!popup_calling) return popup_destroy(open);
   screen_motion::hide(open->scrim, open->card);
   popup_retired.push_back(open);
@@ -1397,15 +1535,112 @@ static void popup_tap(lv_event_t *) {
   if (!tap_allowed(repeats, POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   popup_call(open, [](tessera::Popup &p) { p.on_tap(); });
 }
+
 // Its close key, the round key of every card's top bar.
 static void popup_close_key(lv_event_t *) {
   if (!popup_open || !rt::allowed(esphome::millis(), POPUP_TOUCH - 2, "plugin popup close")) return;
   popup_end(true, "its close key");
 }
+
 // A tap beside the card: the popup goes, as a tap beside a sheet closes it on a phone.
 static void popup_beside(lv_event_t *) {
   if (!popup_open || !rt::allowed(esphome::millis(), POPUP_TOUCH, "plugin popup beside")) return;
   popup_end(true, "a tap beside it");
+}
+
+// A popup's card in numbers. As wide as the alert's card on this glass, or the glass less the alert's edge on each side
+// (WIDE); on large glass (a 7 or 10 inch), where the alert's width in millimetres is a small card in a wide field, at
+// least two fifths of the glass. As high as the room's parts: the room grows with them up to the most this glass gives
+// a card (the glass less that edge, at most a little more than the alert's own height), and the card is the room with
+// its edge around it.
+struct PopupShape {
+  int card_w, pad, width, height;  // the card, its edge, and the room inside it at its highest
+  explicit PopupShape(tessera::PopupWidth wide) {
+    const bool large = ::ui::large();
+    const int glass_w = overlay_card::screen_width(), glass_h = overlay_card::screen_height();
+    const auto alert = screen_alert::plain(glass_w, glass_h, 0, 0);
+    const int edge = alert.button_inset, widest = std::max(0, glass_w - 2 * edge);
+    const int tallest =
+        std::max(0, std::min(glass_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), glass_h * 3 / 5)));
+    this->card_w =
+        wide == tessera::PopupWidth::WIDE ? widest : std::min(std::max(alert.card_w, glass_w * 2 / 5), widest);
+    this->pad = ::ui::px(large ? 22 : 16);
+    this->width = std::max(1, this->card_w - 2 * this->pad - 2);
+    this->height = std::max(1, tallest - 2 * this->pad - 2);
+  }
+};
+
+// The dim over the page. Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass:
+// screen_motion::show lays it.
+static lv_obj_t *popup_scrim() {
+  auto *scrim = kit::page(lv_layer_top(), kit::NONE);
+  lv_obj_add_flag(scrim, LV_OBJ_FLAG_HIDDEN);
+  rt::set_number(scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
+  kit::taps(scrim, popup_beside);
+  return scrim;
+}
+
+// The card, dressed as the alert's. The room inside its edge (the alert's icon stands as far in) takes no tap itself: a
+// tap on the popup's own parts reaches the card, unless the plugin made one of them clickable.
+static lv_obj_t *popup_card(lv_obj_t *scrim, const PopupShape &shape) {
+  auto *card = kit::room(scrim);
+  lv_obj_set_width(card, shape.card_w);
+  lv_obj_set_height(card, LV_SIZE_CONTENT);
+  lv_obj_center(card);
+  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+  rt::set_number(card, LV_STYLE_BG_OPA, LV_OPA_COVER);
+  rt::set_number(card, LV_STYLE_BORDER_WIDTH, 1);
+  rt::set_number(card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
+  rt::set_number(card, LV_STYLE_RADIUS,
+                 rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
+  for (auto side : {LV_STYLE_PAD_TOP, LV_STYLE_PAD_BOTTOM, LV_STYLE_PAD_LEFT, LV_STYLE_PAD_RIGHT})
+    rt::set_number(card, side, shape.pad);
+  kit::taps(card, popup_tap);
+  return card;
+}
+
+// The close key: the round key of every card's top bar (detail_bar::key, its size and paint), with the close glyph, in
+// the room's top right corner, as far from the card's top and side as the room is, so a part of the popup's own of the
+// key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
+static lv_obj_t *popup_close_make(lv_obj_t *card, int size) {
+  auto *key = kit::key(card, {.at = {0, 0, size, size}, .icon = CLOSE_GLYPH, .on_tap = popup_close_key});
+  lv_obj_add_flag(key, LV_OBJ_FLAG_FLOATING);
+  lv_obj_align(key, LV_ALIGN_TOP_RIGHT, 0, 0);
+  return key;
+}
+
+static void popup_reach(lv_event_t *e) {
+  lv_event_set_ext_draw_size(e, static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
+}
+
+// The room the plugin makes its parts in. A part that moves (a ripple, a turning ring) may reach over its edge into the
+// card's: only its layout counts. LVGL draws a child over its parent's edge only as far as the parent's own drawing
+// reaches out, so the room says it reaches as far as the card's edge.
+static lv_obj_t *popup_room(lv_obj_t *card, const PopupShape &shape) {
+  auto *room = kit::room(card);
+  lv_obj_set_width(room, shape.width);
+  lv_obj_set_height(room, LV_SIZE_CONTENT);
+  lv_obj_add_flag(room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_add_event_cb(room, popup_reach, LV_EVENT_REFR_EXT_DRAW_SIZE,
+                      reinterpret_cast<void *>(static_cast<intptr_t>(shape.pad)));
+  lv_obj_refresh_ext_draw_size(room);
+  rt::set_number(room, LV_STYLE_MAX_HEIGHT, shape.height);
+  return room;
+}
+
+// The plugin's popup, once the one before it is gone. The popup shown now goes first: another plugin's hears
+// on_dismiss, this plugin's own was replaced by its plugin. And whatever that on_dismiss showed in its place, as this
+// one is the popup asked for last; and one that `make` showed itself.
+static std::unique_ptr<tessera::Popup> popup_made(const tessera::Plugin *plugin,
+                                                  const std::function<tessera::Popup *()> &make) {
+  if (popup_open) popup_end(popup_open->plugin != plugin, "another popup");
+  popup_end(false, "another popup");
+  ++popup_calling;
+  std::unique_ptr<tessera::Popup> popup(make());
+  --popup_calling;
+  popup_end(false, "another popup");
+  popup_bury();
+  return popup;
 }
 
 bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()> make, tessera::PopupWidth wide,
@@ -1416,109 +1651,46 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   // A dark screen lights up first, as tessera::wake does (a lit one counts its standby time from now): a popup is
   // something to see, so it is no sensing and lights a standby by hand too (screen_standby.h).
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + plugin->plugin_id(), false);
-  // The popup shown now goes first: another plugin's hears on_dismiss, this plugin's own was replaced by its plugin. And
-  // whatever that on_dismiss showed in its place, as this one is the popup asked for last.
-  if (popup_open) popup_end(popup_open->plugin != plugin, "another popup");
-  popup_end(false, "another popup");
-  ++popup_calling;
-  std::unique_ptr<tessera::Popup> popup(make());
-  --popup_calling;
-  popup_end(false, "another popup");  // one that `make` showed itself
-  popup_bury();
+  auto popup = popup_made(plugin, make);
   if (!popup) return false;
+  const PopupShape shape(wide);
+  const auto bar = detail_bar::metrics();
   auto *open = new OpenPopup();
   open->popup = std::move(popup);
   open->plugin = plugin;
   open->dark = theme::dark;
   open->key = popup_key;
   open->tile = from;
-  const bool large = ::ui::large();
-  open->scrim = lv_obj_create(lv_layer_top());
-  // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
-  lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_style_all(open->scrim);
-  lv_obj_set_size(open->scrim, lv_pct(100), lv_pct(100));
-  lv_obj_remove_flag(open->scrim, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_CLICKABLE);
-  rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
-  lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
-  // Under an alert that shows: the alert's overlay moves up one place.
-  if (rt::alert_parts.card && lv_obj_is_visible(rt::alert_parts.card))
-    lv_obj_move_to_index(open->scrim, lv_obj_get_index(lv_obj_get_parent(rt::alert_parts.card)));
-  // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
-  // the room's parts: the room grows with them up to the most this glass gives a card (the glass less that edge, at
-  // most a little more than the alert's own height), and the card is the room with its edge around it.
-  const int canvas_w = overlay_card::screen_width(), canvas_h = overlay_card::screen_height();
-  const auto l = screen_alert::plain(canvas_w, canvas_h, 0, 0);
-  const int edge = l.button_inset;
-  // On large glass (a 7 or 10 inch) the alert's width in millimetres is a small card in a wide field: at least two fifths
-  // of the glass's width there, never wider than the glass less its edge.
-  const int card_w = wide == tessera::PopupWidth::WIDE
-                         ? std::max(0, canvas_w - 2 * edge)
-                         : std::min(std::max(l.card_w, canvas_w * 2 / 5), std::max(0, canvas_w - 2 * edge));
-  const int tallest = std::max(0, std::min(canvas_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), canvas_h * 3 / 5)));
-  open->card = lv_obj_create(open->scrim);
-  lv_obj_remove_style_all(open->card);
-  lv_obj_set_width(open->card, card_w);
-  lv_obj_set_height(open->card, LV_SIZE_CONTENT);
-  lv_obj_center(open->card);
-  lv_obj_remove_flag(open->card, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(open->card, LV_OBJ_FLAG_CLICKABLE);
-  rt::set_number(open->card, LV_STYLE_BG_OPA, LV_OPA_COVER);
-  rt::set_number(open->card, LV_STYLE_BORDER_WIDTH, 1);
-  rt::set_number(open->card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
-  rt::set_number(open->card, LV_STYLE_RADIUS,
-                 rt::alert_parts.card ? lv_obj_get_style_radius(rt::alert_parts.card, LV_PART_MAIN) : 18);
-  // The room inside the card's edge (the alert's icon stands as far in), which takes no tap itself: a tap on the popup's
-  // own parts reaches the card, unless the plugin made one of them clickable.
-  const int pad = ::ui::px(large ? 22 : 16);
-  rt::set_number(open->card, LV_STYLE_PAD_TOP, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_BOTTOM, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_LEFT, pad);
-  rt::set_number(open->card, LV_STYLE_PAD_RIGHT, pad);
-  lv_obj_add_event_cb(open->card, popup_tap, LV_EVENT_SHORT_CLICKED, nullptr);
+  open->scrim = popup_scrim();
+  open->card = popup_card(open->scrim, shape);
   popup_paint(*open);
-  const int width = std::max(1, card_w - 2 * pad - 2), height = std::max(1, tallest - 2 * pad - 2);
-  // The close key: the round key of every card's top bar (detail_bar::key, its size and paint), with the close glyph,
-  // in the room's top right corner, as far from the card's top and side as the room is, so a part of the popup's own of
-  // the key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
-  const auto m = detail_bar::metrics();
-  open->close = detail_bar::key(open->card, {0, 0, m.key, m.key}, CLOSE_GLYPH, popup_close_key);
-  lv_obj_add_flag(open->close, LV_OBJ_FLAG_FLOATING);
-  lv_obj_align(open->close, LV_ALIGN_TOP_RIGHT, 0, 0);
-  const int corner = m.key + m.gap;
-  open->room = lv_obj_create(open->card);
-  lv_obj_remove_style_all(open->room);
-  lv_obj_remove_flag(open->room, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(open->room, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_width(open->room, width);
-  lv_obj_set_height(open->room, LV_SIZE_CONTENT);
-  // A part that moves (a ripple, a turning ring) may reach over the room's edge into the card's: only its layout counts.
-  // LVGL draws a child over its parent's edge only as far as the parent's own drawing reaches out, so the room says it
-  // reaches as far as the card's edge.
-  lv_obj_add_flag(open->room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-  lv_obj_add_event_cb(open->room, [](lv_event_t *e) {
-    lv_event_set_ext_draw_size(e, static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e))));
-  }, LV_EVENT_REFR_EXT_DRAW_SIZE, reinterpret_cast<void *>(static_cast<intptr_t>(pad)));
-  lv_obj_refresh_ext_draw_size(open->room);
-  rt::set_number(open->room, LV_STYLE_MAX_HEIGHT, height);
+  open->close = popup_close_make(open->card, bar.key);
+  open->room = popup_room(open->card, shape);
   popup_open = open;
-  const tessera::PopupContext context{open->room, width, height, m.key, corner};
+  const tessera::PopupContext context{open->room, shape.width, shape.height, bar.key, bar.key + bar.gap};
   if (!popup_call(open, [&](tessera::Popup &p) { p.open(context); })) return true;
   if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
-  screen_motion::show(open->scrim, open->card);
+  if (glass_owner::the().claim(glass_owner::View::POPUP)) screen_motion::show(open->scrim, open->card);
   lv_area_t key;
   lv_obj_get_coords(open->close, &key);
-  ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), width, height,
+  ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), shape.width, shape.height,
            (int) (key.x1 + key.x2) / 2, (int) (key.y1 + key.y2) / 2);
   popup_call(open, [](tessera::Popup &p) { p.on_tick(rt::now_epoch()); });
   return true;
 }
+
+void popup_turn(bool on) {
+  if (!popup_open) return;
+  if (on) screen_motion::show(popup_open->scrim, popup_open->card);
+  else lv_obj_add_flag(popup_open->scrim, LV_OBJ_FLAG_HIDDEN);
+}
+
 void popup_close(const tessera::Plugin *plugin) {
   if (popup_open && popup_open->plugin == plugin) popup_end(false, "closed by its plugin");
 }
+
 bool popup_of(const tessera::Plugin *plugin) { return popup_open && popup_open->plugin == plugin; }
 
 // Every 250 ms: its own interval, after a change of the look its colours and on_theme.
@@ -1532,20 +1704,21 @@ static void popup_interval(uint32_t now_ms) {
   }
   popup_call(open, [&](tessera::Popup &p) { p.on_interval(now_ms); });
 }
+
 static void popup_tick(uint32_t epoch) {
   OpenPopup *open = popup_open;
   if (!open || !popup_state(open)) return;
   popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
 }
 
-// ---- Pictures in places that are not a tile's: a card's, a popup's, a screensaver's (plugin API 0.13, 0.14, 0.27) ----
-// All three go one way. The places lay out in a room of their own; one question covers every place (the atlas of their
-// frames from the room's top left, tile_picture::set_parts), the app fetches each address within the manifest's rights and
-// paints the frames, the loader downloads it as the media card's cover goes (Rank::CARD, the full view's slot), and the
-// store keeps it beside the page's pictures. When the card, the popup or the saver goes, its picture goes with it, as a
-// tile's goes with its tile. What differs between them is a PictureSide: the loader's owner, the kind of question and its
-// answer, and the count its questions are numbered by. Each is an owner of the loader of its own, so a popup over a card
-// leaves the card's pictures where they are.
+// ---- Pictures in places that are not a tile's: a card's, a popup's, a screensaver's (plugin API 0.13, 0.14, 0.27)
+// ---- All three go one way. The places lay out in a room of their own; one question covers every place (the atlas of
+// their frames from the room's top left, tile_picture::set_parts), the app fetches each address within the manifest's
+// rights and paints the frames, the loader downloads it as the media card's cover goes (Rank::CARD, the full view's
+// slot), and the store keeps it beside the page's pictures. When the card, the popup or the saver goes, its picture
+// goes with it, as a tile's goes with its tile. What differs between them is a PictureSide: the loader's owner, the
+// kind of question and its answer, and the count its questions are numbered by. Each is an owner of the loader of its
+// own, so a popup over a card leaves the card's pictures where they are.
 struct PictureSide {
   picture_loader::Owner owner;
   picture_question::Owner asks;  // PLUGIN_CARD for a card and a popup, PLUGIN_SAVER for a screensaver
@@ -1554,10 +1727,14 @@ struct PictureSide {
   uint32_t *count;               // the questions' count: cards and popups share one, so an answer finds its asker
   uint32_t asked = 0;            // the number of the last question; its answer carries it
 };
+
 static uint32_t card_count = 0, saver_count = 0;
-static PictureSide card_side{{picture_loader::Kind::CARD, 1}, picture_question::Owner::PLUGIN_CARD, "pcard", "card", &card_count};
-static PictureSide saver_side{{picture_loader::Kind::CARD, 2}, picture_question::Owner::PLUGIN_SAVER, "psaver", "screensaver", &saver_count};
-static PictureSide popup_side{{picture_loader::Kind::CARD, 3}, picture_question::Owner::PLUGIN_CARD, "pcard", "popup", &card_count};
+static PictureSide card_side{
+    {picture_loader::Kind::CARD, 1}, picture_question::Owner::PLUGIN_CARD, "pcard", "card", &card_count};
+static PictureSide saver_side{
+    {picture_loader::Kind::CARD, 2}, picture_question::Owner::PLUGIN_SAVER, "psaver", "screensaver", &saver_count};
+static PictureSide popup_side{
+    {picture_loader::Kind::CARD, 3}, picture_question::Owner::PLUGIN_CARD, "pcard", "popup", &card_count};
 
 // What came of each place's picture, told to the plugin one place at a time through its own guard (`tell`: call,
 // popup_call, saver_call), which says whether the card, popup or saver is still open afterwards. One that closed itself
@@ -1567,14 +1744,16 @@ static void pictures_tell(std::vector<Place> &places, tessera::PictureState stat
   const bool shown_state = state == tessera::PictureState::SHOWN;
   for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
     Place &p = places[i];
-    if (!p.place || p.url.empty() || p.laid != shown_state || p.told == static_cast<int8_t>(state)) continue;
+    if (!p.place || p.url.empty() || p.on_sd() || p.laid != shown_state || p.told == static_cast<int8_t>(state))
+      continue;
     p.told = static_cast<int8_t>(state);
     lv_obj_t *place = p.place;
     if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
   }
 }
-// The places' picture onto them, when it is the one they want now (`key`). Until the next is here they keep the one they
-// show of the same layout (a card that steps to the next item), as a tile's do. The plugin hears of it last.
+
+// The places' picture onto them, when it is the one they want now (`key`). Until the next is here they keep the one
+// they show of the same layout (a card that steps to the next item), as a tile's do. The plugin hears of it last.
 template <typename Tell>
 static void pictures_show(const PictureSide &side, lv_obj_t *room, std::vector<Place> &places, const std::string &key,
                           const std::string &name, Tell &&tell) {
@@ -1585,14 +1764,17 @@ static void pictures_show(const PictureSide &side, lv_obj_t *room, std::vector<P
   ESP_LOGI("picture", "%s %s: its pictures are shown", side.what, name.c_str());
   pictures_tell(places, tessera::PictureState::SHOWN, tell);
 }
+
 template <typename Tell>
 static void pictures_missing(std::vector<Place> &places, picture_loader::Outcome outcome, Tell &&tell) {
   pictures_tell(places, missing_of(outcome), tell);
 }
+
 // What the places want this round. `ask` is their question (tile_picture::Ask, its parts measured), `key` and `tag` the
-// loader's, `entity` the entity the app reads the pictures of ("" for none). `show` lays a picture the store has already
-// and tells the plugin; `here` says whether the same card, popup or saver is still open after that (it may close itself
-// in on_picture): the one place that guard lives. `done` places or tells what is missing when a download ends.
+// loader's, `entity` the entity the app reads the pictures of ("" for none). `show` lays a picture the store has
+// already and tells the plugin; `here` says whether the same card, popup or saver is still open after that (it may
+// close itself in on_picture): the one place that guard lives. `done` places or tells what is missing when a download
+// ends.
 static void pictures_want(PictureSide &side, std::string &art_key, const tile_picture::Ask &ask, const std::string &key,
                           const std::string &tag, const std::string &entity, const std::function<void()> &show,
                           const std::function<bool()> &here, std::function<void(picture_loader::Outcome)> done) {
@@ -1619,13 +1801,16 @@ static void pictures_want(PictureSide &side, std::string &art_key, const tile_pi
   want.done = std::move(done);
   rt::loader.want(side.owner, std::move(want));
 }
+
 // No place with an address now (it took its picture away): its last picture goes.
 static void pictures_none(PictureSide &side, std::string &art_key) {
   if (art_key.empty()) return;
   rt::loader.release(side.owner);
   art_key.clear();
 }
-// The card, popup or saver goes: its places let go of their picture and the loader of its question, so the store frees it.
+
+// The card, popup or saver goes: its places let go of their picture and the loader of its question, so the store frees
+// it.
 static void pictures_end(PictureSide &side, std::vector<Place> &places, std::string &art_key) {
   for (auto &p : places) place_clear(p);
   if (art_key.empty()) return;
@@ -1633,9 +1818,10 @@ static void pictures_end(PictureSide &side, std::vector<Place> &places, std::str
   art_key.clear();
   rt::pictures_collect();
 }
+
 // Measured into a question: the places' frames over `ground` (the colour behind their corners), drawn in `dark`.
-static bool pictures_ask(lv_obj_t *room, std::vector<Place> &places, uint32_t ground, bool dark, const std::string &name,
-                         size_t index, tile_picture::Ask &a) {
+static bool pictures_ask(lv_obj_t *room, std::vector<Place> &places, uint32_t ground, bool dark,
+                         const std::string &name, size_t index, tile_picture::Ask &a) {
   std::vector<tile_picture::Part> parts;
   std::vector<Place *> owners;
   measure(room, places, parts, owners);
@@ -1649,8 +1835,10 @@ static bool pictures_ask(lv_obj_t *room, std::vector<Place> &places, uint32_t gr
 
 // ---- A card's pictures (0.13): over the page's ground ----
 static void card_place(OpenCard &open) {
-  pictures_show(card_side, open.room, open.places, open.art_key, open.key, [&open](auto &&on) { return call(&open, on); });
+  pictures_show(card_side, open.room, open.places, open.art_key, open.key,
+                [&open](auto &&on) { return call(&open, on); });
 }
+
 static void card_missing(OpenCard &open, picture_loader::Outcome outcome) {
   pictures_missing(open.places, outcome, [&open](auto &&on) { return call(&open, on); });
 }
@@ -1661,11 +1849,14 @@ static void card_missing(OpenCard &open, picture_loader::Outcome outcome) {
 // gives that popup (its `pictures`, the hosts of permissions.network), as `pcard`. The popup lies on the alert's raised
 // card, so that is the colour behind its pictures' corners. A popup without an id has no pictures.
 static void popup_place(OpenPopup &open) {
-  pictures_show(popup_side, open.room, open.places, open.art_key, open.key, [&open](auto &&on) { return popup_call(&open, on); });
+  pictures_show(popup_side, open.room, open.places, open.art_key, open.key,
+                [&open](auto &&on) { return popup_call(&open, on); });
 }
+
 static void popup_missing(OpenPopup &open, picture_loader::Outcome outcome) {
   pictures_missing(open.places, outcome, [&open](auto &&on) { return popup_call(&open, on); });
 }
+
 static void popup_picture_want() {
   OpenPopup *open = popup_open;
   if (!open || open->key.empty() || !open->room || !rt::tile_pictures_supported() || !rt::tiles_seen()) return;
@@ -1676,14 +1867,16 @@ static void popup_picture_want() {
     return;
   }
   const std::string key = tile_picture::card_key(a, open->key, std::string());
-  pictures_want(popup_side, open->art_key, a, key, tile_picture::card_tag(a.entity), std::string(),
-                [open] { popup_place(*open); }, [open, key] { return popup_open == open && open->art_key == key; },
-                [](picture_loader::Outcome o) {
-                  if (!popup_open) return;
-                  if (rt::shows(o)) popup_place(*popup_open);
-                  else popup_missing(*popup_open, o);
-                });
+  pictures_want(
+      popup_side, open->art_key, a, key, tile_picture::card_tag(a.entity), std::string(),
+      [open] { popup_place(*open); }, [open, key] { return popup_open == open && open->art_key == key; },
+      [](picture_loader::Outcome o) {
+        if (!popup_open) return;
+        if (rt::shows(o)) popup_place(*popup_open);
+        else popup_missing(*popup_open, o);
+      });
 }
+
 static void popup_pictures_end(OpenPopup &open) { pictures_end(popup_side, open.places, open.art_key); }
 
 void card_picture_want() {
@@ -1699,13 +1892,14 @@ void card_picture_want() {
     return;
   }
   const std::string key = tile_picture::card_key(a, open->key, open->entity);
-  pictures_want(card_side, open->art_key, a, key, tile_picture::card_tag(open->key), open->entity,
-                [open] { card_place(*open); }, [open, key] { return shown == open && open->art_key == key; },
-                [](picture_loader::Outcome o) {
-                  if (!shown) return;
-                  if (rt::shows(o)) card_place(*shown);
-                  else card_missing(*shown, o);
-                });
+  pictures_want(
+      card_side, open->art_key, a, key, tile_picture::card_tag(open->key), open->entity, [open] { card_place(*open); },
+      [open, key] { return shown == open && open->art_key == key; },
+      [](picture_loader::Outcome o) {
+        if (!shown) return;
+        if (rt::shows(o)) card_place(*shown);
+        else card_missing(*shown, o);
+      });
 }
 
 void card_picture_answer(const std::string &card, const std::string &url, uint32_t number) {
@@ -1719,23 +1913,29 @@ void card_picture_answer(const std::string &card, const std::string &url, uint32
   if (url.empty()) ESP_LOGI("picture", "card %s: no pictures now", card.c_str());
   rt::loader.answer(tile_picture::card_tag(card), url, esphome::millis());
 }
+
 bool card_question(uint32_t number) {
   return (shown && number == card_side.asked) || (popup_open && !popup_open->key.empty() && number == popup_side.asked);
 }
+
 static bool saver_draws(const void *picture);
 static void saver_letgo(const void *download);
 // The open card's places, and a screensaver's (plugin API 0.14): the store frees nothing either draws.
 bool card_draws(const void *picture) {
-  return (shown && draws(shown->places, picture)) || (popup_open && draws(popup_open->places, picture)) || saver_draws(picture);
+  return (shown && draws(shown->places, picture)) || (popup_open && draws(popup_open->places, picture)) ||
+         saver_draws(picture);
 }
+
 void card_letgo(const void *download) {
   saver_letgo(download);
   if (popup_open && download)
     for (auto &p : popup_open->places)
       if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
   if (!shown || !download) return;
-  for (auto &p : shown->places) if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
+  for (auto &p : shown->places)
+    if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
 }
+
 // The card closes: its places let go of their picture and the loader of its question, so the store frees it now.
 static void card_pictures_end(OpenCard &open) { pictures_end(card_side, open.places, open.art_key); }
 
@@ -1749,26 +1949,28 @@ struct OpenSaver : tessera::InPsram {
   std::unique_ptr<tessera::Saver> saver;
   std::string key;
   tessera::SaverStep step = tessera::SaverStep::OWN;
-  lv_obj_t *stage = nullptr;     // what the saver draws in (SaverContext::parent), a child of the glass rt made
-  std::vector<Place> places;     // its places for pictures, in the order the saver made them
-  std::string art_key;           // the picture its places want, "" for none
-  roomy::Text data;              // the app's word for it ({"o", "x"}), as it came
-  std::string mark, entity;      // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
-  size_t state = 0;              // the data it was last given (a hash)
+  lv_obj_t *stage = nullptr;  // what the saver draws in (SaverContext::parent), a child of the glass rt made
+  std::vector<Place> places;  // its places for pictures, in the order the saver made them
+  std::string art_key;        // the picture its places want, "" for none
+  roomy::Text data;           // the app's word for it ({"o", "x"}), as it came
+  std::string mark, entity;   // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
+  size_t state = 0;           // the data it was last given (a hash)
 };
+
 static OpenSaver *saver_open = nullptr;
 static std::vector<Place> *saver_places() { return saver_open ? &saver_open->places : nullptr; }
 static int saver_calling = 0;
 static bool saver_gone = false;  // saver_hide during one of its own calls: deleted once that call returns
 static void saver_end();
-template <typename Run> static void saver_call(Run &&run) {
+template <typename Run>
+static void saver_call(Run &&run) {
   if (!saver_open) return;
   ++saver_calling;
   std::vector<Place> *had = placing;
   placing = &saver_open->places;  // a place the saver makes in this call is its own (ui::picture)
-  // The dark look in every call of a saver, whatever the screen's (plugin_api.h): its roles are white on black. A scope,
-  // so a call that ends early still gives the look back. LookScope takes "the other look than the screen's": the other
-  // one exactly when the screen is light, so !screen_dark is dark in either case.
+  // The dark look in every call of a saver, whatever the screen's (plugin_api.h): its roles are white on black. A
+  // scope, so a call that ends early still gives the look back. LookScope takes "the other look than the screen's": the
+  // other one exactly when the screen is light, so !screen_dark is dark in either case.
   {
     theme::LookScope look(!theme::screen_dark);
     run(*saver_open->saver);
@@ -1777,14 +1979,18 @@ template <typename Run> static void saver_call(Run &&run) {
   --saver_calling;
   if (!saver_calling && saver_gone) saver_end();
 }
-constexpr int SAVER_TOUCH = 400000;   // the touch guard's keys of a saver's parts, apart from tiles' and cards'
+
+constexpr int SAVER_TOUCH = 400000;  // the touch guard's keys of a saver's parts, apart from tiles' and cards'
 
 bool saver_known(const std::string &key) {
-  for (const auto &type : tessera::saver_types()) if (type.key == key && type.make) return true;
+  for (const auto &type : tessera::saver_types())
+    if (type.key == key && type.make) return true;
   return false;
 }
+
 bool saver_backdrop(const std::string &key) {
-  for (const auto &type : tessera::saver_types()) if (type.key == key) return type.plugin->backdrop(type.id);
+  for (const auto &type : tessera::saver_types())
+    if (type.key == key) return type.plugin->backdrop(type.id);
   return false;
 }
 
@@ -1822,7 +2028,8 @@ static void saver_feed(bool force) {
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night) {
   saver_hide();
   const tessera::SaverType *type = nullptr;
-  for (const auto &t : tessera::saver_types()) if (t.key == key) type = &t;
+  for (const auto &t : tessera::saver_types())
+    if (t.key == key) type = &t;
   if (!type || !type->make || !root) return;
   const auto make = type->make;  // a copy: the plugin may register while it is made
   const tessera::SaverStep step = type->step;
@@ -1835,10 +2042,7 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   open->key = key;
   open->step = step;
   open->data = data;
-  open->stage = lv_obj_create(root);
-  lv_obj_remove_style_all(open->stage);
-  lv_obj_remove_flag(open->stage, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(open->stage, LV_OBJ_FLAG_SCROLLABLE);
+  open->stage = kit::room(root);
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   lv_obj_set_size(open->stage, width, height);
   saver_open = open;
@@ -1846,8 +2050,8 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   JsonDocument doc(&json_memory);
   if (data.empty() || deserializeJson(doc, data.data(), data.size())) doc.to<JsonObject>();
   JsonObjectConst options = doc["o"].is<JsonObject>() ? doc["o"].as<JsonObjectConst>() : JsonObjectConst();
-  tessera::SaverContext context{open->stage, width, height, step, static_cast<uint8_t>(std::clamp(level, 1, 100)), night,
-                                options};
+  tessera::SaverContext context{open->stage, width,  height, step, static_cast<uint8_t>(std::clamp(level, 1, 100)),
+                                night,       options};
   ESP_LOGI("plugins", "screensaver %s (%s) on the glass", key.c_str(), step_name(step));
   saver_call([&](tessera::Saver &s) { s.show(context); });
   saver_feed(true);
@@ -1859,6 +2063,7 @@ void saver_state(const roomy::Text &data) {
   saver_open->data = data;
   saver_feed(false);
 }
+
 void saver_refresh() { saver_feed(false); }
 
 static void saver_end() {
@@ -1868,14 +2073,18 @@ static void saver_end() {
   if (!open) return;
   pictures_end(saver_side, open->places, open->art_key);
   ++saver_calling;
-  open->saver.reset();   // its parts are the stage's children, deleted with the glass by runtime_tiles
+  open->saver.reset();  // its parts are the stage's children, deleted with the glass by runtime_tiles
   --saver_calling;
   delete open;
 }
+
 void saver_hide() {
   if (!saver_open) return;
   ESP_LOGI("plugins", "screensaver %s leaves the glass", saver_open->key.c_str());
-  if (saver_calling) { saver_gone = true; return; }
+  if (saver_calling) {
+    saver_gone = true;
+    return;
+  }
   saver_end();
 }
 
@@ -1884,14 +2093,18 @@ static void saver_tick(uint32_t epoch) {
   saver_call([&](tessera::Saver &s) { s.on_tick(epoch); });
 }
 
-// A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in standby.
+// A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in
+// standby.
 static uint32_t saver_pressed = 0;
 static void saver_touch(lv_event_t *event) {
   auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   const auto code = lv_event_get_code(event);
   const uint32_t now = esphome::millis();
   if (!saver_open) return;
-  if (code == LV_EVENT_PRESSED) { saver_pressed = now ? now : 1; return; }
+  if (code == LV_EVENT_PRESSED) {
+    saver_pressed = now ? now : 1;
+    return;
+  }
   lv_point_t at{-1, -1};
   if (!rt::finger_at(at)) at = {-1, -1};
   const int spot = static_cast<int>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
@@ -1914,13 +2127,20 @@ static void saver_touch(lv_event_t *event) {
 // ---- A screensaver's pictures (0.14), the way a card's go: drawn in the dark look over the camera page's ground ----
 static void saver_place(OpenSaver &open) {
   OpenSaver *self = &open;
-  pictures_show(saver_side, open.stage, open.places, open.art_key, open.key,
-                [self](auto &&on) { saver_call(on); return saver_open == self && !saver_gone; });
+  pictures_show(saver_side, open.stage, open.places, open.art_key, open.key, [self](auto &&on) {
+    saver_call(on);
+    return saver_open == self && !saver_gone;
+  });
 }
+
 static void saver_missing(OpenSaver &open, picture_loader::Outcome outcome) {
   OpenSaver *self = &open;
-  pictures_missing(open.places, outcome, [self](auto &&on) { saver_call(on); return saver_open == self && !saver_gone; });
+  pictures_missing(open.places, outcome, [self](auto &&on) {
+    saver_call(on);
+    return saver_open == self && !saver_gone;
+  });
 }
+
 void saver_picture_want() {
   OpenSaver *open = saver_open;
   if (!open || !open->stage || !rt::tile_pictures_supported()) return;
@@ -1932,25 +2152,205 @@ void saver_picture_want() {
   // The step's picture changes under the same address ("step:"): its mark is part of the key.
   const std::string key = "psaver|" + tile_picture::card_key(a, open->key, open->entity) + "|" + open->mark;
   const std::string entity = open->step == tessera::SaverStep::OWN ? open->entity : std::string();
-  pictures_want(saver_side, open->art_key, a, key, "psaver|" + open->key, entity, [open] { saver_place(*open); },
-                [open, key] { return saver_open == open && open->art_key == key; },
-                [](picture_loader::Outcome o) {
-                  if (!saver_open) return;
-                  if (rt::shows(o)) saver_place(*saver_open);
-                  else saver_missing(*saver_open, o);
-                });
+  pictures_want(
+      saver_side, open->art_key, a, key, "psaver|" + open->key, entity, [open] { saver_place(*open); },
+      [open, key] { return saver_open == open && open->art_key == key; },
+      [](picture_loader::Outcome o) {
+        if (!saver_open) return;
+        if (rt::shows(o)) saver_place(*saver_open);
+        else saver_missing(*saver_open, o);
+      });
 }
+
 void saver_picture_answer(const std::string &key, const std::string &url, uint32_t number) {
   if (!saver_open || key != saver_open->key || number != saver_side.asked) return;
   if (url.empty()) ESP_LOGI("picture", "screensaver %s: no pictures now", key.c_str());
   rt::loader.answer("psaver|" + key, url, esphome::millis());
 }
+
 bool saver_question(uint32_t number) { return saver_open && number == saver_side.asked; }
 static bool saver_draws(const void *picture) { return saver_open && draws(saver_open->places, picture); }
 static void saver_letgo(const void *download) {
   if (!saver_open || !download) return;
   for (auto &p : saver_open->places)
     if (p.image && rt::draws(p.image, static_cast<const lv_image_dsc_t *>(download))) place_clear(p);
+}
+
+// ---- Photos of the SD card (plugin API 0.33, docs/SD_CARD.md) ----
+// A place with an address `sd:/...` is no part of its card's question: the board's slot reads and decodes the file
+// beside the main loop (sd_files.h), one at a time, at exactly the place's size and with its corners, and the store
+// keeps the result beside every other picture, within the same budget. So it needs neither the app nor the network, and
+// the place keeps what it showed until the next is here, as every place does.
+struct PhotoMade {
+  std::shared_ptr<sd_files::Job> job;
+  std::string key;
+  bool wanted = false;  // this round: a place still shows this address
+};
+
+static PhotoMade photo_made;
+// What did not come, with the card it was asked of: asked again only once a card came up anew.
+static sd_files::Missed<tessera::PictureState> photos_missed;
+static void photo_missed(const std::string &key, tessera::PictureState state, bool again = false) {
+  photos_missed.add(key, sd_files::slot ? sd_files::slot->mounts() : 0, state, again, esphome::millis());
+}
+
+static void photo_make(const std::string &key, const std::string &path, const sd_files::Box &box) {
+  auto job = std::make_shared<sd_files::Job>();
+  job->kind = sd_files::Kind::PHOTO;
+  job->path = path;
+  job->box = box;
+  job->done = [key](sd_files::Job &j) {
+    photo_made = {};
+    photos_missed.forget(key);
+    if (j.outcome != sd_files::Outcome::DONE || !j.data) {
+      photo_missed(
+          key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED,
+          j.outcome == sd_files::Outcome::SHORT);
+      return;
+    }
+#if LV_USE_IMAGE
+    lv_image_dsc_t photo{};
+    photo.header.magic = LV_IMAGE_HEADER_MAGIC;
+    photo.header.cf = LV_COLOR_FORMAT_RGB565;
+    photo.header.w = j.box.width;
+    photo.header.h = j.box.height;
+    photo.header.stride = j.box.width * 2;
+    photo.data_size = j.size;
+    photo.data = j.data;
+    if (rt::pictures_kept() && rt::pictures.adopt(key, photo, esphome::millis())) {
+      j.data = nullptr;  // the store's now
+      return;            // the next round lays it on its place
+    }
+#endif
+    photo_missed(key, tessera::PictureState::FAILED, true);  // the store had no room for it
+  };
+  photo_made = {job, key, true};
+  sd_files::slot->submit(std::move(job));
+}
+
+static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
+#if LV_USE_IMAGE
+  if (!p.image) {
+    p.image = lv_image_create(p.place);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
+    lv_image_set_inner_align(p.image, LV_IMAGE_ALIGN_TOP_LEFT);
+  }
+  lv_anim_delete(p.place, nullptr);
+  if (lv_obj_get_style_translate_x(p.place, LV_PART_MAIN)) lv_obj_set_style_translate_x(p.place, 0, 0);
+  const std::string before = p.file_key;
+  const int w = src->header.w, h = src->header.h;
+  const auto change = [&] {
+    lv_image_set_src(p.image, src);
+    lv_image_set_offset_x(p.image, 0);
+    lv_image_set_offset_y(p.image, 0);
+    kit::place(p.image, {(lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2, w, h});
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+    lv_obj_invalidate(p.image);
+  };
+  // Only a photo that fills its place to the edge: what lies under a smaller one would come through (dissolve.h).
+  if (p.dissolve_ms && w == lv_obj_get_width(p.place) && h == lv_obj_get_height(p.place))
+    dissolve::run(p.place, lv_obj_get_parent(p.place), p.dissolve_ms, change);
+  else change();
+  p.laid = true;
+  p.file_key = key;
+  // The photo it showed goes now and not when the store runs full: a photo frame would fill it with photos gone by.
+  if (!before.empty() && before != key) rt::picture_retire(before);
+#else
+  (void) p;
+  (void) src;
+  (void) key;
+#endif
+}
+
+// One owner's places: what is here is laid, what is missing is asked for, and the plugin hears what came of each, as
+// for every picture. `tell` says whether the owner is still there after its call.
+template <typename Tell>
+static void photos_want(std::vector<Place> &places, uint32_t ground, Tell &&tell) {
+  for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
+    Place &p = places[i];
+    if (!p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_update_layout(p.place);
+    sd_files::Box box;
+    const int width = lv_obj_get_width(p.place), height = lv_obj_get_height(p.place);
+    if (width <= 0 || height <= 0) continue;
+    // A place over the cap gets a smaller photo in its middle, as a piece of an atlas does.
+    const int scale = picture_store::fit_scale(width, height, rt::picture_cap());
+    box.width = std::max(1, picture_store::scaled(width, scale));
+    box.height = std::max(1, picture_store::scaled(height, scale));
+    box.radius = picture_store::scaled(std::min<int>(lv_obj_get_style_radius(p.place, LV_PART_MAIN), 4096), scale);
+    box.contain = p.contain;
+    box.by_shape = p.by_shape;
+    box.ground = ground;
+    char look[64];
+    snprintf(look, sizeof look, "%dx%d|%d|%d|%06x|", box.width, box.height, box.radius,
+             box.by_shape  ? 2
+             : box.contain ? 1
+                           : 0,
+             (unsigned) ground);
+    const std::string key = "sd|" + std::string(look) + p.url;
+    if (key == photo_made.key) photo_made.wanted = true;
+    lv_obj_t *place = p.place;
+    tessera::PictureState state = tessera::PictureState::SHOWN;
+    if (p.file_key != key) {
+      const std::string path = sd_files::path_of(p.url);
+      const auto card = sd_files::state();
+      if (lv_image_dsc_t *src = rt::picture_of(key)) {
+        photo_lay(p, src, key);
+      } else if (const auto *missed =
+                     photos_missed.find(key, sd_files::slot ? sd_files::slot->mounts() : 0, esphome::millis())) {
+        state = *missed;
+      } else if (!sd_files::path_ok(path) || (card != sd_files::State::READY && card != sd_files::State::STARTING)) {
+        state = tessera::PictureState::NONE;
+      } else {
+        if (!photo_made.job) photo_make(key, path, box);
+        continue;
+      }
+    }
+    if (p.told == static_cast<int8_t>(state)) continue;
+    p.told = static_cast<int8_t>(state);
+    if (!tell([place, state](auto &plugin) { plugin.on_picture(place, state); })) return;
+  }
+}
+
+static bool photos_on(const std::vector<Place> &places) {
+  for (const auto &p : places)
+    if (p.on_sd()) return true;
+  return false;
+}
+
+void photo_picture_want() {
+  if (!rt::tile_pictures_supported()) return;
+  photo_made.wanted = false;
+  if (OpenSaver *open = saver_open; open && photos_on(open->places))
+    photos_want(open->places, theme::hex(theme::CAMERA_PAGE), [open](auto &&on) {
+      saver_call(on);
+      return saver_open == open && !saver_gone;
+    });
+  if (rt::tiles_seen()) {
+    if (OpenPopup *open = popup_open; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::RAISED), [open](auto &&on) { return popup_call(open, on); });
+    if (OpenCard *open = shown; open && photos_on(open->places))
+      photos_want(open->places, theme::hex(theme::PAGE), [open](auto &&on) { return call(open, on); });
+    for (auto &w : rt::widgets) {
+      if (!card_on(w) || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
+          !photos_on(card_on(w)->places))
+        continue;
+      Card *card = card_on(w);
+      rt::CardScope look(w);
+      const uint32_t ground = rt::model.tiles[w.index].transparent ? rt::card_ground(w) : rt::card_surface(w);
+      photos_want(card->places, ground, [&w, card](auto &&on) {
+        Making making_it(card, &w);
+        on(*card->tile);
+        return card_on(w) == card;
+      });
+    }
+  }
+  // Nothing shows it any more (the saver went, the plugin is at the next photo): what is still on its way is dropped.
+  if (photo_made.job && !photo_made.wanted) {
+    photo_made.job->dropped = true;
+    photo_made = {};
+  }
 }
 
 bool tap_action(size_t index) {
@@ -1972,42 +2372,50 @@ bool tap_action(size_t index) {
 // ---- The plugins' pages on the settings page ----
 // Built once: the rows point into these, so nothing here moves afterwards.
 struct SettingsStore {
-  std::vector<std::unique_ptr<tessera::SettingsPage>> pages;   // what each plugin added
+  std::vector<std::unique_ptr<tessera::SettingsPage>> pages;  // what each plugin added
   std::vector<std::unique_ptr<std::vector<settings_screen::Row>>> rows;
   std::vector<std::unique_ptr<std::vector<const char *>>> options;
-  std::vector<std::unique_ptr<settings_screen::Own>> owns;        // each plugin row's words and functions
+  std::vector<std::unique_ptr<settings_screen::Own>> owns;       // each plugin row's words and functions
   std::vector<std::pair<tessera::Plugin *, std::string>> cards;  // a card row: its plugin and card
 };
+
 static SettingsStore &settings_store() {
   static SettingsStore store;
   return store;
 }
 
-static void build_settings() {
-  auto &store = settings_store();
-  std::vector<std::pair<tessera::Plugin *, tessera::SettingsPage *>> added;
+using PluginPage = std::pair<tessera::Plugin *, tessera::SettingsPage *>;
+
+static settings_screen::Own *new_own(const char *words = nullptr) {
+  auto &owns = settings_store().owns;
+  owns.push_back(std::make_unique<settings_screen::Own>());
+  if (words) owns.back()->words = words;
+  return owns.back().get();
+}
+
+// Asks every plugin for its page; one that has nothing to set has none.
+static std::vector<PluginPage> ask_settings() {
+  std::vector<PluginPage> added;
   for (auto *p : tessera::plugins()) {
     auto page = std::make_unique<tessera::SettingsPage>();
     if (!p->settings(*page) || page->items.empty()) continue;
     if (page->title.empty()) page->title = *p->text("name") ? p->text("name") : p->plugin_id();
     if (page->icon.empty()) page->icon = "\U000F0A66";
     added.push_back({p, page.get()});
-    store.pages.push_back(std::move(page));
+    settings_store().pages.push_back(std::move(page));
   }
-  if (added.empty()) return;
-  using settings_screen::Row;
-  using settings_screen::Kind;
-  // The list of plugins: one row per plugin, opening its page.
-  auto list = std::make_unique<std::vector<Row>>();
+  return added;
+}
+
+// The list of plugins: one row per plugin, opening its page. In the colour of the Plugins part: a plugin's row is one
+// of its rows, as in the app.
+static void settings_list(const std::vector<PluginPage> &added) {
+  auto list = std::make_unique<std::vector<settings_screen::Row>>();
   for (size_t i = 0; i < added.size(); ++i) {
-    Row row{};
-    row.kind = Kind::page;
-    auto own = std::make_unique<settings_screen::Own>();
-    own->words = added[i].second->title.c_str();
-    row.own = own.get();
-    store.owns.push_back(std::move(own));
+    settings_screen::Row row{};
+    row.kind = settings_screen::Kind::page;
+    row.own = new_own(added[i].second->title.c_str());
     row.icon = added[i].second->icon.c_str();
-    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
     row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
@@ -2016,76 +2424,110 @@ static void build_settings() {
   // shows any number below it (settings_screen::paginate).
   constexpr size_t MOST = settings_screen::BOARD_PAGE - settings_screen::PLUGINS_PAGE - 1;
   if (list->size() > MOST)
-    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(), (unsigned) MOST);
+    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(),
+             (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
                                            static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
-  store.rows.push_back(std::move(list));
-  for (auto &[plugin, page] : added) {
-    auto rows = std::make_unique<std::vector<Row>>();
-    for (auto &item : page->items) {
-      Row row{};
-      auto own = std::make_unique<settings_screen::Own>();
-      own->words = item.label.c_str();
-      own->ctx = &item;
-      using Item = tessera::SettingsPage::Item;
-      switch (item.kind) {
-        case Item::TOGGLE: row.kind = Kind::toggle; break;
-        case Item::NUMBER:
-          row.kind = Kind::number; row.low = item.low; row.high = item.high; row.step = item.step;
-          row.unit = item.unit.c_str();
-          break;
-        case Item::CHOICE: {
-          row.kind = Kind::choice;
-          auto words = std::make_unique<std::vector<const char *>>();
-          for (auto &option : item.options) words->push_back(option.c_str());
-          row.options = words->data();
-          row.option_count = static_cast<uint8_t>(std::min<size_t>(words->size(), 255));
-          store.options.push_back(std::move(words));
-          break;
-        }
-        case Item::ACTION:
-        case Item::CARD:
-          row.kind = Kind::action;
-          row.icon = item.icon.c_str();
-          if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
-          break;
-        case Item::INFO: row.kind = Kind::info; break;
-        case Item::GROUP: row.kind = Kind::group; break;
-      }
-      if (item.kind == Item::CARD) {
-        store.cards.push_back({plugin, item.card});
-        item.run = [plugin = plugin, card = item.card]() {
-          settings_screen::close();
-          tessera::open_card(plugin->plugin_id(), card.c_str());
-        };
-      }
-      own->read = [](void *c) -> int32_t { auto *i = static_cast<Item *>(c); return i->read ? i->read() : 0; };
-      own->write = [](void *c, int32_t v) { auto *i = static_cast<Item *>(c); if (i->write) i->write(v); };
-      own->run = [](void *c) { auto *i = static_cast<Item *>(c); if (i->run) i->run(); };
-      if (item.text) own->text = [](void *c) -> std::string { return static_cast<Item *>(c)->text(); };
-      if (item.active) own->active = [](void *c) { return static_cast<Item *>(c)->active(); };
-      row.own = own.get();
-      store.owns.push_back(std::move(own));
-      rows->push_back(row);
-      if (rows->size() == 255 && page->items.size() > 255) {   // a page counts its rows in a uint8_t
-        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
-                 (unsigned) page->items.size());
-        break;
-      }
+  settings_store().rows.push_back(std::move(list));
+}
+
+using SettingsItem = tessera::SettingsPage::Item;
+
+// What a row asks, by the kind of the plugin's item.
+static void settings_kind(settings_screen::Row &row, settings_screen::Own &own, const SettingsItem &item) {
+  using settings_screen::Kind;
+  switch (item.kind) {
+    case SettingsItem::TOGGLE: row.kind = Kind::toggle; break;
+    case SettingsItem::NUMBER:
+      row.kind = Kind::number;
+      row.low = item.low;
+      row.high = item.high;
+      row.step = item.step;
+      row.unit = item.unit.c_str();
+      break;
+    case SettingsItem::CHOICE: {
+      row.kind = Kind::choice;
+      auto words = std::make_unique<std::vector<const char *>>();
+      for (auto &option : item.options) words->push_back(option.c_str());
+      row.options = words->data();
+      row.option_count = static_cast<uint8_t>(std::min<size_t>(words->size(), 255));
+      settings_store().options.push_back(std::move(words));
+      break;
     }
-    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
-    const settings_screen::Own *said = nullptr;
-    if (page->summary) {
-      auto own = std::make_unique<settings_screen::Own>();
-      own->ctx = page;
-      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
-      said = own.get();
-      store.owns.push_back(std::move(own));
-    }
-    settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
-    store.rows.push_back(std::move(rows));
+    case SettingsItem::ACTION:
+    case SettingsItem::CARD:
+      row.kind = Kind::action;
+      row.icon = item.icon.c_str();
+      if (!item.confirm.empty()) own.confirm = item.confirm.c_str();
+      break;
+    case SettingsItem::INFO: row.kind = Kind::info; break;
+    case SettingsItem::GROUP: row.kind = Kind::group; break;
   }
+}
+
+// The item's functions as the settings page calls them: plain ones that get the item back.
+static void settings_calls(settings_screen::Own &own, SettingsItem &item) {
+  own.ctx = &item;
+  own.read = [](void *c) -> int32_t {
+    auto *i = static_cast<SettingsItem *>(c);
+    return i->read ? i->read() : 0;
+  };
+  own.write = [](void *c, int32_t v) {
+    auto *i = static_cast<SettingsItem *>(c);
+    if (i->write) i->write(v);
+  };
+  own.run = [](void *c) {
+    auto *i = static_cast<SettingsItem *>(c);
+    if (i->run) i->run();
+  };
+  if (item.text) own.text = [](void *c) -> std::string { return static_cast<SettingsItem *>(c)->text(); };
+  if (item.active) own.active = [](void *c) { return static_cast<SettingsItem *>(c)->active(); };
+}
+
+static settings_screen::Row settings_row(tessera::Plugin *plugin, SettingsItem &item) {
+  settings_screen::Row row{};
+  auto *own = new_own(item.label.c_str());
+  settings_kind(row, *own, item);
+  if (item.kind == SettingsItem::CARD) {
+    settings_store().cards.push_back({plugin, item.card});
+    item.run = [plugin, card = item.card]() {
+      settings_screen::close();
+      tessera::open_card(plugin->plugin_id(), card.c_str());
+    };
+  }
+  settings_calls(*own, item);
+  row.own = own;
+  return row;
+}
+
+static void settings_page(tessera::Plugin *plugin, tessera::SettingsPage *page) {
+  constexpr size_t MOST = 255;  // a page counts its rows in a uint8_t
+  auto rows = std::make_unique<std::vector<settings_screen::Row>>();
+  for (auto &item : page->items) {
+    if (rows->size() == MOST) {
+      ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
+               (unsigned) page->items.size());
+      break;
+    }
+    rows->push_back(settings_row(plugin, item));
+  }
+  // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+  settings_screen::Own *said = nullptr;
+  if (page->summary) {
+    said = new_own();
+    said->ctx = page;
+    said->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+  }
+  settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
+                                           settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
+  settings_store().rows.push_back(std::move(rows));
+}
+
+static void build_settings() {
+  const auto added = ask_settings();
+  if (added.empty()) return;
+  settings_list(added);
+  for (auto &[plugin, page] : added) settings_page(plugin, page);
 }
 
 static header_bar::Shown bar_item(const std::string &key) {
@@ -2109,7 +2551,11 @@ static header_bar::Shown bar_item(const std::string &key) {
 
 void message(const std::string &plugin, JsonObjectConst body) {
   for (auto *p : tessera::plugins())
-    if (plugin == p->plugin_id()) p->on_message(body);
+    if (plugin == p->plugin_id()) {
+      // An action of an automation is no answer to a send(): it carries no number.
+      if (body["action"].is<const char *>() && body["re"].isNull()) p->on_action(body["action"], body["data"]);
+      else p->on_message(body);
+    }
 }
 
 // The plugins' moments start once ESPHome has set up every component, not at on_boot. packages/core.yaml calls ready()
@@ -2125,12 +2571,16 @@ static void start() {
   header_bar::plugin_item = bar_item;
   // The plugins in the screen's moments (screen_hooks.h), beside the board's own features: a card of a plugin counts as
   // away from page 1, as a camera full screen does, so Back to page 1 closes it in time.
-  screen_hooks::cards_closed().push_back([]() { for (auto *p : tessera::plugins()) p->on_cards_closed(); });
-  screen_hooks::alert_show().push_back([]() { for (auto *p : tessera::plugins()) p->on_alert(); });
-  // An alert takes the glass: a popup goes (0.18).
-  screen_hooks::alert_show().push_back([]() { popup_end(true, "an alert"); });
+  screen_hooks::cards_closed().push_back([]() {
+    for (auto *p : tessera::plugins()) p->on_cards_closed();
+  });
+  screen_hooks::alert_show().push_back([]() {
+    for (auto *p : tessera::plugins()) p->on_alert();
+  });
   // Feedback the moment a finger lands or a value under it steps (touch_feedback.h), heard by the plugins only.
-  touch_feedback::pressed().push_back([]() { for (auto *p : tessera::plugins()) p->on_press(); });
+  touch_feedback::pressed().push_back([]() {
+    for (auto *p : tessera::plugins()) p->on_press();
+  });
   touch_feedback::stepped().push_back([](const touch_feedback::Step &s) {
     const tessera::Step step{s.direction, s.edge};
     for (auto *p : tessera::plugins()) p->on_step(step);
@@ -2140,14 +2590,17 @@ static void start() {
   build_settings();
   for (auto *p : tessera::plugins()) p->on_ready();
 }
+
 static bool set_up() {
   if (!started && asked && esphome::App.is_setup_complete()) start();
   return started;
 }
+
 void ready() {
   asked = true;
   set_up();
 }
+
 void tick(uint32_t now_ms, bool dimmed) {
   if (!set_up()) return;
   // The camera's dot goes once its last picture is old and no plugin uses it, and takes the look's colour.
@@ -2166,10 +2619,12 @@ void tick(uint32_t now_ms, bool dimmed) {
     settings_screen::refresh();
   }
 }
+
 void standby(bool dark) {
   for (auto *p : tessera::plugins()) p->on_standby(dark);
   if (dark) popup_end(true, "the screen went dark");  // a card closes in standby as well
 }
+
 void before_update() {
   for (auto *p : tessera::plugins()) p->before_update();
   volume_lift::the().drop_all();  // a raised volume never outlives the firmware it was raised in
@@ -2214,32 +2669,46 @@ lv_obj_t *text(lv_obj_t *parent, Font f, theme::Role role) {
 bool pictures() { return rt::tile_pictures_supported(); }
 
 // The plugin API's card colours by the name of their swatch in theme::SWATCHES, never by position: reordering the
-// swatches cannot rename a colour, and a swatch the API does not name yet (a tenth) is simply not offered. Checked when it
-// compiles: every colour names a swatch that exists, and every colour between NONE and INSTRUMENT has its line.
-struct CardSwatch { CardColor color; const char *name; };
-constexpr CardSwatch CARD_SWATCHES[] = {
-  {CardColor::RED, "red"},   {CardColor::ORANGE, "orange"}, {CardColor::YELLOW, "yellow"},
-  {CardColor::GREEN, "green"}, {CardColor::MINT, "mint"},   {CardColor::BLUE, "blue"},
-  {CardColor::PURPLE, "purple"}, {CardColor::PINK, "pink"}, {CardColor::GRAY, "gray"},
+// swatches cannot rename a colour, and a swatch the API does not name yet (a tenth) is simply not offered. Checked when
+// it compiles: every colour names a swatch that exists, and every colour between NONE and INSTRUMENT has its line.
+struct CardSwatch {
+  CardColor color;
+  const char *name;
 };
+
+constexpr CardSwatch CARD_SWATCHES[] = {
+    {CardColor::RED, "red"},       {CardColor::ORANGE, "orange"}, {CardColor::YELLOW, "yellow"},
+    {CardColor::GREEN, "green"},   {CardColor::MINT, "mint"},     {CardColor::BLUE, "blue"},
+    {CardColor::PURPLE, "purple"}, {CardColor::PINK, "pink"},     {CardColor::GRAY, "gray"},
+};
+
 constexpr bool same_name(const char *a, const char *b) {
-  while (*a && *a == *b) { ++a; ++b; }
+  while (*a && *a == *b) {
+    ++a;
+    ++b;
+  }
   return *a == *b;
 }
+
 constexpr int swatch_index(const char *name) {
-  for (size_t i = 0; i < theme::SWATCH_COUNT; ++i) if (same_name(theme::SWATCHES[i].name, name)) return static_cast<int>(i);
+  for (size_t i = 0; i < theme::SWATCH_COUNT; ++i)
+    if (same_name(theme::SWATCHES[i].name, name)) return static_cast<int>(i);
   return -1;
 }
+
 constexpr bool card_swatches_whole() {
   bool seen[static_cast<size_t>(CardColor::INSTRUMENT)] = {};
   for (const auto &c : CARD_SWATCHES) {
     const auto at = static_cast<size_t>(c.color);
-    if (c.color == CardColor::NONE || c.color == CardColor::INSTRUMENT || seen[at] || swatch_index(c.name) < 0) return false;
+    if (c.color == CardColor::NONE || c.color == CardColor::INSTRUMENT || seen[at] || swatch_index(c.name) < 0)
+      return false;
     seen[at] = true;
   }
-  for (size_t at = 1; at < static_cast<size_t>(CardColor::INSTRUMENT); ++at) if (!seen[at]) return false;
+  for (size_t at = 1; at < static_cast<size_t>(CardColor::INSTRUMENT); ++at)
+    if (!seen[at]) return false;
   return true;
 }
+
 static_assert(card_swatches_whole(), "every CardColor names a swatch of theme::SWATCHES by its name, once");
 
 // A named card colour as the card's colour (theme::Face): one of the swatches by its name, an instrument's face, or the
@@ -2270,19 +2739,22 @@ void set_card_color(CardColor color) {
 
 lv_color_t card_color() {
   const plugin_host::Card *card = plugin_host::making;
-  if (!card || plugin_host::placing != &card->places || card->index >= rt::model.count) return theme::color(theme::CARD);
+  if (!card || plugin_host::placing != &card->places || card->index >= rt::model.count)
+    return theme::color(theme::CARD);
   const rt::Tile &t = rt::model.tiles[card->index];
   if (plugin_host::making_widgets)
-    return lv_color_hex(t.transparent ? rt::card_ground(*plugin_host::making_widgets) : rt::card_surface(*plugin_host::making_widgets));
+    return lv_color_hex(t.transparent ? rt::card_ground(*plugin_host::making_widgets)
+                                      : rt::card_surface(*plugin_host::making_widgets));
   if (t.transparent) return theme::color(theme::PAGE);
-  return lv_color_hex(theme::surface(card->face.kind != theme::Face::CARD ? card->face : theme::Face::of(t.background)));
+  return lv_color_hex(
+      theme::surface(card->face.kind != theme::Face::CARD ? card->face : theme::Face::of(t.background)));
 }
 
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
-
-// A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of Tessera's
-// own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup it is on.
+// A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of
+// Tessera's own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup
+// it is on.
 static void key_touch(lv_event_t *event) {
   auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   if (lv_event_get_code(event) == LV_EVENT_PRESSED) {
@@ -2297,7 +2769,7 @@ static void key_touch(lv_event_t *event) {
   if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
   for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
     if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
-      lv_obj_send_event(on, LV_EVENT_SHORT_CLICKED, nullptr);
+      kit::tap(on);
       return;
     }
 }
@@ -2307,19 +2779,23 @@ void takes_taps(lv_obj_t *part) {
   if (!part) return;
   if (!saver_open || plugin_host::placing != &saver_open->places) {
     if (!plugin_host::placing) {
-      ESP_LOGW("plugins", "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
+      ESP_LOGW("plugins",
+               "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
       return;
     }
     lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    kit::gives(part);
     lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
-    lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
+    kit::taps(part, key_touch);
     return;
   }
   bool taps = false;
-  for (const auto &type : tessera::saver_types()) if (type.key == saver_open->key) taps = type.plugin->taps(type.id);
+  for (const auto &type : tessera::saver_types())
+    if (type.key == saver_open->key) taps = type.plugin->taps(type.id);
   if (!taps) {
-    ESP_LOGW("plugins", "ui::takes_taps on %s, whose manifest has no `taps: true`: the part takes no tap", saver_open->key.c_str());
+    ESP_LOGW("plugins", "ui::takes_taps on %s, whose manifest has no `taps: true`: the part takes no tap",
+             saver_open->key.c_str());
     return;
   }
   static uintptr_t spots = 0;
@@ -2328,7 +2804,7 @@ void takes_taps(lv_obj_t *part) {
   lv_obj_set_ext_click_area(part, ::ui::px(6));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSED, reinterpret_cast<void *>(spot));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSING, reinterpret_cast<void *>(spot));
-  lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(spot));
+  kit::taps(part, plugin_host::saver_touch, reinterpret_cast<void *>(spot));
 }
 
 lv_obj_t *picture(lv_obj_t *parent, Placeholder placeholder) {
@@ -2369,18 +2845,29 @@ void slide_pictures(int dx, uint32_t ms) {
 // turn holds through ui::animate and ui::still. Forgotten with the part.
 static std::vector<std::pair<const lv_obj_t *, int32_t>> turns;
 static int32_t turn_of(const lv_obj_t *part) {
-  for (const auto &t : turns) if (t.first == part) return t.second;
+  for (const auto &t : turns)
+    if (t.first == part) return t.second;
   return 0;
 }
+
 static void set_turn(lv_obj_t *part, int32_t tenths) {
-  for (auto &t : turns) if (t.first == part) { t.second = tenths; return; }
+  for (auto &t : turns)
+    if (t.first == part) {
+      t.second = tenths;
+      return;
+    }
   if (!tenths) return;
   turns.emplace_back(part, tenths);
-  lv_obj_add_event_cb(part, [](lv_event_t *e) {
-    const auto *gone = static_cast<const lv_obj_t *>(lv_event_get_current_target(e));
-    turns.erase(std::remove_if(turns.begin(), turns.end(), [gone](const auto &t) { return t.first == gone; }), turns.end());
-  }, LV_EVENT_DELETE, nullptr);
+  lv_obj_add_event_cb(
+      part,
+      [](lv_event_t *e) {
+        const auto *gone = static_cast<const lv_obj_t *>(lv_event_get_current_target(e));
+        turns.erase(std::remove_if(turns.begin(), turns.end(), [gone](const auto &t) { return t.first == gone; }),
+                    turns.end());
+      },
+      LV_EVENT_DELETE, nullptr);
 }
+
 static bool spinning(lv_obj_t *part);
 
 // The motions of ui::animate (0.18), each an LVGL animation of the part's own style, deleted with the part. A spin
@@ -2390,8 +2877,9 @@ static void spin_exec(void *obj, int32_t angle) {
   auto *part = static_cast<lv_obj_t *>(obj);
   lv_obj_set_style_transform_rotation(part, (turn_of(part) + angle) % 3600, 0);
 }
+
 static bool spinning(lv_obj_t *part) { return lv_anim_get(part, spin_exec) != nullptr; }
-static void ripple_exec(void *obj, int32_t step) {   // step 0 to 1000: half again its size, and from whole to gone
+static void ripple_exec(void *obj, int32_t step) {  // step 0 to 1000: half again its size, and from whole to gone
   auto *part = static_cast<lv_obj_t *>(obj);
   lv_obj_set_style_transform_scale(part, LV_SCALE_NONE + step * LV_SCALE_NONE / 2000, 0);
   lv_obj_set_style_opa(part, static_cast<lv_opa_t>(LV_OPA_COVER * (1000 - step) / 1000), 0);
@@ -2402,7 +2890,8 @@ void rotate(lv_obj_t *part, float degrees) {
   int32_t tenths = static_cast<int32_t>(lroundf(std::fmod(degrees, 360.0f) * 10));
   if (tenths < 0) tenths += 3600;
   if (tenths >= 3600) tenths -= 3600;
-  if (turn_of(part) == tenths && (spinning(part) || lv_obj_get_style_transform_rotation(part, LV_PART_MAIN) == tenths)) return;
+  if (turn_of(part) == tenths && (spinning(part) || lv_obj_get_style_transform_rotation(part, LV_PART_MAIN) == tenths))
+    return;
   set_turn(part, tenths);
   // Around its middle, whatever its size: LVGL takes the pivot as a part of the object's own width and height.
   lv_obj_set_style_transform_pivot_x(part, lv_pct(50), 0);
@@ -2462,16 +2951,23 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit, Turn turn, bo
   if (!p) return;
   const bool contain = fit == Fit::CONTAIN;
   const uint8_t turned = static_cast<uint8_t>(turn);
-  if (p->url == url && p->contain == contain && p->turn == turned && p->mirror == mirror) return;
+  const bool by_shape = fit == Fit::AUTO;
+  if (p->url == url && p->contain == contain && p->by_shape == by_shape && p->turn == turned && p->mirror == mirror)
+    return;
   if (p->url != url) p->told = -1;  // another address: what comes of it is told anew (on_picture)
   p->url = url;
   p->contain = contain;
+  p->by_shape = by_shape;
   p->turn = turned;
   p->mirror = mirror;
   // Another picture: the next round asks for it (the address is in the picture's key), and the place keeps what it
   // showed until it is here (tile_picture_place), so a row of posters turns without a flash of blocks; "" takes the
   // picture away at once, and a place that showed none keeps its block.
   if (url.empty()) plugin_host::place_clear(*p);
+}
+
+void dissolve(lv_obj_t *place, uint32_t ms) {
+  if (plugin_host::Place *p = plugin_host::find_place(place)) p->dissolve_ms = ms;
 }
 
 void live(lv_obj_t *place, bool on) {
@@ -2484,6 +2980,7 @@ void live(lv_obj_t *place, bool on) {
   }
   p->live = on;
 }
+
 size_t turns_count() { return turns.size(); }
 }  // namespace tessera::ui
 namespace plugin_host {
@@ -2499,7 +2996,6 @@ size_t turns_kept() { return tessera::ui::turns_count(); }
 namespace plugin_host {
 bool known(const runtime_tiles::Tile &) { return false; }
 void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
-void release(runtime_tiles::Widgets &) {}   // no plugin card is ever made in this build
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
 void tap(runtime_tiles::Widgets &, int, int) {}
 bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
@@ -2521,6 +3017,7 @@ void card_letgo(const void *) {}
 bool open_card(const std::string &, const std::string &, int, const std::string &) { return false; }
 void close_card() {}
 bool card_open() { return false; }
+void popup_turn(bool) {}
 bool saver_known(const std::string &) { return false; }
 bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}
@@ -2532,6 +3029,7 @@ void wish_shown() {}
 size_t turns_kept() { return 0; }
 void saver_hide() {}
 void saver_picture_want() {}
+void photo_picture_want() {}
 void saver_picture_answer(const std::string &, const std::string &, uint32_t) {}
 bool saver_question(uint32_t) { return false; }
 bool tap_action(size_t) { return false; }

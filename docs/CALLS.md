@@ -68,9 +68,12 @@ silence to whoever listens, as a call with sound alone does.
 ## Signalling
 
 The add-on holds every call (`calls.py`, pure and tested without Home Assistant): one call a screen, busy, a ring nobody answers
-is missed after 45 s, both ends gone, a doorbell's ring goes first (the call is held and comes back). A screen says what a finger
-did with the event `esphome.screen_call` (`action`: list, dial, cancel, answer, decline, end, camera, mic; `to`, `video`, `key`).
-The add-on answers with the op `call` (`s`: out, ring, live, held, end) and the list with the op `contacts`, in parts of twelve
+is missed after 45 s, both ends gone, a doorbell's ring goes first (the call is held, muted at both ends, while a screen in it shows the ring, and comes
+back as that view goes: `Manager.call_door`; a screen that hears nothing of the app takes its call's view again by itself
+after 1.5 seconds, five when the app said `held`; the call keeps its place on the glass meanwhile, so no alert shows for a
+moment between the ring and the call). A screen says what a finger
+did with the event `esphome.screen_call` (`action`: list, dial, cancel, answer, decline, end, camera, mic, tap on the picture (docs/ZOOM.md, "Pinning"); `to`, `video`, `key`).
+The add-on answers with the op `call` (`s`: out, ring, live, held, end; `mu` when an automation starts it with parts off, docs/ZOOM.md) and the list with the op `contacts`, in parts of twelve
 rows so a house of thirty screens fits. Home Assistant gets one event per call: `esp_screens_call_started`, `_answered`,
 `_missed` and `_ended` (from, to, video, seconds, and `key`, the same in every event of one call).
 
@@ -86,7 +89,7 @@ the screen plays it back to back while it rings. docs/SOUNDS.md has the whole of
 ## The Call tile
 
 `screen.call`, on a board with the module `call`. In its inspector: **Calls**, the list of screens or one screen that a tap calls at
-once, and **Kind of call**, video where both ends can or sound only.
+once (or the next Zoom meeting, docs/ZOOM.md), and **Kind of call**, video where both ends can or sound only.
 
 ## Echo
 

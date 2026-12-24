@@ -23,9 +23,14 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 
 | You want to | Read first | The source of truth |
 |---|---|---|
-| understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h` |
+| understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h`, `glass_owner.h` |
+| understand how the app's layers fit, or find where its code for a subject is | docs/APP_ARCHITECTURE.md | `manager/__init__.py`, `routes/__init__.py`, `core/__init__.py`, `tests/test_function_length.py` |
 | support a new entity type, or a new control on a tile | docs/CATALOGUE.md | `catalogue/<type>.yaml`, `catalogue/_ha.json` |
-| add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core.py` |
+| add a key, words, a slider or a box to a page, or give all of them a new property | docs/ARCHITECTURE.md, "The binder and its parts"; docs/RESPONSIVE.md, "Three sizes of key" | `kit.h`, `kit.cpp`, `key_sizes.h`, `card_keys_lvgl.h`, `tests/test_kit.py` |
+| add a tile that draws itself, or a card a tap opens | docs/ARCHITECTURE.md, "The binder and its parts" | its row in `FACES` (`tile_faces_lvgl.h`) or in `CARD_KINDS` (`card_kinds_lvgl.h`) |
+| have a screen read a new message, or a new field of one | docs/ARCHITECTURE.md, "The binder and its parts" | `READERS` in `page_receiver.cpp`, `receive_*.h` |
+| change how the firmware's code is built, without changing what a screen shows | docs/TESTING.md, "Two builds held against each other" | `tools/compare_glass.py`, `tools/format_cpp.py` |
+| add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core/settings.py` |
 | give a board a setting of its own (Extras: on the screen, in the app, in Home Assistant) | docs/SETTINGS.md, "A board's own settings" | `boards.yaml` `settings`, the board's `BOOT_BOARD_SETTINGS`, `entity_settings.py` |
 | add a board | docs/ADDING_A_BOARD.md, then docs/BOARD_RELEASES.md | `boards.yaml`, `packages/boards/<file>.yaml` |
 | change sections on a page (titled groups of tiles) | docs/PAGES.md, "Sections" | `section_layout.h`, `module_sections.h`, `page_layout.py` (`sections_of`), `web/src/model/sections.ts` |
@@ -35,6 +40,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | give a board a battery in the top bar | docs/BATTERY.md | the board's `battery` sensors, `battery_status.h` |
 | change what a screen at rest saves, or let a board on a battery sleep while its screen rests | docs/BATTERY.md, "A dark screen saves power" and "A screen that rests" | `screen_power.h` (when), `chip_sleep.h` and `packages/features/sleeps-at-rest.yaml` (how), `tests/test_screen_power.cpp` |
 | change how a picture reaches the screen | docs/PICTURES.md, then docs/CAMERA.md | `picture_question.h`, `picture_loader.h`, `picture_fetch.h`, `screen_manager/app/picture_service.py` |
+| change how the SD card in a screen is managed (what the app asks of it, the Storage tab, the photo album) | docs/STORAGE.md | `screen_manager/app/storage.py`, `photo_album.py`, `web/src/stores/storage.ts`, `storage_link.h`, `storage_volume.h` |
 | send a file from the add-on to a screen (a ringtone, a new kind of file) | docs/SCREEN_FILES.md | `screen_manager/app/screen_files.py`, `file_fetch.h`, `http_get.h` |
 | give a board a step of its own in New screen (a second chip's firmware, something set by hand), or add a kind of step | docs/BOARD_STEPS.md | `boards.yaml` `steps`, `KINDS` in `screen_manager/app/board_steps.py`, `web/src/components/steps/` |
 | change the firmware of a board's second chip (the SenseCAP Indicator's RP2040), or the buzzer as a speaker | docs/SECOND_CHIP.md | `chips/`, `components/chip_link/`, `tools/build_chips.py` |
@@ -44,29 +50,40 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add an icon to the fixed set, or change how a screen gets icons of its own | docs/ICONS.md | `screen_manager/app/tile_icons.py`, `screen_manager/app/screen_icons.py` |
 | change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
 | change a colour | docs/THEME.md | `components/smart_display/theme.h` |
+| change who draws the editor's tiles (this browser, or the app for one that cannot), or how the app draws them | docs/EMULATOR_ARCHITECTURE.md, "Who draws" | `web/src/stores/who-draws.ts`, `web/src/components/AppPreview.vue`, `screen_manager/app/face_drawer.py`, `screen_manager/app/drawer/draw.mjs`, `screen_manager/app/node_runtime.py` |
+| change what the app draws ahead while nobody uses the editor, or when | docs/EMULATOR_ARCHITECTURE.md, "Drawn ahead" | `screen_manager/app/faces_ahead.py`, `web/src/composables/useLibraryAhead.ts` |
 | change Layoutbot, the editor's chat that arranges pages | docs/LAYOUTBOT.md | `screen_manager/app/layoutbot.py`, `web/src/stores/layoutbot.ts` |
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |
 | give a part of the UI a keyboard, or add a keyboard layout | docs/KEYBOARD.md | `keyboard.h`, `keyboard_lvgl.h` |
 | change when a screen goes to standby, what wakes it, or Back to page 1 | docs/ARCHITECTURE.md, "The standby" | `screen_standby.h`, `tests/test_screen_standby.cpp` |
+| change which of the alarm's keypad, a doorbell, a call, an alert and a popup has the glass, or add something that fills it by itself | docs/ARCHITECTURE.md, "Who has the glass" | `glass_owner.h`, `glass_views_lvgl.h`, `tests/test_glass_owner.cpp` |
 | change when an alert shows, what ends it, its blinks or what Home Assistant hears of it | docs/ARCHITECTURE.md, "An alert's life" | `alert_life.h`, `tests/test_alert_life.cpp` |
 | change the line a screen leaves in Home Assistant's logbook for an action (which screen, page and tile) | docs/ARCHITECTURE.md, "An action's line in the logbook" | `action_log.h`, `tests/test_action_log.cpp` |
 | make a control click or buzz as a finger presses or drags it | docs/PLUGINS.md, "Touch feedback" | `touch_feedback.h`, `touch_feedback_lvgl.h` |
-| change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports.py`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
+| change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports/`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
 | change the alarm panel's card, the keypad for a code, or what the screens do when it goes off | docs/ALARM_PANEL.md | `alarm_panel.h`, `alarm_panel_lvgl.h`, `screen_manager/app/alarm_screens.py` |
+| let a plugin or a part of the app tell automations something, or do something for them | docs/SIGNALS.md | `declared()` in `screen_manager/app/plugin_manifest.py`, `screen_manager/app/signals.py`, `web/src/model/signals.ts` |
+| change a Zoom meeting on a screen, its bridge, or the page that connects an account | docs/ZOOM.md | `bridges/zoom/`, `screen_manager/app/zoom_calls.py` |
 | make a control show its change before Home Assistant confirms it | docs/OPTIMISTIC.md | `optimistic.h`, `wish()` in `optimistic_lvgl.h` |
+| change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |
+| change a light drawn as its glow or a weather tile drawn as its sky | docs/SCENES.md | `light_glow.h`, `weather_mood.h`, `weather_sky.h`, `module_scene_tiles.cpp`, `screen_manager/app/weather_air.py`, `theme::scene::SKY` |
 | add or change a clock face (on a clock tile or the screensaver) | docs/CLOCK_FACES.md | `module_clock_faces.cpp`, `catalogue/screen.yaml`, `LIBRARY_FACES` in `screen_manager/app/screen_saver.py`, `tools/render/clock_study.py` |
 | change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
+| make an icon move, or change how one moves | docs/MOTION.md, "An icon that moves" | `living_icon.h`, `module_living_icons.cpp`, `tests/test_living_icon.cpp` |
+| change a floor plan of one's own under a robot vacuum | docs/VACUUM.md, "A map of your own" | `screen_manager/app/vacuum_picture.py`, `VacuumMapSection.vue` |
+| change the floor a robot drives on, its place on its own map, or what a tile says while it starts | docs/VACUUM.md | `robot_floor.h`, `map_robot.h`, `vacuum_live.h`, `screen_manager/app/vacuum_live.py` |
 | make something move, dim the page behind an overlay, or change the whole glass at once | docs/MOTION.md | `screen_motion.h`, `glass::veil`, `sheet_motion.h`, `hw::Caps::motion` |
 | change what differs between a glass that is lit and a glass of ink, or add a part a card asks for (a disc that says a state, a mark, a part that waits) | docs/GLASS_KINDS.md | `glass_kind.h`, `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_glass_kinds.py` |
 | give a board a glass of e-paper, or change how one prints, its inks or a slider on it | docs/PAPER.md | `components/paper_glass/`, `still_glass_lvgl.h`, `level_bar.h`, the ink table in `theme.h` |
-| make a card follow a change without being built again | docs/CARD_PARTS.md | `card_bind()`, `card_shaped()` in `runtime_tiles.h` |
+| make a card follow a change without being built again | docs/CARD_PARTS.md | `card_bind()`, `card_shaped()` in `card_bind_lvgl.h` |
 | suggest a plugin for hardware a board has (New screen's Plugins step, the card above a screen) | docs/PLUGINS.md, "Plugins a board starts with" | `RULES` in `screen_manager/app/plugin_defaults.py` |
 | change how a plugin's own tile is shown in the editor, or how its code reaches the preview | docs/EMULATOR_ARCHITECTURE.md, "Plugins" | `web/wasm/build_plugin.py`, `web/wasm/toolchain.py`, `screen_manager/app/plugin_module.py`, `web/src/components/GlassFaces.vue` |
-| change what a plugin can do, or how plugins reach a screen | docs/PLUGINS.md, then the tessera-plugins repository's docs | `plugin_api.h`, `plugin_host.cpp`, `screen_manager/app/plugins.py`, `plugin_manifest.py` |
+| give a board's SD slot to plugins, or change what a plugin reads of a card | docs/SD_CARD.md | `components/sd_card/`, `sd_files.h`, `tests/test_sd_files.cpp`, `tests/test_photo_fit.cpp` |
+| change what a plugin can do, or how plugins reach a screen | docs/PLUGINS.md, then the tessera-plugins repository's docs | `plugin_api.h`, `plugin_host.cpp`, `screen_manager/app/plugins/`, `plugin_manifest.py` |
 | build for a chip's silicon revision, or add a rule when a chip changes its silicon (the ESP32-P4 before and from v3) | docs/CHIP_REVISIONS.md | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml`, `screen_manager/app/chip_revision.py` |
 | touch the flash of a board with 4 MB | docs/FLASH_LAYOUT.md | `components/flash_layout/`, `packages/hardware/flash-4mb.yaml` |
 | change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `web/src/stores/builds.ts` |
-| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server.py`, `web/src/components/BuildServerCard.vue` |
+| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/`, `web/src/components/BuildServerCard.vue` |
 | add or change a text | docs/TRANSLATING.md | `screen_manager/translations/en.json` |
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
@@ -102,6 +119,10 @@ Most of these are guarded by a test; the test names the doc to read when it fail
 - **Behaviour lives once.** Shared UI in `packages/core.yaml` and `components/smart_display`; a board file holds
   hardware and sizes only. A size decision in C++ goes through `ui::px()`/`ui::mm()` and the class through
   `ui::large()`, never through a pixel count of the glass or a board's name.
+- **A page is put together from the kit.** Boxes, words, keys, rows of choices and sliders come from `kit.h`, with their
+  properties by name; a key has one of three heights. What a card draws is a plan (a struct with what it knows and where
+  things stand) and a short function for each part of it. The C++ is laid out by `tools/format_cpp.py` alone, with
+  `.clang-format`: run it before a commit, `tools/check.sh` fails on a line it would change.
 - **A fixed set of fonts.** Every board has the same font ids, sized by its look (docs/RESPONSIVE.md, "Fonts"). A new
   card takes the largest step that fits instead of bringing a size of its own: every font costs flash, and the 4 MB
   boards (the CYD first) are close to their budget.
@@ -112,9 +133,11 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   validates the same keys. Every writer goes through `settings_screen::set()`, and the add-on changes a setting through
   the entities in `SETTING_ENTITIES`, never through the layout message. Never widen the eleven-key `settings` block
   older firmware insists on.
-- **One editor, the firmware's numbers.** The editor's mockup ports the firmware's sizes to TypeScript
-  (`web/src/model/`); a parity test compares them with the C++, so change both or the check fails. The WASM preview
-  (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
+- **One drawing of a card: the firmware's.** The editor draws no card itself: every card it shows is the firmware's
+  own, cut from the WASM preview (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"). Never
+  port a card's drawing to the editor; where the editor must answer on a part of a card, have the preview report it
+  (`preview_cards`). The few sizes the editor still works out itself (the grid, sections, the top bar, in
+  `web/src/model/`) are held to the C++ by tests/test_editor_parity.py, so change both or the check fails.
 - **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
   building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
   may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version

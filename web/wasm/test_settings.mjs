@@ -1,12 +1,11 @@
 // Real LVGL menu, real touch/hold handling, no browser drawing or physical-device actions.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
-for (const [width, height, dpi] of [[720, 720, 255], [480, 480, 170], [320, 240, 143]]) {
-  const m = await createModule({ wasmBinary });
+// Every tap with a quick finger, and on the square one with a slow one too (docs/ARCHITECTURE.md, "What a tap is").
+for (const [width, height, dpi, stay = 128] of [[720, 720, 255], [480, 480, 170], [480, 480, 170, 704], [320, 240, 143]]) {
+  const m = await createFirmware();
   assert.equal(m._preview_init(width, height, dpi, 2, 3), 1);
   let ms = 0;
   function tick(duration = 64) {
@@ -16,7 +15,7 @@ for (const [width, height, dpi] of [[720, 720, 255], [480, 480, 170], [320, 240,
   const label = text => objects().find(o => o.type === 'label' && o.text === text);
   const send = (exportName, data) => m.ccall(exportName, null, ['string'], [JSON.stringify(data)]);
   const next = () => m.ccall('preview_next_setting', 'string', [], []);
-  function tap(x, y) { tick(256); m._preview_touch(x, y, 1); tick(128); m._preview_touch(x, y, 0); tick(256); }
+  function tap(x, y) { tick(256); m._preview_touch(x, y, 1); tick(stay); m._preview_touch(x, y, 0); tick(256); }
   // A part on a later sheet of the menu (the CYD shows its two cards one at a time): the pager's next key first.
   function reach(text) { for (let i = 0; i < 4 && !label(text); i++) tap(width - 12, height - 10); }
   function tapLabel(text) {
@@ -63,5 +62,5 @@ for (const [width, height, dpi] of [[720, 720, 255], [480, 480, 170], [320, 240,
   tap(Math.round(width * .07), Math.round(height * .07));
   assert.ok(!label('Settings'));
   assert.ok(!label('Echo cancellation'));
-  console.log(`PASS settings ${width}x${height}: hold, firmware fonts, Extras, push, control guard and back`);
+  console.log(`PASS settings ${width}x${height}, ${stay} ms a tap: hold, firmware fonts, Extras, push, control guard and back`);
 }

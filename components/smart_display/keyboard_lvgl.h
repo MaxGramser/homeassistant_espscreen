@@ -47,10 +47,19 @@ class Sheet {
 
   // Shows the keyboard on `parent` (a page of `W` x `H` with its corner at the glass's), never above `top`, typing into
   // `entry`, or plans it again where it is. Returns where the sheet begins: the caller's page keeps what lies above.
-  Place show(lv_obj_t *parent, const cc::Measure &m, const calendar_paint::Faces &faces, int W, int H, int top, Entry &entry,
-             const Spec &spec) {
-    measure_ = m; faces_ = faces; W_ = W; H_ = H; top_ = top; entry_ = &entry; spec_ = spec;
-    if (obj_ && lv_obj_get_parent(obj_) != parent) { lv_obj_delete(obj_); obj_ = nullptr; }
+  Place show(lv_obj_t *parent, const cc::Measure &m, const calendar_paint::Faces &faces, int W, int H, int top,
+             Entry &entry, const Spec &spec) {
+    measure_ = m;
+    faces_ = faces;
+    W_ = W;
+    H_ = H;
+    top_ = top;
+    entry_ = &entry;
+    spec_ = spec;
+    if (obj_ && lv_obj_get_parent(obj_) != parent) {
+      lv_obj_delete(obj_);
+      obj_ = nullptr;
+    }
     if (!obj_) make(parent);
     plan_now();
     place_obj();
@@ -91,8 +100,7 @@ class Sheet {
     lv_obj_remove_flag(obj_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(obj_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(obj_, draw, LV_EVENT_DRAW_MAIN, this);
-    lv_obj_add_event_cb(obj_, tapped, LV_EVENT_SHORT_CLICKED, this);
-    lv_obj_add_event_cb(obj_, held, LV_EVENT_LONG_PRESSED, this);
+    kit::taps_and_holds(obj_, touched, this);
     lv_obj_add_event_cb(obj_, held, LV_EVENT_LONG_PRESSED_REPEAT, this);
     lv_obj_add_event_cb(obj_, down, LV_EVENT_PRESSED, this);
     lv_obj_add_event_cb(obj_, up, LV_EVENT_RELEASED, this);
@@ -106,8 +114,7 @@ class Sheet {
   // The object covers the sheet alone, so the caller's page above it keeps its own touches.
   void place_obj() {
     y_ = place_.whole ? 0 : place_.top;
-    lv_obj_set_pos(obj_, 0, y_);
-    lv_obj_set_size(obj_, W_, std::max(1, H_ - y_));
+    kit::place(obj_, {0, y_, W_, std::max(1, H_ - y_)});
   }
   lv_area_t origin() const {
     lv_area_t a;
@@ -121,7 +128,10 @@ class Sheet {
     const int top = place_.whole ? 0 : place_.top;
     plan_now();
     if (place_.whole != whole || (place_.whole ? 0 : place_.top) != top) {
-      if (on.moved) { on.moved(); return; }
+      if (on.moved) {
+        on.moved();
+        return;
+      }
       place_obj();
     }
     lv_obj_invalidate(obj_);
@@ -169,7 +179,8 @@ class Sheet {
     k->pressed_clear();
     if (!found || (hit.kind != KEY && hit.kind != SUGGESTION && hit.kind != SEND)) return;
     // A faded send key takes no shade: it does nothing.
-    if ((hit.kind == SEND || (hit.kind == KEY && hit.arg == K_ENTER)) && k->entry_ && !sendable(*k->entry_, k->spec_)) return;
+    if ((hit.kind == SEND || (hit.kind == KEY && hit.arg == K_ENTER)) && k->entry_ && !sendable(*k->entry_, k->spec_))
+      return;
     const int g = hit.kind == KEY ? std::max(3, ui::px(6)) / 2 : 0;
     k->pressed_ = {hit.x + g, hit.y + g, hit.x + hit.w - 1 - g, hit.y + hit.h - 1 - g};
     const lv_area_t a = k->origin();
@@ -182,14 +193,24 @@ class Sheet {
     k->obj_ = nullptr;
     k->pressed_ = {0, 0, -1, -1};
   }
+  static void touched(lv_event_t *e) {
+    if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED) held(e);
+    else tapped(e);
+  }
   static void tapped(lv_event_t *e) {
     Sheet *k = of(e);
     cc::Hit hit;
     if (!k->entry_ || !k->under_finger(hit)) return;
     if (k->on.allow && !k->on.allow(hit.kind)) return;
     // Beside an open accent strip (a key under it, backspace): the strip closes, and nothing is typed or erased.
-    if (hit.kind == PANEL) { if (close_accents(*k->entry_)) k->again(); return; }
-    if (hit.kind == HIDE) { if (k->on.hidden) k->on.hidden(); return; }
+    if (hit.kind == PANEL) {
+      if (close_accents(*k->entry_)) k->again();
+      return;
+    }
+    if (hit.kind == HIDE) {
+      if (k->on.hidden) k->on.hidden();
+      return;
+    }
     if (hit.kind == SUGGESTION) {
       if (hit.arg >= 0 && size_t(hit.arg) < k->spec_.suggestions.size() && k->on.suggestion) {
         const std::string text = k->spec_.suggestions[hit.arg];
@@ -210,12 +231,19 @@ class Sheet {
   static void held(lv_event_t *e) {
     Sheet *k = of(e);
     cc::Hit hit;
-    if (!k->entry_ || !k->under_finger(hit) || hit.kind != KEY) return;
+    if (!k->entry_) return;
     const bool repeat = lv_event_get_code(e) == LV_EVENT_LONG_PRESSED_REPEAT;
+    // Any other key is typed as the finger lifts, however long it stayed. Only the hold itself says so: once it opened
+    // the accents, what lies under the finger is theirs.
+    if (!k->under_finger(hit) || hit.kind != KEY) {
+      if (!repeat) screen_input::slow_press.nothing_held();
+      return;
+    }
     if (hit.arg == K_BACK) {
       press(*k->entry_, K_BACK, k->spec_);
       if (k->on.changed) k->on.changed(k->entry_->text);
     } else if (repeat || hit.arg < 0 || hit.arg >= keys(layout_of(k->spec_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
+      if (!repeat) screen_input::slow_press.nothing_held();
       return;
     }
     k->pressed_clear();

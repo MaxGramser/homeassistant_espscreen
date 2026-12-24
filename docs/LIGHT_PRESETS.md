@@ -78,19 +78,20 @@ four-inch screen.
   value) where it has them; the lamp's own preset is `rw` alone. The screen gets them in the tile's options as they are
   stored, `rw` as `[entity, value]` pairs (`light_presets.screen_presets`). `GET api/light-choices` gives the editor a
   light's effects and its device's rows with every choice (`light_effects.choices`). The editor learns whether a
-  board draws them from `screen.light_presets` (`server.py`, the board's `modules`).
+  board draws them from `screen.light_presets` (`routes/screen_view.py`, the board's `modules`).
 - **Firmware**: the module `light_presets` (`components/smart_display/module_light_presets.h`): the colours as Home
   Assistant computes them (`temperature2rgb`, `hs2rgb`, its luminance rule for the hairline), which preset the light
   shows, the wish's value and the row of keys, tested on a PC in `tests/test_light_presets.cpp`; and the key itself.
-  `runtime_tiles.h` draws the keys as a panel of the tile (`layout_panel`, `preset_keys`, `preset_cell` for a card of
-  one cell, `render_tall` for the second row), in the colour card (`colour_presets_draw`) and in the card of a light that
-  only dims (`render_light_detail`, `light_card.h`). `page_receiver.cpp` reads the options into `Tile::presets`; a light's
+  The tile draws the keys as its panel (`layout_panel` in `tile_panel.cpp`, `preset_cell` and `render_tall` in
+  `tall_tile_lvgl.h` for a card of one cell and for the second row), in the colour card (`colour_presets_draw`) and in the card of a light that
+  only dims (`render_light_detail`, `light_card.h`). `receive_options.h` reads the options into `Tile::presets`; a light's
   white shade (`Tile::white`) is read from whether Home Assistant reports a colour temperature.
-- **Editor**: the inspector's presets, the mockup's keys and the model's port of the firmware's rules (`web/src`).
+- **Editor**: the inspector's presets, with the model's port of the firmware's rules for a disc's colour, its words and
+  which preset the light shows (`web/src/model/light-presets.ts`). The keys on a tile are the firmware's own drawing.
 
 A change to the presets touches: `catalogue/light.yaml` (then `tools/generate_catalogue.py`),
-`screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `server.py` (`light-choices`), `core.py` (`TILE_EVENT_OPTIONS`, `tile_options`, `screen_options`), `page_layout.py`
-(`INTERACTION`), `module_light_presets.h`, `runtime_tiles.h`, `page_receiver.cpp`, `light_controls.h`, `light_card.h`,
-`theme.h` (`PRESET_INK_DARK`, `PRESET_INK_LIGHT`), the editor's inspector and mockup, the translations
+`screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `routes/entities.py` (`light-choices`), `core/tile_events.py` (`TILE_EVENT_OPTIONS`, `tile_options`), `core/messages.py` (`screen_options`), `page_layout.py`
+(`INTERACTION`), `module_light_presets.h`, `tile_controls_lvgl.h`, `tall_tile_lvgl.h`, `receive_options.h`, `light_controls.h`, `light_card.h`,
+`theme.h` (`PRESET_INK_DARK`, `PRESET_INK_LIGHT`), the editor's inspector, the translations
 (`screen.light.presets`, the controls' labels, the editor's words), and the tests `tests/test_light_presets.py`,
 `tests/test_light_presets.cpp` and the editor's specs.

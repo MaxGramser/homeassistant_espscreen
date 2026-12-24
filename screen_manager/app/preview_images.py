@@ -14,9 +14,12 @@ import picture_question
 HOST = 'http://firmware-preview.invalid/'
 # The preview's inbox: the manager's layout_tiles and camera_allowed know it. Each layout a preview compiled is an inbox
 # of its own, `firmware-preview:<revision>` (inbox_of), so two mockups on one page (the overview shows every screen)
-# each have their own tiles; the manager keeps the last LAYOUTS of them.
+# each have their own tiles; the manager keeps the last LAYOUTS of them. The editor's hidden preview makes a layout for
+# every handful of library cards it draws, a dozen in a few seconds of scrolling, and a preview that only lives in its
+# draft says so again every ten seconds at most: with too few kept, a second tab or the overview lost its layout
+# meanwhile and its picture questions were answered by another layout's tiles ("tile N is not a pictured tile").
 INBOX = 'firmware-preview'
-LAYOUTS = 16
+LAYOUTS = 64
 REVISION = re.compile(r'[0-9a-f]{16}')
 # What a question of the firmware carries (picture_question, picture_legacy), and nothing else.
 FIELDS = {'inbox', 'entity', 'tiles', 'idx', 'size', 'bg', 'session', 'rev', 'view', 'atlas', 'dark', 'cap', 'src', 'fit',
@@ -44,7 +47,8 @@ def screen_of(shape, inbox=INBOX):
                 'camera': {'full': [width, height], 'thumb': [width, max(1, height // 2)]}}
     if isinstance(shape.get('dpi'), (int, float)):
         reported['dpi'] = shape['dpi']
-    screen = {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION}
+    # `language_sensor`: it speaks the screens' language, as every firmware of this app does (i18n.screen_context).
+    screen = {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION, 'language_sensor': True}
     # A board of e-paper (docs/PAPER.md): its pictures in the panel's inks, as the app paints them for such a screen.
     if shape.get('inks') in (2, 4):
         screen['inks'] = shape['inks']

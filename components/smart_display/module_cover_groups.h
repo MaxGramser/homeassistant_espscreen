@@ -2,7 +2,8 @@
 // lamps have (group_page.h), reached from a key on the group's cover card where the lamps key stands. A lite screen
 // compiles none of it, says no group_covers in its hello, and ESP Screens sends it no covers.
 // Included by group_page.h inside its namespace, at the place its cards need; elsewhere this file is empty.
-#if defined(SD_MOD_COVER_GROUPS) && defined(SMART_DISPLAY_COVER_GROUPS_SITE) && !defined(SMART_DISPLAY_MODULE_COVER_GROUPS)
+#if defined(SD_MOD_COVER_GROUPS) && defined(SMART_DISPLAY_COVER_GROUPS_SITE) && \
+    !defined(SMART_DISPLAY_MODULE_COVER_GROUPS)
 #define SMART_DISPLAY_MODULE_COVER_GROUPS
 
 // A cover of the group as a tile of its own, so it is read by the rules every cover tile is (tile_controls::cover_card,
@@ -10,12 +11,20 @@
 // stand open from the group's tile (tilt_open: at 100, or at 50 and closed at both ends).
 inline Tile blind_tile(const Blind &b) {
   Tile t;
-  t.entity = b.entity; t.name = b.name; t.state = b.unavailable ? "unavailable" : b.state; t.device_class = b.device_class;
-  t.supported = b.supported; t.position = b.position;
-  if (const Tile *group = tile()) t.tilt_middle = group->tilt_middle;
+  t.entity = b.entity;
+  t.name = b.name;
+  t.state = b.unavailable ? "unavailable" : b.state;
+  t.device_class = b.device_class;
+  t.supported = b.supported;
+  t.position = b.position;
+  if (const Tile *group = tile()) {
+    t.tilt_middle = group->tilt_middle;
+    t.cover_choice = group->cover_choice;
+  }
   if (std::isfinite(b.tilt)) t.edit_extra().tilt = b.tilt;
   return t;
 }
+
 // What the cover's card offers: a position bar, its keys instead where it has none, its slats behind the ellipsis key.
 inline bool blind_bar(const Blind &b) { return !b.unavailable && tile_controls::cover_card(blind_tile(b)).position; }
 inline bool blind_panel(const Blind &b) {
@@ -23,6 +32,11 @@ inline bool blind_panel(const Blind &b) {
   const auto c = tile_controls::cover_card(blind_tile(b));
   return c.tilt || c.tilt_keys;
 }
+
+// The drawing of a cover's bar and a finger on it (cover_view_lvgl.h), which the tile renderer hands in: this page
+// stands before it.
+inline void (*cover_bar)(lv_obj_t *, const Tile &) = nullptr;
+inline void (*cover_bar_finger)(lv_obj_t *, int touch) = nullptr;  // 0 it holds the bar, 1 it lets go, 2 it left
 
 // ---- a cover group's cards (firmware 0.57.0) ----
 // A cover's change: its position or its tilt as a wish (shown at once on its card, MEMBER_POSITION / MEMBER_TILT), its
@@ -32,41 +46,49 @@ inline void cover_want(optimistic::Field field, const std::string &cover, int va
   want(field, cover, std::to_string(value), tilt ? "cover.set_cover_tilt_position" : "cover.set_cover_position",
        tilt ? "tilt_position" : "position", std::to_string(value));
 }
+
 inline void cover_key(const std::string &cover, int command) {
   const Blind *b = blind_of(cover);
   if (!b || b->unavailable) return;
   const auto call = tile_controls::key_action(blind_tile(*b), command);
   if (!call.service.empty()) emit(call.service.c_str(), cover, call.key.c_str(), call.value);
 }
+
 // The cover's card as it is now: its icon open or closed, its bar where no finger holds it, its keys where it has them.
 inline void paint_blind(Card &c, const Blind &b, bool fresh_card) {
   const auto t = blind_tile(b);
   const bool shut = b.state == "closed" || (std::isfinite(b.position) && b.position <= 0.5f);
   if (c.icon) {
     lv_label_set_text(c.icon, shut ? "\U000F1A2C" : tile_controls::glyph::SLATS);
-    lv_obj_set_style_text_color(c.icon, shut || b.unavailable ? theme::color(theme::MUTED) : lv_color_hex(cover_paint::ACCENT), 0);
+    lv_obj_set_style_text_color(
+        c.icon, shut || b.unavailable ? theme::color(theme::MUTED) : lv_color_hex(cover_paint::ACCENT), 0);
   }
   if (c.slider && (fresh_card || (!c.dirty && !lv_obj_has_state(c.slider, LV_STATE_PRESSED)))) {
     // The bar fills with the closed share, as Home Assistant's cover-position feature and the cover's own tile do: a
     // closed cover is a full bar, an open one shows its track alone until a finger moves it.
-    const int shut_share = std::isfinite(b.position) ? 100 - (int) std::lround(std::clamp(b.position, 0.0f, 100.0f)) : 0;
+    const int shut_share =
+        std::isfinite(b.position) ? 100 - (int) std::lround(std::clamp(b.position, 0.0f, 100.0f)) : 0;
     lv_obj_set_style_bg_opa(c.slider, shut_share > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(c.slider, shut_share > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_KNOB);
     lv_slider_set_value(c.slider, std::max(1, shut_share), LV_ANIM_OFF);
   }
+  if (c.slider && cover_bar) cover_bar(c.slider, t);  // drawn by the way it closes, and gliding there
   std::array<tile_controls::Key, 3> keys;
   const unsigned count = tile_controls::cover_keys(t, keys);
   for (unsigned n = 0; n < c.keys.size(); ++n) {
     if (!c.keys[n]) continue;
     const bool off = n >= count || keys[n].disabled;
-    if (off) lv_obj_add_state(c.keys[n], LV_STATE_DISABLED); else lv_obj_remove_state(c.keys[n], LV_STATE_DISABLED);
+    if (off) lv_obj_add_state(c.keys[n], LV_STATE_DISABLED);
+    else lv_obj_remove_state(c.keys[n], LV_STATE_DISABLED);
     lv_obj_set_style_opa(c.keys[n], off ? LV_OPA_40 : LV_OPA_COVER, 0);
   }
   lv_obj_set_style_opa(c.box, b.unavailable ? LV_OPA_50 : LV_OPA_COVER, 0);
 }
-// A tap on a cover's card is Home Assistant's cover.toggle itself, as a cover tile set to toggle is (tile_controls::tap_route):
-// Home Assistant decides (cover/entity.py, _get_toggle_function), from what the screen cannot know, such as the way a
-// cover went last before it stopped half way. Nothing is shown before it reports: the card has no value it could know.
+
+// A tap on a cover's card is Home Assistant's cover.toggle itself, as a cover tile set to toggle is
+// (tile_controls::tap_route): Home Assistant decides (cover/entity.py, _get_toggle_function), from what the screen
+// cannot know, such as the way a cover went last before it stopped half way. Nothing is shown before it reports: the
+// card has no value it could know.
 inline void blind_card_event(lv_event_t *e) {
   const int i = card_index(e);
   if (!effects_page::steady() || i < 0 || i >= static_cast<int>(cards.size())) return;
@@ -74,11 +96,16 @@ inline void blind_card_event(lv_event_t *e) {
   if (!b || b->unavailable) return;
   emit("cover.toggle", b->entity, "", "");
 }
+
 inline void blind_slider_event(lv_event_t *e) {
   const int i = card_index(e);
   if (i < 0 || i >= static_cast<int>(cards.size())) return;
   auto &c = cards[i];
   const auto code = lv_event_get_code(e);
+  // The bar counts along the way this cover closes, before its value is read.
+  if (cover_bar_finger && (code == LV_EVENT_PRESSING || code == LV_EVENT_VALUE_CHANGED)) cover_bar_finger(c.slider, 0);
+  if (cover_bar_finger && code == LV_EVENT_RELEASED) cover_bar_finger(c.slider, c.dirty ? 1 : 2);
+  if (cover_bar_finger && code == LV_EVENT_PRESS_LOST) cover_bar_finger(c.slider, 2);
   if (code == LV_EVENT_VALUE_CHANGED) {
     c.dirty = true;
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
@@ -87,9 +114,11 @@ inline void blind_slider_event(lv_event_t *e) {
   if (code == LV_EVENT_PRESS_LOST) c.dirty = false;
   if (code == LV_EVENT_RELEASED && c.dirty) {
     c.dirty = false;
-    cover_want(optimistic::Field::MEMBER_POSITION, c.entity, 100 - std::clamp((int) lv_slider_get_value(c.slider), 0, 100));
+    cover_want(optimistic::Field::MEMBER_POSITION, c.entity,
+               100 - std::clamp((int) lv_slider_get_value(c.slider), 0, 100));
   }
 }
+
 // A key of a cover's card: user data card * 4 + key.
 inline void blind_key_event(lv_event_t *e) {
   const int tag = card_index(e), i = tag / 4, n = tag % 4;
@@ -97,8 +126,10 @@ inline void blind_key_event(lv_event_t *e) {
   const Blind *b = blind_of(cards[i].entity);
   if (!b) return;
   std::array<tile_controls::Key, 3> keys;
-  if (n < (int) tile_controls::cover_keys(blind_tile(*b), keys) && !keys[n].disabled) cover_key(b->entity, keys[n].command);
+  if (n < (int) tile_controls::cover_keys(blind_tile(*b), keys) && !keys[n].disabled)
+    cover_key(b->entity, keys[n].command);
 }
+
 // The panel of a blind with slats: its tilt as a lying slider with the slats at their angle, or its tilt keys.
 inline void blind_tilt_event(lv_event_t *e) {
   if (panel_card < 0 || panel_card >= static_cast<int>(cards.size()) || panel_sliders.empty()) return;
@@ -106,22 +137,28 @@ inline void blind_tilt_event(lv_event_t *e) {
   const auto code = lv_event_get_code(e);
   if (code == LV_EVENT_VALUE_CHANGED) {
     p.dirty = true;
-    if (p.value) lv_label_set_text(p.value, screen_text::percent(std::clamp((int) lv_slider_get_value(p.slider) / 10, 0, 100)).c_str());
+    if (p.value)
+      lv_label_set_text(p.value,
+                        screen_text::percent(std::clamp((int) lv_slider_get_value(p.slider) / 10, 0, 100)).c_str());
   }
   if (code == LV_EVENT_PRESS_LOST) p.dirty = false;
   if (code == LV_EVENT_RELEASED && p.dirty) {
     p.dirty = false;
-    cover_want(optimistic::Field::MEMBER_TILT, cards[panel_card].entity, std::clamp((int) std::lround(lv_slider_get_value(p.slider) / 10.0f), 0, 100));
+    cover_want(optimistic::Field::MEMBER_TILT, cards[panel_card].entity,
+               std::clamp((int) std::lround(lv_slider_get_value(p.slider) / 10.0f), 0, 100));
   }
 }
+
 inline void blind_tilt_key_event(lv_event_t *e) {
   if (panel_card < 0 || panel_card >= static_cast<int>(cards.size())) return;
   const int n = card_index(e);
   const Blind *b = blind_of(cards[panel_card].entity);
   if (!b) return;
   std::array<tile_controls::Key, 3> keys;
-  if (n < (int) tile_controls::cover_tilt_keys(blind_tile(*b), keys) && !keys[n].disabled) cover_key(b->entity, keys[n].command);
+  if (n < (int) tile_controls::cover_tilt_keys(blind_tile(*b), keys) && !keys[n].disabled)
+    cover_key(b->entity, keys[n].command);
 }
+
 inline void open_cover_panel(int index) {
   const Blind *b = blind_of(cards[index].entity);
   if (!b || !blind_panel(*b)) return;
@@ -139,59 +176,70 @@ inline void open_cover_panel(int index) {
   make_panel(index, w, h);
   int tx = inset;
   if (effects_page::icon_font) {
-    auto *ic = effects_page::text(panel, tile_controls::glyph::SLATS, effects_page::icon_font, theme::MUTED);
-    lv_obj_set_width(ic, LV_SIZE_CONTENT);
+    auto *ic = kit::words(panel, tile_controls::glyph::SLATS, {.font = effects_page::icon_font, .ink = theme::MUTED});
     const int ih = lv_font_get_line_height(effects_page::icon_font);
     lv_obj_set_pos(ic, inset - ui::px(large ? 2 : 1), pad + text_y + (text_h - ih) / 2);
     tx += ih + ui::px(large ? 6 : 4);
   }
   const int value_w = ui::px(large ? 80 : 50);
   PanelSlider p;
-  p.value = effects_page::text(panel, card.tilt && std::isfinite(b->tilt) ? screen_text::percent((int) std::lround(b->tilt)) : "", font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-  lv_obj_set_width(p.value, value_w);
-  lv_obj_set_pos(p.value, w - inset - value_w, pad + text_y);
-  auto *label = effects_page::text(panel, screen_text::tr(screen_text::txt::cover_tilt), font, theme::INK);
-  lv_obj_set_width(label, w - inset - value_w - ui::px(4) - tx);
-  lv_obj_set_pos(label, tx, pad + text_y);
+  p.value =
+      kit::words(panel, card.tilt && std::isfinite(b->tilt) ? screen_text::percent((int) std::lround(b->tilt)) : "",
+                 {.x = w - inset - value_w,
+                  .y = pad + text_y,
+                  .w = value_w,
+                  .font = font,
+                  .ink = theme::MUTED,
+                  .align = LV_TEXT_ALIGN_RIGHT});
+  auto *label = kit::words(panel, screen_text::tr(screen_text::txt::cover_tilt),
+                           {.x = tx, .y = pad + text_y, .w = w - inset - value_w - ui::px(4) - tx, .font = font});
   const int y = h - pad - foot - track_h;
   if (card.tilt) {
-    p.slider = cover_paint::tilt_bar(panel, inset, y, w - 2 * inset, track_h, b->tilt, t.tilt_middle);
-    lv_obj_set_ext_click_area(p.slider, ui::px(large ? 12 : 8));
-    lv_obj_add_event_cb(p.slider, blind_tilt_event, LV_EVENT_ALL, nullptr);
+    auto look = cover_paint::tilt_look({inset, y, w - 2 * inset, track_h}, false, b->tilt);
+    look.reach = ui::px(large ? 12 : 8);
+    look.on_move = blind_tilt_event;
+    p.slider = cover_paint::slider(panel, look, t.tilt_middle);
   } else {
     std::array<tile_controls::Key, 3> keys;
     const unsigned count = tile_controls::cover_tilt_keys(t, keys);
-    const int gap = ui::px(large ? 8 : 4), key_w = (w - 2 * inset - (int) (count - 1) * gap) / (int) std::max(1u, count);
+    const int gap = ui::px(large ? 8 : 4),
+              key_w = (w - 2 * inset - (int) (count - 1) * gap) / (int) std::max(1u, count);
     for (unsigned n = 0; n < count; ++n) {
-      auto *k = effects_page::round_key(panel, inset + n * (key_w + gap), y, track_h, keys[n].icon, blind_tilt_key_event);
-      lv_obj_set_width(k, key_w);
-      lv_obj_set_style_radius(k, track_h / 2, 0);
-      lv_obj_add_event_cb(k, blind_tilt_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
-      if (lv_obj_t *g = lv_obj_get_child(k, 0)) lv_obj_center(g);
-      if (keys[n].disabled) lv_obj_set_style_opa(k, LV_OPA_40, 0);
+      const int x = inset + static_cast<int>(n) * (key_w + gap);
+      kit::key(panel, {.at = {x, y, key_w, track_h},
+                       .icon = keys[n].icon,
+                       .faded = LV_OPA_40,
+                       .enabled = !keys[n].disabled,
+                       .on_tap = blind_tilt_key_event,
+                       .user = reinterpret_cast<void *>(static_cast<intptr_t>(n))});
     }
   }
   panel_sliders.push_back(p);
   ESP_LOGI("group", "Panel of %s: %s", b->entity.c_str(), card.tilt ? "tilt slider" : "tilt keys");
 }
+
 // One cover's card, as a lamp's: its icon and name on the first line, under them its position bar shaped as the lamp's
 // brightness slider in the cover's purple; open, stop and close at the right where it has no position; the ellipsis key
 // of a blind with slats.
 inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind &b, int index) {
   const bool large = ui::large();
   const auto user = reinterpret_cast<void *>(static_cast<intptr_t>(index));
-  Card c; c.entity = b.entity; c.cover = true;
-  c.box = effects_page::card(parent, x, y, w, h, ui::px(large ? 18 : 10));
+  Card c;
+  c.entity = b.entity;
+  c.cover = true;
+  c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
   lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-  lv_obj_add_event_cb(c.box, blind_card_event, LV_EVENT_SHORT_CLICKED, user);
+  kit::taps(c.box, blind_card_event, user);
   const lv_font_t *font = effects_page::row_font;
   const int inset = ui::px(large ? 16 : 8), text_y = ui::px(large ? 11 : 4), text_h = lv_font_get_line_height(font);
   const int key = std::min(ui::touch_min(), h - 2 * ui::px(large ? 8 : 4));
   int right = w;
   if (blind_panel(b)) {
-    c.key = effects_page::round_key(c.box, w - inset - key, (h - key) / 2 - 1, key, "\U000F01D8", [](lv_event_t *) {});
-    lv_obj_add_event_cb(c.key, key_event, LV_EVENT_SHORT_CLICKED, user);
+    c.key = kit::key(c.box, {.at = {w - inset - key, (h - key) / 2 - 1, key, key},
+                             .icon = "\U000F01D8",
+                             .on_tap = key_event,
+                             .user = user});
     right = w - key - ui::px(large ? 10 : 5);
   }
   const bool bar = blind_bar(b);
@@ -200,8 +248,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   const int line_y = bar ? text_y : (h - text_h) / 2 - 1;
   int text_x = inset, name_right = right - inset;
   if (effects_page::icon_font) {
-    c.icon = effects_page::text(c.box, "", effects_page::icon_font, theme::MUTED);
-    lv_obj_set_width(c.icon, LV_SIZE_CONTENT);
+    c.icon = kit::words(c.box, "", {.font = effects_page::icon_font, .ink = theme::MUTED});
     const int icon_h = lv_font_get_line_height(effects_page::icon_font);
     lv_obj_set_pos(c.icon, inset - ui::px(large ? 2 : 1), line_y + (text_h - icon_h) / 2);
     text_x += icon_h + ui::px(large ? 6 : 4);
@@ -209,26 +256,23 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   if (count) {
     const int gap = ui::px(large ? 6 : 4);
     for (unsigned n = 0; n < count; ++n) {
-      auto *k = effects_page::round_key(c.box, right - inset - (int) (count - n) * key - (int) (count - 1 - n) * gap, (h - key) / 2 - 1, key,
-                                        keys[n].icon, [](lv_event_t *) {});
-      lv_obj_add_event_cb(k, blind_key_event, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(index * 4 + (int) n)));
-      c.keys[n] = k;
+      const int left = right - inset - (int) (count - n) * key - (int) (count - 1 - n) * gap;
+      c.keys[n] = kit::key(c.box, {.at = {left, (h - key) / 2 - 1, key, key},
+                                   .icon = keys[n].icon,
+                                   .on_tap = blind_key_event,
+                                   .user = reinterpret_cast<void *>(static_cast<intptr_t>(index * 4 + (int) n))});
     }
     name_right -= (int) count * key + (int) (count - 1) * gap + ui::px(large ? 10 : 5);
   }
-  auto *name = effects_page::text(c.box, b.name.empty() ? b.entity : b.name, font, theme::INK);
-  lv_obj_set_width(name, std::max(ui::px(20), name_right - text_x));
-  lv_obj_set_pos(name, text_x, line_y);
+  auto *name = kit::words(c.box, b.name.empty() ? b.entity : b.name,
+                          {.x = text_x, .y = line_y, .w = std::max(ui::px(20), name_right - text_x), .font = font});
   if (bar) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
-    c.slider = brightness_slider(c.box, inset, h - foot - track_h - 2, right - 2 * inset, track_h);
+    // The lamp's slider in the cover's colours, its fill the share the cover is closed (Home Assistant's
+    // cover-position).
+    c.slider = lamp_slider(c.box, {inset, h - foot - track_h - 2, right - 2 * inset, track_h}, cover_paint::track(),
+                           cover_paint::ACCENT, blind_slider_event, user);
     still_glass::counts_down(c.slider, true);
-    // The lamp's slider in the cover's colours, its fill the share the cover is closed (Home Assistant's cover-position).
-    lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::track()), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::ACCENT), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_KNOB);
-    lv_obj_add_event_cb(c.slider, blind_slider_event, LV_EVENT_ALL, user);
   }
   cards.push_back(std::move(c));
   paint_blind(cards.back(), b, true);
@@ -240,7 +284,10 @@ inline void draw();
 inline void close();
 inline void cover_updated(const Tile &t) {
   const auto &blinds = t.extra().blinds;
-  if (blinds.empty()) { close(); return; }
+  if (blinds.empty()) {
+    close();
+    return;
+  }
   const Layout l = layout(static_cast<int>(blinds.size()), room());
   const int first = std::min(page, l.pages - 1) * l.per_page;
   bool same = static_cast<int>(cards.size()) == std::min(l.per_page, static_cast<int>(blinds.size()) - first);
@@ -248,10 +295,13 @@ inline void cover_updated(const Tile &t) {
     const Blind &b = blinds[first + i];
     std::array<tile_controls::Key, 3> keys;
     const unsigned count = !blind_bar(b) && !b.unavailable ? tile_controls::cover_keys(blind_tile(b), keys) : 0;
-    same = b.entity == cards[i].entity && blind_panel(b) == (cards[i].key != nullptr) && blind_bar(b) == (cards[i].slider != nullptr) &&
-           (count > 0) == (cards[i].keys[0] != nullptr);
+    same = b.entity == cards[i].entity && blind_panel(b) == (cards[i].key != nullptr) &&
+           blind_bar(b) == (cards[i].slider != nullptr) && (count > 0) == (cards[i].keys[0] != nullptr);
   }
-  if (!same) { if (!lv_indev_get_active_obj()) draw(); return; }
+  if (!same) {
+    if (!lv_indev_get_active_obj()) draw();
+    return;
+  }
   for (size_t i = 0; i < cards.size(); ++i) paint_blind(cards[i], blinds[first + i], false);
   if (panel_card >= 0 && panel_card < static_cast<int>(cards.size()) && !panel_sliders.empty()) {
     auto &p = panel_sliders[0];

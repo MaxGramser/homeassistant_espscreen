@@ -10,11 +10,6 @@ const modes: Record<string, number> = { heat: c.DEEP_ORANGE, cool: c.BLUE, heat_
 // A water heater's operation modes (tile_controls::water_heater_color).
 const waterHeater: Record<string, number> = { eco: c.GREEN, electric: c.ORANGE, gas: c.ORANGE, heat_pump: c.ORANGE, performance: c.DEEP_ORANGE, high_demand: c.DEEP_ORANGE };
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
-/** Home Assistant's colour for a climate mode, as tile_controls::mode_color gives it. */
-export const modeColor = (mode: string) => hex(modes[mode] ?? c.GREY);
-/** The colour of the mode a thermostat is in on its mode bar: a climate mode's own, a humidifier's blue for every mode
- * (Home Assistant gives its modes no colour of their own; runtime_tiles mode_segment, firmware 0.42.0+). */
-export const thermostatModeColor = (domain: string, mode: string) => (domain === "humidifier" ? hex(c.BLUE) : domain === "water_heater" ? hex(waterHeater[mode] ?? c.AMBER) : modeColor(mode));
 const mix = (a: number, b: number, weight: number) => [16, 8, 0].reduce((out, shift) =>
   out | Math.floor((((a >> shift) & 255) * weight + ((b >> shift) & 255) * (255 - weight)) / 255) << shift, 0);
 
@@ -92,20 +87,14 @@ export function accent(entity: string, value: Value) {
   }
   return c.BLUE;
 }
+/** An entity's colours in the editor's lists: its icon and the circle behind it, and its colour itself. */
 export function tilePalette(entity: string, value: Value, runs = false) {
   const available = entity.startsWith("screen.") || Boolean(value?.state && !["unknown", "unavailable"].includes(value.state));
   // A locked lock is inactive in Home Assistant and still green (--state-lock-locked-color), as on the screen.
   const color = accent(entity, value), active = tileActive(entity, value, runs) || (entity.startsWith("lock.") && available), state = active ? color : c.GREY;
-  const fill = available && (entity.startsWith("cover.") || active) ? color : c.GREY;
   return {
     icon: hex(available ? mix(state, theme.iconBase, theme.iconWeight) : theme.roles.OFF.light),
     circle: hex(available ? mix(state, theme.roles.CARD.light, 38) : theme.roles.TRACK.light),
-    accent: hex(fill), track: hex(mix(fill, theme.roles.CARD.light, 51)),
+    accent: hex(available && (entity.startsWith("cover.") || active) ? color : c.GREY),
   };
 }
-
-/** The energy card's paints (theme.h ENERGY_*, firmware 0.47.0), for its picture on the mockup. */
-export const energyPaints = () => ({
-  solar: hex(theme.roles.ENERGY_SOLAR.light), grid: hex(theme.roles.ENERGY_GRID.light), battery: hex(theme.roles.ENERGY_BATTERY_OUT.light),
-  ink: hex(theme.roles.INK.light), line: hex(theme.roles.LINE.light),
-});

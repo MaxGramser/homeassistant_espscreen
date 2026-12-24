@@ -13,18 +13,19 @@
 #include <string>
 
 using namespace tile_controls;
+using runtime_tiles::Domain;
 using runtime_tiles::Tile;
 
-static bool listed(const std::string &domain, const std::string &key) {
+static bool listed(Domain domain, const std::string &key) {
   for (const auto &control : tile_catalogue::CONTROLS)
     if (domain == control.domain && key == control.key) return true;
   return false;
 }
 
 // A tile of the type that can do everything Home Assistant lets it: every feature bit, on, a card two cells wide.
-static Tile capable(const std::string &domain, const std::string &controls) {
+static Tile capable(Domain domain, const std::string &controls) {
   Tile t;
-  t.entity = domain + ".x"; t.state = "on"; t.received = true; t.supported = 0xFFFFFFFFu; t.controls = controls; t.wide = true;
+  t.entity = runtime_tiles::service(domain, "x"); t.state = "on"; t.received = true; t.supported = 0xFFFFFFFFu; t.controls = controls; t.wide = true;
   return t;
 }
 
@@ -33,12 +34,12 @@ int main() {
   for (const auto &control : tile_catalogue::CONTROLS) keys.insert(control.key);
   unsigned checked = 0;
   for (const char *domain : tile_catalogue::DOMAINS) {
-    const std::string d = domain;
-    if (d == "screen") continue;  // the screen's own cards have no Home Assistant entity and no controls
+    const Domain d = runtime_tiles::domain_of(domain);
+    if (d == Domain::SCREEN) continue;  // the screen's own cards have no Home Assistant entity and no controls
     // The kinds whose panel follows from the type alone, or from the type and a flag a capable tile has. A select's
     // stepper is its pair of chevrons (a key row), so it is held by the row below.
     for (const char *kind : {"toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "brightness"}) {
-      if (std::string(kind) == "stepper" && (d == "select" || d == "input_select")) continue;
+      if (std::string(kind) == "stepper" && (d == Domain::SELECT || d == Domain::INPUT_SELECT)) continue;
       const Tile t = capable(d, kind);
       if (panel_available(t) != listed(d, kind)) {
         std::printf("%s %s: panel_available %d, catalogue %d\n", domain, kind, panel_available(t), listed(d, kind));
@@ -47,7 +48,7 @@ int main() {
       ++checked;
     }
     // A select's chevrons stand where its catalogue has the stepper.
-    if (d == "select" || d == "input_select") assert(panel_available(capable(d, "stepper")) == listed(d, "stepper"));
+    if (d == Domain::SELECT || d == Domain::INPUT_SELECT) assert(panel_available(capable(d, "stepper")) == listed(d, "stepper"));
     // The switch a toggle panel sends: the type's own turn_on, where its catalogue has the toggle.
     assert(key_action(capable(d, "toggle"), TOGGLE).valid() == listed(d, "toggle"));
     // A control the screen does not draw as a panel on a tile (a robot's map and rooms) is never one, whatever the type.

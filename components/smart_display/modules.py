@@ -36,9 +36,11 @@ MODULES = {
     # its hello: a page left out of it says `"dock": false` in its own message, which a screen without it reads past.
     "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
     # The vacuum card with its map, its rooms and its routines; lite keeps the card it had.
-    # Its larger tile (the map, the rooms and the keys) is the module's second unit, module_vacuum_tile.cpp.
+    # Its larger tile (the map, the rooms and the keys) is the module's second unit, module_vacuum_tile.cpp, and what moves
+    # on it (the floor, the robot on its map) the third, module_vacuum_floor.cpp.
     "vacuum_card": {"min_tier": "full", "define": "SD_MOD_VACUUM_CARD", "preview": True,
-                    "hello": ("vacuum_card", "vacuum_tile"), "units": ("vacuum_card", "vacuum_tile")},
+                    "hello": ("vacuum_card", "vacuum_tile", "vacuum_floor", "vacuum_live"),
+                    "units": ("vacuum_card", "vacuum_tile", "vacuum_floor")},
     # A cover group's page, a card per cover, behind a key on its card; lite keeps the cover card alone.
     "cover_groups": {"min_tier": "full", "define": "SD_MOD_COVER_GROUPS", "preview": False, "hello": ("group_covers",)},
     # The clock library (docs/CLOCK_FACES.md): the faces the clock tile and the screensaver share, beside the
@@ -46,10 +48,19 @@ MODULES = {
     # clock_tile_lvgl.h on its tiles. `clock_library` (firmware 0.60.0+): the tile and the screensaver draw its faces.
     "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": True,
                     "hello": ("clock_faces", "clock_library")},
+    # The clock tile's own page (module_clock_page.cpp, docs/CLOCK_FACES.md "The clock's page"): a tap or a hold on a
+    # clock tile opens the time with its seconds, how far the day, week, month and year have come, and the calendar's
+    # facts. It needs nothing from the add-on, so it says nothing in the hello; on lite the clock tile does nothing.
+    "clock_page": {"min_tier": "full", "define": "SD_MOD_CLOCK_PAGE", "preview": False, "hello": ()},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
+    # A camera's controls (docs/CAMERA.md, "Controls"): a panel beside or under the picture of its full view with the
+    # directions, the zoom, the day and night mode and its switches, as the app found them on the camera's device; lite
+    # opens the picture alone. Its screens say `camera_controls` where they draw camera pictures at all.
+    "camera_controls": {"min_tier": "full", "define": "SD_MOD_CAMERA_CONTROLS", "preview": False, "hello": ("camera_controls",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.
-    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False, "hello": ("call", "call_direct")},
+    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False,
+             "hello": ("call", "call_direct", "call_room"), "units": ("call", "zoom_room")},
     # The template tile: a text Home Assistant renders from a template, as rows the app sends; lite is not offered it.
     "text_card": {"min_tier": "full", "define": "SD_MOD_TEXT_CARD", "preview": True, "hello": ("text_card",)},
     # A light's presets: round keys on its tile and its card that set a colour and a brightness; lite draws the slider.
@@ -73,6 +84,17 @@ MODULES = {
     # The energy card's flow (module_energy_flow.h): power-flow-card-plus's circles, lines and running dots. Lite draws
     # the same moment as rows, one source to a row with its power (energy_rows.h). Nothing in its hello either.
     "energy_flow": {"min_tier": "full", "define": "SD_MOD_ENERGY_FLOW", "preview": True, "hello": ()},
+    # A cover drawn as a window, in the styles Window and Real (docs/COVERS.md, module_cover_window.cpp); lite draws its
+    # covers flat. The app offers the two styles where boards.json lists the module and the glass has shades to mix.
+    "cover_window": {"min_tier": "full", "define": "SD_MOD_COVER_WINDOW", "preview": True, "hello": ("cover_window",)},
+    # Two tiles that are what they show (docs/SCENES.md): a light's card filled with its light, the display Glow, and a
+    # weather card that is the sky outside, the display Sky. Each is a tile's own choice; lite gets the standard tile.
+    "scene_tiles": {"min_tier": "full", "define": "SD_MOD_SCENE_TILES", "preview": True,
+                    "hello": ("light_glow", "weather_sky")},
+    # Icons that move while what they stand for is at work, and the pill that slides along a thermostat's modes
+    # (docs/MOTION.md "An icon that moves"); lite keeps its letters and its pill stands. Nothing in its hello: the app
+    # sends both the same.
+    "living_icons": {"min_tier": "full", "define": "SD_MOD_LIVING_ICONS", "preview": True, "hello": ()},
     # The screensaver on the settings page (docs/SCREENSAVER.md, "On the screen itself"): a card under Standby & night
     # with Show in standby, the step it shows first and the face of each step, which the app sends as op "saver_menu"
     # and changes on a tap (esphome.screen_saver_choice). Lite keeps the screensaver in the app alone. Not in the
@@ -80,6 +102,10 @@ MODULES = {
     "saver_menu": {"min_tier": "full", "define": "SD_MOD_SAVER_MENU", "preview": False, "hello": ("saver_menu",)},
 }
 
+
+# The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves
+# (docs/PAPER.md, "A still glass").
+MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky")
 
 # What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
 # It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network

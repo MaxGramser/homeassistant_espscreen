@@ -1,6 +1,6 @@
 {
  "version": 1,
- "ha": "home-assistant/core 2026.10.0 (6a811d33 2026-10-07)",
+ "ha": "home-assistant/core 2026.12.0 (75741423 2026-12-02)",
  "tile": {
   "taps": [
    "auto",
@@ -702,6 +702,7 @@
    },
    "grow": [
     "position_tilt",
+    "position",
     "buttons_tilt"
    ],
    "attributes": [
@@ -719,6 +720,82 @@
     "100",
     "50"
    ],
+   "drawn": {
+    "cover_kind": [
+     "auto",
+     "curtain",
+     "shade",
+     "blind",
+     "shutter",
+     "awning",
+     "garage",
+     "gate",
+     "panel"
+    ],
+    "closes": [
+     "auto",
+     "sides",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "cover_look": [
+     "auto",
+     "flat",
+     "window",
+     "real"
+    ],
+    "fabric": [
+     "auto",
+     "red",
+     "orange",
+     "yellow",
+     "green",
+     "mint",
+     "blue",
+     "purple",
+     "pink",
+     "gray"
+    ],
+    "sides": {
+     "curtain": [
+      "sides",
+      "left",
+      "right"
+     ],
+     "shade": [
+      "top",
+      "bottom"
+     ],
+     "blind": [
+      "top",
+      "bottom"
+     ],
+     "shutter": [
+      "top",
+      "bottom"
+     ],
+     "awning": [
+      "top"
+     ],
+     "garage": [
+      "top"
+     ],
+     "gate": [
+      "left",
+      "right",
+      "sides"
+     ],
+     "panel": [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "sides"
+     ]
+    }
+   },
    "picture": null,
    "map": null,
    "keypad": null
@@ -1243,6 +1320,13 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "glow",
+     "screen": {
+      "feature": "light_glow",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -1315,6 +1399,7 @@
     "brightness",
     "toggle"
    ],
+   "beside": "glow",
    "shelf": "wide",
    "toggle": null,
    "taps": [],
@@ -2182,6 +2267,17 @@
      "dots",
      "lines"
     ]
+   },
+   "clock": {
+    "seconds": [
+     "analog",
+     "dial",
+     "fan",
+     "onedot",
+     "pride",
+     "stack",
+     "lcd"
+    ]
    }
   },
   "script": {
@@ -2477,7 +2573,29 @@
     "SET_DUE_DATE_ON_ITEM": 16,
     "UPDATE_TODO_ITEM": 4
    },
-   "actions": {},
+   "actions": {
+    "add_item": [
+     [
+      "CREATE_TODO_ITEM"
+     ]
+    ],
+    "get_items": [],
+    "remove_completed_items": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "remove_item": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "update_item": [
+     [
+      "UPDATE_TODO_ITEM"
+     ]
+    ]
+   },
    "displays": [
     {
      "key": "standard"
@@ -2668,13 +2786,64 @@
       "rooms"
      ],
      "one_row": "buttons"
+    },
+    {
+     "key": "floor",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
+    },
+    {
+     "key": "floor_wood",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
     }
    ],
    "inline": null,
    "grow": [
     "map_rooms",
     "map",
-    "rooms"
+    "rooms",
+    "floor"
    ],
    "toggle": null,
    "taps": [],
@@ -2845,10 +3014,18 @@
       "else": "forecast"
      },
      "wide": true
+    },
+    {
+     "key": "sky",
+     "screen": {
+      "feature": "weather_sky",
+      "else": "standard"
+     }
     }
    ],
    "controls": [],
    "inline": null,
+   "beside": "sky",
    "attributes": [
     {
      "names": [

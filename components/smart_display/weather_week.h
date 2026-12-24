@@ -40,8 +40,9 @@ struct Day {
   std::string name, condition;  // name: what the column says ("Today", "Sat")
   float high = NAN, low = NAN, mm = NAN, chance = NAN;
 };
+
 struct Hour {
-  int at = 0;                    // hours since today's midnight, local time
+  int at = 0;  // hours since today's midnight, local time
   std::string condition;
   float temp = NAN, mm = NAN;
 };
@@ -57,49 +58,59 @@ struct Metrics {
   std::function<int(int level, Role role, const std::string &text)> width;
   bool large = true;
 };
-struct Rows { int pp, g, rs, bar; };  // the air above and under the days, a gap, the room around a line, the rain bars' height
+
+struct Rows {
+  int pp, g, rs, bar;
+};  // the air above and under the days, a gap, the room around a line, the rain bars' height
 inline Rows rows_of(int level, bool large) {
   const int n = level - 1;  // -1 tight, 0 small, 1, 2
   (void) large;
   // The grid frames the days, so they need no air of their own above and under them (a pill around today did).
   return {0, ui::px(n >= 2 ? 8 : n > 0 ? 5 : 3), ui::px(n > 0 ? 8 : 3), ui::px(n >= 2 ? 24 : n > 0 ? 18 : 12)};
 }
+
 inline int curve_min(const Metrics &m, int level) {
   return std::max(ui::px(m.large ? 30 : 22), m.h[level][HIGH] * 3 / 2);
 }
+
 struct Plan {
   int level = -1, cols = 0, tier = 0;
   bool chance = false;
   bool words = false;  // below the rain row's tier: one line of the chance (or the amount) on a wet day
   bool ok() const { return level >= 0; }
 };
+
 // Everything but the curve's growth, for a plan.
 inline int fixed_height(const Metrics &m, const Plan &p) {
   const auto &h = m.h[p.level];
   const Rows w = rows_of(p.level, m.large);
   if (p.tier == 0) return 2 * w.pp + h[NAME] + w.g + h[ICON] + w.g + h[HIGH] + (p.words ? h[RAIN] : 0);
   int y = 2 * w.pp + h[NAME] + w.g + h[ICON] + h[HIGH] + h[LOW];
-  y += 2 * w.rs + 1;                                  // the grid's line under the icons
+  y += 2 * w.rs + 1;  // the grid's line under the icons
   if (p.tier >= 2) y += curve_min(m, p.level);
   if (p.tier >= 3) y += w.rs + 1 + w.bar + w.g + h[RAIN];
   if (p.chance) y += h[RAIN];
   if (p.words) y += h[RAIN];
   return y;
 }
+
 inline std::string degrees(float v) {
   if (!std::isfinite(v)) return "--";
   char b[16];
   snprintf(b, sizeof(b), "%.0f°", v);
   return std::string(b) == "-0°" ? "0°" : b;
 }
+
 // "5.5 mm", "14 mm", "0.2 in": the provider's unit, one decimal under ten.
 inline std::string amount(float v, const std::string &unit) {
   char b[24];
   const bool inches = unit == "in";
-  if (v < (inches ? 1 : 10) && std::fabs(v - std::round(v)) >= 0.05f) snprintf(b, sizeof(b), inches ? "%.2f" : "%.1f", v);
+  if (v < (inches ? 1 : 10) && std::fabs(v - std::round(v)) >= 0.05f)
+    snprintf(b, sizeof(b), inches ? "%.2f" : "%.1f", v);
   else snprintf(b, sizeof(b), "%.0f", v);
   return std::string(b) + " " + (unit.empty() ? "mm" : unit);
 }
+
 inline bool wet(float mm, const std::string &unit) { return std::isfinite(mm) && mm >= (unit == "in" ? 0.005f : 0.1f); }
 // The rain's line below the rain row's tier: the chance where the provider gives one and it is worth saying (30 % or
 // more, as the forecast tile has always said it), else the amount on a wet day; "" on a dry day.
@@ -112,6 +123,7 @@ inline std::string rain_words(const Day &d, const std::string &unit) {
   }
   return wet(d.mm, unit) ? amount(d.mm, unit) : "";
 }
+
 // The width a column needs at a level: its widest text, an icon and a quarter, the pill's padding on both sides.
 inline int pair_gap(int level) { return ui::px(level > 1 ? 4 : 2); }
 // Every text a column may show, measured once per level: a plan tries many tiers, levels and counts of days, and on a
@@ -127,11 +139,15 @@ struct Widths {
   std::string unit;
   const std::array<std::array<int, KINDS>, DAYS> &at(int level);
 };
+
 inline Widths measure(const Metrics &m, const std::vector<Day> &days, const std::string &unit) {
   Widths t;
-  t.m = &m; t.days = &days; t.unit = unit;
+  t.m = &m;
+  t.days = &days;
+  t.unit = unit;
   return t;
 }
+
 inline const std::array<std::array<int, Widths::KINDS>, DAYS> &Widths::at(int level) {
   if (done[level]) return w[level];
   done[level] = true;
@@ -152,6 +168,7 @@ inline const std::array<std::array<int, Widths::KINDS>, DAYS> &Widths::at(int le
   }
   return w[level];
 }
+
 inline int column_need(const Metrics &m, Widths &t, int cols, int tier, int level) {
   int w = m.h[level][ICON] * 5 / 4;
   const auto &row = t.at(level);
@@ -164,13 +181,17 @@ inline int column_need(const Metrics &m, Widths &t, int cols, int tier, int leve
   }
   return w + 2 * ui::px(tier == 0 ? 3 : level > 1 ? 8 : 5);
 }
-inline int column_need(const Metrics &m, const std::vector<Day> &days, int cols, int tier, int level, const std::string &unit) {
+
+inline int column_need(const Metrics &m, const std::vector<Day> &days, int cols, int tier, int level,
+                       const std::string &unit) {
   Widths t = measure(m, days, unit);
   return column_need(m, t, cols, tier, level);
 }
+
 // one_line: the columns are hours (hour_columns), so only the form of one line fits them: the rows and the line through
 // the week below it count in days.
-inline Plan plan(const Metrics &m, const std::vector<Day> &days, const std::string &unit, int width, int height, bool one_line = false) {
+inline Plan plan(const Metrics &m, const std::vector<Day> &days, const std::string &unit, int width, int height,
+                 bool one_line = false) {
   int cols = std::min<int>(DAYS, days.size());
   if (cols < 2) return {};
   const int all = cols;  // a card of one row may hold more narrow columns than the tiers above
@@ -199,7 +220,10 @@ inline Plan plan(const Metrics &m, const std::vector<Day> &days, const std::stri
       }
     return {};
   };
-  struct Step { int tier; bool words; };
+  struct Step {
+    int tier;
+    bool words;
+  };
   // tier 0 is the one-row form; its words step comes before the curve or the rows without rain
   const Step steps[] = {{4, false}, {3, false}, {2, true}, {1, true}, {0, true}, {2, false}, {1, false}, {0, false}};
   for (const Step &st : steps) {
@@ -223,8 +247,12 @@ inline Plan plan(const Metrics &m, const std::vector<Day> &days, const std::stri
   }
   return {};
 }
+
 // Where the rows of a plan go in a chart of `height` (y from the chart's top).
-struct Place { int top, bottom, name, icon, rule1, high, curve, curve_h, low, rule2, bar, bar_h, rain, chance, words; };
+struct Place {
+  int top, bottom, name, icon, rule1, high, curve, curve_h, low, rule2, bar, bar_h, rain, chance, words;
+};
+
 inline Place place(const Metrics &m, const Plan &p, int height) {
   const auto &h = m.h[p.level];
   const Rows w = rows_of(p.level, m.large);
@@ -240,23 +268,42 @@ inline Place place(const Metrics &m, const Plan &p, int height) {
   Place r{};
   r.top = left / 2;
   int y = r.top + w.pp;
-  r.name = y; y += h[NAME] + w.g;
-  r.icon = y; y += h[ICON];
+  r.name = y;
+  y += h[NAME] + w.g;
+  r.icon = y;
+  y += h[ICON];
   if (p.tier == 0) {
     r.rule1 = r.rule2 = r.bar = r.rain = r.chance = -1;
-    y += w.g; r.high = r.low = y; y += h[HIGH];
-    r.curve = y; r.curve_h = r.bar_h = 0;
+    y += w.g;
+    r.high = r.low = y;
+    y += h[HIGH];
+    r.curve = y;
+    r.curve_h = r.bar_h = 0;
     r.words = p.words ? y : -1;
     if (p.words) y += h[RAIN];
     r.bottom = y + w.pp;
     return r;
   }
-  r.rule1 = y + w.rs; y += 2 * w.rs + 1;
-  r.high = y; y += h[HIGH];
-  r.curve = y; r.curve_h = curve; y += curve;
-  r.low = y; y += h[LOW];
-  r.rule2 = r.bar = r.rain = -1; r.bar_h = 0;
-  if (p.tier >= 3) { r.rule2 = y + w.rs; y += w.rs + 1; r.bar = y; r.bar_h = w.bar; y += w.bar + w.g; r.rain = y; y += h[RAIN]; }
+  r.rule1 = y + w.rs;
+  y += 2 * w.rs + 1;
+  r.high = y;
+  y += h[HIGH];
+  r.curve = y;
+  r.curve_h = curve;
+  y += curve;
+  r.low = y;
+  y += h[LOW];
+  r.rule2 = r.bar = r.rain = -1;
+  r.bar_h = 0;
+  if (p.tier >= 3) {
+    r.rule2 = y + w.rs;
+    y += w.rs + 1;
+    r.bar = y;
+    r.bar_h = w.bar;
+    y += w.bar + w.g;
+    r.rain = y;
+    y += h[RAIN];
+  }
   r.chance = p.chance ? y : -1;
   if (p.chance) y += h[RAIN];
   r.words = p.words ? y : -1;
@@ -265,11 +312,12 @@ inline Place place(const Metrics &m, const Plan &p, int height) {
   return r;
 }
 
-// ---- the next hours as columns ---------------------------------------------------------------------------------------
-// A weather tile set to the next hours (display hourly) on a card too low for their curve: a column per hour from the
-// running one, as Home Assistant's own hourly forecast lists them, each with its time ("15:00", the hour axis's
-// words), its condition and its temperature as the high, with no low. The chance of rain is left out: an hour has its
-// amount, which the one-line form says on a wet hour (rain_words).
+// ---- the next hours as columns
+// --------------------------------------------------------------------------------------- A weather tile set to the
+// next hours (display hourly) on a card too low for their curve: a column per hour from the running one, as Home
+// Assistant's own hourly forecast lists them, each with its time ("15:00", the hour axis's words), its condition and
+// its temperature as the high, with no low. The chance of rain is left out: an hour has its amount, which the one-line
+// form says on a wet hour (rain_words).
 inline std::vector<Day> hour_columns(const std::vector<Hour> &hours, int now, int most = DAYS) {
   std::vector<Day> out;
   for (const Hour &h : hours) {
@@ -278,7 +326,10 @@ inline std::vector<Day> hour_columns(const std::vector<Hour> &hours, int now, in
     Day d;
     char b[12];
     snprintf(b, sizeof(b), "%02d:00", ((h.at % 24) + 24) % 24);
-    d.name = b; d.condition = h.condition; d.high = h.temp; d.mm = h.mm;
+    d.name = b;
+    d.condition = h.condition;
+    d.high = h.temp;
+    d.mm = h.mm;
     out.push_back(d);
   }
   return out;
@@ -298,20 +349,25 @@ inline int first_day_from_today(int first_weekday, int today) {
   const int d = ((first_weekday - today) % 7 + 7) % 7;
   return d > 3 ? d - 7 : d;
 }
+
 inline float through(const std::vector<Day> &days, const std::vector<Hour> &hours, float h) {
   float v = NAN;
   if (!days.empty()) {
     auto anchor = [&](int i) -> std::pair<float, float> {
       const int k = i / 2;
       if (k >= (int) days.size()) return {24.f * days.size() + 5, days.back().low};
-      return i % 2 ? std::pair<float, float>{24.f * k + 15, days[k].high} : std::pair<float, float>{24.f * k + 5, days[k].low};
+      return i % 2 ? std::pair<float, float>{24.f * k + 15, days[k].high}
+                   : std::pair<float, float>{24.f * k + 5, days[k].low};
     };
     const int n = 2 * days.size() + 1;
     v = anchor(0).second;
     if (h >= anchor(n - 1).first) v = anchor(n - 1).second;
     for (int i = 0; i + 1 < n; ++i) {
       const auto a = anchor(i), b = anchor(i + 1);
-      if (h >= a.first && h < b.first) { v = a.second + (b.second - a.second) * ease((h - a.first) / (b.first - a.first)); break; }
+      if (h >= a.first && h < b.first) {
+        v = a.second + (b.second - a.second) * ease((h - a.first) / (b.first - a.first));
+        break;
+      }
     }
   }
   if (hours.size() >= 4) {
@@ -321,7 +377,10 @@ inline float through(const std::vector<Day> &days, const std::vector<Hour> &hour
       float sum = 0, w = 0;
       for (int j = -3; j <= 3; ++j) {
         const float t = hours[std::clamp(i + j, 0, n - 1)].temp, wt = 4 - std::abs(j);
-        if (std::isfinite(t)) { sum += wt * t; w += wt; }
+        if (std::isfinite(t)) {
+          sum += wt * t;
+          w += wt;
+        }
       }
       return w > 0 ? sum / w : NAN;
     };
@@ -332,7 +391,10 @@ inline float through(const std::vector<Day> &days, const std::vector<Hour> &hour
       return a + (b - a) * ease(std::clamp(u - i, 0.f, 1.f));
     };
     if (h >= first && h <= last) return at(h);
-    if (h > last && h < last + 12 && std::isfinite(v)) { const float t = (h - last) / 12, k = t * t * (3 - 2 * t); return at(last) * (1 - k) + v * k; }
+    if (h > last && h < last + 12 && std::isfinite(v)) {
+      const float t = (h - last) / 12, k = t * t * (3 - 2 * t);
+      return at(last) * (1 - k) + v * k;
+    }
     if (!std::isfinite(v)) return at(h);
   }
   return v;

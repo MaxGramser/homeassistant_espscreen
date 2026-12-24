@@ -8,7 +8,7 @@
 import { computed, shallowRef } from "vue";
 
 /** What the button that says yes does, in its own words, and whether that throws something away. */
-export type Yes = { confirm: string; danger?: boolean };
+export type Yes = { confirm: string; danger?: boolean; /** What it means, under the question. */ detail?: string };
 export type Question =
   /** Yes or no. */
   | ({ kind: "confirm"; message: string } & Yes)

@@ -1,0 +1,40 @@
+# ESP Screens - a tick of the board's own that answers a finger, for a board file that says what makes it.
+#
+# touch_feedback.h says when: a finger lands on something that takes it, or a value under it passes a step (docs/PLUGINS.md,
+# "Touch feedback"). The board file says what is heard then, a statement each:
+#   TAP_SOUND_PRESS   a press, and the end of a slider
+#   TAP_SOUND_STEP    a step of a dragged slider or a held key
+# The switch Tap sound turns both off, in Home Assistant, in the app and under the screen's Extras. Its row comes with this
+# file (BOOT_BUZZER), and the board lists `tap_sound` in its boards.yaml `settings` (docs/SETTINGS.md, "A board's own
+# settings"); the app then leaves the plugin Tap sound out of such a screen, which would tick a second time.
+#
+# A buzzer on a bare pin of the chip has features/buzzer.yaml, which ticks on a press alone.
+substitutions:
+  TAP_SOUND_PRESS: ""
+  TAP_SOUND_STEP: ""
+  BOOT_BUZZER: |-
+    // The tick under a finger (touch_feedback.h), made by the board's own part.
+    touch_feedback::pressed().push_back([]() { if (id(tap_sound).state) { ${TAP_SOUND_PRESS} } });
+    touch_feedback::stepped().push_back([](const touch_feedback::Step &step) {
+      if (!id(tap_sound).state) return;
+      if (step.edge) { ${TAP_SOUND_PRESS} } else { ${TAP_SOUND_STEP} }
+    });
+    touch_feedback::lvgl::listen();
+    // Tap sound on the screen's settings page, under Extras.
+    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_tap_sound,
+        []() -> int32_t { return id(tap_sound).state ? 1 : 0; },
+        [](int32_t on) { if (on) id(tap_sound).turn_on(); else id(tap_sound).turn_off(); }));
+
+esphome:
+  # LVGL's presses, heard for the tick (touch_feedback_lvgl.h): a screen without a plugin has no other listener.
+  includes:
+    - <esphome/components/smart_display/touch_feedback_lvgl.h>
+
+switch:
+  - platform: template
+    id: tap_sound
+    name: "Tap sound"
+    icon: "mdi:gesture-tap"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON

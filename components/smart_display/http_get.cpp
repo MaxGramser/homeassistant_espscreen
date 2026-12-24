@@ -25,21 +25,33 @@ int connect_to(const Address &a, uint32_t wait_ms) {
   const std::string port = std::to_string(a.port);
   if (getaddrinfo(a.host.c_str(), port.c_str(), &hints, &found) != 0 || !found) return -1;
   int fd = socket(found->ai_family, found->ai_socktype, found->ai_protocol);
-  if (fd < 0) { freeaddrinfo(found); return -1; }
+  if (fd < 0) {
+    freeaddrinfo(found);
+    return -1;
+  }
   const int flags = fcntl(fd, F_GETFL, 0);
   fcntl(fd, F_SETFL, flags | O_NONBLOCK);
   int r = connect(fd, found->ai_addr, found->ai_addrlen);
   freeaddrinfo(found);
-  if (r < 0 && errno != EINPROGRESS) { close(fd); return -1; }
+  if (r < 0 && errno != EINPROGRESS) {
+    close(fd);
+    return -1;
+  }
   if (r < 0) {
     fd_set writable;
     FD_ZERO(&writable);
     FD_SET(fd, &writable);
     timeval wait{static_cast<time_t>(CONNECT_MS / 1000), static_cast<suseconds_t>((CONNECT_MS % 1000) * 1000)};
-    if (select(fd + 1, nullptr, &writable, nullptr, &wait) <= 0) { close(fd); return -1; }
+    if (select(fd + 1, nullptr, &writable, nullptr, &wait) <= 0) {
+      close(fd);
+      return -1;
+    }
     int error = 0;
     socklen_t len = sizeof(error);
-    if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &len) < 0 || error != 0) { close(fd); return -1; }
+    if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &len) < 0 || error != 0) {
+      close(fd);
+      return -1;
+    }
   }
   fcntl(fd, F_SETFL, flags);
   timeval chunk{static_cast<time_t>(wait_ms / 1000), static_cast<suseconds_t>((wait_ms % 1000) * 1000)};
@@ -47,14 +59,19 @@ int connect_to(const Address &a, uint32_t wait_ms) {
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &chunk, sizeof(chunk));
   return fd;
 }
-bool send_all(int fd, const std::string &text) {
+
+bool send_all(int fd, const uint8_t *data, size_t size) {
   size_t sent = 0;
-  while (sent < text.size()) {
-    const auto n = send(fd, text.data() + sent, text.size() - sent, 0);
+  while (sent < size) {
+    const auto n = send(fd, data + sent, size - sent, 0);
     if (n <= 0) return false;
     sent += static_cast<size_t>(n);
   }
   return true;
+}
+
+bool send_all(int fd, const std::string &text) {
+  return send_all(fd, reinterpret_cast<const uint8_t *>(text.data()), text.size());
 }
 
 }  // namespace http_get

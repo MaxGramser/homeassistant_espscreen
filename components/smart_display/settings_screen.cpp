@@ -2,11 +2,12 @@
 //
 // Compiled on its own, as page_receiver.cpp and the modules are: every header of this component lands in main.cpp, and
 // on Xtensa an l32r reaches a constant at most 256 KB back, so one object file's literal pool must stay within reach of
-// all of its code. At release 0.4.114 draw_row stood 7.3 KB from that edge on the 4-inch Guition (tools/literal_margin.py,
-// the floor is 8 KB: docs/RELEASING.md, "The Xtensa literal range"); here it is 13.9 KB. The state and the small helpers
-// stay inline in the header, so every unit that includes it shares them. This unit includes its own header alone: with
-// runtime_tiles.h as well it cost the CYD 5 KB of flash, with its header alone 1.5 KB. Proven by tools/check.sh --firmware (the literal margin of every
-// build) and tests/test_settings_screen.cpp for the logic in the header.
+// all of its code. At release 0.4.114 a row's drawing stood 7.3 KB from that edge on the 4-inch Guition
+// (tools/literal_margin.py, the floor is 8 KB: docs/RELEASING.md, "The Xtensa literal range"); here it is 13.9 KB. The
+// state and the small helpers stay inline in the header, so every unit that includes it shares them. This unit includes
+// its own header alone: with runtime_tiles.h as well it cost the CYD 5 KB of flash, with its header alone 1.5 KB.
+// Proven by tools/check.sh --firmware (the literal margin of every build) and tests/test_settings_screen.cpp for the
+// logic in the header.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
@@ -15,208 +16,267 @@
 
 namespace settings_screen {
 
-void draw_row(lv_obj_t *card, const Metrics &m, const Page &page, uint8_t page_index, uint8_t index, int y,
-                     int w, int h, bool round, Place place, bool chosen, bool brief) {
-  const Row *rowp = place == Place::option ? nullptr : &page.rows[index];
-  const bool asking = rowp && rowp->kind == Kind::action && confirm_row == index && place == Place::page;
-  const bool lit = asking || (rowp && busy_row(*rowp));
-  // A row past what refresh() keeps (24 rows on the glass at once) is drawn all the same and not kept up to date.
-  Drawn spare, *d = nullptr;
-  if (place != Place::option) {
-    d = drawn_count < drawn.size() ? &drawn[drawn_count++] : &spare;
-    *d = Drawn{};
-    d->page = page_index;
-    d->row = index;
-    d->lit = lit;
+// ---- A row: its start, its end by what it does, and its name between them
+
+// What a row is asked to be.
+struct RowSpec {
+  const Metrics &m;
+  const Page &page;
+  uint8_t page_index;
+  uint8_t index;  // its row in the page's table; an option's number on a choice's sheet
+  Place place;
+  int y, w, h;
+  bool round;   // the first or the last of its card, whose corners it follows
+  bool chosen;  // the part on the glass beside the list, or the option that is set
+  bool brief;   // on one line: a part's summary in a word or two at the right
+};
+
+// The row while it is made: the room that is left between its start and its end, and what refresh() keeps of it.
+struct RowView {
+  const RowSpec &s;
+  const Row *row;  // none for an option
+  Kind kind;
+  bool asking, lit;  // `asking`: it waits for a second tap; lit: it stands out in the accent
+  lv_obj_t *box;
+  Drawn *kept;
+  int left, right;  // what is left of its room
+  const int between = s.m.pad * 3 / 4, line = lv_font_get_line_height(row_font);
+
+  void take(int width) { right -= width + between; }
+  // A value in words at the end of the row, in at most `most` of its room.
+  void say(const std::string &words, int width, theme::Role ink = theme::MUTED) {
+    kept->value = kit::words(box, words,
+                             {.x = right - width,
+                              .y = (s.h - line) / 2,
+                              .w = width,
+                              .font = row_font,
+                              .ink = ink,
+                              .align = LV_TEXT_ALIGN_RIGHT});
+    take(width);
   }
-  auto *box = plain(card, 0, y, w, h);
-  if (d) d->box = box;
-  if (round) lv_obj_set_style_radius(box, std::max(0, m.radius - theme::hairline()), 0);
-  const Kind kind = rowp ? rowp->kind : Kind::choice;
-  const bool tappable = place != Place::page || kind == Kind::page || kind == Kind::toggle || kind == Kind::action ||
-                        (kind == Kind::choice && !segment_width(m, *rowp, w - 2 * m.pad));
-  if (lit) {
-    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-    theme::ground(box, theme::ACCENT);
-  } else if (chosen && place == Place::list) {
+  void mark(const char *icon, theme::Role ink) {
+    glyph(box, icon, ink, right - glyph_w(), s.h);
+    take(glyph_w());
+  }
+};
+
+static void row_ground(const RowView &v) {
+  const RowSpec &s = v.s;
+  const bool segments = v.kind == Kind::choice && v.row && segment_width(s.m, *v.row, s.w - 2 * s.m.pad);
+  const bool tappable = s.place != Place::page || v.kind == Kind::page || v.kind == Kind::toggle ||
+                        v.kind == Kind::action || (v.kind == Kind::choice && !segments);
+  if (s.round) lv_obj_set_style_radius(v.box, std::max(0, s.m.radius - theme::hairline()), 0);
+  if (v.lit) {
+    lv_obj_set_style_bg_opa(v.box, LV_OPA_COVER, 0);
+    theme::ground(v.box, theme::ACCENT);
+  } else if (s.chosen && s.place == Place::list) {
     // The part on the glass beside the list: a rounded mark inside its row, as Home Assistant's sidebar marks the page
     // it shows; in the pale accent, or on paper a rim of ink (theme::ground).
-    const int inset = ui::px(m.large ? 4 : 3);
-    auto *mark = plain(box, inset, inset, w - 2 * inset, h - 2 * inset);
-    lv_obj_set_style_bg_opa(mark, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(mark, std::max(0, m.radius - inset), 0);
-    theme::ground(mark, theme::ACCENT_TINT);
+    const int inset = ui::px(s.m.large ? 4 : 3);
+    kit::box(v.box, {.at = {inset, inset, s.w - 2 * inset, s.h - 2 * inset},
+                     .ground = theme::ACCENT_TINT,
+                     .radius = std::max(0, s.m.radius - inset),
+                     .stands = true});
   }
-  if (tappable) {
-    lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, LV_STATE_PRESSED);
-    lv_obj_set_style_bg_color(box, theme::color(lit ? theme::ACCENT_PRESSED : theme::CARD_PRESSED), LV_STATE_PRESSED);
-    lv_event_cb_t handler = place == Place::list ? list_event : place == Place::option ? option_event : row_event;
-    lv_obj_add_event_cb(box, handler, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) index);
-  }
-  const theme::Role ink = lit ? theme::ON_ACCENT : theme::INK;
-  const int between = m.pad * 3 / 4, label_h = lv_font_get_line_height(row_font);
-  int left = m.pad, right = w - m.pad;
+  if (!tappable) return;
+  lv_obj_add_flag(v.box, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_opa(v.box, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(v.box, theme::color(v.lit ? theme::ACCENT_PRESSED : theme::CARD_PRESSED), LV_STATE_PRESSED);
+  lv_event_cb_t handler = s.place == Place::list ? list_event : s.place == Place::option ? option_event : row_event;
+  kit::taps(v.box, handler, (void *) (intptr_t) s.index);
+}
 
-  // The start: a part's disc in its colour, or a page row's glyph.
-  if (rowp && kind == Kind::page && *rowp->icon) {
-    if (rowp->tone != Tone::none) {
-      auto *disc = plain(box, left, (h - m.disc) / 2, m.disc, m.disc);
-      lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
-      theme::ground(disc, disc_role(rowp->tone));
-      auto *g = text(disc, rowp->icon, glyphs(), theme::ON_ACCENT);
-      lv_obj_set_width(g, LV_SIZE_CONTENT);
-      lv_obj_center(g);
-      left += m.disc + between;
-    } else {
-      glyph(box, rowp->icon, lit ? theme::ON_ACCENT : theme::ROW_ICON, left, h);
-      left += glyph_w() + between;
-    }
+// The start: a part's disc in its colour, or a page row's glyph.
+static void row_start(RowView &v) {
+  if (v.kind != Kind::page || !*v.row->icon) return;
+  if (v.row->tone == Tone::none) {
+    glyph(v.box, v.row->icon, v.lit ? theme::ON_ACCENT : theme::ROW_ICON, v.left, v.s.h);
+    v.left += glyph_w() + v.between;
+    return;
   }
+  const int size = v.s.m.disc;
+  auto *disc = kit::box(v.box, {.at = {v.left, (v.s.h - size) / 2, size, size},
+                                .ground = disc_role(v.row->tone),
+                                .radius = LV_RADIUS_CIRCLE,
+                                .stands = true});
+  lv_obj_center(kit::words(disc, v.row->icon, {.font = glyphs(), .ink = theme::ON_ACCENT}));
+  v.left += size + v.between;
+}
 
-  // The end: what the row does, from the right.
-  if (place == Place::option) {
-    if (chosen) { glyph(box, "\U000F012C", theme::ACCENT, right - glyph_w(), h); }
-    right -= glyph_w() + between;
-  } else if (kind == Kind::page) {
-    if (place != Place::list) {
-      glyph(box, "\U000F0142", theme::CHEVRON, right - glyph_w(), h);
-      right -= glyph_w() + between;
-    }
-  } else if (kind == Kind::toggle) {
-    d->knob = pill(box, right - m.switch_w, (h - m.switch_h) / 2, m.switch_w, m.switch_h, readable(*rowp) && get(*rowp));
-    right -= m.switch_w + between;
-  } else if (kind == Kind::number || kind == Kind::duration || kind == Kind::moment) {
-    // The keys keep clear of the pill's line where the glass draws one (on paper, theme::shape_rim), so the two never meet.
-    const int inset = ui::px(3) + theme::shape_rim(), size = m.step_h - 2 * inset;
-    const int value_w = std::max(m.step_v, widest_value(*rowp) + ui::px(8));
-    const int width = 2 * size + value_w + 2 * inset, x = right - width, y0 = (h - m.step_h) / 2;
-    auto *capsule = plain(box, x, y0, width, m.step_h);
-    lv_obj_set_style_bg_opa(capsule, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(capsule, LV_RADIUS_CIRCLE, 0);
-    theme::ground(capsule, theme::TRACK);
-    const int reach = std::max(0, (h - size) / 2 - inset);
-    d->minus = key(capsule, "\U000F0374", inset, inset, size, reach, step_event, (void *) (intptr_t) (index * 2));
-    d->plus = key(capsule, "\U000F0415", width - inset - size, inset, size, reach, step_event,
-                  (void *) (intptr_t) (index * 2 + 1));
-    d->value = text(capsule, value_text(*rowp), row_font, theme::INK, LV_TEXT_ALIGN_CENTER);
-    lv_obj_set_width(d->value, value_w);
-    lv_obj_set_pos(d->value, inset + size, (m.step_h - label_h) / 2);
-    right -= width + between;
-  } else if (kind == Kind::choice) {
-    const int seg = segment_width(m, *rowp, w - 2 * m.pad);
-    if (seg) {
-      const int inset = ui::px(3) + theme::shape_rim(), width = seg * rowp->option_count + 2 * inset, y0 = (h - m.step_h) / 2;
-      auto *track = plain(box, right - width, y0, width, m.step_h);
-      lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
-      lv_obj_set_style_radius(track, LV_RADIUS_CIRCLE, 0);
-      theme::ground(track, theme::TRACK);
-      for (int i = 0; i < rowp->option_count && i < (int) d->segs.size(); ++i) {
-        auto *s = plain(track, inset + i * seg, inset, seg, m.step_h - 2 * inset);
-        lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, 0);
-        lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_ext_click_area(s, std::max(0, (h - m.step_h) / 2));
-        auto *word = text(s, option_text(*rowp, i), row_font, theme::INK, LV_TEXT_ALIGN_CENTER);
-        lv_obj_set_width(word, seg);
-        lv_obj_set_pos(word, 0, (m.step_h - 2 * inset - label_h) / 2);
-        lv_obj_add_event_cb(s, segment_event, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) (index * 8 + i));
-        d->segs[i] = s;
-      }
-      right -= width + between;
-    } else {
-      glyph(box, "\U000F0142", theme::CHEVRON, right - glyph_w(), h);
-      right -= glyph_w() + between;
-      const std::string value = value_text(*rowp);
-      const int value_w = std::min(text_width(value, row_font), (right - left) / 2);
-      d->value = text(box, value, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, value_w);
-      lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
-      right -= value_w + between;
-    }
-  } else if (kind == Kind::action) {
-    // An action's glyph stands at the end of its row, in the accent its name has; a plugin's action may say how it is
-    // going beside it ("Playing", plugin API 0.3).
-    if (*rowp->icon) {
-      glyph(box, rowp->icon, lit ? theme::ON_ACCENT : theme::ACCENT, right - glyph_w(), h);
-      right -= glyph_w() + between;
-    }
-    if (rowp->own && rowp->own->text) {
-      const int value_w = (right - left) / 2;
-      d->value = text(box, value_text(*rowp), row_font, lit ? theme::ON_ACCENT : theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, value_w);
-      lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
-      right -= value_w + between;
-    }
-  } else if (kind == Kind::info) {
-    const std::string value = value_text(*rowp);
-    const int value_w = std::min(std::max(text_width(value, row_font), (right - left) / 3), (right - left) * 3 / 5);
-    d->value = text(box, value, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_set_width(d->value, value_w);
-    lv_obj_set_pos(d->value, right - value_w, (h - label_h) / 2);
-    right -= value_w + between;
-  }
+// The capsule a stepper's keys or a choice's segments stand in. They keep clear of its line where the glass draws one
+// (on paper, theme::shape_rim), so the two never meet.
+static int capsule_inset() { return ui::px(3) + theme::shape_rim(); }
+static lv_obj_t *row_capsule(RowView &v, int width) {
+  const int h = v.s.m.step_h;
+  auto *capsule = kit::box(v.box, {.at = {v.right - width, (v.s.h - h) / 2, width, h},
+                                   .ground = theme::TRACK,
+                                   .radius = LV_RADIUS_CIRCLE,
+                                   .stands = true});
+  v.take(width);
+  return capsule;
+}
 
-  // The name, and under it a part's summary; on one line, a word or two of it at the right.
-  const std::string name = place == Place::option ? option_text(page.rows[choosing], index)
-                           : asking               ? std::string(confirm_text(*rowp))
-                                                  : std::string(label_text(*rowp));
-  const theme::Role name_ink = rowp && kind == Kind::action && !lit ? theme::ACCENT : ink;
-  if (rowp && kind == Kind::page) {
-    const Facts facts = summary(rowp->opens);
-    if (brief) {
-      const std::string brief = facts.empty() ? std::string() : facts.front().brief;
-      const int brief_w = std::min(text_width(brief, row_font), (right - left) / 2);
-      d->value = text(box, brief, row_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
-      lv_obj_set_width(d->value, brief_w);
-      lv_obj_set_pos(d->value, right - brief_w, (h - label_h) / 2);
-      if (brief_w) right -= brief_w + between;
-    } else {
-      const int sub_h = lv_font_get_line_height(small_font()), top = (h - label_h - sub_h) / 2;
-      d->room = right - left;
-      auto measure = [](const std::string &s) { return text_width(s, small_font()); };
-      d->sub = text(box, summary_line(facts, d->room, measure), small_font(), theme::MUTED);
-      lv_obj_set_width(d->sub, d->room);
-      lv_obj_set_pos(d->sub, left, top + label_h);
-      d->label = text(box, name, row_font, name_ink);
-      lv_obj_set_width(d->label, right - left);
-      lv_obj_set_pos(d->label, left, top);
-      if (lv_label_get_text(d->sub)[0]) return;
-      lv_obj_set_y(d->label, (h - label_h) / 2);   // nothing to say: the name alone, in the middle
-      return;
-    }
+static void row_stepper(RowView &v) {
+  const int inset = capsule_inset(), size = v.s.m.step_h - 2 * inset, reach = std::max(0, (v.s.h - size) / 2 - inset);
+  const int value_w = std::max(v.s.m.step_v, widest_value(*v.row) + ui::px(8)), width = 2 * size + value_w + 2 * inset;
+  auto *capsule = row_capsule(v, width);
+  const auto key = [&](const char *icon, int x, int way) {
+    return step_key(capsule, icon, {x, inset, size, size}, reach, step_event,
+                    (void *) (intptr_t) (v.s.index * 2 + way));
+  };
+  v.kept->minus = key("\U000F0374", inset, 0);
+  v.kept->plus = key("\U000F0415", width - inset - size, 1);
+  v.kept->value = kit::words(capsule, value_text(*v.row),
+                             {.x = inset + size,
+                              .y = (v.s.m.step_h - v.line) / 2,
+                              .w = value_w,
+                              .font = row_font,
+                              .align = LV_TEXT_ALIGN_CENTER});
+}
+
+// The options side by side, each `width` wide, where they all fit the row.
+static void row_segments(RowView &v, int width) {
+  const int inset = capsule_inset(), h = v.s.m.step_h - 2 * inset;
+  auto *track = row_capsule(v, width * v.row->option_count + 2 * inset);
+  for (int i = 0; i < v.row->option_count && i < (int) v.kept->segs.size(); ++i) {
+    auto *segment = kit::box(track, {.at = {inset + i * width, inset, width, h}, .radius = LV_RADIUS_CIRCLE});
+    lv_obj_add_flag(segment, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(segment, std::max(0, (v.s.h - v.s.m.step_h) / 2));
+    kit::words(segment, option_text(*v.row, i),
+               {.y = (h - v.line) / 2, .w = width, .font = row_font, .align = LV_TEXT_ALIGN_CENTER});
+    kit::taps(segment, segment_event, (void *) (intptr_t) (v.s.index * 8 + i));
+    v.kept->segs[i] = segment;
   }
-  auto *label = text(box, name, row_font, name_ink);
-  lv_obj_set_width(label, std::max(0, right - left));
-  lv_obj_set_pos(label, left, (h - label_h) / 2);
-  if (d) d->label = label;
+}
+
+static void row_choice(RowView &v) {
+  if (const int width = segment_width(v.s.m, *v.row, v.s.w - 2 * v.s.m.pad)) return row_segments(v, width);
+  v.mark("\U000F0142", theme::CHEVRON);
+  const std::string value = value_text(*v.row);
+  v.say(value, std::min(text_width(value, row_font), (v.right - v.left) / 2));
+}
+
+// An action's glyph stands at the end of its row, in the accent its name has; a plugin's action may say how it is going
+// beside it ("Playing", plugin API 0.3).
+static void row_action(RowView &v) {
+  if (*v.row->icon) v.mark(v.row->icon, v.lit ? theme::ON_ACCENT : theme::ACCENT);
+  if (v.row->own && v.row->own->text)
+    v.say(value_text(*v.row), (v.right - v.left) / 2, v.lit ? theme::ON_ACCENT : theme::MUTED);
+}
+
+static void row_switch(RowView &v) {
+  const Metrics &m = v.s.m;
+  v.kept->knob = pill(v.box, v.right - m.switch_w, (v.s.h - m.switch_h) / 2, m.switch_w, m.switch_h,
+                      readable(*v.row) && get(*v.row));
+  v.take(m.switch_w);
+}
+
+static void row_info(RowView &v) {
+  const std::string value = value_text(*v.row);
+  const int room = v.right - v.left;
+  v.say(value, std::min(std::max(text_width(value, row_font), room / 3), room * 3 / 5));
+}
+
+// The end: what the row does, from the right.
+static void row_end(RowView &v) {
+  if (v.s.place == Place::option) {
+    if (v.s.chosen) v.mark("\U000F012C", theme::ACCENT);
+    else v.take(glyph_w());
+    return;
+  }
+  switch (v.kind) {
+    case Kind::page:
+      if (v.s.place != Place::list) v.mark("\U000F0142", theme::CHEVRON);
+      break;
+    case Kind::toggle: row_switch(v); break;
+    case Kind::number:
+    case Kind::duration:
+    case Kind::moment: row_stepper(v); break;
+    case Kind::choice: row_choice(v); break;
+    case Kind::action: row_action(v); break;
+    case Kind::info: row_info(v); break;
+    default: break;
+  }
+}
+
+static std::string row_name(const RowView &v) {
+  if (v.s.place == Place::option) return option_text(v.s.page.rows[choosing], v.s.index);
+  return v.asking ? confirm_text(*v.row) : label_text(*v.row);
+}
+
+static lv_obj_t *row_label(const RowView &v, int y) {
+  const theme::Role ink = v.lit ? theme::ON_ACCENT : v.kind == Kind::action ? theme::ACCENT : theme::INK;
+  return kit::words(v.box, row_name(v),
+                    {.x = v.left, .y = y, .w = std::max(0, v.right - v.left), .font = row_font, .ink = ink});
+}
+
+// The name of a part with its summary under it. With nothing to say the name stands alone, in the middle.
+static void part_label(RowView &v, const Facts &facts) {
+  const auto measure = [](const std::string &words) { return text_width(words, small_font()); };
+  const int room = v.right - v.left, top = (v.s.h - v.line - lv_font_get_line_height(small_font())) / 2;
+  v.kept->room = room;
+  v.kept->sub = kit::words(v.box, summary_line(facts, room, measure),
+                           {.x = v.left, .y = top + v.line, .w = room, .font = small_font(), .ink = theme::MUTED});
+  const bool says = lv_label_get_text(v.kept->sub)[0];
+  v.kept->label = row_label(v, says ? top : (v.s.h - v.line) / 2);
+}
+
+static void draw_row(lv_obj_t *card, const RowSpec &s) {
+  const bool option = s.place == Place::option;
+  const Row *row = option ? nullptr : &s.page.rows[s.index];
+  const Kind kind = row ? row->kind : Kind::choice;
+  const bool asking = kind == Kind::action && confirm_row == s.index && s.place == Place::page;
+  const bool lit = asking || (row && busy_row(*row));
+  // A row past what refresh() keeps (24 rows on the glass at once) is drawn all the same and not kept up to date; nor
+  // is an option.
+  Drawn spare;
+  Drawn *kept = !option && drawn_count < drawn.size() ? &drawn[drawn_count++] : &spare;
+  *kept = Drawn{};
+  kept->page = s.page_index;
+  kept->row = s.index;
+  kept->lit = lit;
+  RowView v{s, row, kind, asking, lit, kit::room(card, {0, s.y, s.w, s.h}), kept, s.m.pad, s.w - s.m.pad};
+  kept->box = v.box;
+  row_ground(v);
+  row_start(v);
+  row_end(v);
+  if (kind == Kind::page) {
+    const Facts facts = summary(row->opens);
+    if (!s.brief) return part_label(v, facts);
+    const std::string brief = facts.empty() ? std::string() : facts.front().brief;
+    const int width = std::min(text_width(brief, row_font), (v.right - v.left) / 2);
+    const int right = v.right;
+    v.say(brief, width);
+    if (!width) v.right = right;
+  }
+  kept->label = row_label(v, (s.h - v.line) / 2);
 }
 
 // The cards of one sheet of a page in a pane `x` to `x + w`: each card's words above it, its rows, the gap between.
-void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Visible &v, const Sheet &cards,
-                       int x, int w, int row_h, Place place, int chosen, bool brief) {
+void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Visible &v, const Sheet &cards, int x,
+                int w, int row_h, Place place, int chosen, bool brief) {
   int y = m.top;
   const lv_font_t *words = m.one_line ? row_font : small_font();
   for (const Piece &piece : cards) {
     if (piece.head >= 0) {
-      auto *title = text(root, label_text(page.rows[piece.head]), words, theme::MUTED);
-      lv_obj_set_width(title, w - 2 * m.pad);
-      lv_obj_set_pos(title, x + m.pad, y + m.title_h - lv_font_get_line_height(words) - ui::px(m.large ? 4 : 2));
+      auto *title = kit::words(root, label_text(page.rows[piece.head]),
+                               {.x = x + m.pad,
+                                .y = y + m.title_h - lv_font_get_line_height(words) - ui::px(m.large ? 4 : 2),
+                                .w = w - 2 * m.pad,
+                                .font = words,
+                                .ink = theme::MUTED});
       y += m.title_h;
     }
     // The card's hairline is the glass's (theme::hairline: one pixel lit, a line of ink on paper), and its rows lie
     // inside it.
     const int line = theme::hairline(), h = piece.count * row_h + 2 * line;
-    auto *card = plain(root, x, y, w, h);
-    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(card, theme::color(theme::CARD), 0);
-    lv_obj_set_style_radius(card, m.radius, 0);
+    auto *card = kit::box(root, {{x, y, w, h}, theme::CARD, m.radius});
     lv_obj_set_style_border_width(card, line, 0);
     lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
     for (uint8_t i = 0; i < piece.count; ++i) {
       const uint8_t at = place == Place::option ? (uint8_t) (piece.first + i) : v.rows[piece.first + i];
       const bool round = i == 0 || i + 1 == piece.count;
-      draw_row(card, m, page, page_index, at, i * row_h, w - 2 * line, row_h, round, place, chosen == at, brief);
+      draw_row(card, {m, page, page_index, at, place, i * row_h, w - 2 * line, row_h, round, chosen == at, brief});
     }
     y += h + m.gap;
   }

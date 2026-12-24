@@ -33,22 +33,28 @@
 
 namespace alarm_panel {
 
-// AlarmControlPanelEntityFeature by its names, from Home Assistant's source through the tile catalogue (tile_catalogue.h).
+// AlarmControlPanelEntityFeature by its names, from Home Assistant's source through the tile catalogue
+// (tile_catalogue.h).
 namespace feature = tile_catalogue::alarm_control_panel;
 
 // The glyphs of Home Assistant's alarm icons (icons.json of alarm_control_panel: the state icons and the service
 // icons), all in the tile icon fonts (tile_icons.HA_DEFAULTS).
 namespace glyph {
-constexpr const char *SHIELD = "\U000F0498", *SHIELD_OFF = "\U000F099E", *SHIELD_HOME = "\U000F068A", *SHIELD_LOCK = "\U000F099D";
+constexpr const char *SHIELD = "\U000F0498", *SHIELD_OFF = "\U000F099E", *SHIELD_HOME = "\U000F068A",
+                     *SHIELD_LOCK = "\U000F099D";
 constexpr const char *SHIELD_MOON = "\U000F1828", *SHIELD_AIRPLANE = "\U000F06BB", *SECURITY = "\U000F0483";
 constexpr const char *SHIELD_OUTLINE = "\U000F0499", *BELL_RING = "\U000F009E", *LOCK_CLOCK = "\U000F097F";
 constexpr const char *CHECK = "\U000F012C", *CLOSE = "\U000F0156";
 // The keypad's delete key: the arrow the keyboard's backspace has (keyboard.h, I_BACK), in every screen's fonts.
 constexpr const char *ERASE = "\U000F004D";
-}
+}  // namespace glyph
 
 // One mode the card offers: the state it leads to, the action that sets it, and the feature bit it needs (0: disarm).
-struct Mode { const char *state, *service, *icon; uint32_t feature; };
+struct Mode {
+  const char *state, *service, *icon;
+  uint32_t feature;
+};
+
 constexpr Mode MODES[] = {
     {"armed_home", "alarm_control_panel.alarm_arm_home", glyph::SHIELD_HOME, feature::ARM_HOME},
     {"armed_away", "alarm_control_panel.alarm_arm_away", glyph::SHIELD_LOCK, feature::ARM_AWAY},
@@ -57,6 +63,7 @@ constexpr Mode MODES[] = {
     {"armed_custom_bypass", "alarm_control_panel.alarm_arm_custom_bypass", glyph::SECURITY, feature::ARM_CUSTOM_BYPASS},
     {"disarmed", "alarm_control_panel.alarm_disarm", glyph::SHIELD_OFF, 0},
 };
+
 constexpr unsigned MODE_COUNT = sizeof(MODES) / sizeof(MODES[0]);
 constexpr unsigned DISARM = MODE_COUNT - 1;
 
@@ -67,8 +74,10 @@ inline std::vector<unsigned> modes(uint32_t supported) {
     if (!MODES[i].feature || (supported & MODES[i].feature)) out.push_back(i);
   return out;
 }
+
 inline int mode_of(const std::string &state) {
-  for (unsigned i = 0; i < MODE_COUNT; ++i) if (state == MODES[i].state) return (int) i;
+  for (unsigned i = 0; i < MODE_COUNT; ++i)
+    if (state == MODES[i].state) return (int) i;
   return -1;
 }
 
@@ -78,6 +87,11 @@ inline bool armed(const std::string &state) { return state.compare(0, 6, "armed_
 inline bool urgent(const std::string &state) { return state == "arming" || state == "pending" || state == "triggered"; }
 // What wakes a screen and opens its card by itself: someone came in (the entry delay) or the alarm goes off.
 inline bool calls_for_attention(const std::string &state) { return state == "pending" || state == "triggered"; }
+// Whether this change of state opens the keypad by itself: someone comes in, or it goes off. Also when it goes off
+// after it counted someone in: whoever closed the keypad meanwhile needs it now more than before.
+inline bool opens_by_itself(const std::string &before, const std::string &now) {
+  return calls_for_attention(now) && (!calls_for_attention(before) || (before == "pending" && now == "triggered"));
+}
 
 // Home Assistant's colour for the state (--state-alarm_control_panel-*-color): armed green, the three moments in
 // between orange, going off red. Disarmed is inactive, grey (Tile::active).
@@ -87,6 +101,7 @@ inline uint32_t color(const std::string &state) {
   if (state == "arming" || state == "pending" || state == "disarming") return ORANGE;
   return GREEN;
 }
+
 // Home Assistant's state icon (icons.json of alarm_control_panel); arming and disarming have none and take the shield.
 inline const char *icon(const std::string &state) {
   if (state == "disarmed") return glyph::SHIELD_OFF;
@@ -102,12 +117,17 @@ inline const char *icon(const std::string &state) {
 
 // What the panel says about codes: its code_format ("number", "text" or nothing), code_arm_required, and whether the
 // add-on found a default code in its registry options.
-struct Codes { std::string format; bool arm_required = true, saved = false; };
+struct Codes {
+  std::string format;
+  bool arm_required = true, saved = false;
+};
+
 // Whether choosing this mode asks for a code first.
 inline bool needs_code(const Codes &c, unsigned mode) {
   if (c.saved || c.format.empty()) return false;
   return mode == DISARM || c.arm_required;
 }
+
 // A code of letters cannot be typed here (only digits are offered).
 inline bool code_typable(const Codes &c) { return c.format != "text"; }
 constexpr unsigned CODE_MAX = 10;
@@ -128,17 +148,32 @@ struct Attempt {
   bool active = false, with_code = false;
   unsigned mode = 0;
   uint32_t since = 0;
-  void begin(unsigned m, bool code, uint32_t now) { active = true; with_code = code; mode = m; since = now ? now : 1; }
+  void begin(unsigned m, bool code, uint32_t now) {
+    active = true;
+    with_code = code;
+    mode = m;
+    since = now ? now : 1;
+  }
   // A state arrived, or time passed (`state` is the panel's state now).
   Outcome settle(const std::string &state, uint32_t now) { return settle_if(reached(state, mode), now); }
   // The same for an attempt whose "reached" is decided elsewhere (a lock's, lock_panel::reached).
   Outcome settle_if(bool there, uint32_t now) {
     if (!active) return Outcome::WAITING;
-    if (there) { active = false; return Outcome::ACCEPTED; }
-    if (now - since >= ATTEMPT_WAIT_MS) { active = false; return Outcome::FAILED; }
+    if (there) {
+      active = false;
+      return Outcome::ACCEPTED;
+    }
+    if (now - since >= ATTEMPT_WAIT_MS) {
+      active = false;
+      return Outcome::FAILED;
+    }
     return Outcome::WAITING;
   }
-  Outcome refused() { if (!active) return Outcome::WAITING; active = false; return Outcome::FAILED; }
+  Outcome refused() {
+    if (!active) return Outcome::WAITING;
+    active = false;
+    return Outcome::FAILED;
+  }
 };
 
 // The keypad's lock after wrong codes: FREE_TRIES wrong codes lock it for FIRST_LOCK_S, every wrong code after that
@@ -152,6 +187,7 @@ inline uint32_t lock_seconds(unsigned failures) {
   for (unsigned i = FREE_TRIES; i < failures && seconds < MAX_LOCK_S; ++i) seconds *= 2;
   return seconds < MAX_LOCK_S ? seconds : MAX_LOCK_S;
 }
+
 struct Lockout {
   uint32_t failures = 0, until = 0;  // until: millis() when the lock ends, while `closed`
   bool closed = false;
@@ -165,7 +201,11 @@ struct Lockout {
     until = now + seconds * 1000;
     return seconds;
   }
-  void success() { failures = 0; until = 0; closed = false; }
+  void success() {
+    failures = 0;
+    until = 0;
+    closed = false;
+  }
   // After a restart: the failures and the seconds that were left when it was saved.
   void resume(uint32_t saved_failures, uint32_t seconds_left, uint32_t now) {
     failures = saved_failures;
@@ -188,23 +228,24 @@ inline uint32_t seconds_left(uint32_t ends, uint32_t now) { return ends && now &
 using climate_card::Rect;
 struct Metrics {
   bool large = true;
-  int touch = 48;      // ui::touch_min()
-  int text_h = 25;     // the words on the keys and the line under the dots
-  int icon_h = 42;     // the icons on the mode keys
-  int side = 20;       // overlay_card::pad()
-  int key_h() const { return ui::px(large ? 64 : 42); }        // a mode key or a keypad key where there is room
-  int big_h() const { return ui::px(large ? 72 : 46); }        // the Disarm key of an urgent card
-  int gap() const { return ui::px(large ? 12 : 6); }           // between keys and blocks
+  int touch = 48;                                        // ui::touch_min()
+  int text_h = 25;                                       // the words on the keys and the line under the dots
+  int icon_h = 42;                                       // the icons on the mode keys
+  int side = 20;                                         // overlay_card::pad()
+  int key_h() const { return kit::main_key(); }          // a mode key or a keypad key where there is room
+  int big_h() const { return ui::px(large ? 72 : 46); }  // the Disarm key of an urgent card
+  int gap() const { return ui::px(large ? 12 : 6); }     // between keys and blocks
   int radius() const { return ui::px(large ? 24 : 16); }
-  int hero_min() const { return ui::px(large ? 120 : 64); }    // the shield's card at its smallest
+  int hero_min() const { return ui::px(large ? 120 : 64); }  // the shield's card at its smallest
   // The card at its largest is the Guition's (480 x 480 in the reference look): a bigger screen shows the same card,
   // as large to the eye, in the middle of its glass, instead of a white field that grows with the panel.
-  int hero_cap = 0;     // a card whose hero is its control (the lock's) may take more height
+  int hero_cap = 0;  // a card whose hero is its control (the lock's) may take more height
   int hero_max() const { return hero_cap ? hero_cap : ui::px(large ? 150 : 96); }
   int card_max() const { return ui::px(large ? 440 : 300); }
   int dot() const { return ui::px(large ? 16 : 10); }
   int least_key() const { return touch > text_h + ui::px(8) ? touch : text_h + ui::px(8); }
 };
+
 struct CardLayout {
   Rect hero;
   Rect keys[MODE_COUNT];
@@ -212,6 +253,7 @@ struct CardLayout {
   bool beside = false;  // the keys stand beside the shield
   Rect disarm;          // the one key of an urgent card
 };
+
 // The card under the bar, between `top` and `bottom`, `width` wide (the room overlay_card gave it).
 inline CardLayout card_layout(const Metrics &m, int width, int top, int bottom, unsigned modes, bool urgent_card) {
   CardLayout l;
@@ -232,18 +274,23 @@ inline CardLayout card_layout(const Metrics &m, int width, int top, int bottom, 
   }
   l.key_count = modes > MODE_COUNT ? MODE_COUNT : modes;
   const int n = (int) l.key_count;
-  if (!n) { l.hero = {x, top, w, h}; return l; }
+  if (!n) {
+    l.hero = {x, top, w, h};
+    return l;
+  }
   int kh = m.key_h() > m.least_key() ? m.key_h() : m.least_key();
   // Under the shield while the keys keep their full height there and the shield its least, as on a square or a
   // standing screen; beside it on glass too short for that (a CYD lying down, a wide 4.3 inch).
   const int stack_rows = (n + (n == 1 ? 0 : 1)) / (n == 1 ? 1 : 2);
   l.beside = h - (stack_rows * kh + (stack_rows - 1) * g) - g < m.hero_min() && room * 10 >= h * 11;
   if (l.beside) {
-    x = m.side; w = room;
+    x = m.side;
+    w = room;
     // One column of keys while they fit under each other, else two; the shield takes what is left.
     int columns = n * kh + (n - 1) * g <= h ? 1 : 2;
     const int rows = (n + columns - 1) / columns;
-    if (rows * kh + (rows - 1) * g > h) kh = (h - (rows - 1) * g) / rows > m.least_key() ? (h - (rows - 1) * g) / rows : m.least_key();
+    if (rows * kh + (rows - 1) * g > h)
+      kh = (h - (rows - 1) * g) / rows > m.least_key() ? (h - (rows - 1) * g) / rows : m.least_key();
     // Two columns of keys need the room for a word each; the shield keeps a third of the card.
     int keys_w = w * (columns == 1 ? 46 : 68) / 100;
     if (columns == 1 && keys_w > ui::mm(50)) keys_w = ui::mm(50);
@@ -289,17 +336,18 @@ constexpr int KEY_WIDE_MAX = 21, KEY_TALL_MAX = 140;  // tenths, hundredths
 // otherwise give every key a hand's width, which looks absurd and makes the hand travel further.
 constexpr int KEY_W_MAX_MM = 24, KEY_H_MAX_MM = 18;
 struct KeypadLayout {
-  Rect info;          // where the dots and the line stand
+  Rect info;  // where the dots and the line stand
   Rect dots, line;
-  int dot = 16;       // a dot's diameter, smaller when many digits have to fit
-  Rect keys[12];      // 1-9, the key left of 0 (delete), 0, the key right of it (OK, or delete when the code sends itself)
+  int dot = 16;   // a dot's diameter, smaller when many digits have to fit
+  Rect keys[12];  // 1-9, the key left of 0 (delete), 0, the key right of it (OK, or delete when the code sends itself)
   bool beside = false;
 };
+
 // The keypad under the bar. `digits` is how many dots it shows (at least four, like a PIN field, or exactly the
-// alarm's send_after). The keys are as large as the room allows, up to a large phone keypad's: the dots and their line take what
-// they need, above the keys or beside them on wide glass, and the twelve keys share all the rest, a finger's size at
-// the least. People type a code here while a siren goes, so a key of a fixed size in the middle of a large glass
-// was too small (docs/ALARM_PANEL.md, "The keypad").
+// alarm's send_after). The keys are as large as the room allows, up to a large phone keypad's: the dots and their line
+// take what they need, above the keys or beside them on wide glass, and the twelve keys share all the rest, a finger's
+// size at the least. People type a code here while a siren goes, so a key of a fixed size in the middle of a large
+// glass was too small (docs/ALARM_PANEL.md, "The keypad").
 inline KeypadLayout keypad_layout(const Metrics &m, int width, int top, int bottom, unsigned digits) {
   KeypadLayout l;
   const int x = m.side, w = width - 2 * m.side, h = bottom - top;
@@ -319,7 +367,8 @@ inline KeypadLayout keypad_layout(const Metrics &m, int width, int top, int bott
   if (l.beside && info_w < least_info) info_w = least_info;
   const int room_w = l.beside ? w - info_w - 2 * g : w, room_h = l.beside ? h : h - info_h - 2 * g;
   // Short glass gives up the space between the keys before a key gets smaller than a finger.
-  if (4 * m.least_key() + 3 * g > room_h) g = (room_h - 4 * m.least_key()) / 3 > 2 ? (room_h - 4 * m.least_key()) / 3 : 2;
+  if (4 * m.least_key() + 3 * g > room_h)
+    g = (room_h - 4 * m.least_key()) / 3 > 2 ? (room_h - 4 * m.least_key()) / 3 : 2;
   int kw = (room_w - 2 * g) / 3, kh = (room_h - 3 * g) / 4;
   if (kw * 10 > kh * KEY_WIDE_MAX) kw = kh * KEY_WIDE_MAX / 10;
   if (kh * 100 > kw * KEY_TALL_MAX) kh = kw * KEY_TALL_MAX / 100;
@@ -361,7 +410,10 @@ inline KeypadLayout keypad_layout(const Metrics &m, int width, int top, int bott
 // every tile of it as send_after; 0 for never), and then it
 // shows exactly that many dots and needs no OK key. A code sent too early would count as a wrong one.
 constexpr unsigned SEND_AFTER_MIN = 4, SEND_AFTER_MAX = 8;
-inline unsigned send_after(unsigned option) { return option >= SEND_AFTER_MIN && option <= SEND_AFTER_MAX ? option : 0; }
+inline unsigned send_after(unsigned option) {
+  return option >= SEND_AFTER_MIN && option <= SEND_AFTER_MAX ? option : 0;
+}
+
 // Whether this many typed digits send the code now.
 inline bool sends_now(unsigned option, unsigned typed) { return send_after(option) && typed == send_after(option); }
 // What the two keys beside 0 are. With an OK key: delete left, OK right. Sending by itself: nothing left, delete
@@ -374,6 +426,7 @@ inline unsigned dots_shown(unsigned option, unsigned typed) {
   if (send_after(option)) return send_after(option);
   return typed < 4 ? 4 : typed;
 }
+
 // A panel that goes off or counts someone in, and asks a code to disarm: its card is the keypad at once, on red
 // without a card with one Disarm key first.
 inline bool keypad_first(const std::string &state, const Codes &c) {

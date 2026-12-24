@@ -21,17 +21,19 @@ struct Row {
   uint32_t icon = 0, arrow = 0;  // the arrow: 0 where the power has one way only
   ec::Paint paint = ec::Paint::INK;
   std::string name, value, entity;
-  int y = 0, h = 0;              // where it stands on the card, once planned
+  int y = 0, h = 0;  // where it stands on the card, once planned
 };
+
 struct Plan {
-  ec::Scene scene;               // texts only
-  std::vector<Row> rows;         // what stands, top down, for a tap
+  ec::Scene scene;        // texts only
+  std::vector<Row> rows;  // what stands, top down, for a tap
 };
 
 // The rows of the moment, in the order the card shows them: the sources and the house, then the devices.
 inline std::vector<Row> rows_of(const ec::Data &d, const ec::Words &wd) {
   std::vector<Row> out;
-  if (d.solar) out.push_back({ec::ICON_SOLAR, 0, ec::Paint::SOLAR, wd.solar, ec::power(d.solar_w, wd.decimal), d.solar_entity});
+  if (d.solar)
+    out.push_back({ec::ICON_SOLAR, 0, ec::Paint::SOLAR, wd.solar, ec::power(d.solar_w, wd.decimal), d.solar_entity});
   if (d.grid) {
     const bool back = d.to_grid > d.from_grid;
     const float w = back ? d.to_grid : d.from_grid;
@@ -45,7 +47,8 @@ inline std::vector<Row> rows_of(const ec::Data &d, const ec::Words &wd) {
     std::string name = wd.battery;
     if (d.soc >= 0) name += " " + std::to_string(d.soc) + wd.percent;
     out.push_back({ec::battery_glyph(d.soc), w > 0 ? (charging ? ec::ARROW_DOWN : ec::ARROW_UP) : 0u,
-                   charging ? ec::Paint::BATTERY_IN : ec::Paint::BATTERY_OUT, name, ec::power(w, wd.decimal), d.battery_entity});
+                   charging ? ec::Paint::BATTERY_IN : ec::Paint::BATTERY_OUT, name, ec::power(w, wd.decimal),
+                   d.battery_entity});
   }
   const ec::Paint devices[] = {ec::Paint::DEVICE0, ec::Paint::DEVICE1, ec::Paint::DEVICE2, ec::Paint::DEVICE3};
   for (size_t i = 0; i < d.devices.size(); ++i) {
@@ -63,7 +66,8 @@ inline std::string fit(const ec::Measure &m, ec::Face f, const std::string &s, i
   if (m.width(f, s) <= w) return s;
   std::string out = s;
   while (!out.empty()) {
-    do out.pop_back(); while (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xC0) == 0x80);
+    do out.pop_back();
+    while (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xC0) == 0x80);
     if (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xC0) == 0xC0) out.pop_back();
     while (!out.empty() && out.back() == ' ') out.pop_back();
     if (m.width(f, out + "…") <= w) return out + "…";
@@ -87,7 +91,10 @@ inline Plan plan(const ec::Data &d, const ec::Measure &m, int w, int h, const ec
   auto row_h = [&](ec::Face t, ec::Face i) { return std::max(m.line[t], m.line[i]); };
   auto gap = [&](ec::Face t) { return std::max(1, m.line[t] / 4); };
   auto fits = [&](ec::Face t, ec::Face i, size_t n) { return int(n) * (row_h(t, i) + gap(t)) - gap(t) <= h; };
-  if (!m.line[ec::CONTROL] || !fits(ec::CONTROL, ec::ICON_MINI, sources)) { text = ec::SMALL; icon = m.line[ec::ICON_WATCH] ? ec::ICON_WATCH : ec::ICON_MINI; }
+  if (!m.line[ec::CONTROL] || !fits(ec::CONTROL, ec::ICON_MINI, sources)) {
+    text = ec::SMALL;
+    icon = m.line[ec::ICON_WATCH] ? ec::ICON_WATCH : ec::ICON_MINI;
+  }
   const int rh = row_h(text, icon), g = gap(text);
   size_t room = size_t(std::max(1, (h + g) / std::max(1, rh + g)));
   std::vector<Row> shown;
@@ -97,13 +104,20 @@ inline Plan plan(const ec::Data &d, const ec::Measure &m, int w, int h, const ec
     // The house first of what stays, then the sources before it in their order.
     for (size_t i = 0; i < sources && shown.size() + 1 < room; ++i)
       if (all[i].icon != ec::ICON_HOME) shown.push_back(all[i]);
-    for (auto &r : all) if (r.icon == ec::ICON_HOME) { shown.push_back(r); break; }
+    for (auto &r : all)
+      if (r.icon == ec::ICON_HOME) {
+        shown.push_back(r);
+        break;
+      }
   }
   const int total = int(shown.size()) * (rh + g) - g, y0 = std::max(0, (h - total) / 2);
   const int iw = m.line[icon], pad = std::max(2, m.line[text] / 3);
   // Names give way first: without the room for a few letters of a name beside the widest value, the icons say it.
   int widest = 0, arrows = 0;
-  for (auto &r : shown) { widest = std::max(widest, m.width(text, r.value)); if (r.arrow) arrows = m.line[icon]; }
+  for (auto &r : shown) {
+    widest = std::max(widest, m.width(text, r.value));
+    if (r.arrow) arrows = m.line[icon];
+  }
   const int name_x = iw + pad, name_w = w - name_x - widest - arrows - pad;
   const bool names = name_w >= m.width(text, std::string(4, 'n'));
   for (size_t i = 0; i < shown.size(); ++i) {
@@ -112,10 +126,13 @@ inline Plan plan(const ec::Data &d, const ec::Measure &m, int w, int h, const ec
     r.h = rh;
     const int ty = r.y + (rh - m.line[text]) / 2, iy = r.y + (rh - m.line[icon]) / 2;
     out.scene.texts.push_back({ec::utf8(r.icon), icon, 0, iy, iw, true, r.paint});
-    if (names) out.scene.texts.push_back({fit(m, text, r.name, name_w), text, name_x, ty, name_w, false, ec::Paint::INK});
+    if (names)
+      out.scene.texts.push_back({fit(m, text, r.name, name_w), text, name_x, ty, name_w, false, ec::Paint::INK});
     const int vw = m.width(text, r.value), vx = std::max(name_x, w - vw);
     out.scene.texts.push_back({r.value, text, vx, ty, w - vx, false, ec::Paint::INK});
-    if (r.arrow) out.scene.texts.push_back({ec::utf8(r.arrow), icon, vx - pad / 2 - m.line[icon], iy, m.line[icon], true, r.paint});
+    if (r.arrow)
+      out.scene.texts.push_back(
+          {ec::utf8(r.arrow), icon, vx - pad / 2 - m.line[icon], iy, m.line[icon], true, r.paint});
   }
   out.scene.ok = true;
   out.rows = std::move(shown);
@@ -130,7 +147,10 @@ inline const Row *hit(const Plan &p, int y, int touch) {
     if (r.entity.empty()) continue;
     const int mid = r.y + r.h / 2, off = std::abs(y - mid) - r.h / 2;
     if (off <= 0) return &r;
-    if (off < dist / 2) { dist = off * 2; best = &r; }
+    if (off < dist / 2) {
+      dist = off * 2;
+      best = &r;
+    }
   }
   return best;
 }

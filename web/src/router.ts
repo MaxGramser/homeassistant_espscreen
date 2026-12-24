@@ -23,7 +23,8 @@ export const router = createRouter({
     { path: "/firmware", name: "firmware", component: Nothing },
     // Events (app 0.4.91): what an automation in Home Assistant can fire at the screens, an alert or a doorbell's ring,
     // each one a part of the page (`kind`). The address of the Alerts page before it still opens the alerts.
-    { path: "/events/:kind(alerts|doorbell|alarm|calls)?", name: "events", component: Nothing },
+    // A source of signals (Zoom, a plugin) is a part by its id, so the page itself says which there are.
+    { path: "/events/:kind([a-z][a-z0-9_]*)?", name: "events", component: Nothing },
     { path: "/alerts", redirect: "/events/alerts" },
     { path: "/plugins", name: "plugins", component: Nothing },
     // The Override YAML of a screen's ESPHome profile (kitchen.yaml); without a profile the page says so.

@@ -313,6 +313,24 @@ def screen_word(entity_id, state, attributes, entry, words):
     return word if word and word != state else None
 
 
+OPTION_BYTES = 48  # what the screen keeps of an option (page_receiver: string(option, 48))
+
+
+def option_words(entity_id, options, attributes, entry, words):
+    """The words a select's card lists for its options (`x.ol`), in the order of `options`, the values the screen
+    sends: Home Assistant's word for each where its integration names it, the value itself where not. None when no
+    option has a word of its own, so the card lists the values as before."""
+    if not entity_id.startswith(('select.', 'input_select.')) or not isinstance(options, list) or not words:
+        return None
+    labels, named = [], False
+    for value in options:
+        word = state_word(entity_id, value, attributes, entry, words) if isinstance(value, str) else None
+        word = header_bar.short(header_bar.clean_text(word), OPTION_BYTES) if word else None
+        named = named or bool(word and word != value)
+        labels.append(word or (value if isinstance(value, str) else str(value)))
+    return labels if named else None
+
+
 def chip_words(extra, entity_id, states, device, words):
     """A vacuum card's chips in Home Assistant's words where the screen has no short label of its own (app 0.2.67): a
     cleaning mode or mop intensity as the integration names the select's option, a suction level as it names the
@@ -352,6 +370,24 @@ SUBTITLE_NAME = re.compile(r'component\.([a-z_]+)\.entity_component\._\.state_at
 SUBTITLE_SKIP = frozenset(('friendly_name', 'icon', 'entity_picture', 'supported_features', 'device_class'))
 
 
+_subtitle_names = (None, 0, {})
+
+
+def subtitle_names(words):
+    """{domain: {attribute: name}} of `words`, worked out once for each set Home Assistant gave: it holds thousands, and
+    the editor asks for every tile of a page at once (held the app for up to 2 s on a Yellow, 2026-12-13)."""
+    global _subtitle_names
+    known, size, names = _subtitle_names
+    if known is not words or size != len(words):
+        names = {}
+        for key, name in words.items():
+            match = SUBTITLE_NAME.fullmatch(key) if isinstance(key, str) else None
+            if match and match[2] not in SUBTITLE_SKIP:
+                names.setdefault(match[1], {})[match[2]] = str(name)
+        _subtitle_names = (words, len(words), names)
+    return names
+
+
 def subtitle_attributes(entity_id, state, words):
     """[{'key', 'name'}] of the values of this entity a tile's second line may say: the attributes Home Assistant
     names, that this entity really has, and that are not already the tile's name or icon. Sorted by name, in the
@@ -361,18 +397,14 @@ def subtitle_attributes(entity_id, state, words):
     domain = entity_id.split('.', 1)[0]
     attributes = (state or {}).get('attributes') or {}
     found = {}
-    for key, name in words.items():
-        match = SUBTITLE_NAME.fullmatch(key)
-        if not match or match[1] != domain:
-            continue
-        attribute = match[2]
-        if attribute in SUBTITLE_SKIP or attribute not in attributes:
+    for attribute, name in subtitle_names(words).get(domain, {}).items():
+        if attribute not in attributes:
             continue
         value = attributes[attribute]
         # A list or a mapping is not a line on a tile; a value nobody can read is not worth offering.
         if isinstance(value, (list, tuple, dict)) or value is None:
             continue
-        found[attribute] = str(name)
+        found[attribute] = name
     return [{'key': key, 'name': found[key]} for key in sorted(found, key=lambda k: found[k].casefold())]
 
 

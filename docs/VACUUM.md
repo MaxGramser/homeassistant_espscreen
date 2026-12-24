@@ -73,6 +73,104 @@ cleans, Resume and Dock while it is paused, Stop while it returns, and Stop in t
 have. A robot that is unavailable has no keys. The cleaning mode is on the card, which a tap anywhere else on the tile
 opens, as on every tile.
 
+### From the tap to the first metre
+
+Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
+tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
+only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, or when Home
+Assistant refuses. After a minute without a sign the tile says what Home Assistant says, and "No response".
+
+Pause, Stop and Dock say **Paused**, **Idle** and **Returning** from the tap in the same way, and have the same minute. All
+of them are one wish, `optimistic::Field::ROBOT` (docs/OPTIMISTIC.md, "A command to a device"), on every board.
+
+### A floor
+
+Two more choices for a larger tile, for a robot without a map or whoever likes it better: **Floor** and **Wooden floor**.
+The robot stands in its dock, drives lanes while it cleans and leaves them clean, stands still when it is paused, shakes
+with a red light on an error and drives home. The lanes are made up: they say that it works, not where. Drag the robot out
+of its dock and it starts; drag it back and it goes home. A glass of ink is not offered it.
+
+### The robot on its map
+
+The map an integration hands out is made new now and then: the same S8's came 42 seconds after it began and then after 53
+more. Roborock also says where the robot is when it is asked. So on the **Map** faces of a tile, and on the card a tap opens, the map is the ground,
+without a robot on it, and the screen draws the robot itself, at the place it said it is, with the lane it leaves. It
+drives from one place to the next in the time between two answers and stands when none comes.
+
+While it cleans and no new place comes, it turns small rounds where it was last seen, so you see that it works: from
+"cleaning" until its first other place of the run, and later in a run when it was nowhere else for 12 seconds
+(`vacuum_live::waits`, `STANDS`). The rounds leave no lane, and it drives off from where its round had brought it.
+
+- **The robot's maker is asked sparingly** (`screen_manager/app/vacuum_live.py`). A Roborock's map comes through its maker's cloud, and
+  Home Assistant's question for its place fetches that whole map. The cloud takes so many questions and no more, says nothing
+  about it and only stops answering: [python-roborock 318](https://github.com/Python-roborock/python-roborock/issues/318) tells to stay
+  away for days then, and Home Assistant itself keeps 30 seconds between two maps for it. Over a thousand questions in an evening
+  brought it on (2026-12-15): three were answered, then none for half a minute, and loading the integration again changed
+  nothing. So the app asks, never a screen, and one answer serves all of them: every five seconds (`PACE`), while the
+  robot drives and an awake screen with its map on the glass says that somebody looks (`esphome.screen_robot`, each twenty
+  seconds). The more it was asked in the last day, the slower: the first `FREE` (an hour of looking) at that pace, then a gap
+  that grows to thirty seconds (`SLOWEST`) by `DAY` questions and stays there. It slows down and never stops, and the screen
+  drives the robot from one place to the next in the time between two, so a slower pace draws a coarser line, not a robot
+  that stands still. Nothing is asked for half an hour after three of five questions got no answer (`QUIET`),
+  and none counts in the first minute and a half of a run (`SETTLING`): Roborock makes its map then, and a question waits it
+  out. It does so for one or two questions as a run ends too, before its state says it goes home.
+  Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
+  whole all the same. A bench that measures asks along: count its questions too.
+  It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
+  stands, is enough. A run finds it as well: its last places all lie on the line Roborock draws of the run (`on_line`). That is kept, and a run checks it.
+  Measured on an S8 (2026-12-15, a run of nine minutes): what it says is its middle, and its places lie within a centimetre of
+  the line Roborock draws itself. The difference of the two measures is a whole number of cells, so it is rounded to
+  one. A pair at
+  rest never moves what is exact, since Home Assistant makes no new picture once a run is over. A place each 3 s cut
+  corners by up to 68 cm, which the lane from the map puts right; an answer takes a second.
+  Roborock refuses the question after a long rest and in about the first 20 seconds of a run (measured on an S8,
+  2026-12-15), so the first run on a map is laid by its first new picture and later runs show the robot from its first answer.
+  Until the robot has said its place, or while that cannot be laid on the map yet, it stands where the integration's last picture drew it.
+- The place goes out as a message of a few bytes (`{"op": "robot", "e": ..., "at": [x, y, shape]}`, in ten-thousandths of
+  the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
+  mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
+- The fourth number of `at` is how wide the robot is on the picture (35 cm in its own measure). With it the screen draws the robot
+  and its lane as large as they are in the house, the robot never smaller than a glance finds; its light lies on the floor around it, and while it works waves go out from it as from an alarm that arms (`map_robot::wave`), so it is found on a floor of its own grey. A still glass has no waves.
+- **The whole lane comes from the robot's own map** (Roborock draws the line of a run in it): with each new map, the cells a screen does not
+  have yet (`Robots.lane`, `tell_lane`; in the same message `w`: the grid and whether it starts anew, `l`: the cells, a run of the
+  whole house in under 1 KB). So the lane is whole after a restart of the screen or the app, and has the corners between two places
+  and the stretch from the dock that nobody saw. The places of the last seconds complete it.
+- Further than four times its own width between two places it was out of sight, as it is from its dock to its first
+  answer. It is then there at once and no lane says how it came (`vacuum_live::far`).
+- Roborock draws the lanes of a run in its map, between the cells. After the whole house they are a fifth of it, so
+  `vacuum_map.Drawing` tells them from a room (a lane never lies along a wall and is thin), fills the room in under them, and
+  takes the size of a cell from the walls.
+- A robot of another integration, or one that does not answer, keeps the map as it was, with the robot in it. An
+  integration that can say where its robot is gets one row in `ROBOTS`.
+
+### A map of your own
+
+The map a robot makes is a measurement, not a picture to look at. In the settings of a tile with the map,
+**Your own map** replaces it. It belongs to the robot (its entity), not to the tile or the screen: set once, it is on every tile of
+that robot on every screen, also on one you add later, and the settings say which screens those are. A robot with a map for each
+floor has a floor plan for each.
+
+1. **Download this map** gives the map as a PNG of 1536 x 1024 pixels, without the robot, on white.
+2. Draw over it in an image editor, or have an image model redraw it. The request to copy there asks for the one thing that
+   matters: every wall in the same place, and the whole picture in the same shape.
+3. **Use my own picture** puts it on every screen that shows this robot, on its tiles and on its card. A picture in the shape of
+   the download lies on the walls by itself. Any other is laid by hand: drag it over the robot's walls and set its size.
+
+The robot drives on it as on its own map. One plain color around the house is left out, so the picture stands on the tile in
+light and in dark; a room of that color stays. **Use the robot's map** takes it away again.
+
+- `screen_manager/app/vacuum_picture.py` keeps one picture per robot and map (`<robot>~<map>.png`) in `<data>/vacuum_maps/`, with where the download lay: in cells
+  of the robot's map, and in the robot's own measure as soon as that is laid on it, so a map the robot makes larger does not
+  move your picture. The frame is written down when the map is downloaded, not when it is looked at.
+- `api/vacuum-map/<entity>` tells what there is (GET), takes a picture (POST), its place (PUT) or removes it (DELETE); `/template`
+  is the map to draw over (`?save=1` is the download) and `/picture` the one that was sent. The editor's part is
+  `web/src/components/inspector/VacuumMapSection.vue` with `web/src/model/map-picture.ts`.
+- A robot that does not say where it is stands where its integration's last picture has it, so it moves as often as that comes.
+  A screen that does not draw the robot itself (older firmware, 4 MB, a glass of ink) gets your picture with the robot drawn in it
+  (`vacuum_picture.stamp`), where the robot's own map has it, anew with each map.
+- `tests/test_vacuum_picture.py` holds the app's side, `web/wasm/test_vacuum_live.mjs` what moves on the glass.
+
 A narrow tile gives way in a fixed order: the word "By area" goes first, then the robot's icon with the battery. The
 name, the state and the keys stay. Rooms or routines that do not fit end in a last place that says how many more there
 are and opens the card.
@@ -93,17 +191,19 @@ screen with older firmware gets the keys too until it is updated.
   (`tests/test_vacuum_model.cpp`).
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
-  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what runtime_tiles.h reaches of it.
+  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with
   `screen: {feature: vacuum_tile, else: buttons}` and `needs: {device: [...]}` for what the robot's device must hold
   (`catalogue.device_holds`, `Manager.device_has`). `components/smart_display/vacuum_tile.h` places every part without
   LVGL (`tests/test_vacuum_tile.cpp`); `module_vacuum_tile.cpp` paints it in two layers around the map's picture, which
-  the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor's `model/vacuum-tile.ts` ports
-  the plan and `TileVacuum.vue` draws it; `tests/test_editor_parity.py` (VacuumTile) compares both on every board's
-  shape. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
+  the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor shows the firmware's own
+  drawing of the tile, from its firmware preview. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
+- What moves on it: `robot_floor.h` (the floor) and `map_robot.h` (the robot on its map) without LVGL
+  (`tests/test_robot_floor.cpp`, `tests/test_map_robot.cpp`), `module_vacuum_floor.cpp` paints them, takes the finger and
+  keeps the clock; `tests/test_vacuum_live.py` holds the app's side.
 - The editor's Preview draws the larger tile and opens the card as a screen does: it is built with the module (its
   `preview` in `modules.py`, both units), the add-on hands it the `vc` block without a hello
-  (`tile_message(..., vacuum_card_drawn=True)` in `firmware_preview`), and its map comes through
+  (`core.PreviewFeatures` in `firmware_preview`: the features a preview of the board draws), and its map comes through
   `api/firmware-preview/image` as any screen's, in ink for a board of e-paper. `web/wasm/test_vacuum_tile.mjs` holds it.

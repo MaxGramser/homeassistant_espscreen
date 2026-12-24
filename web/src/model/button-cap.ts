@@ -1,5 +1,5 @@
-// A button's key (docs/BUTTON.md) as the glass paints it: theme_lit.h `cap`, ported for the mockup, which draws the light
-// look. Neutral (no colour): the stepper's key on a grey foot, words in ink and the icon in the screen's blue. Soft (a
+// A button's key (docs/BUTTON.md) as the glass paints it: theme_lit.h `cap`, ported for the colours the
+// inspector offers, in the light look. Neutral (no colour): the stepper's key on a grey foot, words in ink and the icon in the screen's blue. Soft (a
 // colour, the default): a pastel of it, ink words that read at 4.5:1 and the icon in the colour at 3:1. Bold: white words where they read at 3:1 (WCAG's rule for large and bold words) on the colour or on it made up to
 // two steps deeper, which the face then takes; dark words on a colour too light for that. Tested by
 // tests/button-cap.spec.ts, against the same colours as the firmware's tests/test_button_cap.cpp.

@@ -3,7 +3,7 @@ Assistant's dialog does, and its keys are tiles that perform remote.send_command
 remote/icons.json, remote/services.yaml, state_color.ts, more-info-remote.ts). Here: the add-on's side. The firmware is
 read from its real cards in web/wasm/test_remote_card.mjs (the tile's icon and activity, the dialog's activities and
 power key, the keypad's commands, every clean tap) and checked in tests/test_tile_controls.cpp (routes, keys, amber
-while on); the editor in web/tests (layout.spec.ts: colours; tile-text.spec.ts: the activity; library.spec.ts: the
+while on); the editor in web/tests (layout.spec.ts: colours; library.spec.ts: the
 filter; tile-options.spec.ts: the commands offered for Send command).
 """
 from firmware_sources import firmware_domains
@@ -147,7 +147,7 @@ class KeypadReachesTheScreen(unittest.IsolatedAsyncioTestCase):
     async def test_a_remote_with_a_keypad_sends_its_integrations_keys(self):
         import test_scaling
         from manager_fixtures import with_screen_grid
-        from server import Manager
+        from manager import Manager
         with tempfile.TemporaryDirectory() as tmp:
             ha = test_scaling.fake_ha(firmware='0.22.0')
             ha.registry = ha.registry + [{'entity_id': 'remote.box', 'platform': 'apple_tv'},

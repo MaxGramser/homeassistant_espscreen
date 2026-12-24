@@ -68,7 +68,7 @@ def plan(cores, free_mb, limit=None):
     """What a build starts with, for the job the editor shows: the cores and free memory of the machine, the compilers
     it runs at once, and the reason when that is fewer than the cores: 'low' (memory decides the count) or 'tight' (less
     free than the heaviest file needs; one compiler tries all the same). The build adds 'retry', 'out' and 'limit' later
-    (firmware.Firmware.run). `limit` is a cap the owner set in the add-on's
+    (firmware/jobs.py compile_here). `limit` is a cap the owner set in the add-on's
     environment, kept as it was. No reason means the machine has room and the editor shows nothing."""
     cores = max(1, int(cores or 1))
     jobs = compilers(free_mb, cores)
@@ -80,6 +80,26 @@ def plan(cores, free_mb, limit=None):
     elif free_mb is not None and compilers(free_mb, cores) < cores:
         reason = 'low'
     return {'cores': cores, 'free_mb': free_mb, 'need_mb': HEAVY_MB, 'jobs': jobs, 'reason': reason}
+
+
+def note(memory):
+    """The log's line about the memory a build has, for the plan's reason (the editor says the same in its card)."""
+    free = f'{memory["free_mb"] / 1024:.1f} GB' if memory['free_mb'] is not None else 'an unknown amount'
+    if memory['reason'] == 'tight':
+        return (f'Building needs about {memory["need_mb"] / 1024:.1f} GB of free memory and this machine has {free}: '
+                'trying with one compiler at a time.')
+    if memory['reason'] == 'low':
+        return (f'This machine has {free} of memory free, so the build runs {memory["jobs"]} compiler(s) at a time '
+                f'instead of {memory["cores"]}. That takes longer, but it fits.')
+    if memory['reason'] == 'retry':
+        return ('The compiler ran out of memory and was stopped. Building again with one compiler at a time, from '
+                'where it stopped. That takes longer, but it fits.')
+    if memory['reason'] == 'limit':
+        return ('The compiler ran out of memory, also with one compiler at a time. Stop a few add-ons for a while or '
+                'give the machine more memory, then try again.')
+    return (f'The compiler ran out of memory: building the firmware needs about {memory["need_mb"] / 1024:.1f} GB of '
+            f'free memory and this machine has {free}. Stop a few add-ons for a while or give the machine more '
+            'memory, then try again.')
 
 
 def killed(line):

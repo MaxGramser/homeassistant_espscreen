@@ -31,7 +31,7 @@ static const char *const TAG = "call_serve";
 constexpr UBaseType_t TASK_PRIORITY = 2;
 constexpr uint32_t TASK_STACK = 8192;
 constexpr int TASK_CORE = 1;
-constexpr size_t MIC_BUFFER = 12800;       // 400 ms between the microphone and the socket, as talk_uplink's
+constexpr size_t MIC_BUFFER = 12800;  // 400 ms between the microphone and the socket, as talk_uplink's
 constexpr int QUALITY = 60;
 // A picture's state between the camera's task, which fills it, and the server's, which sends it.
 enum : int { EMPTY, FILLING, FULL };
@@ -53,6 +53,7 @@ struct Run {
   int64_t next_us = 0;
   uint32_t since = 0, pictures = 0, sounds = 0, skipped = 0, encode_us = 0, blit_us = 0;
 };
+
 Run *run = nullptr;
 // The camera's task reads `run` under this, never waiting; the main loop takes it before a run goes.
 SemaphoreHandle_t lock = nullptr;
@@ -136,7 +137,8 @@ void task_main(void *arg) {
   here.sin_addr.s_addr = htonl(INADDR_ANY);
   int yes = 1;
   if (listener >= 0) setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
-  if (listener < 0 || bind(listener, reinterpret_cast<sockaddr *>(&here), sizeof here) != 0 || listen(listener, 1) != 0) {
+  if (listener < 0 || bind(listener, reinterpret_cast<sockaddr *>(&here), sizeof here) != 0 ||
+      listen(listener, 1) != 0) {
     ESP_LOGW(TAG, "no room to serve the call (errno %d)", errno);
     if (listener >= 0) ::close(listener);
     listener = -1;
@@ -179,7 +181,8 @@ void task_main(void *arg) {
       } else {
         const int64_t from = esp_timer_get_time();
         glass::hold();
-        const size_t length = picture_engine::encode(r->pixels, r->pixels_size, r->size.w, r->size.h, QUALITY, r->jpeg, r->jpeg_size);
+        const size_t length =
+            picture_engine::encode(r->pixels, r->pixels_size, r->size.w, r->size.h, QUALITY, r->jpeg, r->jpeg_size);
         glass::release();
         r->encode_us += static_cast<uint32_t>(esp_timer_get_time() - from);
         if (length) {
@@ -203,9 +206,12 @@ void task_main(void *arg) {
   if (fd >= 0) ::close(fd);
   if (listener >= 0) ::close(listener);
   const uint32_t seconds = std::max<uint32_t>(1, (esphome::millis() - r->since) / 1000);
-  ESP_LOGI(TAG, "ended after %u s: %u pictures (%u left out), %u parts of voice, a picture scaled in %u us and encoded in %u us",
-           (unsigned) seconds, (unsigned) r->pictures, (unsigned) r->skipped, (unsigned) r->sounds,
-           (unsigned) (r->pictures ? r->blit_us / r->pictures : 0), (unsigned) (r->pictures ? r->encode_us / r->pictures : 0));
+  ESP_LOGI(
+      TAG,
+      "ended after %u s: %u pictures (%u left out), %u parts of voice, a picture scaled in %u us and encoded in %u us",
+      (unsigned) seconds, (unsigned) r->pictures, (unsigned) r->skipped, (unsigned) r->sounds,
+      (unsigned) (r->pictures ? r->blit_us / r->pictures : 0),
+      (unsigned) (r->pictures ? r->encode_us / r->pictures : 0));
   r->done.store(true);
   psram_task::finish(in_psram);
 }
@@ -237,7 +243,8 @@ bool start(const std::string &token, const std::string &peer) {
   r->peer = peer;
   r->since = esphome::millis();
   r->ppa = picture_engine::client();
-  r->control = static_cast<StaticStreamBuffer_t *>(heap_caps_malloc(sizeof(StaticStreamBuffer_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  r->control = static_cast<StaticStreamBuffer_t *>(
+      heap_caps_malloc(sizeof(StaticStreamBuffer_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   r->storage = static_cast<uint8_t *>(roomy::allocate(MIC_BUFFER + 1));
   if (r->control && r->storage) r->mic = xStreamBufferCreateStatic(MIC_BUFFER + 1, 1, r->storage, r->control);
   if (!r->mic) {
@@ -267,6 +274,7 @@ bool running() {
   reap();
   return run != nullptr && !run->stopping.load();
 }
+
 bool viewed() { return run != nullptr && run->viewed.load(); }
 uint32_t started() { return run ? run->since : 0; }
 void set_muted(bool m) { muted.store(m, std::memory_order_relaxed); }
@@ -288,7 +296,8 @@ void frame(const uint8_t *data, int width, int height, bool yuv420) {
         if (r->pixels) memset(r->pixels, 0, r->pixels_size);  // what a frame of another shape leaves bare stays black
       }
     }
-    picture_engine::Cut into = r->pixels && r->jpeg ? picture_engine::cut(width, height, r->size.w, r->size.h, false) : picture_engine::Cut{};
+    picture_engine::Cut into =
+        r->pixels && r->jpeg ? picture_engine::cut(width, height, r->size.w, r->size.h, false) : picture_engine::Cut{};
     if (into.ok) {
       if (yuv420) {  // the PPA reads YUV420 in pairs of pixels and rows
         into.in_x &= ~1;
@@ -301,7 +310,8 @@ void frame(const uint8_t *data, int width, int height, bool yuv420) {
         picture_engine::Block block;
         block.in = data, block.in_w = width, block.in_rows = height, block.bx = into.in_x, block.by = into.in_y;
         block.bw = into.in_w, block.bh = into.in_h, block.out = r->pixels, block.out_size = r->pixels_size;
-        block.out_w = r->size.w, block.out_h = r->size.h, block.x = into.out_x, block.y = into.out_y, block.scale = into.scale;
+        block.out_w = r->size.w, block.out_h = r->size.h, block.x = into.out_x, block.y = into.out_y,
+        block.scale = into.scale;
         block.yuv420 = yuv420;
         const int64_t from = esp_timer_get_time();
         const int err = picture_engine::blit(r->ppa, block);

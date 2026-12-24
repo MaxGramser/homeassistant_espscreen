@@ -61,15 +61,6 @@ export function connectTile(tileId: string, target: string | "home") {
 export function setPageExcluded(id: string, excluded: boolean) {
   return useDocumentStore().editDocument((draft) => { const page = draft.pages.find((item) => item.id === id); if (page) page.navigation.excludeFromPagination = excluded; });
 }
-// The Dock shows a page unless it says otherwise; shown again, the key goes, so the document stays as it was.
-export function setPageInDock(id: string, shown: boolean) {
-  return useDocumentStore().editDocument((draft) => {
-    const page = draft.pages.find((item) => item.id === id);
-    if (!page) return;
-    if (shown) delete page.navigation.showInDock;
-    else page.navigation.showInDock = false;
-  });
-}
 // How a page stands in the Dock (DockField), in one edit: its picture, an icon of its own, or left out. Left out keeps
 // a chosen icon, so choosing the Dock again brings it back; its picture drops the icon.
 export function setPageDock(id: string, mode: "picture" | "icon" | "hidden", icon?: string) {
@@ -80,15 +71,6 @@ export function setPageDock(id: string, mode: "picture" | "icon" | "hidden", ico
     delete page.navigation.showInDock;
     if (mode === "icon" && icon) page.icon = icon;
     else delete page.icon;
-  });
-}
-// A page's own icon for the Dock, or "auto" for its picture: the key goes then, so the document stays as it was.
-export function setPageIcon(id: string, icon: string) {
-  return useDocumentStore().editDocument((draft) => {
-    const page = draft.pages.find((item) => item.id === id);
-    if (!page) return;
-    if (icon === "auto" || icon === "none") delete page.icon;
-    else page.icon = icon;
   });
 }
 // A full copy of a page puts its tiles on the screen twice: a page tile when the firmware takes that (0.2.65), any other
@@ -145,8 +127,8 @@ export function pagesShown() {
   if (!layout) return 1;
   const shown = doc.editorLayout.pageCount(dragging.preview || entriesOf(layout), layout.pages);
   // While a tile is being dragged, one more page waits after the last one. A page on the move is looking for a place in
-  // the row it is already in, so the row stays as long as it is.
-  return dragging.active && !dragging.page && shown < grid.pages ? shown + 1 : shown;
+  // the row it is already in, and the Home label goes to a page that is there, so then the row stays as long as it is.
+  return dragging.active && !dragging.page && !dragging.home && shown < grid.pages ? shown + 1 : shown;
 }
 // What the screen's navigation settings (stores/settings.ts) leave out of reach: a page no button, swipe or Go to page
 // tile leads to, and one with no way back home.

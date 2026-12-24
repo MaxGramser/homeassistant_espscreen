@@ -51,7 +51,7 @@ Read from the build's map and symbols, not built as a change:
   text fonts (bitmaps and 28 bytes of glyph table each).
 - Every compilation unit that includes `runtime_tiles.h` carries its own guarded start-up code for the header's
   inline globals with a constructor (strings, vectors, functions, about 87 of them): 3.2 to 3.9 KB each, in seven
-  units (main.cpp, page_receiver, calendar_view, energy_view, meter_view, tile_panel, media_library), 25 KB in all.
+  units (main.cpp, page_receiver, calendar_view, energy_view, meter_view, tile_panel, media_library, and clock_tile since 2026-12-22), 25 KB in all.
   Defined once, six of those copies would go: an estimate of 21 KB, on every board.
 - The calendar's unit is 65 KB and the energy card's 39 KB; neither is a module.
 - The self test's layout check (`check_tile_geometry`, `screen_diagnostics`) is about 6 KB.
@@ -77,6 +77,11 @@ steps on c3cab8e3, the last two on dev 04f51ee1, which added a few icons):
 The table of ESP-IDF's error names stays (5.6 KB): it names the errors in a report. The Hosyond and the CYD with the
 ILI9342 were not built again; they share the code and look and should move by about the same. The release states the
 figures of all three. This file stays a release long after that.
+
+On 2026-12-16 (dev 1592981b, ESPHome 2026.11.1) all three were built before the release: the CYD 1,871,280 B (92.1 %),
+the CYD with the ILI9342 1,871,312 B (92.1 %), the Hosyond 4.0 1,884,000 B (92.7 %), each under the 93 % where a release
+ships fixes only. What dev added since 04f51ee1 (not measured per change) took 39 KB of
+the 47 KB saved above.
 
 ## The deciding experiment
 

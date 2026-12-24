@@ -1,11 +1,12 @@
 // A list whose rows are dragged into another order (the screensaver's steps and its players, a top bar's items): the
-// rows follow the pointer, the place it passes is the place the row takes (model/reorder.ts dropIndex), and the new order
+// row's copy follows the pointer (liftedCopy.ts), the place it passes is the place the row takes (model/reorder.ts dropIndex), and the new order
 // is kept when the row is let go, not when the drag is cancelled. A press on a row's control is no drag; with a `grip`,
 // a finger on it drags at once and a mouse on it selects no text, without one every mouse press on a row selects no
 // text. The arrow keys move the focused row a place up or down. With `away`, a row pulled off the list and let go there
 // is taken off it, as an icon pulled out of a menu bar (the top bar's items). On usePointerDrag.
 import { nextTick, ref, shallowRef } from "vue";
 import { dropIndex, moved } from "../model/reorder";
+import { liftCopy, type LiftedCopy } from "./liftedCopy";
 import { usePointerDrag } from "./usePointerDrag";
 
 export type SortableRowsOptions<T> = {
@@ -37,10 +38,16 @@ export function useSortableRows<T>(options: SortableRowsOptions<T>) {
   // The row's place when the press began: what is taken off when it is let go away from the list.
   let origin = -1;
   const live = shallowRef<T[] | null>(null);
-  const rows = () => [...document.querySelectorAll<HTMLElement>(options.rows)];
+  const rows = () => [...document.querySelectorAll<HTMLElement>(options.rows)].filter((row) => !row.closest(".drag-ghost"));
+  let copy: LiftedCopy | null = null;
   const pointer = usePointerDrag({
-    onStart: () => { drag.value.active = true; live.value = [...options.items()]; },
+    onStart: (e) => {
+      const row = rows()[drag.value.index];
+      if (row) copy = liftCopy(row, e);
+      drag.value.active = true; live.value = [...options.items()];
+    },
     onMove: (e) => {
+      copy?.move(e);
       const area = options.away && document.querySelector(options.away.from)?.getBoundingClientRect();
       drag.value.away = Boolean(area && (e.clientX < area.left - AWAY_PX || e.clientX > area.right + AWAY_PX
         || e.clientY < area.top - AWAY_PX || e.clientY > area.bottom + AWAY_PX));
@@ -55,6 +62,7 @@ export function useSortableRows<T>(options: SortableRowsOptions<T>) {
       options.onMove?.(from, to);
     },
     onEnd: ({ dragged, dropped }) => {
+      copy?.drop(); copy = null;
       const list = live.value, before = options.items(), away = drag.value.away;
       live.value = null;
       drag.value = { index: -1, active: false, away: false };

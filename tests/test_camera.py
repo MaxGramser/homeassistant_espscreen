@@ -39,7 +39,8 @@ from core import (ALERT_FIELDS, BROADCAST_SHOW, CAMERA_MIN_FIRMWARE, alert_camer
 HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import HomeAssistant, Manager
+    from home_assistant import HomeAssistant
+    from manager import Manager
 
 PROFILE = profiles.text('checkout/guition.yaml')
 PACKAGES = ROOT / 'packages'
@@ -336,8 +337,8 @@ class Rules(unittest.TestCase):
         # glass: open a camera tile full screen on a board with pictures: the picture comes and refreshes every four
         # seconds, an alert with a camera shows it in its frame, and closing the cards or dimming closes the camera. These
         # are the screen's moments the camera takes part in, as one profile wires them; nothing on a PC runs that YAML.
-        for needle in ("- lambda: 'picture_fetch::tick(); file_fetch::tick(); kept_sound::loop(); runtime_tiles::live_tick();'", 'runtime_tiles::camera_tick();',
-                       'runtime_tiles::alert_prepare();', 'runtime_tiles::alert_clear();', 'runtime_tiles::camera_close();',
+        for needle in ("- lambda: 'picture_fetch::tick(); file_fetch::tick(); storage_link::tick(); kept_sound::loop(); runtime_tiles::live_tick();'", 'runtime_tiles::camera_tick();',
+                       'runtime_tiles::alert_prepare(card);', 'runtime_tiles::alert_clear();', 'runtime_tiles::camera_close_opened();',
                        'id: alert_image_frame'):
             self.assertIn(needle, PROFILE, needle)
         # Nothing of ESPHome's online_image is left: it downloaded in the main loop, a chunk a turn, each waiting for the
@@ -1861,7 +1862,7 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.base('10.0.50.33', env={'SCREEN_CAMERA_URL': 'http://pictures:9000/'}), 'http://pictures:9000')
 
     async def test_the_manager_asks_for_the_screens_own_network(self):
-        import server
+        from manager import Manager
         asked = []
 
         async def base_url(request, *args, near=None):
@@ -1870,8 +1871,8 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
         manager = type('M', (), {'ha': type('HA', (), {'request': None})()})()
         with mock.patch.object(lan_address, 'base_url', base_url):
-            await server.Manager.link_base(manager, {'ip': '10.0.50.33'})
-            await server.Manager.link_base(manager, None)
+            await Manager.link_base(manager, {'ip': '10.0.50.33'})
+            await Manager.link_base(manager, None)
         self.assertEqual(asked, ['10.0.50.33', None])
 
 

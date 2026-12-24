@@ -4,8 +4,9 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { vTooltip } from "floating-vue";
 import "floating-vue/dist/style.css";
 import { t } from "../i18n";
-import { explainsItself, languageOnly, pendingText, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
+import { explainsItself, languageOnly, pendingBuilds, pendingText, type Pending, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
 import { glyph } from "../model/topbar";
+import { flashSupport } from "../flasher/logic";
 import { summaryText } from "../model/broken-tiles";
 import type { Screen } from "../types";
 import Icon from "./ui/Icon.vue";
@@ -86,6 +87,23 @@ function toggleDetails(screen: Screen) {
 const boardName = screenBoardName;
 // The overview is open: nothing chosen and no other page (the row that leads there says so).
 const isHome = computed(() => !scr.selected && ui.route === "");
+// Whether this browser can write a screen over USB.
+const support = flashSupport();
+/** What a screen on its way in waits for, and whether something is at work on it by itself. */
+const waits = (p: Pending) => {
+  const build = builds.lineOf(p.file), here = builds.writtenHere, own = installsHere(p);
+  if (own?.failed) return { text: t("editor.sidebar.pending.stopped"), busy: false };
+  return { text: pendingText(p, build, here, canResume(p)) + (own && own.percent !== null ? ` ${own.percent} %` : ""), busy: pendingBuilds(build) || here?.file === p.file || Boolean(p.seen && p.pairing !== "failed") };
+};
+/** This page installs it (New screen, behind the page that is open): the way back there, and nothing that would undo it. */
+const installsHere = (p: Pending) => (builds.installing?.file === p.file ? builds.installing : null);
+/** Its installation from a browser was broken off, or never begun: New screen goes on with it, where this browser can. */
+const canResume = (p: Pending) => support === "ok" && !p.installed && !p.seen && !installsHere(p) && builds.writtenHere?.file !== p.file && !builds.installing
+  && !(pendingBuilds(builds.lineOf(p.file)) && builds.lineOf(p.file)?.action === "install");
+function resume(p: Pending) {
+  builds.resume = { file: p.file, friendly: p.friendly || p.file };
+  ui.go("#new-screen");
+}
 const notes = (screen: Screen) => updateNotes(screen, builds.whatsNew(screen), scr.newLanguageText);
 function update(screen: Screen) {
   const u = screen.update || {};
@@ -311,12 +329,12 @@ const lastLog = () => {
     <div id="pending">
       <!-- Folded, a screen on its way in is its icon; a click opens the sidebar for what can be done with it. -->
       <button v-for="p in sidebar.folded ? inv.inventory.pending || [] : []" :key="`folded:${p.file}`" type="button" class="nav-item pending-folded"
-        :aria-label="`${p.friendly} · ${pendingText(p)}`" v-tooltip="tip('pending', `${p.friendly} · ${pendingText(p)}`)" @click="sidebar.toggle()">
-        <span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
+        :aria-label="`${p.friendly} · ${waits(p).text}`" v-tooltip="tip('pending', `${p.friendly} · ${waits(p).text}`)" @click="sidebar.toggle()">
+        <span v-if="waits(p).busy" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
       </button>
       <div v-for="p in sidebar.folded ? [] : inv.inventory.pending || []" :key="p.file" class="pending">
         <strong>{{ p.friendly }}</strong>
-        <small><span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span>{{ pendingText(p) }}</small>
+        <small><span v-if="waits(p).busy" class="spin small"></span>{{ waits(p).text }}</small>
         <div v-if="removeFor === `pending:${p.file}`" class="screen-remove">
           <strong>{{ t("editor.sidebar.remove.title", { name: p.friendly }) }}</strong>
           <ul><li>{{ t("editor.sidebar.remove.profile", { file: p.file }) }}</li></ul>
@@ -327,16 +345,20 @@ const lastLog = () => {
             <button type="button" class="btn link mini" :disabled="Boolean(scr.removing)" @click="removeFor = null">{{ t("editor.common.cancel") }}</button>
           </div>
         </div>
+        <div v-else-if="installsHere(p)" class="pending-actions">
+          <button v-if="ui.route !== '#new-screen'" type="button" class="btn mini primary back-to-install" @click="ui.go('#new-screen')">{{ t("editor.installer.flow.back_to") }}</button>
+        </div>
         <div v-else class="pending-actions">
+          <button v-if="canResume(p)" type="button" class="btn mini primary resume-install" @click="resume(p)">{{ t("editor.sidebar.pending.resume") }}</button>
           <!-- Tessera adds it to Home Assistant by itself (app 0.4.73); the way by hand only when that did not work out. -->
           <button v-if="p.pairing === 'failed'" type="button" class="btn mini quiet" @click="ui.openIntegrations">{{ t("editor.common.open_integrations") }}</button>
           <button type="button" class="btn link mini danger remove-pending" @click="removeFor = `pending:${p.file}`">{{ t("editor.sidebar.remove.button") }}</button>
         </div>
-        <details v-if="p.api_key && p.pairing === 'failed'" class="key-more">
+        <details v-if="p.api_key && p.pairing === 'failed' && !installsHere(p)" class="key-more">
           <summary>{{ t("editor.installer.key_more") }}</summary>
           <button type="button" class="btn link mini copy-key" @click="ui.copyText(p.api_key!)">{{ t("editor.sidebar.copy_api_key") }}</button>
         </details>
-        <a class="btn link mini screen-files" :href="`api/firmware/profiles/${encodeURIComponent(p.file)}/files`" download :title="t('editor.sidebar.files_hint')">{{ t("editor.sidebar.files") }}</a>
+        <a v-if="!installsHere(p)" class="btn link mini screen-files" :href="`api/firmware/profiles/${encodeURIComponent(p.file)}/files`" download :title="t('editor.sidebar.files_hint')">{{ t("editor.sidebar.files") }}</a>
       </div>
     </div>
     <div class="spacer"></div>

@@ -24,9 +24,9 @@ static_assert(MAX_ITEMS >= 6 && MAX_ITEMS <= 16, "a page's bar holds 6 to 16 ite
 // The items the app numbered a bar_value's targets by when it says nothing (page * 6 + index): every app before 0.4.57.
 constexpr size_t WIRE_ITEMS = 6;
 constexpr size_t TEXT_BYTES = 48;
-// `wifi` and `link` (firmware 0.38.0) and `battery` (firmware 0.41.0) are the screen's own: it reads them itself, so they
-// stay when Home Assistant goes.
-// `plugin` (docs/PLUGINS.md): an item a plugin draws itself, its `text` is the item's key plugin:<plugin>.<item>.
+// `wifi` and `link` (firmware 0.38.0) and `battery` (firmware 0.41.0) are the screen's own: it reads them itself, so
+// they stay when Home Assistant goes. `plugin` (docs/PLUGINS.md): an item a plugin draws itself, its `text` is the
+// item's key plugin:<plugin>.<item>.
 enum class Kind : uint8_t { none, clock, analog, date, text, ago, wifi, link, battery, plugin };
 
 inline Kind kind(const std::string &name) {
@@ -64,10 +64,12 @@ struct Item {
   // (keep_minutes, docs/DOORBELL.md), counted by the screen's own clock, in standby too.
   int64_t until = 0;
   bool operator==(const Item &o) const {
-    return kind == o.kind && icon == o.icon && text == o.text && epoch == o.epoch && color == o.color && has_color == o.has_color &&
-           only_weak == o.only_weak && icon_only == o.icon_only && card == o.card && until == o.until;
+    return kind == o.kind && icon == o.icon && text == o.text && epoch == o.epoch && color == o.color &&
+           has_color == o.has_color && only_weak == o.only_weak && icon_only == o.icon_only && card == o.card &&
+           until == o.until;
   }
 };
+
 // Whether `item` still stands in the bar at `now` (unix time; 0 while the screen's clock is not set, when it stays).
 inline bool shown_at(const Item &item, int64_t now) { return item.until <= 0 || now <= 0 || now < item.until; }
 
@@ -82,7 +84,10 @@ inline bool color(const std::string &hex, uint32_t &out) {
   if (hex.size() != 6) return false;
   uint32_t value = 0;
   for (char c : hex) {
-    int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+    int digit = c >= '0' && c <= '9'   ? c - '0'
+                : c >= 'A' && c <= 'F' ? c - 'A' + 10
+                : c >= 'a' && c <= 'f' ? c - 'a' + 10
+                                       : -1;
     if (digit < 0) return false;
     value = value << 4 | static_cast<uint32_t>(digit);
   }
@@ -141,7 +146,7 @@ inline std::string date_text(int day_of_week, int day_of_month, int month) {
 // mark that appears only while Home Assistant or Tessera is away. The battery (firmware 0.41.0) draws Home Assistant's
 // battery icon for its level and whether it charges, with "%" beside it when the app asks. All of them read the screen
 // itself, so they also show, and matter most, while Home Assistant is gone and every other item has left the bar.
-constexpr uint32_t WIFI_OFF_GLYPH = 0xF092E;  // wifi-strength-off-outline
+constexpr uint32_t WIFI_OFF_GLYPH = 0xF092E;                                               // wifi-strength-off-outline
 constexpr uint32_t WIFI_GLYPHS[5] = {WIFI_OFF_GLYPH, 0xF091F, 0xF0922, 0xF0925, 0xF0928};  // wifi-strength-1 .. 4
 constexpr uint32_t LINK_GLYPH = 0xF0319;  // lan-disconnect, one of the tile icons
 struct Device {
@@ -150,6 +155,7 @@ struct Device {
   bool linked = true;  // Home Assistant and Tessera both there
   battery_status::Reading battery{};
 };
+
 struct Shown {
   bool shown = false;
   uint32_t icon = 0;
@@ -157,6 +163,7 @@ struct Shown {
   uint32_t color = 0;  // the icon's own colour while `has_color` (a plugin's tone), drawn as it is
   bool has_color = false;
 };
+
 // What a plugin's item shows now (plugin_host sets it): nothing while the plugin has nothing to say, or the plugin is
 // not on this screen.
 inline Shown (*plugin_item)(const std::string &key) = nullptr;
@@ -180,14 +187,18 @@ inline Shown device_item(const Item &item, const Device &device) {
     const auto &b = device.battery;
     s.shown = b.present && (!item.only_weak || battery_status::low(b));
     s.icon = battery_status::icon(b.level, b.charging == 1);
-    if (item.text == "%" && std::isfinite(b.level)) s.text = screen_text::percent(static_cast<int>(std::lround(b.level)));
+    if (item.text == "%" && std::isfinite(b.level))
+      s.text = screen_text::percent(static_cast<int>(std::lround(b.level)));
   }
   return s;
 }
 
 // What you see between icon and value, between two items and after the name, from the height of
 // the digits; the editor's barGaps() uses the same factors.
-struct Gaps { int icon, item, name; };
+struct Gaps {
+  int icon, item, name;
+};
+
 inline int scaled(int cap, int tenths) { return (cap * tenths + 5) / 10; }
 inline Gaps gaps(int cap) {
   return {std::max(2, scaled(cap, 4)), std::max(6, (cap * 125 + 50) / 100), std::max(8, scaled(cap, 16))};
@@ -201,34 +212,44 @@ struct Placement {
   std::array<int, MAX_ITEMS> x{};
   int name_room = 0;
 };
+
 // The width of items `from` up to `to`, with the gaps between them.
 inline int span(const int *widths, size_t from, size_t to, const Gaps &g) {
   int sum = 0;
   for (size_t i = from; i < to; ++i) sum += widths[i] + (i > from ? g.item : 0);
   return sum;
 }
+
 inline Placement place(const int *widths, size_t count, const Gaps &g, int width, int name_natural) {
   Placement p;
   count = std::min(count, MAX_ITEMS);
   int min_name = std::min(name_natural, width * 35 / 100);
   while (p.first < count && span(widths, p.first, count, g) + g.name + min_name > width) ++p.first;
   int x = width - span(widths, p.first, count, g);
-  for (size_t i = p.first; i < count; ++i) { p.x[i] = x; x += widths[i] + g.item; }
+  for (size_t i = p.first; i < count; ++i) {
+    p.x[i] = x;
+    x += widths[i] + g.item;
+  }
   p.name_room = p.first < count ? p.x[p.first] - g.name : width;
   return p;
 }
+
 // A row of the same items without a name, centred in `width` (the screensaver clock's, firmware 0.50.0+). Items leave
 // from the end until the rest fits, so the first stays; `count` is how many show.
 struct Centred {
   size_t count = 0;
   std::array<int, MAX_ITEMS> x{};
 };
+
 inline Centred centre(const int *widths, size_t count, const Gaps &g, int width) {
   Centred c;
   c.count = std::min(count, MAX_ITEMS);
   while (c.count && span(widths, 0, c.count, g) > width) --c.count;
   int x = (width - span(widths, 0, c.count, g)) / 2;
-  for (size_t i = 0; i < c.count; ++i) { c.x[i] = x; x += widths[i] + g.item; }
+  for (size_t i = 0; i < c.count; ++i) {
+    c.x[i] = x;
+    x += widths[i] + g.item;
+  }
   return c;
 }
 }  // namespace header_bar

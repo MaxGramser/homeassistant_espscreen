@@ -50,9 +50,23 @@ class Manifest(unittest.TestCase):
         self.assertEqual(pm.check(manifest('voice', requires={'features': ['laser']}), strict=False)['requires']['features'],
                          ['laser'])
 
+    def test_the_sd_card_is_a_board_s_and_a_step_may_draw_from_it_alone(self):
+        # Plugin API 0.33 (docs/SD_CARD.md): the slot is the board's, and a screensaver step of the photos on it has
+        # neither a fetch nor an entity; it says so with `when: always`.
+        with self.assertRaises(pm.ManifestError):
+            pm.check(manifest('frame', provides=['sd_card']))
+        step = {'id': 'frame', 'name': 'name', 'step': 'own', 'memory': 400, 'pictures': 1, 'when': 'always'}
+        needs = {'features': ['sd_card']}
+        frame = pm.check(manifest('frame', api='0.33', requires=needs, savers=[step]))
+        self.assertEqual((frame['requires']['features'], frame['savers'][0]['when']), (['sd_card'], 'always'))
+        with self.assertRaisesRegex(pm.ManifestError, '0.33'):
+            pm.check(manifest('frame', api='0.32', requires=needs, savers=[step]))
+        with self.assertRaisesRegex(pm.ManifestError, 'when: always'):
+            pm.check(manifest('frame', api='0.33', requires=needs, savers=[{k: v for k, v in step.items() if k != 'when'}]))
+
     def test_a_camera_sensor_only_a_board_brings(self):
         # Plugin API 0.8: the camera sensor is hardware a plugin drives; the board names its bus (CAMERA_I2C) and powers it.
-        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth'))
+        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth', 'sd_card'))
         with self.assertRaises(pm.ManifestError):
             pm.check(manifest('camera', provides=['camera_sensor']))
         camera = pm.check(manifest('camera', provides=['camera'], requires={'features': ['camera_sensor']}))
@@ -128,6 +142,16 @@ class Catalogue(unittest.TestCase):
         service.keep_snapshot(service.index['audio'])
         self.assertNotIn('plugin_audio', service.sidecar('kitchen'))
         self.assertEqual(service.payload()['fit']['kitchen'].get('audio'), 'built_in')
+        # A setting the board has itself counts too: the SenseCAP Indicator ticks by its own Tap sound (boards.yaml
+        # `settings`), and a second switch of that name would stop its build.
+        tap = item('tap', settings=[{'key': 'tap_sound', 'label': 'name'}])
+        for board, fits in (('sensecapd1', 'built_in'), ('guition', None)):
+            one = self.service(tap, board=board)
+            self.assertEqual(one.fits(one.index['tap'], one.manager.screen('kitchen'), deep=False), fits)
+            one.store.put('kitchen', {'id': 'tap', 'source': 'index', 'repo': TESSERA, 'path': 'plugins/tap',
+                                      'ref': 'a' * 40, 'version': '1.0.0'})
+            one.keep_snapshot(one.index['tap'])
+            self.assertEqual('plugin_tap' in (one.sidecar('kitchen') or ''), fits is None)
         # On a board that brings none, the same plugin is built.
         other = self.service(audio)
         other.store.put('kitchen', {'id': 'audio', 'source': 'index', 'repo': TESSERA, 'path': 'plugins/audio',
@@ -282,13 +306,13 @@ class StoreImage(unittest.IsolatedAsyncioTestCase):
 
     def test_only_a_png_of_a_size_the_page_takes(self):
         import plugins as plugin_service
-        ok = plugin_service.store_image_ok
+        ok = plugin_service.store_page.store_image_ok
         self.assertTrue(ok(png()))
         self.assertFalse(ok(b''))
         self.assertFalse(ok(b'GIF89a' + png()[6:]))
         self.assertFalse(ok(png(4000, 2000)), 'larger than the page takes')
         self.assertFalse(ok(png()[:8] + b'garbage'))
-        self.assertFalse(ok(png() + b'x' * plugin_service.STORE_IMAGE_MAX), 'more than a megabyte')
+        self.assertFalse(ok(png() + b'x' * plugin_service.known.STORE_IMAGE_MAX), 'more than a megabyte')
 
     async def test_fetched_once_at_the_commit_and_kept(self):
         service = self.service()
@@ -315,9 +339,9 @@ class StoreImage(unittest.IsolatedAsyncioTestCase):
         import yaml
         (folder / 'tessera-plugin.yaml').write_text(yaml.safe_dump(manifest('clock')))
         (folder / 'translations' / 'en.json').write_text(json.dumps({'app': {'name': 'Clock', 'summary': 'x'}, 'screen': {}}))
-        self.assertIsNone(plugin_service.read_folder(folder).image)
+        self.assertIsNone(plugin_service.known.read_folder(folder).image)
         (folder / 'store.png').write_bytes(png())
-        entry = plugin_service.read_folder(folder)
+        entry = plugin_service.known.read_folder(folder)
         service.folders = {'clock': entry}
         self.assertTrue(service.image_url(entry).startswith('api/plugins/clock/image?v='))
         self.assertEqual(await service.store_image('clock'), png())
@@ -382,7 +406,7 @@ class ReadmeImage(unittest.IsolatedAsyncioTestCase):
         (folder / 'docs' / 'gold.png').write_bytes(png())
         (service.data.parent / 'secret.png').write_bytes(png())
         (folder / 'docs' / 'away.png').symlink_to(service.data.parent / 'secret.png')
-        service.folders = {'clock': plugin_service.read_folder(folder)}
+        service.folders = {'clock': plugin_service.known.read_folder(folder)}
         self.assertEqual(await service.readme_image('clock', 'docs/gold.png'), (png(), 'image/png'))
         self.assertIsNone(await service.readme_image('clock', 'docs/away.png'), 'a link out of the folder')
         self.assertIsNone(await service.readme_image('clock', 'docs/missing.png'))

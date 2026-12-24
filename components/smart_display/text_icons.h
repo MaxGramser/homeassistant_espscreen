@@ -25,7 +25,8 @@ inline bool bound = false;
 
 // The icon font for a text font whose line is `line` high: the tallest that is not taller than the line, so an icon
 // never reaches out of its line, and the smallest where every one is taller. `Font` has a `line_height`.
-template <typename Font> const Font *pick(int32_t line, std::initializer_list<const Font *> icons) {
+template <typename Font>
+const Font *pick(int32_t line, std::initializer_list<const Font *> icons) {
   const Font *best = nullptr, *least = nullptr;
   for (const Font *icon : icons) {
     if (!icon) continue;
@@ -38,7 +39,8 @@ template <typename Font> const Font *pick(int32_t line, std::initializer_list<co
 // Hang an icon font behind each text font. The fonts are ESPHome's own objects, made once and never const; LVGL reads
 // `fallback` whenever a font lacks a character, and draws that glyph on the text's own baseline. `Font` is lv_font_t
 // on a screen: its `line_height` and its `fallback`.
-template <typename Font> void bind(std::initializer_list<const Font *> texts, std::initializer_list<const Font *> icons) {
+template <typename Font>
+void bind(std::initializer_list<const Font *> texts, std::initializer_list<const Font *> icons) {
   for (const Font *text : texts) {
     if (!text) continue;
     const Font *icon = pick<Font>(text->line_height, icons);

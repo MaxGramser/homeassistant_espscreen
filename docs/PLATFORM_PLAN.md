@@ -166,7 +166,7 @@ void release(Side, Role, id);
 Role holder(Side); bool held(Side); bool would_grant(Side, Role);
 ```
 
-The ranking as Max set it (2026-10-25), highest first: a doorbell's ring (and later its talk) takes everything and
+The ranking as the owner set it (2026-10-25), highest first: a doorbell's ring (and later its talk) takes everything and
 nothing takes it; the voice assistant takes the speaker from a camera's sound and gives it back after the session; a
 camera's sound takes the speaker from music, which does not start again by itself; short sounds (the tap, a plugin's
 click) and Home Assistant's announcements never claim, they mix on the announcement input over whatever plays. The
@@ -288,8 +288,8 @@ The add-on knows every room it serves. Two rules it gains, both in `live_picture
 
 Done when: five tiles on a D1001 stream within the budget and `heap_watch` logs no failed allocation over an hour.
 
-Open, for the add-on: a camera's source that falls far behind. On 2026-10-25 at 14:23 camera.max fell up to 10 s
-behind ("Live camera.max video: 1.09 s behind the camera on average, 9.88 s at most"); its two live tiles on the D1001
+Open, for the add-on: a camera's source that falls far behind. On 2026-10-25 at 14:23 camera.hall fell up to 10 s
+behind ("Live camera.hall video: 1.09 s behind the camera on average, 9.88 s at most"); its two live tiles on the D1001
 went quiet, and the add-on answered their next streams 503 while the source connected again ("first WebRTC frame
 9.9 s"). The screen did as it should (stills at the tile's pace). Whether the add-on should cut a source that falls
 that far behind and start it again, and why WebRTC took ten seconds to give its first frame, is to be seen.
@@ -317,7 +317,7 @@ its stack, a stream that ends while the main loop is in a long lay-out), and the
 PSRAM is not free memory: it is one bus, and the panel reads its frame buffer out of it every refresh (glass.h, "The
 panel's share of the memory bus"; `glass::misses()` counts the frames it ran dry). The camera's frames, the JPEG
 decoder, the PPA, the H.264 encoder and lwIP's copies all ride the same bus, and when it is full the picture tears
-before anything else fails (Max, 2026-10-25, from the encoder's strip in PSRAM). So "to PSRAM" is a choice per buffer,
+before anything else fails (2026-10-25, from the encoder's strip in PSRAM). So "to PSRAM" is a choice per buffer,
 not a default:
 
 - A buffer that is read or written in a tight loop many times a second, or by a DMA that must not wait (the encoder's
@@ -348,7 +348,7 @@ PSRAM.
 
 ### 4.6 The whole field of view, binned in the sensor (later, after the sensing steps)
 
-Max wants a screen's own camera to show all it sees, not its middle. Scaling a larger mode down on the P4 is not the
+A screen's own camera has to show all it sees, not its middle. Scaling a larger mode down on the P4 is not the
 way: the PPA is one device for the video and the live tiles, and a forced pass of 1280 x 720 into 960 x 528 beside two
 live tiles took 77 to 89 ms a frame, the video fell from 12-13 to 7-9 fps and the tiles from 12-14 to 6-9 pictures a
 second (CAMERA.md, "What travels"; PICTURE_ARCHITECTURE.md 2.4). A sensor that bins 2 x 2 itself gives the whole field
@@ -363,7 +363,7 @@ in fewer bytes than today, so the bus, the ISP and the PPA get it for free. It i
 - One setting per screen, "Field of view: whole / sharp", whole by default once a binned mode exists; the editor shows
   the choice and nothing else.
 
-The sender of TR-YVP7YV, who also runs a Guition 10.1 and asked for its whole field of view (via Max, 2026-10-25), is the first to try it on an OV02C10, before it is anyone's default.
+A user with a Guition 10.1 who asked for its whole field of view (2026-10-25) is the first to try it on an OV02C10, before it is anyone's default.
 
 **Step 0, the SC202CS, measured (2026-10-25, the home reTerminal D1001, a test build not committed).** We have no
 register map of the SC202CS, only its kinship with SmartSens' SC200AI, whose binned 960 x 540 mode is in Rockchip's
@@ -478,7 +478,7 @@ the tiles and LVGL (up to 0.74 s measured).
   took 36 % of a core and the live tiles' tasks 37 %. Whether it, or the encoder on the camera's task, does better on
   core 1 is open, not tried.
 
-- **A screen's own camera as a live tile goes out and comes back (2026-10-27).** Max's reTerminal D1001 shows
+- **A screen's own camera as a live tile goes out and comes back (2026-10-27).** A reTerminal D1001 shows
   `camera.tablet_video`, its own camera, as a live tile on page 1. That picture leaves the screen as H.264 and Opus
   over RTSP, goes through go2rtc and WebRTC into the add-on, and comes back to the same screen as a live tile with
   sound: as long as that page is on the glass, somebody watches, the camera never rests at 5 frames a second, and the
@@ -542,14 +542,14 @@ the tiles and LVGL (up to 0.74 s measured).
     name it.
 
 - **A flash on the live tiles that comes with the log, not with the picture (2026-10-27, the bench Guition 10.1).** With
-  two live tiles and the clock on a black page, Max saw both tiles flash at once for about a frame, bluish or white, the
+  two live tiles and the clock on a black page, both tiles were seen to flash at once for about a frame, bluish or white, the
   rest of the glass not, several times a minute. Measured with bench builds (sensors in the scratchpad, not in dev): per
   picture 32 pixels read back out of the cache after the decoder, on the glass just before the next copy (what the panel
   showed meanwhile) and right after the copy, with the JPEG's length, into a ring dumped on request; the panel's
   underrun counter (`glass::misses`) on a line the second it moves; later the main loop's longest absence per second and
   every time `keep_out` had to cut the whole glass or LVGL drew a frame over the live pictures. Flashes were timed by
-  Max saying "now", 2 to 3 s late.
-  - **Two things, not one.** Both tiles show the same camera, an EZVIZ C6T (`camera.max`, and `camera.woonkamer_live`
+  the watcher saying "now", 2 to 3 s late.
+  - **Two things, not one.** Both tiles show the same camera, an EZVIZ C6T (`camera.hall`, and `camera.living_room_live`
     from its address), with a television on in that room: twice the decoded picture of both tiles jumped at once, blue
     up by 50 in one picture and back over 4 s, or down by 17, 150 ms apart between the tiles (the camera's white balance
     at a change of light). That is the picture itself, not the screen. Every other flash came with the decoder flat (no
@@ -562,7 +562,7 @@ the tiles and LVGL (up to 0.74 s measured).
     through `printf` to the UART alone, past the logger and the API: flashes on its moments; (D) the logger off the UART
     (`baud_rate: 0`), the report to the API alone: flashes on its moments; (E, F) a false report of the same two lines
     from an interval 5 s off the silent real one: not separable by a person's 2 to 3 s; (G) the logger at level NONE
-    from boot (`initial_level`), nothing to UART or API: Max watched a quarter of an hour and saw not one flash. In G
+    from boot (`initial_level`), nothing to UART or API: a quarter of an hour of watching showed not one flash. In G
     `keep_out` never cut the whole glass, LVGL never drew over the live pictures, and the main loop was away 40 ms or
     more only four times (102 to 190 ms).
   - **So** the flashes that leave the framebuffer as it was come with the firmware writing log lines, by the UART or by
@@ -573,14 +573,14 @@ the tiles and LVGL (up to 0.74 s measured).
     screen without a cable on its UART flashes the same is not measured: the bench's UART went to the Mac in every
     build, silent in D and G.
   - **The add-on's side, measured (2026-10-28).** Since Debug mode (dev 3574f2db) a screen writes warnings and errors
-    alone, and Max then saw a white flash now and then, on every tile of the living room's EZVIZ C6T at once. The app's
-    frame watch (camera_source.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
-    every decoded frame on Max's Home Assistant for 25 minutes with the tablet's layout on the bench Guition: camera.max
-    9,186 frames and camera.woonkamer_live 4,872 frames per ten minutes with 0 corrupt, 0 missing, 0 flashes (a single
+    alone, and a white flash was then seen now and then, on every tile of an EZVIZ C6T at once. The app's
+    frame watch (frame_watch.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
+    every decoded frame on the test Home Assistant for 25 minutes with the tablet's layout on the bench Guition: camera.hall
+    9,186 frames and camera.living_room_live 4,872 frames per ten minutes with 0 corrupt, 0 missing, 0 flashes (a single
     bright frame, and later any brighter moment of up to a second), 0 packets lost, 0 NACKs, 0 PLIs, 0 JPEGs the screen
-    would refuse, 0 stills; nothing dumped. Max called out two flashes (07:10 and 07:14) in the first build's time, when
+    would refuse, 0 stills; nothing dumped. The watcher called out two flashes (07:10 and 07:14) in the first build's time, when
     the watch saw single frames alone; the bench Guition wrote no warning or error from 07:15 to 07:34. So the app sends
-    no broken and no too bright frame of the EZVIZ; what Max sees comes after it (the screen's decoding, its copy to the
+    no broken and no too bright frame of the EZVIZ; what is seen comes after it (the screen's decoding, its copy to the
     glass, the panel) or is a part of the picture the mean brightness does not show. The white flash stays open; next,
     the filmed build H on the screen's side. The watch stays on dev as a lasting instrument.
   - **Others see the same (online, 2026-10-28).** jtenniswood/espcontrol#2118 is this board and this stack: a Guition
@@ -629,7 +629,7 @@ the tiles and LVGL (up to 0.74 s measured).
 Found by the frame watch (2026-10-28): camera.tablet_video, the reTerminal D1001's own camera through Screen camera's
 RTSP and Home Assistant's WebRTC, lost 100 to 780 packets every ten seconds, with 17 to 83 frames of 60 to 120 never
 coming (11,762 packets lost and 1,408 frames missing over the half hour's ten-second lines), and the app sent hundreds
-of NACKs and up to 14 PLIs a ten seconds; Max saw that tile fall behind. The EZVIZ on the same network lost nothing. To
+of NACKs and up to 14 PLIs a ten seconds; that tile was seen to fall behind. The EZVIZ on the same network lost nothing. To
 measure on the D1001: the H.264 encoder's bitrate against what its C6 link carries (the ESP-Hosted SDIO path and the
 air), RTSP over UDP against TCP (go2rtc asks one of them), and the cores' load with four live tiles on the same screen.
 What screen_video can do then: lower its bitrate or frame rate while the uplink loses packets (the RTCP receiver reports
@@ -640,7 +640,7 @@ say so), or offer RTSP over TCP, where a lost packet is sent again instead of a 
 Seen at every ring on the bench Guition with the tablet's layout (2026-10-28): the view's stream gets a 503 at its
 first ask ("not a stream of pictures (answer 503)"), the screen asks again, and the picture comes about 1.9 s after the
 view opened instead of under a second. The add-on's limit is MAX_STREAMS (live_stream.py, 8 streams of every screen
-together, "Too many live cameras"): the Guition's four live tiles and Max's D1001 with its own live tiles fill it, and
+together, "Too many live cameras"): the Guition's four live tiles and a D1001 with its own live tiles fill it, and
 the ring's view asks before the Guition has closed its tiles (live_view's stream 4 starts, then streams 0 to 3 end).
 The screen's own cap (hw.h LIVE_TILES) does not refuse it: a full view is no tile. Done (2026-10-28), both ways: the
 screen's camera_open halts its live tiles before the view asks (live_tiles_halt), and the add-on lets a full view of a
@@ -656,7 +656,7 @@ for the tiles, 330 to 670 ms with it cold. The first ring after a restart of the
 
 ### 4.10 The governor: what a busy screen gives up first (v1, 2026-10-28)
 
-`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from runtime_tiles.h on the camera's tick (250 ms).
+`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from pressure_lvgl.h on the camera's tick (250 ms).
 The work of a screen in one fixed order, from what never waits to what gives up first: the glass, the voice assistant,
 a doorbell's ring, the live tiles, the screen's own camera (its video), its sensing (light level, motion) and the
 background (pictures fetched ahead for pages out of sight). Each has a level: 0 runs as it is, 1 does half, 2 a

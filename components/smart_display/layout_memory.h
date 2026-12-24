@@ -16,7 +16,8 @@ namespace layout_memory {
 #ifndef USE_ESP32
 inline bool (*allocation_allowed)(size_t) = nullptr;  // Host fault injection.
 #endif
-template<class T> class Vector {
+template <class T>
+class Vector {
   T *data_ = nullptr;
   size_t size_ = 0, capacity_ = 0;
   static T *allocate(size_t n) {
@@ -37,6 +38,7 @@ template<class T> class Vector {
     ::operator delete(data);
 #endif
   }
+
  public:
   class Reservation {
     friend class Vector;
@@ -44,8 +46,10 @@ template<class T> class Vector {
     size_t count_;
     bool valid_;
     Reservation(size_t count, size_t capacity)
-        : data_(count > capacity ? allocate(count) : nullptr), count_(count),
+        : data_(count > capacity ? allocate(count) : nullptr),
+          count_(count),
           valid_(count <= capacity || data_ != nullptr) {}
+
    public:
     Reservation(const Reservation &) = delete;
     Reservation &operator=(const Reservation &) = delete;
@@ -56,7 +60,10 @@ template<class T> class Vector {
   explicit Vector(size_t count) { resize(count); }
   Vector(const Vector &) = delete;
   Vector &operator=(const Vector &) = delete;
-  ~Vector() { clear(); release(data_, capacity_); }
+  ~Vector() {
+    clear();
+    release(data_, capacity_);
+  }
   size_t size() const { return size_; }
   size_t capacity() const { return capacity_; }
   bool empty() const { return size_ == 0; }
@@ -66,8 +73,12 @@ template<class T> class Vector {
   T *end() { return size_ ? data_ + size_ : data_; }
   const T *begin() const { return data_; }
   const T *end() const { return size_ ? data_ + size_ : data_; }
-  void pop_back() { if (size_) data_[--size_].~T(); }
-  void clear() { while (size_) pop_back(); }
+  void pop_back() {
+    if (size_) data_[--size_].~T();
+  }
+  void clear() {
+    while (size_) pop_back();
+  }
   Reservation prepare(size_t count) const { return Reservation(count, capacity_); }
   // Call after all participating buffers have successful reservations. Equal
   // or smaller replacements reuse capacity without a second tile allocation.
@@ -75,7 +86,8 @@ template<class T> class Vector {
     clear();
     if (reservation.data_) {
       release(data_, capacity_);
-      data_ = reservation.data_; capacity_ = reservation.count_;
+      data_ = reservation.data_;
+      capacity_ = reservation.count_;
       reservation.data_ = nullptr;
     }
     while (size_ < reservation.count_) new (data_ + size_++) T();
@@ -86,8 +98,11 @@ template<class T> class Vector {
     if (reservation.data_) {
       for (size_t i = 0; i < size_; ++i) new (reservation.data_ + i) T(std::move(data_[i]));
       const auto previous = size_;
-      clear(); release(data_, capacity_);
-      data_ = reservation.data_; capacity_ = count; size_ = previous;
+      clear();
+      release(data_, capacity_);
+      data_ = reservation.data_;
+      capacity_ = count;
+      size_ = previous;
       reservation.data_ = nullptr;
     }
     while (size_ > count) pop_back();

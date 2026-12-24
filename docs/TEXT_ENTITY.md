@@ -42,7 +42,7 @@ A text in the top bar shows its value the same way.
 A board with the field (module `text_edit`) keeps a text's whole value, up to 1020 bytes (255 characters of four bytes),
 where any other state is cut to 160 bytes, so the field never sends back a value cut short. A board without it (the CYD
 and the other 4 MB boards) keeps 160 bytes, as for any state: its tile shows no more, and nothing there sends the value
-back. The add-on sends the whole value either way; the firmware cuts it as it reads it (`page_receiver.cpp`).
+back. The add-on sends the whole value either way; the firmware cuts it as it reads it (`receive_tile.h`).
 
 The catalogue's price for both types, 576 bytes (docs/TILE_MEMORY.md), is a full value of 255 two-byte characters
 (accented Latin, Greek, Cyrillic: the most the screens' fonts can show), estimated by `tools/estimate_tile_memory.py`,
@@ -106,11 +106,11 @@ requirement, so the add-on asks for a firmware update before it sends such a lay
 
 | Part | Files |
 |---|---|
-| What the tile shows | `tile_controls.h` (`text_entity`, `text_value`, `text_shown`), `runtime_tiles.h` (the value line, `detail_state`), `runtime_model.h` (`Tile::secret`, `available()` of an empty value), `page_receiver.cpp` (the state's length, `min`, `max`, `mode`) |
+| What the tile shows | `tile_controls.h` (`text_entity`, `text_value`, `text_shown`), `tile_line_lvgl.h` (the value line), `detail_lvgl.h` (`detail_state`), `runtime_model.h` (`Tile::secret`, `available()` of an empty value), `receive_tile.h` and `receive_types.h` (the state's length, `min`, `max`, `mode`) |
 | The field | `module_text_edit.h` (the spec, what the check does, the text area: `wrap`, `plan_area`, `caret_at`), `module_text_edit.cpp` (the page), `module_text_edit_view.h` |
 | The keyboard's arguments | `keyboard.h` (`Spec::chars`, `least`, `mask`, `field`, `Entry::at`, `place`, `caret`), `keyboard_lvgl.h`, docs/KEYBOARD.md |
-| What the app sends | `core.py` (`TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |
-| The editor | `model/tile-text.ts` (the value and its dots), `model/library.ts`, `model/layout.ts`, `TileInspector.vue` (the hint), `types.ts` and `server.py` (`text_edit`) |
+| What the app sends | `core/messages.py` (`TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |
+| The editor | `model/library.ts`, `model/layout.ts`, `TileInspector.vue` (the hint), `types.ts` and `routes/screen_view.py` (`text_edit`) |
 | The catalogue | `catalogue/text.yaml`, `catalogue/input_text.yaml` (their `mode` in `attributes`), `catalogue/_ha.json` |
 
 ## Tests

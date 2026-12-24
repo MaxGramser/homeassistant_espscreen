@@ -24,7 +24,10 @@ inline void camera_tick() {
 }
 
 inline void alert_picture_clear() {
-  if (alert_picture) { lv_obj_delete(alert_picture); alert_picture = nullptr; }
+  if (alert_picture) {
+    lv_obj_delete(alert_picture);
+    alert_picture = nullptr;
+  }
   if (alert_frame_icon) lv_obj_remove_flag(alert_frame_icon, LV_OBJ_FLAG_HIDDEN);
   // Its picture goes with it, a download on its way breaks off, and the frame's buffer is freed.
   loader.release(owners::ALERT);
@@ -32,21 +35,34 @@ inline void alert_picture_clear() {
   if (camera_thumb.release) camera_thumb.release();
 }
 
-// alert_show: the card gets its frame when the app announced a camera for it just before. A new alert closes the camera.
-inline void alert_prepare() {
-  camera_close();
-  alert_picture_clear();
-  const bool with_image = camera_supported() && alert_frame && !alert_announced.empty() &&
-                          esphome::millis() - alert_announced_at < camera_view::PENDING_MS;
-  alert_camera = with_image ? alert_announced : std::string();
-  alert_shown_at = esphome::millis();
-  alert_url.clear();
+// An alert arrived (alert_life.h, glass.take): the camera the app announced for it just before is its picture's.
+inline void alert_take(screen_alert::Alert &card) {
+  if (camera_supported() && alert_frame && !alert_announced.empty() &&
+      esphome::millis() - alert_announced_at < camera_view::PENDING_MS)
+    card.camera = alert_announced;
   alert_announced.clear();
+}
+
+// The card is made for an alert, one that came or one that waited behind it: its frame when it has a picture, and the
+// link where that came already.
+inline void alert_prepare(const screen_alert::Alert &card) {
+  alert_picture_clear();
+  const bool with_image = !card.camera.empty();
+  alert_camera = card.camera;
+  alert_number = card.number;
+  alert_url = card.url;
   if (alert_frame) {
     if (with_image) lv_obj_remove_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
   }
   alert_place(with_image);
+  // One that waited behind another: its picture is in the store still, and is on the card at once.
+  if (!card.url.empty()) pictures_round();
+}
+
+// An alert ended: its picture goes, also when it waited behind another (picture_rounds_lvgl.h, loader.forget).
+inline void alert_gone(const screen_alert::Alert &card) {
+  if (!card.camera.empty()) picture_retire(alert_key(card.camera, card.number));
 }
 
 // alert_dismiss: the frame goes, and so does its image.
@@ -57,18 +73,25 @@ inline void alert_clear() {
   if (alert_frame) lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
 }
 
+// The link of an alert's picture, handed to its life (packages/core.yaml binds it), and from there to the card when its
+// alert is on it (glass.picture); alert_want hands it to the loader.
+SD_GLOBAL std::function<void(const std::string &camera, const std::string &url)> alert_link_came;
+inline void alert_link(const std::string &url) { alert_url = url; }
+
 inline std::string camera_tag();
-// The app's answer: a link, or "" when it has no picture. It goes to the picture that asked (picture_loader::answer), and
-// the round right after starts the download, rather than the next tick (firmware 0.2.73+): the answer is most of the wait.
-// A stream the app made before the view asked (a ring's, the op doorbell's `l`): opened at once in the view's room,
-// which the link learns from the open (?room=WxH), where asking for one took 1.3 s of a ring's 1.54 s to its first
-// picture (docs/PLATFORM_PLAN.md 4.9). A link that fails leaves the view to ask, as every view does.
+// The app's answer: a link, or "" when it has no picture. It goes to the picture that asked (picture_loader::answer),
+// and the round right after starts the download, rather than the next tick (firmware 0.2.73+): the answer is most of
+// the wait. A stream the app made before the view asked (a ring's, the op doorbell's `l`): opened at once in the view's
+// room, which the link learns from the open (?room=WxH), where asking for one took 1.3 s of a ring's 1.54 s to its
+// first picture (docs/PLATFORM_PLAN.md 4.9). A link that fails leaves the view to ask, as every view does.
 inline void camera_link_now(const std::string &url) {
-  if (!camera_root || camera.stream.live || !live_view::is_stream(url) || live_view::is_own(url) || !live_wanted()) return;
+  if (!camera_root || camera.stream.live || !live_view::is_stream(url) || live_view::is_own(url) || !live_wanted())
+    return;
   const auto room = live_area();
   live_begin(url + (url.find('?') == std::string::npos ? "?" : "&") + "room=" + std::to_string(room.w) + "x" +
              std::to_string(room.h));
 }
+
 inline void camera_answer(const std::string &view, const std::string &entity, const std::string &url, uint32_t number) {
   if (!camera_supported()) return;
   const uint32_t now = esphome::millis();
@@ -106,18 +129,18 @@ inline void camera_answer(const std::string &view, const std::string &entity, co
     alert_announced_at = now;
     return;
   } else {
-    // The alert's link comes by itself; alert_want hands it to the loader.
-    if (entity != alert_camera || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
-    alert_url = url;
+    // The alert's link comes by itself, for the one on the card (alert_link below) or one that waits behind it.
+    if (alert_link_came) alert_link_came(entity, url);
   }
   pictures_round();
 }
 
-// LVGL's image widget is only built for a board whose profile draws images (LV_USE_IMAGE, features/camera.yaml); the CYD's has none.
-// `radius` rounds the picture's corners (the alert's, firmware 0.2.73+): LVGL 9.5's software renderer clips an image
-// to its own radius row by row with a one-row mask (radius_only in lv_draw_sw_img.c), without a layer; clip_corner on
-// the frame would draw the frame into a layer of its size instead.
-inline void camera_show(lv_obj_t *parent, lv_obj_t *&picture, lv_image_dsc_t *source, bool fresh_pixels, int32_t radius = 0) {
+// LVGL's image widget is only built for a board whose profile draws images (LV_USE_IMAGE, features/camera.yaml); the
+// CYD's has none. `radius` rounds the picture's corners (the alert's, firmware 0.2.73+): LVGL 9.5's software renderer
+// clips an image to its own radius row by row with a one-row mask (radius_only in lv_draw_sw_img.c), without a layer;
+// clip_corner on the frame would draw the frame into a layer of its size instead.
+inline void camera_show(lv_obj_t *parent, lv_obj_t *&picture, lv_image_dsc_t *source, bool fresh_pixels,
+                        int32_t radius = 0) {
 #if LV_USE_IMAGE
   if (!source || !source->data) return;
   if (!picture) {
@@ -129,12 +152,17 @@ inline void camera_show(lv_obj_t *parent, lv_obj_t *&picture, lv_image_dsc_t *so
     return;
   }
   if (!fresh_pixels && lv_image_get_src(picture) == source) return;
-  // The same buffer with new pixels, or another picture (the screensaver's next track, a map's other focus). LVGL keeps no decoded copy of an RGB565 image (its image cache is off in
-  // ESPHome's build), so drawing the area again shows them.
+  // The same buffer with new pixels, or another picture (the screensaver's next track, a map's other focus). LVGL keeps
+  // no decoded copy of an RGB565 image (its image cache is off in ESPHome's build), so drawing the area again shows
+  // them.
   lv_image_set_src(picture, source);
   lv_obj_invalidate(picture);
 #else
-  (void) parent; (void) picture; (void) source; (void) fresh_pixels; (void) radius;
+  (void) parent;
+  (void) picture;
+  (void) source;
+  (void) fresh_pixels;
+  (void) radius;
 #endif
 }
 }  // namespace runtime_tiles

@@ -193,7 +193,7 @@ EITHER_PLACEHOLDER = {'screen.date.top_bar': {'weekday', 'weekday_min', 'day', '
 # English that stays in the firmware on purpose, with why. Everything else a screen shows comes from the translations,
 # and `lint` fails on a new English text in the code, so it never slips back in.
 LINT_KEEP = {
-    # Statuses the app reads and acts on (screen_manager/app/server.py RESEND_STATES, the "Error" prefix): protocol.
+    # Statuses the app reads and acts on (screen_manager/app/manager/delivery.py RESEND_STATES, the "Error" prefix): protocol.
     'Synced', 'Loading tiles', 'Layout received', 'Resend needed', 'Ready for tile configuration',
     'Use the Easy Setup profile', 'Swipe test started', 'Heap walked', 'Kept pages set', 'no answer', 'Error: message too large',
     'Error: invalid message', 'Error: protocol version', 'Error: screen settings', 'Error: outdated tile',
@@ -203,6 +203,7 @@ LINT_KEEP = {
     'Configuration problem. Update add-on.', 'Session:', 'Error: obsolete message',
     'Error: layout', 'Error: invalid layout', 'Error: incomplete layout', 'Error: insufficient layout memory',
     'Error: outdated tile or configuration in state',
+    'Error: grid', 'Error: sections', 'Restarting', 'Call bench', 'layout applied, ',  # the last a log line
     # Only a log line or the rate limiter's reason shows these.
     # The live view's log of what lies over a live tile (runtime_tiles.h, drawn_over).
     'the top layer', 'the system layer', 'something on the page', 'another screen',
@@ -226,6 +227,9 @@ LINT_KEEP = {
     'a key of the board',
     'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
     'Standby from %s ignored: touch calibration is running', 'Standby from %s',
+    # The glass owner's log of which view makes way for which (glass_owner.h).
+    'a popup', 'the list to call', 'a camera', 'an alert', 'a call', 'the doorbell', 'the alarm',
+    '%s waits: %s has the glass', '%s makes way for %s', '%s has the glass again', 'a view that came before it',
     # An alert's log line on a board without a backlight to blink (alert_life.h, through the glass's say()).
     'no backlight blinks on this board',
     # The picture loader's log of a picture's steps (picture_loader.h, note()).
@@ -245,6 +249,7 @@ LINT_KEEP = {
     'Error', 'Starting', 'Enabled', 'Bypass',
     # Home Assistant's own values and units the code compares with, not words it shows.
     'None', 'Auto', 'Wh',
+    'card key ',  # what the touch guard calls a key of a card in the log
     # Placeholders of the YAML tree that the runtime tiles replace before a screen shows them, and profile defaults.
     'Lamp', 'Plug', 'Evening', 'All off', 'AC', 'Vacuum', 'Tile 7', 'Tile 8', 'Tile 9', 'Tile 10', 'Light', 'Light Color',
     'Climate', 'Example lamp',
@@ -252,15 +257,19 @@ LINT_KEEP = {
 LINT_FILES = ('components/smart_display/*.h', 'packages/core.yaml', 'packages/boards/*.yaml', 'packages/looks/*.yaml',
               'packages/features/*.yaml', 'packages/hardware/*.yaml')
 
+# The check of a page's drawing: it reads what LVGL drew and says in the log what is wrong with it.
+LINT_LEAVES = {'geometry_check_lvgl.h'}
+
 
 def linted_files():
     """The files lint() reads. Left out: lab boards (packages/boards/lab-*.yaml), which the responsive lab writes and
     never releases, and every log-only header (*_log.h, such as redraw_log.h): its words are what a developer reads in
     the log, never what a screen shows, so they stay English without a line each in LINT_KEEP.
-    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates."""
+    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates. LINT_LEAVES names the one
+    header that draws nothing of its own and still says what is wrong to a developer."""
     for pattern in LINT_FILES:
         for path in sorted(ROOT.glob(pattern)):
-            if not path.name.startswith('lab-') and not path.name.endswith('_log.h'):
+            if not path.name.startswith('lab-') and not path.name.endswith('_log.h') and path.name not in LINT_LEAVES:
                 yield path
 
 
@@ -279,8 +288,13 @@ def lint():
     keep = LINT_KEEP | board_names()
     found = []
     for path in linted_files():
+        logs = False  # inside a log statement or a static_assert, which goes on over more lines
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
             stripped = line.strip()
+            logs = logs or path.suffix != '.yaml' and ('ESP_LOG' in line or 'static_assert' in line)
+            if logs:
+                logs = not stripped.split('  //')[0].endswith((';', '\\'))
+                continue
             # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
             if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
                 continue
@@ -389,7 +403,7 @@ def frontend_words(url, codes):
 
 def ha_words(write):
     """screen.ha of every language from a Home Assistant (HA_URL and HA_TOKEN, or .esphome/ha_url and ha_token): its own
-    words for states, English included, so a screen says what Home Assistant says (Max, app 0.2.90)."""
+    words for states, English included, so a screen says what Home Assistant says (app 0.2.90)."""
     import asyncio
     import os
     try:

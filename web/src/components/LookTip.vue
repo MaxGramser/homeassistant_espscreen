@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tip beside a sensor just added as a meter (model/sensor-look.ts): how it should look, the meter's ring, tape and
 // bar, its graph or the plain value, as GrowTip offers a grown tile's controls. A look the pointer rests on is drawn on
-// the tile at once (stores/inspector.ts optionPreview), a click keeps it, Done or a click elsewhere keeps what it has.
+// the tile at once (useTilePreview), a click keeps it, Done or a click elsewhere keeps what it has.
 // Every look keeps the range the sensor started with, so trying them loses nothing. Only looks the screen draws for this
 // sensor are offered: the graph where Home Assistant keeps its history as a line (the same test the meter passed).
 import { useElementBounding, useEventListener, useTimeoutFn } from "@vueuse/core";
@@ -10,9 +10,9 @@ import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-
 import { t } from "../i18n";
 import { LOOK_KEYS, lookOf, lookOptions, type LookKey } from "../model/sensor-look";
 import { ownRange } from "../model/meter";
-import { setTileOptions } from "../editor/tiles";
+import { useTilePreview } from "../composables/useTilePreview";
+import { setTileOptions, withOptions } from "../editor/tiles";
 import { useDocumentStore } from "../stores/document";
-import { useInspectorStore } from "../stores/inspector";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import Icon from "./ui/Icon.vue";
@@ -20,7 +20,6 @@ import TileAnchor from "./TileAnchor.vue";
 
 const ui = useUiStore();
 const doc = useDocumentStore();
-const insp = useInspectorStore();
 const scr = useScreenStore();
 
 // It comes once the tile landed and the page settled, as the grow tip waits for the hand to rest.
@@ -35,26 +34,24 @@ const range = ref<[number, number] | null>(null);
 watch(open, (on) => { if (on) range.value = ownRange(tile.value?.options); });
 const now = computed(() => lookOf(tile.value?.options));
 // Each look in small, as the page draws the tile with it: a copy without the tile's id, so the look pointed at
-// (optionPreview) stays on the page's tile and never on the miniatures.
+// (useTilePreview) stays on the page's tile and never on the miniatures.
 const miniature = (key: LookKey) => {
   const { id: _id, ...rest } = tile.value!;
   return { ...rest, options: { ...(rest.options || {}), meter: undefined, min: undefined, max: undefined, ...lookOptions(key, range.value) } } as typeof rest;
 };
 
-function preview(key: LookKey | null) {
-  if (!tile.value?.id) return;
-  if (key === null || key === now.value) { insp.optionPreview = null; return; }
-  const { display, ...rest } = lookOptions(key, range.value);
-  // What the look leaves out (the ring's own look, a range) is left out of the drawn tile too.
-  insp.optionPreview = { tileId: tile.value.id, key: "display", value: display, with: { meter: undefined, min: undefined, max: undefined, ...rest } };
-}
+// What the look leaves out (the ring's own look, a range) is left out of the tile too.
+const changes = (key: LookKey) => ({ meter: undefined, min: undefined, max: undefined, ...lookOptions(key, range.value) });
+const look = useTilePreview(() => tile.value);
+const preview = (key: LookKey | null) => look.show(tile.value && key !== null && key !== now.value ? withOptions(tile.value, changes(key)) : null);
+look.offer(() => (open.value && tile.value ? LOOK_KEYS.map((key) => withOptions(tile.value!, changes(key))) : []));
 function pick(key: LookKey) {
   if (!tile.value) return;
-  insp.optionPreview = null;
-  if (key !== now.value) setTileOptions(tile.value, { meter: undefined, min: undefined, max: undefined, ...lookOptions(key, range.value) });
+  preview(null);
+  if (key !== now.value) setTileOptions(tile.value, changes(key));
 }
 function close() {
-  insp.optionPreview = null;
+  preview(null);
   ui.lookTip = null;
 }
 function never() {

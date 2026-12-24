@@ -1,15 +1,17 @@
 <script setup lang="ts">
-// The first layout (docs/AUTO_LAYOUT.md): the pages Tessera proposes for the open screen, drawn small as the screen will
-// show them, before they go in as one edit. On a screen that has tiles it asks whether they replace its pages or come
+// The first layout (docs/AUTO_LAYOUT.md): the pages Tessera proposes for the open screen, drawn small by the screen's own
+// firmware (LayoutPictures.vue), before they go in as one edit. On a screen that has tiles it asks whether they replace its pages or come
 // after them. The layout itself is model/auto-layout.ts, its glue editor/auto-layout.ts.
 import { computed, onMounted, ref, watch } from "vue";
 import { t } from "../i18n";
 import type { AutoResult } from "../model/auto-layout";
-import { placedTiles, sectionsOf, tilesIn, titleOf } from "../model/pages";
+import { allTiles, titleOf } from "../model/pages";
 import { applyLayout, draftEmpty, proposeLayout, type AutoMode } from "../editor/auto-layout";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
-import { glyph } from "../model/topbar";
+import type { Page } from "../types";
+import CanvasPicture from "./CanvasPicture.vue";
+import LayoutPictures from "./LayoutPictures.vue";
 import Icon from "./ui/Icon.vue";
 import UiChoiceCards from "./ui/UiChoiceCards.vue";
 
@@ -28,7 +30,6 @@ const cards = computed(() => [
 ]);
 const shown = computed(() => result.value?.layout.pages.filter((page) => page.tiles.length || page.sections?.length) ?? []);
 const aspect = computed(() => `${doc.screenShape.width} / ${doc.screenShape.height}`);
-const grid = computed(() => doc.documentGrid ?? { columns: 1, rows: 1 });
 let asked = 0;
 async function propose() {
   const ask = ++asked;
@@ -46,8 +47,8 @@ function make() {
   if (!ready.value || !result.value) return;
   if (applyLayout(result.value, mode.value)) emit("close");
 }
-const tileIcon = (entity: string) => glyph(entities.automaticIcon(entity));
-const entityOf = (content: { kind: string; entityId?: string }) => content.entityId ?? "";
+// What stands on a page, for who hears it.
+const pageWords = (page: Page) => allTiles(page).map((tile) => tile.appearance.label || (tile.content.kind === "entity" ? entities.entityName(tile.content.entityId) : "")).filter(Boolean).join(", ");
 onMounted(() => { dialog.value?.showModal(); propose(); });
 </script>
 
@@ -71,27 +72,18 @@ onMounted(() => { dialog.value?.showModal(); propose(); });
           <span v-if="result.sections"> · {{ t("editor.auto.summary_sections", { n: result.sections }, result.sections) }}</span>
           <span v-if="result.rooms"> · {{ t("editor.auto.from_rooms", { n: result.rooms }, result.rooms) }}</span>
         </p>
-        <ol class="thumbs" :aria-label="t('editor.auto.title')">
-          <li v-for="(page, index) in shown" :key="page.id" class="thumb">
-            <span class="thumb-title"><b>{{ index + 1 }}</b> {{ titleOf(result.layout, page) }}</span>
-            <div class="thumb-page" :style="{ aspectRatio: aspect, gridTemplateColumns: `repeat(${grid.columns}, 1fr)`, gridTemplateRows: `repeat(${grid.rows}, 1fr)` }">
-              <div v-for="section in sectionsOf(page)" :key="section.id" class="thumb-section"
-                :style="{ gridColumn: `${section.placement.column + 1} / span ${section.placement.columns}`, gridRow: `${section.placement.row + 1} / span ${section.placement.rows}` }">
-                <span class="thumb-head">{{ section.title }}</span>
-                <div class="thumb-inner" :style="{ gridTemplateColumns: `repeat(${section.placement.columns}, 1fr)`, gridTemplateRows: `repeat(${section.placement.rows}, 1fr)` }">
-                  <div v-for="tile in tilesIn(page, section)" :key="tile.id" class="thumb-tile" :title="tile.appearance.label"
-                    :style="{ gridColumn: `${tile.placement.column - section.placement.column + 1} / span ${tile.placement.columns}`, gridRow: `${tile.placement.row - section.placement.row + 1} / span ${tile.placement.rows}` }">
-                    <span class="mdi">{{ tileIcon(entityOf(tile.content)) }}</span><span class="thumb-label">{{ tile.appearance.label }}</span>
-                  </div>
-                </div>
+        <p v-if="result.own" class="own-room" id="auto-own-room"><Icon name="home" />{{ t("editor.auto.own_room", { room: result.own }) }}</p>
+        <LayoutPictures v-slot="{ picture }" :layout="result.layout">
+          <ol class="thumbs" :aria-label="t('editor.auto.title')">
+            <li v-for="(page, index) in shown" :key="page.id" class="thumb">
+              <span class="thumb-title"><b>{{ index + 1 }}</b> {{ titleOf(result.layout, page) }}</span>
+              <div class="thumb-page" :style="{ aspectRatio: aspect }" role="img" :aria-label="pageWords(page)">
+                <CanvasPicture v-if="picture(page.id)" v-bind="picture(page.id)!" />
+                <span v-else class="spin" aria-hidden="true"></span>
               </div>
-              <div v-for="{ tile, row, column } in placedTiles(page).filter((placed) => !placed.section)" :key="tile.id" class="thumb-tile" :title="tile.appearance.label"
-                :style="{ gridColumn: `${column + 1} / span ${tile.placement.columns}`, gridRow: `${row + 1} / span ${tile.placement.rows}` }">
-                <span class="mdi">{{ tileIcon(entityOf(tile.content)) }}</span><span class="thumb-label">{{ tile.appearance.label }}</span>
-              </div>
-            </div>
-          </li>
-        </ol>
+            </li>
+          </ol>
+        </LayoutPictures>
         <p v-if="result.leftOut" class="help">{{ t("editor.auto.left_out", { n: result.leftOut }, result.leftOut) }}</p>
       </template>
     </template>
@@ -113,18 +105,16 @@ header h2 { margin: 0; font-size: 18px; flex: 1; }
 .modes :deep(.choice-card) { min-width: 0; height: 100%; }
 .status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding: 28px 0; justify-content: center; }
 .summary { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+/* Where the layout starts, and why: the room the screen is in. */
+.own-room { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
+.own-room .ui-icon { font-size: 17px; color: var(--accent); }
 .summary b { color: var(--ink); font-weight: 600; }
 .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .thumb { display: grid; gap: 6px; min-width: 0; }
 .thumb-title { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thumb-title b { color: var(--muted); font-weight: 600; margin-right: 4px; }
-.thumb-page { display: grid; gap: 3px; padding: 4px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
-.thumb-section { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; padding: 2px 3px 3px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
-.thumb-head { font-size: 8.5px; font-weight: 650; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px 2px; }
-.thumb-inner { display: grid; gap: 2px; min-height: 0; }
-.thumb-tile { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: 1px 3px; border-radius: 4px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 8px; color: var(--ink-2); }
-.thumb-tile .mdi { font-size: 9px; color: var(--accent); flex: none; }
-.thumb-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb-page { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--glass-page, var(--surface-2)); box-shadow: 0 0 0 1px var(--line); }
+.thumb-page canvas { display: block; width: 100%; height: auto; }
 .help { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
 footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }

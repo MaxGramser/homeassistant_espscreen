@@ -40,7 +40,7 @@ import profiles  # noqa: E402
 # Top-level blocks that are ESP32 hardware wherever they live (board file or hardware package).
 HARDWARE_BLOCKS = ('esp32', 'psram', 'spi', 'i2c', 'ch422g', 'pca9554', 'tca9554', 'waveshare_io_ch32v003', 'esp_ldo',
                    'esp32_hosted', 'display', 'esp32_rmt', 'i2s_audio', 'flash_layout', 'xl9535', 'motion',
-                   'pi4ioe5v6408', 'power_management', 'chip_link')
+                   'pi4ioe5v6408', 'power_management', 'chip_link', 'sd_card')
 # An item anywhere that stands on a chip of the I2C bus the host leaves out (a clock, a motion sensor, an expander's pin)
 # goes with it, and so does an item that names one of those (a clock's write).
 ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408|pca9554|tca9554|ch422g): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
@@ -52,6 +52,8 @@ FUEL_GAUGES = ('bq27220', 'ina226')  # the INA226 measures the M5Stack Tab5's ba
 # interrupt or because the board has none (components/no_touch): the pace every polled panel here is read at. ESPHome's own default (50 ms) is slower than a finger's
 # interrupts, and LVGL's swipe would see reads without movement.
 INTERRUPT_TOUCH_INTERVAL = '20ms'
+# What an `!extend` of the touch panel may say of the hardware, which the SDL touchscreen does not take.
+TOUCH_HARDWARE = ('calibration', 'reset_pin', 'interrupt_pin', 'setup_priority')
 # The screen's audio: ESPHome's speaker, microphone and media player stand on the chip's I2S and codecs, which the host
 # has not. The host build leaves the audio packages out whole (features/audio*.yaml and a board's audio hardware under
 # hardware/, with the settings rows and the boot steps they bring), and these blocks wherever else they live (a board
@@ -324,8 +326,9 @@ def host_file(text, chain, rel):
         ids = re.findall(r'(?m)^    id: (\w+)', block)
         chain.outputs += ids
         chain.notes.append(f'{rel}: dropped output: ({", ".join(ids)})')
-    # A board's or a hardware file's own touch panel (it has a platform) goes; a feature's `!extend` stays, less the
-    # resistive panel's raw range (the SDL touchscreen reports pixels).
+    # A board's or a hardware file's own touch panel (it has a platform) goes; an `!extend` stays, less what is of the
+    # hardware: the panel's range (the SDL touchscreen reports pixels) and the lines a board adds to its touch part
+    # (hardware/parts/gt911.yaml).
     changes = []
     for key, start, end in top_blocks(text):
         if key != 'touchscreen':
@@ -341,8 +344,10 @@ def host_file(text, chain, rel):
                 chain.touch_interval = INTERRUPT_TOUCH_INTERVAL
             changes.append((start, end, ''))
             chain.notes.append(f'{rel}: dropped touchscreen: platform')
-        elif 'calibration:' in block:
-            changes.append((start, end, drop_sub(block, 4, 'calibration')))
+        else:
+            for hardware in TOUCH_HARDWARE:
+                block = drop_sub(block, 4, hardware)
+            changes.append((start, end, block))
     for start, end, new in reversed(changes):
         text = text[:start] + new + text[end:]
     # Boot steps that talk to an I2C expander (a panel's setup lines on some Waveshare boards).
@@ -372,7 +377,7 @@ INCLUDE = re.compile(r'!include\s+((?:[^\s{}]|\$\{[^{}]*\})+\.yaml)')
 
 
 def audio_fonts(source, seen=None):
-    """The `font:` blocks of an audio package and of the packages it includes (plain relative includes)."""
+    """The `font:` blocks of an audio package and of the packages it includes."""
     seen = set() if seen is None else seen
     if source in seen:
         return ''
@@ -381,9 +386,9 @@ def audio_fonts(source, seen=None):
     # Each block's items, without its `font:` line: the caller writes one block of them all.
     fonts = ''.join(text[start:end].split('\n', 1)[1] for _, start, end in blocks_of(text, 'font'))
     for include in INCLUDE.findall(text):
-        target = (source.parent / include).resolve()
-        if '${' not in include and target.is_file():
-            fonts += audio_fonts(target, seen)
+        # A path with a substitution (es8311/${AUDIO_TRANSPORT}.yaml): whichever file it takes, they lead to the same fonts.
+        for target in sorted(source.parent.glob(re.sub(r'\$\{[^{}]*\}', '*', include))):
+            fonts += audio_fonts(target.resolve(), seen)
     return fonts
 
 
@@ -755,6 +760,42 @@ PROBES = '''    - action: render_finger
               out += runtime_tiles::model.tiles[w.index].entity + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
             }
             ESP_LOGI("render", "slots %s", out.c_str());
+    # Every cover's view on the glass (cover_view_lvgl.h) as it is this moment: where it stands, what it is drawn at,
+    # where its handle is, what Home Assistant said and what is asked, and the run of its edge in pixels.
+    - action: render_covers
+      then:
+        - lambda: |-
+            std::string out;
+            for (auto *v : runtime_tiles::cover_view::views) {
+              if (!lv_obj_is_visible(v->obj)) continue;
+              lv_area_t a; lv_obj_get_coords(v->obj, &a);
+              const auto at = runtime_tiles::cover_view::lane(*v);
+              const auto &t = at.track;
+              const float middle = at.middle;
+              char line[320];
+              snprintf(line, sizeof(line), "%d:%d:%d:%d,%d,%d,%d:%d:%d:%.1f,%.1f,%.1f,%.1f:%.1f,%.1f,%.1f,%.1f,%.1f:%d:%d:%.1f;", v->tag, (int) v->bar, (int) v->turns,
+                       (int) a.x1, (int) a.y1, (int) lv_area_get_width(&a), (int) lv_area_get_height(&a), (int) at.way, (int) v->style,
+                       t.open, t.shut, t.length, middle, v->motion.drawn, v->motion.handle.value, v->motion.real, v->motion.asked, v->motion.finger,
+                       (int) v->moving, (int) v->ready, v->tilt.value);
+              out += line;
+            }
+            ESP_LOGI("render", "covers clock=%d %s", runtime_tiles::cover_view::clock != nullptr, out.c_str());
+    # What a finger does in a call, which an audio package hands to ESP Screens, to the log instead (the host has no audio).
+    - action: render_calls
+      then:
+        - lambda: |-
+            runtime_tiles::call_reports([](const std::string &action, const std::string &to, bool video, const std::string &key) {
+              ESP_LOGI("render", "call said action=%s to=[%s] video=%d key=%s", action.c_str(), to.c_str(), (int) video, key.c_str());
+            });
+    # The lights and skies on the glass (module_scene_tiles.cpp, docs/SCENES.md) as they are this moment.
+    - action: render_scenes
+      then:
+        - lambda: |-
+            #ifdef SD_MOD_SCENE_TILES
+            ESP_LOGI("render", "scenes card=%d %s", (int) runtime_tiles::card_open(), runtime_tiles::scene_tiles::describe().c_str());
+            #else
+            ESP_LOGI("render", "scenes none");
+            #endif
     # What each card on the glass says and how it is coloured, read back from its labels (a moment, not a picture):
     # entity|second line|icon codepoint|icon colour|circle colour|the card's box.
     - action: render_cards
@@ -812,7 +853,7 @@ PROBES = '''    - action: render_finger
                      runtime_tiles::header_name.c_str(), room ? lv_label_get_text(room) : "", (int) name.x1, (int) name.y1,
                      (int) name.x2, (int) name.y2);
             const auto &p = runtime_tiles::alert_parts;
-            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(p.card), LV_OBJ_FLAG_HIDDEN);
+            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(runtime_tiles::alert_pile_room()), LV_OBJ_FLAG_HIDDEN);
             // The words of the card as its labels hold them (LVGL ends a DOT label's text in dots where it is cut), before
             // the boxes: the harness reads both once the boxes' line is in.
             const auto words = [](lv_obj_t *label) { return label ? lv_label_get_text(label) : ""; };
@@ -865,7 +906,7 @@ ALARM_PROBE = '''    - action: render_alarm
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               lv_area_t a; lv_obj_get_coords(o, &a);
               return std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
@@ -883,7 +924,11 @@ ALARM_PROBE = '''    - action: render_alarm
             if (open) {
               lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
-              for (unsigned i = 0; i < detail_action_count; ++i) { modes += centre(detail_actions[i]) + ";"; check(detail_actions[i], "mode"); }
+              // The keys that send an action, and those that cannot now (a lock this screen may only lock); the keypad's below.
+              for (auto &k : card_keys) {
+                if (std::find(std::begin(alarm_keys), std::end(alarm_keys), k.obj) != std::end(alarm_keys)) continue;
+                if (k.does.waits || lv_obj_has_state(k.obj, LV_STATE_DISABLED)) { modes += centre(k.obj) + ";"; check(k.obj, "mode"); }
+              }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
@@ -891,7 +936,7 @@ ALARM_PROBE = '''    - action: render_alarm
               }
               ESP_LOGI("render", "alarm open=%d pad=%d back=%s title=[%s] status=[%s] line=[%s] modes=%s keys=%s faults=%s locked=%u",
                        (int) open, (int) alarm_pad_open(), centre(back).c_str(),
-                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), detail_status ? lv_label_get_text(detail_status) : "",
+                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), opened.status ? lv_label_get_text(opened.status) : "",
                        alarm_line ? lv_label_get_text(alarm_line) : "", modes.c_str(), keys.c_str(), faults.c_str(),
                        (unsigned) alarm_lock.remaining_s(esphome::millis()));
             } else {
@@ -900,13 +945,13 @@ ALARM_PROBE = '''    - action: render_alarm
             }
 '''
 # The vacuum card of the module (module_vacuum_card.h): whether it is open, its view, and the centre of every key with
-# its command, so a render can tap a room, a view or Start; a board without the module says so.
+# its name, so a render can tap a room, a view or Start; a board without the module says so.
 VACUUM_PROBE = '''    - action: render_vacuum
       then:
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             #ifdef SD_MOD_VACUUM_CARD
             ESP_LOGI("render", "vacuum open=%d %s", (int) open, vacuum_card::describe().c_str());
             // The larger tiles of robots on the glass (module_vacuum_tile.cpp): each slot's face and its parts.
@@ -927,7 +972,7 @@ MEDIA_PROBE = '''    - action: render_media
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               if (!o) return std::string();
               lv_area_t a; lv_obj_get_coords(o, &a);
@@ -937,15 +982,15 @@ MEDIA_PROBE = '''    - action: render_media
                       sh = lv_display_get_vertical_resolution(lv_display_get_default());
             std::string keys, faults;
             if (open) {
-              for (unsigned i = 0; i < detail_action_count; ++i) keys += centre(detail_actions[i]) + ";";
+              for (auto &k : card_keys) if (k.does.waits) keys += centre(k.obj) + ";";
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
                 if (a.x1 < 0 || a.y1 < 0 || a.x2 >= sw || a.y2 >= sh) faults += "part " + std::to_string(i) + " outside;";
               }
             }
             ESP_LOGI("render", "media open=%d back=%s pill=%s libkey=%s knob=%s keys=%s faults=%s | %s", (int) open,
-                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
-                     centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
+                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_widgets.pill).c_str(),
+                     centre(media_widgets.library_key).c_str(), centre(media_widgets.knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
 '''
 # Standby as Auto standby starts it, and the touch that ends it (the screensaver, firmware 0.29.0+).
@@ -962,7 +1007,7 @@ SAVER_PROBE = '''    - action: render_standby
             // The keys of a large cover tile on the glass (media_large.h): which, and the centre of each.
             std::string keys;
             for (auto &w : runtime_tiles::widgets) {
-              if (w.extra_mode != "media_large") continue;
+              if (w.drawn != runtime_tiles::Drawn::MEDIA_LARGE) continue;
               const std::pair<unsigned, const char *> parts[] = {{8, "0"}, {9, "1"}, {10, "2"}, {11, "minus"}, {13, "plus"}};
               for (const auto &part : parts) {
                 auto *key = w.parts[part.first];

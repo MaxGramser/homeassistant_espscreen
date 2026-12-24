@@ -1,0 +1,25 @@
+{
+  "display_information": {
+    "display_name": "Tessera Zoom",
+    "discover_type": "LISTED",
+    "install_type": "APP_DIRECTORY"
+  },
+  "oauth_information": {
+    "usage": "USER_OPERATION",
+    "development_redirect_uri": "http://127.0.0.1:8765/callback",
+    "production_redirect_uri": "",
+    "oauth_allow_list": ["http://127.0.0.1:8765/callback"],
+    "strict_mode": false,
+    "subdomain_strict_mode": false,
+    "scopes": [
+      { "scope": "meeting:read:list_meetings", "optional": false },
+      { "scope": "user:read:zak", "optional": false }
+    ]
+  },
+  "features": {
+    "products": [],
+    "embed": {
+      "meeting_sdk": { "enable": true, "enable_device": true, "devices": ["OTHER_DEVICES"] }
+    }
+  }
+}

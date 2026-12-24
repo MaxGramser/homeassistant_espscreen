@@ -1,4 +1,4 @@
-// The Build server card (BuildServerCard, the add-on's build_server.py, docs/BUILDS.md "When it builds here instead"):
+// The Build server card (BuildServerCard, the add-on's build_server/, docs/BUILDS.md "When it builds here instead"):
 // a server that could not install the ESPHome Tessera builds with cannot build until that is put right, and the card
 // says so with what to do and what the server said; a server that is merely on another version is told nothing.
 import { mount } from "@vue/test-utils";
@@ -9,7 +9,7 @@ import { useInventoryStore } from "../src/stores/inventory";
 import type { BuildServerView } from "../src/types";
 
 const t = (key: string, named: Record<string, unknown> = {}) => i18n.global.t(key, named);
-// What a build server says of an ESPHome it could not install, as the app hands it on (build_server.py _said): the
+// What a build server says of an ESPHome it could not install, as the app hands it on (build_server/ said): the
 // server's own sentence, then the last lines of its pip run. The reason here is made up.
 const SAID = "failed to install esphome==2026.11.1 for a remote build (exit 1): .7.2 (from esphome==2026.11.1) ... \nERROR: Could not build wheels for example-package";
 const view = (more: Partial<BuildServerView> = {}, theirs = "2026.10.1"): BuildServerView => ({
@@ -73,5 +73,17 @@ describe("a server on another ESPHome than Tessera's", () => {
       expect(card.find("#build-server-status").text(), theirs).toBe(t("editor.settings.build_server.status.online"));
     }
     expect(show(view({}, "2026.11.1")).find(".bs-server small").text()).toContain(t("editor.settings.build_server.version_same", { version: "2026.11.1" }));
+  });
+});
+
+describe("the debug information of builds on the server", () => {
+  it("is off until asked for, and what is kept can be downloaded", () => {
+    const off = show(view());
+    expect(off.find("#build-server-symbols").exists()).toBe(true);
+    expect(off.find("#build-server-kept").exists()).toBe(false);
+    const kept = show(view({ symbols: true, kept: [{ name: "kitchen", bytes: 56_687_064 }] })).find("#build-server-kept");
+    expect(kept.text()).toContain(t("editor.settings.build_server.symbols_kept"));
+    expect(kept.find("a").attributes("href")).toBe("api/build-server/symbols/kitchen");
+    expect(kept.find("a").text()).toContain("57 MB");
   });
 });

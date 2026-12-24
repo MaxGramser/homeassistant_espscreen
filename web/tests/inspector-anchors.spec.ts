@@ -124,20 +124,19 @@ describe("the screensaver's clock with its row at the head", () => {
   });
 });
 
-describe("a tile with itself at the head", () => {
+describe("a tile in its inspector", () => {
   const lamp = (): Tile => { appendTiles({ entity: "light.a", name: "", slot: 0 }); const tile = doc.layout!.tiles[0]; insp.openTile(tile); return tile; };
   const panel = (tile: Tile) => mount(TileInspector, { props: { tile: current(tile) } });
 
-  it("draws the tile as its page does, and the icon pointed at shows on it before it is picked", async () => {
+  it("is not drawn a second time there, and the icon pointed at shows on the page's tile before it is picked", async () => {
     const tile = lamp();
     const view = panel(tile);
-    expect(view.find(".tile-anchor .tile .nm").text()).toBe("Lamp");
-    // The settings stand under it as before.
+    // It stands on its page, with every choice on it at once.
+    expect([view.findComponent({ name: "TileFace" }).exists(), view.find(".bar-anchor").exists()]).toEqual([false, false]);
     expect(view.find(".insp-sec").exists()).toBe(true);
     await view.find(".style-section .choice-field").trigger("click");
     await view.findAll(".bar-part .icon-grid button")[1].trigger("pointerenter");
-    expect(insp.optionPreview).toEqual({ tileId: tile.id, key: "icon", value: "lamp" });
-    expect(view.find(".tile-anchor .tile .ic").text()).toBe(String.fromCodePoint(0xF06B5));
+    expect(insp.previewed(tile).options?.icon).toBe("lamp");
   });
 
   it("puts the icons in the place of the settings, and Done or Escape goes back", async () => {
@@ -147,27 +146,22 @@ describe("a tile with itself at the head", () => {
     expect(view.find("#tile-place b").text()).toBe("Icon");
     expect(view.find(".bar-part > .picker").exists()).toBe(true);
     expect(view.find(".insp-sec").exists()).toBe(false);
-    expect(view.find(".tile-anchor .tile").exists()).toBe(true);
+    // A click on an icon is the choice: the settings come back by themselves, with no Done to press.
     await view.find(".bar-part .icon-grid button").trigger("click");
     expect(current(tile).options?.icon).toBe("thermometer");
-    await view.find("#tile-done").trigger("click");
     expect(insp.iconPickerOpen).toBe(false);
     expect(view.find(".insp-sec").exists()).toBe(true);
-    // The tile's own icon opens them too; Escape closes them and keeps the tile's settings.
-    await view.find(".tile-anchor .tile .ic").trigger("click");
+    // Done leaves the icons without choosing one.
+    await view.find(".style-section .choice-field").trigger("click");
+    await view.find("#tile-done").trigger("click");
+    expect(insp.iconPickerOpen).toBe(false);
+    expect(current(tile).options?.icon).toBe("thermometer");
+    // Escape closes them too, and keeps the tile's settings.
+    await view.find(".style-section .choice-field").trigger("click");
     expect(insp.iconPickerOpen).toBe(true);
     insp.escape();
     expect(insp.iconPickerOpen).toBe(false);
     expect(insp.inspector).toEqual({ kind: "tile" });
-  });
-
-  it("goes to the Name field from the tile's name", async () => {
-    const tile = lamp();
-    const view = mount(TileInspector, { props: { tile: current(tile) }, attachTo: document.body });
-    await view.find(".tile-anchor .tile .nm").trigger("click");
-    await nextTick(); await nextTick();
-    expect(document.activeElement?.id).toBe("tile-name");
-    view.unmount();
   });
 
   it("chooses an action in the place under the tile, and Escape leaves the tap as it was", async () => {
