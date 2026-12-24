@@ -19,7 +19,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import profiles  # noqa: E402
+import tile_icons  # noqa: E402
 
 # How far a board has been tried, most first (STATUSES in tools/generate_board_shapes.py, boards.yaml `status`).
 TRIED = ('stable', 'new', 'experimental')
@@ -73,6 +75,9 @@ def drawn(entry, dpi):
     raw['DISPLAY_DPI'] = density(dpi, raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
+    # The editor shows any icon large where a build would bring it: a screen's own build holds only those of its pages.
+    if profiles.flash_mb(profiles.board_of(entry)) > 4:
+        values['LARGE_ICONS'] = ''.join(chr(int(code, 16)) for name, code in tile_icons.GLYPHS.items() if name not in tile_icons.BIG_GLYPHS)
     core = profiles.resolve(profiles.CORE.read_text(), values)
     texts = [profiles.resolve(path.read_text(), values) for path in profiles.files(entry)]
     lvgl = yaml.load(section(core, 'lvgl'), Loader=_Loader)['lvgl']

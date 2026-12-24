@@ -3587,6 +3587,7 @@
         "size_xl": "XL",
         "icon_size": "Dimensione dell'icona",
         "icon_size_hint": "Grande dove il tasto ha spazio.",
+        "icon_size_waits": "Sullo schermo diventa grande con il prossimo aggiornamento. In Impostazioni dello schermo, Icone puoi farlo subito, dopo aver salvato.",
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
@@ -5618,6 +5619,7 @@
       "on_screen": "Su questo schermo",
       "none_yet": "Ancora nessuna. Scegli tra le icone qui sotto.",
       "waiting": "1 icona attende una compilazione | {n} icone attendono una compilazione",
+      "large_waiting": "1 icona diventa grande con la prossima compilazione | {n} icone diventano grandi con la prossima compilazione",
       "leaving": "1 icona sparisce con la prossima compilazione | {n} icone spariscono con la prossima compilazione",
       "changes": "Compila per portare queste modifiche sullo schermo. Ci vogliono alcuni minuti e lo schermo si riavvia.",
       "build": "Compila {name}",

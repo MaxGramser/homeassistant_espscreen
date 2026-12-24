@@ -72,13 +72,20 @@ inline void center_icon(lv_obj_t *icon) {
   lv_obj_align(icon, LV_ALIGN_CENTER, dx, dy);
 }
 
+// The big icon font when it has this icon, else null: the one way to a large icon. A build brings what the firmware
+// draws large by itself and what its screen's own pages show large (docs/ICONS.md, "The large size"), so any other icon
+// keeps its usual size, never an empty box (tests/test_large_icons.py holds every use of the font to this).
+inline const lv_font_t *large_icon_face(const std::string &glyph) {
+  return font_has(big_icon_font, glyph) ? big_icon_font : nullptr;
+}
+
 // The icon on a tile's key grows with its key (docs/RESPONSIVE.md, "The icon on a key"): the largest of the board's
 // icon faces that stays within three fifths of the key's shorter side, the small face where none does. A large glass
 // has keys of 12 mm and more, on which the one small icon every key had read as a speck. No face of its own, so no
 // flash.
 inline const lv_font_t *key_icon_face(int w, int h, const char *glyph) {
   const lv_font_t *best = mini_icon_font ? mini_icon_font : cell_icon_face();
-  for (const auto *face : {cell_icon_face(), big_icon_font})
+  for (const auto *face : {cell_icon_face(), large_icon_face(glyph)})
     if (face && best && lv_font_get_line_height(face) > lv_font_get_line_height(best) &&
         lv_font_get_line_height(face) * 5 <= std::min(w, h) * 3 && font_has(face, glyph))
       best = face;

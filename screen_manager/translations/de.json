@@ -3587,6 +3587,7 @@
         "size_xl": "XL",
         "icon_size": "Symbolgröße",
         "icon_size_hint": "Groß, wo die Taste Platz dafür hat.",
+        "icon_size_waits": "Auf dem Bildschirm wird es mit dem nächsten Update groß. Unter Bildschirmeinstellungen, Symbole geht das auch sofort, sobald du gespeichert hast.",
         "icon_size_normal": "Normal",
         "icon_size_large": "Groß",
         "kinds": {
@@ -5618,6 +5619,7 @@
       "on_screen": "Auf diesem Bildschirm",
       "none_yet": "Noch keine. Wähle aus den Symbolen unten.",
       "waiting": "1 Symbol wartet auf das Erstellen | {n} Symbole warten auf das Erstellen",
+      "large_waiting": "1 Symbol wird mit dem nächsten Erstellen groß | {n} Symbole werden mit dem nächsten Erstellen groß",
       "leaving": "1 Symbol verschwindet beim nächsten Erstellen | {n} Symbole verschwinden beim nächsten Erstellen",
       "changes": "Erstelle die Firmware neu, um diese Änderungen auf den Bildschirm zu bringen. Das dauert ein paar Minuten, und der Bildschirm startet neu.",
       "build": "{name} erstellen",

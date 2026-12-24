@@ -30,6 +30,9 @@ substitutions:
   # translation file says `"script": "cyrillic"` (a test as well).
   SCRIPT_GLYPHS_CYRILLIC: "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№"
   SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else "" }'
+  # The icons this screen shows large, beyond those the big icon font always has (docs/ICONS.md, "The large size"). Tessera
+  # writes them into the screen's plugins file before each build, from what stands on its pages.
+  LARGE_ICONS: ""
   # Swipe between pages on a screen that has stored no choice of its own: off, as every screen set up before had it, so
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
@@ -1057,6 +1060,9 @@ api:
                     // cover_rows (firmware 0.57.0): a cover card lays out what its room holds (cover_tile.h), so ESP
                     // Screens sends a card one row high its slats and a 1x1 card its control, which it draws when they fit.
                     features.add("cover_rows");
+                    // large_icons (firmware 0.79.0, docs/ICONS.md "The large size"): the big icon font holds only what this
+                    // build was given, so the editor can say which icon waits for a build; an older one had them all.
+                    features.add("large_icons");
                     // media_rows: a taller player card draws its volume over its playback keys (volume_playback), so
                     // ESP Screens sends the pair; an older screen gets the keys.
                     features.add("media_rows");
@@ -1239,12 +1245,13 @@ font:
     glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The display step (firmware 0.17.0+): half a page's width, the flip clock's blocks and the bedside clock
-  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); only the digits and the colon.
+  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); the digits, the colon and the dash of a
+  # time that is not known yet, as every digit font has them (tests/test_font_set.py).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: display_digits
     size: ${FONT_DISPLAY_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The bedside clock's own step (firmware 0.8.0+), only where the whole page takes a fifth larger digits than the display
   # step; elsewhere it stays at 8 px and the clock takes the display step (packages/looks/shared/digits.yaml).
@@ -1252,7 +1259,7 @@ font:
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
   # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
@@ -1260,14 +1267,14 @@ font:
     id: tile_digits
     size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The climate card's setpoint, large enough to read across the room; a humidifier's in percent (firmware 0.42.0+).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: setpoint_digits
     size: ${FONT_SETPOINT_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
 
   # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE), the same glyphs either way.
   - file: "${FONT_DIR}/${TILE_NAME_FONT_FILE}"
@@ -1777,6 +1784,7 @@ font:
       - "\U000F00EF" # calendar-check
       - "\U000F00EE" # calendar-blank
       - "\U000F0425" # power
+      - "\U000F0209" # eye-off
       - "\U000F0599" # weather-sunny
       - "\U000F0594" # weather-night
       - "\U000F0590" # weather-cloudy
@@ -1793,6 +1801,7 @@ font:
       - "\U000F05D6" # alert-circle-outline
       - "\U000F059C" # weather-sunset-up
       - "\U000F059B" # weather-sunset-down
+      - "${LARGE_ICONS}"
 
 
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"

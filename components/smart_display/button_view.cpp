@@ -180,17 +180,18 @@ void Face::choose_name_font() {
 
 // The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each other
 // match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with its words
-// and the font has the glyph: the boards with more than 4 MB of flash carry every icon in it (large-icons.yaml).
+// and the font has the glyph: a build brings the icons its screen's pages show large (LARGE_ICONS, docs/ICONS.md).
 void Face::choose_icon_font() {
   this->icon_font = this->w.icon_font;
   this->icon_h = this->glyph_h();
-  if (!this->b.large_icon || !this->icon || !big_icon_font || !font_has(big_icon_font, icon_for(this->t))) return;
+  const lv_font_t *const large = this->b.large_icon && this->icon ? large_icon_face(icon_for(this->t)) : nullptr;
+  if (!large) return;
   // Above words a large icon takes its font's height less the twelfth that a Material Design icon leaves empty at
   // either side, or a one-row key on a 4-inch glass would have no room for one over a name by a few pixels.
-  const int words = this->beside ? 0 : this->words_h(), big = lv_font_get_line_height(big_icon_font),
+  const int words = this->beside ? 0 : this->words_h(), big = lv_font_get_line_height(large),
             high = words ? big - big / 6 : big;
   if (high + (words ? words + this->gap : 0) > this->height) return;
-  this->icon_font = big_icon_font;
+  this->icon_font = large;
   this->icon_h = high;
 }
 

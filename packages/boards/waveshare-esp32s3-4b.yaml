@@ -18,7 +18,6 @@ packages:
   # The GT911, without a reset or interrupt line wired to anything the firmware drives.
   touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
-  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

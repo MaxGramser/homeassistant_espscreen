@@ -416,7 +416,7 @@ export type Screen = {
   shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; catalog?: BoardCatalog;
     // The board it is (boards.yaml): the preview draws with the sizes and fonts of that board's own firmware.
     board?: string;
-    // Whether its board has the flash for icons of its own and for every icon at the large size (docs/ICONS.md).
+    // Whether its board has the flash for icons of its own and for any icon at the large size (docs/ICONS.md).
     own_icons?: boolean;
     fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; icon_home?: number;
       watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };

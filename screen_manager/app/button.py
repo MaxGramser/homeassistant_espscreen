@@ -36,8 +36,8 @@ ALIGNS = ('left', 'right')
 # How large a button's name is (button_view.cpp, layout): the tile name's step, the headline, the large value, the large
 # title. Without one the screen chooses: the tile name's, and the headline on a key two rows tall where the name fits.
 SIZES = ('s', 'm', 'l', 'xl')
-# Its icon large (button_view.cpp, layout): the big icon font, which carries every icon on a board with more than 4 MB of
-# flash (packages/features/large-icons.yaml). Without it the icon has the size of a tile's icon.
+# Its icon large (button_view.cpp, layout): the big icon font, which on a board with more than 4 MB of flash holds every
+# icon this screen's pages show large since its last build (large_icons.py). Without it the icon has the size of a tile's.
 LARGE_ICON = 'l'
 # A button's colours: Home Assistant's theme colours (meter.COLORS, its frontend's THEME_COLORS), and pure white and pure
 # black, which Home Assistant's list has too.

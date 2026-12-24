@@ -57,9 +57,9 @@ class Files:
         fonts = self.manager.icons.font_lines(inbox) if inbox and getattr(self.manager, 'icons', None) else []
         if packages:
             lines += ['packages:', *packages, 'external_components:', *components]
-        if fonts:
-            lines += fonts
-        if not packages and not fonts:
+        large = self.manager.icons.large_lines(inbox) if inbox and getattr(self.manager, 'icons', None) else []
+        lines += large + fonts
+        if not packages and not fonts and not large:
             lines.append('{}')
         return '\n'.join(lines) + '\n'
 

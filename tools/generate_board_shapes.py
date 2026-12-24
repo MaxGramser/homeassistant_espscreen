@@ -173,7 +173,7 @@ def camera_of(values, side):
 
 
 # The fonts a screen's own icons join (screen_icons.FONTS, docs/ICONS.md).
-ICON_FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon', 'materialdesign_icons_big')
+ICON_FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon')
 
 
 def added_icons(board):

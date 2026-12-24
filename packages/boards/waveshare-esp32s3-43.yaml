@@ -16,7 +16,6 @@ packages:
   # The board: the chip, the CH422G expander, the GT911, the backlight line, the flash and the panel.
   hardware: !include ../hardware/waveshare-esp32s3-43.yaml
   look: !include ../looks/standard.yaml
-  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   backlight_always_on: !include ../features/backlight-always-on.yaml

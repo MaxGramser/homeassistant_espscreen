@@ -58,7 +58,6 @@ Then choose what the board includes:
   its range in the board file where it has them (`touchscreen: - id: !extend ts_touch`; the part's header says when).
   Another controller is written out in the board file as `touchscreen:` with `id: ts_touch`;
 - one look: `looks/standard.yaml`, or `looks/compact.yaml` for glass too small for it;
-- with more than 4 MB of flash, `features/large-icons.yaml`: every icon at the large size too (docs/ICONS.md);
 - how its touch panel is read: `features/capacitive-touch.yaml` (GT911, GSL3670: pixels, no calibration) or
   `features/resistive-touch.yaml` (XPT2046: calibrated on the glass, and the board states the raw range it measured,
   `TOUCH_CAL_*`), or `features/no-touch.yaml` for a board without a touch panel (docs/PAPER.md);

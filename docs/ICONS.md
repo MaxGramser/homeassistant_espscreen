@@ -7,8 +7,8 @@ chosen per screen in the editor: Screen settings, Icons, up to 500 icons in all.
 ## What it costs
 
 An icon is a bitmap in the firmware, once for each font that carries it, so it costs more on a sharper screen. The fonts
-are sized by the glass's density. One hundred extra icons, in the four fonts below, take about 210 KB on a Guition 4848S040
-and more than 600 KB on a Tab5. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
+are sized by the glass's density. One hundred extra icons, in the three fonts below, take about 85 KB on a Guition 4848S040,
+and one drawn large about 1.2 KB more. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
 
 500 is a limit of its own choice, so the flash stays free for what comes next: it fits every board with 8 MB or more. The
 fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
@@ -16,15 +16,36 @@ fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
 ## The large size
 
 The big icon font (`materialdesign_icons_big`, 64 px at 170 dpi) draws a large icon: on a button set to one (docs/BUTTON.md),
-on a card that fills its page, in a player without a cover. `packages/core.yaml` gives it the domains' own icons alone
-(`BIG_GLYPHS`). A board with more than 4 MB of flash includes `packages/features/large-icons.yaml` as well, written by
-`tools/generate_icons.py`, which adds the rest of the fixed set, so any icon can be large there. `tools/check_packages.py`
-fails on a board with room that lacks it and on a 4 MB board that has it. Where the font lacks an icon, the usual size
-stands in.
+on a card that fills its page, on the round key of a lock's card, in a player without a cover. It holds two lots:
 
-The rest of the set costs, with the glyph tables (2026-12-13, 320 icons, worked out with ESPHome 2026.11.1's own glyphs):
-382 KB at 170 dpi (the 4-inch Guition), 237 KB at 133 dpi, 618 KB at 217 dpi, 1,132 KB on the Tab5, 55 and 178 KB on the
-paper boards, whose icons take one bit a pixel.
+- **What the firmware draws large by itself**, in every build (`BIG_GLYPHS`): the domains' own icons, the weather, and what
+  comes over any page (a call, a camera's privacy screen).
+- **What this screen's own pages show large**, on a board with more than 4 MB of flash. Nobody picks those: right before
+  each build the app reads the saved layout (`screen_manager/app/large_icons.py`) and names the icon of every button and
+  every larger tile, in all the states its entity has, the keys that grow with such a tile, and what the card behind a
+  tile draws large, also behind a small one (a lock's states, a script's stop, what a player's library shows for an album
+  without a cover). At most 96, those a person set to large first.
+
+They travel as the substitution `LARGE_ICONS` in the screen's plugins file, which the font's list in `packages/core.yaml`
+ends with. It is a substitution, not an `!extend`, because a package from before it reads past a name it does not know,
+where ESPHome would stop at a glyph it finds twice.
+
+**The firmware asks before it draws large.** `large_icon_face` (`icon_centre_lvgl.h`) gives the big font only for an icon
+it has; any other icon keeps its usual size, so a list that is behind the layout is never an empty box.
+`tests/test_large_icons.py` fails when a source takes the font another way.
+
+An icon someone sets to large after the last build therefore stands in its usual size until the next one, whatever that
+build is for. The editor says so beside the choice and on the Icons page, whose Build button brings it now
+(`ScreenIcons.large_waiting`). A firmware that works this way says `large_icons` in its hello; one from before 0.79.0 had
+every icon large, and nothing is said about it.
+
+**Why not all of them.** On a board with an RGB panel or an ESP32-P4 the firmware runs from PSRAM
+(`execute_from_psram`): ESP-IDF copies all code and all fixed data there at boot, so a panel keeps its picture while the
+flash is written. Everything compiled in costs PSRAM there for as long as the screen is on, used or not, and that is the
+room pictures, cameras and sound need. Firmware 0.78.0 gave every such board the rest of the set large, through a package:
+382 KB at 170 dpi (the 4-inch Guition), 618 KB at 217 dpi, 1,132 KB on the Tab5, and a photo of 1024 x 600 no longer
+fitted on a board with 8 MB (GitHub #615). `tools/check_packages.py` fails on a package that extends the big font. The rule
+for anything new: a font, a table or a picture that only some screens show comes with the build of the screens that show it.
 
 ## An icon in the fixed set
 
@@ -40,8 +61,8 @@ of its three parts by what it is for:
 
 The name and the codepoint are the font's: `fonts/materialdesignicons-webfont.ttf` is the font every board is built
 from, and the generator refuses a name whose codepoint is not the font's, or a codepoint the set has twice. A domain's
-own icon, the one a tile shows without a choice (`DEFAULTS`), also goes into the big font of a full-page card
-(`BIG_GLYPHS`, made from `DEFAULTS` and a few more).
+own icon, the one a tile shows without a choice (`DEFAULTS`), also goes into the big font (`BIG_GLYPHS`, made from
+`DEFAULTS` and a few more).
 
 Then `tools/generate_icons.py` writes what follows from the list, and `--check` fails while any of it is out of date
 (`tools/check.sh` runs it):
@@ -159,8 +180,8 @@ button that does it. A screen shows a chosen icon that it does not have yet as i
 blank. Save, the tile and the layout do not depend on a build.
 
 The icons travel in the screen's plugins file, `<name>.plugins.yaml` (docs/PLUGINS.md), the file this app already writes
-and attaches. It gets a `font:` part that extends the fonts carrying the whole fixed set, the big one as well, since a board that takes icons of its own has
-the whole set in it:
+and attaches. It gets a `font:` part that extends the three fonts carrying the whole fixed set, and the icons of its pages
+that are drawn large (above, "The large size"):
 
 ```yaml
 font:
@@ -171,11 +192,11 @@ font:
     glyphs: *own_icons
   - id: !extend watch_icon
     glyphs: *own_icons
-  - id: !extend materialdesign_icons_big
-    glyphs: *own_icons
+substitutions:
+  LARGE_ICONS: "\U000F0502\U000F04CF"
 ```
 
-A screen without icons of its own has no such part and builds as it always did.
+A screen without icons of its own has no `font:` part, and one that shows nothing large no `substitutions:`.
 
 Four things to keep in mind when you change this:
 
@@ -187,7 +208,7 @@ Four things to keep in mind when you change this:
   them into `boards.json` (`added_icons`, per font), and the file leaves such an icon out of the fonts that already
   have it and adds it to the others, so the screen can still use it everywhere. A package that extends one of these
   fonts needs nothing more: the generator finds it, and `tests/test_screen_icons.py` holds the two together.
-- The four font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
+- The three font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
   `tests/test_screen_icons.py` checks they exist.
 - A build that fails puts the file back to `built`, so a later update of that screen does not fail on the same list.
 

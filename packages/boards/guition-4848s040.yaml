@@ -13,7 +13,6 @@ packages:
   touch_panel: !include ../hardware/parts/gt911.yaml
   # Every size of the standard look, scaled to DISPLAY_DPI below. This glass is where that look was drawn.
   look: !include ../looks/standard.yaml
-  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   # The backlight's own settings, Backlight PWM and Dimmest level (Extras; their rows are BOOT_BOARD_SETTINGS below).
