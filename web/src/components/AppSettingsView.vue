@@ -157,10 +157,11 @@ const auto = computed(() => Boolean(u.value?.auto));
 // A build server that could not install the ESPHome Tessera builds with has to be updated (model/build-server.ts): the
 // row says so, with a badge, so nobody has to open the part to learn why builds are slow.
 const serverUpdate = computed(() => needsUpdate(inv.inventory.build_server));
-// The ESPHome every screen builds with here, and the month a screen accepts elsewhere (esphome_series.py on the firmware's
-// side): 2026.11.1 builds in 2026.11.
+// The ESPHome every screen builds with here, and the months a screen accepts elsewhere: this one's own, 2026.11 for
+// 2026.11.1, and the later ones of ACCEPTED in the firmware's esphome_series.py (tests/test_idf_pins.py holds the two together).
+const LATER_MONTHS = ["2026.12"];
 const esphome = computed(() => inv.inventory.esphome || "");
-const esphomeMonth = computed(() => esphome.value.split(".").slice(0, 2).join("."));
+const esphomeMonth = computed(() => [esphome.value.split(".").slice(0, 2).join("."), ...LATER_MONTHS].join(" / "));
 const buildsLine = computed(() => {
   const server = inv.inventory.build_server?.server;
   if (!server) return t("editor.settings.parts.builds.no_server");

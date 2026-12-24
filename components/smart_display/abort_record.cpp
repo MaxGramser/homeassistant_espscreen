@@ -12,7 +12,11 @@
 #include <esp_memory_utils.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#if __has_include(<freertos/freertos_debug.h>)
+#include <freertos/freertos_debug.h>  // public from ESP-IDF 6 (ESPHome 2026.12)
+#else
 #include <esp_private/freertos_debug.h>
+#endif
 #include <esp_system.h>
 
 namespace abort_record {

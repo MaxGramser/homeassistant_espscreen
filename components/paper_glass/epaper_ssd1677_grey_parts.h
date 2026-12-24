@@ -26,6 +26,7 @@
 #include "esphome/core/defines.h"
 #ifdef USE_EPAPER_SSD1677_GREY_PARTS
 #include "esphome/components/epaper_spi/epaper_spi_ssd1677_gray4.h"
+#include "esphome/core/version.h"
 
 namespace esphome::epaper_spi {
 
@@ -36,6 +37,15 @@ class EPaperSSD1677GreyParts : public EPaperSSD1677Gray4 {
       : EPaperSSD1677Gray4(name, width, height, init_sequence, init_sequence_length) {}
 
  protected:
+  // ESPHome's own two, under the names each version has for them: whether this update is a partial one, and the bytes in
+  // a row of a plane.
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+  bool partial_now_() const { return this->is_partial_refresh_(); }
+  size_t plane_row_bytes_() const { return this->mono_row_length_(); }
+#else
+  bool partial_now_() const { return this->is_partial_push_(); }
+  size_t plane_row_bytes_() const { return this->plane_row_length_(); }
+#endif
   bool transfer_data() override;
   bool after_refresh() override;
   // Before a partial refresh: the pixels it would leave, told as the other half in the frame it compares against.

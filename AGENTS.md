@@ -145,8 +145,9 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   well), what those take in with a range of their own is held by `components/smart_display/idf_pins.py`, what the
   packages fetch is a commit or a release, never a branch, and the Python packages the app adds and ESP-IDF's own are
   one version each (`screen_manager/requirements.txt`, `screen_manager/idf/`). A screen builds only with the app's month
-  of ESPHome (`esphome_series.py`). A new library comes with its version and its row; a pin moves only on purpose, in a
-  change of its own, after a build from an empty component mirror. Choose what is pinned over what is newest.
+  of ESPHome and the later ones its firmware was made for (`esphome_series.py`). A new library comes with its version
+  and its row; a pin moves only on purpose, in a change of its own, after a build from an empty component mirror. Choose
+  what is pinned over what is newest.
   `tests/test_idf_pins.py` fails on a range.
 - **Compatibility.** Preserve the data schema, protocol compatibility, unique keys and screen preferences. Test updates
   against existing data (`tests/test_compat_0431.py` keeps every layout saved by 0.4.31). Don't publish an unknown
@@ -227,7 +228,7 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
   every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). Everything
-  builds with the app's ESPHome alone (`min_version` is that one, and a screen refuses a later month), and nothing is
+  builds with the app's ESPHome alone (`min_version` is that one, and a screen takes no later month but those in `esphome_series.py`), and nothing is
   built at night: everything is pinned, and main moves only in a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and

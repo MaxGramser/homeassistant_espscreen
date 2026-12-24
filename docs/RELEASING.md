@@ -357,6 +357,11 @@ On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Gu
 15.0 KB of flash.
 On 2026-12-22 the clock's faces, once in small functions of their own, left the 4-inch Guition 5.7 KB (`render_flip`):
 they went to `clock_tile.cpp`, and every margin is over the floor again.
+On 2026-12-23 ESPHome 2026.12 (GCC 15, whose code is a little larger) failed the link of the SenseCAP Indicator on
+`climate_scale`: the climate card's drawing went to `climate_view.cpp`. The reTerminal Sticky then had 4.6 KB left on
+`render_graph` and the 4-inch Guition 8.8 KB: it went to `graph_tile.cpp`, and the margins of main.cpp there are 42.6 KB
+and 48.4 KB. The tightest is now LVGL's own `lv_draw_sw_mask.c` on the CYD, 12.9 KB. The two units cost the CYD 2.4 KB of
+flash (1,856,192 bytes on 2026.12, 1,848,528 on 2026.11: 91 % of its slot).
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own
@@ -373,8 +378,8 @@ Screens build their firmware from the packages of their app's release (or main, 
 ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. Since
 2026-12-04 the packages' `min_version` (in `packages/core.yaml`) is the app's own ESPHome, 2026.11.1 (it was 2026.6.2):
 one ESPHome to build and test with, and an ESPHome Device Builder older than that refuses the build with ESPHome's own
-message. A later month than the app's is refused as well (below), so everything is built and tested with the add-on's
-ESPHome alone (since 2026-12-08: no build on an older or a newer one, at a release or at night). Someone who builds a
+message. A later month is refused as well, but for the ones the firmware was made to build with (below), so everything
+is built and tested with the add-on's ESPHome (since 2026-12-08: no build on another one at a release or at night). Someone who builds a
 screen with another ESPHome, on an ESPHome Device Builder or a build server of their own, is told which one to use and
 gets the refusal otherwise; the editor's Settings, Builds and the app's documentation say the version.
 
@@ -395,11 +400,11 @@ here instead"), so a fix that a newer ESPHome has is made here, or written down 
 
 Staying holds back the ESPHome a screen is built with elsewhere as well. A screen's YAML stands in the ESPHome folder,
 so an ESPHome Device Builder beside the app offers to build it with the ESPHome it moves to every month: one nobody
-built a screen with, which fails in the compiler (2026.12 on every board) or makes a firmware nobody tried. So the
-component every screen has refuses any month other than the app's (`SERIES` in
-`components/smart_display/esphome_series.py`, since 2026-12-08): the configuration stops with a message to install or
-update the screen from the app, before anything compiles. A patch release of the same month builds, and an older
-ESPHome is refused by `min_version`. A step to another ESPHome moves `SERIES` with the Dockerfile's `FROM`, and
+built a screen with, which fails in the compiler or makes a firmware nobody tried. So the component every screen has
+refuses any month that is not in `ACCEPTED` (`components/smart_display/esphome_series.py`, since 2026-12-08): the
+configuration stops with a message to install or update the screen from the app, before anything compiles. `ACCEPTED`
+is the app's month (`SERIES`) and the later months the firmware was made to build with. A patch release of such a month
+builds, and an older ESPHome is refused by `min_version`. A step to another ESPHome moves `SERIES` with the Dockerfile's `FROM`, and
 `tests/test_idf_pins.py` fails when the two say different months. A troubleshooting report is read with the ESPHome its
 screen was compiled with, which the report states (docs/REPORTS.md).
 
@@ -408,6 +413,18 @@ When a step is asked for, moving the app's ESPHome (the `FROM` of `screen_manage
 builds with the LVGL it pins
 (web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
 icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
+
+**ESPHome 2026.12 beside the app's 2026.11** (since 2026-12-23) builds with ESP-IDF 6.1 and GCC 15 where 2026.11 has
+ESP-IDF 5.5 and GCC 14, from the same sources and the same pins. What differs is told apart where it stands: the header
+of the task snapshots (`abort_record.cpp`, `loop_record.cpp`), the panel's colour format (`glass_dsi.cpp`,
+`glass_rgb.cpp`), the answer to an action (`keep_answer()` in `actions_lvgl.h`), the e-paper driver of the reTerminal
+Sticky (`epaper_ssd1677_grey_parts.h`, `grey_parts.py`), and two libraries that need a flag there
+(`esp_aec/__init__.py`). ESPHome's new defaults for an SD card's buffers are set back to what screens had
+(`sd_card/__init__.py`).
+An sdkconfig option set beside ESPHome's own opposite is settled the other way by ESP-IDF 6, without a word: use
+ESPHome's option where it has one (`compiler_optimization` in `esp32p4-core.yaml`). To accept a further month: build
+the `SAMPLE` boards with it, compare each build's `sdkconfig.<name>` with what its `.esphomeinternal` asked for, look for
+every `--wrap` symbol in the image, and add the month to `ACCEPTED` and to `LATER_MONTHS` in `AppSettingsView.vue`.
 
 ## Libraries a screen builds with
 

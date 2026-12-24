@@ -44,7 +44,7 @@ def _camera_orientation(value):
 
 
 def _esphome_of_the_app(config):
-    """A screen builds with the month of the app's ESPHome, no newer one (esphome_series.py)."""
+    """A screen builds with the months of ESPHome its firmware was built with, no other (esphome_series.py)."""
     from esphome.const import __version__
 
     if not esphome_series.fits(__version__):
