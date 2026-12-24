@@ -1,6 +1,7 @@
 ## Unreleased
 - **An ESP32-P4 screen is back much sooner after a restart or an update.** On a screen whose Wi-Fi chip has older firmware, Home Assistant had to wait more than 40 seconds after every start; now it is about 12. Thanks to @mjcumming (GitHub #583).
 - **A Wi-Fi network you chose on your phone stays after an update.** A screen that got its network through its own hotspot forgot it with every new firmware and asked for it again. It now keeps it, until you change the Wi-Fi in ESPHome's `secrets.yaml`. The first update to this version may still ask once more.
+- **A weather tile no longer uses up a small screen's memory.** The forecast by the hour was kept in the few kilobytes inside the chip, and on a full Waveshare 4.3 there was no room left for it, so the screen restarted. It now goes in the large memory.
 
 ## 0.4.129 (firmware 0.80.0)
 - **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.

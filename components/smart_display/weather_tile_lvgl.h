@@ -236,8 +236,8 @@ inline bool render_week(Widgets &w, const Tile &t, const TileWeather &now, int w
 
 // The columns' days: the coming ones, or for a tile set to the next hours a column per hour from the running one (its
 // time, its condition, its temperature, no low and no pill): the CYD's double card is too low for the week's one line.
-inline std::vector<Forecast> forecast_hours(const Tile &t) {
-  std::vector<Forecast> hours;
+inline roomy::List<Forecast> forecast_hours(const Tile &t) {
+  roomy::List<Forecast> hours;
   const auto chart = weather_chart_of(t, true);
   for (const auto &column : weather_week::hour_columns(chart.hours, chart.now, forecast_tile::DAYS)) {
     Forecast f;
@@ -260,7 +260,7 @@ inline std::string rain_words(const Forecast &f) { return screen_text::percent((
 
 // What the plan asks of the words and the faces (forecast_tile::layout).
 inline forecast_tile::Metrics forecast_metrics(const TileWeather &now, const ForecastFonts &font,
-                                               const std::vector<Forecast> &days, int count,
+                                               const roomy::List<Forecast> &days, int count,
                                                const std::string &long_line) {
   namespace ft = forecast_tile;
   ft::Metrics m;
@@ -296,7 +296,7 @@ inline forecast_tile::Metrics forecast_metrics(const TileWeather &now, const For
 struct ForecastTile {
   WeatherParts parts;
   const Tile &t;
-  const std::vector<Forecast> &days;
+  const roomy::List<Forecast> &days;
   const forecast_tile::Layout &plan;
   const ForecastFonts &font;
   const bool by_hour;
@@ -392,7 +392,7 @@ inline void render_forecast(Widgets &w, const Tile &t, int width, int height) {
   const TileWeather now = tile_weather(w, t);
   if (render_week(w, t, now, width, height)) return;
   const bool by_hour = t.display == "hourly" && t.extra().hours.size() >= 2;
-  const std::vector<Forecast> hours = by_hour ? forecast_hours(t) : std::vector<Forecast>{};
+  const roomy::List<Forecast> hours = by_hour ? forecast_hours(t) : roomy::List<Forecast>{};
   const auto &days = by_hour ? hours : t.extra().forecast;
   const int count = (int) std::min<size_t>(days.size(), ft::DAYS);
   const ForecastFonts font{
