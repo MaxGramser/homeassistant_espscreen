@@ -1,11 +1,11 @@
 {
  "firmware": {
   "full": {
-   "binary": "assets/firmware_preview-BtziM55p.bin",
-   "script": "assets/firmware_preview-script-Boc41jgV.bin"
+   "binary": "assets/firmware_preview-DUJIXkYY.bin",
+   "script": "assets/firmware_preview-script-CoOaC74q.bin"
   },
   "lite": {
-   "binary": "assets/firmware_preview_lite-CxoyKJeI.bin",
+   "binary": "assets/firmware_preview_lite-CWPsxMAt.bin",
    "script": "assets/firmware_preview_lite-script-DrfFlMuZ.bin"
   }
  },
