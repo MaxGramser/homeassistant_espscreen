@@ -14,7 +14,7 @@ import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen
+from . import engine_build, esphome_series, font_flash, hw_build, idf_pins, modules, p4_build, screen_text_gen, wifi_keep_hash
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -129,6 +129,7 @@ async def to_code(config):
         from esphome.components import wifi
 
         wifi.request_wifi_scan_results_listener()
+        await _keep_network(CORE.config, wifi)
     if "ota" in CORE.config:
         from esphome.components import ota
 
@@ -150,6 +151,7 @@ async def to_code(config):
         await _engine(config)
         # The libraries the registry components take in, at the versions a release was built with (idf_pins.py).
         CORE.add_job(idf_pins.job())
+        await _fonts(CORE.config)
     # The capability record's build half (hw.h, docs/PLATFORM_PLAN.md 3.3): what the configuration contains, a speaker, a
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):
@@ -158,6 +160,36 @@ async def to_code(config):
     if "sd_card" in CORE.config:
         cg.add_define("USE_SD_CARD")
     _tier(config)
+
+
+# ---- The network entered on the hotspot's page, kept over an update (wifi_keep.h) ----
+async def _keep_network(full_config, wifi):
+    networks = full_config["wifi"].get("networks") or []
+    # Without a network in the YAML ESPHome keeps it itself, under a key that never changes.
+    if not CORE.is_esp32 or "captive_portal" not in full_config or not networks:
+        return
+    from esphome.const import CONF_ID
+
+    wifi.request_wifi_connect_state_listener()
+    cg.add_define("USE_WIFI_KEEP")
+    await cg.get_variable(full_config["wifi"][CONF_ID])
+    cg.add_global(cg.RawStatement('#include "esphome/components/smart_display/wifi_keep.h"'))
+    cg.add(cg.RawExpression(f"wifi_keep::begin({wifi_keep_hash.mark(networks)}u)"))
+
+
+# ---- The fonts of a board that runs from PSRAM stay in its flash (font_flash.py, docs/FONTS_IN_FLASH.md) ----
+async def _fonts(full_config):
+    if not font_flash.wanted(full_config) or not CORE.using_toolchain_esp_idf:
+        return
+    from esphome.components.esp32 import add_src_cmake
+    from esphome.const import CONF_ID, CONF_RAW_DATA_ID
+
+    fonts = full_config["font"]
+    add_src_cmake(font_flash.cmake([str(font[CONF_RAW_DATA_ID]) for font in fonts]))
+    cg.add_define("SCREEN_GLYPHS_IN_FLASH")
+    cg.add_global(cg.RawStatement('#include "esphome/components/smart_display/glyph_flash_font.h"'))
+    made = [str(await cg.get_variable(font[CONF_ID])) for font in fonts]
+    cg.add(cg.RawExpression(f"glyph_flash::hook({{{', '.join(made)}}})"))
 
 
 # ---- The tier and its modules (modules.py, docs/MODULES.md) ----

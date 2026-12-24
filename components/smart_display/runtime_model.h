@@ -436,8 +436,8 @@ struct Extra {
   std::vector<std::string> keypad;
   // Weather: up to seven days and the next hours (weather_week::HOURS), and the attributes its card shows as Home
   // Assistant's more-info dialog does.
-  std::vector<Forecast> forecast;
-  std::vector<Hour> hours;
+  roomy::List<Forecast> forecast;  // PSRAM first: an hourly week is kilobytes (weather_week.h)
+  roomy::List<Hour> hours;
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
 #ifdef SD_MOD_SCENE_TILES
   weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
