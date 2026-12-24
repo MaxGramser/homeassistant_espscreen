@@ -78,8 +78,11 @@ opens, as on every tile.
 Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
 tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
 only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
-light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, when Home
-Assistant refuses, or after a minute (`vacuum_live.h`).
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, or when Home
+Assistant refuses. After a minute without a sign the tile says what Home Assistant says, and "No response".
+
+Pause, Stop and Dock say **Paused**, **Idle** and **Returning** from the tap in the same way, and have the same minute. All
+of them are one wish, `optimistic::Field::ROBOT` (docs/OPTIMISTIC.md, "A command to a device"), on every board.
 
 ### A floor
 
@@ -109,8 +112,9 @@ While it cleans and no new place comes, it turns small rounds where it was last 
   seconds). The more it was asked in the last day, the slower: the first `FREE` (an hour of looking) at that pace, then a gap
   that grows to thirty seconds (`SLOWEST`) by `DAY` questions and stays there. It slows down and never stops, and the screen
   drives the robot from one place to the next in the time between two, so a slower pace draws a coarser line, not a robot
-  that stands still. Nothing is asked for half an hour after two questions got no answer (`QUIET`),
-  except in the first minute and a half of a run (`SETTLING`): Roborock makes its map then, and a question waits it out.
+  that stands still. Nothing is asked for half an hour after three of five questions got no answer (`QUIET`),
+  and none counts in the first minute and a half of a run (`SETTLING`): Roborock makes its map then, and a question waits it
+  out. It does so for one or two questions as a run ends too, before its state says it goes home.
   Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
   whole all the same. A bench that measures asks along: count its questions too.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
@@ -187,7 +191,7 @@ screen with older firmware gets the keys too until it is updated.
   (`tests/test_vacuum_model.cpp`).
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
-  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what runtime_tiles.h reaches of it.
+  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with

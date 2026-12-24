@@ -48,10 +48,19 @@ MODULES = {
     # clock_tile_lvgl.h on its tiles. `clock_library` (firmware 0.60.0+): the tile and the screensaver draw its faces.
     "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": True,
                     "hello": ("clock_faces", "clock_library")},
+    # The clock tile's own page (module_clock_page.cpp, docs/CLOCK_FACES.md "The clock's page"): a tap or a hold on a
+    # clock tile opens the time with its seconds, how far the day, week, month and year have come, and the calendar's
+    # facts. It needs nothing from the add-on, so it says nothing in the hello; on lite the clock tile does nothing.
+    "clock_page": {"min_tier": "full", "define": "SD_MOD_CLOCK_PAGE", "preview": False, "hello": ()},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
+    # A camera's controls (docs/CAMERA.md, "Controls"): a panel beside or under the picture of its full view with the
+    # directions, the zoom, the day and night mode and its switches, as the app found them on the camera's device; lite
+    # opens the picture alone. Its screens say `camera_controls` where they draw camera pictures at all.
+    "camera_controls": {"min_tier": "full", "define": "SD_MOD_CAMERA_CONTROLS", "preview": False, "hello": ("camera_controls",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.
-    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False, "hello": ("call", "call_direct")},
+    "call": {"min_tier": "full", "define": "SD_MOD_CALL", "preview": False,
+             "hello": ("call", "call_direct", "call_room"), "units": ("call", "zoom_room")},
     # The template tile: a text Home Assistant renders from a template, as rows the app sends; lite is not offered it.
     "text_card": {"min_tier": "full", "define": "SD_MOD_TEXT_CARD", "preview": True, "hello": ("text_card",)},
     # A light's presets: round keys on its tile and its card that set a colour and a brightness; lite draws the slider.

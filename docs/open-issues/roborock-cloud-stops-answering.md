@@ -30,9 +30,11 @@ when the robot is on the local network for everything else.
 
 ## What was done
 
-The app asks each five seconds, only while somebody looks, at most 150 an hour and 500 a day, and is quiet for half an hour after two
-lost questions (`PACE`, `HOUR`, `DAY`, `QUIET` in `screen_manager/app/vacuum_live.py`). Then the robot stands where Home
-Assistant's last picture has it. Tests prove the rules; no run on a real robot has proven these numbers yet.
+The app asks each five seconds (`PACE`), only while somebody looks. The more it asked in the last day, the slower it asks: the
+first `FREE` (720) at that pace, then a gap that grows to 30 seconds (`SLOWEST`) by `DAY` (1500) questions; it never stops for
+the day. It is quiet for half an hour (`QUIET`) after three of the last five questions got no answer (`LOST`), and questions in
+the first 90 seconds of a run do not count (`SETTLING`). Meanwhile the robot stands where Home Assistant's last picture has it.
+All in `screen_manager/app/vacuum_live.py`.
 
 ## A first run with the budget (2026-12-16)
 
@@ -48,6 +50,28 @@ the first seconds of the run, where Roborock never answers; the brake never came
 takes at this pace. Home Assistant logs only the questions that fail, so the counts follow from the pace and the time looked.
 Still open: the day's limit (the evening of 2026-12-15 went silent after over a thousand, at 1.4 s and with two askers), and
 whether the pace or the sum decides.
+
+## A day of runs (2026-12-16)
+
+Nine runs between 09:36 and 18:09, each started as soon as the battery allowed, with the map on an awake screen throughout: some two
+thousand questions, nearly all at one in 5 s. 21 got no answer while the robot drove, every one with "Something went wrong creating
+the map", which Home Assistant says when its ten seconds are over. They are not spread over the day:
+
+- At a run's start, in its first minute: four starts of nine lost one or two. Roborock makes its map then.
+- As a run ends, up to two minutes before the state says the robot goes home: three ends of nine lost two each.
+- In the middle of a run: one, and one burst of eight in three minutes right after the app was restarted while the robot drove.
+  Why that burst came is not known.
+
+So the morning's brake after some 600 questions, taken for the cloud's limit, was the end of a run. After every brake the next
+questions were answered again. In a day of runs at 5 s the cloud never went silent; the evening of 2026-12-15 (1.4 s, two askers)
+is still the only refusal seen. Two changes followed: no lost question counts in a run's first 90 seconds, and the brake needs
+three lost of five instead of two, so that the two of a run's end are none. `FREE` and `DAY` stay as a margin, since no limit was
+found.
+
+In the evening, with the robot in its dock and the map opened now and then, four of a few questions got no answer as well, and the
+brake came on. In the dock that costs nothing: the robot stands where the picture has it.
+
+Not seen yet: a run that starts and ends under both changes.
 
 ## The deciding experiment
 

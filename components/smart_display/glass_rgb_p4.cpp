@@ -15,8 +15,10 @@
 
 static constexpr size_t REFILL_LINES = 40;
 
-extern "C" esp_err_t __real_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made);
-extern "C" esp_err_t __wrap_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config, esp_lcd_panel_handle_t *made) {
+extern "C" esp_err_t __real_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config,
+                                                  esp_lcd_panel_handle_t *made);
+extern "C" esp_err_t __wrap_esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *config,
+                                                  esp_lcd_panel_handle_t *made) {
   // The two buffers take turns, so a frame is an even number of them; a panel of another height keeps its own size.
   if (!config || config->bounce_buffer_size_px == 0 || config->timings.v_res % (2 * REFILL_LINES) != 0)
     return __real_esp_lcd_new_rgb_panel(config, made);

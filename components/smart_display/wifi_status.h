@@ -36,7 +36,7 @@ namespace wifi_status {
 
 struct Problem {
   bool shown = false;
-  bool hotspot = false;   // the board opens a hotspot, and it is up now
+  bool hotspot = false;  // the board opens a hotspot, and it is up now
   std::string ssid, password;
 };
 
@@ -51,21 +51,23 @@ inline int bars(int rssi) {
   if (rssi >= 0) return 0;  // 0 dBm or more is no reading: ESPHome says 0 or 31 while it holds no network
   return rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= WEAK_DBM ? 2 : 1;
 }
+
 inline int percent(int rssi) {
   if (rssi >= 0) return 0;
   const int p = 2 * (rssi + 100);
   return p < 0 ? 0 : p > 100 ? 100 : p;
 }
+
 inline bool weak(int rssi) { return rssi < WEAK_DBM; }
 
 struct Link {
-  bool wifi = false;        // the board has Wi-Fi and it is switched on
-  bool connected = false;   // ESPHome holds the network: joined and an address
-  bool joined = false;      // the access point took the screen, the address may still be on its way
-  bool hotspot = false;     // the board's own hotspot is up (ESPHome's ap:)
-  std::string ssid;         // the network it tries or holds
-  std::string address;      // its address while connected
-  int rssi = 0;             // dBm while connected
+  bool wifi = false;       // the board has Wi-Fi and it is switched on
+  bool connected = false;  // ESPHome holds the network: joined and an address
+  bool joined = false;     // the access point took the screen, the address may still be on its way
+  bool hotspot = false;    // the board's own hotspot is up (ESPHome's ap:)
+  std::string ssid;        // the network it tries or holds
+  std::string address;     // its address while connected
+  int rssi = 0;            // dBm while connected
   // The last scan: whether it found the network, and its signal there.
   bool scanned = false, seen = false;
   int seen_rssi = 0;
@@ -103,7 +105,8 @@ struct Signal {
   int rssi = 0;
   uint32_t asked_at = 0;
   bool held = false;
-  template <typename Ask> int read(uint32_t now, Ask ask) {
+  template <typename Ask>
+  int read(uint32_t now, Ask ask) {
     if (!held || now - asked_at >= RSSI_MS) {
       rssi = ask();
       asked_at = now;
@@ -116,6 +119,7 @@ struct Signal {
     rssi = 0;
   }
 };
+
 inline Signal signal;
 
 #if defined(USE_WIFI) && !defined(ESP_SCREEN_HOST)
@@ -126,6 +130,7 @@ struct Heard {
   volatile uint8_t reason = 0;
   volatile uint16_t failures = 0;
 };
+
 inline Heard heard;
 #ifdef USE_WIFI_SCAN_RESULTS_LISTENERS
 class ScanListener : public esphome::wifi::WiFiScanResultsListener {
@@ -141,7 +146,10 @@ class ScanListener : public esphome::wifi::WiFiScanResultsListener {
     bool seen = false;
     int best = -127;
     for (const auto &result : results)
-      if (result.matches(wanted)) { seen = true; best = std::max<int>(best, result.get_rssi()); }
+      if (result.matches(wanted)) {
+        seen = true;
+        best = std::max<int>(best, result.get_rssi());
+      }
     heard.seen_rssi = seen ? best : 0;
     heard.seen = seen;
     heard.scanned = true;
@@ -182,7 +190,12 @@ inline void watch(esphome::wifi::WiFiComponent *wifi) {
 #ifdef SCREEN_HOST_LINK
 // The preview and the host renders set these to draw a starting screen in any state; by default a good network, so the
 // top bar's Wi-Fi item has bars to show there, and no problem.
-inline Link host_link = [] { Link l; l.wifi = l.connected = l.joined = true; l.rssi = -58; return l; }();
+inline Link host_link = [] {
+  Link l;
+  l.wifi = l.connected = l.joined = true;
+  l.rssi = -58;
+  return l;
+}();
 inline Problem host_problem;
 #endif
 
@@ -240,7 +253,10 @@ inline Problem problem() {
   auto *wifi = esphome::wifi::global_wifi_component;
   if (wifi == nullptr || wifi->is_disabled()) return p;
   const uint32_t now = esphome::millis();
-  if (wifi->is_connected()) { lost_at = 0; return p; }
+  if (wifi->is_connected()) {
+    lost_at = 0;
+    return p;
+  }
   if (lost_at == 0) lost_at = now ? now : 1;
 #ifdef USE_WIFI_AP
   // ESPHome has the hotspot's settings only on a board built with one (USE_WIFI_AP).

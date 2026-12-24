@@ -12,7 +12,7 @@ person answers once:
 A rule names a plugin of the app's own index (never a link or a folder: a plugin cannot suggest itself), the feature
 of the board that calls for it (boards.json `features`, from the board's files), the first version worth suggesting,
 and the key of its reason (`editor.plugins.suggest.why.<why>` in the translations). A new rule is one line here and
-one sentence there; plugins.py, the wizard and the card read this table and know no plugin by name.
+one sentence there; plugins/fitting.py, the wizard and the card read this table and know no plugin by name.
 """
 
 # plugin: the id in the index; feature: what the board must have; since: the first version suggested; why: the reason.

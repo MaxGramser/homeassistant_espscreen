@@ -12,13 +12,10 @@
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
 # is added. Two entry files include this one: checkout/crowpanel5p4.yaml (a build on this computer) and
 # packages/crowpanel5p4.yaml (the package a screen builds from over GitHub).
-esphome:
-  # As every ESP32-P4 board (docs/CHIP_REVISIONS.md, "The ESP32-P4").
-  min_version: 2026.9.1
-
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, with this board's own pins below.
   hardware: !include ../hardware/esp32p4-c6.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
@@ -125,12 +122,7 @@ display:
       green: [GPIO14, GPIO13, GPIO12, GPIO11, GPIO10, GPIO9]
       blue: [GPIO8, GPIO7, GPIO6, GPIO5, GPIO4]
 
-# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's.
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
+  - id: !extend ts_touch
     reset_pin: GPIO36
     interrupt_pin: GPIO42
-    update_interval: 20ms

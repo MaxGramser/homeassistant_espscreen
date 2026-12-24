@@ -21,7 +21,8 @@ class Walk(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         import test_scaling
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         self.ha = ha = test_scaling.fake_ha(firmware='99.0.0')
         ha.states['calendar.house'] = {'state': 'off', 'attributes': {'friendly_name': 'House'}}
         ha.states['media_player.hall'] = {'state': 'idle', 'attributes': {'friendly_name': 'Hall', 'supported_features': 131072 | 512}}

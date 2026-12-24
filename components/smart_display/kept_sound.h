@@ -2,10 +2,11 @@
 // A sound file of ESP Screen Manager, kept by its name, and the screen's sound that plays once (docs/SOUNDS.md).
 //
 // The app chooses what a screen plays: a call's ringtone (a ring's `rt`, module_call.cpp), a doorbell's chime (a ring's
-// `ch`, module_doorbell.cpp) and an alert's tone (the op `sound`). Each message carries the link of a WAV file of the app
-// (docs/SCREEN_FILES.md) or `none` for silence. A Kept holds one such file: it downloads what a link names unless it has
-// it (file_fetch.h), reads it (wav.h) and keeps it in PSRAM until a link names another, so the next ring plays at once.
-// Its owner plays it on its own player; play() here is for a sound that belongs to no module (an alert's tone).
+// `ch`, module_doorbell.cpp) and an alert's tone (the op `sound`). Each message carries the link of a WAV file of the
+// app (docs/SCREEN_FILES.md) or `none` for silence. A Kept holds one such file: it downloads what a link names unless
+// it has it (file_fetch.h), reads it (wav.h) and keeps it in PSRAM until a link names another, so the next ring plays
+// at once. Its owner plays it on its own player; play() here is for a sound that belongs to no module (an alert's
+// tone).
 //
 // What it does not know: what a sound is for, and when it plays. Without a speaker (USE_SPEAKER) or the download
 // (SCREEN_PICTURES) there is nothing here, and each owner plays what it played before files came.
@@ -24,8 +25,8 @@
 
 namespace kept_sound {
 
-constexpr size_t MOST = 256 * 1024;   // the app sends at most 5 s of 16 kHz mono (160 KB); more is no sound of ours
-constexpr uint32_t WAIT_MS = 1500;    // what waits for a file on its way, before it plays without it
+constexpr size_t MOST = 256 * 1024;  // the app sends at most 5 s of 16 kHz mono (160 KB); more is no sound of ours
+constexpr uint32_t WAIT_MS = 1500;   // what waits for a file on its way, before it plays without it
 // The word for silence: what the app sends when someone chose no sound.
 inline bool silent(const std::string &link) { return link == "none"; }
 

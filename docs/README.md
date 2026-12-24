@@ -29,6 +29,8 @@
 - [EXTRA_HARDWARE.md](EXTRA_HARDWARE.md): a wall button, a temperature sensor or other parts on a screen's spare pins,
   through its Override YAML.
 - [CALLS.md](CALLS.md): calls between screens, the Call tile, echo and Do not disturb.
+- [SIGNALS.md](SIGNALS.md): events and actions for Home Assistant's automations, of a plugin or a part of the app (a recipe)
+- [ZOOM.md](ZOOM.md): a Zoom meeting as the other end of a call (an experiment)
 - [BOARD_STEPS.md](BOARD_STEPS.md): what there is to do with a board beyond its firmware, once (a second chip that takes
   a firmware of its own), as a page of New screen and a card above the screen; the recipe for a step and for a new kind
 - [SECOND_CHIP.md](SECOND_CHIP.md): Tessera's firmware for a board's second chip (the SenseCAP Indicator's RP2040), the
@@ -83,6 +85,8 @@
   panel kind, the streams, pictures, the capability record, the governor, the audio owner, plugins), the hard rules
   between them with the measurement behind each, where the add-on meets them, and what is built against what is still
   a plan. Read it first.
+- [APP_ARCHITECTURE.md](APP_ARCHITECTURE.md): the map of the app (ESP Screen Manager): its layers, how its code is written
+  and where to start.
 - [CATALOGUE.md](CATALOGUE.md): what a tile of each entity type can do, and adding an entity type.
 - [RESPONSIVE.md](RESPONSIVE.md): how one firmware fits every glass: looks, grids, the font set and card design rules.
 - [MODULES.md](MODULES.md): tiers and modules, the parts of the UI only boards with 8 MB of flash or more get (a recipe).

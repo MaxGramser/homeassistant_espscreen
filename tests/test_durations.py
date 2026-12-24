@@ -1,6 +1,6 @@
 """Home Assistant's way with a sensor's value (wishlist 107 and the meters' feedback): a duration in hours and minutes as
 its frontend writes it (durations.py), and its display precision set where Home Assistant keeps it (the entity registry,
-server.HomeAssistant.set_display_precision)."""
+HomeAssistant.set_display_precision)."""
 import asyncio
 import sys
 import types
@@ -54,7 +54,7 @@ class Durations(unittest.TestCase):
 
 class DisplayPrecision(unittest.TestCase):
     def ha(self, registry):
-        import server
+        from home_assistant import HomeAssistant
         ha = types.SimpleNamespace(registry=registry, sent=[])
         async def request(kind, **data):
             ha.sent.append((kind, data))
@@ -62,8 +62,8 @@ class DisplayPrecision(unittest.TestCase):
             entry['options'] = {'sensor': {**(entry.get('options') or {}).get('sensor', {}), 'display_precision': data['options']['display_precision']}}
             return {'entity_entry': entry}
         ha.request = request
-        ha.display_precision = server.HomeAssistant.display_precision.__get__(ha)
-        ha.set_display_precision = server.HomeAssistant.set_display_precision.__get__(ha)
+        ha.display_precision = HomeAssistant.display_precision.__get__(ha)
+        ha.set_display_precision = HomeAssistant.set_display_precision.__get__(ha)
         return ha
 
     def test_read_as_home_assistants_entity_settings(self):

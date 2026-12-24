@@ -83,7 +83,7 @@ class ReleaseVersionTests(unittest.TestCase):
                          'Home Assistant offers the update by config.yaml: bump it together with a new CHANGELOG entry')
 
     def ahead_on_dev(self, shipped):
-        """dev may run the next shared firmware before its release (Max, 11 October: a new tile type needs its number on
+        """dev may run the next shared firmware before its release (a new tile type needs its number on
         the bench), while the CHANGELOG opens with `## Unreleased`: exactly the next X.Y.0 after the one shipped."""
         if not CHANGELOG.read_text(encoding='utf-8').lstrip().startswith('## Unreleased'):
             return False

@@ -86,7 +86,7 @@ class Links:
         return (304, None, tag, kind) if etag == tag and link.revalidate else (200, body, tag, kind)
 
 
-def web_app(links, stream=None, talks=None, files=None, storage=None):
+def web_app(links, stream=None, talks=None, files=None, storage=None, zoom=None):
     """The camera port: GET /camera/<token>.bmp or .jpg, and /camera/<token>.mjpeg for a stream (live_stream), or .jpg
     on a stream's token for its pictures one an ask, POST /camera/<token>/talk for a screen's voice (talk_bridge), and
     GET /files/<name>.<ext> for a file a screen takes (screen_files, docs/SCREEN_FILES.md), open to the LAN like the
@@ -126,6 +126,8 @@ def web_app(links, stream=None, talks=None, files=None, storage=None):
         async def talked(request):
             return await talks.serve(request, request.match_info['token'])
         app.router.add_post(r'/camera/{token:[A-Za-z0-9_-]{16,64}}/talk', talked)
+    if zoom is not None:
+        app.router.add_get('/zoom/bridge', zoom.serve)  # docs/ZOOM.md; 404 without a key
     if storage is not None:
         async def job(request):
             status, body = await storage.serve_next(request.match_info['token'])

@@ -21,6 +21,8 @@ class HostProbe : public Component, public tessera::Plugin {
   void on_step(const tessera::Step &step) override;
   bool settings(tessera::SettingsPage &page) override;
   void on_message(JsonObjectConst message) override;
+  // An action of an automation (0.35): logged, and told back as the event `said`.
+  void on_action(const char *action, JsonObjectConst fields) override;
   // The first tile made asks the app one question (tessera::send); the answer comes back in on_message.
   void ask_once();
   // What happened at boot, before the harness could listen: said again with every tile made (the "status" line).

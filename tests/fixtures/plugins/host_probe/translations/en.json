@@ -24,6 +24,10 @@
     "deck": "Probe deck",
     "dial": "Probe dial",
     "alarm": "Probe alarm",
-    "frame": "Probe frame"
+    "frame": "Probe frame",
+    "said": "It said a word",
+    "say": "Say a word",
+    "times": "Times",
+    "loud": "Loud"
   }
 }

@@ -18,6 +18,7 @@ import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../mod
 import ChoiceField from "./ChoiceField.vue";
 import ButtonSection from "./inspector/ButtonSection.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
+import CameraSection from "./inspector/CameraSection.vue";
 import CoverSection from "./inspector/CoverSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
@@ -41,6 +42,7 @@ import UiMenuItem from "./ui/UiMenuItem.vue";
 import rules from "../model/page-rules.json";
 import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees } from "../model/tile-text";
 import { precisionOffered } from "../model/display-precision";
+import { hasSeconds } from "../model/clock-faces";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
@@ -102,6 +104,9 @@ const panel = computed<TilePanel>(() => tilePanel(props.tile));
 // against the same card check the save runs. The tile's own choice always stays in sight.
 const offer = <T extends string | number>(key: string, choices: [T, string][], now: unknown) => offeredChoices(props.tile, key, choices, now, Boolean(catalogue.value));
 const display = computed(() => tileDisplay(props.tile));
+// A clock on a face that can show its seconds (docs/CLOCK_FACES.md, "Seconds"), on a screen with the clock library whose
+// glass moves: they are the tile's choice, off to start with.
+const clockSeconds = computed(() => props.tile.entity === "screen.clock" && hasSeconds(display.value) && scr.currentScreen?.clock_library === true && !scr.paper);
 const displays = computed(() => displayChoices(props.tile, panel.value));
 const shownHint = computed(() => displayHint(props.tile, panel.value));
 // A live camera fills its card on every size, whole or cut to fill it, its name on it or nothing.
@@ -119,6 +124,8 @@ const textTile = computed(() => props.tile.entity === "screen.text");
 // The Call tile (docs/CALLS.md): whom it calls and how.
 const callTile = computed(() => props.tile.entity === "screen.call");
 const callChoices = computed<[string, string][]>(() => [["", t("editor.tile.call.everyone")],
+  // The choice stays in the list while a tile has it, also when the bridge is away.
+  ...(scr.currentScreen?.zoom_tiles || current("call_to", "") === "zoom" ? [["zoom", t("editor.tile.call.next_zoom")] as [string, string]] : []),
   ...inv.inventory.screens.filter((s) => s.call_tiles && s.id !== scr.currentScreen?.id && s.node).map((s) => [s.node as string, s.name] as [string, string])]);
 const callKinds = computed<[string, string][]>(() => [["video", t("editor.tile.call.video")], ["sound", t("editor.tile.call.sound")]]);
 // A calendar card (firmware 0.56.0) draws its own head and what its room allows: no face or second line to choose, its
@@ -299,7 +306,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     <!-- What the card shows first, then where it stands, what a finger does to it, and last its icon and colour. -->
     <template v-if="!ui.phone || more">
     <Section v-if="callTile" :title="t('editor.tile.call.section')">
-      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
+      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
         <UiSelect :model-value="String(current('call_to', ''))" :options="callChoices" :aria-label="t('editor.tile.call.who')" @update:model-value="(v) => setTileOption(tile, 'call_to', v || undefined)" />
       </PropRow>
       <PropRow :label="t('editor.tile.call.kind')" icon="video" :hint="t('editor.tile.call.kind_hint')">
@@ -317,6 +324,8 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         <ChoiceField :choices="displays" :value="display" :tile="tile" preview-key="display" :aria-label="t('editor.tile.display.label')" @pick="(v) => setTileOption(tile, 'display', v)" />
         <template v-if="shownHint?.warn" #note><small class="help warn">{{ shownHint.text }}</small></template>
       </PropRow>
+      <SwitchRow v-if="lookShown && clockSeconds" class="seconds-choice" :label="t('editor.tile.clock_seconds')"
+        :model-value="tile.options?.seconds === true" @update:model-value="(on: boolean) => setTileOption(tile, 'seconds', on || undefined)" />
       <!-- A bedside clock and its keys have no second line: the clock draws the time, a key its name alone. A meter
            writes its value and name itself. Used today and Solar today draw the day's number and its hours. -->
       <PropRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
@@ -380,6 +389,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     <CoverSection v-if="domain === 'cover' && !goesTo && !key" :tile="tile" />
 
     <!-- A robot on its map (docs/VACUUM.md): the map as a picture to draw over, and one's own in its place. -->
+    <CameraSection v-if="domain === 'camera' && !goesTo && !key" :tile="tile" />
     <VacuumMapSection v-if="domain === 'vacuum' && ['map', 'map_rooms'].includes(controls) && !goesTo && !key" :tile="tile" />
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->

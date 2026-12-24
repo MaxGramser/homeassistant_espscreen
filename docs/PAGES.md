@@ -114,7 +114,7 @@ The bar in small shows the bar as the glass does: no title where the page shows 
 
 The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): this page's place in the row and whether the dots and a swipe reach it (`PagePlace.vue`), how it stands in the Dock on a board with one (`PageDock.vue`), and for every page the screen's own **Page buttons**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings. The first two are the same fields as in the page's settings and part of the draft; the screen's own settings apply at once, and the line under them says so. Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
 
-The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
+The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core/discovery.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
 ### The shell and the sidebar
 
@@ -160,7 +160,7 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
   result the arrow keys stand on (`LibrarySizes.vue`): its name in full, where it is, and one cell, a row of two and two
   rows of two side by side, each as rich as the screen draws it there (the face its type is shown in, catalogue
   `showcase`, and of the control sets that fit the one with the most parts), with its cells and its controls under it. A
-  light stands there filled with its light as well, on a screen that draws it (catalogue `beside`). A
+  light stands there filled with its light as well, and the weather as its sky, on a screen that draws them (catalogue `beside`). A
   click or a drag takes one. The card follows the pointer from tile to tile while it is open, stays while the pointer is
   on it, and goes when the pointer leaves both, the list scrolls, a tile is placed or the search changes. A finger opens
   no card: a touch places the tile, and the view's sizes are how a touch screen gets another size.
@@ -183,7 +183,7 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
 
 A device's extras stand apart, the way Home Assistant's device page puts them apart from the controls: a setting
 (`entity_category: config`, such as a lamp's power-on behaviour), a reading for diagnosis (`diagnostic`) and an entity
-hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inventory, `discover` in `core.py`), and the
+hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inventory, `discover` in `core/discovery.py`), and the
 library lists them after the rest of their room, folded under "N extras", in both views. A search finds them, after an
 equally good match that is not an extra.
 
@@ -260,7 +260,7 @@ What is open is in the page's address, and nowhere else: the editor has one rout
 `#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
 (docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
 `#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
-one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm` or `calls`); `#/alerts`,
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm`, `calls`, or a source of signals by its id, such as `zoom` or a plugin); `#/alerts`,
 the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
 YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
 address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
@@ -301,7 +301,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 | Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Drawing the tiles (whether the app draws them ahead, and who draws them in this browser: docs/EMULATOR_ARCHITECTURE.md, "Who draws" and "Drawn ahead"), Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
-| Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
+| Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Zoom and every plugin that tells or does something for automations ([SIGNALS.md](SIGNALS.md)), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
 screen) has no row, and its address opens the list. The rows of the screen's own settings are `SettingRows.vue`, which a
@@ -394,8 +394,8 @@ Every page initially participates in the bottom paginator and sequential swipes.
 Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
 
 - **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
-- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core.py`).
-- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core.py`), and refuse one that is no page of the screen.
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core/snapshot.py`).
+- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core/tile_events.py`), and refuse one that is no page of the screen.
 - **The editor** shows the id under a page's settings, with Copy id.
 
 The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.
@@ -613,7 +613,7 @@ one. So the add-on keeps what it sends small and rare, in two ways.
   come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
   state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
   (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
-  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `receive_layout.h`.
 
 ## Storage and recovery
 
@@ -673,7 +673,7 @@ Keep the pre-upgrade backup if an older add-on must be restored. Older add-ons c
 | Editor history, workspace persistence and conflict recovery | `web/src/model/draft-history.ts`, `page-workspace.ts`, `page-conflict.ts` |
 | Editor page operations and preview navigation | `web/src/model/pages.ts` |
 | Firmware page metadata, navigation history and transfer guards | `components/smart_display/page_protocol.h` |
-| Firmware transaction and appearance receiver | `components/smart_display/page_receiver.h` |
+| Firmware transaction and appearance receiver | `components/smart_display/page_receiver.cpp` (the messages and their readers), `receive_layout.h` |
 | Header widgets with explicit view data and a guarded action callback | `components/smart_display/page_header.h` |
 
 The firmware keeps one active configuration. A structural replacement checks its required record reservations before releasing old storage; equal-size replacements reuse it. A failed reservation leaves the old model usable. A replacement becomes usable only when complete. Acknowledged sessions and revisions reject stale values and delayed responses. Pages and tiles share the existing PSRAM-first allocator; boards without PSRAM use their internal heap. The small Back history holds IDs only.
@@ -688,12 +688,12 @@ Three rules hold for every message between the add-on and a screen:
   A new message or extra that can grow caps its own size or sends pages, as the light group's lamps and the effects
   page's options do.
 - **A screen asks with an event, never an action.** Requests (`esphome.screen_options`, the history request and the
-  others) are fired as `esphome.` events (`is_event = true` in `runtime_tiles.h`). Home Assistant's ESPHome
+  others) are fired as `esphome.` events (`is_event = true` in `app_requests_lvgl.h`). Home Assistant's ESPHome
   integration fires such events without the "perform Home Assistant actions" permission, so a request works on a
   screen that may not run actions.
 - **The add-on answers about the screen's own layout only.** A request for history, options, a camera or a live
   picture is answered only for an entity on that screen's layout (or a camera in one of its recent alerts) and only
-  for a screen that is online (`server.py`, `answer_options` and its neighbours), so a screen can never read an
+  for a screen that is online (`manager/tiles.py`, `answer_options` and its neighbours in the other traits), so a screen can never read an
   arbitrary Home Assistant entity. A new kind of request makes the same check.
 
 Historical readers and the older wire adapter are separate add-on concerns. They can be retired independently after documenting a minimum supported source version and an intermediate upgrade or offline conversion route. Removing them never requires keeping migration machinery in firmware or changing current documents.

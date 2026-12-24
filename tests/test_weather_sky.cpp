@@ -30,9 +30,10 @@ static Air wind(float ms, float from = 270) { Air a; a.wind = ms; a.bearing = fr
 int main() {
   // The clouds meet themselves at their ends, and come out the same in pieces.
   Clouds clouds, pieces;
-  clouds.make(Clouds::H);
+  clouds.make(Clouds::STEPS);
+  assert(clouds.whole() && clouds.grain == Clouds::FINE);
   while (!pieces.whole()) pieces.make(7);
-  assert(clouds.px == pieces.px);
+  assert(clouds.px == pieces.px && clouds.fine == pieces.fine);
   for (int y = 0; y < Clouds::H; ++y) assert(std::abs(clouds.px[y * Clouds::W] - clouds.px[y * Clouds::W + Clouds::W - 1]) < 40);
 
   // One word of Home Assistant, several weathers.

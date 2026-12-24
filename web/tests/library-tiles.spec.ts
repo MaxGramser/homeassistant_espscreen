@@ -59,12 +59,13 @@ describe("the tiles the library offers", () => {
     expect(wide.tile.options?.display).toBe("graph");
   });
 
-  it("shows a light filled with its light at every size too, on a screen that draws it (catalogue beside)", () => {
+  it("shows a light filled with its light, and the weather as its sky, at every size too, on a screen that draws it (catalogue beside)", () => {
     useInventoryStore().inventory.screens[0].scene_tiles = true;
     const usual = samplesOf("light.hall"), filled = besideSamples("light.hall");
     expect(filled.map((s) => s.size)).toEqual(usual.map((s) => s.size));
     for (const { tile } of filled) expect([tile.options?.display, optionsSave(tile, tile.options ?? {})]).toEqual(["glow", true]);
     expect(usual.some((s) => s.tile.options?.display === "glow")).toBe(false);
+    expect(besideSamples("weather.home").map((s) => [s.size, s.tile.options?.display])).toEqual([["single", "sky"], ["wide", "sky"], ["square", "sky"]]);
     expect(besideSamples("switch.fan")).toEqual([]);
     useInventoryStore().inventory.screens[0].scene_tiles = false;
     expect(besideSamples("light.hall")).toEqual([]);

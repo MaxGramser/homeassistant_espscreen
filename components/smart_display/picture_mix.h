@@ -1,6 +1,6 @@
 #pragma once
-// Two pictures of one size mixed by the CPU (picture_engine_s3.cpp, dissolve.cpp): a row at a time, two pixels a turn. Pure:
-// tests/test_picture_mix.cpp compares it with the mix a pixel at a time, under a check of every byte it touches.
+// Two pictures of one size mixed by the CPU (picture_engine_s3.cpp, dissolve.cpp): a row at a time, two pixels a turn.
+// Pure: tests/test_picture_mix.cpp compares it with the mix a pixel at a time, under a check of every byte it touches.
 #include <cstddef>
 #include <cstdint>
 
@@ -10,8 +10,8 @@ namespace picture_mix {
 // number of pixels. `swap`: out's two bytes of each pixel swapped.
 inline void row(const uint16_t *a, const uint16_t *b, uint16_t *out, int n, int by, bool swap) {
   const uint32_t t = static_cast<uint32_t>(by * 32 + 127) / 255, u = 32 - t;
-  // Words read straight from the rows: through std::memcpy, or a byte swap the compiler knows by name, an ESP32-S3 calls a
-  // function for every two pixels, and a step of 64 ms over 480 x 480 took 117 (2026-12-13).
+  // Words read straight from the rows: through std::memcpy, or a byte swap the compiler knows by name, an ESP32-S3
+  // calls a function for every two pixels, and a step of 64 ms over 480 x 480 took 117 (2026-12-13).
   using Pair = uint32_t __attribute__((__may_alias__));
   const auto *pa = reinterpret_cast<const Pair *>(a), *pb = reinterpret_cast<const Pair *>(b);
   auto *po = reinterpret_cast<Pair *>(out);

@@ -1,7 +1,7 @@
 #pragma once
-// The rest of a sheet's way after a finger let it go (screen_motion.h, settle): how long it takes and where it is at each moment,
-// so that it goes on at the finger's speed and comes to rest at its place, as a phone's sheet does. Knows distances and
-// speeds, nothing of LVGL, of a board or of the Dock. tests/test_sheet_motion.cpp proves it.
+// The rest of a sheet's way after a finger let it go (screen_motion.h, settle): how long it takes and where it is at
+// each moment, so that it goes on at the finger's speed and comes to rest at its place, as a phone's sheet does. Knows
+// distances and speeds, nothing of LVGL, of a board or of the Dock. tests/test_sheet_motion.cpp proves it.
 #include <algorithm>
 #include <cstdint>
 
@@ -13,10 +13,10 @@ struct Settle {
   int32_t lead;
 };
 
-// `distance` px left of a sheet `full` px long, `speed` px a second towards its place (at or below 0: none). The time is
-// what a steady braking from that speed takes, within `shortest` and the share of `longest` that the part left is of the
-// whole. The lead stays between one and a half times the distance, so even a sheet let go at rest leaves at once, and
-// three times, the most a curve that ends at rest can start with and not pass its place.
+// `distance` px left of a sheet `full` px long, `speed` px a second towards its place (at or below 0: none). The time
+// is what a steady braking from that speed takes, within `shortest` and the share of `longest` that the part left is of
+// the whole. The lead stays between one and a half times the distance, so even a sheet let go at rest leaves at once,
+// and three times, the most a curve that ends at rest can start with and not pass its place.
 inline Settle settle(int distance, int speed, int full, uint32_t shortest, uint32_t longest) {
   const int64_t d = std::max(distance, 0), s = std::max(speed, 0);
   const uint32_t slowest = std::max<uint32_t>(shortest, static_cast<uint32_t>(longest * d / std::max(full, 1)));
@@ -26,8 +26,8 @@ inline Settle settle(int distance, int speed, int full, uint32_t shortest, uint3
   return {ms, static_cast<int32_t>(lead)};
 }
 
-// Where the sheet is `now` ms into `ms`, on its way from `from` to `to`: the cubic that starts with the lead and ends at
-// rest.
+// Where the sheet is `now` ms into `ms`, on its way from `from` to `to`: the cubic that starts with the lead and ends
+// at rest.
 inline int32_t at(int32_t from, int32_t to, int32_t lead, int32_t now, int32_t ms) {
   if (now <= 0 || ms <= 0) return ms <= 0 ? to : from;
   if (now >= ms) return to;

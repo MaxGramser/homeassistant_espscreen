@@ -54,6 +54,18 @@ describe("update all on this screen", () => {
     expect(plugins.updatesOn(hall).map((p) => p.id)).toEqual(["waste"]);
   });
 
+  it("compares a screen with the newest of its own source, not with a test another screen runs", () => {
+    // The Tablet runs the camera from a test branch, so the list has the branch's 0.7.4; the hall has the index's 0.7.5.
+    const camera = plugin("camera", "0.7.4", { ref: "b".repeat(40) });
+    const onIndex = installed("camera", "0.7.5", { ref: "a".repeat(40), newest: { version: "0.7.5", ref: "a".repeat(40) } });
+    plugins.installed[hall.id] = [onIndex];
+    expect(plugins.hasUpdate(hall, camera)).toBe(false);
+    // A newer index release is still offered, by its own version.
+    plugins.installed[hall.id] = [{ ...onIndex, newest: { version: "0.7.6", ref: "c".repeat(40) } }];
+    expect(plugins.hasUpdate(hall, camera)).toBe(true);
+    expect(plugins.statusOn(camera, hall).label).toContain("0.7.6");
+  });
+
   it("sends every update in one request, with what was filled in when the plugin was added", async () => {
     const view = mount(ScreenPluginsTab);
     await nextTick();

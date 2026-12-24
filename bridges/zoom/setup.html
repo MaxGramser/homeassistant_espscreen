@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoom</title>
+<style>
+:root { --ground: #f6f6f7; --card: #fff; --ink: #17181c; --muted: #6c707a; --line: #e4e5e9; --accent: #0b5cff; --good: #17845b; --bad: #c0322b; --soft: #f1f2f5; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --ground: #121316; --card: #1b1d21; --ink: #f1f2f4; --muted: #9a9fab; --line: #2c2f36; --accent: #5b93ff; --good: #4cc596; --bad: #ff8078; --soft: #25282e; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 620px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: 27px; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 6px; }
+h2 { font-size: 16px; margin: 0; letter-spacing: -.01em; }
+p { margin: 0; } .lead { color: var(--muted); margin-bottom: 28px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.step { display: grid; grid-template-columns: 28px 1fr; gap: 0 14px; padding: 18px 20px; }
+.step + .step { border-top: 1px solid var(--line); }
+.dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); color: var(--muted); }
+.step.now .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.step.done .dot { background: var(--good); border-color: var(--good); color: #fff; }
+.step.later { color: var(--muted); } .step.later .body, .step.done .body { display: none; }
+.step.done.open .body { display: block; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; }
+.body { margin-top: 8px; color: var(--muted); }
+.body > * + * { margin-top: 14px; }
+ol { margin: 0; padding-left: 20px; } li + li { margin-top: 6px; } b { color: var(--ink); font-weight: 600; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+button, .button { font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 9px 16px; background: var(--accent); color: #fff; cursor: pointer; display: inline-block; }
+@media (prefers-color-scheme: dark) { button, .button, .step.now .dot, .step.done .dot { color: #0c0e12; } }
+.button:hover { text-decoration: none; } button:hover, .button:hover { filter: brightness(1.06); } button:disabled { opacity: .5; cursor: default; }
+.quiet { background: var(--soft); color: var(--ink) !important; } .link { background: none; color: var(--muted) !important; padding: 0; font-weight: 500; font-size: 13px; }
+.link:hover { color: var(--ink) !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); } label + label { margin-top: 12px; }
+input[type=text], input[type=password] { width: 100%; margin-top: 5px; font: inherit; font-weight: 400; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; } .drop.over { border-color: var(--accent); background: var(--soft); }
+.bar { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+.bar.busy i { width: 35% !important; animation: go 1.4s ease-in-out infinite; } @keyframes go { from { margin-left: -35%; } to { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar.busy i { animation: none; } }
+.code { font: 600 30px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; color: var(--ink); background: var(--soft); border-radius: 12px; padding: 16px; text-align: center; }
+.bad { color: var(--bad); font-size: 14px; } .small { font-size: 13px; color: var(--muted); }
+.state { display: flex; gap: 14px; align-items: center; padding: 18px 20px; margin-bottom: 20px; } .state .dot { flex: none; background: var(--good); border-color: var(--good); color: #fff; }
+.state.off .dot { background: var(--soft); border-color: var(--line); color: var(--muted); }
+.meet { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 20px; border-top: 1px solid var(--line); cursor: pointer; font-weight: 400; font-size: 15px; margin: 0 !important; }
+.meet span span { display: block; color: var(--muted); font-size: 13px; }
+.head { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+input[type=checkbox] { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: var(--line); position: relative; cursor: pointer; margin: 0; flex: none; transition: background .15s; }
+input[type=checkbox]::after { content: ""; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; }
+input[type=checkbox]:checked { background: var(--accent); } input[type=checkbox]:checked::after { left: 18px; }
+.gap { height: 20px; } .foot { margin-top: 22px; display: flex; gap: 18px; flex-wrap: wrap; }
+</style>
+<main id="main"></main>
+<script>
+const NL = {
+  title: 'Zoom op je scherm', lead: 'Doe mee aan je eigen Zoom-meetings vanaf een Tessera-scherm. Je koppelt één keer je eigen Zoom-account; dat kost ongeveer tien minuten.',
+  s1: 'Maak je eigen Zoom-app', s1a: 'Zoom geeft alleen toegang via een app van jezelf. Die blijft privé en je hoeft hem niet te publiceren.',
+  s1l: ['<a href="manifest" download>Bewaar dit bestand</a> met de juiste instellingen.', '<a href="https://marketplace.zoom.us/user/build" target="_blank" rel="noreferrer">Open Zoom Marketplace</a>, log in, klik op <b>+</b> naast Developer en maak een <b>General app</b>.', 'Klik in de nieuwe app op <b>Manage manifest</b> en dan op <b>Update new manifest</b>.', 'Kies het bestand dat je net bewaarde. Een groen vinkje betekent dat alles goed staat.'],
+  next: 'Mijn app is gemaakt',
+  s2: 'Plak de twee codes', s2a: 'Je vindt ze links boven in je Zoom-app, onder <b>App credentials</b>.', id: 'Client ID', secret: 'Client secret', save: 'Controleren en bewaren', s2b: 'Ze blijven op je Home Assistant en komen ook in back-ups van deze app terecht. Deel die dus niet.',
+  s3: 'Voeg Zoom Meeting SDK toe', s3a: 'Zoom staat niet toe dat wij dit meeleveren, dus je haalt het zelf op.', s3l: ['Ga in <a href="https://marketplace.zoom.us/user/build" target="_blank" rel="noreferrer">je Zoom-app</a> naar <b>Features → Embed</b>.', 'Kies in de lijst onder Meeting SDK <b>Linux-all</b> en klik op <b>Download</b>.', 'Zet het bestand hieronder neer. Uitpakken hoeft niet.'],
+  drop: 'Sleep het bestand hierheen of <a>kies het</a>', up: 'Bezig met versturen', unpacking: 'Uitpakken. Dit duurt een minuut of twee.', building: 'Klaarmaken voor je Home Assistant. Dit duurt nog een minuut.', away: 'Je mag deze pagina sluiten.', stay: 'Laat deze pagina open tot het versturen klaar is.',
+  s4: 'Log in bij Zoom', s4a: 'Zoom opent in een nieuw venster en laat een code zien. Is die gelijk aan de code hier, kies dan <b>Allow</b>.', login: 'Inloggen met Zoom', open: 'Open Zoom', wait: 'Wachten op jouw toestemming in Zoom…', again: 'Nieuwe code',
+  change: 'Wijzigen', ready: 'Alles staat klaar', readya: 'Je meetings staan op je scherm in de tegel Bellen.', noshare: 'Een gedeeld scherm komt hier niet door: Zoom ondersteunt dat niet op de ARM-processor van deze Home Assistant. Je ziet dan wel de mensen.', live: 'Er loopt nu een gesprek', checking: 'Even proberen of Zoom antwoordt…', notessera: 'Tessera is niet bereikbaar', notesseraa: 'Start de app Tessera Screen Manager, versie 0.4.124 of nieuwer. Deze pagina verbindt daarna vanzelf.',
+  meetings: 'Meetings op je scherm', all: 'Alle meetings', none: 'Je hebt geen geplande meetings.', out: 'Uitloggen bij Zoom', sure: 'Uitloggen? Je meetings verdwijnen dan van je scherm. Je kunt later opnieuw inloggen.', test: 'Verbinding testen', version: 'Zoom Meeting SDK',
+  why: { codes_shape: 'Dit lijken geen codes van Zoom. Kopieer ze met de knop ernaast in Zoom.', codes_refused: 'Zoom accepteert deze codes niet. Kloppen ze allebei, en staat Use device OAuth aan in je Zoom-app?', codes_first: 'Vul eerst de twee codes van je Zoom-app in.', zoom_away: 'Zoom is nu niet bereikbaar. Probeer het zo nog eens.', login_refused: 'Zoom heeft geen toestemming gekregen. Probeer het opnieuw.', login_late: 'De code is verlopen. Vraag een nieuwe.', account_refused: 'Zoom geeft geen toegang meer. Log uit en opnieuw in.',
+    sdk_old: 'Deze versie is te oud. Kies in Zoom de nieuwste versie, 7.2 of hoger.', sdk_other: 'Dit is niet het juiste bestand. Kies in Zoom Linux-all; het heet zoom-meeting-sdk-linux en eindigt op .tar.xz.', sdk_broken: 'Het bestand is niet compleet. Download het opnieuw bij Zoom.', sdk_again: 'Het versturen is onderbroken. Probeer het opnieuw.', disk_full: 'Er is te weinig ruimte vrij op je Home Assistant. Er is ongeveer 1 GB nodig.', busy: 'Er wordt al een bestand verwerkt.', build_failed: 'Het klaarmaken is mislukt. In het logboek van deze app staat waarom.', check_failed: 'Zoom antwoordt niet op deze machine. Test het nog eens, of voeg een nieuwere versie van de SDK toe.', lost: 'Geen verbinding met Home Assistant.' } };
+const EN = {
+  title: 'Zoom on your screen', lead: 'Join your own Zoom meetings from a Tessera screen. You connect your own Zoom account once, which takes about ten minutes.',
+  s1: 'Make your own Zoom app', s1a: 'Zoom gives access only through an app of your own. It stays private and you never have to publish it.',
+  s1l: ['<a href="manifest" download>Save this file</a> with the right settings.', '<a href="https://marketplace.zoom.us/user/build" target="_blank" rel="noreferrer">Open Zoom Marketplace</a>, sign in, click <b>+</b> beside Developer and create a <b>General app</b>.', 'In the new app, click <b>Manage manifest</b>, then <b>Update new manifest</b>.', 'Choose the file you just saved. A green tick means everything is set.'],
+  next: 'My app is made',
+  s2: 'Paste the two codes', s2a: 'You find them at the top left of your Zoom app, under <b>App credentials</b>.', id: 'Client ID', secret: 'Client secret', save: 'Check and save', s2b: 'They stay on your Home Assistant and are part of this app\'s backups, so do not share those.',
+  s3: 'Add the Zoom Meeting SDK', s3a: 'Zoom does not allow us to include it, so you download it yourself.', s3l: ['In <a href="https://marketplace.zoom.us/user/build" target="_blank" rel="noreferrer">your Zoom app</a>, go to <b>Features → Embed</b>.', 'In the list under Meeting SDK, choose <b>Linux-all</b> and click <b>Download</b>.', 'Put the file below. There is no need to unpack it.'],
+  drop: 'Drop the file here or <a>choose it</a>', up: 'Sending', unpacking: 'Unpacking. This takes a minute or two.', building: 'Preparing it for your Home Assistant. About a minute to go.', away: 'You may close this page.', stay: 'Keep this page open until the file is sent.',
+  s4: 'Sign in to Zoom', s4a: 'Zoom opens in a new window and shows a code. If it is the same as the one here, choose <b>Allow</b>.', login: 'Sign in with Zoom', open: 'Open Zoom', wait: 'Waiting for your permission in Zoom…', again: 'New code',
+  change: 'Change', ready: 'All set', readya: 'Your meetings are on your screen, in the Call tile.', noshare: 'A shared screen does not come through here: Zoom does not support that on the ARM processor of this Home Assistant. You do see the people.', live: 'A call is going on', checking: 'Checking that Zoom answers…', notessera: 'Tessera cannot be reached', notesseraa: 'Start the Tessera Screen Manager app, version 0.4.124 or newer. This page then connects by itself.',
+  meetings: 'Meetings on your screen', all: 'All meetings', none: 'You have no planned meetings.', out: 'Sign out of Zoom', sure: 'Sign out? Your meetings leave your screen. You can sign in again later.', test: 'Test the connection', version: 'Zoom Meeting SDK',
+  why: { codes_shape: 'These do not look like Zoom\'s codes. Copy them with the button beside them in Zoom.', codes_refused: 'Zoom does not accept these codes. Are both right, and is Use device OAuth on in your Zoom app?', codes_first: 'Fill in the two codes of your Zoom app first.', zoom_away: 'Zoom cannot be reached right now. Try again in a moment.', login_refused: 'Zoom was not given permission. Try again.', login_late: 'The code ran out. Ask for a new one.', account_refused: 'Zoom no longer gives access. Sign out and in again.',
+    sdk_old: 'This version is too old. Choose the newest one in Zoom, 7.2 or later.', sdk_other: 'This is not the right file. Choose Linux-all in Zoom; its name starts with zoom-meeting-sdk-linux and ends in .tar.xz.', sdk_broken: 'The file is not complete. Download it from Zoom again.', sdk_again: 'Sending was interrupted. Try again.', disk_full: 'There is too little room on your Home Assistant. It takes about 1 GB.', busy: 'A file is being handled already.', build_failed: 'Preparing it failed. This app\'s log says why.', check_failed: 'Zoom does not answer this machine. Test it again, or add a newer version of the SDK.', lost: 'No connection to Home Assistant.' } };
+const nl = navigator.language.startsWith('nl'), T = nl ? NL : EN, main = document.getElementById('main');
+document.documentElement.lang = nl ? 'nl' : 'en';
+const safe = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const why = code => code ? `<p class="bad" role="alert">${T.why[code] || T.why.lost}</p>` : '';
+let S = null, sent = null, wrong = {}, made = false, open = null, drawn = '';
+try { made = localStorage.zoomApp === '1'; } catch { }
+
+async function ask(path, body, at) {
+  try {
+    const answer = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'X-Tessera': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const said = await answer.json();
+    if (!answer.ok) throw said.why;
+    S = said; if (at) delete wrong[at];
+    return true;
+  } catch (e) { if (at) wrong[at] = typeof e === 'string' ? e : 'lost'; return false; } finally { draw(); }
+}
+async function send(file) {
+  if (!file || sent) return;
+  delete wrong.sdk; sent = { at: 0, size: file.size }; draw();
+  const PART = 4 * 1024 * 1024;
+  try {
+    for (let at = 0; at < file.size; at += PART) {
+      const answer = await fetch(`part?at=${at}&size=${file.size}`, { method: 'POST', headers: { 'X-Tessera': '1' }, body: file.slice(at, at + PART) });
+      const said = await answer.json().catch(() => ({ why: 'sdk_again' }));
+      if (!answer.ok) throw said.why;
+      S.sdk = said.sdk; sent.at = Math.min(file.size, at + PART); draw();
+    }
+    open = null;
+  } catch (e) { wrong.sdk = typeof e === 'string' ? e : 'sdk_again'; }
+  sent = null; draw();
+}
+function step(n, key, state, body) {
+  const more = state === 'done' ? `<button class="link" data-do="open" data-step="${key}">${T.change}</button>` : '';
+  return `<section class="step ${state}${open === key ? ' open' : ''}"><div class="dot">${state === 'done' ? '✓' : n}</div><div><div class="top"><h2>${T['s' + n]}</h2>${more}</div>
+    ${state === 'later' ? '' : `<div class="body">${body}</div>`}</div></section>`;
+}
+const list = rows => `<ol>${rows.map(row => `<li>${row}</li>`).join('')}</ol>`;
+function sdkBody() {
+  const s = S.sdk.state;
+  if (sent) return `<p>${T.up}: ${Math.round(sent.at / sent.size * 100)}%</p><div class="bar"><i style="width:${sent.at / sent.size * 100}%"></i></div><p class="small">${T.stay}</p>`;
+  if (s === 'unpacking' || s === 'building') return `<p>${T[s]}</p><div class="bar busy"><i></i></div><p class="small">${T.away}</p>`;
+  return `<p>${T.s3a}</p>${list(T.s3l)}<div class="drop" tabindex="0" role="button" data-do="pick">${T.drop}</div>${why(wrong.sdk || S.sdk.why)}`;
+}
+function loginBody() {
+  const l = S.login;
+  if (l.state === 'waiting') return `<p>${T.s4a}</p><div class="code">${safe(l.code)}</div><div class="row"><a class="button" href="${safe(l.link)}" target="_blank" rel="noreferrer">${T.open}</a><button class="quiet" data-do="login">${T.again}</button></div><p class="small">${T.wait}</p>`;
+  return `<p>${T.s4a}</p><button data-do="login">${T.login}</button>${why(wrong.login || l.why)}`;
+}
+function meetings() {
+  const when = new Intl.DateTimeFormat(nl ? 'nl' : 'en', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const rows = S.only === null ? '' : S.meetings.map(m => `<label class="meet"><span>${safe(m.name)}<span>${when.format(m.start * 1000)}</span></span><input type="checkbox" data-meeting="${safe(m.id)}" ${S.only.includes(m.id) ? 'checked' : ''}></label>`).join('');
+  return `<div class="card"><div class="head"><h2>${T.meetings}</h2></div><label class="meet"><span>${T.all}</span><input type="checkbox" data-all ${S.only === null ? 'checked' : ''}></label>
+    ${rows || (S.meetings.length ? '' : `<p class="small" style="padding:0 20px 16px">${T.none}</p>`)}</div><div class="gap"></div>`;
+}
+function draw() {
+  if (!S) return;
+  const app = S.app, sdk = S.sdk.state === 'ready' && !sent, login = S.login.state === 'done', done = app && sdk && login;
+  const now = !app ? (made ? 2 : 1) : !sdk ? 3 : 4, at = (n, ok) => ok ? 'done' : n === now ? 'now' : 'later';
+  let top = `<h1>${T.title}</h1><p class="lead">${T.lead}</p>`;
+  if (done) {
+    const c = S.check, bad = c.state === 'error' ? T.why[c.why] : S.problem ? T.why[S.problem] : '';
+    const [head, text] = !S.tessera ? [T.notessera, T.notesseraa] : bad ? ['Zoom', bad] : c.state === 'busy' ? [T.checking, ''] : [S.meeting ? T.live : T.ready, T.readya + (S.chip === 'arm64' ? ' ' + T.noshare : '')];
+    const good = S.tessera && !bad && c.state !== 'busy';
+    top = `<h1>${T.title}</h1><div class="gap"></div><div class="card state ${good ? '' : 'off'}"><div class="dot">${good ? '✓' : '!'}</div><div><h2>${head}</h2><p class="small">${text}</p></div></div>${meetings()}`;
+  }
+  const html = top + `<div class="card">
+    ${step(1, 'make', app || made ? 'done' : 'now', `<p>${T.s1a}</p>${list(T.s1l)}${app ? '' : `<button data-do="made">${T.next}</button>`}`)}
+    ${step(2, 'codes', at(2, app), `<p>${T.s2a}</p><form data-form><label>${T.id}<input type="text" name="id" autocomplete="off" spellcheck="false" required value="${safe(S.client_id)}"></label><label>${T.secret}<input type="password" name="secret" autocomplete="off" required></label><div class="row" style="margin-top:14px"><button>${T.save}</button></div></form>${why(wrong.codes)}<p class="small">${T.s2b}</p>`)}
+    ${step(3, 'sdk', at(3, sdk), sdkBody())}
+    ${step(4, 'login', at(4, login), login ? `<button class="quiet" data-do="out">${T.out}</button>` : loginBody())}
+  </div>${done ? `<div class="foot"><button class="link" data-do="check">${T.test}</button><span class="small">${T.version} ${safe(S.sdk.version || '')}</span></div>` : ''}<input type="file" id="file" accept=".xz,.tar,.gz" hidden>`;
+  if (html === drawn) return;
+  // What someone is typing stays, whatever changes around it.
+  const kept = [...main.querySelectorAll('[data-form] input')].map(i => [i.name, i.value, i === document.activeElement]);
+  main.innerHTML = drawn = html;
+  for (const [name, value, had] of kept) { const i = main.querySelector(`[data-form] input[name=${name}]`); if (i && value) i.value = value; if (i && had) i.focus(); }
+}
+main.addEventListener('click', async e => {
+  const it = e.target.closest('[data-do]'); if (!it) return;
+  const what = it.dataset.do;
+  if (what === 'open') { open = open === it.dataset.step ? null : it.dataset.step; draw(); }
+  if (what === 'made') { made = true; try { localStorage.zoomApp = '1'; } catch { } draw(); }
+  if (what === 'pick') document.getElementById('file').click();
+  if (what === 'login') { it.disabled = true; await ask('login', {}, 'login'); drawn = ''; draw(); }
+  if (what === 'check') ask('check', {});
+  if (what === 'out' && confirm(T.sure)) { open = null; ask('disconnect', {}); }
+});
+main.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.drop')) { e.preventDefault(); e.target.click(); } });
+main.addEventListener('submit', async e => {
+  e.preventDefault(); const form = new FormData(e.target); e.target.querySelector('button').disabled = true;
+  if (await ask('app', { id: form.get('id'), secret: form.get('secret') }, 'codes')) { open = null; main.querySelectorAll('[data-form] input').forEach(i => { i.value = ''; }); }
+  drawn = ''; draw();
+});
+main.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'file') send(t.files[0]);
+  if ('all' in t.dataset) ask('only', { only: t.checked ? null : [] });
+  if (t.dataset.meeting) ask('only', { only: t.checked ? [...S.only, t.dataset.meeting] : S.only.filter(id => id !== t.dataset.meeting) });
+});
+for (const kind of ['dragover', 'dragleave', 'drop']) document.addEventListener(kind, e => {
+  e.preventDefault(); const drop = main.querySelector('.drop'); if (!drop) return;
+  drop.classList.toggle('over', kind === 'dragover' && drop.contains(e.target));
+  if (kind === 'drop' && drop.contains(e.target)) send(e.dataTransfer.files[0]);
+});
+addEventListener('beforeunload', e => { if (sent) e.preventDefault(); });
+async function look() {
+  if (!sent) try { const answer = await fetch('status'); if (answer.ok) { S = await answer.json(); draw(); } } catch { }
+  setTimeout(look, document.hidden ? 5000 : 1500);
+}
+look();
+</script>
+</html>

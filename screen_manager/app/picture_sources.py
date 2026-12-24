@@ -361,7 +361,7 @@ def camera_modes(firmware, options):
 class Providers:
     """What the sources read of the app (docs/PICTURE_ARCHITECTURE.md, section 4): one callable per fact, so a source's
     rules and getting name what they need and their tests hand in fakes. `Providers.of(manager)` binds them to
-    server.Manager, each read when it is called: a dict the Manager keeps (its states, its shelves) is read as it is then,
+    Manager, each read when it is called: a dict the Manager keeps (its states, its shelves) is read as it is then,
     and a method a test replaces later is the one called."""
     # The layout and what a screen may show.
     tiles: object              # (inbox) -> the layout's tiles

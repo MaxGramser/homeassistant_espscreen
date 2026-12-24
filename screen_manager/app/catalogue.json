@@ -2267,6 +2267,17 @@
      "dots",
      "lines"
     ]
+   },
+   "clock": {
+    "seconds": [
+     "analog",
+     "dial",
+     "fan",
+     "onedot",
+     "pride",
+     "stack",
+     "lcd"
+    ]
    }
   },
   "script": {
@@ -3014,6 +3025,7 @@
    ],
    "controls": [],
    "inline": null,
+   "beside": "sky",
    "attributes": [
     {
      "names": [

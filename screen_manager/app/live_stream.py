@@ -33,6 +33,7 @@ TALK_QUEUE = 60           # the same in a conversation, 20 ms parts: over a seco
 # A call's pictures share the Wi-Fi with its sound in both directions, and the sound goes first (docs/CALLS.md): at most this
 # many pictures a second, at most this long a side (the screen's PPA scales them up to the room).
 TALK_PICTURES, TALK_SIDE = 10, 720
+SHARP_PICTURES = 4        # a screen shared in a meeting (docs/ZOOM.md, `source.sharp`): fewer, at the size of the glass, for its text
 SEND_BUFFER = 65536       # what may wait in this host's socket for a screen: a picture, not a queue of them
 REFUSAL_LOG_SECONDS = 60  # a refused tile asks again within seconds: the log says each screen's camera once a minute
 ROOM = re.compile(r'(\d{2,4})x(\d{2,4})')  # a link made before its screen asked: the room its stream says, ?room=WxH
@@ -338,6 +339,7 @@ class LiveFeed:
             link.box = room_of(request.query.get('room'))
             if link.box is None:
                 return web.Response(status=400, text='No room for its pictures (?room=WxH)')
+        glass = link.box
         if link.talk and max(link.box) > TALK_SIDE:
             scale = TALK_SIDE / max(link.box)
             link.box = (max(64, int(link.box[0] * scale)), max(64, int(link.box[1] * scale)))
@@ -359,11 +361,12 @@ class LiveFeed:
                 frame = await source.next(last, FRAME_SECONDS)
                 if frame is None or request.transport is None:
                     return
-                if link.talk and time.monotonic() - shown < 1 / TALK_PICTURES:
+                sharp = link.talk and getattr(source, 'sharp', False)
+                if link.talk and time.monotonic() - shown < 1 / (SHARP_PICTURES if sharp else TALK_PICTURES):
                     continue  # the newest again next time: a call's sound goes before its pictures
                 shown = time.monotonic()
                 last = frame.number
-                jpeg, turn = await jpegs.picture(frame, link.box, link.cover, link.turn)
+                jpeg, turn = await jpegs.picture(frame, glass if sharp else link.box, link.cover, link.turn)
                 if not jpeg:
                     continue
                 await write(part_head(b'image/jpeg', len(jpeg), frame.still, turn), jpeg)

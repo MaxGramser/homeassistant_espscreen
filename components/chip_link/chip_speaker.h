@@ -9,11 +9,15 @@
 // The volume is the chip's: 0 to 1 runs evenly in decibels over the buzzer's range, as the volume of the other screens
 // does (packages/features/audio-player.yaml), and 0 is silence.
 //
+// tick() is the short sound under a finger (chip_tick.h). It goes onto the line at once, from the touch itself, and only
+// while nothing else plays: the chip plays one sound at a time, and a new one would cut an alert or a chime off.
+//
 // While no chip answers (chip_link.h), play() says it took the sound and lets it go: nothing waits for a chip that is
 // not there.
 #include <cstdint>
 
 #include "chip_link.h"
+#include "chip_tick.h"
 #include "esphome/components/speaker/speaker.h"
 #include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
@@ -37,6 +41,8 @@ class ChipSpeaker : public Component, public speaker::Speaker {
   bool has_buffered_data() const override;
   void set_volume(float volume) override;
   void set_mute_state(bool mute_state) override;
+  // A tick under a finger, from the main loop. False when it is left out: no chip, another sound, or too soon.
+  bool tick(chip_tick::Tick tick);
 
  protected:
   // A second of 16 kHz between play() and the line.
@@ -58,7 +64,7 @@ class ChipSpeaker : public Component, public speaker::Speaker {
   // The stream on the chip.
   bool open_{false}, ending_{false}, finish_{false}, cut_{false}, volume_told_{false};
   uint8_t stream_{0}, step_{1};
-  uint32_t rate_{0}, sent_{0}, played_{0}, last_ms_{0};
+  uint32_t rate_{0}, sent_{0}, played_{0}, last_ms_{0}, ticked_ms_{0};
   uint8_t out_[chip_protocol::MOST];
 };
 

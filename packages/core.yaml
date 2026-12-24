@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.77.0"
+  SCREEN_FIRMWARE_VERSION: "0.78.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -502,8 +502,8 @@ esphome:
           // The alert card, laid out on the glass it landed on (firmware 0.2.103+): screen_alert::layout works every
           // size out from the canvas, the look and the fonts, lying down or standing up, and runtime_tiles::alert_place
           // puts the parts; an alert with a camera image lays it out again with room for the picture.
-          runtime_tiles::alert_parts = {id(alert_card), id(alert_icon), id(alert_title), id(alert_subtitle), id(alert_ok),
-                                        id(alert_ok_label), id(alert_button2), id(alert_button2_label)};
+          runtime_tiles::alert_bind({id(alert_card), id(alert_icon), id(alert_title), id(alert_subtitle), id(alert_ok),
+                                     id(alert_ok_label), id(alert_button2), id(alert_button2_label)});
           runtime_tiles::alert_place(false);
           runtime_tiles::setpoint_font = id(setpoint_digits)->get_lv_font();
           // The cards of the grid, one per cell, in the styles below (firmware 0.53.0+: made in C++, so the grid is
@@ -523,6 +523,8 @@ esphome:
           effects_page::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           effects_page::tap_limit = ${TOUCH_MOVE_LIMIT_PX};
           runtime_tiles::bind_pages();
+          // A slow press is a tap too, on every key (screen_input::SlowPress).
+          runtime_tiles::touch_input::listen();
           ${BOOT_CARDS_TAIL}
           ${BOOT_AUDIO}
           ${BOOT_WAKE_WHEN_MOVED}
@@ -748,7 +750,7 @@ api:
             runtime_tiles::wanted_page = {};
             id(open_page).execute(runtime_tiles::asked_page(ask));
 
-    # Diagnostics: the busy sheet of a tile, without touching the glass or Home Assistant.
+    # Diagnostics: a tile that waits, without touching the glass or Home Assistant.
     - action: preview_busy
       variables:
         index: int
@@ -1014,6 +1016,12 @@ api:
                     #ifdef SD_MOD_DOORBELL
                     if (live_view::available()) features.add("doorbell");
                     #endif
+                    // camera_controls (module camera_controls, docs/CAMERA.md "Controls"): a camera's full view has a panel
+                    // with its directions, zoom, mode and switches, so ESP Screens sends what its device has (the `cc`
+                    // block, screen_manager/app/camera_card.py). Only a screen that shows camera pictures.
+                    #if defined(SD_MOD_CAMERA_CONTROLS) && defined(SCREEN_PICTURES)
+                    features.add("camera_controls");
+                    #endif
                     // sounds (docs/SOUNDS.md): this screen plays sounds the app chose as files it downloads (kept_sound.h),
                     // so ESP Screens sends a doorbell's ring its chime (`ch`) and an alert its tone (the op "sound").
                     // A speaker on a second chip counts while that chip answers (hw::speaker_now).
@@ -1031,6 +1039,7 @@ api:
                       // call_direct: this screen serves its own camera and voice to the other screen of a call
                       // (call_serve.h), so ESP Screens only signals where both screens say so.
                       if (runtime_tiles::call::direct()) features.add("call_direct");
+                      features.add("call_room");  // who is in a Zoom meeting (module_zoom_room.h)
                     }
                     #endif
                     #ifdef SD_MOD_VACUUM_CARD
@@ -1128,6 +1137,8 @@ time:
     update_interval: 60s
     on_time_sync:
       then:
+        # When it last synchronised, for the clock's page (module clock_page).
+        - lambda: 'runtime_tiles::time_synced_ms = millis();'
         # Only the time moved on: the night hours, and the cards that show the time (a kept page's once it is back,
         # firmware 0.3.2+), never every card.
         - script.execute:
@@ -1493,6 +1504,9 @@ font:
       - "\U000F1126" # diabetes
       - "\U000F05D6" # alert-circle-outline
       - "\U000F0A66" # puzzle-outline
+      - "\U000F0209" # eye-off
+      - "\U000F0293" # fullscreen
+      - "\U000F0294" # fullscreen-exit
       - "\U000F05A8" # white-balance-sunny
       - "\U000F0D76" # gesture-swipe
       - "\U000F061A" # chip
@@ -2421,7 +2435,7 @@ lvgl:
       scrollable: false
       scrollbar_mode: 'OFF'
       widgets:
-        # Never shown: it only makes ESPHome compile LVGL's spinner, which the busy sheet on a tile draws.
+        # Never shown: it only makes ESPHome compile LVGL's spinner, which the starting screen and a camera draw.
         - spinner:
             id: busy_spinner_seed
             hidden: true
@@ -2529,8 +2543,7 @@ lvgl:
             # this half of the bar, which runs under the page dots; the half itself stays clear when pressed.
             pressed:
               bg_opa: TRANSP
-            # on_click: LVGL sends no short click after a press of 400 ms, so a firm or slow press did nothing
-            # (firmware 0.2.65+). The bar has no hold of its own; accept_repeat still drops bounce and a swipe.
+            # accept_repeat drops bounce and a swipe.
             on_click:
               - if:
                   condition:
@@ -2804,10 +2817,9 @@ script:
           if (runtime_tiles::enabled) runtime_tiles::page_buttons_changed();
           if (runtime_tiles::enabled) runtime_tiles::loop_pages_changed();
           settings_screen::refresh();
-          // A display setting (the clock's format, say): every card drawn (firmware 0.3.2+); the minute draws the cards
-          // that show the time.
+          // What is drawn again: at a minute the cards that show the time, for a setting only what that setting changes.
           if (minute) runtime_tiles::mark_minute();
-          else runtime_tiles::mark_time();
+          else runtime_tiles::mark_settings();
           if (!id(ui_refresh).is_running()) id(ui_refresh).execute();
 
   # ---------- STANDBY (screen_standby.h) ----------

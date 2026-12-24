@@ -32,7 +32,7 @@ def daily():
 class WeatherExtras(unittest.TestCase):
     def test_hours_start_now_and_carry_rain(self):
         states = {'weather.house': {'state': 'rainy', 'attributes': {'temperature': 18.4, 'humidity': 92, 'wind_speed': 12.2, 'wind_speed_unit': 'km/h'}}}
-        extra = extras({'entity': 'weather.house'}, states, daily(), TZ, hourly(), NOW)
+        extra = extras({'entity': 'weather.house'}, states, daily(), TZ, hourly(), now=NOW)
         self.assertEqual([h['t'] for h in extra['hours']], ['13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'], 'local time, from the current hour')
         self.assertEqual(extra['hours'][0], {'t': '13:00', 'c': 'rainy', 'h': 19.1, 'p': 60, 'r': 0.2})
         self.assertEqual(extra['hours'][1]['r'], 0.0)
@@ -44,8 +44,8 @@ class WeatherExtras(unittest.TestCase):
         self.assertLessEqual(len(packets(message)), 8, 'a full weather card still fits comfortably')
 
     def test_weather_without_forecasts_sends_nothing_extra(self):
-        self.assertIsNone(extras({'entity': 'weather.house'}, {}, None, TZ, None, NOW))
-        self.assertEqual(extras({'entity': 'weather.house'}, {}, daily(), TZ, [], NOW).keys(), {'days'})
+        self.assertIsNone(extras({'entity': 'weather.house'}, {}, None, TZ, now=NOW))
+        self.assertEqual(extras({'entity': 'weather.house'}, {}, daily(), TZ, [], now=NOW).keys(), {'days'})
 
 
 class LastRun(unittest.TestCase):

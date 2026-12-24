@@ -14,11 +14,11 @@ ESP32-C6 for Wi-Fi, running on a 2500 mAh battery. Board key `reterminald1001`, 
 | Wi-Fi | ESP32-C6 over SDIO, GPIO6-11, reset GPIO13 | `hardware/esp32p4-c6.yaml` with this board's pins |
 | Power, resets | XL9535 expander on GPIO20/21 (`board_bus`) | the board file |
 | Backlight | PWM on GPIO14, at 1220 Hz | `features/backlight.yaml` |
-| Battery | voltage on GPIO18 through a divider of two, charging on GPIO15 | `features/battery-adc.yaml` with Seeed's discharge curve |
+| Battery | voltage on GPIO18 through a divider of two, charging on GPIO15 | `features/battery-adc.yaml` with Seeed's discharge curve, `features/battery-settles.yaml` |
 | Speaker | ES8311 and an NS4150B, on its own I2S bus | `features/audio.yaml`, with its volume under Extras |
 | Microphones | two, through an ES7210, on a second I2S bus | `features/audio.yaml` |
 | Motion | LSM6DS3TR-C at 0x6A | its temperature, and Wake when moved |
-| Clock | PCF8563 at 0x51 | keeps the time while Home Assistant is away |
+| Clock | PCF8563 at 0x51 | keeps the time while Home Assistant is away, `features/clock-chip.yaml` |
 | Button | GPIO3, high while pressed | the standby key, `features/standby-key.yaml` |
 | RGB LED | GPIO22, 36, 23, lit low | `features/rgb-led.yaml` |
 | Camera | SC2356, 1 MIPI-CSI lane, SCCB 0x36 on `touch_bus`, power on expander pins 1, 3 and 11 | powered by the board file, driven by the Screen camera plugin (below) |
@@ -40,8 +40,9 @@ ESP32-C6 for Wi-Fi, running on a 2500 mAh battery. Board key `reterminald1001`, 
   curve, and a charging cell reads above what it holds: about 0.1 V from the charge current at once, and more that
   fades over minutes, so after half an hour on the charger the level ran 15 % ahead. Pausing the charger for a reading
   (pin 12) takes away only the first part: on the bench 3.704 V while charging, 3.586 V 0.2 s into a pause and still
-  3.570 V after a minute. So while the battery charges the board file gives no level (Home Assistant shows it as
-  unknown, the top bar the charging bolt without a number), and measures again, once a minute, two minutes after
+  3.570 V after a minute. So while the battery charges the screen gives no level
+  (`features/battery-settles.yaml`: Home Assistant shows it as unknown, the top bar the charging bolt without a
+  number), and measures again, once a minute, two minutes after
   charging stops: against the steady fall of the screen's use, the cell read 48 mV high a minute after unplugging,
   6 mV at two minutes and nothing at three. On the battery the level only goes down.
 - **The log is on USB.** `hardware/esp32p4-c6.yaml` puts the log on UART0, whose pins on the ESP32-P4 are GPIO37 and

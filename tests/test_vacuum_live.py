@@ -293,7 +293,7 @@ class Followed(unittest.IsolatedAsyncioTestCase):
     async def test_when_the_cloud_had_enough_the_pictures_say_where_it_is(self):
         house = House()
         await house.once()
-        house.state, lost, real = 'cleaning', [False, True, False, True], house.robots.ask
+        house.state, lost, real = 'cleaning', [False, True, False, True, True], house.robots.ask
 
         async def ask(domain, service, entity):
             if lost.pop(0) if lost else False:
@@ -337,7 +337,9 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house.now += vacuum_live.SETTLING
         await lost()
         await lost()
-        self.assertFalse(robots.may_ask('vacuum.robot'), 'two lost in a run that is under way are')
+        self.assertTrue(robots.may_ask('vacuum.robot'), 'two lost as a run ends are no brake either')
+        await lost()
+        self.assertFalse(robots.may_ask('vacuum.robot'), 'three lost in a run that is under way are')
         house.state = 'docked'
         self.assertFalse(robots.settling('vacuum.robot'))
         house.state = 'cleaning'

@@ -116,6 +116,6 @@ Measured after it:
 `components/smart_display/picture_loader.h` and `picture_loader.cpp` (`in_slot`, `stands_aside`, `settle`),
 `picture_rounds_lvgl.h` (`loader_bind`, `picture_done`, `slot_letgo`), `picture_store_lvgl.h` (`pictures_kept`),
 `picture_store.h` (`adopt`, `make_room`, `ENTRIES`), `tile_picture_lvgl.h` (`tile_pictures_letgo`),
-`runtime_tiles.h` (`style_tall`, `render_favorite_card`), tests/test_picture_loader.cpp, tools/render/run.py (the media
+`tall_tile_lvgl.h` (`style_tall`), `favorite_tile_lvgl.h` (`render_favorite_card`), tests/test_picture_loader.cpp, tools/render/run.py (the media
 round's favourites), docs/PICTURES.md ("Memory"),
 [pictures-ahead-on-a-tight-store.md](pictures-ahead-on-a-tight-store.md) for the same family on a small store.

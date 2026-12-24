@@ -416,7 +416,7 @@ class Features(run.Run):
         for i, tile in enumerate(compiled):
             weather = tile['entity'].startswith('weather.')
             extra = extras(tile, states, forecast if weather else None, None, send_layout.demo_hourly(run.MOMENT) if weather else None,
-                           run.MOMENT, week=True) or {}
+                           now=run.MOMENT, week=True) or {}
             if tile['entity'] == 'todo.shopping':
                 extra = {**extra, 'todo': todo_feed.card(tile, items, numbers.of('todo.shopping'), 127, tz, run.MOMENT)}
             message = state_message(i, tile, states, extra, week=True)

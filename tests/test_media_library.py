@@ -30,7 +30,7 @@ HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import lan_address
-    from server import Manager
+    from manager import Manager
 
 PLAYER = 'media_player.spotify'
 PLAYING = 444983   # SUPPORT_SPOTIFY: what the integration reports while it plays
@@ -461,7 +461,7 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
     async def test_a_player_without_a_library_is_asked_once(self):
         """GitHub #505: a player whose integration has no library makes Home Assistant log a NotImplementedError
         (`unknown_error`) each time it is asked; it is asked once, while one that refuses for a while is asked again."""
-        from server import Refused
+        from home_assistant import Refused
         with tempfile.TemporaryDirectory() as tmp:
             ha = self.ha()
             ha.online = True

@@ -25,6 +25,9 @@ display:
     vsync_back_porch: 16
     vsync_front_porch: 12
     color_depth: 16
+    # RGB, said out loud: left implicit the build takes BGR and red shows as blue (GitHub #514, confirmed on the 86
+    # panel and on a 4B).
+    color_order: RGB
     pixel_mode: 16bit
     update_interval: never
     auto_clear_enabled: false

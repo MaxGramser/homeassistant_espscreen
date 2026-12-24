@@ -110,7 +110,7 @@ LAYOUT = {'title': 'Office', 'tiles': [{'entity': 'light.a', 'name': 'Lamp', 'sl
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class RenamedInboxTests(unittest.IsolatedAsyncioTestCase):
     def manager(self, path, stored=None, updates=None, ha=None):
-        from server import Manager
+        from manager import Manager
         if stored is not None:
             (Path(path) / 'screens.json').write_text(json.dumps({'version': 1, 'screens': stored}))
         if updates is not None:

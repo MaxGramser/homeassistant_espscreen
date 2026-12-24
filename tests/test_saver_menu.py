@@ -27,7 +27,7 @@ from core import validate_layout  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 PLAYER, CAMERA = 'media_player.living_room', 'camera.front_door'
 FLIP, DECK, ART = 'plugin:flip_clock.flip', 'plugin:vinyl_deck.deck', 'plugin:gallery.art'
