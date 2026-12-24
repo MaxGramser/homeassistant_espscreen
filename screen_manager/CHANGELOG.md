@@ -1,6 +1,7 @@
 ## Unreleased
 - **About 1 MB more memory for photos, cameras and sound.** Most screens copied every letter and every icon to their working memory when they started, used or not. Since firmware 0.78.0, with every icon in a large size too, a photo that filled a 7-inch screen could stop showing (GitHub #615). A screen now copies only the letters and icons it draws. Every icon can still be large, and pages turn as fast as before. Update the screen to get the memory back.
 - **The clock shows its colon again.** On a screen that hangs upright, the screensaver's clock drew a box between the hours and the minutes from ten o'clock on (GitHub #577).
+- **Plugins work on the CYD again.** Since 0.4.125 the firmware of an ESP32-2432S028 (the CYD) with any plugin could not be built, so such a screen could not be updated or get its first plugin (GitHub #616). It builds again, and every release now also builds a CYD with a plugin first.
 
 ## 0.4.127 (firmware 0.78.0)
 - **Builds on a build server come back again.** With ESPHome Device Builder 1.30 or newer as your build server, a larger screen or one with plugins was built there and then refused as too large, so Home Assistant built it all over again. Tessera now asks the server to leave out what it never used. That also makes the download much smaller: 16 MB instead of 102 for a Guition 10.1. Updating the app is enough.
