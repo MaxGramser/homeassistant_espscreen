@@ -1,4 +1,5 @@
 ## Unreleased
+- **The Waveshare 4.3 with 8 MB of flash installs and updates again.** Since 0.4.125 its firmware was too large for that board, and the build stopped with "All app partitions are too small" (GitHub #618). On this board an icon set to large now shows at its normal size, unless it is one of the standard device icons.
 - **An ESP32-P4 screen is back much sooner after a restart or an update.** On a screen whose Wi-Fi chip has older firmware, Home Assistant had to wait more than 40 seconds after every start; now it is about 12. Thanks to @mjcumming (GitHub #583).
 - **A Wi-Fi network you chose on your phone stays after an update.** A screen that got its network through its own hotspot forgot it with every new firmware and asked for it again. It now keeps it, until you change the Wi-Fi in ESPHome's `secrets.yaml`. The first update to this version may still ask once more.
 - **A weather tile no longer uses up a small screen's memory.** The forecast by the hour was kept in the few kilobytes inside the chip, and on a full Waveshare 4.3 there was no room left for it, so the screen restarted. It now goes in the large memory.

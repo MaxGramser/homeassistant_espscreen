@@ -37,5 +37,21 @@ class FirmwareTest(unittest.TestCase):
         self.assertLessEqual({'phone', 'eye-off'}, set(tile_icons.BIG_GLYPHS))
 
 
+class FlashChoiceTest(unittest.TestCase):
+    def test_a_board_with_two_sizes_of_flash_picks_its_icons_by_size(self):
+        # GitHub #618: with every icon large the Waveshare 4.3 does not fit the update slot of its 8 MB version.
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import profiles
+        self.assertEqual(profiles.smallest_flash('waveshare43'), '8MB')
+        self.assertEqual(profiles.smallest_flash('guition'), '')
+        for board in profiles.BOARDS:
+            sizes = (profiles.CATALOG[board].get('choices') or {}).get('FLASH_SIZE') or []
+            text = profiles.BOARDS[board].read_text()
+            if sizes:
+                self.assertIn('large-icons-${FLASH_SIZE}.yaml', text, board)
+            for size in sizes:
+                self.assertTrue((ROOT / f'packages/features/large-icons-{size}.yaml').exists(), (board, size))
+
+
 if __name__ == '__main__':
     unittest.main()
