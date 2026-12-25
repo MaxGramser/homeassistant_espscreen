@@ -334,6 +334,11 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   camera's next key frame, a few seconds on some cameras) the screen gets the camera's still, again every two seconds,
   each such part marked `X-Picture: still` (see "Until it is live" below). The app offers WebRTC without a STUN server:
   it and Home Assistant share a network, and gathering a STUN candidate first cost about five seconds.
+- A camera whose maker answers the offer itself can ask for more in it. Google Nest takes only an offer with audio, video
+  and a data channel, in that order (GitHub #611). The app first asks Home Assistant what its own frontend asks
+  (`camera/webrtc/get_client_config`); when that names a `dataChannel`, the offer has all three (`camera_rtc.offered`),
+  and a track nobody asked for is read and dropped (`Session.drain`), since aiortc keeps every frame until it is taken.
+  Any other camera's offer has only what the screen needs.
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.

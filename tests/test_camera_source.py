@@ -24,6 +24,38 @@ def jpeg(width, height, **options):
     return out.getvalue()
 
 
+def home_assistant(answer):
+    """A websocket of Home Assistant's (link.websocket): `answer(socket, data)` for each message sent, and what it says
+    with `socket.say` is what the app reads."""
+    class Message:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return self.data
+
+    class Socket:
+        def __init__(self):
+            self.said = asyncio.Queue()
+
+        def say(self, **data):
+            self.said.put_nowait(Message(data))
+
+        async def send_json(self, data):
+            await answer(self, data)
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            return await self.said.get()
+
+    @contextlib.asynccontextmanager
+    async def websocket():
+        yield Socket()
+    return websocket
+
+
 class Picture:
     """A decoded frame as the watch reads it: its timestamp, the decoder's corrupt and key flags, and its brightness."""
 
@@ -379,26 +411,14 @@ class WaitForWebRTC(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
     def test_a_refused_offer_gives_way_at_once(self):
-        class Message:
-            def json(self):
-                return {'id': 1, 'type': 'result', 'success': False,
-                        'error': {'message': 'Camera does not support WebRTC'}}
-
         sent = []
 
-        class Socket:
-            async def send_json(self, data):
-                sent.append(asyncio.get_running_loop().time())
+        async def answer(socket, data):
+            sent.append(asyncio.get_running_loop().time())
+            # Both questions refused, as Home Assistant does for a camera without WebRTC.
+            socket.say(id=data['id'], type='result', success=False, error={'message': 'Camera does not support WebRTC'})
 
-            def __aiter__(self):
-                async def messages():
-                    yield Message()
-                    await asyncio.sleep(60)
-                return messages()
-
-        @contextlib.asynccontextmanager
-        async def websocket():
-            yield Socket()
+        websocket = home_assistant(answer)
 
         async def main():
             source = camera_source.Source(live_stream.LiveFeed(None, websocket, lambda e: True), 'camera.door', True)
@@ -406,7 +426,7 @@ class WaitForWebRTC(unittest.TestCase):
             with self.assertLogs('camera_source', 'INFO') as logged:
                 gave = await source.rtc(('video',), None, lambda: True)
             done = asyncio.get_running_loop().time()
-            return gave, sent[0] - started, done - sent[0], logged.output
+            return gave, sent[-1] - started, done - sent[-1], logged.output
 
         gave, offering, refused, output = asyncio.run(main())
         self.assertFalse(gave)
@@ -415,6 +435,72 @@ class WaitForWebRTC(unittest.TestCase):
         self.assertLess(offering, 1.5)
         self.assertLess(refused, 1.5)
         self.assertTrue(any('Camera does not support WebRTC' in line for line in output), output)
+
+    def test_only_a_camera_with_a_data_channel_gets_more_than_was_asked(self):
+        self.assertEqual(camera_rtc.offered(('video',), None), ('video',))
+        self.assertEqual(camera_rtc.offered(('video', 'audio'), None), ('video', 'audio'))
+        for kinds in (('video',), ('video', 'audio'), ('audio',)):
+            self.assertEqual(camera_rtc.offered(kinds, 'dataSendChannel'), ('audio', 'video'))
+
+    def play(self, kinds, config):
+        """One session against a camera of aiortc's own that sends picture and sound, until each of `kinds` came three
+        times: (the offer's media in order, the kinds taken, the session). `config` is get_client_config's result."""
+        from aiortc import RTCPeerConnection, RTCSessionDescription
+        from aiortc.mediastreams import AudioStreamTrack, VideoStreamTrack
+        offers, taken = [], []
+
+        async def main():
+            camera = RTCPeerConnection()
+
+            async def answer(socket, data):
+                if data['type'] == 'camera/webrtc/get_client_config':
+                    if config is None:  # a Home Assistant from before the question
+                        socket.say(id=data['id'], type='result', success=False, error={'code': 'unknown_command'})
+                    else:
+                        socket.say(id=data['id'], type='result', success=True, result=config)
+                    return
+                offers.append([line[2:].split()[0] for line in data['offer'].splitlines() if line.startswith('m=')])
+                await camera.setRemoteDescription(RTCSessionDescription(data['offer'], 'offer'))
+                for kind, track in (('audio', AudioStreamTrack), ('video', VideoStreamTrack)):
+                    if kind in offers[0]:
+                        camera.addTrack(track())
+                await camera.setLocalDescription(await camera.createAnswer())
+                socket.say(id=data['id'], type='result', success=True, result=None)
+                socket.say(id=data['id'], type='event', event={'type': 'answer', 'answer': camera.localDescription.sdp})
+
+            async def take(kind, frame):
+                taken.append(kind)
+
+            source = camera_source.Source(live_stream.LiveFeed(None, home_assistant(answer), lambda e: True), 'camera.nest', True)
+            source.watch = frame_watch.FrameWatch('camera.nest')
+            session = camera_rtc.Session(source, kinds, take, lambda: any(taken.count(kind) < 3 for kind in kinds))
+            try:
+                await asyncio.wait_for(session.run(), 30)
+            finally:
+                await camera.close()
+            return session
+
+        session = asyncio.run(main())
+        return offers[0], set(taken), session
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_a_nest_camera_gets_audio_video_and_a_data_channel_in_that_order(self):
+        # GitHub #611: Google refuses any other offer, whatever of it a screen wants.
+        for kinds in (('video',), ('video', 'audio'), ('audio',)):
+            with self.subTest(kinds=kinds):
+                offer, taken, session = self.play(kinds, {'configuration': {}, 'dataChannel': 'dataSendChannel'})
+                self.assertEqual(offer, ['audio', 'video', 'application'])
+                self.assertEqual(taken, set(kinds), 'a track nobody asked for goes to no one')
+                self.assertEqual(len(session.drains), 2 - len(kinds))
+                if 'video' in kinds:  # the frame watch counts the pictures' receiver, not the sound's before it
+                    self.assertEqual(session.receiver.track.kind, 'video')
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_any_other_camera_gets_the_offer_it_had(self):
+        for config in ({'configuration': {}}, None):
+            with self.subTest(config=config):
+                offer, taken, session = self.play(('video',), config)
+                self.assertEqual((offer, taken, session.drains), (['video'], {'video'}, []))
 
 
 if __name__ == '__main__':
