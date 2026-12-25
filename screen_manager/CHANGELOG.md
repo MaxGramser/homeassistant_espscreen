@@ -1,4 +1,5 @@
 ## Unreleased
+- **The editor shows Russian names and texts.** The preview of a screen drew a box for every Russian letter, in the names of pages and tiles and in the library, while the screen itself showed them. It draws them now. Updating the app is enough (GitHub #465).
 - **The first M5Stack Tab5 can be installed.** A Tab5 made until October 2025 has another display and touch than the later ones, and stayed black with both choices New screen offered. Pick the new display controller **ILI9881C** for it. We don't have such a Tab5, so tell us how it looks and feels on yours. Tab5 screens you already have stay as they are (GitHub #622).
 - **A screen's own hotspot no longer takes firmware.** A screen that lost its Wi-Fi opens a hotspot and shows how to join it. Besides choosing a network, that hotspot also accepted new firmware without a password, from anyone near the screen. It now only lets you choose a network; firmware comes from the app or over USB. Update your screens to get this.
 - **A damaged picture or sound can no longer make a screen restart or hang.** The screen now checks the size a picture or a sound says it has before it uses it.
