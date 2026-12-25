@@ -13,6 +13,7 @@ FIRST_SECONDS = 20        # a session without a frame by then gives way to the s
 LAG_REPORT_SECONDS = 60   # how often a camera's pictures say how far behind the camera they are (Lag)
 
 
+PICTURE_PACKETS = 512     # what one_h264 holds of a picture that is still coming in, a power of 2
 CONFIG_SECONDS = 10       # how long Home Assistant gets to say what a camera's offer needs
 
 
@@ -20,6 +21,24 @@ def offered(kinds, channel):
     """The media of an offer for `kinds`, in its order. A camera that asks for a data channel (Google Nest, GitHub #611)
     refuses an offer without all of audio, video and that channel, in that order; any other gets just its `kinds`."""
     return ('audio', 'video') if channel else tuple(kinds)
+
+
+def one_h264(transceiver):
+    """Only one H.264 in the offer of a camera with a data channel (Google Nest, GitHub #611), and room for its pictures.
+
+    aiortc offers H.264 twice, as 99 and 101. Google answers with 99 and sends on 101, as it may (RFC 3264 6.1), and
+    aiortc before 1.17 listens to the answer's number alone: every picture was dropped without a word (aiortc #1486).
+    With one H.264 there is one number. Baseline 42e01f is the one a real Nest was seen to play with there.
+
+    aiortc before 1.16 also holds 128 packets of a picture that is still coming in, about 150 KB: a larger key frame was
+    never whole. 512 is what aiortc holds since. Other cameras keep what they had: a lost packet that never comes again
+    stops the picture until the buffer is full."""
+    from aiortc import RTCRtpReceiver
+    from aiortc.jitterbuffer import JitterBuffer
+    transceiver.setCodecPreferences([codec for codec in RTCRtpReceiver.getCapabilities('video').codecs
+                                     if codec.mimeType.lower() == 'video/h264'
+                                     and codec.parameters.get('profile-level-id') == '42e01f'])
+    transceiver.receiver._RTCRtpReceiver__jitter_buffer = JitterBuffer(capacity=PICTURE_PACKETS, is_video=True)
 
 
 class NoFrame(Exception):
@@ -117,6 +136,8 @@ class Session:
         self.connection = RTCPeerConnection(RTCConfiguration(iceServers=[]))
         for kind in offered(self.kinds, channel):
             transceiver = self.connection.addTransceiver(kind, direction='recvonly')
+            if kind == 'video' and channel:
+                one_h264(transceiver)
             if kind == 'video' and self.watch is not None:
                 self.receiver = transceiver.receiver
                 self.count_asks()
@@ -131,7 +152,7 @@ class Session:
         try:
             await asyncio.wait((arrived, listening), timeout=FIRST_SECONDS, return_when=asyncio.FIRST_COMPLETED)
             if not self.first.is_set():
-                raise NoFrame(ended(listening) or f'nothing in {FIRST_SECONDS} s')
+                raise NoFrame(ended(listening) or f'nothing in {FIRST_SECONDS} s; {await self.how_far()}')
             while self.keep() and not listening.done() and not any(pull.done() for pull in self.pulls):
                 await asyncio.sleep(1)
                 if self.watch is not None and self.watch.due():
@@ -141,6 +162,20 @@ class Session:
         finally:
             arrived.cancel()
             listening.cancel()
+
+    async def how_far(self):
+        """How far a session without a frame came, for its line in the log: no connection, a connection nothing came
+        over, or packets that never made a picture."""
+        connection = self.connection
+        try:
+            stats = list((await connection.getStats()).values())
+        except Exception:  # noqa: BLE001
+            stats = []
+        came = {each.id: each.packetsReceived for each in stats if each.type == 'transport'}
+        media = {kind: sum(each.packetsReceived for each in stats if each.type == 'inbound-rtp' and each.kind == kind)
+                 for kind in ('video', 'audio')}
+        return (f'connection {connection.connectionState}, ICE {connection.iceConnectionState}, {sum(came.values())} packets '
+                f'came, {media["video"]} read as video and {media["audio"]} as sound')
 
     # ----- What Home Assistant says of the session
 

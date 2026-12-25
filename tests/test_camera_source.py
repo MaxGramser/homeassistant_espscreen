@@ -446,7 +446,8 @@ class WaitForWebRTC(unittest.TestCase):
     def play(self, kinds, config, google=False):
         """One session against a camera of aiortc's own that sends picture and sound, until each of `kinds` came three
         times: (the offer's media in order, the kinds taken, the session). `config` is get_client_config's result; `google`
-        answers with candidates without a foundation, in the answer and one more on its own, as Google's do."""
+        answers as Google does: candidates without a foundation, in the answer and one more on its own, and H.264 sent on
+        the offer's 101 while the answer names it 99 (aiortc #1486)."""
         from aiortc import RTCPeerConnection, RTCSessionDescription
         from aiortc.mediastreams import AudioStreamTrack, VideoStreamTrack
         offers, taken = [], []
@@ -466,12 +467,19 @@ class WaitForWebRTC(unittest.TestCase):
                 for kind, track in (('audio', AudioStreamTrack), ('video', VideoStreamTrack)):
                     if kind in offers[0]:
                         camera.addTrack(track())
+                if google:
+                    video = next(each for each in camera.getTransceivers() if each.kind == 'video')
+                    video._codecs = [codec for codec in video._codecs if codec.payloadType in (101, 102)]
                 await camera.setLocalDescription(await camera.createAnswer())
                 socket.say(id=data['id'], type='result', success=True, result=None)
                 said = camera.localDescription.sdp
                 if google:
                     said = re.sub(r'(?m)^a=candidate:\S+', 'a=candidate:', said)
                     self.assertIn('a=candidate: 1 udp ', said)
+                    if re.search(r'(?m)^m=video .* 99 ', data['offer']):
+                        said = re.sub(r'(?m)^(m=video .*SAVPF) .*$', r'\1 99 100', said)
+                        said = re.sub(r'(?m)^(a=(?:rtpmap|fmtp|rtcp-fb):)10([12])', lambda m: m[1] + {'1': '99', '2': '100'}[m[2]], said)
+                        said = said.replace('apt=101', 'apt=99')
                 socket.say(id=data['id'], type='event', event={'type': 'answer', 'answer': said})
                 if google:
                     late = re.search(r'(?m)^a=(candidate: 1 udp .*?)\r?$', said)[1]
@@ -510,6 +518,26 @@ class WaitForWebRTC(unittest.TestCase):
         # GitHub #611: "invalid literal for int() with base 10: 'udp'", and the tile stayed black.
         _, taken, _ = self.play(('video',), {'configuration': {}, 'dataChannel': 'dataSendChannel'}, google=True)
         self.assertEqual(taken, {'video'})
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_only_a_camera_with_a_data_channel_gets_one_h264_and_a_larger_buffer(self):
+        async def offer(channel):
+            source = camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.nest', True)
+            session = camera_rtc.Session(source, ('video',), None, None)
+            session.connect(channel)
+            try:
+                await session.connection.setLocalDescription(await session.connection.createOffer())
+                told = await session.how_far()
+                video = next(each for each in session.connection.getTransceivers() if each.kind == 'video')
+                return (session.connection.localDescription.sdp.count(' H264/90000'),
+                        video.receiver._RTCRtpReceiver__jitter_buffer.capacity, told)
+            finally:
+                await session.connection.close()
+
+        nest, other = asyncio.run(offer('dataSendChannel')), asyncio.run(offer(None))
+        self.assertEqual(nest[:2], (1, 512))
+        self.assertEqual(other[:2], (2, 128))
+        self.assertEqual(nest[2], 'connection new, ICE new, 0 packets came, 0 read as video and 0 as sound')
 
     def test_only_an_empty_foundation_is_filled_in(self):
         google = 'candidate: 1 udp 2113939711 192.0.2.1 19305 typ host generation 0'
