@@ -132,7 +132,9 @@
       "update_failed": "Uppdateringen misslyckades",
       "hint_key": "En anslutning från {address} avvisades: dess nyckel är inte den här skärmens. Ange skärmens nyckel i Home Assistants ESPHome-integration.",
       "no_answer_title": "Inget svar från Home Assistant",
-      "no_answer_text": "Ofta får skärmen inte utföra åtgärder än. Slå på det i Home Assistant: ESPHome > den här skärmen > Konfigurera."
+      "no_answer_text": "Ofta får skärmen inte utföra åtgärder än. Slå på det i Home Assistant: ESPHome > den här skärmen > Konfigurera.",
+      "logbook_tile": "styrd från {screen}, sida {page}, ruta {tile}",
+      "logbook_page": "styrd från {screen}, sida {page}"
     },
     "preparing": {
       "default": "Ordnar dina rutor",
@@ -156,9 +158,22 @@
       "screen": "Skärm",
       "this_screen": "Den här skärmen",
       "extras": "Extra",
+      "display": "Skärm",
+      "standby_night": "Viloläge och natt",
+      "navigation": "Navigering",
+      "standby": "Viloläge",
+      "standby_after_time": "Viloläge efter {time}",
+      "no_standby": "Inget viloläge",
+      "night_from_to": "Natt {start} till {end}",
+      "home_after_time": "Tillbaka till Hem efter {time}",
       "microphone": "Mikrofon",
       "media_player": "Volym",
+      "volume": "Volym",
       "wake_when_moved": "Väck vid rörelse",
+      "tap_sound": "Tryckljud",
+      "greys": "Gråtoner",
+      "backlight_pwm": "Bakgrunds-PWM",
+      "dimmest_level": "Lägsta nivå",
       "dark_mode": "Mörkt läge",
       "auto_standby": "Automatiskt viloläge",
       "standby_after": "Viloläge efter",
@@ -191,17 +206,38 @@
       "hours_minutes": "{h} tim {m}",
       "wifi": "Wi-Fi",
       "tessera": "Tessera",
+      "debug_mode": "Felsökningsläge",
       "plugins": "Pluginer",
       "microphone_gain": "Mikrofonförstärkning",
       "automatic_gain": "Automatisk förstärkning",
-      "echo_cancellation": "Ekoreducering"
+      "call_ringtone": "Ringsignal",
+      "do_not_disturb": "Stör ej",
+      "call_voice_switching": "Röstväxling i samtal",
+      "echo_cancellation": "Ekoreducering",
+      "loop_pages": "Sidor i slinga"
+    },
+    "doorbell": {
+      "sound_on": "Ljud på",
+      "sound_off": "Ljud av",
+      "door": "Dörr",
+      "door_confirm": "Tryck igen för att öppna",
+      "door_sent": "Skickat",
+      "talk": "Prata",
+      "tap_talk": "Tryck och prata",
+      "talking": "Pratar",
+      "tap_stop": "Tryck och sluta",
+      "connecting": "Ansluter",
+      "talk_busy": "Någon annan pratar",
+      "talk_failed": "Ingen anslutning"
     },
     "tile": {
       "tap_to_open": "Tryck och öppna",
+      "tap_again": "Tryck igen",
       "page": "Sida {n}",
       "refused": "Nekades",
       "command_sent": "Kommando skickat...",
-      "updating": "Uppdaterar..."
+      "updating": "Uppdaterar...",
+      "no_response": "Inget svar"
     },
     "alert": {
       "notification": "Avisering",
@@ -211,7 +247,19 @@
       "color": "Färg",
       "color_temperature": "Färgtemperatur",
       "brightness": "Ljusstyrka",
-      "waiting": "Väntar..."
+      "waiting": "Väntar...",
+      "presets": "Förval",
+      "shade_warm": "Varm",
+      "shade_neutral": "Neutral",
+      "shade_cool": "Kall",
+      "color_red": "Röd",
+      "color_orange": "Orange",
+      "color_yellow": "Gul",
+      "color_green": "Grön",
+      "color_cyan": "Cyan",
+      "color_blue": "Blå",
+      "color_purple": "Lila",
+      "color_pink": "Rosa"
     },
     "effects": {
       "effect": "Effekt",
@@ -238,6 +286,7 @@
       "pause_cleaning": "Pausa städning",
       "pause": "Pausa",
       "resume": "Fortsätt",
+      "starting": "Startar…",
       "start_cleaning": "Starta städning",
       "clean": "Städa",
       "dock": "Docka",
@@ -317,7 +366,13 @@
       "live": "Live",
       "recording": "Spelar in",
       "tap_to_view": "Tryck för att visa",
-      "no_image_yet": "Ingen bild än"
+      "no_image_yet": "Ingen bild än",
+      "zoom": "Zoom",
+      "privacy_on": "Integritetsläget är på",
+      "privacy_hint": "Kameran varken ser eller hör något",
+      "privacy_end": "Stäng av",
+      "controls": "Kontroller",
+      "hold": "Håll"
     },
     "calibration": {
       "title": "Följ kalibreringsguiden",
@@ -491,6 +546,12 @@
         "vertical": "Vertikalt",
         "horizontal": "Horisontellt"
       },
+      "climate_row": {
+        "fan_mode": "Fläktläge",
+        "swing_mode": "Svepläge",
+        "mode": "Läge",
+        "operation_mode": "Driftläge"
+      },
       "alarm": {
         "disarmed": "Avlarmat",
         "armed_home": "Pålarmat i hemmaläge",
@@ -553,6 +614,15 @@
         "idle": "Inaktiv",
         "off": "Av"
       },
+      "water_heater": {
+        "off": "Av",
+        "electric": "Elektrisk",
+        "gas": "Gas",
+        "heat_pump": "Värmepump",
+        "eco": "Eko",
+        "performance": "Prestanda",
+        "high_demand": "Hög efterfrågan"
+      },
       "today": "I dag",
       "weather_view": {
         "daily": "Dagligen",
@@ -595,6 +665,43 @@
       "untracked": "Ej uppmätt",
       "no_power": "Inga effektsensorer i Home Assistants energiinställningar"
     },
+    "energy_history": {
+      "usage": "Förbrukning",
+      "devices": "Enheter",
+      "day": "Dag",
+      "week": "Vecka",
+      "month": "Månad",
+      "year": "År",
+      "today": "Idag",
+      "yesterday": "Igår",
+      "this_week": "Den här veckan",
+      "last_week": "Förra veckan",
+      "this_month": "Den här månaden",
+      "this_year": "I år",
+      "self_consumed": "Egenanvänt",
+      "exported": "Exporterat",
+      "average": "Genomsnitt",
+      "highest": "Högst",
+      "inside": "1 enhet | {n} enheter",
+      "empty": "Inga data för den här perioden",
+      "storage": "Lagring",
+      "charged": "Laddat",
+      "discharged": "Urladdat",
+      "discharged_short": "urladdat",
+      "charging": "laddar",
+      "discharging": "laddar ur",
+      "full_at": "fullt {time}",
+      "empty_at": "tomt {time}",
+      "of": "{stored} av {capacity}",
+      "from_sun": "Från solen",
+      "from_grid": "Från elnätet",
+      "to_home": "Till huset",
+      "to_grid": "Till elnätet",
+      "covered": "Täckte {percent} av din förbrukning",
+      "cycles": "Cykler",
+      "efficiency": "Verkningsgrad",
+      "batteries": "Batterier"
+    },
     "plugin": {
       "missing": "Plugin saknas"
     },
@@ -634,6 +741,92 @@
       "calendars": "Kalendrar",
       "also": "+{x} nu",
       "booked": "Bokad på skärmen"
+    },
+    "todo": {
+      "open": "{x} kvar",
+      "all_done": "Allt klart",
+      "more": "+{x} till",
+      "completed": "Klara",
+      "add": "Lägg till",
+      "added": "{x} tillagd",
+      "rename": "Byt namn",
+      "remove": "Ta bort",
+      "cancel": "Avbryt",
+      "clear": "Ta bort {x} klara?",
+      "waiting": "Laddar",
+      "empty": "Inget på listan",
+      "yesterday": "Igår"
+    },
+    "call": {
+      "title": "Samtal",
+      "calling": "Ringer",
+      "calling_video": "Ringer med video",
+      "video": "Videosamtal",
+      "audio": "Samtal",
+      "decline": "Avvisa",
+      "answer": "Svara",
+      "ended": "Samtal slut",
+      "declined": "Avvisat",
+      "busy": "I ett annat samtal",
+      "no_answer": "Inget svar",
+      "quiet": "Stör ej",
+      "gone": "Går inte att nå",
+      "available": "Tillgänglig",
+      "sound_only": "Tillgänglig med bara ljud",
+      "in_call": "I samtal",
+      "offline": "Offline",
+      "missed_at": "Missat samtal",
+      "no_screens": "Ingen annan skärm kan ringas"
+    },
+    "zoom": {
+      "people": "I mötet",
+      "everyone": "Alla",
+      "speaker": "Talare",
+      "mute_all": "Stäng av allas ljud",
+      "waits": "Vill ansluta",
+      "hand": "Räckte upp handen",
+      "speaks": "Talar",
+      "pinned": "Fäst",
+      "asked": "Ombedd att slå på ljudet",
+      "host": "Värd",
+      "nobody": "Ingen annan är här än",
+      "options": "Alternativ",
+      "sound": "Ljud"
+    },
+    "clock_page": {
+      "title": "Klocka",
+      "today": "Idag",
+      "this_week": "Den här veckan",
+      "day_of": "dag {n} av {total}",
+      "days_left": "1 dag kvar | {n} dagar kvar",
+      "time_left": "{hours} h {minutes} min kvar",
+      "week": "Veckonummer",
+      "week_note": "ISO, av {total}",
+      "day_of_year": "Dag på året",
+      "of_total": "av {total}",
+      "month": "Månad",
+      "month_note": "{month}, kvartal {q}",
+      "leap_year": "Skottår",
+      "yes": "Ja",
+      "no": "Nej",
+      "next_leap": "nästa är {year}",
+      "year_days": "{n} dagar",
+      "zone": "Tidszon",
+      "zone_winter": "{zone}, normaltid",
+      "zone_summer": "{zone}, sommartid",
+      "summer_time": "Sommartid",
+      "winter_time": "Normaltid",
+      "clock_forward": "klockan en timme framåt",
+      "clock_back": "klockan en timme bakåt",
+      "no_change": "Ingen ändring",
+      "same_all_year": "samma tid hela året",
+      "synced": "Synkroniserad",
+      "not_yet": "Inte än",
+      "unix": "Unixtid",
+      "unix_note": "sekunder sedan 1970",
+      "moon": "Måne",
+      "waxing_full": "tilltagande, fullmåne {date}",
+      "waning_new": "avtagande, nymåne {date}"
     }
   },
   "addon": {
@@ -652,6 +845,7 @@
       "not_paired": "Det här är ingen parkopplad ESP-skärm. Ladda om översikten.",
       "choose_icon": "Välj en ikon i listan.",
       "skill_not_written": "Kunde inte skriva färdigheten till {folder} ({reason}).",
+      "skill_no_home_assistant": "Skillen kan inte installeras härifrån: {folder} är inte Home Assistants konfigurationsmapp. Ladda ned den för claude.ai i stället.",
       "settings": {
         "unknown": "Okända skärminställningar. Ladda om hanteringssidan.",
         "invalid_value": "Ogiltigt värde för {setting}.",
@@ -672,6 +866,7 @@
         "tile_name": "Ett rutnamn får innehålla högst 80 byte.",
         "unknown_settings": "Okända rutinställningar.",
         "navigation_size": "En navigeringsruta har enkel eller dubbel bredd.",
+        "button_empty": "En knapp visar en ikon, ett namn eller en andra rad.",
         "background": "Välj en pastellfärg som bakgrund i paletten.",
         "invalid_setting": "Ogiltig rutinställning: {setting}",
         "no_toggle": "Den här entiteten kan inte slås på och av.",
@@ -691,9 +886,13 @@
         "map_unsupported": "Den här skärmen kan inte visa en karta.",
         "map_entities": "En karta visar högst {n} personer och spårare, var och en en gång, utöver rutans egen person.",
         "firmware_first": "Installera först skärmfirmware {version} eller senare för de här rutorna.",
+        "text_not_built": "Skärmens firmware har ingen mallruta: den kräver en skärm med minst 8 MB flashminne.",
+        "todo_not_built": "Skärmens firmware har ingen att göra-ruta: den kräver en skärm med minst 8 MB flashminne.",
+        "call_not_built": "Skärmens firmware har ingen samtalsruta: den kräver en skärm som visar livevideo och har mikrofon och högtalare.",
         "entity_gone": "En vald entitet finns inte längre. Leta upp den nya entiteten.",
         "ids_too_long": "Rutornas entitets-ID:n är tillsammans för långa för ett meddelande till skärmen. Ta bort några rutor.",
-        "favorite_play": "Välj vad den här favoriten ska spela."
+        "favorite_play": "Välj vad den här favoriten ska spela.",
+        "text_template": "En mallruta behöver en mall: skriv en i fältet, på högst 4000 tecken."
       },
       "top_bar": {
         "invalid": "Ogiltigt toppfält. Ladda om hanteringssidan.",
@@ -732,6 +931,7 @@
         "no_room": "Det finns ingen plats kvar på skärmen.",
         "screen_full": "Skärmen har redan 1 ruta. Ta bort en först. | Skärmen har redan {n} rutor. Ta bort en först.",
         "page_range": "Välj en sida mellan 1 och {last}.",
+        "page_gone": "Ingen sida med id {id} på den här skärmen.",
         "spot_range": "Välj en plats mellan 0 och {last}.",
         "row_needs_page": "Ange sidan för raden eller kolumnen.",
         "row_range": "Välj en rad mellan 1 och {last}.",
@@ -755,6 +955,7 @@
         "no_small_slider": "{name} har inget som ett litet reglage kan ändra i Home Assistant.",
         "no_graph": "{name} har inga värden att rita ett diagram av.",
         "no_forecast": "{name} har ingen dagsprognos i Home Assistant.",
+        "no_hourly": "{name} har ingen timprognos i Home Assistant.",
         "no_meter": "{name} har inga värden att visa på en mätare.",
         "no_control": "Home Assistant erbjuder inte den direktstyrningen för {name}."
       },
@@ -805,7 +1006,11 @@
         "unknown_action": "Okänd firmwareåtgärd.",
         "host": "Ange IP-adressen eller värdnamnet för skärmen.",
         "grid": "Välj ett rutnät som den här skärmen klarar.",
-        "build_gone": "Det här bygget är inte längre känt. De senaste byggena finns under Firmware & USB."
+        "build_gone": "Det här bygget är inte längre känt. De senaste byggena finns under Firmware & USB.",
+        "build_ended": "Det här bygget är redan avslutat.",
+        "log_gone": "Den här bygg-loggen sparas inte längre.",
+        "friendly_name_quote": "En skärms namn kan inte innehålla \" eller \\. Skriv till exempel 4 tum som 4in.",
+        "chip_revision": "Kretsrevisionen måste vara ett heltal, till exempel 302 för v3.2."
       },
       "updates": {
         "automatic": "Välj på eller av för automatiska uppdateringar.",
@@ -819,7 +1024,8 @@
         "all_updated": "Alla nåbara skärmar är redan uppdaterade.",
         "reinstall_dev": "Att installera om samma firmware går bara i dev-kanalen.",
         "all_on_the_way": "Alla skärmar med en uppdatering har den redan på väg.",
-        "nothing_to_reinstall": "Ingen skärm kan installeras om nu: var och en är offline, redan på väg eller saknar profil i appen."
+        "nothing_to_reinstall": "Ingen skärm kan installeras om nu: var och en är offline, redan på väg eller saknar profil i appen.",
+        "hour": "Välj en timme från 0 till 23."
       },
       "remove": {
         "not_allowed": "Appen får inte ta bort en integration från Home Assistant. Ta bort skärmen i Home Assistant, under Inställningar → Enheter och tjänster.",
@@ -862,13 +1068,20 @@
         "workspace_position": "Ogiltig position i arbetsytan",
         "workspace_conflict": "Arbetsytan ändrades i en annan redigerare",
         "layout_conflict": "Layouten ändrades i en annan redigerare. Ladda om och stäm av utkastet",
+        "adaptation": "Bytet av rutnät kunde inte sparas. Spara skärmen en gång med det rutnät den har nu och byt sedan rutnät. Om någon har sparat skärmen i ett annat fönster under tiden, ladda om den först.",
         "normalization": "Rutornas alternativ måste normaliseras innan siddokumentet sparas",
+        "on_tile": "Sida {page}, ruta ”{tile}”: {problem}",
+        "bedside_full": "Sängklockan fyller alltid sin sida. Låt den ta hela sidan igen, eller ta bort den.",
         "ambiguous_tile": "Rutans händelse har en tvetydig källa. Ange dess sida",
         "save_first": "Spara ett siddokument innan du sparar dokumentinställningarna",
         "destination_exists": "Målskärmen har redan en sparad layout",
         "update_tall": "Uppdatera skärmen för att använda de här rutstorlekarna",
         "memory": "Skärmen har inte tillräckligt med ledigt minne för layouten. Minska antalet rutor.",
-        "grid_range": "Den här skärmen klarar inte ett rutnät av den storleken. Välj ett annat rutnät bredvid förhandsbilden."
+        "grid_range": "Den här skärmen klarar inte ett rutnät av den storleken. Välj ett annat rutnät bredvid förhandsbilden.",
+        "section_title": "En sektion behöver ett namn på högst 48 byte.",
+        "section_tiles": "En sektions rutor måste stå inuti den, och en ruta över hela sidan står aldrig i en sektion.",
+        "section_overlap": "Sektioner och lösa rutor får inte stå på samma celler.",
+        "sections_full": "En sida rymmer högst 16 sektioner."
       },
       "feedback": {
         "invalid": "Svaret kan inte delas. Välj ja eller inte riktigt, och bara problemen i listan.",
@@ -916,7 +1129,13 @@
         "like_off": "Gillningar är avstängda: en nyare version av appen sköter dem.",
         "like_failed": "Gillningen gick inte iväg. Försök igen om en stund.",
         "misfit_built_in": "{name} ger det som kretskortet redan har inbyggt.",
-        "offline": "Appen vet inte än var {screen} finns på nätverket. Slå på den, vänta tills den visas som online och försök sedan igen."
+        "offline": "Appen vet inte än var {screen} finns på nätverket. Slå på den, vänta tills den visas som online och försök sedan igen.",
+        "like_not_listed": "Bara pluginer i Tesseras katalog kan gillas.",
+        "rate_not_installed": "Lägg först pluginen på en av dina skärmar, sedan kan du betygsätta den.",
+        "rate_failed": "Stjärnorna skickades inte. Försök igen om en stund.",
+        "count_failed": "Räkningen kunde inte stängas av: Tessera gick inte att nå. Försök igen om en stund.",
+        "forget_running": "En skärm kör fortfarande den här pluginen. Ta bort den från skärmen först.",
+        "no_before": "Det finns ingen tidigare version av pluginen att gå tillbaka till."
       },
       "extras": {
         "request": "Den här ändringen av ett tillval går inte på den här skärmen."
@@ -935,6 +1154,76 @@
         "not_paired": "Parkoppla först en byggserver.",
         "unknown": "Byggservern känner inte längre till Tessera. Parkoppla den igen.",
         "pending": "Byggservern har inte godkänt Tessera än."
+      },
+      "build_files": {
+        "automatic": "Automatisk rensning kan bara vara på eller av.",
+        "level": "Välj vilka byggfiler som ska tas bort.",
+        "cleaning": "Byggfilerna håller redan på att rensas.",
+        "building": "En skärm byggs eller väntar på att byggas. Rensa byggfilerna när den är klar."
+      },
+      "video": {
+        "not_written": "Tessera video kunde inte skrivas till {folder}: {reason}.",
+        "not_installed": "Installera Tessera video först.",
+        "no_home_assistant": "Tessera video kan inte installeras härifrån: {folder} är inte Home Assistants konfigurationsmapp. Ladda ned integrationen och packa upp den där."
+      },
+      "report": {
+        "depth": "Välj den enkla eller den fullständiga rapporten.",
+        "busy": "En rapport för den här skärmen samlas fortfarande in.",
+        "no_profile": "Skärmens YAML finns inte i tilläggets ESPHome-mapp, så det finns inget att rapportera härifrån.",
+        "not_found": "Den rapporten finns inte längre. Gör en ny.",
+        "not_ready": "Rapporten är inte klar än.",
+        "failed": "Insamlingen av rapporten avbröts ({reason}). Försök igen.",
+        "consent": "Kryssa i rutan för att skicka rapporten.",
+        "note": "Håll anteckningen under 2000 tecken.",
+        "email": "Det ser inte ut som en e-postadress.",
+        "too_large": "Rapporten är för stor för att skickas. Ladda ned den och bifoga den i ett GitHub-ärende i stället.",
+        "retry": "Tessera tog inte emot rapporten just nu. Försök igen om en minut, eller ladda ned den.",
+        "offline": "Tessera går inte att nå härifrån. Ladda ned rapporten i stället.",
+        "invalid": "Tessera nekade rapporten. Ladda ned den och bifoga den i ett GitHub-ärende i stället."
+      },
+      "automations": {
+        "not_allowed": "Home Assistant lät inte appen spara automationer. Appen behöver en administratörs behörighet.",
+        "refused": "Home Assistant nekade automationen: {reason}",
+        "not_ours": "Den automationen skapades inte av Tessera, så appen låter den vara.",
+        "invalid": "Automationen kan inte sparas ({part})."
+      },
+      "icons": {
+        "request": "Det är inte en lista med ikoner.",
+        "too_many": "En skärm tar högst {most} egna ikoner."
+      },
+      "sounds": {
+        "name": "Ge ljudet ett namn.",
+        "many": "Det finns redan {most} egna ljud. Ta bort ett först.",
+        "format": "Ett ljud är en WAV-fil med 16 kHz, mono, 16 bitar.",
+        "short": "Ett ljud är minst en kvarts sekund långt.",
+        "long": "Ett ljud är högst {seconds} sekunder långt.",
+        "unknown": "Det ljudet finns inte.",
+        "volume": "En volym är ett heltal i dB från -40 till 0.",
+        "none": "Skärmen spelar inget ljud för detta. Välj ett först.",
+        "older": "Skärmen behöver en firmwareuppdatering för detta.",
+        "busy": "Skärmen är i ett samtal just nu."
+      },
+      "steps": {
+        "request": "Det steget finns inte på den här skärmen."
+      },
+      "map_picture_none": "Robotens karta går inte att läsa just nu.",
+      "button_image": "Det här är ingen bild som appen kan läsa. Prova en JPEG, PNG eller HEIC.",
+      "storage": {
+        "offline": "Skärmen svarar inte just nu.",
+        "layout": "Ge skärmen en första layout, sedan går det att hantera dess SD-kort.",
+        "gone": "SD-kortet togs ut ur skärmen.",
+        "missing": "Det finns inte längre på SD-kortet.",
+        "full": "Det finns ingen plats kvar på SD-kortet.",
+        "exists": "Det finns redan en fil med det namnet på SD-kortet.",
+        "changed": "SD-kortet eller filen ändrades under tiden. Titta igen innan du tar bort.",
+        "broken": "Filen kom inte fram hel. Försök igen.",
+        "card": "SD-kortet tar inte emot den. Det kan vara slitet, låst eller falskt.",
+        "large": "Filen är för stor. Högst 50 MB får plats på en gång.",
+        "unreadable": "Det här är inget foto som Tessera kan läsa.",
+        "busy": "Skärmen har fullt upp just nu. Försök igen om en stund.",
+        "enough": "Två filer är redan på väg. Försök igen om en stund.",
+        "lost": "Filen släpptes eftersom appen startade om. Lägg till den igen.",
+        "unknown": "Skärmens firmware klarar inte det än."
       }
     },
     "status": {
@@ -943,6 +1232,7 @@
       "applying": "Tillämpar layout",
       "applied": "Layout tillämpad",
       "firmware_needed": "Layouten är sparad, men de här rutorna kräver firmware {version}+",
+      "not_built": "Layouten är sparad, men skärmens firmware kan inte rita alla rutorna",
       "too_large": "Layouten är sparad, men den är för stor för ett meddelande till skärmen. Ta bort några rutor.",
       "sent": "Skickat till Home Assistant",
       "offline": "Skärmen är offline, ändringarna är sparade",
@@ -966,10 +1256,15 @@
       "build_memory_limit": "Inte tillräckligt med minne för att bygga firmwaren, inte ens med en kompilator i taget. Stoppa några tillägg en stund eller ge maskinen mer minne, se Firmware & USB.",
       "no_report": "Skärmen har inte rapporterat firmware {version}, kontrollera skärmen.",
       "dropped_off": "Skärmen försvann efter uppdateringen, kontrollera skärmen.",
-      "updated": "Uppdaterad till firmware {version}."
+      "updated": "Uppdaterad till firmware {version}.",
+      "round_stopped": "Inte uppdaterad: en skärm före den i omgången klarade inte sin kontroll, så omgången stoppades."
     },
     "notify": {
-      "update_stopped": "Den automatiska uppdateringen stoppade vid {name}: {reason} De övriga skärmarna har inte rörts."
+      "update_stopped": "Den automatiska uppdateringen stoppade vid {name}: {reason} De övriga skärmarna har inte rörts.",
+      "plugin_failed": "{names} byggdes inte för {screen}: {reason} Skärmen kör fortfarande det den körde tidigare. Öppna Tessera och sedan skärmens flik Pluginer för orsaken och loggen.",
+      "updates": "Det finns uppdateringar till dina skärmar. Öppna Tessera för att installera dem.",
+      "updates_firmware": "firmware {version}",
+      "plugin_waits": "{names} är byggd för {screen}, men {screen} gick inte att nå. Den installeras av sig själv så snart skärmen är tillbaka."
     },
     "labels": {
       "built_into_screen": "Inbyggd i skärmen",
@@ -1005,17 +1300,26 @@
         },
         "light": {
           "toggle": "På/av-knapp",
-          "brightness": "Reglage för ljusstyrka"
+          "brightness": "Reglage för ljusstyrka",
+          "presets": "Förval",
+          "brightness_presets": "Reglage för ljusstyrka och förval"
         },
         "fan": {
           "toggle": "På/av-knapp",
           "speed": "Reglage för hastighet"
         },
         "vacuum": {
-          "buttons": "Starta, stoppa, docka"
+          "buttons": "Starta, stoppa, docka",
+          "map": "Karta",
+          "rooms": "Rum att välja",
+          "routines": "Rutiner",
+          "map_rooms": "Karta och rum",
+          "floor": "Golv",
+          "floor_wood": "Trägolv"
         },
         "cover": {
           "buttons": "Öppna, stoppa, stäng",
+          "position": "Position",
           "tilt": "Lamellutning",
           "buttons_tilt": "Öppna, stoppa, stäng och lamellutning",
           "position_tilt": "Position och lamellutning"
@@ -1063,6 +1367,11 @@
           "mode": "Lägesknappar",
           "setpoint_mode": "Luftfuktighet − / + och lägesknappar",
           "toggle": "På/av-knapp"
+        },
+        "water_heater": {
+          "setpoint": "Temperatur − / +",
+          "mode": "Lägesknappar",
+          "setpoint_mode": "Temperatur − / + och lägesknappar"
         }
       },
       "top_bar": {
@@ -1128,6 +1437,22 @@
           "label": "Väck vid rörelse",
           "hint": "Skärmen vaknar ur viloläge när någon lyfter upp den, flyttar den eller knackar på den. Den känner av själva skärmen, inte någon som går förbi."
         },
+        "tap_sound": {
+          "label": "Tryckljud",
+          "hint": "Ett kort tick i samma ögonblick som skärmen känner ett tryck eller en knapp."
+        },
+        "greys": {
+          "label": "Gråtoner",
+          "hint": "Ritar i fyra gråtoner i stället för svartvitt. Det ser mjukare ut, men varje ändring tar då några sekunder och hela panelen blinkar till, och värden som ändras av sig själva visas en gång i minuten. Av: skärmen ritar i svartvitt och svarar snabbt."
+        },
+        "backlight_pwm": {
+          "label": "Bakgrunds-PWM",
+          "hint": "Hur snabbt bakgrundsljuset slås av och på för att dämpas. 150 Hz dämpar varje exemplar av det här kretskortet, men en del piper under 20 kHz: välj 20 kHz när ditt piper och 15 kHz när 20 kHz inte dämpar jämnt."
+        },
+        "dimmest_level": {
+          "label": "Lägsta nivå",
+          "hint": "Det lägsta bakgrundsljuset går ned till, som andel av full effekt. Höj det när skärmen förblir svart eller flimrar på lägsta ljusstyrka."
+        },
         "microphone_gain": {
           "label": "Mikrofonförstärkning",
           "hint": "Analog mikrofonförstärkning. Börjar på 30 dB, förstärkningen för uppspelningsreferensen ligger fast."
@@ -1136,9 +1461,25 @@
           "label": "Automatisk förstärkning",
           "hint": "Låt mikrofonens codec justera inspelningsnivån. Oberoende av ekoreducering."
         },
+        "call_ringtone": {
+          "label": "Ringsignal",
+          "hint": "Av: ett samtal tänder skärmen och visar vem som ringer, utan ljud."
+        },
+        "do_not_disturb": {
+          "label": "Stör ej",
+          "hint": "På: ett samtal till den här skärmen avvisas direkt och den som ringer får läsa varför. Dörrklockan ringer ändå."
+        },
+        "call_voice_switching": {
+          "label": "Röstväxling i samtal",
+          "hint": "På: mikrofonen på den sida som lyssnar tystnar, så att rösten inte kommer tillbaka som eko. Av: båda sidor kan prata samtidigt. En liten knapp i samtalet ändrar det för just det samtalet."
+        },
         "echo_cancellation": {
           "label": "Ekoreducering",
           "hint": "Dämpar skärmens högtalare i mikrofonens ljud. Av hoppar över reduceringen, det stänger inte av mikrofonen eller fullduplexljudet. Kräver AEC-överföringen."
+        },
+        "volume": {
+          "label": "Volym",
+          "hint": "Hur högt summern spelar: dörrklockans signal, aviseringarnas ljud och pluginers ljud. Skärmen behåller den efter en omstart."
         }
       }
     },
@@ -1180,7 +1521,8 @@
           "help": "En kamera- eller bildentitet. Alla skärmar utom CYD, med firmware 0.2.57+, visar bilden från det ögonblicket på kortet, i kamerans egna proportioner (ovanför texten, eller bredvid den på en bred, låg skärm). Ett tryck på bilden öppnar kameran i helskärm. CYD visar aviseringen utan bild. Endast via händelsen esp_screens_show_alert."
         },
         "action": {
-          "label": "Åtgärd"
+          "label": "Åtgärd",
+          "help": "En Home Assistant-åtgärd, till exempel script.open_gate eller light.turn_off, som utförs en gång när knappen trycks på någon skärm. `data` anger dess fält (entity_id, brightness, ...). Vid tidsgräns utförs den inte. Endast via händelsen esp_screens_show_alert."
         },
         "screen": {
           "label": "Skärm",
@@ -1208,6 +1550,7 @@
         "ok": "Knappen trycktes",
         "button2": "Den andra knappen trycktes",
         "timeout": "Tidsgränsen löpte ut",
+        "replaced": "Samma avisering kom igen, eller så fanns det fler än fem",
         "remote": "dismiss_alert från Home Assistant"
       }
     },
@@ -1380,16 +1723,26 @@
         "alert_outline": "Varning",
         "cog": "Inställningar",
         "broom": "Städning",
-        "diabetes": "Diabetes"
+        "diabetes": "Diabetes",
+        "phone": "Telefon"
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Nu",
+        "none": "Inget möte"
+      },
       "builtin": {
         "clock": "Klocka",
         "nightstand": "Sängklocka",
         "page": "Gå till sida {page}",
         "map": "Karta",
-        "energy": "Energi"
+        "energy": "Energi",
+        "text": "Mall",
+        "call": "Samtal",
+        "energy_today": "Förbrukat idag",
+        "solar_today": "Sol idag",
+        "button": "Knapp"
       },
       "identify": {
         "title": "Det här är {name}",
@@ -1459,6 +1812,122 @@
         "genre": "Genre",
         "directory": "Mapp",
         "music": "Musik"
+      },
+      "saver": {
+        "title": "Skärmsläckare",
+        "show": "Visa i viloläge",
+        "first": "Visas först",
+        "face": "Urtavla",
+        "media_face": "Urtavla för musik",
+        "photos_face": "Urtavla för foton",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Musik som spelas",
+          "photos": "Foton",
+          "camera": "Kamera",
+          "clock": "Klocka"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glas",
+          "classic": "Klassisk",
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Solfjäder",
+          "sun": "Sol",
+          "dots": "Prickar",
+          "words": "Ord",
+          "lcd": "LCD",
+          "wander": "Vandrande timme",
+          "onedot": "En prick",
+          "pride": "Pride",
+          "sky": "Väder"
+        }
+      }
+    },
+    "doorbell": {
+      "fields": {
+        "camera": {
+          "label": "Kamera",
+          "help": "Dörrklockans kameraentitet. En skärm som strömmar (en ESP32-P4) visar den live med ljud; alla andra skärmar visar dess bild i en avisering. Krävs."
+        },
+        "title": {
+          "label": "Rubrik",
+          "help": "Vad skärmen kallar dörrklockan, överst i vyn och som aviseringens rubrik. Tomt tar kamerans namn."
+        },
+        "screen": {
+          "label": "Skärm",
+          "help": "Vilka skärmar som får signalen: ett enhetsnamn (till exempel kitchen-screen), namnet som Home Assistant visar, eller ett rum. En lista når flera. Utelämna för alla skärmar. Ett namn som inte matchar någon skärm skickar ingenting."
+        },
+        "timeout": {
+          "label": "Tidsgräns",
+          "help": "Sekunder som signalen ligger kvar när ingen rör den, {min} till {max}. Tomt är {default}. En beröring håller den öppen."
+        },
+        "keep_minutes": {
+          "label": "Behåll missade",
+          "help": "Minuter som en obesvarad signal ligger kvar i toppraden på skärmarna med dess vy, räknat från signalen, 1 till {most}. Tomt eller 0: tills någon öppnar den."
+        },
+        "sound": {
+          "label": "Ljud",
+          "help": "Om dörrklockans eget ljud spelas direkt när det ringer, där skärmen har en högtalare. Tomt eller true: vyn öppnas med Ljud på. false: den öppnas tyst (en ateljé, ett sovrum), och ett tryck på Ljud slår på det."
+        },
+        "chime": {
+          "label": "Ringsignal",
+          "help": "Om skärmen spelar sin ringsignal när det ringer, där den har en högtalare. Tomt eller true: den ringer. false: den ringer utan signal, och vyn öppnas ändå."
+        },
+        "lock": {
+          "label": "Lås",
+          "help": "En låsentitet som vyns dörrknapp låser upp efter ett andra tryck; knappen visar dess läge. Ett lås som kräver kod behöver en standardkod i Home Assistant (låsets inställningar). Utelämna för ingen dörrknapp."
+        },
+        "door_action": {
+          "label": "Dörråtgärd",
+          "help": "I stället för ett lås: en Home Assistant-åtgärd som dörrknappen utför efter ett andra tryck, till exempel script.open_gate eller button.press. `door_data` anger dess fält (entity_id, ...)."
+        },
+        "door_data": {
+          "label": "Dörrdata",
+          "help": "Fälten för `door_action`, till exempel entity_id."
+        }
+      },
+      "endings": {
+        "answered": "Någon rörde den: besvarad, och stängd på de andra skärmarna",
+        "closed": "Dess stängknapp, eller något annat som stängde den",
+        "missed": "Ingen rörde den innan tidsgränsen",
+        "seen": "En missad signal öppnades igen från toppraden"
+      }
+    },
+    "layoutbot": {
+      "none": "Layoutbot behöver en AI-uppgift i Home Assistant som kan generera data (Inställningar > Enheter och tjänster, en AI-integration).",
+      "notes": {
+        "unknown": "Utelämnade {entity}: det är inte en entitet i den här Home Assistant.",
+        "no_page": "Det finns ingen sida {page}.",
+        "kept": "Layoutbot glömde {count} av dina rutor: de står lösa på sista sidan."
+      },
+      "nothing_to_restructure": "Det finns inga rutor för enheter på den här sidan att strukturera om än. Lägg till några och fråga sedan igen."
+    },
+    "sounds": {
+      "test": "Test av ringsignal"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "En automation tar med en skärm in i ditt Zoom-möte. Dess mikrofon, ljud och kamera är av om du inte slår på dem.",
+        "planned": "Vid den planerade tiden",
+        "planned_hint": "Även när ingen är där än",
+        "started": "När det verkligen börjar",
+        "started_hint": "Inom ungefär en halv minut efter att någon har anslutit",
+        "ended": "När det är slut",
+        "ended_hint": "Inom ungefär en halv minut efter att alla har lämnat",
+        "title": "Rubrik",
+        "meeting": "Möte",
+        "meeting_hint": "Dess nummer, eller next för nästa i din lista",
+        "start": "Planerad tid",
+        "join": "Anslut till ett möte",
+        "join_hint": "Den vaknar och går in i mötet.",
+        "microphone": "Mikrofon",
+        "speaker": "Ljud",
+        "camera": "Kamera",
+        "leave": "Lämna mötet",
+        "leave_hint": "Mötet fortsätter för de andra"
       }
     }
   },
@@ -1477,6 +1946,8 @@
       "read_current_data": "Läs aktuella data",
       "results": "1 resultat. Skriv mer för att begränsa. | {n} resultat. Skriv mer för att begränsa.",
       "close": "Stäng",
+      "expand": "Visa mer",
+      "collapse": "Visa mindre",
       "remove": "Ta bort",
       "loading": "Laddar…",
       "back": "← Tillbaka",
@@ -1486,14 +1957,23 @@
     "nav": {
       "new_screen": "Ny skärm",
       "firmware": "Firmware & USB",
+      "events": "Händelser",
       "settings": "Inställningar",
       "new_screen_detail": "Anslut och installera",
-      "plugins": "Pluginer"
+      "plugins": "Pluginer",
+      "manual": "Handbok",
+      "overview": "Översikt",
+      "ideas": "Idéer"
     },
     "api": {
-      "failed": "Det fungerade inte. Ladda om sidan och försök igen."
+      "failed": "Det fungerade inte. Ladda om sidan och försök igen.",
+      "no_answer": "Home Assistant svarade inte i tid."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Texten kopierad",
+        "selected": "Det gick inte att kopiera. Markera texten själv."
+      },
       "api_key": {
         "copied": "API-nyckeln kopierad.",
         "selected": "API-nyckeln är markerad. Kopiera med Ctrl+C eller Command+C."
@@ -1501,6 +1981,10 @@
       "layout_json": {
         "copied": "Layout-JSON kopierad.",
         "selected": "Layout-JSON är markerad. Kopiera med Ctrl+C eller Command+C."
+      },
+      "page_id": {
+        "copied": "Sidans id kopierat.",
+        "selected": "Sidans id är markerat. Kopiera med Ctrl+C eller Command+C."
       },
       "action_name": {
         "copied": "Åtgärdsnamnet kopierat.",
@@ -1529,6 +2013,10 @@
       "log": {
         "copied": "Loggen kopierad.",
         "selected": "Loggen är markerad. Kopiera med Ctrl+C eller Kommando+C."
+      },
+      "address": {
+        "copied": "Adressen kopierad.",
+        "selected": "Adressen är markerad. Kopiera med Ctrl+C eller Command+C."
       }
     },
     "sidebar": {
@@ -1565,7 +2053,10 @@
         "downloaded": "Firmware nedladdad. För över den till skärmen med ESPHome Web.",
         "not_flashed": "Inte installerad än: Firmware & USB → {file}.",
         "adding": "På ditt Wi-Fi. Gör den redo...",
-        "failed": "Tessera kan inte lägga till den i Home Assistant själv. Lägg till den under Inställningar → Enheter och tjänster, med API-nyckeln nedan."
+        "failed": "Tessera kan inte lägga till den i Home Assistant själv. Lägg till den under Inställningar → Enheter och tjänster, med API-nyckeln nedan.",
+        "broken_off": "Inte på skärmen än.",
+        "stopped": "Installationen avbröts.",
+        "resume": "Fortsätt installera"
       },
       "copy_api_key": "Kopiera API-nyckel",
       "files": "Ladda ned skärmens filer",
@@ -1594,7 +2085,11 @@
         "kept": "{name} är borttagen. Profilen {file} finns kvar i ESPHome-mappen."
       },
       "home": "Översikt över dina skärmar",
-      "dev_chip": "Det här är dev-versionen av appen: varje skärm den bygger kommer från dev-grenen."
+      "dev_chip": "Det här är dev-versionen av appen: varje skärm den bygger kommer från dev-grenen.",
+      "plugins": {
+        "failed": "En plugin byggdes inte",
+        "updates": "{n} pluginuppdatering | {n} pluginuppdateringar"
+      }
     },
     "palette": {
       "groups": {
@@ -1646,6 +2141,9 @@
       "off": "Av"
     },
     "empty": {
+      "loading": {
+        "title": "Laddar din konfiguration…"
+      },
       "choose": {
         "title": "Välj en skärm",
         "text": "Välj en av dina skärmar till vänster för att ändra dess rutor, toppfält och inställningar."
@@ -1704,7 +2202,8 @@
       "tabs": {
         "layout": "Layout",
         "settings": "Skärminställningar",
-        "plugins": "Pluginer"
+        "plugins": "Pluginer",
+        "storage": "Lagring"
       },
       "sent": "Sparat · skickat till skärmen",
       "all_saved": "Allt sparat",
@@ -1726,7 +2225,12 @@
         "group_layout": "Layout",
         "group_advanced": "Avancerat"
       },
-      "sending": "Skickar"
+      "sending": "Skickar",
+      "status": {
+        "full": "Full · {n} %",
+        "close": "Minne {n} %",
+        "changes": "Ändringar"
+      }
     },
     "layout": {
       "removed": "{name} borttagen",
@@ -1764,8 +2268,11 @@
     },
     "page": {
       "label": "Sida {page}",
+      "updating": "Uppdaterar",
+      "updating_hint": "De här rutorna är från ditt senaste besök. De uppdateras.",
       "remove": "Ta bort sida",
       "edit_bar": "Redigera toppfält",
+      "edit_pager": "Inställningar för sidfältet och dockan",
       "move_title": "Dra sidan till en annan plats i raden, eller använd ← och →",
       "move_aria": "Flytta sida {page}",
       "cell": {
@@ -1778,9 +2285,11 @@
     "library": {
       "title": "Bibliotek",
       "entities": "{n} entitet | {n} entiteter",
+      "search": "Sök efter namn, rum, enhet eller typ…",
       "search_label": "Lägg till en entitet",
       "filters": {
         "all": "Alla",
+        "plugin": "Pluginer",
         "light": "Lampor",
         "climate": "Klimat",
         "switch": "Strömbrytare",
@@ -1795,6 +2304,7 @@
         "vacuum": "Dammsugare",
         "sensor": "Sensorer",
         "media_player": "Media",
+        "camera": "Kameror",
         "weather": "Väder",
         "number": "Värden",
         "select": "Val",
@@ -1804,7 +2314,9 @@
         "alarm_control_panel": "Larm",
         "lock": "Lås",
         "humidifier": "Luftfuktare",
-        "calendar": "Kalendrar"
+        "calendar": "Kalendrar",
+        "todo": "Att göra-listor",
+        "text": "Texter"
       },
       "room": "Rum",
       "hide_placed": "Dölj placerade",
@@ -1812,13 +2324,33 @@
       "again": "Finns redan på skärmen. Lägg till den igen för ännu en ruta",
       "all_placed": "Allt här finns redan på skärmen.",
       "none_found": "Inga entiteter hittades. Prova ett annat namn, rum eller filter.",
+      "found_elsewhere": "Inget i det här urvalet, men 1 entitet matchar i hela biblioteket. | Inget i det här urvalet, men {n} entiteter matchar i hela biblioteket.",
+      "search_everything": "Visa alla träffar",
       "full": "Skärmen rymmer 1 ruta. | Skärmen rymmer {n} rutor.",
       "full_update": "Skärmen rymmer 1 ruta. Uppdatera dess firmware för 48. | Skärmen rymmer {n} rutor. Uppdatera dess firmware för 48.",
       "hint": "Dra till en sida, eller tryck på + för att lägga till på första lediga plats. ⌘K söker i allt.",
       "resize": "Dra för att ändra bibliotekets storlek",
       "filter_label": "Filtrera efter typ",
       "no_room": "Ingen plats",
-      "plugins": "Pluginer"
+      "room_all": "Visa alla {n}",
+      "room_fewer": "Visa färre",
+      "plugins": "Pluginer",
+      "tiles": {
+        "view": "Hur biblioteket visar entiteter",
+        "best": "Bästa storlek",
+        "list": "Lista",
+        "best_title": "Visa varje entitet som den ruta som passar dess typ bäst. Peka på en ruta för att se alla dess storlekar.",
+        "size_title": "Visa varje entitet i {size}, eller i den största mindre storlek den klarar",
+        "list_title": "Visa entiteterna som en lista",
+        "placed": "På den här skärmen",
+        "add_size": "Lägg till {name} som en ruta på {columns} × {rows}"
+      },
+      "extras": {
+        "title": "1 extra | {n} extra",
+        "config": "Inställningar",
+        "diagnostic": "Diagnostik",
+        "hidden": "Dold i Home Assistant"
+      }
     },
     "memory": {
       "label": "Minne för rutor",
@@ -1868,11 +2400,19 @@
       "alarm_control_panel": "Larmpanel",
       "lock": "Lås",
       "humidifier": "Luftfuktare",
-      "calendar": "Kalender"
+      "water_heater": "Varmvattenberedare",
+      "calendar": "Kalender",
+      "todo": "Att göra-lista",
+      "text": "Text",
+      "input_text": "Text"
     },
     "displays": {
       "standard": "standard",
       "watch": "stort värde",
+      "forecast": "dagsprognos",
+      "hourly": "timprognos",
+      "glow": "fylld med ljus",
+      "sky": "himmel",
       "graph": "diagram",
       "meter": "mätare",
       "digital": "digital klocka",
@@ -1883,7 +2423,17 @@
       "live": "livebild",
       "cover": "skivomslag",
       "map": "karta",
-      "favorite": "favorit"
+      "favorite": "favorit",
+      "stack": "stapel",
+      "corner": "hörn",
+      "ring": "ring",
+      "fan": "solfjäder",
+      "sun": "sol",
+      "words": "ord",
+      "lcd": "LCD",
+      "wander": "vandrande timme",
+      "onedot": "en prick",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -1912,6 +2462,13 @@
         "flip": "Flipklocka",
         "standard": "Namn och status",
         "watch": "Stort värde",
+        "forecast": "Dagsprognos",
+        "hourly": "Timprognos",
+        "glow": "Fylld med ljus",
+        "sky": "Himmel",
+        "glow_hint": "Hela rutan är lampans ljus, så starkt som den är inställd på. Dra ett finger över den för att dämpa, tryck för att slå på eller av, håll för dess kort.",
+        "sky_hint": "Rutan är himlen utanför: moln som driver, regn, snö och stjärnor, med temperaturen på.",
+        "scene_needs_board": "Skärmen har inte minne nog för att rita det här, så den visar standardrutan.",
         "graph": "Diagram",
         "meter": "Mätare",
         "sunpath": "Solbana",
@@ -1926,6 +2483,7 @@
         "map_needs_firmware": "En karta kräver firmware 0.20.0 eller senare: tryck på Uppdatera för skärmen efter att du sparat.",
         "no_graph": "Home Assistant har inga värden för entiteten, så diagrammet förblir tomt. Välj en annan visning.",
         "no_forecast": "Väderleverantören har ingen dagsprognos i Home Assistant. Välj en annan visning.",
+        "no_hourly": "Den här vädertjänsten har ingen timprognos i Home Assistant. Välj en annan visning.",
         "no_meter": "Home Assistant har inga värden för den här entiteten, så mätaren förblir tom. Välj en annan visning.",
         "meter_needs_firmware": "En mätare kräver firmware 0.56.0 eller nyare: tryck på Uppdatera på skärmen efter att du sparat.",
         "tall_cover_hint": "Använder skivomslaget som nedtonad bakgrund. Utan omslag visas den vanliga rutan.",
@@ -1933,12 +2491,26 @@
         "map_tile_needs_firmware": "Kartrutan kräver firmware 0.21.0 eller senare: tryck på Uppdatera för skärmen efter att du sparat.",
         "favorite": "Favorit",
         "favorite_hint": "En spellista, ett album eller en artist för den här spelaren, som startas med ett tryck på högtalaren. Ett tryck medan den spelar pausar, och ett långt tryck öppnar spelaren. Där skärmen kan visa bilder fyller omslaget rutan.",
-        "favorite_needs_firmware": "En favorit kräver firmware 0.24.0 eller senare: tryck på Uppdatera för skärmen efter att du sparat."
+        "favorite_needs_firmware": "En favorit kräver firmware 0.24.0 eller senare: tryck på Uppdatera för skärmen efter att du sparat.",
+        "stack": "Stapel",
+        "corner": "Hörn",
+        "ring": "Ring",
+        "fan": "Solfjäder",
+        "sun": "Sol",
+        "words": "Ord",
+        "lcd": "LCD",
+        "wander": "Vandrande timme",
+        "onedot": "En prick",
+        "pride": "Pride"
       },
+      "clock_seconds": "Sekunder",
       "refresh": {
         "label": "Uppdatering",
         "seconds": "Varje {n} s",
-        "live": "Live"
+        "live": "Live",
+        "cap": "Den här skärmen spelar {n} kameror live samtidigt; de andra visar en bild var 15:e sekund. Med två kameror går var och en jämnare än med fyra.",
+        "cap_one": "Den här skärmen spelar en kamera live åt gången; de andra visar en bild var 15:e sekund.",
+        "streams": "{used} av {most} liveströmmar används, över alla skärmar. En kamera utöver dem visar en bild var 15:e sekund."
       },
       "picture": {
         "fit": {
@@ -2021,6 +2593,39 @@
         "tilt": "Lamellutning",
         "tilt_hint": "Lägger till reglaget eller knapparna för lamellutning när det finns plats. På mindre rutor använder du detaljvyn. Ditt val för öppna/stäng ändras inte."
       },
+      "presets": {
+        "label": "Förval",
+        "preset": "Förval {n}",
+        "swatch_aria": "Förval {n}, ljusstyrka {b} %",
+        "white": "Vitt",
+        "colour": "Färg",
+        "level": "Bara ljusstyrka",
+        "white_shade": "Vit nyans",
+        "kelvin": "{k} K",
+        "hue": "Nyans",
+        "degrees": "{h}°",
+        "saturation": "Mättnad",
+        "brightness": "Ljusstyrka",
+        "percent": "{n} %",
+        "use_light": "Använd lampans nuvarande läge",
+        "use_light_off": "Tänd lampan för att ta dess ljusstyrka och färg.",
+        "add": "Lägg till ett förval",
+        "add_first": "Lägg till ditt första förval",
+        "levels": "Visa ljusstyrka på förval",
+        "levels_hint": "Skriver varje förvals ljusstyrka litet i dess cirkel. Ett förval med bara ljusstyrka visar den alltid.",
+        "hint": "Ett tryck på ett förval ställer in lampan på det direkt; ringen markerar det som lampan visar. Klicka på ett för att ändra det, dra för att ändra ordning.",
+        "hint_empty": "Upp till fyra runda knappar, som favoritfärgerna i Home Assistant, var och en med sin egen ljusstyrka. Ett nytt börjar från det lampan visar nu.",
+        "own": "Egen inställning",
+        "device": "Lampans eget förval",
+        "effect": "Effekt",
+        "search": "Sök",
+        "none_found": "Inget hittades",
+        "device_kind": "Typ",
+        "device_preset": "Förval",
+        "device_playlist": "Spellista",
+        "device_hint": "Ett förval i själva lampan ställer in dess egen färg, effekt och ljusstyrka.",
+        "swatch_aria_named": "Förval {n}, {name}"
+      },
       "tap": {
         "label": "Vid tryck",
         "auto": "Automatiskt",
@@ -2055,6 +2660,90 @@
         "100_hint": "Home Assistants regel: 0 % är stängd, 100 % är helt öppen.",
         "50_hint": "För persienner som är öppna vid 50 % och stängda vid 0 % och 100 %, åt ena eller andra hållet, som SwitchBot Blind Tilt."
       },
+      "map_picture": {
+        "title": "Din egen karta",
+        "hint": "En egen planritning ersätter kartan som roboten ritar. Den hör till roboten: du ställer in den en gång och alla rutor på alla skärmar får den. Roboten fortsätter att köra på den.",
+        "none": "Robotens karta går inte att läsa just nu.",
+        "robots": "Robotens egen karta",
+        "download": "Ladda ned kartan",
+        "use": "Välj en planritning för {robot}",
+        "belongs": "Standard för {robot}.",
+        "belongs_map": "Standard för {robot} på kartan {map}.",
+        "screens": "Nu på {screens}. En skärm du lägger till senare visar den också.",
+        "another": "En annan bild",
+        "place": "Placera den",
+        "place_hint": "Dra bilden tills dess väggar ligger på robotens.",
+        "size": "Storlek",
+        "again": "Placera om den",
+        "done": "Klar",
+        "remove": "Använd robotens karta",
+        "remove_ask": "Använda robotens egen karta igen? Din bild tas bort.",
+        "prompt_title": "Låt en AI rita den",
+        "prompt": "Rita om den här planritningen i en ren, modern och egen stil. Behåll varje vägg, dörröppning och rum på exakt samma plats och i samma storlek, och behåll hela bilden i 1536 x 1024 pixlar med samma marginaler. Sedd rakt uppifrån, inget perspektiv, ingen text, inga etiketter och inga möbler om de inte är ritade här. Mjuka färger för varje rum, skarpa väggar, enkel bakgrund.",
+        "prompt_copy": "Kopiera texten"
+      },
+      "camera_controls": {
+        "title": "Kontroller",
+        "panel": "Panel i helskärmsvyn",
+        "panel_hint": "Bredvid eller under bilden när kameran är öppen: riktningarna, zoomen och integritetsläget. De andra strömbrytarna finns på en egen sida.",
+        "found": "Hittades på {device}: allt ställs in av sig självt. Stäng av det du inte vill ha, eller välj en annan entitet.",
+        "none": "Hittade inget på kamerans enhet att styra eller växla den med. Välj en entitet för varje del du vill ha.",
+        "auto": "Som hittad: {name}",
+        "auto_none": "Hittades inte",
+        "off": "Av",
+        "roles": {
+          "move": "Riktningar",
+          "home": "Bevakningspunkt",
+          "zoom": "Zoom",
+          "presets": "Positioner",
+          "mode": "Dag och natt",
+          "privacy": "Integritetsläge",
+          "tracking": "Följning",
+          "ir": "Infrarött",
+          "light": "Ljus",
+          "sleep": "Vila",
+          "siren": "Siren"
+        }
+      },
+      "cover": {
+        "title": "Skydd",
+        "auto": "Automatiskt ({what})",
+        "kind": "Vad det är",
+        "kind_hint": "Läses från Home Assistant. Välj något annat om det inte är det som sitter där.",
+        "kind_unknown": "Home Assistant anger inte vad det här skyddet är. Välj det här.",
+        "kinds": {
+          "curtain": "Gardin",
+          "shade": "Rullgardin",
+          "blind": "Persienn med lameller",
+          "shutter": "Fönsterlucka",
+          "awning": "Markis",
+          "garage": "Garageport",
+          "gate": "Grind",
+          "panel": "Enkel panel"
+        },
+        "closes": "Stängs från",
+        "sides": {
+          "sides": "Båda sidor",
+          "left": "Vänster",
+          "right": "Höger",
+          "top": "Uppifrån",
+          "bottom": "Nedifrån"
+        },
+        "look": "Stil",
+        "looks": {
+          "flat": "Platt",
+          "window": "Fönster",
+          "real": "Nästan verklig"
+        },
+        "look_hints": {
+          "flat": "Enkla färgytor: lugnt och tydligt.",
+          "window": "Skyddet framför ett fönster, med ljuset utanför dag och natt.",
+          "real": "Vävt tyg, en vägg och en trädgård utanför. Rummet blir mörkare när det stängs."
+        },
+        "fabric": "Tygets färg",
+        "fabric_auto": "Stilens egen",
+        "fabric_aria": "Tyg: {name}"
+      },
       "sub": {
         "label": "Andra raden",
         "auto": "Automatiskt",
@@ -2067,7 +2756,19 @@
         "hint_auto": "Det skärmen räknar ut själv: en ljusstyrka, en temperatur, när ett skript senast kördes.",
         "hint_none": "Rutan visar sitt namn och inget under det.",
         "hint_attr": "Ett värde från entiteten, namngivet och skrivet som i Home Assistant.",
-        "hint_text": "Samma text, vad entiteten än gör."
+        "hint_text": "Samma text, vad entiteten än gör.",
+        "parts_aria": "Vad termostatens rad visar",
+        "part_mode": "Läge",
+        "part_action": "Aktivitet",
+        "part_target": "Inställd på",
+        "part_now": "Nu",
+        "hint_parts": "Välj vad raden visar. Där rutans egna − och + visar den inställda temperaturen utelämnar raden den."
+      },
+      "scroll": {
+        "name": "Rulla ett långt namn",
+        "name_hint": "Ett namn som är för brett för rutan rullar förbi, runt och runt, och står stilla när det får plats. Av: det slutar med punkter.",
+        "line": "Rulla en lång andra rad",
+        "line_hint": "En andra rad som är för bred för rutan rullar förbi, runt och runt, och står stilla när den får plats. Av: den slutar med punkter eller får en kortare text."
       },
       "slider": {
         "label": "Litet reglage på rutan",
@@ -2272,6 +2973,219 @@
         "none": "Inga kontroller",
         "never": "Visa inte igen",
         "done": "Klar"
+      },
+      "look": {
+        "title": "Hur ska den se ut?",
+        "text": "Den här sensorn börjar som en mätare. Peka på ett utseende för att se det på rutan; du kan ändra det senare under Visning.",
+        "ring": "Mätare: ring",
+        "tape": "Mätare: band",
+        "bar": "Mätare: stapel",
+        "graph": "Graf över de senaste timmarna",
+        "watch": "Stort värde",
+        "standard": "Bara värdet",
+        "never": "Visa inte igen",
+        "done": "Klar"
+      },
+      "text": {
+        "title": "Mall",
+        "hint": "Skriv text med Home Assistant-mallar i, som i Utvecklarverktyg › Mall. Home Assistant fyller i den, och skärmen visar resultatet och håller det uppdaterat. När resultatet är tomt försvinner rutan.",
+        "manual": "Hur man skriver en mall",
+        "field": "Mall",
+        "placeholder": "Skriv text, eller {'{{'} för att läsa ett tillstånd…",
+        "keys": {
+          "space": "Mellanslag",
+          "complete": "komplettera",
+          "next": "nästa fält",
+          "comment": "kommentar"
+        },
+        "result": "På skärmen",
+        "bytes": "{n} av {of} byte",
+        "empty": "Resultatet är tomt: skärmen visar ingenting här.",
+        "access": "Mallen körs i Home Assistant med Tessera-appens behörighet, så den kan läsa alla entiteter.",
+        "markup": {
+          "label": "Formatering",
+          "heading": "Rubrik",
+          "bullet": "Punkt",
+          "table": "Tabell",
+          "bold": "Fetstil",
+          "good": "Grön text",
+          "alert": "Röd text",
+          "accent": "Blå text"
+        },
+        "complete": {
+          "now": "nu",
+          "state": "Tillstånd: {state}"
+        },
+        "examples": {
+          "title": "Börja från ett exempel:",
+          "lights": "Tända lampor",
+          "open": "Öppna dörrar och fönster",
+          "weather": "Väder",
+          "lights_heading": "Tända lampor",
+          "all_off": "Alla lampor är släckta",
+          "open_heading": "Öppet",
+          "now": "Nu",
+          "humidity": "Luftfuktighet"
+        },
+        "listen": {
+          "label": "Uppdateras när",
+          "time": "tiden ändras",
+          "none": "Läser ingen entitet: den ändras bara när du ändrar mallen.",
+          "all": "Läser alla tillstånd: Home Assistant renderar den igen högst en gång i minuten. Ange entiteterna eller en domän (states.light) så följer den direkt."
+        },
+        "lint": {
+          "unknown": "{id} finns inte i Home Assistant",
+          "replace": "Ersätt med {id}"
+        }
+      },
+      "todo": {
+        "title": "Att göra-lista",
+        "plain": "Det här kretskortet kan inte visa en att göra-lista: det kräver ett kretskort med 8 MB flash eller mer. Ta bort rutan.",
+        "needs_firmware": "Att göra-listan kräver firmware 0.61.0 eller senare: tryck på Uppdatera på skärmen när du har sparat.",
+        "order": {
+          "label": "Ordning",
+          "hint": "Som Home Assistants eget att göra-listkort ordnar dem",
+          "none": "Som i Home Assistant",
+          "alpha_asc": "Namn, A till Ö",
+          "alpha_desc": "Namn, Ö till A",
+          "duedate_asc": "Förfallodatum, tidigast först",
+          "duedate_desc": "Förfallodatum, senast först"
+        },
+        "completed": "Klara punkter",
+        "completed_hint": "Visas under de öppna punkterna, överstrukna, där det finns plats",
+        "due": "Förfallodatum",
+        "due_hint": "Dagen bredvid en punkt; försenade är röda",
+        "screen": "På skärmen",
+        "add": "Lägg till punkter",
+        "add_hint": "En plusknapp på rutan och ett fält i listan öppnar skärmens tangentbord",
+        "suggest": "Föreslå namn",
+        "suggest_hint": "Medan du skriver föreslår tangentbordet det som har bockats av tidigare; ett tryck lägger tillbaka det på listan",
+        "clear": "Ta bort klara",
+        "clear_hint": "En knapp i listan tar bort allt som är avbockat, efter att ha frågat"
+      },
+      "call": {
+        "section": "Samtal",
+        "who": "Ringer",
+        "who_hint_all": "Ett tryck öppnar listan med skärmar.",
+        "who_hint_one": "Ett tryck ringer den här skärmen direkt.",
+        "who_hint_zoom": "Rutan visar vilket möte och när. Ett tryck ansluter till det.",
+        "next_zoom": "Nästa Zoom-möte",
+        "everyone": "Välj i listan",
+        "kind": "Typ av samtal",
+        "kind_hint": "Video kräver pluginen Screen camera med delen Video på båda skärmarna, annars blir det ett samtal med ljud.",
+        "video": "Video där det går",
+        "sound": "Bara ljud"
+      },
+      "text_entity": {
+        "edit": "Ett tryck öppnar värdet i ett fält med skärmens tangentbord. Ett lösenord visas som punkter.",
+        "view_only": "Det här kretskortet visar bara värdet: att ändra det på skärmen kräver ett kretskort med 8 MB flash eller mer."
+      },
+      "button": {
+        "does": "Vad den gör",
+        "tap": "Tryck",
+        "hold": "Håll",
+        "tap_hint": "Vad ett kort tryck gör.",
+        "hold_hint": "Vad som händer när du håller på den en stund. Valfritt.",
+        "page_n": "Sida {n}",
+        "no_entities": "Inget hittades",
+        "action": "Åtgärd",
+        "data": "Data",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Stanna på sidan",
+        "ask": "Fråga först",
+        "ask_hint": "Ett första tryck frågar, ett andra inom fyra sekunder utför. För en garageport eller ett lås.",
+        "line": "Andra raden",
+        "line_hint": "Text under namnet. Valfritt.",
+        "color": "Färg",
+        "color_hint": "Texten och ikonen blir vita eller mörka, det som syns bäst.",
+        "neutral": "Neutral",
+        "white": "Vit",
+        "black": "Svart",
+        "bold": "Kraftig",
+        "bold_hint": "Själva färgen, för en knapp som sticker ut. Av: en pastell av den, som de andra rutorna har.",
+        "align": "Ikon och text",
+        "align_left": "Vänster",
+        "align_center": "Mitten",
+        "align_right": "Höger",
+        "size": "Textstorlek",
+        "size_hint": "För långt för knappen? Då rullar namnet förbi.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
+        "icon_size": "Ikonstorlek",
+        "icon_size_hint": "Stor där knappen har plats för den.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Stor",
+        "kinds": {
+          "none": "Ingenting",
+          "page": "Gå till en sida",
+          "back": "Gå tillbaka",
+          "home": "Gå till sida 1",
+          "standby": "Viloläge",
+          "settings": "Öppna inställningarna",
+          "scene": "Aktivera en scen",
+          "script": "Kör ett skript",
+          "automation": "Kör en automation",
+          "toggle": "Växla",
+          "turn_on": "Slå på",
+          "turn_off": "Stäng av",
+          "press": "Tryck på en knapp",
+          "custom": "Utför en åtgärd"
+        },
+        "photo": "Foto",
+        "photo_hint": "Ett eget foto på knappen. Släpp ett här eller på knappen, klistra in det eller lägg till det. Texten förblir läsbar: fotot görs mörkare bakom den.",
+        "photo_none_here": "Den här skärmen ritar inga foton: knappen behåller sin färg.",
+        "photo_off": "Inget",
+        "photo_use": "Använd det här fotot",
+        "photo_remove": "Ta bort från fotona",
+        "photo_remove_ask": "Ta bort det här fotot? Knappar som visar det behåller sin färg.",
+        "photo_add": "Lägg till foto",
+        "photo_adding": "Lägger till…",
+        "photo_too_large": "Fotot är större än 16 MB.",
+        "wizard": {
+          "change": "Ändra",
+          "back": "Tillbaka",
+          "cancel": "Avbryt",
+          "next": "Nästa",
+          "ask_tap": "Vad gör ett tryck?",
+          "ask_hold": "Vad händer när du håller på den?",
+          "in_house": "I ditt hem",
+          "on_screen": "På skärmen",
+          "which_page": "Vilken sida?",
+          "search": "Sök efter namn eller rum",
+          "no_room": "Inget rum",
+          "more_actions": "{n} fler åtgärder",
+          "add_value": "Ange även ett värde (valfritt)",
+          "and_then": "Och sedan?",
+          "then_go": "Gå sedan till en sida",
+          "then_line": "Sedan till {page}",
+          "custom_hint": "För dig som kan Home Assistants åtgärder: åtgärden som domain.action och dess data som JSON.",
+          "custom_wrong": "Skriv åtgärden som domain.action och data som JSON med namn och värden.",
+          "kinds": {
+            "device": "Styr en enhet",
+            "scene": "Aktivera en scen",
+            "script": "Kör ett skript",
+            "automation": "Kör en automation",
+            "press": "Tryck på en knapp",
+            "custom": "En annan åtgärd (avancerat)"
+          },
+          "hints": {
+            "device": "Lampor, strömbrytare, persienner, media med mera",
+            "scene": "En stämning du har skapat i Home Assistant",
+            "script": "En rad steg på en gång",
+            "automation": "Kör den nu, oavsett vad som brukar utlösa den",
+            "press": "En dörrklocka, en omstart, en fjärrkontroll"
+          },
+          "which": {
+            "device": "Vilken enhet?",
+            "scene": "Vilken scen?",
+            "script": "Vilket skript?",
+            "automation": "Vilken automation?",
+            "press": "Vilken knapp?"
+          }
+        }
       }
     },
     "precision": {
@@ -2308,7 +3222,9 @@
       "search_label": "Sök efter en ikon",
       "none_text_only": "Ingen ikon, bara text",
       "aria": "Ikon: {name}",
-      "none_found": "Ingen ikon hittades."
+      "none_found": "Ingen ikon hittades.",
+      "own": "Den här skärmens ikoner",
+      "more": "Fler ikoner"
     },
     "inspect": {
       "title": "Aktuella data",
@@ -2347,6 +3263,7 @@
         "overflow": "Får inte plats bredvid namnet",
         "hidden_signal": "Dold medan signalen är bra",
         "hidden_link": "Dold medan allt är anslutet",
+        "hidden_plugin": "Pluginen finns inte på den här skärmen",
         "hidden_battery": "Dold medan batteriet är över 20 %"
       },
       "analog_sample": "Liten urtavla med tiden",
@@ -2384,6 +3301,8 @@
       "battery_hint": "Skärmen läser sitt eget batteri, så objektet stannar kvar i fältet när Home Assistant är borta. Ikonen följer nivån så som Home Assistant ritar den, med en blixt medan den laddar.",
       "battery_show_hint": "Bara när det är lågt håller fältet tomt tills batteriet är på 20 % eller mindre.",
       "status_firmware": "Objektet visas från firmware {version}. Fram till den uppdateringen utelämnar skärmen det.",
+      "plugin_item": "Det pluginen säger visas här, bara medan den har något att säga.",
+      "plugin_example": "”{example}” är ett exempel. Skärmen visar det pluginen säger just då, och ingenting när den inte har något att säga.",
       "left_move": "Flytta åt vänster",
       "right_move": "Flytta åt höger",
       "strip": {
@@ -2420,7 +3339,8 @@
         "swipe_pages": "Svep mellan sidor",
         "page_buttons": "Sidknappar",
         "home_button": "Visa hemknapp",
-        "rotation": "Rotation"
+        "rotation": "Rotation",
+        "loop_pages": "Sidor i slinga"
       },
       "actions": {
         "calibrate": {
@@ -2458,6 +3378,7 @@
         "standby_off": "Slå på Automatiskt viloläge för att använda den.",
         "needs_firmware": "Uppdatera skärmen till firmware {version} för att använda en skärmsläckare.",
         "no_pictures": "Skärmen har inget minne för bilder, så den visar klockan.",
+        "lead": "Uppifrån och ned: skärmen visar den första som har något att visa",
         "use": "Använd {name}",
         "kinds": {
           "media": "Musik som spelas",
@@ -2482,6 +3403,11 @@
         "players_title": "Spelare",
         "players": "Spelare, den första överst",
         "players_hint": "Den första som spelar visas, med sitt omslag.",
+        "play_on_open": "Var {name} räknas",
+        "play_on_title": "Bara när det spelas på",
+        "play_on_anywhere": "Var som helst",
+        "play_on_only": "Bara på {devices}",
+        "play_on_summary": "{name} på {devices}",
         "player_add": "Lägg till en spelare",
         "player_search": "Sök spelare",
         "player_none": "Ingen spelare matchar",
@@ -2512,7 +3438,18 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisk",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Solfjäder",
+          "sun": "Sol",
+          "dots": "Prickar",
+          "words": "Ord",
+          "lcd": "LCD",
+          "wander": "Vandrande timme",
+          "onedot": "En prick",
+          "pride": "Pride",
+          "sky": "Väder"
         },
         "look": "Utseende",
         "look_dark": "Mörk",
@@ -2521,6 +3458,11 @@
         "numerals": "Siffror",
         "numerals_none": "Inga",
         "seconds": "Sekundvisare",
+        "library_seconds": "Sekunder",
+        "sky_clock": "Visa klockan",
+        "sky_clock_hint": "Av: bara vädret syns på hela skärmen, utan tid, datum eller temperatur.",
+        "minute_hand": "Minutvisare",
+        "minute_hand_hint": "Utan den visar klockan bara timvisaren och ändras var tionde minut, vilket sparar batteri och håller en e-pappersskärm lugn.",
         "face_alone_hint": "Den här urtavlan visar bara tiden. Temperaturen och entiteterna visas på Klassisk och Digital.",
         "face_moves_hint": "Urtavlan flyttar sig lite varje minut, och Bauhaus målar en ny bild var tionde minut, så inget står kvar på samma pixlar länge.",
         "plugin_add": "Lägg till från pluginer",
@@ -2533,6 +3475,12 @@
         "face_standard": "Standard",
         "photos_folder": "Mapp",
         "photos_hint": "En mapp i Home Assistants media: en mapp under /media, Immich, Synology Photos.",
+        "photos_card": "SD-kortet i den här skärmen",
+        "photos_card_line": "Fotona du har lagt på det",
+        "photos_card_open": "Foton",
+        "photos_card_hint": "Skärmen visar dem på egen hand, även när Home Assistant är borta. Ett foto du lägger till kommer med vid nästa byte.",
+        "photos_fit_auto_card_hint": "Ett foto med ungefär skärmens form fyller den. Andra visas hela, mot svart.",
+        "photos_fit_whole_card_hint": "Varje foto visas helt, mot svart.",
         "photos_sources": "Media",
         "photos_untitled": "Namnlös",
         "photos_loading": "Laddar…",
@@ -2572,6 +3520,35 @@
       "extras": {
         "title": "Extra",
         "note": "Inställningar som bara den här skärmen har, från dess kretskort. Samma strömbrytare finns på skärmens egen inställningssida och i Home Assistant."
+      },
+      "parts": {
+        "display": {
+          "title": "Visning",
+          "grid": "{columns} × {rows} rutor"
+        },
+        "standby": {
+          "title": "Viloläge och natt",
+          "after": "Viloläge efter {time}",
+          "off": "Inget viloläge",
+          "night": "Natt {start} till {end}"
+        },
+        "navigation": {
+          "title": "Navigering",
+          "home_after": "Tillbaka till Hem efter {time}"
+        },
+        "board": {
+          "title": "Det här kretskortet"
+        },
+        "help": {
+          "title": "Hjälp",
+          "feedback": "Återkoppling"
+        }
+      },
+      "blocks": {
+        "display": "Ljusstyrka och rotation",
+        "standby": "Viloläge",
+        "night": "Natt",
+        "navigation": "Navigering"
       }
     },
     "update": {
@@ -2580,12 +3557,19 @@
       "writing": "Skriver firmware via Wi-Fi…",
       "phases": {
         "install": "Bygger och installerar…",
-        "verify": "Väntar på att skärmen ska komma tillbaka…"
+        "verify": "Väntar på att skärmen ska komma tillbaka…",
+        "settle": "Kontrollerar att den förblir stabil. Låt strömmen vara på en minut…",
+        "ready": "Byggd i förväg: installeras när skärmarna före den har klarat sin kontroll"
       },
-      "new_language": "Nytt språk: {name}"
+      "new_language": "Nytt språk: {name}",
+      "restarting": "Startar om med den nya firmwaren, tillbaka om en minut eller två",
+      "restarting_short": "Uppdaterar",
+      "editor_new": "En ny version av redigeraren är klar. Den laddas av sig själv när du är klar här.",
+      "editor_reload": "Ladda om nu"
     },
     "settings": {
       "updates": {
+        "auto_on": "Skärmarna uppdateras nu automatiskt varje dag, vid den tid du väljer.",
         "auto_off": "Automatiska uppdateringar är avstängda.",
         "title": "Firmwareuppdateringar",
         "busy": "Uppdaterar till firmware {version}…",
@@ -2596,10 +3580,33 @@
         "current_mixed": "Alla skärmar är uppdaterade.",
         "all": "Uppdatera 1 skärm | Uppdatera alla {n} skärmar",
         "whats_new": "Nyheter i firmware {version}",
+        "auto_label": "Uppdatera automatiskt varje dag",
         "reinstall_all": "Installera om 1 skärm från dev | Installera om alla {n} skärmar från dev",
         "reinstall_all_hint": "Bygger senaste dev för varje skärm, en i taget, och installerar den över Wi-Fi. På dev är versionsnumret detsamma, så en ny dev erbjuds aldrig som uppdatering.",
         "reinstall_all_confirm": "Installera om 1 skärm från senaste dev? Den startar om när firmwaren är på plats. | Installera om {n} skärmar från senaste dev? De byggs en i taget, och var och en startar om när firmwaren är på plats.",
-        "reinstall_all_go": "Installera om"
+        "reinstall_all_go": "Installera om",
+        "auto_hint_hour": "Mellan {from} och {to}, en skärm i taget. Stoppar vid ett fel och rapporterar det i Home Assistant.",
+        "hour_label": "Börja kl.",
+        "plugin_row": "{screen}: {names}"
+      },
+      "video": {
+        "title": "Video i Home Assistant",
+        "text": "En skärm med Screen cameras del Video visar sin kamera live i Home Assistant, med ljud: en kamera Video på skärmens enhet, i webbläsaren och appen. Home Assistant behöver integrationen Tessera video för det.",
+        "install": "Installera i Home Assistant",
+        "install_again": "Installera igen",
+        "update": "Uppdatera integrationen",
+        "newer": "Installerad · en nyare version är klar",
+        "waits_restart": "Installerad · starta om Home Assistant för att ladda den",
+        "running": "● Körs i Home Assistant",
+        "restart": "Starta om Home Assistant",
+        "restart_confirm": "Starta om Home Assistant nu? Den är borta en minut eller två, och det är dess instrumentpaneler och automationer också.",
+        "restarting": "Home Assistant startar om. Skärmarnas video följer inom en minut efter att den är tillbaka.",
+        "installed": "Tessera video installerad. Starta om Home Assistant en gång för att ladda den.",
+        "screens": "Skärmar med video: {names}",
+        "no_screens": "Ingen skärm har video än: lägg till Screen camera på en P4-skärm med kamera, med delen Video.",
+        "writes": "Skriver mappen {path}; att installera igen ersätter den. Tessera lägger till varje skärm med video av sig själv.",
+        "no_home_assistant": "Appen körs separat från Home Assistant, så den kan inte lägga integrationen på plats själv. Ladda ned den, packa upp zip-filen i Home Assistants konfigurationsmapp (där configuration.yaml ligger) och starta om Home Assistant.",
+        "download": "Ladda ned integrationen"
       },
       "claude": {
         "installed": "Färdigheten är installerad. Claude Code hittar den direkt.",
@@ -2629,6 +3636,7 @@
         "unchecked": "{name} · inte granskad än, hjälp välkomnas",
         "help": "{name} är inte granskad än, hjälp välkomnas: {guide}",
         "guide": "så översätter du",
+        "update_hint": "Efter en ändring behöver varje skärm en firmwareuppdatering, ett bygge per skärm: med dess Uppdatera-knapp eller i de dagliga automatiska uppdateringarna.",
         "time": "Tidsformat",
         "time_auto": "Automatiskt, följer språket ({clock})",
         "clock_24": "24 timmar",
@@ -2644,6 +3652,11 @@
       "alerts": {
         "text": "Ett kort över hela skärmen från en automatisering, på en skärm eller på alla. Lathunden har åtgärdsnamn, fält, ikoner och färger, och ett formulär för att prova.",
         "detail": "Aviseringar i helskärm, från en automatisering"
+      },
+      "esphome": {
+        "title": "ESPHome-version",
+        "text": "Tessera bygger alla skärmar med ESPHome {version}: den version det är testat med. Att uppdatera Home Assistant eller ESPHome-appen ändrar inte det.",
+        "elsewhere": "Bygger du en skärm utanför Tessera, i ESPHome Device Builder eller med ditt eget ESPHome? Använd ESPHome {version} där också, eller en senare {month}-version. En skärm avvisar andra versioner innan den byggs."
       },
       "build_server": {
         "title": "Byggserver",
@@ -2680,6 +3693,7 @@
           "busy": "Upptagen med ett annat bygge",
           "offline": "Går inte att nå",
           "pending": "Väntar på att du godkänner",
+          "update": "Behöver uppdateras",
           "refused": "Inte längre parkopplad",
           "mismatch": "Fingeravtrycket har ändrats"
         },
@@ -2688,8 +3702,14 @@
         "mismatch_text": "{name} svarade med ett annat fingeravtryck än det du kontrollerade. Om du har installerat om den, parkoppla den igen.",
         "send": "Bygg skärmar på den här servern",
         "send_hint": "Av, eller när servern inte går att nå: byggen körs här.",
+        "symbols": "Behåll felsökningsinformation",
+        "symbols_hint": "För att hitta orsaken till en krasch. Slå på det och uppdatera skärmen: filen som behövs för att läsa nästa krasch sparas då här. Nedladdningar tar längre tid.",
+        "symbols_kept": "Sparade från det senaste bygget. Filerna innehåller ditt Wi-Fi-lösenord och skärmens nycklar: dela dem bara med någon du litar på.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Bygger med ESPHome {version}, samma som Tessera.",
         "version_other": "Bygger med ESPHome {ours}, som Tessera använder. Servern installerar den en gång, bredvid sin egen {theirs}.",
+        "update_text": "{name} kunde inte installera ESPHome {ours}, som Tessera bygger med, så alla skärmar byggs här i stället, vilket tar mycket längre tid. Uppdatera ESPHome på byggservern till {ours} eller nyare och bygg sedan igen. Vad servern svarade står nedan: om den inte alls kan installera den här ESPHome-versionen, använd en annan dator som byggserver.",
+        "update_how": "Så uppdaterar du den",
         "building": "Bygger {file} · {step}",
         "last_server": "Senaste bygge: {file} på den här servern på {time}.",
         "last_here": "Senaste bygge: {file} kördes här, {reason}.",
@@ -2701,6 +3721,94 @@
         "forget_confirm": "Glömma {name}? Skärmar byggs här igen. För att ta bort Tessera även där, ta bort den från byggserverns parkopplade enheter.",
         "forget_go": "Glöm",
         "unavailable": "Den här Tessera kan inte prata med en byggserver."
+      },
+      "build_files": {
+        "title": "Byggfiler",
+        "intro": "Varje firmwarebygge lämnar filer efter sig, så att nästa bygge av samma skärm går snabbt. Home Assistants säkerhetskopior utelämnar dem.",
+        "measuring": "Mäter…",
+        "total": "{size} totalt",
+        "folders": "Byggmappar",
+        "folders_detail": "En skärm | {count} skärmar",
+        "cache": "Kompileringscache",
+        "tools": "ESP-IDF och nedladdningar",
+        "clean": "Rensa byggmappar",
+        "cleaning": "Rensar…",
+        "clean_confirm": "Ta bort byggmapparna för alla skärmar? Det frigör {size}. Nästa bygge av varje skärm kompilerar allt igen och tar några minuter längre, mer på en Raspberry Pi. Layouter, pluginer och inställningar förblir som de är.",
+        "clean_all": "Ta även bort kompileringscachen och ESP-IDF",
+        "clean_all_confirm": "Ta bort alla byggfiler, även kompileringscachen och ESP-IDF? Det frigör {size}. Nästa bygge laddar ned ESP-IDF igen, cirka 1 GB, och kompilerar allt från början, vilket kan ta en halvtimme på en Raspberry Pi. Layouter, pluginer och inställningar förblir som de är.",
+        "clean_go": "Rensa",
+        "cleaned": "Rensat: {size} ledigt igen.",
+        "cleaned_nothing": "Rensat.",
+        "busy": "En skärm byggs. Du kan rensa när den är klar.",
+        "auto_label": "Rensa efter bygget",
+        "auto_hint": "Från nästa bygge tas byggmapparna bort när inget längre byggs. Sparar utrymme, men varje nytt bygge av en skärm kompilerar allt igen och tar några minuter längre.",
+        "auto_on": "Byggmapparna rensas efter bygget.",
+        "auto_off": "Byggmapparna sparas för snabbare byggen.",
+        "offer": "Frigör {size}",
+        "not_now": "Inte nu",
+        "large": "Byggmapparna tar {size}. Att rensa dem frigör det mesta av utrymmet som byggena tar."
+      },
+      "parts": {
+        "updates": {
+          "title": "Uppdateringar",
+          "nightly": "Uppdateras varje dag",
+          "badge": "1 uppdatering | {n} uppdateringar"
+        },
+        "builds": {
+          "title": "Byggen",
+          "server": "På byggservern {name}",
+          "server_update": "Byggservern {name} behöver uppdateras",
+          "server_pending": "Byggservern {name} väntar på att godkännas",
+          "no_server": "Byggs i den här appen"
+        },
+        "language": {
+          "auto": "{name}, från Home Assistant",
+          "auto_plain": "Från Home Assistant"
+        },
+        "plugins": {
+          "title": "Pluginer",
+          "counting_on": "Räknas i butiken",
+          "counting_off": "Räknas inte i butiken",
+          "asking_on": "Ber om stjärnor",
+          "asking_off": "Ber aldrig om stjärnor"
+        },
+        "layoutbot": {
+          "on": "Visas i redigeraren",
+          "off": "Av"
+        },
+        "drawing": {
+          "title": "Rita rutorna",
+          "browser": "Av den här webbläsaren",
+          "app": "Av Home Assistant"
+        },
+        "home_assistant": {
+          "title": "Home Assistant",
+          "video": "Video {state}",
+          "claude": "Claude {state}",
+          "running": "körs",
+          "not_installed": "inte installerad",
+          "installed": "installerad",
+          "update": "uppdatering klar",
+          "restart": "omstart krävs"
+        }
+      },
+      "layoutbot": {
+        "text": "Layoutbot är chatten i hörnet av en skärms redigerare. Den ordnar sidor med den AI du har anslutit till Home Assistant.",
+        "label": "Visa Layoutbot",
+        "hint": "Av: dess knapp och chatt försvinner i alla webbläsare som öppnar appen. Dina sidor förblir som de är.",
+        "on": "Layoutbot är tillbaka i redigeraren.",
+        "off": "Layoutbot är av."
+      },
+      "drawing": {
+        "text": "Redigeraren visar dina rutor så som skärmarna ritar dem. Webbläsaren ritar dem själv, vilket går snabbast.",
+        "label": "Låt Home Assistant rita dem",
+        "hint": "För en långsam surfplatta, och bara för den här webbläsaren. En ändring visas lite senare och långa namn står stilla. Första gången laddar Home Assistant ned ungefär 31 MB för det.",
+        "cannot": "Den här webbläsaren kan inte rita dina rutor själv, så Home Assistant gör det.",
+        "ahead_text": "Ditt bibliotek och dina sidor kan stå färdiga innan du öppnar redigeraren.",
+        "ahead_label": "Rita rutor i förväg",
+        "ahead_hint": "När ingen har använt redigeraren på 20 minuter ritar Home Assistant dina rutor i bakgrunden, så att de finns där direkt, även efter en uppdatering. Det slutar så snart någon öppnar redigeraren. Första gången laddas ungefär 31 MB ned för det.",
+        "ahead_ready": "{ready} av {total} rutor är klara.",
+        "ahead_none": "Det börjar när en skärm har varit öppen i redigeraren i en minut utan att användas."
       }
     },
     "firmware": {
@@ -2720,12 +3828,30 @@
       "download_target": "Ladda ned filen och installera den själv",
       "host": "IP-adress eller värdnamn",
       "download_file": "Ladda ned {name}",
+      "download_not_image": "Det Tessera skickade är ingen komplett firmware, så ingenting sparades. Bygg firmwaren igen och ladda ned den när bygget är klart.",
       "download_how": "För över den till skärmen med {esphome_web} i Chrome eller Edge: Connect, välj skärmens USB-port, Install, och välj den här filen. Den innehåller ditt Wi-Fi-lösenord och skärmens nycklar, så dela den inte med någon.",
-      "waiting": "väntar på sin tur, 1 bygge före | väntar på sin tur, {n} byggen före"
+      "waiting": "väntar på sin tur, 1 bygge före | väntar på sin tur, {n} byggen före",
+      "kept_title": "Bygg-loggar",
+      "kept_note": "Varje byggs logg sparas här, även efter att appen startat om. De 40 senaste behålls.",
+      "kept_none": "Inget bygge har körts än.",
+      "kept_download": "Ladda ned",
+      "kept_state": {
+        "success": "Lyckades",
+        "failed": "Misslyckades",
+        "interrupted": "Avbrutet, appen startade om",
+        "running": "Bygger",
+        "other": "Avslutat",
+        "retry": "Igen, sist i kön",
+        "cancelled": "Avbrutet"
+      }
     },
     "installer": {
       "board": "Vilken skärm har du?",
       "board_title": "{name} · {inch} tum",
+      "status_hint": {
+        "new": "Ny: fungerar på riktiga skärmar men är ännu inte grundligt testad. Berätta hur det går.",
+        "experimental": "Experimentell: ännu för lite testdata från riktiga skärmar för att veta hur bra den fungerar. Berätta hur det går."
+      },
       "abilities": {
         "camera": "Kamerabilder",
         "no_camera": "Inga kamerabilder",
@@ -2737,7 +3863,22 @@
         "calibration": "Pekkalibrering vid första start"
       },
       "choice": {
-        "DISPLAY_MODEL": "Skärmkontroller"
+        "DISPLAY_MODEL": "Skärmkontroller",
+        "FLASH_SIZE": "Flashminne",
+        "BOARD_VARIANT": "Kretskort",
+        "PANEL": "Skärmpanel"
+      },
+      "choice_hint": {
+        "DISPLAY_MODEL": "Börja med den första. Välj den andra om skärmen förblir svart eller visar brus eller en förvrängd bild.",
+        "FLASH_SIZE": "De flesta av de här kretskorten har 16 MB. Välj 8 MB om skärmen förblir svart efter installationen och hela tiden startar om.",
+        "BOARD_VARIANT": "Välj det du har. På det gula kortet utan hölje hamnar annars ett tryck uppe till vänster nere till höger.",
+        "PANEL": "GX är nästan alltid rätt: Seeed har byggt med den sedan juli 2025. Välj DX bara om skärmen inte svarar på tryck med GX."
+      },
+      "choice_option": {
+        "BOARD_VARIANT": {
+          "black": "Svart, i hölje",
+          "yellow": "Gult, utan hölje"
+        }
       },
       "choice_usual": "de flesta kretskort",
       "orientation_landscape": "Liggande",
@@ -2817,6 +3958,14 @@
         "no_hotspot": "Wi-Fi-namnet eller lösenordet är troligen fel. Ange rätt Wi-Fi här och installera igen, med skärmen fortfarande ansluten med kabeln.",
         "change": "Ändra Wi-Fi och installera igen"
       },
+      "known": {
+        "title": "Det här kretskortet finns redan i Home Assistant som {name}",
+        "text": "Home Assistant har en ESPHome-enhet per kretskort (dess MAC-adress), så {new} kan inte läggas till medan {name} finns kvar. Installera {name} igen, eller ersätt den: när firmwaren är på kretskortet försvinner {name} ur Home Assistant med sina entiteter och {new} tar dess plats.",
+        "reinstall": "Installera {name} igen",
+        "replace": "Ersätt {name} med {new}",
+        "replaced": "{name} togs bort från Home Assistant; {new} tar dess plats.",
+        "go_firmware": "Under Firmware och USB, välj profilen för {name} och ”Installera från den här webbläsaren”."
+      },
       "memory": {
         "low_title": "Lite ledigt minne på Home Assistant-maskinen",
         "low": "{free} minne är ledigt, så firmwaren byggs med färre kompilatorer i taget ({jobs} i stället för {cores}). Det tar längre tid, men det får plats.",
@@ -2829,7 +3978,146 @@
         "limit_title": "Inte tillräckligt med minne för att bygga firmwaren",
         "limit": "Bygget fick slut på minne, även med en kompilator i taget. Stoppa några tillägg en stund eller ge maskinen mer minne och försök sedan igen."
       },
-      "waits_turn": "En annan skärm byggs just nu. Den här väntar på sin tur och startar av sig själv direkt efter."
+      "waits_turn": "En annan skärm byggs just nu. Den här väntar på sin tur och startar av sig själv direkt efter.",
+      "name_quote": "Ett namn kan inte innehålla \" eller \\. Skriv till exempel 4 tum som 4in.",
+      "flow": {
+        "back": "Tillbaka",
+        "step_of": "Steg {step} av {steps}",
+        "continue": "Fortsätt",
+        "go_install": "Installera",
+        "go_download": "Bygg och ladda ned",
+        "more_options": "Fler alternativ",
+        "fewer_options": "Färre alternativ",
+        "later": "Ingen kabel till hands? Spara och installera senare",
+        "download_instead": "Vill du hellre göra det själv? Ladda ned filen",
+        "pick_lead": "Välj den skärm du har. Vi rekommenderar de här: de kan allt, och vi testar dem varje dag.",
+        "more_soon": "Fler kommer snart.",
+        "square": "Kvadratisk",
+        "wide": "Bredbild",
+        "versions": "{n} version | {n} versioner",
+        "other_screen": "Jag har en annan skärm",
+        "which_is_it": "Vilken skärm är det?",
+        "status": {
+          "stable": "Beprövad",
+          "new": "Ny",
+          "experimental": "Experimentell"
+        },
+        "model_title": "Vilken version har du?",
+        "model_lead": "{name} finns i {n} versioner. De ser likadana ut, men var och en behöver sin egen programvara. Baksidan av kretskortet visar vilken du har.",
+        "choice_lead": "Kretskort som säljs under det här namnet skiljer sig i en del. De flesta kan behålla det som är valt.",
+        "model_usual": "Den vanligaste. Osäker? Välj den här.",
+        "name_title": "Vad heter den här skärmen?",
+        "name_lead": "Oftast rummet den ska sitta i.",
+        "name_placeholder": "Kök",
+        "rooms": "Rum i Home Assistant",
+        "room": "Vilket rum är den i?",
+        "room_choose": "Välj ett rum",
+        "room_none": "Inget rum",
+        "room_search": "Sök, eller skriv ett nytt rum",
+        "room_add": "Lägg till ”{name}”",
+        "room_new": "Nytt",
+        "room_empty": "Inga rum i Home Assistant än. Skriv ett namn för att lägga till ett.",
+        "room_hint": "Home Assistant placerar skärmen i det här rummet, så att det vet var du är när du pratar med den.",
+        "hang_title": "Hur ska den sitta?",
+        "hang_lead": "Du kan ändra det senare utan att installera igen.",
+        "tiles_a_page": "{n} ruta per sida | {n} rutor per sida",
+        "plugins_title": "Den här skärmen kan mer",
+        "plugins_lead": "Dess hårdvara kan mer med de här. Slå på det du vill använda.",
+        "plugins_later": "Du kan slå på eller av dem senare på sidan Pluginer.",
+        "wifi_title": "Vilket Wi-Fi ska den ansluta till?",
+        "wifi_lead": "Skärmen behöver ett nätverk på 2,4 GHz. Du anger det en gång: alla skärmar efter den här använder det också.",
+        "wifi_once": "Sparas i dina ESPHome-inställningar och visas aldrig igen.",
+        "wifi_ready": "Skärmen ansluter till samma Wi-Fi som dina andra ESPHome-enheter.",
+        "cable_title": "Var är kabeln ansluten?",
+        "cable_lead": "Skärmen får sin programvara en gång via en USB-kabel. Därefter går allt via Wi-Fi.",
+        "cable_here": "I den här datorn",
+        "cable_here_detail": "Datorn du läser det här på. Fungerar i Chrome och Edge.",
+        "cable_ha": "I din Home Assistant",
+        "cable_ha_detail": "Maskinen som Home Assistant körs på, till exempel en Raspberry Pi eller en Home Assistant Green.",
+        "here_title": "Anslut kabeln till den här datorn",
+        "here_plug": "Anslut skärmen till den här datorn med en USB-kabel för data.",
+        "here_click": "Klicka på Installera nedan.",
+        "here_pick": "Webbläsaren frågar vilken enhet: välj skärmen och klicka på Anslut.",
+        "file_title": "Du får en fil att lägga på den",
+        "file_lead": "Tessera gör en fil, och du lägger den på skärmen med ESPHome Web i Chrome eller Edge.",
+        "ha_title": "Anslut kabeln till din Home Assistant",
+        "ha_lead": "Inte till den här datorn, utan till maskinen som Home Assistant körs på. Vi ser den så snart den är där.",
+        "ha_which": "Vilken är skärmen?",
+        "ha_which_lead": "Mer än en enhet är ansluten till din Home Assistant. Välj skärmen.",
+        "ha_waiting": "Väntar på skärmen",
+        "ha_waiting_detail": "Anslut kabeln. Det här uppdateras av sig självt.",
+        "ha_found": "Skärm hittad",
+        "ha_others": "Också ansluten: {n} annan enhet | Också anslutna: {n} andra enheter",
+        "ha_not_screen": "Troligen inte en skärm, till exempel en Zigbee-sticka",
+        "saved_title": "{name} är sparad",
+        "ready_title": "{name} är klar",
+        "ready_lead": "Den är på, ansluten till ditt Wi-Fi och en del av Home Assistant. Välj nu vad som ska finnas på den.",
+        "ha_ask_title": "Home Assistant frågar dig något om {name}",
+        "now": {
+          "build": "{name} förbereds",
+          "write": "Programvaran läggs på {name}",
+          "write_self": "Lägg programvaran på {name}",
+          "wifi": "{name} startar",
+          "ha": "Lägger till {name} i Home Assistant"
+        },
+        "lead": {
+          "build": "Det brukar ta 5 till 20 minuter, längst första gången. Du kan stänga fönstret: det fortsätter ändå.",
+          "build_browser": "Det brukar ta 5 till 20 minuter, längst första gången. Låt Tessera vara öppet: det lägger programvaran på skärmen så snart den är klar.",
+          "write": "Låt kabeln sitta kvar tills det här är klart.",
+          "write_self": "Ladda ned filen och lägg den på skärmen med ESPHome Web. Sidan ser skärmen så snart den är ansluten till ditt Wi-Fi.",
+          "wifi": "Den startar och ansluter till ditt Wi-Fi. Det tar oftast mindre än en minut.",
+          "wifi_calibrate": "Den startar och ansluter till ditt Wi-Fi. Först ber den dig trycka på några hårkors på skärmen: så lär den sig var ditt finger är.",
+          "ha": "Tessera lägger till den i ESPHome i Home Assistant och låter den styra ditt hem. Du behöver inte göra något."
+        },
+        "steps": {
+          "build": "Gör programvaran",
+          "write": "Lägger den på skärmen",
+          "write_self": "Du lägger den på skärmen",
+          "wifi": "Startar och ansluter till ditt Wi-Fi",
+          "ha": "Lägger till den i Home Assistant"
+        },
+        "may_close": "du kan stänga fönstret",
+        "keep_open_title": "Låt Tessera vara öppet",
+        "keep_open": "Titta dig gärna omkring i Tessera: det här fortsätter ändå. Om du stänger fliken, öppnar något annat i Home Assistant eller låter datorn gå i viloläge avbryts det. Låt även USB-kabeln sitta kvar.",
+        "goes_on": "{name} fortsätter i bakgrunden. Låt Tessera vara öppet.",
+        "back_to": "Tillbaka till installationen",
+        "stopped": "Installationen av {name} avbröts.",
+        "resume_title": "{name} är inte klar än",
+        "resume_lead": "Det som redan är gjort finns kvar. Anslut skärmen till den här datorn med dess USB-kabel och fortsätt.",
+        "resume_go": "Anslut och fortsätt",
+        "resume_later": "Senare",
+        "show_log": "Vad som händer i detalj",
+        "to_pages": "Gör dess sidor",
+        "another": "Lägg till en skärm till",
+        "close_follow": "Stäng, det fortsätter ändå",
+        "recap": {
+          "wifi": "Ansluten till ditt Wi-Fi",
+          "ha": "I Home Assistant",
+          "actions": "Får styra ditt hem"
+        }
+      },
+      "no_usb": {
+        "insecure_title": "Sidan har ingen säker adress, så den når inte USB",
+        "insecure": "Att installera från den här datorn är två klick, utan någon fil, men bara i Chrome eller Edge på en sida med säker adress (https). Sidan öppnades över vanlig http, där en webbläsare döljer sina USB-portar.",
+        "browser_title": "Den här webbläsaren når inte USB",
+        "browser": "Att installera från den här datorn är två klick, utan någon fil, men bara i Chrome eller Edge på en dator. Öppna Home Assistant där och starta Ny skärm igen.",
+        "fix": "Två sätt att få det att fungera:",
+        "https": "Öppna Home Assistant över https i Chrome eller Edge, till exempel via din Home Assistant Cloud-adress.",
+        "flag": "Eller be Chrome att behandla den här Home Assistant-adressen som säker:",
+        "flag_open": "Kopiera det här till Chromes adressfält och tryck på Enter. En sida kan inte öppna det åt dig.",
+        "flag_add": "I rutan under \"Insecure origins treated as secure\", skriv in den här adressen och ställ in den på Enabled.",
+        "flag_relaunch": "Klicka på Relaunch, öppna Home Assistant igen och starta Ny skärm.",
+        "else": "Till dess gör Tessera en fil här som du lägger på skärmen själv."
+      },
+      "shops": {
+        "title": "Köpa en rekommenderad skärm?",
+        "lead": "Köp någon av de här via Tessera, så går en liten del av köpet till Tesseras utveckling.",
+        "buy": "Köp",
+        "buy_discount": "Köp · {discount}",
+        "note": "Annonslänkar: du betalar lika mycket eller mindre.",
+        "code": "För rabatten hos {shop}, logga in på ditt konto där och ange koden {code} i kassan.",
+        "off": "{n} % rabatt"
+      }
     },
     "alerts": {
       "intro": "Varje skärm har åtgärden {action}. Den lägger ett kort över allt, väcker skärmen och håller bakgrundsbelysningen på normal ljusstyrka tills någon trycker på knappen eller tidsgränsen löper ut. Home Assistant visar inga förklaringar eller listor för ESPHome-åtgärder, så allt du kan fylla i finns här.",
@@ -2933,6 +4221,9 @@
         "timeout_bold": "Tidsgräns.",
         "blinking": "{bold} {flash} blinkar med bakgrundsbelysningen fyra gånger när aviseringen kommer (ungefär en sekund) och låter sedan skärmen vara tänd.",
         "blinking_bold": "Blinkning.",
+        "replacing": "{bold} Aviseringar läggs bakom varandra, den nyaste främst och högst fem. Samma rubrik igen tar den tidigares plats, som då rapporterar sig som {replaced}.",
+        "replacing_bold": "Flera samtidigt.",
+        "closing": "{bold} {dismiss} tar bort alla aviseringar, till exempel om dörren redan är öppnad. Utan avisering gör åtgärden ingenting.",
         "closing_bold": "Stänga på distans.",
         "beside": "{bold} gör ingenting, bara knappen stänger det. Så stänger ett tryck för att väcka skärmen aldrig aviseringen av misstag.",
         "beside_bold": "Ett tryck bredvid kortet"
@@ -2975,7 +4266,80 @@
         "text": "Lägg till {second} för en andra knapp till vänster om den första, så att den som står vid skärmen kan välja, till exempel Inte nu och Öppna. {first_color} och {second_color} ger en knapp en egen färg, grönt för ja och rött för nej. Du väljer själv vilket svar som hamnar på vilken sida: den första knappen är alltid till höger.",
         "event": "Via händelsen är alla de här fälten valfria, och {second_action} med {second_data} kör en åtgärd från den andra knappen, som {action} gör från den första. En skärm med firmware äldre än {version} visar aviseringen med en knapp.",
         "direct": "Anropar du en skärm direkt? Dess åtgärd {choice} tar fälten från show_alert plus de här tre. Den andra knappen avslutar aviseringen med {ending}."
-      }
+      },
+      "wizard": {
+        "camera": "Kamera (valfri)",
+        "no_camera": "Ingen kamera",
+        "screens_hint": "Inga valda: alla skärmar som kan visa en avisering.",
+        "description": "Gjord i Tesseras Händelser: en avisering på skärmarna.",
+        "title": "Ny aviseringsautomation",
+        "with_picture": "Visar kamerans bild",
+        "without_picture": "Visar aviseringen utan bild",
+        "summary": {
+          "says": "Säger",
+          "buttons": "Knappar"
+        },
+        "steps": {
+          "trigger": {
+            "title": "Vad startar den?",
+            "help": "Välj vad som får aviseringen att visas: en sensor som slås på, en växlingshjälpare, en knapp eller en händelse. Ska den användas i en automation du redan har? Då kan du hoppa över det här steget."
+          },
+          "words": {
+            "title": "Vad står det?",
+            "help": "En kort rubrik och en rad under den. Du ser kortet så som skärmen ritar det."
+          },
+          "look": {
+            "title": "Hur ser den ut?",
+            "help": "En ikon, en färg, en kamerabild om du vill, och om den blinkar."
+          },
+          "screens": {
+            "title": "Vilka skärmar?",
+            "help": "Välj skärmarna som visar den, och hur länge den ligger kvar."
+          },
+          "try": {
+            "title": "Prova",
+            "help": "Skicka den en gång nu, precis som automationen kommer att göra. Titta på dina skärmar."
+          },
+          "add": {
+            "title": "Slutför",
+            "help": "Gör den till en egen automation, eller kopiera åtgärden till en automation du redan har."
+          },
+          "buttons": {
+            "title": "Vilka knappar?",
+            "help": "En knapp, eller två för ett val. Var och en kan göra något i Home Assistant när den trycks, eller bara stänga aviseringen."
+          }
+        },
+        "buttons": {
+          "one": "En knapp",
+          "one_detail": "OK, Kommer, Sett: den stänger aviseringen och kan göra en sak.",
+          "two": "Två knappar",
+          "two_detail": "Ett val, till exempel Öppna och Inte nu, var och en med sin egen åtgärd.",
+          "first": "Höger knapp",
+          "second": "Vänster knapp",
+          "second_example": "Inte nu",
+          "color": "Färg",
+          "own_color": "Egen färg",
+          "does": "När den trycks",
+          "only_close": "Stänger bara aviseringen",
+          "no_actions": "Den här entiteten har ingen åtgärd som klarar sig utan mer. Välj en annan.",
+          "closes": "stänger aviseringen",
+          "only": "Knappen"
+        },
+        "try_action": "Se upp: att trycka på en knapp med en åtgärd utför den på riktigt, även nu.",
+        "route": {
+          "event": "Skickas som händelsen {event}: det enda sättet som bär en kamera, en knapps åtgärd och ett urval av skärmar. Appen ger varje skärm aviseringen i den form dess firmware förstår.",
+          "one_button": "{screens}: firmware äldre än {version}, visar bara den högra knappen.",
+          "action": "Appen utför en knapps åtgärd en gång, på vilken skärm den än trycks. Efter tidsgränsen eller en ny avisering händer ingenting.",
+          "no_picture": "{screens}: visar aviseringen utan kamerans bild."
+        }
+      },
+      "hero": {
+        "title": "En avisering på dina skärmar",
+        "text": "Ett kort över allt på skärmen, med en knapp: när någon står vid dörren, tvätten är klar eller ett fönster har lämnats öppet. Guiden leder dig igenom det och lägger till automationen i Home Assistant.",
+        "create": "Skapa en aviseringsautomation",
+        "empty": "Ingen aviseringsautomation än. Skapa en ovan så visas den här."
+      },
+      "reference": "Skriv den själv"
     },
     "override": {
       "eyebrow": "Avancerat · lokal åsidosättning",
@@ -3011,9 +4375,12 @@
       "checking_waits": "Väntar på bygget som körs nu, kontrollerar sedan…"
     },
     "pages": {
+      "repaired": "Sida {page}, ruta ”{tile}”: tog bort det som inte passade ({what}).",
+      "repaired_tile": "Sida {page}: tog bort rutan ”{tile}”, den passade inte längre.",
       "mode": "Redigeringsläge",
       "redo": "Gör om",
       "title": "Sidrubrik",
+      "rename": "Ändra rubrik",
       "title_hint": "Lämna tomt för att använda skärmens rubrik.",
       "is_home": "Startsida",
       "set_home": "Ange som Hem",
@@ -3037,7 +4404,11 @@
       "wizard_home": "Hemknapp",
       "home_control": "Visa en hemknapp på sidan",
       "order": "Sidordning",
+      "every_page": "Alla sidor",
       "order_hint": "Kommandon som visar en sida via nummer följer den här ordningen. Namngivna sidlänkar behåller sitt mål.",
+      "automation_id": "Id för automationer",
+      "automation_id_hint": "Använd det här id:t som sida i en Visa sida-åtgärd. Det följer med sidan när du ändrar ordning på eller tar bort sidor, det gör inte ett sidnummer.",
+      "copy_id": "Kopiera id",
       "map_position": "Position på kartan",
       "left": "Flytta vänster",
       "up": "Flytta upp",
@@ -3075,6 +4446,7 @@
       "copy_items": "Bara objekt, behåll rubriker och hemknappar",
       "copy_whole": "Hela fältet, inklusive rubrik och hemknapp",
       "copy_apply": "Kopiera till valda sidor",
+      "bar_copied": "Toppfältet kopierat till {n} sida | Toppfältet kopierat till {n} sidor",
       "grid_changed": "Skärmens rutnät har ändrats. Granska rutornas placering innan du sparar eller skickar.",
       "grid_review": "Granska anpassningen av rutnätet",
       "grid_review_hint": "Jämför de sparade platserna till vänster med de föreslagna platserna till höger. Rutor som inte längre får plats flyttas till en ny sida direkt efter sin egen. Inget skickas förrän du sparar.",
@@ -3100,7 +4472,8 @@
       "actions_blocked": "Home Assistant låter inte skärmen utföra åtgärder än, så ett tryck på en ruta gör ingenting.",
       "allow_actions": "Tillåt åtgärder",
       "actions_allowed": "{name} får nu styra dina enheter.",
-      "home_control_hint": "Lägger hemknappen till vänster i sidans toppfält. Den leder till startsidan."
+      "home_control_hint": "Lägger hemknappen till vänster i sidans toppfält. Den leder till startsidan.",
+      "place_on_new_page": "På en ny sida"
     },
     "feedback": {
       "question": "Fungerar skärmen som du förväntar dig?",
@@ -3121,6 +4494,7 @@
       "comment_label": "Något mer? (valfritt)",
       "comment_hint": "Utelämna personuppgifter, loggar, lösenord och API-nycklar.",
       "report_title": "Vill du få det åtgärdat?",
+      "report_text": "Skicka en rapport: Tessera samlar in kretskortet, versionerna, loggarna och den senaste kraschen, visar dem för dig först och skickar dem bara när du godkänner. Eller läs vad du kan göra när något inte fungerar.",
       "add_details": "Lägg till detaljer",
       "done": "Klar",
       "settings_title": "Feedback",
@@ -3153,7 +4527,9 @@
         "addon": "Tessera-versionen: {version}",
         "nothing_else": "Inget annat: inget namn, konto, entiteter, loggar eller Home Assistant-inställningar. Varje skärm delar under sin egen slumpmässiga nyckel."
       },
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "report_send": "Skicka en rapport",
+      "report_manual": "Läs felsökningsguiden"
     },
     "webflash": {
       "target": "Installera från den här webbläsaren (Chrome eller Edge)",
@@ -3180,8 +4556,12 @@
         "blocked": "Webbläsaren låter inte sidan använda USB-portar. Kontrollera webbplatsens behörigheter i webbläsaren, eller välj Ladda ned i stället.",
         "busy": "Skärmens port används av ett annat program eller en annan flik, till exempel en seriell monitor eller ESPHome Web. Stäng det och försök igen.",
         "connect": "Kretskortet svarade inte. Håll in BOOT-knappen på kretskortet medan du väljer port, tills installationen startar, och försök igen. Det kan också hjälpa att koppla ur och in kabeln.",
+        "silent": "Inget svarade på den porten inom {seconds} sekunder, så ingenting installerades. Om webbläsaren listade mer än en port för skärmen, försök igen och välj den andra. Annars håller du ned BOOT-knappen på kretskortet medan du väljer porten och försöker igen.",
+        "other_chip": "Den porten hör till kretskortets andra krets (en RP2040), inte till kretsen som skärmen körs på. Ingenting installerades. Försök igen och välj kretskortets andra port; på en SenseCAP Indicator är det den som heter USB Serial.",
         "wrong_chip": "Kretskortet på kabeln har ett {found}-chip, men skärmens firmware är för ett {expected}. Anslut rätt skärm eller välj dess kretskort.",
         "wrong_image": "Firmware som Tessera byggde är för ett {expected}, men kretskortet på kabeln har ett {found}. Inget skrevs.",
+        "not_image": "Det Tessera skickade är ingen komplett firmware, så ingenting skrevs och kretskortet är som det var. Börja om, så bygger Tessera firmwaren på nytt.",
+        "wrong_revision": "Firmwaren som Tessera byggde är för kretsrevision {from} till {to}, men kretsen på kabeln är {found}. Ingenting skrevs. Börja om, så bygger Tessera för den här kretsen.",
         "disconnected": "Skärmen kopplades från. Anslut den igen och försök på nytt.",
         "download": "Kunde inte hämta firmware från Tessera: {error}",
         "failed": "Installationen misslyckades: {error}"
@@ -3194,14 +4574,30 @@
       },
       "group_ha": "Ansluten till Home Assistant-datorn",
       "group_here": "Ansluten till den här datorn",
-      "group_wifi": "Via Wi-Fi"
+      "group_wifi": "Via Wi-Fi",
+      "only_usb": "Finns din skärm inte i listan? Webbläsaren visar nu bara USB-portar.",
+      "every_port": "Visa alla portar"
+    },
+    "first_drawing": {
+      "tiles": "Bygger dina rutor",
+      "screens": "Bygger dina skärmar",
+      "hint": "Det tar en stund första gången och efter en uppdatering. Sedan finns allt där direkt.",
+      "fetching": "Hämtar det som ritar dina skärmar: {percent} %",
+      "preparing": "Home Assistant laddar ned det som behövs för att rita, en enda gång: {percent} %",
+      "drawing_tiles": "Ritar dina rutor…",
+      "drawing_screens": "Ritar dina skärmar…",
+      "again": "Det gick inte. Tessera försöker igen av sig självt.",
+      "without": "Dina rutor kan inte ritas just nu, så de visar sina namn. Allt annat fungerar, och Tessera fortsätter att försöka. Orsak: {reason}"
     },
     "preview": {
+      "title": "Förhandsvisning",
       "hint": "Skärmens egen firmware, ritad från layouten du redigerar. Tryck, håll och svep som på skärmen. Layoutändringar sparas inte.",
       "control": "Tryck styr enheter",
       "control_hint": "När det är på kan tryck styra enheter i Home Assistant och ändra panelens inställningar. När det är av är hårdvaruinställningarna skrivskyddade och andra ändringar stannar i förhandsvisningen.",
       "action_error": "Kommandot till Home Assistant misslyckades: {message}",
+      "held": "Ingenting hemma ändrades. Slå på ”Tryck styr enheter” för att göra det på riktigt.",
       "virtual": "Virtuell förhandsvisning",
+      "intro": "Utforma en skärm med entiteter från Home Assistant utan att parkoppla någon hårdvara. Förhandsvisningar sparas i den här webbläsaren.",
       "profile": "Kretskort / profil",
       "design_only": "Bara en förhandsvisningsprofil. Det lägger inte till firmwarestöd för kretskortet.",
       "override": "Åsidosätt upplösning eller rutnät",
@@ -3215,19 +4611,25 @@
       "created": "Den virtuella enheten \"{name}\" har skapats.",
       "invalid_shape": "Välj ett namn, en profil som stöds, ett rutnät med 1–8 kolumner/rader och en yta på 160–2560 pixlar.",
       "canvas": "Förhandsvisning av LVGL-firmware",
+      "drawing": "Ritar din skärm…",
+      "no_picture": "Ingen bild än",
       "packet_error": "Firmware avvisade ett förhandsvisningspaket: {message}",
       "stopped": "Förhandsvisningen av firmware stoppades: {message}",
       "remove": "Förhandsvisningen och dess sparade layout i den här webbläsaren.",
       "save": "Spara förhandsvisning",
       "saved": "Sparad i den här webbläsaren",
       "skipped": "Förhandsvisningsskärmen {names} kunde inte läsas in och utelämnades.",
-      "not_kept": "Webbläsaren kunde inte spara förhandsvisningsskärmen: dess lagring är full eller blockerad."
+      "not_kept": "Webbläsaren kunde inte spara förhandsvisningsskärmen: dess lagring är full eller blockerad.",
+      "loading": {
+        "failed": "Förhandsvisningen kunde inte starta"
+      }
     },
     "inspector": {
       "kind": {
         "tile": "Ruta",
         "page": "Sida",
-        "bar": "Toppfält"
+        "bar": "Toppfält",
+        "pager": "Sidfält"
       },
       "back": "Tillbaka till {name}"
     },
@@ -3287,7 +4689,9 @@
         "layout_imported": "layout importerad",
         "changed": "layouten ändrad",
         "restored": "osparade ändringar återställda",
-        "taken_over": "ändringar från den andra fliken övertagna"
+        "taken_over": "ändringar från den andra fliken övertagna",
+        "auto_layout": "layouten som gjordes åt dig",
+        "layoutbot": "Layoutbots ändring"
       }
     },
     "draft": {
@@ -3341,9 +4745,20 @@
       "donated": "Jag har redan donerat",
       "thanks": "Tack! Du får inte frågan igen."
     },
+    "funding": {
+      "title": "Söker finansiering",
+      "body": "Jag har ett vanligt jobb som betalar räkningarna, och det går först. Tessera blir hela tiden större, och jag har helt enkelt inte den tid det behöver. För att hålla det vid liv behöver jag finansiering: så att jag kan ge det den tid det förtjänar, eller anställa någon som hjälper till. Om du kan hjälpa till, skicka ett mejl.",
+      "mail": "Mejla mig",
+      "later": "Inte nu"
+    },
     "plugins": {
       "title": "Pluginer",
       "intro": "Extra för dina skärmar: rutor att lägga på en sida, något mer som hela skärmen kan göra, eller hårdvara på kretskortet. En plugin byggs in i skärmens firmware, så du väljer per skärm vilka den får.",
+      "risk": {
+        "title": "Pluginer används på egen risk",
+        "text": "Varje plugin tar en del av skärmens minne och processortid. Några fungerar bra tillsammans, men många samtidigt (till exempel en röstassistent, en Bluetooth-proxy och en kamera) kan fylla minnet och göra skärmen långsam, få den att frysa eller starta om. Du kan prova, men lägg till en eller två åt gången och kontrollera att skärmen förblir stabil. När den börjar krångla, ta bort de nyaste först.",
+        "many": "{screen} kör {n} pluginer efter det här bygget. Så många kan göra skärmen instabil: om den krånglar, ta bort några."
+      },
       "search": "Sök på namn, skapare eller vad den gör",
       "filter": "Visa",
       "from_tessera": "Från Tessera",
@@ -3363,7 +4778,9 @@
         "fits_none": "Passar ingen av dina skärmar",
         "failed": "Bygget misslyckades",
         "not_running": "Körs inte på skärmen",
-        "queued": "Väntar på sin tur"
+        "runs_other": "Kör {version} på skärmen",
+        "queued": "Väntar på sin tur",
+        "update_failed": "Uppdatering {version} misslyckades"
       },
       "source": {
         "link": "Från en länk",
@@ -3412,6 +4829,7 @@
       "remove": "Ta bort från {screen}",
       "building": "Bygger firmwaren för {screen}…",
       "installed_on": "På {screen}, version {version}",
+      "runs_elsewhere": "{screen} kör version {running}, byggd någon annanstans. Att bygga den här lägger version {version} på den.",
       "update": "Uppdatera till {version}",
       "trust": {
         "title": "Jag litar på den här skaparen"
@@ -3420,12 +4838,16 @@
         "title": "Vad den lägger till",
         "tile": "Rutan ”{name}”",
         "tile_sizes": "Från {min} till {max} på en sida",
+        "tile_sizes_or_page": "Från {min} till {max} på en sida, eller hela sidan",
+        "tile_only_page": "Hela sidan",
         "tap": "Tryckåtgärden ”{name}”",
         "tap_on": "På rutor för {domains}",
         "card": "”{name}”, en egen skärm på glaset",
         "bar": "Toppfältsobjektet ”{name}”",
         "settings": "Inställningar",
-        "settings_where": "På skärmens inställningssida och här, i dess detaljer på fliken Pluginer"
+        "settings_where": "På skärmens inställningssida och här, i dess detaljer på fliken Pluginer",
+        "tells": "Kan starta en automation: {name}",
+        "does": "En automation kan begära: {name}"
       },
       "may": {
         "title": "Vad den får göra",
@@ -3433,7 +4855,10 @@
         "ha_none": "Utför inga åtgärder i Home Assistant",
         "network": "Ansluter till {hosts}",
         "network_none": "Gör inga anslutningar utanför Home Assistant",
-        "read": "Läser de här entiteterna från Home Assistant"
+        "read": "Läser de här entiteterna från Home Assistant",
+        "sends": "Skickar till {host}: {what}",
+        "sends_option": "{attributes} för entiteten du väljer för {option}",
+        "sends_state": "tillstånd"
       },
       "warning": "En plugin körs på skärmen med full åtkomst till den, inklusive dess Wi-Fi och de åtgärder den får utföra i Home Assistant, och dess bygge körs i den här appen, där den kan nå din Home Assistant-konfiguration. Lägg bara till pluginer från skapare du litar på, eller läs koden först.",
       "room": {
@@ -3517,6 +4942,7 @@
       },
       "folder_error": "Mappen {folder} är inte en plugin än: {why}",
       "rebuild": "Bygg igen",
+      "failed": "Firmwaren för {screen} gick inte att bygga med den här pluginen.",
       "retry": "Försök igen",
       "privacy": "Integritet",
       "consent": {
@@ -3550,7 +4976,8 @@
         "keep": "Behåll den",
         "keep_named": "Behåll {name}",
         "minutes": "Varje bygge tar några minuter.",
-        "off_set": "Undanlagd för borttagning"
+        "off_set": "Undanlagd för borttagning",
+        "risk": "På egen risk: varje plugin tar minne, och för många kan göra skärmen instabil."
       },
       "maker": {
         "title": "Gör en egen plugin",
@@ -3585,6 +5012,7 @@
         "too_short": "Minst {n} tecken."
       },
       "tabs": {
+        "all": "Alla",
         "tiles": "Rutor",
         "screensavers": "Skärmsläckare",
         "functions": "Funktioner",
@@ -3618,9 +5046,12 @@
         "label": "Sortera efter",
         "popular": "Mest gillade",
         "new": "Nyaste",
-        "name": "Namn"
+        "name": "Namn",
+        "rated": "Bäst betyg",
+        "used": "Mest använda"
       },
       "none_in_tab": {
+        "all": "Inga pluginer än.",
         "tiles": "Inga pluginer med rutor än.",
         "screensavers": "Inga skärmsläckarpluginer än.",
         "functions": "Inga pluginer för hela skärmen än.",
@@ -3631,7 +5062,8 @@
         "count": "{n} person gillar den här | {n} personer gillar den här",
         "like": "Gilla",
         "unlike": "Ta tillbaka din gillning",
-        "ask": "Din gillning räknas i en offentlig siffra per plugin. Bara siffran är offentlig: inget om dig, Home Assistant eller dina skärmar följer med."
+        "ask": "Din gillning räknas i en offentlig siffra per plugin. Bara siffran är offentlig: inget om dig, Home Assistant eller dina skärmar följer med.",
+        "like_hint": "Gilla den, även när den inte finns på någon av dina skärmar: ett tack till den som gjort den."
       },
       "along": {
         "title": "Följer med",
@@ -3665,7 +5097,8 @@
         "media_player": "mediaspelare",
         "camera": "kameraström för Home Assistant",
         "camera_sensor": "kamerasensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-kortplats"
       },
       "fitting_only": "Bara det som passar mina skärmar",
       "made_by": {
@@ -3683,7 +5116,100 @@
         "none": "Skaparen skrev inga anteckningar för den här uppdateringen.",
         "history": "Alla versioner"
       },
-      "interrupted": "Appen startade om under bygget."
+      "failed_update": "Version {version} gick inte att bygga för {screen}, så den gick tillbaka till {current}, den den kör.",
+      "interrupted": "Appen startade om under bygget.",
+      "cancelled": "Bygget avbröts.",
+      "stars": {
+        "label": "Stjärnor för {name}",
+        "of_five": "{n} av 5 stjärnor",
+        "say": {
+          "1": "Fungerar inte",
+          "2": "Dålig",
+          "3": "Okej",
+          "4": "Bra",
+          "5": "Utmärkt"
+        },
+        "yours": "Dina stjärnor",
+        "give": "Hur fungerar den för dig?",
+        "clear": "Ta tillbaka"
+      },
+      "numbers": {
+        "rating": "{rating} från {n} betyg | {rating} från {n} betyg",
+        "few": "{n} betyg hittills | {n} betyg hittills",
+        "homes": "används i {n} hem | används i {n} hem"
+      },
+      "counting": {
+        "label": "Räkna mina pluginer i butiken",
+        "hint": "En gång om dagen namnen och versionerna på dina pluginer och modellen för varje skärm. Inget annat.",
+        "on_hint": "På: en gång om dagen skickas namnen och versionerna på dina pluginer och modellen för varje skärm till Tessera. Att stänga av det tar bort dem där."
+      },
+      "rate_card": {
+        "by": "{maker} · {version}",
+        "question": "{name} har körts på {screen} i {days} dag. Vad tycker du om den? | {name} har körts på {screen} i {days} dagar. Vad tycker du om den?",
+        "send": "Skicka",
+        "what_title": "Vad delas?",
+        "what": {
+          "plugin": "Pluginen och dess version: {name} {version}",
+          "board": "Skärmmodellen: {board}",
+          "stars": "Dina stjärnor",
+          "counting": "Med räkning på: en gång om dagen vilka pluginer dina skärmar kör, deras versioner och skärmmodellerna",
+          "nothing_else": "Inget annat: inget namn, konto, entiteter eller Home Assistant-inställningar. Appen delar under en egen slumpmässig nyckel."
+        },
+        "thanks": "Tack! Dina stjärnor har kommit fram till {name}.",
+        "heart_hint": "Gillar du den mycket? Ge {maker} ett hjärta också. Det räknas i en offentlig siffra per plugin; inget om dig följer med.",
+        "hearted": "Tack för hjärtat",
+        "issue_hint": "Synd. Vill du att det fixas? Öppna ett ärende för {maker}, med versionen och din skärmmodell ifyllda.",
+        "issue_open": "Öppna ett ärende på GitHub"
+      },
+      "sharing": {
+        "title": "Pluginbutik",
+        "text": "Hjälp andra att hitta bra pluginer. Hjärtan och stjärnor skickas bara när du ger dem, räkning bara medan den är på.",
+        "asking": "Be om stjärnor några dagar efter en ny plugin",
+        "asking_hint": "Ett kort ovanför skärmen, en plugin i taget."
+      },
+      "forget": {
+        "go": "Ta bort från listan",
+        "note": "Ingen skärm kör den här pluginen. Ta bort den från listan för att glömma länken.",
+        "note_folder": "Ingen skärm kör den här pluginen från dess mapp. Att ta bort den flyttar mappen till config/tessera-plugins/.removed/{id}, där du kan radera den för gott."
+      },
+      "suggest": {
+        "why": {
+          "camera": "Det här kretskortet har en kamera."
+        },
+        "question": "Lägg till {name} på {screen}?",
+        "yes": "Lägg till",
+        "yes_update": "Lägg till med nästa uppdatering",
+        "no": "Nej tack",
+        "building": "{name} byggs för {screen}.",
+        "with_update": "{name} kommer med nästa uppdatering av {screen}.",
+        "declined": "Okej. {name} finns kvar på sidan Pluginer om du vill ha den senare."
+      },
+      "download_log": "Ladda ned loggen",
+      "failures": {
+        "update": "{name} {version} gick inte att bygga för {screen}",
+        "added": "{name} gick inte att bygga för {screen}",
+        "update_note": "Skärmen kör fortfarande version {current}. Loggen visar varför.",
+        "added_note": "Den finns inte på skärmen. Loggen visar varför.",
+        "no_log": "Ingen logg sparades från det här bygget.",
+        "details": "Detaljer",
+        "report": "Rapportera till {maker}",
+        "report_hint": "Att rapportera öppnar ett ärende på upphovspersonens GitHub, redan ifyllt. Bifoga loggen du laddade ned.",
+        "why": {
+          "plugin": "Det stannade i pluginens egen kod, som dess upphovsperson kan rätta.",
+          "memory": "Den här Home Assistant fick slut på minne under bygget. En byggserver på en annan dator bygger den utan den begränsningen.",
+          "offline": "Den byggdes, men {screen} tog inte emot den, inte heller efter att den kom tillbaka. Kontrollera att den är på och ansluten till Wi-Fi.",
+          "offline_wait": "Den byggdes, men {screen} gick inte att nå. Den installeras av sig själv när skärmen är tillbaka.",
+          "network": "En nedladdning som den behöver kom inte, inte heller vid ett andra försök. Försök igen om en stund.",
+          "build": "Loggen visar varför.",
+          "interrupted": "Appen startade om under bygget, och igen under försöket efter det.",
+          "cancelled": "Bygget avbröts innan det var klart."
+        },
+        "build_server": "Sätt upp en byggserver"
+      },
+      "back": {
+        "button": "Tillbaka till {version}",
+        "not_running": "{screen} kom tillbaka utan {name} efter uppdateringen. Att gå tillbaka till versionen före brukar hjälpa."
+      }
     },
     "plugin_tile": {
       "on_screen": "På skärmen",
@@ -3695,6 +5221,11 @@
       "more": "Mer",
       "from_fetch": "Valen kommer från pluginens egen datakälla, via Tessera.",
       "sizes": "Från {min} till {max}, dra i en kant av rutan för att ändra dess storlek.",
+      "sizes_or_page": "Från {min} till {max}, eller hela sidan; dra i en kant av rutan för att ändra storleken.",
+      "sizes_only_page": "Den här rutan tar alltid en hel sida.",
+      "whole_page": "Hela sidan",
+      "placeholder": "Det pluginen ritar syns på själva skärmen. Redigeraren visar var dess ruta sitter.",
+      "live": "Redigeraren visar det pluginen själv ritar, från dess egna data.",
       "entity": "Entitet",
       "add": "Lägg till",
       "change": "Välj en annan",
@@ -3705,7 +5236,14 @@
       "remove": "Ta bort {name}",
       "type": "Skriv och tryck på Enter",
       "full": "Skärmen tar inte emot mer för den här rutan: dess alternativ är fulla.",
-      "count": "{n} av {max}"
+      "count": "{n} av {max}",
+      "show_all": "Visa alla entiteter",
+      "show_fitting": "Visa bara det som passar",
+      "not_set": "Inte angiven",
+      "fill_device": "Fyll i från en enhet",
+      "fill_device_hint": "Välj en enhet så fylls dess sensorer i nedan. Du kan fortfarande ändra var och en.",
+      "fill_device_none": "Ingen enhet har två eller fler av de här sensorerna",
+      "fill_device_count": "1 sensor | {n} sensorer"
     },
     "build": {
       "plugins": "Bygger med sina pluginer",
@@ -3733,10 +5271,32 @@
           "unavailable": "ingen byggserver här",
           "lost": "anslutningen till byggservern bröts",
           "refused_job": "byggservern tog inte emot det",
+          "provision": "byggservern kunde inte installera ESPHome och behöver uppdateras",
           "cancelled": "det stoppades på byggservern",
           "fetch": "firmwaren kom inte tillbaka",
           "bundle": "YAML-filen kunde inte packas"
         }
+      },
+      "icons": "Bygger med sina ikoner",
+      "steps": {
+        "title": "Byggets steg",
+        "wait": "Väntar på sin tur",
+        "build": "Bygger",
+        "send": "Skickar den till skärmen",
+        "confirm": "Skärmen bekräftar",
+        "on": "på {name}",
+        "send_waits": "Väntar på sin tur att installeras"
+      },
+      "done": "{screen} är klar.",
+      "done_confirmed": "{screen} är klar och bekräftar att den kör det som byggdes.",
+      "show_why": "Visa varför",
+      "cancel": {
+        "button": "Avbryt bygget",
+        "label": "Avbryt bygget av {name}",
+        "confirm_waiting": "Ta bort bygget av {name} från kön? Det har inte börjat än.",
+        "confirm_running": "Stoppa bygget av {name} nu? Nästa bygge i kön startar.",
+        "go": "Avbryt bygget",
+        "done": "Bygget av {name} avbröts."
       }
     },
     "grid": {
@@ -3771,13 +5331,918 @@
       "leave": "Lämna {name} utanför",
       "copy": "Kopiera",
       "hint": "{copy} kopierar rutorna med alla inställningar. Välj en sida eller en cell, här eller på en annan skärm, och tryck på {paste}.",
-      "remove": "Ta bort ruta | Ta bort {n} rutor"
+      "remove": "Ta bort ruta | Ta bort {n} rutor",
+      "shared": {
+        "hint": "En ändring här gäller alla {n} rutor.",
+        "mixed": "Blandat"
+      }
     },
     "menu": {
       "cut": "Klipp ut",
       "move_to": "Flytta till sida",
       "add_here": "Lägg till en ruta här",
       "paste_here": "Klistra in här"
+    },
+    "report": {
+      "button": "Min skärm fungerar inte som den ska",
+      "card_title": "Är något fel?",
+      "card_hint": "Sätt ihop en rapport om vad appen vet om den här skärmen, läs den och skicka den till Tessera så att vi kan hitta orsaken.",
+      "eyebrow": "Felsökning",
+      "title": "Min skärm fungerar inte som den ska",
+      "title_named": "{name} fungerar inte som den ska",
+      "intro": "Appen samlar det den vet om den här skärmen i några filer. Du läser dem här, och bara Skicka tar dem till Tessera.",
+      "loading": "Läser vad appen vet…",
+      "collects_title": "Vad som ingår",
+      "collects": "Skärmens kretskort och versioner, dess egen logg (upp till 45 sekunder, live), raderna i Home Assistants logg om den, appens logg och den senaste bygg-loggen. Lösenord, nycklar, nätverksadresser och skärmens namn maskeras.",
+      "nothing_leaves": "Ingenting lämnar din Home Assistant förrän du trycker på Skicka. Du kan läsa varje fil först.",
+      "crash_title": "Senaste krasch",
+      "crash_line": "{reason}, {when}, {seen}",
+      "crash_seen": "sedd en gång den här veckan | sedd {n} gånger den här veckan",
+      "crash_lines": "Avkodade rader",
+      "full": "Ta även med min sidlayout, entitetsnamn och Home Assistants övriga loggrader. Det hjälper mycket för att hitta orsaken.",
+      "note_label": "Vad hände? (valfritt)",
+      "note_hint": "Vad du såg, vad du gjorde precis innan, och hur ofta det händer.",
+      "email_label": "Din e-post (valfritt)",
+      "email_hint": "Om vi får ställa en fråga till dig om det.",
+      "remember_email": "Kom ihåg min e-post i den här appen",
+      "collect": "Samla in",
+      "check_again": "Kontrollera igen",
+      "blockers": {
+        "no_profile": "Skärmens YAML finns inte i appens mapp, så ingen rapport kan göras för den.",
+        "collecting": "En rapport för den här skärmen samlas redan in. Vänta en stund och kontrollera igen."
+      },
+      "collecting": "Samlar in…",
+      "collecting_hint": "Det tar upp till en minut: appen lyssnar på skärmens logg en stund.",
+      "steps": {
+        "identity": "Läser skärmens identitet",
+        "profile": "Kopierar dess profil",
+        "screen_log": "Lyssnar på skärmens logg",
+        "ha_log": "Läser Home Assistants logg",
+        "addon_log": "Läser appens logg",
+        "build_log": "Läser den senaste bygg-loggen",
+        "crash": "Läser den senaste kraschen",
+        "zip": "Packar filerna"
+      },
+      "ready_title": "Klar att läsa",
+      "facts": {
+        "board": "Kretskort",
+        "firmware": "Firmware",
+        "addon": "Tessera",
+        "ha": "Home Assistant",
+        "esphome": "ESPHome",
+        "plugins": "Pluginer",
+        "crash": "Senaste krasch",
+        "none": "Ingen",
+        "unknown": "Okänd"
+      },
+      "warnings": {
+        "screen_offline": "Skärmen är offline: rapporten har ingen livelogg, bara det appen har sparat.",
+        "no_api_key": "Appen har ingen API-nyckel för den här skärmen, så dess livelogg kunde inte läsas.",
+        "no_elf": "Firmwarens felsökningsfil saknas, så en krasch kan inte kopplas till sina kodrader.",
+        "ha_log_unavailable": "Home Assistants logg kunde inte läsas.",
+        "addon_log_unavailable": "Appens egen logg kunde inte läsas.",
+        "no_crash_record": "Ingen kraschpost hittades för den här skärmen."
+      },
+      "files_title": "Filer i rapporten",
+      "file_lines": "1 rad | {n} rader",
+      "size": {
+        "b": "{n} B",
+        "kb": "{n} kB",
+        "mb": "{n} MB"
+      },
+      "download": "Ladda ned zip",
+      "send_title": "Skicka till Tessera",
+      "send_text": "Det här går till Tessera och sparas i {days} dagar. Det innehåller filerna ovan, din anteckning och din e-post om du angav en.",
+      "privacy": "Integritet",
+      "with_note": "Med din anteckning.",
+      "with_email": "Vi kan skriva till {email}.",
+      "change_note": "Ändra anteckning eller e-post",
+      "consent": "Jag har läst vad rapporten innehåller och godkänner att den skickas till Tessera.",
+      "send": "Skicka",
+      "sending": "Skickar…",
+      "sent": {
+        "title": "Skickat, tack",
+        "quote": "Ange den här referensen på GitHub eller Discord så att vi hittar din rapport.",
+        "copy": "Kopiera",
+        "copied": "Referensen kopierad.",
+        "selected": "Referensen är markerad: kopiera den med Ctrl+C eller ⌘C.",
+        "github": "Öppna ett ärende på GitHub",
+        "discord": "Fråga på Discord",
+        "new": "Gör en ny rapport"
+      },
+      "failed_title": "Rapporten kunde inte skapas",
+      "try_again": "Försök igen"
+    },
+    "events": {
+      "eyebrow": "Händelser · från Home Assistant",
+      "intro": "Det som Home Assistant visar på dina skärmar: aviseringar och dörrklockans signal som dina automationer skickar, och ditt larm när det går.",
+      "alerts": "Aviseringar",
+      "doorbell": "Dörrklocka",
+      "alarm": "Larm",
+      "wizard": {
+        "suggested": "Dina dörrklockor:",
+        "none": "Ingen entitet hittades",
+        "pick_trigger": "Välj vad som startar den",
+        "yaml": "Visa automationen som YAML",
+        "kind": {
+          "doorbell": "Startar när den här dörrklockan ringer (Home Assistants Dörrklockan ringde).",
+          "event": "Startar varje gång den här händelsen inträffar.",
+          "on": "Startar när den här slås på.",
+          "press": "Startar varje gång den här trycks.",
+          "signal": "Startar varje gång det här händer."
+        },
+        "back": "Tillbaka",
+        "next": "Nästa",
+        "done": "Klar",
+        "other": "Något annat",
+        "other_detail": "Vilken sensor, strömbrytare, hjälpare, knapp eller händelse som helst",
+        "every_screen": "Alla skärmar",
+        "summary": {
+          "starts": "Startar vid",
+          "screens": "Skärmar",
+          "title": "Namn i Home Assistant"
+        },
+        "domain": {
+          "binary_sensor": "En sensor: från av till på, till exempel när den upptäcker någon.",
+          "switch": "En strömbrytare: när någon slår på den.",
+          "input_boolean": "En växlingshjälpare: när den slås på, till exempel av en annan automation."
+        },
+        "finish": {
+          "label": "Hur vill du använda den?",
+          "automation": "Skapa automationen",
+          "automation_detail": "Tessera lägger till den i Home Assistant, med utgångspunkt i det du valde i steg 1.",
+          "needs_trigger": "Välj först vad som startar den i steg 1.",
+          "action": "Använd den i en egen automation",
+          "action_detail": "Kopiera bara åtgärden och klistra in den i en automation du redan har.",
+          "paste": "I Home Assistant, öppna din automation, lägg till en åtgärd, välj Redigera i YAML i dess meny och klistra in det här.",
+          "copy": "Kopiera YAML"
+        }
+      },
+      "install": {
+        "add": "Lägg till i Home Assistant",
+        "saving": "Lägger till…",
+        "saved": "Tillagd. Den fungerar direkt, ingen omstart behövs.",
+        "open": "Öppna i Home Assistant",
+        "hint": "Den heter \"{title}\" bland Home Assistants automationer, där du kan ändra den vidare.",
+        "listed": "Från Tessera i Home Assistant",
+        "remove": "Ta bort",
+        "remove_confirm": "Ta bort \"{name}\" från Home Assistant?",
+        "on": "På",
+        "off": "Av"
+      },
+      "calls": "Samtal",
+      "parts": {
+        "automations": "{n} automation | {n} automationer",
+        "no_automation": "Ingen automation än",
+        "alarm_panels": "{n} larmpanel | {n} larmpaneler",
+        "no_alarm": "Ingen larmpanel i Home Assistant",
+        "rings_with": "Ringer med {sound}"
+      }
+    },
+    "doorbell": {
+      "intro": "Någon ringer, och dina skärmar visar dörren. En automation skickar händelsen med dörrklockans kamera: en P4-skärm vaknar, ringer och öppnar kameran live med ljud; alla andra skärmar visar dess bild i en avisering. Alla dörrklockor fungerar, oavsett vad som startar automationen.",
+      "example": {
+        "title": "Ytterdörr",
+        "when": "Nyss",
+        "sound": "Ljud på"
+      },
+      "try": {
+        "send": "Ring",
+        "views": "Öppnad live på {n} skärm. | Öppnad live på {n} skärmar.",
+        "alerts": "Visad som avisering på {n} skärm. | Visad som avisering på {n} skärmar.",
+        "nothing": "Ingen skärm visade den. Är skärmen online, och är dess kamera en kameraentitet?"
+      },
+      "no_camera": "Ingen kamera",
+      "fields": {
+        "title": "Rubrik",
+        "timeout": "Tidsgräns (sekunder)",
+        "keep": "Behåll en missad signal i toppraden"
+      },
+      "screens": {
+        "view": "Live med ljud",
+        "picture": "Avisering med bild",
+        "plain": "Avisering utan bild"
+      },
+      "after": {
+        "title": "Efteråt",
+        "text": "En gång per signal skickar appen {answered} när någon svarade på en skärm, eller {missed} när ingen gjorde det. Båda bär kameran och rubriken; answered anger även skärmen.",
+        "dismiss": "För att stänga en signal på alla skärmar, till exempel när dörren öppnas:"
+      },
+      "yaml": {
+        "missed_alias": "Missad dörrklocka till min telefon",
+        "missed_message": "Någon ringde på dörrklockan",
+        "description": "Gjord i Tesseras Händelser: en dörrklockas signal på skärmarna."
+      },
+      "wizard": {
+        "title": "Ny dörrklockeautomation",
+        "camera_hint": "En P4-skärm strömmar den live med ljud när kameran har ljud; andra skärmar visar dess bild.",
+        "screens_hint": "Inga valda: alla skärmar.",
+        "limits": "Alla dörrklockor kan inte allt: ljud kommer bara när kamerans ström har det. Att prata tillbaka kommer senare.",
+        "more_cameras": "En annan kamera…",
+        "timeout_hint": "Hur länge en signal är öppen när ingen rör skärmen. Tomt: standardvärdet.",
+        "summary": {
+          "camera": "Kamera",
+          "door": "Dörr"
+        },
+        "steps": {
+          "rings": {
+            "title": "Vad ringer?",
+            "help": "Välj vad som talar om för Home Assistant att någon står vid dörren. Dina dörrklockor kommer först; vilken sensor, knapp eller händelse som helst fungerar också. Ska den användas i en automation du redan har? Då kan du hoppa över det här steget."
+          },
+          "camera": {
+            "title": "Vilken kamera?",
+            "help": "Kameran som skärmarna visar när det ringer. Oftast dörrklockans egen kamera."
+          },
+          "door": {
+            "title": "En dörr att öppna?",
+            "help": "Signalens vy kan ha en knapp som öppnar dörren efter ett andra tryck: ett lås, eller en annan åtgärd som ett skript eller en grinds knapp. Du kan utelämna den."
+          },
+          "screens": {
+            "title": "Vilka skärmar?",
+            "help": "Välj skärmarna som visar signalen. Var och en anger vad den kan göra med den."
+          },
+          "name": {
+            "title": "Namn och tidsgräns",
+            "help": "Rubriken på skärmen, och hur länge en signal är öppen. Du kan lämna båda tomma."
+          },
+          "try": {
+            "title": "Prova",
+            "help": "Ring en gång nu, precis som automationen kommer att göra. Titta på dina skärmar."
+          },
+          "add": {
+            "title": "Slutför",
+            "help": "Gör den till en egen automation, eller kopiera åtgärden till en automation du redan har."
+          }
+        },
+        "door": {
+          "none": "Ingen dörrknapp",
+          "lock": "Ett lås",
+          "action": "En annan åtgärd",
+          "pick_lock": "Välj ett lås…",
+          "pick_action": "Välj vad den öppnar…",
+          "code": "Det här låset kräver en kod: knappen visas bara när låset har en standardkod i Home Assistant (låsets inställningar)."
+        },
+        "sound": {
+          "label": "Hör dörrklockan direkt",
+          "hint": "Signalen öppnas med dörrklockans ljud på. Stäng av det för en tyst plats, till exempel en ateljé: ljudet väntar då på ett tryck på Ljud."
+        },
+        "chime": {
+          "label": "Ringsignal när det ringer",
+          "hint": "Skärmen spelar en dörrsignal när någon ringer. Stäng av det om du hellre slipper höra ding-dong varje gång."
+        },
+        "keep": {
+          "minutes": "{n} min",
+          "hours": "{n} tim",
+          "open": "Tills någon öppnar den",
+          "hint": "En obesvarad signal ligger kvar i skärmarnas topprad så här länge efter att det ringde, med hur länge sedan det var. Ett tryck på den öppnar dörrklockan igen."
+        }
+      },
+      "hero": {
+        "title": "Din dörrklocka på dina skärmar",
+        "text": "Någon ringer, och dina skärmar visar vem som står vid dörren: live med ljud på en P4-skärm, som bild eller avisering på de andra. Guiden leder dig igenom det och lägger till automationen i Home Assistant.",
+        "create": "Skapa en dörrklockeautomation",
+        "empty": "Ingen dörrklockeautomation än. Skapa en ovan så visas den här."
+      },
+      "by_hand": {
+        "title": "Skriv automationen själv"
+      }
+    },
+    "drawer": {
+      "resize": "Ändra storlek på inställningarna: dra, eller använd piltangenterna; dubbelklicka för att återställa"
+    },
+    "screen_icons": {
+      "eyebrow": "Ikoner",
+      "title": "Ikoner för {name}",
+      "intro": "Varje skärm har en fast uppsättning ikoner. Här lägger du till upp till {room} till. Ikoner är en del av firmwaren, så en ändring når skärmen först när den byggs igen.",
+      "count": "{n} av {room} tillagda",
+      "on_screen": "På den här skärmen",
+      "none_yet": "Inga än. Välj bland ikonerna nedan.",
+      "waiting": "1 ikon väntar på ett bygge | {n} ikoner väntar på ett bygge",
+      "leaving": "1 ikon försvinner med nästa bygge | {n} ikoner försvinner med nästa bygge",
+      "changes": "Bygg för att lägga de här ändringarna på skärmen. Det tar några minuter och skärmen startar om.",
+      "build": "Bygg {name}",
+      "building": "Bygger med de här ikonerna…",
+      "all_up_to_date": "Allt du valt finns på skärmen.",
+      "everywhere": "Lägg på alla skärmar",
+      "everywhere_ask": "Det här ersätter de tillagda ikonerna på {n} skärm och bygger den. | Det här ersätter de tillagda ikonerna på {n} skärmar och bygger dem en efter en. En skärm med 4 MB flash förblir som den är.",
+      "everywhere_yes": "Bygg {n} skärm | Bygg {n} skärmar",
+      "everywhere_done": "Väntar på att byggas: {names}",
+      "everywhere_off": "Avstängda, så inte byggda: {names}",
+      "from_ha": "Används i din Home Assistant",
+      "from_ha_hint": "Ikoner som dina entiteter har och som den här skärmen inte kan rita än.",
+      "add_all": "Lägg till alla",
+      "all": "Alla ikoner",
+      "search": "Sök bland alla ikoner",
+      "search_label": "Sök bland alla ikoner",
+      "nothing": "Ingen ikon har det namnet.",
+      "fixed": "Finns redan på alla skärmar",
+      "full": "Den här skärmen har inte plats för fler.",
+      "in_use": "{icon} finns på {n} ruta på den här skärmen. Den visar sin automatiska ikon efter nästa bygge. | {icon} finns på {n} rutor på den här skärmen. De visar sin automatiska ikon efter nästa bygge.",
+      "remove": "Ta bort",
+      "own_yaml": "Den här skärmen byggs från sin egen YAML. Spara det här som {file} bredvid den, lägg till raden nedan under packages: och bygg den där.",
+      "loading": "Laddar ikonerna…",
+      "card_title": "Ikoner",
+      "card_hint": "Lägg till upp till {room} ikoner utöver dem som skärmen har.",
+      "card_button": "Välj ikoner",
+      "card_count": "{n} tillagda",
+      "card_waiting": "{n} väntar på ett bygge",
+      "card_no_room": "Det här kretskortet har 4 MB flash, utan plats för fler ikoner."
+    },
+    "sections": {
+      "untitled": "Sektion",
+      "kind": "Sektion",
+      "choose_tiles": "Välj först rutorna för sektionen.",
+      "one_page": "En sektions rutor står på en sida: välj rutor från en sida.",
+      "already_in": "En av rutorna finns redan i en sektion. Ta ut den först, eller välj lösa rutor.",
+      "no_full": "En ruta över hela sidan kan inte stå i en sektion.",
+      "too_tall": "De här rutorna behöver fler rader än sidan har. Välj färre, eller gör sektionen bredare.",
+      "no_room": "Det finns inte plats för det här: andra rutor eller sektioner är i vägen.",
+      "no_room_page": "Ingen plats för sektionen på sida {page}.",
+      "removed": "Sektionen borttagen, dess rutor står kvar där de är",
+      "removed_with_tiles": "Sektionen borttagen med sina rutor",
+      "resize_columns": "Gör sektionen bredare eller smalare",
+      "resize_rows": "Gör sektionen högre eller lägre",
+      "head_title": "Dra för att flytta sektionen, klicka för dess inställningar",
+      "aria": "Sektion {title}",
+      "rename": "Byt namn på sektionen",
+      "title": "Namn",
+      "make": "Gör en sektion",
+      "add": "Lägg till en sektion",
+      "add_here": "Lägg till en sektion här",
+      "library_hint": "En grupp rutor med rubrik",
+      "make_now": "Gör sektionen",
+      "name_placeholder": "Namn, till exempel Lampor",
+      "in_section": "I den här sektionen",
+      "update_screen": "Skärmens firmware ritar inte sektioner än: den visar samma rutor utan dem. Uppdatera skärmen för att se dem.",
+      "head": "Rubrik",
+      "no_icon": "Ingen ikon",
+      "summary": "Sammanfattning",
+      "summary_none": "Ingen",
+      "summary_search": "Sök entiteter",
+      "summary_none_found": "Ingen entitet hittades",
+      "summary_clear": "Ingen sammanfattning",
+      "summary_hint": "En entitets tillstånd till höger om rubriken, till exempel en temperatur eller hur många lampor som är tända.",
+      "size": "Storlek",
+      "columns": "Kolumner",
+      "rows": "Rader",
+      "narrower": "Smalare",
+      "wider": "Bredare",
+      "lower": "Lägre",
+      "taller": "Högre",
+      "size_hint": "En sektion växer bara in i tomma celler. När den blir för smal för sina rutor flyttas de uppåt i läsordning.",
+      "loose_hint": "1 lös ruta står bredvid en sektion. Lösa rutor läses bäst som en egen rad ovanför sektionerna. | {n} lösa rutor står bredvid en sektion. Lösa rutor läses bäst som en egen rad ovanför sektionerna.",
+      "loose_row": "Gör det till en rad",
+      "short_grid": "I ett rutnät med {rows} rader tar en sektions rubrik mycket plats från dess rutor: var och en blir cirka {with} mm hög i stället för {without} mm. Rutor utanför sektioner behåller sin höjd.",
+      "remove": "Ta bort sektion",
+      "remove_with_tiles": "Ta bort sektion och rutor",
+      "settings": "Sektionsinställningar",
+      "contrast": "Kontrastbakgrund",
+      "contrast_hint": "Panelen i sidans motsatta färg, mörk på dagen och ljus i Mörkt läge, så att sektionen sticker ut.",
+      "contrast_tiles": "Rutor i kontrast också",
+      "contrast_tiles_hint": "Hela sektionen i det andra utseendet, även rutornas kort: mörka kort på en mörk panel på dagen, ljusa i Mörkt läge."
+    },
+    "auto": {
+      "groups": {
+        "lights": "Lampor",
+        "covers": "Gardiner och fönster",
+        "climate": "Klimat",
+        "media": "Media",
+        "security": "Säkerhet",
+        "actions": "Scener",
+        "others": "Enheter",
+        "weather": "Väder",
+        "people": "Vem som är hemma",
+        "energy": "Energi",
+        "cameras": "Kameror",
+        "vacuum": "Dammsugare",
+        "todo": "Listor",
+        "calendar": "Kalender"
+      },
+      "home": "Hem",
+      "all_lights": "Alla lampor",
+      "two_rooms": "{a} och {b}",
+      "room_list": "{list} och {last}",
+      "more_rooms": "{a} och {n} till",
+      "button": "Automatisk layout",
+      "button_title": "Gör sidor från rummen och enheterna i din Home Assistant",
+      "title": "Gör en layout åt dig",
+      "intro": "Tessera tittar på områdena och enheterna i din Home Assistant och gör sidor för den här skärmen: en sida eller sektion per rum, husets väder, larm, personer och kameror tillsammans, större rutor där skärmen har plats för dem. Du kan ångra och ändra vad som helst efteråt.",
+      "reading": "Läser in ditt hem…",
+      "failed": "Ditt hem kunde inte läsas in: {error}",
+      "nothing": "Tessera hittade inget för den här skärmen att visa än. Ge dina enheter ett område i Home Assistant, eller lägg till rutor från biblioteket.",
+      "nothing_new": "Allt som Tessera skulle lägga på den här skärmen finns redan där.",
+      "summary": "{pages} sida · {tiles} rutor | {pages} sidor · {tiles} rutor",
+      "summary_sections": "{n} sektion i den | {n} sektioner i dem",
+      "from_rooms": "från ett rum | från {n} rum",
+      "own_room": "Börjar med {room}, rummet som skärmen är i.",
+      "left_out": "En entitet till fick inte plats på den här skärmen; biblioteket har den. | {n} entiteter till fick inte plats på den här skärmen; biblioteket har dem.",
+      "replace": "Ersätt sidorna",
+      "replace_hint": "Skärmen får de här sidorna i stället för dem den har nu.",
+      "append": "Lägg till efter de nuvarande sidorna",
+      "append_hint": "Sidorna den har står kvar, de nya kommer efter dem med det som inte finns på skärmen än.",
+      "append_full": "Den här skärmen har inga sidor eller rutor kvar för fler. Ersätt sidorna, eller gör plats först.",
+      "make": "Gör layouten",
+      "made": "En layout med {pages} sida är klar. Ångra tar tillbaka den. | En layout med {pages} sidor är klar. Ångra tar tillbaka den.",
+      "offer_title": "Ska jag göra en första layout åt dig?",
+      "offer_text": "Tessera kan lägga upp den här skärmen utifrån rummen och enheterna i din Home Assistant. Du kan ändra allt efteråt.",
+      "offer_room": "Tessera börjar med {room}, där skärmen är, och tar sedan resten av ditt hem. Du kan ändra allt efteråt.",
+      "offer_make": "Gör en första layout",
+      "offer_empty": "Börja tomt"
+    },
+    "layoutbot": {
+      "name": "Layoutbot",
+      "open": "Fråga Layoutbot",
+      "close": "Stäng",
+      "hello": "Hej! Berätta vad den här skärmen ska visa så ordnar jag dess sidor. Jag ändrar bara layouten, aldrig dina enheter.",
+      "privacy": "Jag använder {agent} från Home Assistant. Din fråga, dina skärmars sidor och dina entiteters id, namn och områden skickas dit.",
+      "model_hint": "Jag fungerar mycket bättre med en större modell än den billigaste. I Home Assistant, lägg till en AI-uppgift åt mig i din AI-integration, stäng av Rekommenderade modellinställningar och välj en större modell, och välj den sedan överst i den här chatten.",
+      "model_link": "Öppna integrationer",
+      "turn_off": "Hellre utan mig? Stäng av mig i Inställningar",
+      "placeholder": "Gör en sida med…",
+      "ask": "Fråga",
+      "send": {
+        "ask": "Ska jag skicka den till {which}?",
+        "yes": "Ja, skicka",
+        "no": "Inte nu",
+        "sending": "Skickar…",
+        "sent": "Skickat. Skärmen visar det om en stund.",
+        "not_all": "Allt skickades inte.",
+        "failed": "Kunde inte skicka till {which}.",
+        "declined": "Inte skickat. Spara och skicka gör det när du vill.",
+        "to": "Skickar till {name}",
+        "not_opened": "den skärmen kunde inte öppnas",
+        "not_saved": "den sparades inte",
+        "unsaved": "den öppna skärmen har osparade ändringar",
+        "own": "Dina egna ändringar sedan senaste sparning följer med."
+      },
+      "busy": "Layoutbot ordnar dina sidor",
+      "seconds": "{n} s",
+      "stop": "Stoppa",
+      "stopped": "Stoppat. Inget ändrades.",
+      "nothing": "Inget ändrades.",
+      "stale": "Sidorna ändrades medan jag tänkte, så jag lät dem vara som de är. Fråga mig igen.",
+      "show": "Visa",
+      "undo": "Ångra",
+      "undone": "Ångrat",
+      "restructure": {
+        "page": "Strukturera om den här sidan",
+        "screen": "Strukturera om hela skärmen"
+      },
+      "suggest": {
+        "lights_sections": "Lägg alla lampor på en sida, i en sektion per rum",
+        "lights": "Lägg alla lampor på en sida",
+        "covers_sections": "En sida med alla persienner och gardiner, i två sektioner",
+        "covers": "En sida med alla persienner och gardiner",
+        "media": "En musiksida med alla högtalare",
+        "climate": "En klimatsida med värmen och temperaturerna"
+      },
+      "what": {
+        "pages": "1 ny sida | {n} nya sidor",
+        "added": "1 ruta tillagd | {n} rutor tillagda",
+        "removed": "1 ruta borttagen | {n} rutor borttagna",
+        "changed": "sida {pages} ändrad | sidorna {pages} ändrade"
+      },
+      "connect": {
+        "title": "Anslut en AI i Home Assistant",
+        "short": "Inte ansluten än",
+        "body": "Jag ordnar skärmens sidor utifrån en mening, till exempel \"alla lampor på en sida, en sektion per rum\". Till det använder jag den AI du ansluter till Home Assistant: lägg till en av de här integrationerna så gör jag resten.",
+        "cloud": "I molnet, med din egen nyckel",
+        "local": "På din egen dator",
+        "after": "Alla AI-integrationer med AI-uppgifter fungerar. När en är tillagd, titta här igen.",
+        "again": "Titta igen"
+      },
+      "notes": {
+        "page_full": "Sida {page} är full, så {count} ruta utelämnades. | Sida {page} är full, så {count} rutor utelämnades.",
+        "memory_full": "Skärmens minne är fullt, så {count} ruta utelämnades. | Skärmens minne är fullt, så {count} rutor utelämnades.",
+        "left_out": "Skärmen hade inte plats för {count} ruta till. | Skärmen hade inte plats för {count} rutor till.",
+        "no_page": "Det finns ingen sida {page}.",
+        "not_drawn": "Skärmen ritar ingen ruta för {count} entitet. | Skärmen ritar ingen ruta för {count} entiteter.",
+        "restructure_no_room": "Omstrukturerat skulle det inte finnas plats för {count} av dina rutor, så jag lät sidorna vara som de var. | Omstrukturerat skulle det inte finnas plats för {count} av dina rutor, så jag lät sidorna vara som de var."
+      },
+      "update_app": "Uppdatera Tessera-appen: den här redigeraren placerar själv Layoutbots planer.",
+      "scope": {
+        "here": "Den här skärmen",
+        "all": "Alla skärmar"
+      },
+      "preview": "Titta"
+    },
+    "alarm": {
+      "hero_title": "När larmet går",
+      "hero_text": "Någon kommer in, eller larmet går: dina skärmar vaknar av sig själva och öppnar knappsatsen på rött, med tiden som är kvar. Skriv koden så är larmet av. Du behöver ingen automation för det; Tessera följer ditt larm i Home Assistant.",
+      "none": "Home Assistant har ingen larmpanel. Lägg till en, till exempel Manuellt larm eller Alarmo, så visas den här.",
+      "no_code": "Det här larmet kräver ingen kod för att avaktiveras, så skärmarna öppnar dess kort med en Avaktivera-knapp i stället för knappsatsen.",
+      "screens_label": "Skärmar som öppnar knappsatsen",
+      "every_screen": "Alla skärmar",
+      "every_screen_hint": "Även en skärm du lägger till senare. Stäng av för att välja skärmarna själv.",
+      "none_chosen": "Ingen skärm öppnar knappsatsen av sig själv. Larmets ruta öppnar den ändå med ett tryck.",
+      "older": "Behöver en firmwareuppdatering för att öppna den utan larmets ruta på en sida.",
+      "send_label": "Skicka koden efter",
+      "send_off": "OK-knapp",
+      "send_off_hint": "Koden skickas när du trycker på OK. Home Assistant anger inte hur många siffror en kod har.",
+      "send_on_hint": "Koden skickas av sig själv efter {digits} siffror, utan OK. Välj bara det här när varje kod för larmet har {digits} siffror: en kod som skickas för tidigt räknas som fel.",
+      "saved": "Sparat. Dina skärmar har det om en stund.",
+      "how_title": "Så fungerar det på skärmen",
+      "how_wake": "När larmet räknar ned efter att någon kommit in, eller går, vaknar de valda skärmarna och öppnar knappsatsen. Medan det räknar ned till aktivering visar larmets kort i stället en Avaktivera-knapp.",
+      "how_keys": "Knapparna tar all plats skärmen har, upp till storleken på en stor telefons knappsats. Radera tar bort den sista siffran.",
+      "how_wrong": "Tre felaktiga koder låser knappsatsen i 30 sekunder, och varje felaktig kod därefter fördubblar tiden, upp till 15 minuter. Home Assistant får veta om var och en som händelsen esphome.screen_alarm_code_refused, aldrig med koden.",
+      "how_code": "Koden skickas till Home Assistant med åtgärden, så som dess eget larmkort skickar den, och raderas direkt på skärmen. En skärm sparar eller loggar den aldrig.",
+      "how_tile": "Lägg även larmet på en sida, så öppnar ett tryck på dess ruta kortet med en knapp per läge när som helst."
+    },
+    "calls": {
+      "hero_title": "Samtal",
+      "hero_text": "När en skärm ringer en annan ringer skärmen som blir uppringd. Välj vad den ringer med nedan: en ringsignal har sin egen paus och spelas om och om igen tills någon svarar. Ett nytt val når en skärm vid nästa signal, ingen uppdatering behövs."
+    },
+    "sounds": {
+      "kinds": {
+        "call": {
+          "title": "Ringsignal",
+          "text": "Vad en skärm ringer med när en annan skärm ringer den."
+        },
+        "doorbell": {
+          "title": "Dörrsignal",
+          "text": "Vad en skärm spelar när dörrklockan ringer, på skärmarna som öppnar dörrklockan, och på de andra med dess avisering."
+        },
+        "alert": {
+          "title": "Aviseringsljud",
+          "text": "Vad en skärm spelar när en av dina aviseringar visas, skickad med händelsen esp_screens_show_alert. Inget ljud är som det var tidigare. En avisering kan vara tyst med sound: false."
+        }
+      },
+      "builtin": {
+        "classic": "Klassisk",
+        "marimba": "Marimba",
+        "digital": "Digital",
+        "bell": "Klocka",
+        "chime": "Ding-dong",
+        "notice": "Notis"
+      },
+      "none": "Inget ljud",
+      "play": "Spela",
+      "stop": "Stoppa",
+      "seconds": "{seconds} s",
+      "chosen": "Ljud valt",
+      "saved": "Ljud sparat",
+      "removed": "Ljud borttaget",
+      "own_add": "Lägg till ett eget ljud",
+      "own_choose": "Välj en ljudfil",
+      "own_unreadable": "Filen kunde inte läsas som ljud.",
+      "own_full": "Det finns redan {most} egna ljud. Ta bort ett först.",
+      "own_drag_loop": "Dra delen, eller en av dess kanter, här eller i hela filen ovan; piltangenterna flyttar dem också. Spela (eller mellanslag) spelar den i slinga så som skärmen kommer att göra.",
+      "own_drag_once": "Dra delen, eller en av dess kanter, här eller i hela filen ovan; piltangenterna flyttar dem också. Spela (eller mellanslag) spelar den så som skärmen kommer att göra.",
+      "own_name": "Namn",
+      "own_save": "Spara ljud",
+      "screens_title": "Per skärm",
+      "screens_same": "Samma som alla skärmar",
+      "screens_none": "Ingen skärm som kan spela det här har en högtalare än.",
+      "volume": "Volym",
+      "volume_db": "{volume} dB",
+      "volume_saved": "Volymen inställd på {volume} dB",
+      "test": "Testa",
+      "test_hint": "Spelar det på den här skärmen nu, så som det kommer att låta på riktigt",
+      "test_sent": "Spelar det på skärmen",
+      "editor": {
+        "drop": "Släpp en ljudfil här",
+        "drop_loop": "Vilken låt eller vilket ljud som helst duger: du väljer delen som ringer, högst {seconds} sekunder, med den paus du vill ha innan den ringer igen.",
+        "drop_once": "Vilken låt eller vilket ljud som helst duger: du väljer delen som spelas, högst {seconds} sekunder.",
+        "total": "{time} totalt",
+        "other_file": "En annan fil",
+        "whole": "Hela filen",
+        "part": "Delen som spelas",
+        "start": "Start",
+        "end": "Slut",
+        "of_most": "av högst {most} s",
+        "made": "Vad som görs med ljudet",
+        "no_bass": "Basen bortfiltrerad",
+        "soft_ends": "Mjuka övergångar",
+        "even_level": "Jämn volym",
+        "repeats": "Upprepas"
+      }
+    },
+    "updates_card": {
+      "title": "{n} uppdatering för {screen} | {n} uppdateringar för {screen}",
+      "one": "Ett bygge av {screen}.",
+      "one_build": "Allt i ett bygge av {screen}.",
+      "firmware": "Firmware",
+      "away": "{screen} är offline. Den kan uppdateras när den är tillbaka.",
+      "go_all": "Uppdatera allt"
+    },
+    "build_room": {
+      "title": "Den här Home Assistant kan ha för lite minne för ett bygge",
+      "text": "Den har {free} GB ledigt, och ett bygge behöver cirka {need} GB. Ett bygge kan misslyckas eller göra Home Assistant långsam. En byggserver på en annan dator undviker det, och det gör även att uppdatera skärmen från ESPHome Device Builder på en dator.",
+      "server": "Byggserver"
+    },
+    "history": {
+      "title": "Senaste bygget av den här skärmen | De senaste {n} byggena av den här skärmen",
+      "by": {
+        "update": "Uppdatering",
+        "plugins": "Pluginer",
+        "install": "Installation",
+        "icons": "Ikoner",
+        "other": "Bygge"
+      }
+    },
+    "steps": {
+      "later": "Senare",
+      "set_up": "Konfigurera",
+      "update": "Uppdatera",
+      "not_now": "Inte nu",
+      "not_done": "inte gjort",
+      "kept": "Okej. Det väntar i menyn för {screen}.",
+      "kinds": {
+        "chip_firmware": {
+          "go": "Skriv firmwaren",
+          "again": "Försök igen",
+          "cable": "Anslut först skärmens USB-kabel till den här datorn.",
+          "phase": {
+            "port": "Välj kretsen i webbläsarens lista. Den visar bara den här.",
+            "restart": "Kretsen startar om som en USB-enhet.",
+            "drive": "Kretsen är nu en USB-enhet som heter {drive}. Välj den och låt sidan skriva till den.",
+            "write": "Skriver firmwaren.",
+            "wait": "Kretsen startar. Väntar på att skärmen ska hitta den.",
+            "wait_chip": "Kretsen kör {version}. Väntar på att skärmen ska hitta den."
+          },
+          "choose_drive": "Välj enheten {drive}",
+          "wrong_drive": "Det är inte enheten {drive}. Välj själva enheten, överst i listan, inte en mapp på den här datorn.",
+          "no_window": "Webbläsaren öppnade inte sitt fönster för enheten. Ett annat av dess filfönster kan fortfarande vara öppet någonstans: stäng det, eller ladda om sidan, och klicka igen.",
+          "drive_there": "Enheten {drive} finns redan",
+          "done": "Firmware {version} finns på kretsen, och skärmen hittade den.",
+          "try": "Spela ett ljud",
+          "errors": {
+            "no_port": "Ingen port valdes. Med skärmens USB-kabel i den här datorn visar webbläsarens lista kretsen.",
+            "port": "Kretsens port öppnades inte. Stäng andra program som använder den och försök igen.",
+            "file": "Firmwaren kom inte fram från Tessera. Försök igen.",
+            "write": "Filen kunde inte skrivas till enheten. Försök igen.",
+            "silent": "Skärmen hittade inte kretsen. Dra ur USB-kabeln, sätt i den igen och försök igen."
+          },
+          "hand": {
+            "insecure": "Sidan öppnades över vanlig http, så webbläsaren ger den ingen USB-port. Öppnad över https i Chrome eller Edge (din Home Assistant Cloud-adress fungerar) är det två klick. Det går också för hand:",
+            "browser": "Den här webbläsaren når inte USB-portar. I Chrome eller Edge på en dator är det två klick. Det går också för hand:",
+            "download": "Ladda ned {name}",
+            "drag": "En enhet som heter {drive} visas. Dra filen till den. Enheten försvinner av sig själv och kretsen startar.",
+            "did": "Det har jag gjort"
+          }
+        }
+      },
+      "buzzer": {
+        "menu": "Firmware för summern",
+        "title": "Ge summern sitt ljud",
+        "lead": "En andra krets i den här skärmen driver dess summer. Med Tesseras firmware på den kretsen spelar summern dörrklockans signal och dina aviseringars ljud. Det tar en halv minut.",
+        "note": "Det här ersätter Seeeds firmware på den kretsen, som du kan få tillbaka från Seeed. Tesseras firmware läser inte sensorerna på en D1S eller D1Pro.",
+        "button": "Dra ur USB-kabeln från skärmen. Håll in knappen i det lilla hålet i höljet med ett gem, och sätt tillbaka kabeln med andra änden i den här datorn.",
+        "done_title": "Summern har sitt ljud",
+        "done_lead": "Välj vad den spelar för aviseringar och för dörrklockan under Händelser.",
+        "update_title": "En nyare firmware för summern",
+        "update_lead": "Tessera har en nyare firmware för kretsen som driver skärmens summer än den som finns på den. Det tar en halv minut."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Välkommen till Tessera",
+      "title": "Dina skärmar kan mycket mer än att slå på och av",
+      "text": "Här är {count} idéer, ritade av samma firmware som dina skärmar kör. Varje kort fungerar i varje cell på varje sida, så ta det du gillar.",
+      "show": "Visa idéerna",
+      "skip": "Hoppa över",
+      "counter": "Idé {n} av {total}",
+      "back": "Tillbaka",
+      "next": "Nästa",
+      "steps": "Rundturens steg",
+      "step": "Steg {n}",
+      "drawn": "Ritad av den firmware som dina skärmar kör",
+      "menu": "Idéer för dina skärmar",
+      "menu_detail": "Välkomstrundan, med skärmar ritade av sin egen firmware",
+      "end": {
+        "title": "Gör den till din egen",
+        "text_first": "Varje idé börjar som en ruta. Lägg till din skärm och välj vad som ska finnas på den, eller prova först redigeraren med en skärm som bara finns i den här webbläsaren.",
+        "text": "Varje idé börjar som en ruta: öppna en skärm och lägg till en från biblioteket.",
+        "first": "Lägg till min första skärm",
+        "preview": "Prova utan skärm",
+        "start": "Börja bygga",
+        "again": "Du hittar de här idéerna igen under Idéer i sidomenyn."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energi",
+          "title": "Se vart din el tar vägen",
+          "text": "Solen, elnätet, batteriet och det som drar mest i en levande bild, direkt från Home Assistants energipanel. Tryck på en cirkel för att se dess dag.",
+          "needs": "Kräver att energipanelen är inställd i Home Assistant."
+        },
+        "music": {
+          "label": "Musik",
+          "title": "Skivomslaget, stort",
+          "text": "Gör en spelares ruta större så fyller omslaget den från kant till kant, med låten och knapparna i hörnen.",
+          "needs": "Det stora omslaget är för skärmar på 7 tum och uppåt."
+        },
+        "calendar": {
+          "label": "Kalender",
+          "title": "Familjens vecka på väggen",
+          "text": "Alla kalendrar som Home Assistant känner till, som idag, veckan eller de närmaste timmarna. Ett mötesrums kalender visar upptaget eller ledigt.",
+          "needs": "Kräver en kalender i Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robotdammsugare",
+          "title": "Din robot, rum för rum",
+          "text": "Dess karta, rummen du kan skicka den till, hur kraftigt den dammsuger och moppar, och dina rutiner. Tryck på Kök så åker den i väg.",
+          "needs": "Kartan kräver en robot vars integration ritar en, och en skärm med 8 MB flashminne."
+        },
+        "map": {
+          "label": "Karta",
+          "title": "Vem är var",
+          "text": "Alla som Home Assistant vet var de är, på en karta över dina egna gator. Tryck på ett ansikte för att följa det.",
+          "needs": "Kräver personer eller spårare med en plats."
+        },
+        "controls": {
+          "label": "Kontroller",
+          "title": "Direkt på rutan",
+          "text": "Persienner med position och lameller, en termostats temperatur och läge, en lampas ljusstyrka och favoritfärger: inget kort att öppna först.",
+          "needs": "Välj det i en rutas inställningar, under Direktstyrning på rutan."
+        },
+        "climate": {
+          "label": "Klimat",
+          "title": "En termostat du vill röra vid",
+          "text": "Tryck på en klimatruta för dess kort: temperaturen eller ett intervall att hålla sig inom, läget, fläkten och svängläget.",
+          "needs": "Den visar det som din termostat eller luftkonditionering klarar."
+        },
+        "weather": {
+          "label": "Väder",
+          "title": "Dagarna framåt, eller de närmaste timmarna",
+          "text": "En väderruta visar de kommande dagarna eller de kommande timmarna, med regnet och risken för det.",
+          "needs": "Fungerar med alla väderentiteter i Home Assistant."
+        },
+        "meters": {
+          "label": "Mätare",
+          "title": "Sensorer med en blick",
+          "text": "Ringar, band och staplar visar var ett värde ligger i sitt intervall, med dess dag bakom.",
+          "needs": "För alla sensorer med ett tal."
+        },
+        "albums": {
+          "label": "Musikbibliotek",
+          "title": "Din musik, via omslagen",
+          "text": "Bläddra bland spellistor och album på skärmen och spela dem på vilken högtalare som helst i huset.",
+          "needs": "Kräver en spelare vars bibliotek Home Assistant kan bläddra i, till exempel Spotify eller Sonos."
+        },
+        "clocks": {
+          "label": "Skärmsläckare",
+          "title": "En klocka medan skärmen vilar",
+          "text": "När ingen rör den visar skärmen en urtavla, Glas, Klassisk eller Bauhaus, dina foton eller omslaget till det som spelas.",
+          "needs": "Urtavlor är för skärmar med 8 MB flashminne."
+        },
+        "events": {
+          "label": "Händelser",
+          "title": "När något händer säger skärmen till",
+          "text": "En automation visar en avisering med knappar att svara med, en dörrklocka öppnar sin kamera med en knapp för att prata, och skärmar ringer varandra.",
+          "needs": "Ställ in dem under Händelser. Samtal och en dörrklockas livebild med ljud kräver en skärm med ESP32-P4."
+        },
+        "plugins": {
+          "label": "Pluginer",
+          "title": "Kort gjorda av användarna",
+          "text": "Pluginer har egna kort med sig: planen ovanför med deras rutt, ny musik från dina artister, vad som går på bio, en väckarklocka, dina radiostationer.",
+          "needs": "Du hittar dem under Pluginer."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Välj filer",
+      "add": "Lägg till",
+      "again": "Försök igen",
+      "reading": "Läser kortet…",
+      "room": {
+        "label": "Plats på SD-kortet",
+        "free": "{size} ledigt",
+        "of": "av {size} på SD-kortet",
+        "bar": "{free} ledigt av {all}",
+        "full": "Inga fler foton får plats. Ta bort något, eller använd ett större kort."
+      },
+      "photos": {
+        "title": "Foton",
+        "add": "Lägg till foton",
+        "summary": "1 foto · {size} | {n} foton · {size}",
+        "none": "Inga foton än",
+        "select": "Välj",
+        "chosen": "{n} valt | {n} valda",
+        "empty_title": "Lägg dina första foton på det",
+        "empty_text": "Dra foton hit, eller välj dem. Tessera gör dem klara för den här skärmen, även HEIC från en iPhone. Dina original blir kvar där de är.",
+        "empty_phone": "Välj foton från telefonen. Tessera gör dem klara för den här skärmen, även HEIC från en iPhone. Dina original blir kvar där de är.",
+        "no_picture": "Fotot kan inte visas här.",
+        "before": "Föregående foto",
+        "after": "Nästa foto"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Kvar från en plugin · {size}",
+        "intro": "Den här pluginen har sina filer här.",
+        "intro_gone": "Pluginen som hade de här filerna finns inte längre på skärmen."
+      },
+      "files": {
+        "title": "Andra filer",
+        "summary": "Inte från Tessera · {size}",
+        "none": "Inget här",
+        "intro": "Du har själv lagt de här filerna på kortet.",
+        "add": "Lägg till en fil",
+        "root": "SD-kort",
+        "where": "Mapp",
+        "count": "1 fil | {n} filer",
+        "empty": "Mappen är tom.",
+        "more": "Bara de första {n} visas.",
+        "delete": "Ta bort {name}"
+      },
+      "delete": {
+        "yes": "Ta bort",
+        "done": "Borttaget",
+        "photos": "Ta bort det här fotot från SD-kortet? | Ta bort {n} foton från SD-kortet?",
+        "photos_detail": "Det här är en kopia för skärmen. Ditt original blir kvar där det är. | Det här är kopior för skärmen. Dina original blir kvar där de är.",
+        "photos_done": "1 foto borttaget | {n} foton borttagna",
+        "file": "Ta bort {name}?",
+        "file_detail": "Filen är inte från Tessera. Det kan vara den enda kopian, och den går inte att få tillbaka.",
+        "folder": "Ta bort mappen {name} med 1 fil? | Ta bort mappen {name} med {n} filer?",
+        "folder_detail": "Mappen är inte från Tessera. Det kan vara de enda kopiorna, och de går inte att få tillbaka.",
+        "plugin_detail": "En plugin har sina saker här. Det går inte att få tillbaka."
+      },
+      "send": {
+        "label": "Filer på väg",
+        "title": "{done} av {all} på kortet",
+        "failed": "1 skickades inte | {n} skickades inte",
+        "keep_open": "Låt sidan vara öppen",
+        "stop": "Stoppa",
+        "stopped": "Stoppat. Det som finns på kortet blir kvar.",
+        "cancel": "Skicka inte {name}",
+        "queued": "Väntar",
+        "receiving": "Laddar upp",
+        "making": "Görs klar för den här skärmen",
+        "waiting": "Väntar",
+        "sending": "Skickar, {percent} %",
+        "checking": "Kontrollerar",
+        "done": "På kortet",
+        "too_large": "För stor: högst 50 MB",
+        "photos_done": "1 foto på kortet | {n} foton på kortet",
+        "files_done": "1 fil på kortet | {n} filer på kortet"
+      },
+      "offline": {
+        "title": "{screen} är offline",
+        "text": "Det här är det senast kända. Du kan lägga till och ta bort igen när skärmen är tillbaka.",
+        "photos": "Du ser dina foton igen när skärmen är tillbaka. De finns på kortet i skärmen, Tessera sparar dem inte.",
+        "files": "Du ser filerna igen när skärmen är tillbaka."
+      },
+      "invite": {
+        "empty": {
+          "title": "Sätt ett SD-kort i {screen}",
+          "text": "Då stannar dina foton i själva skärmen, och pluginer kan spara saker där. Ett microSD-kort fungerar direkt från butiken.",
+          "wait": "Kortet visas här så snart det sitter i"
+        },
+        "starting": {
+          "title": "Läser kortet i {screen}",
+          "text": "Det tar en stund.",
+          "wait": "Läser kortet…"
+        },
+        "unreadable": {
+          "title": "Kortet går inte att läsa",
+          "text": "Det finns ett kort i {screen}, men det är inte formaterat som FAT32 eller exFAT. Formatera det som exFAT på en dator. Då raderas allt på det. Tessera formaterar aldrig ett kort."
+        },
+        "update": {
+          "title": "Uppdatera {screen} för lagring",
+          "text": "Den här skärmen har en plats för ett SD-kort. Med firmware {version} hanterar du det som finns på kortet här."
+        },
+        "layout": {
+          "title": "Ge {screen} en första layout",
+          "text": "När skärmen har fått sina rutor hanterar du dess SD-kort här."
+        },
+        "offline": {
+          "title": "{screen} är offline",
+          "text": "Du ser vad som finns på dess SD-kort när skärmen är tillbaka."
+        }
+      }
+    },
+    "signals": {
+      "create": "Skapa en automation",
+      "title": "Ny automation: {name}",
+      "description": "Gjord i Tesseras Händelser: {name}.",
+      "steps": {
+        "when": {
+          "title": "När?",
+          "help": "Vad som startar automationen."
+        },
+        "only": {
+          "title": "Bara när något är på?",
+          "help": "Till exempel lamporna i studion. Du kan utelämna det, eller lägga till fler villkor i Home Assistant senare."
+        },
+        "what": {
+          "title": "Vad ska hända?",
+          "help": "Vad skärmen gör när den startar."
+        },
+        "screen": {
+          "title": "Vilken skärm?",
+          "help": "Bara de skärmar som klarar det här visas."
+        },
+        "with": {
+          "title": "Hur?",
+          "help": "Det du låter vara av förblir av."
+        }
+      },
+      "contains": "Bara med det här i ”{field}”",
+      "contains_hint": "Lämna tomt för varje gång. Stora och små bokstäver spelar ingen roll.",
+      "pick_only": "Välj en lampa, strömbrytare eller sensor",
+      "only": "Bara medan den här är på",
+      "nothing": "Ingenting",
+      "no_screen": "Ingen skärm kan göra det här nu. Den måste vara online, med senaste firmware.",
+      "tells": "Vad den berättar för Home Assistant",
+      "tells_hint": "För att starta en egen automation: lägg till en utlösare där, välj Redigera i YAML i dess meny och klistra in det här."
     }
   }
 }
