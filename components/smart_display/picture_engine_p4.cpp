@@ -71,6 +71,7 @@ static picture_jpeg::Sampling sampling_of(jpeg_down_sampling_type_t method) {
 bool info(const uint8_t *data, size_t length, Still &out) {
   jpeg_decode_picture_info_t picture{};
   if (jpeg_decoder_get_info(data, length, &picture) != ESP_OK) return false;
+  if (!takes(picture.width, picture.height)) return false;
   if (!picture_jpeg::p4_takes(picture.width, picture.height)) {
     ESP_LOGW(TAG, "a JPEG of %ux%u is too small for the decoder", (unsigned) picture.width, (unsigned) picture.height);
     return false;

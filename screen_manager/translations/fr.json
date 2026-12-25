@@ -4363,7 +4363,7 @@
         "PANEL": "Dalle d'écran"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Commencez par le premier. Prenez l'autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
+        "DISPLAY_MODEL": "Commencez par le premier. Prenez-en un autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
         "FLASH_SIZE": "La plupart de ces cartes ont 16 Mo. Prenez 8 Mo si l'écran reste noir après l'installation et redémarre sans cesse.",
         "BOARD_VARIANT": "Prenez celle que vous avez. Sur la carte jaune sans boîtier, un appui en haut à gauche arriverait sinon en bas à droite.",
         "PANEL": "GX est presque toujours le bon choix : Seeed l'utilise depuis juillet 2025. Prenez DX seulement si l'écran ne réagit pas au toucher avec GX."

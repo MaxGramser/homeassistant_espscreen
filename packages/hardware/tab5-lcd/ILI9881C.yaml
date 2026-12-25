@@ -1,0 +1,18 @@
+# ESP Screens - the glass of the first M5Stack Tab5, made until October 2025 (GitHub #622), EXPERIMENTAL: an ILI9881C
+# drives the panel and a GT911 of its own reads the finger, where the later ones carry one chip for both (ST7121.yaml,
+# ST7123.yaml), whose sequences leave this glass black. The board file takes this one with DISPLAY_MODEL "ILI9881C",
+# which New screen asks for (boards.yaml `choices`, docs/TAB5.md).
+#
+# ESPHome's model M5STACK-TAB5 is this panel, with the timings of M5Stack's own firmware, and ESPHome's Tab5
+# configuration reads this GT911. Not yet seen on such a Tab5 with Tessera.
+packages:
+  touch_part: !include ../parts/gt911.yaml
+
+display:
+  - platform: mipi_dsi
+    id: my_display
+    model: M5STACK-TAB5
+    dimensions: {width: 720, height: 1280}
+    lanes: 2
+    update_interval: never
+    auto_clear_enabled: false

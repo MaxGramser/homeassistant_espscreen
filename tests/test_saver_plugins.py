@@ -361,6 +361,95 @@ class Photos(unittest.TestCase):
             self.assertIsNotNone(photos.raw('screen'))
         asyncio.run(run())
 
+    def walk(self, order, before, after, stood, then, browse=False):
+        """The photos a screen shows of a folder that changes: `stood` of them, then the folder becomes `after` and is
+        read again (an hour later, or because the editor opens it), then `then` more."""
+        async def run():
+            names, now, reads = list(before), [1.0], []  # a clock at 0 would say the list was never read
+
+            async def request(kind, **data):
+                if kind == 'media_source/browse_media':
+                    reads.append(now[0])
+                    return {'children': [{'media_content_id': name, 'media_class': 'image'} for name in names]}
+                return {'url': '/media/local/' + data['media_content_id']}
+
+            async def fetch(address):
+                return jpeg((40, 30))
+
+            photos = saver_photos.Photos(request, fetch, clock=lambda: now[0], rng=__import__('random').Random(3))
+            choice = {'source': 'media-source://x', 'order': order, 'every': 60}
+
+            async def settle():
+                for _ in range(4):
+                    photos.state('screen', choice)
+                    for _ in range(6):
+                        await asyncio.sleep(0)
+
+            async def show(count):
+                seen = []
+                for _ in range(count):
+                    await settle()
+                    seen.append(photos.shows['screen'].current)
+                    now[0] += 60
+                return seen
+
+            first = await show(stood)
+            names[:] = after
+            if browse:
+                await photos.browse('media-source://x')
+            else:
+                photos.folders['media-source://x'].read_at = now[0] - saver_photos.LIST_SECONDS
+            # The photo that was fetched ahead still has its turn; the list is read while it stands.
+            return first, await show(then), len(reads)
+        return asyncio.run(run())
+
+    def test_new_photos_of_a_folder_come_next_and_not_after_the_whole_round(self):
+        # GitHub #590: the list was read again every hour, but a screen kept the round it had dealt: with hundreds of
+        # photos a new one waited for hours.
+        old = [f'{i}.jpg' for i in range(100)]
+        first, later, _ = self.walk('shuffle', old, old + ['new1.jpg', 'new2.jpg'], 10, 92)
+        self.assertLessEqual({'new1.jpg', 'new2.jpg'}, set(later[:4]))
+        # The round goes on: every photo stands once before any comes again.
+        self.assertEqual(sorted(first + later), sorted(old + ['new1.jpg', 'new2.jpg']))
+
+    def test_opening_the_folder_in_the_editor_reads_it_again(self):
+        old = [f'{i}.jpg' for i in range(100)]
+        _, later, reads = self.walk('shuffle', old, old + ['new.jpg'], 3, 4, browse=True)
+        self.assertIn('new.jpg', later)
+        self.assertEqual(reads, 3)   # the first list, the editor's look, and the list again: no more than that
+
+    def test_a_folder_in_order_goes_on_where_it_was(self):
+        old = [f'{i}.jpg' for i in range(8)]
+        # One came at the front, one at the end, one went: on from the photo that stood, and the front one next round.
+        first, later, _ = self.walk('in_order', old, ['new.jpg'] + old[:5] + old[6:] + ['last.jpg'], 3, 7)
+        self.assertEqual(first, ['0.jpg', '1.jpg', '2.jpg'])
+        self.assertEqual(later, ['3.jpg', '4.jpg', '6.jpg', '7.jpg', 'last.jpg', 'new.jpg', '0.jpg'])
+        # The photo that had the last turn went itself: on with the one that took its place.
+        _, later, _ = self.walk('in_order', old, old[:3] + old[4:], 3, 4)
+        self.assertEqual(later, ['3.jpg', '4.jpg', '5.jpg', '6.jpg'])
+
+    def test_a_round_never_begins_with_the_photo_that_ended_the_one_before(self):
+        for count in (1, 2, 3):
+            names = [f'{i}.jpg' for i in range(count)]
+            first, later, _ = self.walk('shuffle', names, names, count * 4, count * 4)
+            seen = first + later
+            for start in range(0, len(seen), count):
+                self.assertEqual(sorted(seen[start:start + count]), names)
+            if count > 1:
+                self.assertTrue(all(one != two for one, two in zip(seen, seen[1:])))
+
+    def test_a_folder_of_more_than_500_photos_is_walked_whole(self):
+        # By name, what is added to a folder comes last: a list cut at 500 never held it.
+        async def request(kind, **data):
+            return {'children': [{'media_content_id': f'{i:04}.jpg', 'media_class': 'image'} for i in range(1200)]}
+        photos, _ = asyncio.run(saver_photos.Photos(request, None).read('media-source://x'))
+        self.assertEqual((len(photos), photos[-1]), (1200, '1199.jpg'))
+
+    def test_a_photo_that_went_does_not_start_the_round_again(self):
+        old = [f'{i}.jpg' for i in range(20)]
+        first, later, _ = self.walk('shuffle', old, old[1:], 10, 9)
+        self.assertEqual(len(set(first + later)), 19)
+
     def test_a_photo_that_cannot_be_had_is_passed_over(self):
         async def run():
             listing = {'children': [{'media_content_id': f'media-source://x/{i}.jpg', 'media_class': 'image'} for i in range(2)]}

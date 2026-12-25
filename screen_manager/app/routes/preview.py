@@ -121,6 +121,7 @@ class Preview(Controller):
             if not refused:
                 raise
             return {'refused': refused}
+        self.titles_as_on_glass(layout)
         record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': grid.columns, 'rows': grid.rows}, 'layout': layout}
         tiles = compile_tiles(layout, grid_of_record(record))
         # The map tiles of the page on the mockup are drawn from these (preview_images), as a screen's from its saved ones.
@@ -147,6 +148,16 @@ class Preview(Controller):
                 'configuration': [begin, *initial_bars, *initial_tiles, {'op': 'commit'}],
                 'values': [*own, *states, *[page_delivery.page_message(page, index, items, initial=False)
                                             for index, (page, items) in enumerate(zip(layout['pages'], bars))]]}
+
+    @staticmethod
+    def titles_as_on_glass(layout):
+        """The titles somebody typed (the screen's, a page's, a section's) as a screen draws them (drawn_text.as_on_glass)."""
+        layout['title'] = drawn_text.as_on_glass(layout['title'])
+        for page in layout['pages']:
+            title = page['topbar']['title']
+            for named, key in [(title, 'text'), *((section, 'title') for section in page.get('sections') or [])]:
+                if named.get(key):
+                    named[key] = drawn_text.as_on_glass(named[key])
 
     @staticmethod
     def grid_asked(data):

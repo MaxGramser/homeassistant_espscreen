@@ -3869,7 +3869,7 @@
         "PANEL": "Display panel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
+        "DISPLAY_MODEL": "Start with the first. Take another when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
         "PANEL": "GX is almost always right: Seeed has built with it since July 2025. Take DX only when the screen does not answer your touch with GX."

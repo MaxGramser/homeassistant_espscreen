@@ -451,7 +451,8 @@ A plugin is two things. Its C++ runs on the screen, with full access to it (the 
 "What listing means"). Its ESPHome component's Python, `components/<id>/__init__.py` and what it imports, runs where
 the screen is built: in this app's container, when the app builds the screen, as the Python of every external
 component of ESPHome does. That build can read and write the Home Assistant config folder the app has
-(`homeassistant_config:rw`, where the ESPHome folder is) and reach the network. Two things hold it:
+(`homeassistant_config:rw`, where the ESPHome folder is), read its media folder (`media:ro`, the screensaver's photos)
+and reach the network. Two things hold it:
 
 - **The build gets none of the app's own standing.** `Firmware.build_env` hands a build the names and the families the
   build tools read (`firmware.BUILD_ENV_NAMES`, `BUILD_ENV_PREFIXES`: ESPHome, ESP-IDF, PlatformIO, ccache, pip, git,
