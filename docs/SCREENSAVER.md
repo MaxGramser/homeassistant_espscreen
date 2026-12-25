@@ -237,8 +237,11 @@ has.
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
   walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
-  (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
+  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor a photo in Home
+  Assistant's own media folder (`/media/local/...`) is read from that folder, which the app has to read only
+  (`media:ro`, `pictures.folder_file`), so it also shows with a Home Assistant that asks every visitor for a client
+  certificate (`ssl_verify_client`, GitHub #613). Any other file outside `/api/`, which is all the Supervisor's proxy
+  passes (Immich's, a folder of `media_dirs` elsewhere), comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
   address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
   Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
   A photo that cannot be read is passed over, and the log says why (`saver_photos.reason`: the error and its message,
