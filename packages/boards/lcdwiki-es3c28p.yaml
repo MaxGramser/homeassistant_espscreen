@@ -1,0 +1,194 @@
+# Tessera / ESP Screens - LCDWIKI ES3C28P: a 2.8-inch 240x320 IPS panel (ILI9341V) with FT6336G
+# capacitive touch, ES8311 audio codec, MEMS microphone and LiPo battery monitor on an ESP32-S3.
+# Calibrated for a MakerFocus 3000mAh battery (10x65x35mm, JST1.25 connector) or similar LiPo batteries.
+
+packages:
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  camera: !include ../features/camera.yaml
+  # Automatically creates ts_microphone and ts_speaker_out via ES8311 (without AEC):
+  voice: !include ../hardware/parts/es8311-voice.yaml
+
+substitutions:
+  BOARD_ID: "es3c28p"
+  DEVICE_NAME: "es3c28p-remote"
+  DEVICE_FRIENDLY_NAME: "ES3C28P Remote"
+
+  # Panel: 2.8-inch 240x320 (~105 DPI)
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "100"
+  ROTATION_LANDSCAPE: "270"
+
+  # Grid for 2.8-inch (portrait 2x3, landscape 3x2)
+  GRID_COLS: "4"
+  GRID_ROWS: "4"
+  GRID_COLS_PORTRAIT: "3"
+  GRID_ROWS_PORTRAIT: "6"
+
+  SCREEN_MAX_TILES: "240"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "3"
+  LVGL_BUFFER_SIZE: "25%"
+
+  # Backlight pin (PWM)
+  BACKLIGHT_PIN: GPIO45
+
+  # I2S & ES8311 audio pins for LCDWIKI ES3C28P
+  AUDIO_I2C: touch_bus
+  AUDIO_MCLK_PIN: GPIO4
+  AUDIO_BCLK_PIN: GPIO5
+  AUDIO_LRCLK_PIN: GPIO7
+  AUDIO_DOUT_PIN: GPIO8
+  AUDIO_DIN_PIN: GPIO6
+  AUDIO_TRANSPORT: "i2s"
+
+# ============================================================
+# Hardware-specific components
+# ============================================================
+
+esphome:
+  min_version: 2026.9.0
+
+esp32:
+  flash_size: 16MB
+
+# Power save mode for battery operation
+wifi:
+  power_save_mode: light
+
+# Shared I2C bus for touch (FT6336G, 0x38) & audio codec (ES8311, 0x18)
+i2c:
+  - id: touch_bus
+    sda: GPIO16
+    scl: GPIO15
+    scan: true
+    frequency: 400kHz
+
+# PWM output for backlight (required by features/backlight.yaml)
+output:
+  - platform: ledc
+    pin: GPIO45
+    id: gpio_backlight_pwm
+
+# Amplifier enable for ES3C28P (FM8002E is active-LOW -> inverted: true)
+switch:
+  - platform: gpio
+    id: board_speaker_amp
+    internal: true
+    pin:
+      number: GPIO1
+      inverted: true
+    restore_mode: ALWAYS_ON
+
+# SPI bus for the 2.8" ILI9341V display
+spi:
+  - id: lcd_spi
+    clk_pin: GPIO12
+    mosi_pin: GPIO11
+    miso_pin: GPIO13
+
+# Display (ID must be "my_display")
+display:
+  - platform: ili9xxx
+    id: my_display
+    model: ILI9341
+    spi_id: lcd_spi
+    cs_pin: GPIO10
+    dc_pin: GPIO46
+    data_rate: 40MHz
+    invert_colors: true
+    color_order: BGR
+    update_interval: never
+    auto_clear_enabled: false
+    dimensions:
+      width: 240
+      height: 320
+
+# Touchscreen (ID must be "ts_touch")
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    address: 0x38
+    interrupt_pin: GPIO17
+    display: my_display
+    update_interval: 20ms
+    calibration:
+      x_min: 0
+      x_max: 240
+      y_min: 0
+      y_max: 320
+    transform:
+      swap_xy: false
+      mirror_x: true
+      mirror_y: true
+
+# Status LED (WS2812 RGB on GPIO42)
+light:
+  - platform: esp32_rmt_led_strip
+    rgb_order: GRB
+    pin: GPIO42
+    num_leds: 1
+    chipset: ws2812
+    name: "Status LED"
+    id: status_led
+
+# Battery monitoring (GPIO9) - calibrated to real ES3C28P discharge curve
+sensor:
+  - platform: adc
+    pin: GPIO9
+    name: "Battery Voltage"
+    device_class: "voltage"
+    id: bat_pack
+    entity_category: "diagnostic"
+    accuracy_decimals: 3
+    update_interval: 15s
+    attenuation: 12dB
+    samples: 20
+    filters:
+      # Voltage divider correction (+1.5%, so 4.14 V charging plateau corresponds to ~4.20 V)
+      - multiply: 2.03
+      # Smooths short load spikes during Wi-Fi and voice output
+      - sliding_window_moving_average:
+          window_size: 4
+          send_every: 1
+
+  - platform: copy
+    source_id: bat_pack
+    name: "Battery Level"
+    id: battery_level
+    device_class: "battery"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    filters:
+      # Tuned to real LiPo discharge curve (including 2.03x offset correction)
+      - calibrate_linear:
+          - 4.14 -> 100.0  # Resting voltage immediately after unplugging USB cable
+          - 4.04 -> 90.0
+          - 3.96 -> 80.0
+          - 3.89 -> 70.0
+          - 3.83 -> 60.0
+          - 3.77 -> 50.0   # Midpoint of runtime
+          - 3.71 -> 40.0
+          - 3.63 -> 30.0
+          - 3.51 -> 20.0   # Start of steep voltage drop
+          - 3.31 -> 10.0   # Low battery warning
+          - 3.01 -> 5.0
+          - 2.65 -> 0.0    # Shortly before board cutoff (~2.55 V in chart)
+      - clamp:
+          min_value: 0
+          max_value: 100
+
+# Optional: Charging detection for Home Assistant & Tessera top bar
+binary_sensor:
+  - platform: template
+    name: "Battery Charging"
+    id: battery_charging
+    device_class: battery_charging
+    lambda: |-
+      return id(bat_pack).state > 4.18;
