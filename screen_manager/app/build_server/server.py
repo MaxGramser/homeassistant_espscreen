@@ -39,6 +39,9 @@ class BuildServer:
         self.id = raw.get('id') if isinstance(raw.get('id'), str) and re.fullmatch(r'[A-Za-z0-9_-]{8,64}', raw['id']) else \
             secrets.token_hex(16)
         self.enabled = raw.get('enabled') is True
+        # Whether a build comes back with its debug information, for reading a crash (bundle.PACK_FLAG). Off, the server
+        # leaves it out.
+        self.symbols = raw.get('symbols') is True
         server = raw.get('server') if isinstance(raw.get('server'), dict) else None
         self.server = None
         if server and isinstance(server.get('host'), str) and isinstance(server.get('pin'), str):
@@ -63,7 +66,7 @@ class BuildServer:
     # ---- what is stored ----
     def save(self):
         atomic.write_json(self.path, {'version': self.VERSION, 'id': self.id, 'enabled': self.enabled,
-                                      'server': self.server, 'last': self.last})
+                                      'symbols': self.symbols, 'server': self.server, 'last': self.last})
 
     @property
     def private(self):
@@ -108,7 +111,27 @@ class BuildServer:
                     'esphome': server['esphome'], 'state': server['state'], 'since': server['since'],
                     'emoji': [{'emoji': e, 'name': n} for e, n in fingerprint(server['pin'])]},
                 'connection': self.connection if server else 'off', 'error': self.error,
-                'queue': queue, 'building': self.building, 'last': self.last}
+                'queue': queue, 'building': self.building, 'last': self.last,
+                'symbols': self.symbols, 'kept': self.kept_symbols()}
+
+    def symbols_of(self, stem):
+        """The ELF kept of the last build of build/<stem> on the server; None without one."""
+        path = self.path.parent / 'build' / stem / 'server' / 'build' / 'firmware.elf'
+        return path if re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', stem) and path.is_file() else None
+
+    def kept_symbols(self):
+        """[{'name', 'bytes'}]: the screens whose last build on the server left its debug information here."""
+        found = []
+        for path in sorted((self.path.parent / 'build').glob('*/server/build/firmware.elf')):
+            with contextlib.suppress(OSError):
+                found.append({'name': path.parents[2].name, 'bytes': path.stat().st_size})
+        return found
+
+    def set_symbols(self, symbols):
+        self.symbols = symbols
+        self.save()
+        self.changed()
+        return self.view()
 
     def wanted(self):
         """Whether a build goes to the server first: on, and paired."""

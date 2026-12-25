@@ -8,8 +8,15 @@ describe("previewShapeOf", () => {
     expect(previewShapeOf({ shape }, { columns: 3, rows: 3 })).toEqual({ ...shape, columns: 3, rows: 3 });
     expect(previewShapeOf({ shape })).toEqual(shape);
   });
-  it("leaves a density the compiled preview does not know to the mockup", () => {
-    expect(previewShapeOf({ shape: { ...shape, dpi: 999 } })).toBeNull();
+  it("draws a density the preview has no letters for at the nearest it has, in the same look", () => {
+    // An Echo Show 5 with TECHO5: "960x480 4x2 standard" says no density, so the app fills in the CYD's 143, which is
+    // there in the compact look only.
+    const echo = { width: 960, height: 480, columns: 4, rows: 2, look: "standard" };
+    expect(previewShapeOf({ shape: { ...echo, dpi: 143 } })).toMatchObject({ ...echo, dpi: 144 });
+    expect(previewShapeOf({ shape: { ...echo, dpi: 195 } })).toMatchObject({ ...echo, dpi: 189 });
+  });
+  it("has nothing for a screen without a density, or of a look it does not know", () => {
+    expect(previewShapeOf({ shape: { ...shape, look: "unheard" } })).toBeNull();
     expect(previewShapeOf({ shape: { ...shape, dpi: undefined } })).toBeNull();
     expect(previewShapeOf({ shape: null })).toBeNull();
   });

@@ -61,6 +61,46 @@ class VersionSourceTests(unittest.TestCase):
         self.assertIsNone(screens[0]['node'])
 
 
+class OtherFirmwareTests(unittest.TestCase):
+    """A device that speaks the protocol from another project's firmware (TECHO5 on an Echo Show 5)."""
+    NAMES = {'text.screen': ('Tile settings', 'Synced'), 'text.fw': ('Screen firmware', '0.57.0'),
+             'text.shape': ('Screen layout', '960x480 4x2 standard')}
+
+    def found(self, **more):
+        names = {**self.NAMES, **more}
+        registry = [{'entity_id': eid, 'platform': 'esphome', 'original_name': name, 'device_id': 'd1'} for eid, (name, _) in names.items()]
+        return discover(registry, {eid: {'state': state} for eid, (_, state) in names.items()}, [{'id': 'd1', 'name': 'Echo'}], [])[0][0]
+
+    def updater(self, resolved=(None, None)):
+        updater = Updater.__new__(Updater)
+        # German here, and the screen has no language sensor: that is no update for it either.
+        updater.manager = mock.Mock(region=mock.Mock(language=lambda: 'de'))
+        updater.results = {}
+        updater.resolve = lambda screen, profiles: resolved
+        updater.build_of = lambda inbox: None
+        return updater
+
+    def test_it_is_known_by_the_sensor_it_lacks_also_while_away(self):
+        self.assertTrue(self.found()['other_firmware'])
+        self.assertFalse(self.found(**{'text.board': ('Screen board', 'cyd')})['other_firmware'])
+        self.assertFalse(self.found(**{'text.board': ('Screen board', 'unavailable')})['other_firmware'])
+
+    def test_firmware_from_before_both_sensors_is_ours(self):
+        names = {k: v for k, v in self.NAMES.items() if k != 'text.shape'}
+        with mock.patch.object(OtherFirmwareTests, 'NAMES', names):
+            self.assertFalse(self.found()['other_firmware'])
+
+    def test_it_is_offered_no_update(self):
+        state = self.updater().state_for(self.found(), {})
+        self.assertFalse(state['available'])
+        self.assertFalse(state['language'])
+
+    def test_a_screen_of_ours_still_is(self):
+        ours = self.found(**{'text.board': ('Screen board', 'cyd')})
+        self.assertTrue(self.updater().state_for(ours, {})['available'])
+        self.assertTrue(self.updater(('hall.yaml', None)).state_for(self.found(), {})['available'], 'a YAML here can build it')
+
+
 class ProfileNameTests(unittest.TestCase):
     def test_profiles_are_read_without_resolving_secrets(self):
         with tempfile.TemporaryDirectory() as tmp:

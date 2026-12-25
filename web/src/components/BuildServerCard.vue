@@ -85,6 +85,11 @@ async function setEnabled(enabled: boolean) {
   try { inv.takeBuildServer(await run(() => send<BuildServerView>("build-server", "PUT", { enabled }))); } catch (e: any) { ui.toast(e.message); }
 }
 
+async function setSymbols(symbols: boolean) {
+  try { inv.takeBuildServer(await run(() => send<BuildServerView>("build-server", "PUT", { symbols }))); } catch (e: any) { ui.toast(e.message); }
+}
+const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6));
+
 // ---- What the card says about a paired server ----
 // The server could not install the ESPHome Tessera builds with (model/build-server.ts needsUpdate): every build runs
 // here until the server is updated. With what the server said, the end of its own pip run.
@@ -175,6 +180,17 @@ const names = (print: Fingerprint) => print.map((e) => e.name).join(", ");
           <span class="sr-text"><b>{{ t("editor.settings.build_server.send") }}</b><small>{{ t("editor.settings.build_server.send_hint") }}</small></span>
           <UiSwitch id="build-server-enabled" :model-value="view!.enabled" :disabled="busy || !paired" @update:model-value="setEnabled" />
         </label>
+
+        <label class="bs-switch" for="build-server-symbols">
+          <span class="sr-text"><b>{{ t("editor.settings.build_server.symbols") }}</b><small>{{ t("editor.settings.build_server.symbols_hint") }}</small></span>
+          <UiSwitch id="build-server-symbols" :model-value="!!view!.symbols" :disabled="busy" @update:model-value="setSymbols" />
+        </label>
+        <div v-if="view!.kept?.length" class="bs-kept" id="build-server-kept">
+          <small>{{ t("editor.settings.build_server.symbols_kept") }}</small>
+          <div class="actions">
+            <a v-for="k in view!.kept" :key="k.name" class="btn quiet mini" :href="`api/build-server/symbols/${encodeURIComponent(k.name)}`" :download="`${k.name}.elf`"><Icon name="tray-arrow-down" />{{ t("editor.settings.build_server.symbols_file", { name: k.name, mb: megabytes(k.bytes) }) }}</a>
+          </div>
+        </div>
 
         <p v-if="buildingText" class="bs-building" id="build-server-building"><span class="spin small" aria-hidden="true"></span>{{ buildingText }}</p>
         <small v-else-if="lastText" id="build-server-last" :class="{ warn: view!.last?.where === 'here' || view!.last?.failed }">{{ lastText }}</small>

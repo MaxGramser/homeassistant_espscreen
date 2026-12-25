@@ -20,6 +20,7 @@ class Builds(Controller):
             web.post('/api/build-server/pair', self.pair_server),
             web.put('/api/build-server', self.change_server),
             web.delete('/api/build-server', self.forget_server),
+            web.get('/api/build-server/symbols/{name}', self.symbols),
         ]
 
     async def start(self, app):
@@ -55,14 +56,27 @@ class Builds(Controller):
             raise self.refused(error) from None
 
     async def change_server(self, request):
-        """On or off: whether builds go to the server first."""
+        """`enabled`: whether builds go to the server first. `symbols`: whether they come back with their debug
+        information. One of the two."""
         data = await request.json()
+        if isinstance(data, dict) and isinstance(data.get('symbols'), bool) and 'enabled' not in data:
+            return web.json_response(self.manager.build_server.set_symbols(data['symbols']))
         if not isinstance(data, dict) or not isinstance(data.get('enabled'), bool):
             raise ValueError(t('addon.errors.invalid_input'))
         try:
             return web.json_response(self.manager.build_server.set_enabled(data['enabled']))
         except build_server.Refused as error:
             raise self.refused(error) from None
+
+    async def symbols(self, request):
+        """The ELF of a screen's last build on the server, to read a crash with elsewhere. It holds what the firmware
+        holds, the Wi-Fi password and the screen's keys among it."""
+        name = request.match_info['name']
+        path = self.manager.build_server.symbols_of(name)
+        if path is None:
+            raise web.HTTPNotFound()
+        return web.FileResponse(path, headers={'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store',
+                                               'Content-Disposition': f'attachment; filename="{name}.elf"'})
 
     async def forget_server(self, request):
         return web.json_response(await self.manager.build_server.forget())

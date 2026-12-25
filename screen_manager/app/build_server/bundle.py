@@ -17,8 +17,16 @@ from build_server.link import ARTIFACTS_MAX
 from build_server.words import Fallback
 
 BUNDLE_SECONDS = 300
-# What travels back that this app never uses: the debug symbols are by far the largest part of a build.
+# What travels back that this app leaves, unless the person keeps the debug information (BuildServer.symbols): it is by far
+# the largest part of a build.
 SKIP_SUFFIXES = ('.elf', '.map')
+# So the server's linker leaves them out. Device Builder packs the ELF, from 1.30.0 on twice (its #3155), and refuses a
+# bundle over 256 MiB unpacked. Measured on a Guition 10.1, 2026-12-23: an ELF of 135 MiB made that 287 MiB, without its
+# debug symbols the ELF is 11 MiB, the bundle 39 and what goes over the network 16 instead of 102; the firmware is the
+# same but for its checksums. A build made here keeps them, for reading a crash (reports/crashes.py). With the debug
+# information kept the linker packs it instead, which loses nothing: an ELF of 54 MiB, a bundle of 125, 102 on the network.
+STRIP_FLAG, PACK_FLAG = '-Wl,--strip-debug', '-Wl,--compress-debug-sections=zlib'
+ESPHOME_BLOCK = re.compile(r'(?m)^esphome:[ \t]*(?:#.*)?\n(?:[ \t]*(?:#.*)?\n)*([ ]+)(?=[^\s#])')
 
 # A screen's YAML whose packages come from a ref that moves builds something else after every push with the same text:
 # the server fetches the ref as it builds, the bundle carries only the YAML. Its build is taken again only this long
@@ -45,7 +53,7 @@ def follows_branch(profile):
     return not refs or not all(FIXED_REF.fullmatch(ref) for ref in refs)
 
 
-async def make_bundle(profile, root, env, log):
+async def make_bundle(profile, root, env, log, symbols=False):
     """`esphome bundle` of the screen's YAML, with the plugins kept in a folder beside the ESPHome folder put inside it
     (bundle_folder_plugins): ESPHome leaves out what lies outside its folder, and the server has only the bundle."""
     with tempfile.TemporaryDirectory(prefix='tessera-bundle-') as folder:
@@ -69,7 +77,46 @@ async def make_bundle(profile, root, env, log):
                 log(line)
             raise Fallback('bundle', lines[-1] if lines else f'esphome bundle exited {code}')
         data = out.read_bytes()
-    return await asyncio.to_thread(bundle_folder_plugins, data, Path(root), profile.name.removesuffix('.yaml'))
+    data = await asyncio.to_thread(bundle_folder_plugins, data, Path(root), profile.name.removesuffix('.yaml'))
+    return await asyncio.to_thread(link_with, data, profile.name, PACK_FLAG if symbols else STRIP_FLAG)
+
+
+def with_link_flag(text, flag):
+    """A screen's YAML with `flag` among the `build_flags:` of its `esphome:` block; ESPHome adds those of the
+    packages to it. Unchanged when it has no such block or names build flags there itself: the build then goes as it is."""
+    found = ESPHOME_BLOCK.search(text)
+    if not found:
+        return text
+    indent = found.group(1)
+    block = re.split(r'(?m)^(?=[^\s#])', text[found.start(1):], maxsplit=1)[0]
+    if re.search(rf'(?m)^{indent}build_flags:', block):
+        return text
+    return f'{text[:found.start(1)]}{indent}build_flags: ["{flag}"]\n{text[found.start(1):]}'
+
+
+def link_with(data, name, flag):
+    """The bundle whose main YAML `name` gives the server's linker `flag` (with_link_flag). The screen's own file in the
+    ESPHome folder is never touched."""
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
+        members = tar.getmembers()
+        main = next((member for member in members if member.name == name and member.isfile()), None)
+        if main is None:
+            return data
+        try:
+            text = tar.extractfile(main).read().decode()
+        except UnicodeDecodeError:
+            return data
+        flagged = with_link_flag(text, flag)
+        if flagged == text:
+            return data
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode='w:gz') as new:
+            for member in members:
+                if member is main:
+                    _add(new, name, flagged.encode())
+                else:
+                    new.addfile(member, tar.extractfile(member) if member.isfile() else None)
+        return out.getvalue()
 
 
 def bundle_folder_plugins(data, root, stem, folder='tessera-plugins'):
@@ -115,17 +162,18 @@ def _add(tar, name, payload):
     tar.addfile(info, io.BytesIO(payload))
 
 
-def stage_artifacts(archive, target):
+def stage_artifacts(archive, target, symbols=False):
     """The build the server sent back, into `target` (data/build/<profile>/server) as a local build lays it out, so the
     app's own lookups find it (Firmware.FACTORY_IMAGES, OTA_IMAGES): {'factory', 'ota', 'table'} paths, None where the
-    build made none. Only plain files inside `target`; the debug symbols stay out."""
+    build made none. Only plain files inside `target`; the debug symbols stay out,
+    unless `symbols`: then the ELF is kept as build/firmware.elf."""
     target = Path(target)
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
     root = target.resolve()
     storage = {}
-    total = 0
+    total, kept = 0, None
     with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as tar:
         for member in tar.getmembers():
             name = PurePosixPath(member.name)
@@ -134,6 +182,13 @@ def stage_artifacts(archive, target):
             if member.name == 'storage.json':
                 with contextlib.suppress(ValueError):
                     storage = json.loads(tar.extractfile(member).read())
+                continue
+            if symbols and not kept and name.suffix == '.elf' and member.size <= ARTIFACTS_MAX:
+                # Under the name a crash is read by (reports.Decoder); Device Builder 1.30 sends it under two.
+                kept = target / 'build' / 'firmware.elf'
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                with tar.extractfile(member) as source, open(kept, 'wb') as sink:
+                    shutil.copyfileobj(source, sink)
                 continue
             if name.suffix in SKIP_SUFFIXES or member.name in ('idedata.json', 'platformio.ini'):
                 continue

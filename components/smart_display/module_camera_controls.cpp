@@ -442,7 +442,7 @@ void privacy_room(bool on) {
   lv_obj_set_style_radius(view.privacy, ui::px(ui::large() ? 16 : 10), 0);
   lv_obj_set_style_bg_opa(view.privacy, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(view.privacy, theme::color(theme::CAMERA_PAGE), 0);
-  const lv_font_t *big = big_icon_font ? big_icon_font : icon_font();
+  const lv_font_t *const large = large_icon_face(EYE_OFF), *const big = large ? large : icon_font();
   const int key_h = std::max(ui::touch_min(), ui::mm(9));
   const int block =
       line_of(big) + ui::px(10) + line_of(name_font()) + ui::px(4) + line_of(note_font()) + ui::px(16) + key_h;

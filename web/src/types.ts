@@ -520,6 +520,8 @@ export type BuildServerView = {
   building: { file: string; phase: BuildServerStep; started: number } | null;
   // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
   last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
+  // Whether builds come back with their debug information, and the screens whose last build left it here.
+  symbols?: boolean; kept?: { name: string; bytes: number }[];
 };
 // What Look it up finds at an address: the server's name, its ESPHome, its fingerprint, and whether it wants the one-time
 // key a headless server prints.

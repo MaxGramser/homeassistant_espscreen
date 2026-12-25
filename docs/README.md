@@ -129,6 +129,8 @@
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
 - [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
   content on the port of the pictures, and adding a kind of file (a recipe).
+- [FONTS_IN_FLASH.md](FONTS_IN_FLASH.md): why letters and icons stay in the flash on a screen that runs from PSRAM, and
+  how one is read the moment it is drawn
 - [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
   the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
   hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).

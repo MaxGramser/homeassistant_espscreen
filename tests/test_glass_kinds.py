@@ -67,7 +67,7 @@ MOVES = {
     'core.yaml': 'the hello\'s vacuum_floor and vacuum_live: the robot that drives over a tile is not offered there',
     'module_living_icons.cpp': 'the pill that slides along a thermostat\'s modes: there each mode\'s key carries its own state',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
-    'module_energy_flow.h': 'the dots that travel along a flow of power',
+    'energy_flow.h': 'the dots that travel along a flow of power',
     'module_clock_faces.cpp': 'a face\'s seconds hand, and its minute hand to start with',
     'travel_stripe_lvgl.h': 'the stripe that glides along a cover while it travels',
     'rolling_line.h': 'a line that rolls: a tile\'s name, a title, a plugin\'s line, the top bar\'s name and state',

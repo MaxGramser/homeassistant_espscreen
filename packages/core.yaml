@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.78.0"
+  SCREEN_FIRMWARE_VERSION: "0.81.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -1239,12 +1239,13 @@ font:
     glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The display step (firmware 0.17.0+): half a page's width, the flip clock's blocks and the bedside clock
-  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); only the digits and the colon.
+  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); the digits, the colon and the dash of a
+  # time that is not known yet, as every digit font has them (tests/test_font_set.py).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: display_digits
     size: ${FONT_DISPLAY_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The bedside clock's own step (firmware 0.8.0+), only where the whole page takes a fifth larger digits than the display
   # step; elsewhere it stays at 8 px and the clock takes the display step (packages/looks/shared/digits.yaml).
@@ -1252,7 +1253,7 @@ font:
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
   # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
@@ -1260,14 +1261,14 @@ font:
     id: tile_digits
     size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The climate card's setpoint, large enough to read across the room; a humidifier's in percent (firmware 0.42.0+).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: setpoint_digits
     size: ${FONT_SETPOINT_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
 
   # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE), the same glyphs either way.
   - file: "${FONT_DIR}/${TILE_NAME_FONT_FILE}"
@@ -1777,6 +1778,7 @@ font:
       - "\U000F00EF" # calendar-check
       - "\U000F00EE" # calendar-blank
       - "\U000F0425" # power
+      - "\U000F0209" # eye-off
       - "\U000F0599" # weather-sunny
       - "\U000F0594" # weather-night
       - "\U000F0590" # weather-cloudy
@@ -1839,6 +1841,15 @@ sensor:
             ESP_LOGI("health", "kept_pages=%u pictures=%u B psram_free=%u", runtime_tiles::kept_count(),
                      (unsigned) runtime_tiles::pictures.size(),
                      (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+            #endif
+            #ifdef SCREEN_GLYPHS_IN_FLASH
+            // Letters and icons read from the flash since boot, and how long that held the drawing up (glyph_flash.h).
+            {
+              const auto g = glyph_flash::counts();
+              ESP_LOGI("health", "glyphs read=%u kept=%u failed=%u bytes=%u ms=%u longest=%u us", (unsigned) g.read,
+                       (unsigned) g.kept, (unsigned) g.failed, (unsigned) g.bytes, (unsigned) (g.micros / 1000),
+                       (unsigned) g.longest);
+            }
             #endif
     fragmentation:
       name: "Heap Fragmentation"
