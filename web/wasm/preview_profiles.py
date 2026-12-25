@@ -56,8 +56,8 @@ def density(dpi, raw):
 def every_script(raw):
     """The letters of every script a screen can be built with (packages/core.yaml, SCRIPT_GLYPHS_<SCRIPT>). A screen
     carries those of its own language alone; the preview draws the screens of every language with one set of fonts
-    (GitHub #465). It shows no more than a screen does: the app leaves out of what it sends, to a preview too, the
-    letters that screen's language does not carry (screen_manager/app/drawn_text.py)."""
+    (GitHub #465). It shows no more than a screen does: the app leaves the letters a screen's language does not carry out
+    of the names it sends, to a preview too, and has them as boxes in a title (screen_manager/app/drawn_text.py)."""
     return ''.join(value for key, value in sorted(raw.items()) if key.startswith('SCRIPT_GLYPHS_'))
 
 
