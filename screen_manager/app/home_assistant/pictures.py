@@ -17,7 +17,7 @@ import picture_sources
 import plugin_fetch
 import saver_photos
 import valetudo_map
-from core import media_cover
+from core import media_cover, plex_item
 
 LOG = logging.getLogger('screen_manager')
 
@@ -257,7 +257,17 @@ class Pictures:
 
     async def browse_image(self, entity, picture):
         """A thumbnail of a player's library (app 0.4.42): Home Assistant's proxy for that player's library (Sonos, Music
-        Assistant), or a public address on the internet (Spotify's)."""
+        Assistant), its proxy for a Plex item (core.plex_picture), or a public address on the internet (Spotify's)."""
         prefix = f'/api/media_player_proxy/{entity}/browse_media/'
-        url, headers = await self.picture_address(picture, lambda path: path.startswith(prefix))
+        plex = plex_item(picture)
+        url, headers = await self.picture_address(picture, lambda path: path.startswith(prefix) or plex is not None)
+        try:
+            return await self.picture_bytes(url, headers, 'thumbnail')
+        except Exception:
+            if plex is None:
+                raise
+        # Home Assistant knows a Plex picture only once the item was browsed since it started: ask for the item, whose
+        # kind Plex reads from the number itself, and then for the picture once more.
+        await self.call_answer('media_player', 'browse_media',
+                               {'entity_id': entity, 'media_content_type': 'music', 'media_content_id': plex})
         return await self.picture_bytes(url, headers, 'thumbnail')

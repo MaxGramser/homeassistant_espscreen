@@ -1,3 +1,6 @@
+## Unreleased
+- **Artwork from a Plex server at home shows on favourites and in the library.** Home Assistant gave Tessera the Plex server's own address in your house, and Tessera does not fetch from those, so the tile stayed blank. The picture now comes through Home Assistant, also on the tiles you already have. A playlist shows the collage Plex makes of it, not a cover you chose yourself (GitHub #610).
+
 ## 0.4.132 (firmware 0.81.0)
 - **Google Nest cameras: the picture is no longer dropped on the way in.** Google sent the video under another number than its answer named, and Tessera threw it away without a word. Tessera now offers Google one kind of video, so there is one number, and has room for larger pictures. When no picture comes, the app log now says how far the connection got. Updating the app is enough. Thanks to @kaelsaes for testing (GitHub #611).
 
