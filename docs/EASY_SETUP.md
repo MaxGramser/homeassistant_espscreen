@@ -52,7 +52,7 @@ on those, and say how it goes.
 | Waveshare P4, 4 inch (experimental) | ESP32-P4-86-Panel-ETH-2RO, 720×720, ST7703 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP4.md)) |
 | Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
-| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
+| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, MIPI-DSI ST7121, ST7123 or ILI9881C and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
 Other screens with roughly the same name can have different pins. Use
 the board profile that matches the hardware. Use a USB cable that supports data.
@@ -477,7 +477,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121`, `ST7123` or `ILI9881C` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |

@@ -3347,7 +3347,8 @@
    "choices": {
     "DISPLAY_MODEL": [
      "ST7121",
-     "ST7123"
+     "ST7123",
+     "ILI9881C"
     ]
    },
    "inch": 5.0,
@@ -3364,7 +3365,7 @@
     "echo_cancellation"
    ],
    "status": "new",
-   "touch": "ST7121/ST7123"
+   "touch": "ST7121/ST7123/GT911"
   },
   "chip": "ESP32-P4",
   "columns": 3,
@@ -11707,7 +11708,8 @@
    "choices": {
     "DISPLAY_MODEL": [
      "ST7121",
-     "ST7123"
+     "ST7123",
+     "ILI9881C"
     ]
    },
    "inch": 5.0,
@@ -11724,7 +11726,7 @@
     "echo_cancellation"
    ],
    "status": "new",
-   "touch": "ST7121/ST7123"
+   "touch": "ST7121/ST7123/GT911"
   },
   "chip": "ESP32-P4",
   "columns": 3,
@@ -15235,7 +15237,8 @@
    "choices": {
     "DISPLAY_MODEL": [
      "ST7121",
-     "ST7123"
+     "ST7123",
+     "ILI9881C"
     ]
    },
    "inch": 5.0,
@@ -15252,7 +15255,7 @@
     "echo_cancellation"
    ],
    "status": "new",
-   "touch": "ST7121/ST7123"
+   "touch": "ST7121/ST7123/GT911"
   },
   "chip": "ESP32-P4",
   "columns": 3,

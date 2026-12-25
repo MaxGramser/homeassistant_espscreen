@@ -1,12 +1,14 @@
 # ESP Screens - M5Stack Tab5: 5-inch 1280 x 720 panel, ESP32-P4 and ESP32-C6.
-# The Tab5 is sold with an ST7121 (issue #79) or an ST7123 (issue #240) display and touch controller: DISPLAY_MODEL
-# below, which New screen asks for (boards.yaml `choices`). docs/TAB5.md says how to tell them apart and records the
-# evidence.
+# The Tab5 is sold with one of three glasses: an ST7121 (issue #79), an ST7123 (issue #240) or, the first ones, an
+# ILI9881C with a GT911 for the touch (issue #622). DISPLAY_MODEL below picks its file under hardware/tab5-lcd/, and New
+# screen asks for it (boards.yaml `choices`). docs/TAB5.md says how to tell them apart and records the evidence.
 packages:
   hardware: !include ../hardware/m5stack-tab5.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
+  # The display and the touch controller, by DISPLAY_MODEL below: ST7121.yaml, ST7123.yaml or ILI9881C.yaml.
+  lcd: !include ../hardware/tab5-lcd/${DISPLAY_MODEL}.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
@@ -42,11 +44,9 @@ substitutions:
   # The backlight's PWM: at ESPHome's 1 kHz the Tab5's backlight driver dims only from 100 % down to about 65 % and
   # stays lit at 0 %; at 200 Hz it dims over the whole range, measured with the battery current (GitHub #442).
   BACKLIGHT_FREQUENCY: "200Hz"
-  # The display and touch controller, one chip: ST7121 or ST7123, ESPHome's display model M5STACK-TAB5-<this>. The touch
-  # is ESPHome's st7123 platform for both.
+  # The display controller: ST7121 or ST7123, which read the touch too, or ILI9881C, with a GT911 beside it.
   DISPLAY_MODEL: "ST7121"
-  TOUCH_CONTROLLER: "ST7121/ST7123"
-  TOUCH_TEST_READY_LOG: "ST7121 touch test ready; no tile actions"
+  TOUCH_CONTROLLER: "ST7121/ST7123/GT911"
 
   # The audio, as ESPHome's own Tab5 configuration and M5Stack's BSP wire it (docs/TAB5.md): an ES8388 for the speaker
   # and an ES7210 for the microphones, both on the system I2C bus, on one I2S bus (pins of M5Stack's BSP,
@@ -87,14 +87,11 @@ substitutions:
 # No need to edit below this line.
 # ============================================================
 
-# The factory firmware identifies this variant as ST7121. ESPHome currently exposes the compatible touch protocol
-# through its st7123 platform; on this board the reset is driven by the I/O expander.
+# What every one of its glasses shares: the resets on the I/O expander, the touch's interrupt and the panel's pixels. The
+# panel is 720x1280; LVGL turns it a quarter.
 touchscreen:
-  - platform: st7123
-    id: ts_touch
+  - id: !extend ts_touch
     i2c_id: tab5_bus
-    display: my_display
-    update_interval: 100ms
     reset_pin:
       pi4ioe5v6408: tab5_ioe
       number: 5
@@ -105,18 +102,11 @@ touchscreen:
       y_min: 0
       y_max: 1280
 
-# ESPHome's MIPI-DSI model selects the panel's sequence (DISPLAY_MODEL). The panel is 720x1280; LVGL turns it a quarter.
 display:
-  - platform: mipi_dsi
-    id: my_display
-    model: M5STACK-TAB5-${DISPLAY_MODEL}
-    dimensions: {width: 720, height: 1280}
-    lanes: 2
+  - id: !extend my_display
     reset_pin:
       pi4ioe5v6408: tab5_ioe
       number: 4
-    update_interval: never
-    auto_clear_enabled: false
 
 switch:
   # The camera's reset (CAM_RST, pin 6 of the first I/O expander, active low), released at start as M5Stack's own

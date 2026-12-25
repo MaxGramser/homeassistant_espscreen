@@ -4363,7 +4363,7 @@
         "PANEL": "Panel de pantalla"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Empieza por el primero. Elige el otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
+        "DISPLAY_MODEL": "Empieza por el primero. Elige otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
         "FLASH_SIZE": "La mayoría de estas placas tienen 16 MB. Elige 8 MB si la pantalla se queda negra tras la instalación y se reinicia una y otra vez.",
         "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha.",
         "PANEL": "GX es casi siempre la correcta: Seeed la monta desde julio de 2025. Elige DX solo si la pantalla no responde al tacto con GX."
