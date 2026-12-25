@@ -1,9 +1,8 @@
-// The calendar card's grids (module calendar_grid, docs/MODULES.md): today and the next days side by side on a wide
-// card, the week (days as columns, hours as rows) on a card and on the full screen, and the month. Only a full screen
-// has them; included by calendar_card.h inside its namespace and inside #ifdef SD_MOD_CALENDAR_GRID, after the helpers
-// both tiers share (gutter, fit_days, week_fits, week_start). Its test: tests/test_calendar_card.cpp.
-// ESPHome also includes every header of a component on its own (esphome.h): there this file is empty, which is what
-// CALENDAR_CARD_PARTS is for.
+// The calendar card's grids : today and the next days side by side on a wide
+// card, the week (days as columns, hours as rows) on a card and on the full screen, and the month. Included by
+// calendar_card.h inside its namespace, after the helpers it needs (gutter, fit_days, week_fits, week_start). Its test:
+// tests/test_calendar_card.cpp. ESPHome also includes every header of a component on its own (esphome.h): there this
+// file is empty, which is what CALENDAR_CARD_PARTS is for.
 #ifdef CALENDAR_CARD_PARTS
 // Columns: today and the next days side by side, the event of the moment above the first.
 inline void columns(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Options &o, const Words &wd,

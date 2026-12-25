@@ -17,11 +17,6 @@
 // Every decision follows from the room and the board's faces and millimetres, never from a board's name.
 // Its test: tests/test_calendar_card.cpp.
 #include "ui_scale.h"
-// The tier's modules (SD_MOD_CALENDAR_GRID, docs/MODULES.md) come from ESPHome's defines: every unit that includes this
-// header sees the same ones, so its inline functions are the same everywhere. A test on a PC says its own.
-#if __has_include("esphome/core/defines.h")
-#include "esphome/core/defines.h"
-#endif
 
 #include <algorithm>
 #include <array>
@@ -733,17 +728,21 @@ inline void event_line(Pen &p, int x, int y, int w, const Data &d, const Event &
 // The list module: a grey block of rows grouped by day. Wide enough (70 mm), the date stands in a column at the left;
 // narrow, a quiet day word heads each day. At most `cap` rows; the last line says how many more there are.
 // `shown`: the event the up next block above already shows (the next one while nothing runs), left out of the rows.
-inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int cap,
-                 int shown = -1) {
+// `h` ENDLESS makes the block as tall as its rows (the full screen's, which scrolls). Returns the block's height.
+constexpr int ENDLESS = 1 << 20;
+inline int list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd, int cap,
+                int shown = -1) {
   const auto &m = p.m;
   const int mp = module_pad(), W = w - 2 * mp, bottom = y + h - mp, gap = row_gap();
+  const size_t block = p.sc.boxes.size();
   p.box(x, y, w, h, Paint{TRACK}, module_radius());
   auto items = coming(d, t, s);
   items.erase(std::remove(items.begin(), items.end(), shown), items.end());
   const Face mf = meta_face();
   if (items.empty()) {
+    if (h == ENDLESS) h = p.sc.boxes[block].h = L(m, mf) + 2 * mp;
     p.text(x + mp, y + (h - L(m, mf)) / 2, W, mf, Paint{MUTED}, wd.nothing_more);
-    return;
+    return h;
   }
   const bool date_column = w >= ui::mm(70);
   const Face num = num_face();
@@ -804,9 +803,13 @@ inline void list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, co
   for (int k = show; k < (int) items.size(); ++k) week_rest += shown_day(d.events[items[k]], t.day) <= sunday;
   const bool whole_week = past_week || d.left_out == 0;
   const int rest = whole_week ? week_rest : (int) items.size() - show + d.left_out;
-  if (rest > 0 && yy + gap + L(m, mf) <= bottom)
+  if (rest > 0 && yy + gap + L(m, mf) <= bottom) {
     p.text(x + mp + (date_column ? date_w : 0), yy + gap, W - (date_column ? date_w : 0), mf, Paint{MUTED},
            with(whole_week ? wd.more_week : wd.more, std::to_string(rest)));
+    yy += gap + L(m, mf);
+  }
+  if (h == ENDLESS) h = p.sc.boxes[block].h = yy + mp - y;
+  return h;
 }
 
 // ---- The week: days as columns, hours as rows.
@@ -834,15 +837,12 @@ inline int week_start(const Data &d, Moment t, const Options &o) {
 }
 
 // The day's list, which the month keeps beside it (defined with the day view below).
-inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
-                     int sel);
-#ifdef SD_MOD_CALENDAR_GRID
-// The columns, the week on a card and the full screen, and the month (module calendar_grid, docs/MODULES.md): a lite
-// screen's card stops at its agenda, and its full screen keeps Up next and the day's list.
+inline int day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
+                    int sel);
+// The columns, the week on a card and the full screen, and the month.
 #define CALENDAR_CARD_PARTS
-#include "module_calendar_grid.h"
+#include "calendar_grid.h"
 #undef CALENDAR_CARD_PARTS
-#endif
 
 // ---- "Status and booking": a room's sign. The state in one word as large as the faces go, in green or red, until
 // when, what is on or comes next; on a free room the keys that book it now (15 min, 30 min, 1 h, until the next
@@ -1029,12 +1029,10 @@ inline int column_min(const Measure &m) {
 inline View tile_view(const Measure &m, int w, int h) {
   const int hh = head_height(m), gap = P(12, 6);
   const bool wide = w * 10 >= h * 16;
-#ifdef SD_MOD_CALENDAR_GRID
   if (h - hh - gap > 0 && week_fits(m, w, h - hh - gap)) return WEEK;
   const int ncol = std::min(4, (w + gap) / (column_min(m) + gap));
   if (wide && ncol >= 3 && h - hh - gap >= up_next_min(m) + 2 * module_pad() + L(m, SMALL) + 2 * event_row(m))
     return COLUMNS;
-#endif
   const int list_two = 2 * module_pad() + 2 * event_row(m) + row_gap();
   const bool side =
       wide && (w - gap) / 2 >= ui::mm(45) && h - hh - gap >= std::max(up_next_min(m) + P(20, 10), list_two);
@@ -1067,7 +1065,6 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
     return v;
   }
   switch (v) {
-#ifdef SD_MOD_CALENDAR_GRID
     case WEEK: {
       head(p, 0, 0, w, hh, hw.on, head_first, o.busy_free ? day_line : hw.on ? hw.first + " · " + hw.second : day_line);
       week(p, 0, hh + gap, w, h - hh - gap, d, t, wd, false, o);
@@ -1078,7 +1075,6 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
       columns(p, 0, hh + gap, w, h - hh - gap, d, t, o, wd, std::min(4, (w + gap) / (column_min(m) + gap)));
       break;
     }
-#endif
     case AGENDA: {
       head(p, 0, 0, w, hh, hw.on, head_first, day_line);
       const int y = hh + gap, H = h - y;
@@ -1143,8 +1139,9 @@ inline View plan_tile(Scene &sc, const Measure &m, int w, int h, const Data &d, 
 
 // ---- The full screen.
 struct Full {
-  Scene fixed;                         // the header, the day heads, the all-day rows: they stay while the hours scroll
-  Scene scroll;                        // the hours (week, a tall day), drawn in a scrolling box
+  Scene fixed;        // the header, the day heads, the all-day rows: they stay while the hours scroll
+  Scene scroll;       // the hours (week, a tall day) or a list taller than its room, in a scrolling box
+  bool rows = false;  // the box scrolls a list (Up next, the day): another day starts at its top
   int sx = 0, sy = 0, sw = 0, sh = 0;  // the scrolling box; sh 0 when there is none
   int scroll_to = 0;                   // where it opens: an hour before now
   Scene overlay;                       // the view key's choice or an event's sheet
@@ -1168,18 +1165,10 @@ struct State {
 inline View first_view(const Measure &m, int w, int h, const Options &o) {
   if (o.start_view == "up_next") return UP_NEXT;
   if (o.start_view == "day") return DAY;
-#ifdef SD_MOD_CALENDAR_GRID
   if (o.start_view == "month") return MONTH;
   const bool week_ok = week_fits(m, w, h, false);
   if (o.start_view == "week") return week_ok ? WEEK : BLOCKS;
   return week_ok ? WEEK : DAY;
-#else
-  // A lite screen has no week and no month (module calendar_grid): its full screen opens on the day.
-  (void) m;
-  (void) w;
-  (void) h;
-  return DAY;
-#endif
 }
 
 inline int key_size(const Measure &m) { return std::max(ui::touch_min(), L(m, ICON) + P(14, 6)); }
@@ -1267,8 +1256,9 @@ inline void day_strip(Pen &p, int x, int y, int w, const Data &d, Moment t, cons
   }
 }
 
-inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
-                     int sel) {
+// The day's events as blocks. Returns their height, which `h` ENDLESS leaves free (the day view, which scrolls).
+inline int day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t, const Status &s, const Words &wd,
+                    int sel) {
   const auto &m = p.m;
   const int T = t.at(), mp = P(10, 5), bottom = y + h;
   const Face mf = meta_face(), tf = title_face();
@@ -1290,21 +1280,21 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
   });
   int yy = y;
   if (earlier) {
-    p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, with(wd.earlier, std::to_string(earlier)));
+    p.text(x + P(4, 2), yy, w - P(4, 2), mf, Paint{MUTED}, with(wd.earlier, std::to_string(earlier)));
     yy += L(m, mf) + P(8, 4);
   }
   if (day.empty()) {
-    p.text(x + P(4, 2), yy, w, mf, Paint{MUTED}, wd.nothing);
-    return;
+    p.text(x + P(4, 2), yy, w - P(4, 2), mf, Paint{MUTED}, wd.nothing);
+    return yy + L(m, mf) - y;
   }
   const int bh = L(m, tf) + P(2, 1) + L(m, mf) + 2 * mp, ah = L(m, tf) + 2 * P(6, 3);
   for (size_t k = 0; k < day.size(); ++k) {
     const auto &e = d.events[day[k]];
     const int h1 = all_day(e) ? ah : bh, left = (int) day.size() - (int) k - 1;
     if (yy + h1 > bottom || (left > 0 && yy + h1 + P(8, 4) + L(m, mf) > bottom)) {
-      p.text(x + P(4, 2), std::min(yy, bottom - L(m, mf)), w, mf, Paint{MUTED},
+      p.text(x + P(4, 2), std::min(yy, bottom - L(m, mf)), w - P(4, 2), mf, Paint{MUTED},
              with(wd.more, std::to_string((int) day.size() - (int) k)));
-      break;
+      return h;
     }
     const bool running = day[k] == s.now, past = sel == t.day && !all_day(e) && e.end <= T;
     event_block(p, x, yy, w, h1, e, past, P(12, 6));
@@ -1326,6 +1316,7 @@ inline void day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t
     if (rw) p.text(tx + W - rw, yy + mp + L(m, tf) + P(2, 1), rw, mf, ink, right, RIGHT);
     yy += h1 + P(8, 4);
   }
+  return yy - P(8, 4) - y;
 }
 
 // A tapped event: a sheet over the view with everything Home Assistant knows of it.
@@ -1404,16 +1395,16 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
   p.box(0, hp.bottom + P(6, 3), width, height - hp.bottom - P(6, 3), Paint{SCRIM}, 0, 76);
   p.hit(0, 0, width, height, HIT_SCRIM);
   const Face tf = title_face(), mf = meta_face();
-  const int rh = L(m, tf) + L(m, mf) + 2 * P(12, 6),
-            w = std::min(width - 2 * margin, std::max(ui::mm(70), hp.view_w * 3));
+  const int w = std::min(width - 2 * margin, std::max(ui::mm(70), hp.view_w * 3));
   const int chip_h = std::max(ui::touch_min(), L(m, CONTROL) + P(16, 8)), caption = L(m, SMALL) + P(12, 6);
-#ifdef SD_MOD_CALENDAR_GRID
   const View views[] = {UP_NEXT, DAY, WEEK, MONTH};
-#else
-  const View views[] = {UP_NEXT, DAY};  // a lite screen's views (module calendar_grid has the week and the month)
-#endif
   constexpr int VIEWS = sizeof views / sizeof views[0];
-  const int room = height - hp.bottom - P(8, 4) - margin, views_h = VIEWS * rh + 2 * P(8, 4);
+  // Every view keeps its row: on glass too low for four full ones (a CYD lying down) the rows give up their air, and
+  // their second line where even that does not fit.
+  const int room = height - hp.bottom - P(8, 4) - margin, two = L(m, tf) + L(m, mf);
+  const int rh = std::min(two + 2 * P(12, 6), (room - 2 * P(8, 4)) / VIEWS), views_h = VIEWS * rh + 2 * P(8, 4);
+  const bool notes = rh >= two;
+  const int air = (rh - (notes ? two : L(m, tf))) / 2;
   const int calendars_h = caption + chip_h + P(14, 6);
   const bool chips = d.names.size() > 1 && views_h + calendars_h <= room;
   const int sheet_h = std::min(views_h + (chips ? calendars_h : 0), room);
@@ -1422,12 +1413,11 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
   p.hit(x, y, w, sheet_h, HIT_SHEET);
   for (int i = 0; i < VIEWS; ++i) {
     const int ry = y + P(8, 4) + i * rh;
-    if (ry + rh > y + sheet_h) break;
     const bool chosen = views[i] == on || (views[i] == WEEK && on == BLOCKS);
     if (chosen) p.box(x + P(8, 4), ry, w - 2 * P(8, 4), rh, Paint{ACCENT_TINT}, P(12, 6));
     const int ix = P(20, 10), cw = L(m, ICON);
-    p.text(x + ix, ry + P(12, 6), w - 2 * ix - cw, tf, Paint{INK}, views[i] == WEEK ? week_word : wd.views[i]);
-    p.text(x + ix, ry + P(12, 6) + L(m, tf), w - 2 * ix - cw, mf, Paint{MUTED}, wd.view_notes[i]);
+    p.text(x + ix, ry + air, w - 2 * ix - cw, tf, Paint{INK}, views[i] == WEEK ? week_word : wd.views[i]);
+    if (notes) p.text(x + ix, ry + air + L(m, tf), w - 2 * ix - cw, mf, Paint{MUTED}, wd.view_notes[i]);
     if (chosen)
       p.sc.texts.push_back({x + w - ix - cw, ry + (rh - L(m, ICON)) / 2, cw, ICON, Paint{ACCENT}, CENTRE, GLYPH_CHECK});
     p.hit(x, ry, w, rh, HIT_VIEW, (int) views[i]);
@@ -1523,14 +1513,40 @@ struct FullPlan {
 
   int bottom() const { return y + h; }
 
-  void next_up() {
-    const int least = up_next_min(m), up = std::max(least, std::min(h / 2, least + 2 * L(m, VALUE)));
-    const int list_y = up + P(12, 6);
-    up_next(p, x, y, w, up, d, t, o, wd);
-    list(p, x, y + list_y, w, h - list_y, d, t, now, wd, 12, now.now >= 0 ? -1 : now.next);
+  // A list from `top` down that scrolls when it is taller than its room (GitHub #589). `plan` draws it from 0, 0 and
+  // returns its height; true when it scrolls, else the caller draws it in its room, which it fills.
+  template <typename Plan>
+  bool rolls(int top, Plan plan) {
+    Pen sp{f.scroll, m};
+    const int tall = plan(sp), room = bottom() - top;
+    if (tall <= room) {
+      f.scroll.clear();
+      return false;
+    }
+    f.sx = x;
+    f.sy = top;
+    f.sw = w;
+    f.sh = room;
+    f.scroll.height = tall;
+    f.rows = true;
+    return true;
   }
 
-#ifdef SD_MOD_CALENDAR_GRID
+  // The most rows Up next scrolls through: more would cost a board without PSRAM its memory, and the last line says
+  // how many there are.
+  static constexpr int UP_NEXT_ROWS = 24;
+  void next_up() {
+    const int least = up_next_min(m), up = std::max(least, std::min(h / 2, least + 2 * L(m, VALUE)));
+    const int list_y = up + P(12, 6), shown = now.now >= 0 ? -1 : now.next;
+    if (rolls(y, [&](Pen &sp) {
+          up_next(sp, 0, 0, w, up, d, t, o, wd);
+          return list_y + list(sp, 0, list_y, w, ENDLESS, d, t, now, wd, UP_NEXT_ROWS, shown);
+        }))
+      return;
+    up_next(p, x, y, w, up, d, t, o, wd);
+    list(p, x, y + list_y, w, h - list_y, d, t, now, wd, UP_NEXT_ROWS, shown);
+  }
+
   // The hours of `ws`, scrolling in the room from `top` down; it opens at `open`, the hour before what is of interest.
   void hours(const WeekShape &ws, int top, int open) {
     f.sx = x;
@@ -1592,18 +1608,15 @@ struct FullPlan {
     ws.hour_h = std::max(1, (bottom() - top - P(4, 2)) / std::max(1, ws.h1 - ws.h0));
     week_grid(p, x, top, ws, d, t, wd, false, 0, 0);
   }
-#endif
 
   // The strip of days runs from today, a week at a time, as the week does; under it the day as a list. On tall glass a
-  // list would leave half the glass empty: there the hours stand under each other. A lite screen keeps the list (module
-  // calendar_grid draws the hours).
+  // list would leave half the glass empty: there the hours stand under each other.
   void day() {
     const int week0 = week_start(d, t, o), off = st.day - week0;
     day_strip(p, x, y, w, d, t, wd, st.day, week0 + 7 * (off >= 0 ? off / 7 : -((6 - off) / 7)));
     const int top = y + strip_height(m) + P(12, 6), room = bottom() - top;
-#ifdef SD_MOD_CALENDAR_GRID
     if (room / hour_pref(m) >= 12) return day_hours(top);
-#endif
+    if (rolls(top, [&](Pen &sp) { return day_list(sp, 0, 0, w, ENDLESS, d, t, now, wd, st.day); })) return;
     day_list(p, x, top, w, room, d, t, now, wd, st.day);
   }
 };
@@ -1620,14 +1633,12 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
   f.overlay.clear();
   f.sh = 0;
   f.scroll_to = 0;
+  f.rows = false;
   f.month_list = false;
   const int y = margin + key_size(m) + P(12, 6), w = width - 2 * margin, h = height - y - margin;
   FullPlan plan{f, m, d, t, o, wd, st, status(d, t, o), margin, y, w, h};
 
   View v = st.view;
-#ifndef SD_MOD_CALENDAR_GRID
-  if (v != UP_NEXT) v = DAY;  // a lite screen's full screen: Up next and the day (module calendar_grid has the rest)
-#endif
   const bool week_ok = week_fits(m, w, h, false);
   if (v == WEEK && !week_ok) v = BLOCKS;
   // The week moves by the days it shows: three days on narrow glass, so forward shows the next three, none skipped.
@@ -1640,11 +1651,9 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
 
   if (v == UP_NEXT) plan.next_up();
   else if (v == DAY) plan.day();
-#ifdef SD_MOD_CALENDAR_GRID
   else if (v == MONTH) f.month_list = month(plan.p, margin, y, w, h, d, t, wd, st.day, st.month, o.week_numbers);
   else if (v == BLOCKS) plan.week_of_blocks(first);
   else plan.week(first, days);
-#endif
 
   Pen over{f.overlay, m};
   if (st.menu) choice(over, width, height, margin, head, v, wd, all, st.hidden, week_word);

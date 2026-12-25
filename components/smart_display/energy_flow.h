@@ -1,7 +1,6 @@
-// The energy card's flow (module energy_flow, docs/MODULES.md): power-flow-card-plus's picture, the scene energy_card.h
-// builds, painted in one object's draw event, with the dots on a timer of their own. Only a full screen has it; a lite
-// screen draws the moment as rows (energy_rows.h, energy_view.cpp). Included by energy_view.cpp inside its namespace
-// and inside #ifdef SD_MOD_ENERGY_FLOW, after the helpers both share (paint, meets, view_of, reading).
+// The energy card's flow: power-flow-card-plus's picture, the scene energy_card.h
+// builds, painted in one object's draw event, with the dots on a timer of their own. Included by
+// energy_view.cpp inside its namespace, after the helpers it needs (paint, meets, view_of, reading).
 // ESPHome also includes every header of a component on its own (esphome.h): there this file is empty, which is what
 // ENERGY_VIEW_PARTS is for.
 #ifdef ENERGY_VIEW_PARTS
