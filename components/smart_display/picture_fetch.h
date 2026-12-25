@@ -53,8 +53,8 @@ using http_get::send_all;
 
 // ---- the BMP: what the add-on writes (Pillow: 24-bit, or 8-bit on a palette, BITMAPINFOHEADER, bottom-up) and the
 // other plain forms, so a picture from elsewhere still shows ----
-constexpr size_t BMP_HEAD = 54;  // the file header and a BITMAPINFOHEADER
-constexpr int MAX_SIDE = 4096;   // more than any glass; a wrong header stops here
+constexpr size_t BMP_HEAD = 54;     // the file header and a BITMAPINFOHEADER
+constexpr int MAX_SIDE = 4096;      // more than any glass; a wrong header stops here
 constexpr uint32_t MAX_DIB = 1024;  // the largest header there is (V5) has 124 bytes
 struct Bmp {
   bool ok = false;

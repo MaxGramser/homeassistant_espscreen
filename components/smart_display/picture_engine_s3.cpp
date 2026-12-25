@@ -82,7 +82,9 @@ struct Decoder {
 bool info(const uint8_t *data, size_t length, Still &out) {
   Decoder decoder(data, length, false);
   int bytes = 0;
-  if (!decoder.ok() || !takes(decoder.header.width, decoder.header.height) || jpeg_dec_get_outbuf_len(decoder.handle, &bytes) != JPEG_ERR_OK || bytes <= 0) return false;
+  if (!decoder.ok() || !takes(decoder.header.width, decoder.header.height) ||
+      jpeg_dec_get_outbuf_len(decoder.handle, &bytes) != JPEG_ERR_OK || bytes <= 0)
+    return false;
   out.w = decoder.header.width;
   out.h = decoder.header.height;
   out.stride = decoder.header.width;
