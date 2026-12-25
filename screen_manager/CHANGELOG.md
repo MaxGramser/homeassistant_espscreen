@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.131 (firmware 0.81.0)
 - **Google Nest cameras: the picture comes through after Google's answer.** Since 0.4.130 Google accepts Tessera's request, but Tessera could not read the network addresses in the answer, so the tile stayed black. Updating the app is enough. Thanks to @kaelsaes for testing (GitHub #611).
 
 ## 0.4.130 (firmware 0.81.0)
