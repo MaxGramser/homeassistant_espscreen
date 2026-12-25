@@ -1,5 +1,5 @@
 name: Tessera Screen Manager (dev)
-version: "0.4.129"
+version: "0.4.132"
 slug: esp_screen_manager
 description: "Tessera: touch screens for Home Assistant. Choose tiles for your ESP32 screens, 2.8 to 10.1 inch, without reflashing."
 url: https://tessera-maxgramser.on-forge.com
@@ -30,6 +30,8 @@ schema: {}
 
 map:
   - homeassistant_config:rw
+  # The screensaver's photos in Home Assistant's own media folder (docs/SCREENSAVER.md), read only.
+  - media:ro
 uart: true
 usb: true
 # Reproducible compiler/download caches (firmware/environment.py), the editor's own pictures (face_store.py) and Node

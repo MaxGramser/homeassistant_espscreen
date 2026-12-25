@@ -21,6 +21,12 @@ the domains' own icons, the weather and what comes over any page (`BIG_GLYPHS`).
 `packages/features/large-icons.yaml` as well, written by `tools/generate_icons.py`, which adds the rest of the fixed set, so
 any icon can be large there. `tools/check_packages.py` fails on a board with room that lacks it and on a 4 MB board that has it.
 
+The Waveshare 4.3 is sold with 16 MB and with 8 MB of flash, and picks by that size: `large-icons-16MB.yaml` or
+`large-icons-8MB.yaml`. At its 217 dpi the whole set does not fit an update slot of 3.75 MB (GitHub #618), so with 8 MB it
+has the domains' own icons large and draws any other at its usual size. `tools/check.sh` builds a board with a choice of flash
+for the smallest one (`profiles.smallest_flash`). The editor's preview has one font pack for the board, the 16 MB one:
+for a screen with 8 MB it draws an icon large that the glass draws at its usual size.
+
 **The firmware asks before it draws large.** `large_icon_face` (`icon_centre_lvgl.h`) gives the big font only for an icon it
 has; any other keeps its usual size, never an empty box. `tests/test_large_icons.py` fails when a source takes the font
 another way.

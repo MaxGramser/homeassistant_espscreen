@@ -53,7 +53,7 @@ on those, and say how it goes.
 | Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
 | CrowPanel, 5 inch (experimental) | Elecrow CrowPanel Advanced 5 ESP32-P4 (DHE04005D), 800×480, parallel RGB and GT911 ([details](CROWPANEL5P4.md)) |
-| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
+| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, MIPI-DSI ST7121, ST7123 or ILI9881C and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
 Other screens with roughly the same name can have different pins. Use
 the board profile that matches the hardware. Use a USB cable that supports data.
@@ -478,7 +478,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121`, `ST7123` or `ILI9881C` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |
@@ -565,7 +565,7 @@ Assistant ignores says "No response" after ten seconds and, the first time, show
     the hotspot's name, its password and a QR code: point a phone's camera at the code to join, or use the password
     under `wifi:` → `ap:` in the screen's own YAML. Pick the new network on the page that opens.
     The screen keeps that network over its updates, until you change `wifi_ssid` or `wifi_password` in ESPHome's
-    `secrets.yaml`: then those win. (Older firmware forgot it with every update, so the first update to this one may ask
+    `secrets.yaml`: then those win. The hotspot takes no firmware: that comes from the app or over USB. (Older firmware forgot it with every update, so the first update to this one may ask
     for it once more.)
   - A CYD and the other boards with 4 MB of flash have no hotspot (app 0.4.5+): it would take
     some 90 KB of their update slot. Connect the screen to a computer over USB and install its own

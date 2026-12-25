@@ -3,6 +3,7 @@ says of them (docs/CAMERA.md, "Live on the P4 boards"). What is done with a fram
 tests/test_camera_source.py"""
 import asyncio
 import logging
+import re
 import time
 
 import live_pictures
@@ -10,6 +11,34 @@ import live_pictures
 LOG = logging.getLogger(__name__)
 FIRST_SECONDS = 20        # a session without a frame by then gives way to the snapshots
 LAG_REPORT_SECONDS = 60   # how often a camera's pictures say how far behind the camera they are (Lag)
+
+
+PICTURE_PACKETS = 512     # what one_h264 holds of a picture that is still coming in, a power of 2
+CONFIG_SECONDS = 10       # how long Home Assistant gets to say what a camera's offer needs
+
+
+def offered(kinds, channel):
+    """The media of an offer for `kinds`, in its order. A camera that asks for a data channel (Google Nest, GitHub #611)
+    refuses an offer without all of audio, video and that channel, in that order; any other gets just its `kinds`."""
+    return ('audio', 'video') if channel else tuple(kinds)
+
+
+def one_h264(transceiver):
+    """Only one H.264 in the offer of a camera with a data channel (Google Nest, GitHub #611), and room for its pictures.
+
+    aiortc offers H.264 twice, as 99 and 101. Google answers with 99 and sends on 101, as it may (RFC 3264 6.1), and
+    aiortc before 1.17 listens to the answer's number alone: every picture was dropped without a word (aiortc #1486).
+    With one H.264 there is one number. Baseline 42e01f is the one a real Nest was seen to play with there.
+
+    aiortc before 1.16 also holds 128 packets of a picture that is still coming in, about 150 KB: a larger key frame was
+    never whole. 512 is what aiortc holds since. Other cameras keep what they had: a lost packet that never comes again
+    stops the picture until the buffer is full."""
+    from aiortc import RTCRtpReceiver
+    from aiortc.jitterbuffer import JitterBuffer
+    transceiver.setCodecPreferences([codec for codec in RTCRtpReceiver.getCapabilities('video').codecs
+                                     if codec.mimeType.lower() == 'video/h264'
+                                     and codec.parameters.get('profile-level-id') == '42e01f'])
+    transceiver.receiver._RTCRtpReceiver__jitter_buffer = JitterBuffer(capacity=PICTURE_PACKETS, is_video=True)
 
 
 class NoFrame(Exception):
@@ -45,6 +74,12 @@ class Lag:
         return sum(seen) / len(seen), max(seen), len(seen)
 
 
+def with_foundation(sdp):
+    """`sdp`, an answer or one candidate, with a foundation in every candidate. Google leaves a Nest camera's empty
+    ("candidate: 1 udp ..."), which browsers take and aiortc reads one word off: its component became "udp" (GitHub #611)."""
+    return re.sub(r'(?m)^((?:a=)?candidate:)(?=[ \t])', r'\g<1>0', sdp)
+
+
 class Session:
     """`take(kind, frame)` for each frame of the camera's `kinds` ('video', 'audio') while `keep()`. The first kind is
     the one the session is for: its first frame is the session's start."""
@@ -54,43 +89,60 @@ class Session:
         self.kinds, self.kind, self.take, self.keep = kinds, kinds[0], take, keep
         self.first = asyncio.Event()
         self.pulls = []
+        self.drains = []  # the tracks a camera sends that nobody asked for (offered)
         self.connection = self.receiver = None
         self.watch = source.watch if self.kind == 'video' else None
         self.nacks = self.plis = 0
 
     async def run(self):
         """Until `keep` says no or the session ends; NoFrame when it never began."""
-        self.connect()
         try:
-            await self.connection.setLocalDescription(await self.connection.createOffer())
-            self.mark('offer')
             async with self.source.feed.websocket() as ws:
-                await ws.send_json({'id': 1, 'type': 'camera/webrtc/offer', 'entity_id': self.entity,
+                self.connect(await self.data_channel(ws))
+                await self.connection.setLocalDescription(await self.connection.createOffer())
+                self.mark('offer')
+                await ws.send_json({'id': 2, 'type': 'camera/webrtc/offer', 'entity_id': self.entity,
                                     'offer': self.connection.localDescription.sdp})
                 await self.play(asyncio.create_task(self.signals(ws)))
         except (ConnectionError, OSError, asyncio.TimeoutError) as error:
             raise NoFrame(error) from error
         finally:
-            for task in self.pulls:
+            for task in self.pulls + self.drains:
                 ended(task)
                 task.cancel()
-            await self.connection.close()
+            if self.connection is not None:
+                await self.connection.close()
 
     def mark(self, what):
         if self.kind == 'video':
             self.source.mark(what)
 
-    def connect(self):
+    async def data_channel(self, ws):
+        """The name of the data channel this camera's offer needs, as Home Assistant tells its own frontend; None for a
+        camera without one, and for a Home Assistant that does not know the question."""
+        await ws.send_json({'id': 1, 'type': 'camera/webrtc/get_client_config', 'entity_id': self.entity})
+        async with asyncio.timeout(CONFIG_SECONDS):
+            async for message in ws:
+                data = message.json()
+                if data.get('id') == 1 and data.get('type') == 'result':
+                    return (data.get('result') or {}).get('dataChannel') if data.get('success') else None
+        raise ConnectionError('Home Assistant closed the connection')
+
+    def connect(self, channel=None):
         from aiortc import RTCConfiguration, RTCPeerConnection
         # No STUN server: this app and Home Assistant share a network (the Supervisor's, or the LAN), where the host's
         # own addresses reach each other. aiortc asks Google's STUN server by default and the offer waited for its answer,
         # about five seconds on a LAN without one, before every live camera started (2026-10-20, a full view and a tile).
         self.connection = RTCPeerConnection(RTCConfiguration(iceServers=[]))
-        for kind in self.kinds:
-            self.connection.addTransceiver(kind, direction='recvonly')
-        if self.watch is not None:
-            self.receiver = self.connection.getTransceivers()[0].receiver
-            self.count_asks()
+        for kind in offered(self.kinds, channel):
+            transceiver = self.connection.addTransceiver(kind, direction='recvonly')
+            if kind == 'video' and channel:
+                one_h264(transceiver)
+            if kind == 'video' and self.watch is not None:
+                self.receiver = transceiver.receiver
+                self.count_asks()
+        if channel:
+            self.connection.createDataChannel(channel)  # aiortc puts it after the media
         self.connection.on('track', self.on_track)
 
     async def play(self, listening):
@@ -100,7 +152,7 @@ class Session:
         try:
             await asyncio.wait((arrived, listening), timeout=FIRST_SECONDS, return_when=asyncio.FIRST_COMPLETED)
             if not self.first.is_set():
-                raise NoFrame(ended(listening) or f'nothing in {FIRST_SECONDS} s')
+                raise NoFrame(ended(listening) or f'nothing in {FIRST_SECONDS} s; {await self.how_far()}')
             while self.keep() and not listening.done() and not any(pull.done() for pull in self.pulls):
                 await asyncio.sleep(1)
                 if self.watch is not None and self.watch.due():
@@ -110,6 +162,20 @@ class Session:
         finally:
             arrived.cancel()
             listening.cancel()
+
+    async def how_far(self):
+        """How far a session without a frame came, for its line in the log: no connection, a connection nothing came
+        over, or packets that never made a picture."""
+        connection = self.connection
+        try:
+            stats = list((await connection.getStats()).values())
+        except Exception:  # noqa: BLE001
+            stats = []
+        came = {each.id: each.packetsReceived for each in stats if each.type == 'transport'}
+        media = {kind: sum(each.packetsReceived for each in stats if each.type == 'inbound-rtp' and each.kind == kind)
+                 for kind in ('video', 'audio')}
+        return (f'connection {connection.connectionState}, ICE {connection.iceConnectionState}, {sum(came.values())} packets '
+                f'came, {media["video"]} read as video and {media["audio"]} as sound')
 
     # ----- What Home Assistant says of the session
 
@@ -129,13 +195,13 @@ class Session:
     async def answered(self, sdp):
         from aiortc import RTCSessionDescription
         self.mark('answer')
-        await self.connection.setRemoteDescription(RTCSessionDescription(sdp, 'answer'))
+        await self.connection.setRemoteDescription(RTCSessionDescription(with_foundation(sdp), 'answer'))
 
     async def add_candidate(self, found):
         if not found.get('candidate'):
             return
         from aiortc.sdp import candidate_from_sdp
-        candidate = candidate_from_sdp(found['candidate'].split(':', 1)[1])
+        candidate = candidate_from_sdp(with_foundation(found['candidate']).split(':', 1)[1])
         candidate.sdpMid, candidate.sdpMLineIndex = found.get('sdpMid'), found.get('sdpMLineIndex')
         await self.connection.addIceCandidate(candidate)
 
@@ -144,6 +210,18 @@ class Session:
     def on_track(self, track):
         if track.kind in self.kinds:
             self.pulls.append(asyncio.create_task(self.pull(track)))
+        else:
+            self.drains.append(asyncio.create_task(self.drain(track)))
+
+    async def drain(self, track):
+        """A track only the offer needed, read and dropped: aiortc keeps every decoded frame until someone takes it. Its
+        end is not the session's."""
+        from aiortc.mediastreams import MediaStreamError
+        try:
+            while True:
+                await track.recv()
+        except MediaStreamError:
+            pass
 
     async def pull(self, track):
         lag = Lag()

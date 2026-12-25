@@ -53,8 +53,9 @@ using http_get::send_all;
 
 // ---- the BMP: what the add-on writes (Pillow: 24-bit, or 8-bit on a palette, BITMAPINFOHEADER, bottom-up) and the
 // other plain forms, so a picture from elsewhere still shows ----
-constexpr size_t BMP_HEAD = 54;  // the file header and a BITMAPINFOHEADER
-constexpr int MAX_SIDE = 4096;   // more than any glass; a wrong header stops here
+constexpr size_t BMP_HEAD = 54;     // the file header and a BITMAPINFOHEADER
+constexpr int MAX_SIDE = 4096;      // more than any glass; a wrong header stops here
+constexpr uint32_t MAX_DIB = 1024;  // the largest header there is (V5) has 124 bytes
 struct Bmp {
   bool ok = false;
   int width = 0, height = 0;  // height as drawn (positive)
@@ -82,7 +83,7 @@ inline Bmp parse_bmp(const uint8_t *data, size_t size) {
   if (size < BMP_HEAD || data[0] != 'B' || data[1] != 'M') return b;
   b.data_offset = le32(data + 10);
   b.dib_size = le32(data + 14);
-  if (b.dib_size < 40) return b;
+  if (b.dib_size < 40 || b.dib_size > MAX_DIB) return b;
   const int32_t w = static_cast<int32_t>(le32(data + 18)), h = static_cast<int32_t>(le32(data + 22));
   b.bpp = le16(data + 28);
   b.compression = le32(data + 30);
@@ -123,7 +124,7 @@ inline uint8_t channel(uint32_t pixel, uint32_t mask) {
   while (!((mask >> shift) & 1)) ++shift;
   uint32_t m = mask >> shift;
   int bits = 0;
-  while ((m >> bits) & 1) ++bits;
+  while (bits < 32 && ((m >> bits) & 1)) ++bits;
   const uint32_t value = (pixel & mask) >> shift;
   return bits >= 8 ? static_cast<uint8_t>(value >> (bits - 8)) : static_cast<uint8_t>(value * 255 / ((1u << bits) - 1));
 }
