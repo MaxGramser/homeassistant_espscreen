@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import re
 import sys
 import time
 import unittest
@@ -442,9 +443,10 @@ class WaitForWebRTC(unittest.TestCase):
         for kinds in (('video',), ('video', 'audio'), ('audio',)):
             self.assertEqual(camera_rtc.offered(kinds, 'dataSendChannel'), ('audio', 'video'))
 
-    def play(self, kinds, config):
+    def play(self, kinds, config, google=False):
         """One session against a camera of aiortc's own that sends picture and sound, until each of `kinds` came three
-        times: (the offer's media in order, the kinds taken, the session). `config` is get_client_config's result."""
+        times: (the offer's media in order, the kinds taken, the session). `config` is get_client_config's result; `google`
+        answers with candidates without a foundation, in the answer and one more on its own, as Google's do."""
         from aiortc import RTCPeerConnection, RTCSessionDescription
         from aiortc.mediastreams import AudioStreamTrack, VideoStreamTrack
         offers, taken = [], []
@@ -466,7 +468,15 @@ class WaitForWebRTC(unittest.TestCase):
                         camera.addTrack(track())
                 await camera.setLocalDescription(await camera.createAnswer())
                 socket.say(id=data['id'], type='result', success=True, result=None)
-                socket.say(id=data['id'], type='event', event={'type': 'answer', 'answer': camera.localDescription.sdp})
+                said = camera.localDescription.sdp
+                if google:
+                    said = re.sub(r'(?m)^a=candidate:\S+', 'a=candidate:', said)
+                    self.assertIn('a=candidate: 1 udp ', said)
+                socket.say(id=data['id'], type='event', event={'type': 'answer', 'answer': said})
+                if google:
+                    late = re.search(r'(?m)^a=(candidate: 1 udp .*?)\r?$', said)[1]
+                    socket.say(id=data['id'], type='event', event={
+                        'type': 'candidate', 'candidate': {'candidate': late, 'sdpMid': '0', 'sdpMLineIndex': 0}})
 
             async def take(kind, frame):
                 taken.append(kind)
@@ -494,6 +504,20 @@ class WaitForWebRTC(unittest.TestCase):
                 self.assertEqual(len(session.drains), 2 - len(kinds))
                 if 'video' in kinds:  # the frame watch counts the pictures' receiver, not the sound's before it
                     self.assertEqual(session.receiver.track.kind, 'video')
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_a_nest_camera_plays_though_googles_candidates_have_no_foundation(self):
+        # GitHub #611: "invalid literal for int() with base 10: 'udp'", and the tile stayed black.
+        _, taken, _ = self.play(('video',), {'configuration': {}, 'dataChannel': 'dataSendChannel'}, google=True)
+        self.assertEqual(taken, {'video'})
+
+    def test_only_an_empty_foundation_is_filled_in(self):
+        google = 'candidate: 1 udp 2113939711 192.0.2.1 19305 typ host generation 0'
+        other = 'candidate:842163049 1 udp 1677729535 192.0.2.2 46154 typ srflx raddr 10.0.0.2 rport 46154'
+        self.assertEqual(camera_rtc.with_foundation(google), google.replace('candidate:', 'candidate:0'))
+        self.assertEqual(camera_rtc.with_foundation(other), other)
+        answer = f'v=0\r\na={google}\r\na={other}\r\na=end-of-candidates\r\n'
+        self.assertEqual(camera_rtc.with_foundation(answer), answer.replace('candidate: 1', 'candidate:0 1'))
 
     @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
     def test_any_other_camera_gets_the_offer_it_had(self):

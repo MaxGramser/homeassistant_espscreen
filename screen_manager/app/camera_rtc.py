@@ -3,6 +3,7 @@ says of them (docs/CAMERA.md, "Live on the P4 boards"). What is done with a fram
 tests/test_camera_source.py"""
 import asyncio
 import logging
+import re
 import time
 
 import live_pictures
@@ -52,6 +53,12 @@ class Lag:
             return None
         seen, self.seen, self.reported = self.seen, [], self.clock()
         return sum(seen) / len(seen), max(seen), len(seen)
+
+
+def with_foundation(sdp):
+    """`sdp`, an answer or one candidate, with a foundation in every candidate. Google leaves a Nest camera's empty
+    ("candidate: 1 udp ..."), which browsers take and aiortc reads one word off: its component became "udp" (GitHub #611)."""
+    return re.sub(r'(?m)^((?:a=)?candidate:)(?=[ \t])', r'\g<1>0', sdp)
 
 
 class Session:
@@ -153,13 +160,13 @@ class Session:
     async def answered(self, sdp):
         from aiortc import RTCSessionDescription
         self.mark('answer')
-        await self.connection.setRemoteDescription(RTCSessionDescription(sdp, 'answer'))
+        await self.connection.setRemoteDescription(RTCSessionDescription(with_foundation(sdp), 'answer'))
 
     async def add_candidate(self, found):
         if not found.get('candidate'):
             return
         from aiortc.sdp import candidate_from_sdp
-        candidate = candidate_from_sdp(found['candidate'].split(':', 1)[1])
+        candidate = candidate_from_sdp(with_foundation(found['candidate']).split(':', 1)[1])
         candidate.sdpMid, candidate.sdpMLineIndex = found.get('sdpMid'), found.get('sdpMLineIndex')
         await self.connection.addIceCandidate(candidate)
 

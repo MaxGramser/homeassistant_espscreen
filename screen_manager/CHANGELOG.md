@@ -1,3 +1,6 @@
+## Unreleased
+- **Google Nest cameras: the picture comes through after Google's answer.** Since 0.4.130 Google accepts Tessera's request, but Tessera could not read the network addresses in the answer, so the tile stayed black. Updating the app is enough. Thanks to @kaelsaes for testing (GitHub #611).
+
 ## 0.4.130 (firmware 0.81.0)
 - **The Waveshare 4.3 with 8 MB of flash installs and updates again.** Since 0.4.125 its firmware was too large for that board, and the build stopped with "All app partitions are too small" (GitHub #618). On this board an icon set to large now shows at its normal size, unless it is one of the standard device icons.
 - **An ESP32-P4 screen is back much sooner after a restart or an update.** On a screen whose Wi-Fi chip has older firmware, Home Assistant had to wait more than 40 seconds after every start; now it is about 12. Thanks to @mjcumming (GitHub #583).
