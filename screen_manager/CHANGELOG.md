@@ -1,4 +1,6 @@
 ## Unreleased
+- **A screen's own hotspot no longer takes firmware.** A screen that lost its Wi-Fi opens a hotspot and shows how to join it. Besides choosing a network, that hotspot also accepted new firmware without a password, from anyone near the screen. It now only lets you choose a network; firmware comes from the app or over USB. Update your screens to get this.
+- **A damaged picture or sound can no longer make a screen restart or hang.** The screen now checks the size a picture or a sound says it has before it uses it.
 - **Artwork from a Plex server at home shows on favourites and in the library.** Home Assistant gave Tessera the Plex server's own address in your house, and Tessera does not fetch from those, so the tile stayed blank. The picture now comes through Home Assistant, also on the tiles you already have. A playlist shows the collage Plex makes of it, not a cover you chose yourself (GitHub #610).
 
 ## 0.4.132 (firmware 0.81.0)

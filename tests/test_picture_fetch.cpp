@@ -156,6 +156,11 @@ int main() {
   put32(bad, 18, 5000);  // wider than any glass
   decode(bad, 10, &failed);
   assert(failed);
+  bad = make_bmp(3, 2, 24, rgb);
+  put32(bad, 14, 0xFFFFFFF0u);  // a header size that wraps the palette's place
+  put32(bad, 10, 0xFFFFFFFFu);
+  assert(!parse_bmp(bad.data(), bad.size()).ok);
+  assert(channel(0x12345678u, 0xFFFFFFFFu) == 0x12);  // a mask of all 32 bits ends
   // A file cut off halfway is not done; the rows that came are in place, the rest untouched.
   file = make_bmp(3, 2, 24, rgb);
   {

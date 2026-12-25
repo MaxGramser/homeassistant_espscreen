@@ -14,7 +14,8 @@ import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, esphome_series, font_flash, hw_build, idf_pins, modules, p4_build, screen_text_gen, wifi_keep_hash
+from . import (engine_build, esphome_series, font_flash, hotspot_guard, hw_build, idf_pins, modules, p4_build,
+               screen_text_gen, wifi_keep_hash)
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -89,9 +90,10 @@ def _engine_of(full_config):
     ]
 
 
-def _sockets(config):
+def _final_validate(config):
     import esphome.final_validate as fv
 
+    hotspot_guard.drop_upload(fv.full_config.get())
     if "USE_LIVE_VIEW" in _engine_of(fv.full_config.get())["defines"]:
         socket.consume_sockets(P4_STREAM_SOCKETS + PICTURE_SOCKETS + TALK_SOCKETS + CALL_SOCKETS, "smart_display")(config)
     if "sd_card" in fv.full_config.get():
@@ -99,7 +101,7 @@ def _sockets(config):
     return config
 
 
-FINAL_VALIDATE_SCHEMA = _sockets
+FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 # The linker wraps every ESP32 build gets, beside the picture engine's (engine_build.ENGINES): what an abort said, kept

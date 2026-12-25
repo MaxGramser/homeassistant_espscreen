@@ -85,6 +85,9 @@ using Client = void *;
 constexpr int AS_IS = 16;
 inline int scaled(int n, int sixteenths) { return (sixteenths / 16) * n + (sixteenths % 16) * n / 16; }
 constexpr int MAX_SIDE = 2048;      // a picture larger than this a side the engine does not take
+// Whether the engine takes a picture that says it is this large, asked before its size is multiplied into bytes: a JPEG
+// may say 65535 a side, and a decoded picture of that wraps in 32 bits into a buffer far too small for it.
+constexpr bool takes(int64_t w, int64_t h) { return w > 0 && h > 0 && w <= MAX_SIDE && h <= MAX_SIDE; }
 constexpr int MAX_SCALE = 16 * 16;  // sixteen times: a 80 x 50 picture still fills the glass
 // A picture of w x h as large as it fits in the room ax, ay, aw x ah, its proportions kept, in the middle: the app
 // sends the camera's own size where that is smaller than the glass (a substream of 512 x 288 costs Home Assistant a

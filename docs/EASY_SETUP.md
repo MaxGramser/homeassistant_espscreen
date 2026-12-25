@@ -564,7 +564,7 @@ Assistant ignores says "No response" after ten seconds and, the first time, show
     the hotspot's name, its password and a QR code: point a phone's camera at the code to join, or use the password
     under `wifi:` → `ap:` in the screen's own YAML. Pick the new network on the page that opens.
     The screen keeps that network over its updates, until you change `wifi_ssid` or `wifi_password` in ESPHome's
-    `secrets.yaml`: then those win. (Older firmware forgot it with every update, so the first update to this one may ask
+    `secrets.yaml`: then those win. The hotspot takes no firmware: that comes from the app or over USB. (Older firmware forgot it with every update, so the first update to this one may ask
     for it once more.)
   - A CYD and the other boards with 4 MB of flash have no hotspot (app 0.4.5+): it would take
     some 90 KB of their update slot. Connect the screen to a computer over USB and install its own
