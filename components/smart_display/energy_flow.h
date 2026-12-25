@@ -1,6 +1,7 @@
 // The energy card's flow: power-flow-card-plus's picture, the scene energy_card.h
 // builds, painted in one object's draw event, with the dots on a timer of their own. Included by
 // energy_view.cpp inside its namespace, after the helpers it needs (paint, meets, view_of, reading).
+// The numbers it draws are held to Home Assistant's own by tests/test_energy_flow.py.
 // ESPHome also includes every header of a component on its own (esphome.h): there this file is empty, which is what
 // ENERGY_VIEW_PARTS is for.
 #ifdef ENERGY_VIEW_PARTS
