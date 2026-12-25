@@ -104,6 +104,13 @@ def flash_mb(board):
     return found
 
 
+def smallest_flash(board):
+    """The smallest flash chip a board is offered with (its choice FLASH_SIZE in boards.yaml), as "8MB"; empty for a board
+    with one size. Its firmware has to fit that one too, so tools/check.sh builds the board for it (GitHub #618)."""
+    sizes = (CATALOG.get(board, {}).get('choices') or {}).get('FLASH_SIZE') or []
+    return min(map(str, sizes), key=lambda size: int(size.removesuffix('MB')), default='')
+
+
 def esphome_floor(board, tree=ROOT):
     """The oldest ESPHome a board builds with, as "2026.11.0": the newest `esphome: min_version` that its files (the
     board file and everything it includes) and the core state. One rule for every reader: New screen leaves out a board

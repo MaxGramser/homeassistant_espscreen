@@ -4363,7 +4363,7 @@
         "PANEL": "Kijelzőpanel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
+        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válassz egy másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
         "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
         "PANEL": "Szinte mindig a GX a jó: a Seeed 2025 júliusa óta ezzel építi. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."

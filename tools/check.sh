@@ -368,10 +368,15 @@ older_version() {  # older_version A B -> true when A is older than B
   [[ $1 != "$2" ]] && [[ $(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1) == "$1" ]]
 }
 
-compile_board() {  # compile_board <board>
-  local board=$1
+# compile_board BOARD: a board sold with two sizes of flash (the Waveshare 4.3) is built for the smallest, whose update slot
+# is the one its firmware outgrows first. Until 2026-12-24 only the 16 MB build was made here, and 0.4.125 to 0.4.129 did not
+# fit the 8 MB board (GitHub #618).
+compile_board() {
+  local board=$1 flash size=()
+  flash=$(cd "$ROOT" && "$PYTHON" -c 'import sys; sys.path.insert(0, "tools"); import profiles; print(profiles.smallest_flash(sys.argv[1]))' "$board") || return 1
+  [[ -z $flash ]] || { size=(-s FLASH_SIZE "$flash"); echo "$board is built for $flash of flash, its smallest"; }
   cd "$WORK/config/checkout" || return 1
-  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
+  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" ${size[@]+"${size[@]}"} compile "check-$board.yaml" || return 1
   flash_report "$board"
 }
 
