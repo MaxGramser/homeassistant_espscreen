@@ -318,6 +318,21 @@ inline Face meta_face() { return large() ? SMALL : CONTROL; }
 inline Face num_face() { return large() ? HEADLINE : CONTROL; }
 
 // A line that never leaves its box: too long ends in three dots.
+// A date on a line too short for it loses whole words from its end, never half of one: "Wed 14" of "Wed 14 Oct",
+// "14 – 20" of "14 – 20 Oct". One word that does not fit stays as it is, and the paint ends it in dots.
+inline std::string whole_words(const Measure &m, Face f, const std::string &s, int w) {
+  static const std::string DASH = " –";
+  std::string out = s;
+  while (m.width(f, out) > w) {
+    const size_t space = out.rfind(' ');
+    if (space == std::string::npos || space == 0) return s;
+    out.resize(space);
+    if (out.size() > DASH.size() && out.compare(out.size() - DASH.size(), DASH.size(), DASH) == 0)
+      out.resize(out.size() - DASH.size());
+  }
+  return out;
+}
+
 inline std::string fit(const Measure &m, Face f, const std::string &s, int w) {
   if (w <= 0) return "";
   if (m.width(f, s) <= w) return s;
@@ -1177,9 +1192,9 @@ struct HeaderPlace {
 };
 
 // The header: close, the name with the week or day under it, the view key, Today, back and forward. Narrow glass keeps
-// close, the view key and Today; back and forward are a swipe there.
+// close, the view key and Today. `steps`: the view has a day, week or month to step to; Up next has none, so no arrows.
 inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name, const std::string &second,
-                          const std::string &view_word, const Words &wd, const std::string &period = "") {
+                          const std::string &view_word, const Words &wd, const std::string &period, bool steps) {
   const auto &m = p.m;
   const int d = key_size(m), y = margin;
   auto round_key = [&](int x, const char *g, HitKind k) {
@@ -1192,7 +1207,7 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   const int word_w = m.width(kf, wd.today_key) + P(28, 14), gw = L(m, ICON),
             vw = m.width(kf, view_word) + gw + P(30, 14), g = P(16, 8);
   const int tx = margin + d + P(14, 8);
-  const bool arrows = width - 2 * margin >= d + g + vw + g + 2 * d + word_w + 2 * g;
+  const bool arrows = steps && width - 2 * margin >= d + g + vw + g + 2 * d + word_w + 2 * g;
   auto view_x = [&](int today_w) { return width - margin - (arrows ? 2 * (d + P(8, 4)) : 0) - today_w - g - vw; };
   // Today in words where the name fits beside the keys; on narrow glass Today is a round key with the calendar icon, so
   // the name and the period under it keep their room (chosen from five drawings).
@@ -1221,7 +1236,8 @@ inline HeaderPlace header(Pen &p, int width, int margin, const std::string &name
   p.text(tx, y + (d - th) / 2, tw, tf, Paint{INK}, name);
   // Narrow glass names the period short ("14 – 20 Oct"); wide glass has room for the long form.
   const bool short_line = !period.empty() && (icon || m.width(SMALL, second) > tw);
-  p.text(tx, y + (d - th) / 2 + L(m, tf), tw, SMALL, Paint{MUTED}, short_line ? period : second);
+  p.text(tx, y + (d - th) / 2 + L(m, tf), tw, SMALL, Paint{MUTED},
+         whole_words(m, SMALL, short_line ? period : second, tw));
   return {vx, vw, y + d};
 }
 
@@ -1403,7 +1419,10 @@ inline void choice(Pen &p, int width, int height, int margin, const HeaderPlace 
   // their second line where even that does not fit.
   const int room = height - hp.bottom - P(8, 4) - margin, two = L(m, tf) + L(m, mf);
   const int rh = std::min(two + 2 * P(12, 6), (room - 2 * P(8, 4)) / VIEWS), views_h = VIEWS * rh + 2 * P(8, 4);
-  const bool notes = rh >= two;
+  const int words_w = w - 2 * P(20, 10) - L(m, ICON);
+  // The second lines stand under all four or under none: a sentence cut in half explains nothing.
+  bool notes = rh >= two;
+  for (auto &note : wd.view_notes) notes = notes && m.width(mf, note) <= words_w;
   const int air = (rh - (notes ? two : L(m, tf))) / 2;
   const int calendars_h = caption + chip_h + P(14, 6);
   const bool chips = d.names.size() > 1 && views_h + calendars_h <= room;
@@ -1526,8 +1545,10 @@ struct FullPlan {
     f.sx = x;
     f.sy = top;
     f.sw = w;
-    f.sh = room;
-    f.scroll.height = tall;
+    // Down to the glass's edge, so a row slides off it instead of ending above a strip of nothing; the last row still
+    // comes to rest a margin above the edge.
+    f.sh = room + x;
+    f.scroll.height = tall + x;
     f.rows = true;
     return true;
   }
@@ -1647,7 +1668,7 @@ inline View plan_full(Full &f, const Measure &m, int width, int height, int marg
   const std::string week_word = week_ok && fits < 7 ? with(wd.days_view, std::to_string(fits)) : wd.views[2];
   const std::string word = v == WEEK ? week_word : view_word(wd, v);
   const Heading words = heading(d, wd, v, t, st, first, days);
-  const HeaderPlace head = header(plan.p, width, margin, name, words.line, word, wd, words.period);
+  const HeaderPlace head = header(plan.p, width, margin, name, words.line, word, wd, words.period, v != UP_NEXT);
 
   if (v == UP_NEXT) plan.next_up();
   else if (v == DAY) plan.day();

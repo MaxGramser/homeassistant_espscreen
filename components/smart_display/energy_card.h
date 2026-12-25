@@ -1025,11 +1025,17 @@ struct SceneMaker {
   // A circle's inside: the icon and the lines, centred as one block (the card's flex column). The battery's charge
   // stands beside its glyph in one row, as Home Assistant's energy distribution card shows it (.battery-soc).
   void inside(P c, const std::string &icon, Paint paint, const std::vector<Value> &rows, const std::string &charge) {
-    const int vh = m.line[st.value], ih = m.line[st.icon];
+    // An icon alone in its circle takes the largest size that stands inside the ring: the smallest one is a speck
+    // there on a CYD. An MDI icon draws in 20 of its 24 units, so the square to keep inside is that much smaller.
+    Face glyph = st.icon;
+    if (rows.empty() && charge.empty())
+      for (Face f : {ICON_MINI, ICON})
+        if (m.line[f] > m.line[glyph] && m.line[f] * 1.42f * 20 / 24 <= d - 2 * ui::px(4)) glyph = f;
+    const int vh = m.line[st.value], ih = m.line[glyph];
     const int head = charge.empty() ? ih : std::max(ih, vh);
     int y = int(std::lround(c.y - (head + int(rows.size()) * vh) / 2.f));
     if (charge.empty()) {
-      sc.texts.push_back({icon, st.icon, int(std::lround(c.x - rr)) + 1, y, d - 2, true, paint});
+      sc.texts.push_back({icon, glyph, int(std::lround(c.x - rr)) + 1, y, d - 2, true, paint});
     } else {
       const int iw = m.width(st.icon, icon), cw = m.width(st.value, charge);
       const int x = int(std::lround(c.x - (iw + gap + cw) / 2.f));

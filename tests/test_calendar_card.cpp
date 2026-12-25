@@ -116,6 +116,10 @@ int main() {
   for (const auto &b : BOARDS) {
     ui::configure(b.dpi, b.look);
     const Measure m = measure(b);
+    // A date too long for its line loses whole words, and a dash that is left hanging.
+    assert(whole_words(m, SMALL, "Wed 14 Oct", m.width(SMALL, "Wed 14 O")) == "Wed 14");
+    assert(whole_words(m, SMALL, "28 Oct – 3 Nov", m.width(SMALL, "28 Oct –")) == "28 Oct");
+    assert(whole_words(m, SMALL, "Wed 14 Oct", m.width(SMALL, "Wed 14 Oct")) == "Wed 14 Oct");
     // Words wrap at spaces only: a word wider than the box stands alone and ends in dots.
     for (auto &row : wrap(m, LABEL, "Dinner with friends tonight", 3 * b.sizes[LABEL], 2)) assert(m.width(LABEL, row) <= 3 * b.sizes[LABEL]);
     assert(fit(m, SMALL, "A very long title that never fits", 40).find("...") != std::string::npos);
