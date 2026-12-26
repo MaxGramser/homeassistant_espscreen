@@ -1,0 +1,19 @@
+name: Sync Fork with Upstream
+
+on:
+  schedule:
+    # Läuft jeden Tag um 03:00 Uhr UTC (04:00 Uhr MEZ)
+    - cron: '0 3 * * *'
+  workflow_dispatch: # Erlaubt zusätzlich manuelles Starten per Klick
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync upstream changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh repo sync ${{ github.repository }} --source MaxGramser/homeassistant_espscreen -b main

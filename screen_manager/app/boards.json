@@ -455,6 +455,188 @@
   "wide_slots": true,
   "width": 320
  },
+ "checkout/es3c28p.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 14,
+   "title_line": 19
+  },
+  "battery": false,
+  "board": "es3c28p",
+  "camera": {
+   "full": [
+    320,
+    240
+   ],
+   "thumb": [
+    197,
+    111
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "ES3C28P",
+   "name": "LCDWIKI",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
+   ],
+   "status": "new",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": true,
+  "dpi": 100,
+  "esphome": "2026.11.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 16,
+   "icon": 25,
+   "icon_home": 20,
+   "icon_mini": 15,
+   "label": 11,
+   "setpoint": 38,
+   "sublabel": 9,
+   "sublabel_big": 12,
+   "watch_icon": 11,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 240,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      320,
+      240
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 4,
+    "height": 240,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 4,
+    "width": 320
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      240,
+      320
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 3,
+    "height": 320,
+    "max": [
+     3,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 6,
+    "width": 240
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 24,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 11
+  },
+  "spacing": {
+   "circle": 32,
+   "gap": 7,
+   "gap_y": 7,
+   "margin": 9,
+   "page_bar": 28,
+   "radius": 13,
+   "tile_pad": 7,
+   "top": 33
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 320
+ },
  "checkout/freenovefnk0104s.yaml": {
   "alert": {
    "line": 21,
@@ -6400,6 +6582,188 @@
   "wide_slots": true,
   "width": 320
  },
+ "es3c28p": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 14,
+   "title_line": 19
+  },
+  "battery": false,
+  "board": "es3c28p",
+  "camera": {
+   "full": [
+    320,
+    240
+   ],
+   "thumb": [
+    197,
+    111
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "ES3C28P",
+   "name": "LCDWIKI",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
+   ],
+   "status": "new",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": true,
+  "dpi": 100,
+  "esphome": "2026.11.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 16,
+   "icon": 25,
+   "icon_home": 20,
+   "icon_mini": 15,
+   "label": 11,
+   "setpoint": 38,
+   "sublabel": 9,
+   "sublabel_big": 12,
+   "watch_icon": 11,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 240,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      320,
+      240
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 4,
+    "height": 240,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 4,
+    "width": 320
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      240,
+      320
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 3,
+    "height": 320,
+    "max": [
+     3,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 6,
+    "width": 240
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 24,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 11
+  },
+  "spacing": {
+   "circle": 32,
+   "gap": 7,
+   "gap_y": 7,
+   "margin": 9,
+   "page_bar": 28,
+   "radius": 13,
+   "tile_pad": 7,
+   "top": 33
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 320
+ },
  "freenovefnk0104s": {
   "alert": {
    "line": 21,
@@ -8814,6 +9178,188 @@
   },
   "tier": "lite",
   "wide_slots": true,
+  "width": 320
+ },
+ "packages/es3c28p.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 14,
+   "title_line": 19
+  },
+  "battery": false,
+  "board": "es3c28p",
+  "camera": {
+   "full": [
+    320,
+    240
+   ],
+   "thumb": [
+    197,
+    111
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "ES3C28P",
+   "name": "LCDWIKI",
+   "order": 34,
+   "recommended": false,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
+   ],
+   "status": "new",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": true,
+  "dpi": 100,
+  "esphome": "2026.11.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 16,
+   "icon": 25,
+   "icon_home": 20,
+   "icon_mini": 15,
+   "label": 11,
+   "setpoint": 38,
+   "sublabel": 9,
+   "sublabel_big": 12,
+   "watch_icon": 11,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 240,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      320,
+      240
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 4,
+    "height": 240,
+    "max": [
+     4,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 4,
+    "width": 320
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      240,
+      320
+     ],
+     "thumb": [
+      197,
+      111
+     ]
+    },
+    "columns": 3,
+    "height": 320,
+    "max": [
+     3,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 6,
+    "width": 240
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 24,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 11
+  },
+  "spacing": {
+   "circle": 32,
+   "gap": 7,
+   "gap_y": 7,
+   "margin": 9,
+   "page_bar": 28,
+   "radius": 13,
+   "tile_pad": 7,
+   "top": 33
+  },
+  "tier": "full",
+  "wide_slots": false,
   "width": 320
  },
  "packages/freenovefnk0104s.yaml": {

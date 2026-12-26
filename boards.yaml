@@ -331,3 +331,14 @@ waveshare43c:
   status: experimental
   # The 4.3's glass with Waveshare's CH32V003 expander in place of the CH422G (website discussion 10): a 4.3C built
   # from the 4.3's board file starts with its touch chip in reset.
+
+es3c28p:
+  file: es3c28p.yaml
+  name: LCDWIKI
+  model: ES3C28P
+  status: new
+  # 2.8-inch 240x320 IPS panel (ILI9341V) with FT6336G capacitive touch, ES8311 audio codec,
+  # MEMS microphone, and LiPo battery monitor on an ESP32-S3.
+  settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, echo_cancellation]
+
+
