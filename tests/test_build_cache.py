@@ -1,7 +1,10 @@
 """The compile cache GitHub makes ahead (app 0.4.49): fetched once per board, never in the way of a build."""
 import asyncio
+import contextlib
+import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -147,6 +150,52 @@ class Seed(unittest.IsolatedAsyncioTestCase):
         outcome = await self.seed(Session([asset()], archive({'../escaped': b'x'})))
         self.assertIn('skipped', outcome)
         self.assertFalse((self.folder.parent / 'escaped').exists())
+
+
+class Builds:
+    """The app's Firmware as far as tools/build_cache.py asks it: each build ends in the next of these states."""
+    def __init__(self, *states):
+        self.states, self.started, self.logs, self.job = list(states), [], [], {}
+
+    def start(self, data):
+        self.started.append(data)
+        self.job = {'state': self.states.pop(0)}
+        self.logs = [f"build {len(self.started)}: {self.job['state']}"]
+        self.task = asyncio.create_task(asyncio.sleep(0))
+
+
+class Make(unittest.IsolatedAsyncioTestCase):
+    """GitHub's own build of a cache (tools/build_cache.py): a busy server costs no board its new cache."""
+    def setUp(self):
+        # Under a name of its own: the app's build_cache is the module of that name here.
+        spec = importlib.util.spec_from_file_location(
+            'tools_build_cache', Path(__file__).resolve().parents[1] / 'tools/build_cache.py')
+        self.tool = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ), patch.object(sys, 'path', list(sys.path)):
+            spec.loader.exec_module(self.tool)
+
+    async def build(self, builds):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            done = await self.tool.build(builds, 'cache-cyd.yaml', wait=0)
+        return done, said.getvalue()
+
+    async def test_a_good_build_runs_once(self):
+        builds = Builds('success')
+        self.assertTrue((await self.build(builds))[0])
+        self.assertEqual(builds.started, [{'file': 'cache-cyd.yaml', 'action': 'build'}])
+
+    async def test_a_failed_build_runs_once_more(self):
+        builds = Builds('failed', 'success')
+        done, said = await self.build(builds)
+        self.assertTrue(done)
+        self.assertEqual(len(builds.started), 2)
+        self.assertIn('build 1: failed', said, 'why the first one failed stays in the log')
+
+    async def test_a_build_that_keeps_failing_fails(self):
+        builds = Builds('failed', 'failed')
+        self.assertFalse((await self.build(builds))[0])
+        self.assertEqual(len(builds.started), 2)
 
 
 if __name__ == '__main__':

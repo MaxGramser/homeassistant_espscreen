@@ -485,7 +485,7 @@ board: `main.cpp` holds the screen's own name, keys, Wi-Fi and language. `.githu
 every board on every push that changes `screen_manager/config.yaml` (every release), in the app's own
 image (the `FROM` of `screen_manager/Dockerfile`) with the app's own paths, through the app's own `Firmware` class
 (`tools/build_cache.py`). Each board's ccache becomes `ccache-<board>-esphome-<version>.tar.gz` on the pre-release
-`build-cache`; a board that fails keeps its previous one.
+`build-cache`; a build that fails runs once more, and a board that fails twice keeps its previous one.
 
 Before a build the app (`screen_manager/app/build_cache.py`) fetches its board's cache when the release has a newer
 one than it unpacked last, unpacks it into `/data/idf/ccache` and builds as before. Two ccache options in

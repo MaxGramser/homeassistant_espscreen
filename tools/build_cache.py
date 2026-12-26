@@ -10,6 +10,10 @@ It is that class that writes the profile and runs the build, so the YAML, the en
 cannot drift from what users get. The build starts from an empty cache and leaves
 OUT_DIR/ccache-<board>-esphome-<version>.tar.gz (build_cache.asset_name), which screen_manager/app/build_cache.py
 fetches before a screen's build.
+
+A build that fails runs once more, RETRY_WAIT seconds later: it downloads fonts, tools and libraries, and a server that
+is busy for a minute must not leave a board with its previous cache. The second build goes on in the same process, with
+what the first one compiled still in the ccache.
 """
 import asyncio
 import os
@@ -28,6 +32,22 @@ from firmware import Firmware  # noqa: E402
 
 ROOT = Path(os.environ.get('ESPHOME_CONFIG', '/homeassistant/esphome'))
 DATA = Path(os.environ.get('SCREEN_DATA', '/data'))
+RETRY_WAIT = 60  # seconds before a failed build runs once more
+
+
+async def build(firmware, file, wait=RETRY_WAIT):
+    """Whether the profile built, at the second try if need be; the log of each try is printed."""
+    for again in (True, False):
+        firmware.start({'file': file, 'action': 'build'})
+        await firmware.task
+        for line in firmware.logs:
+            print(line, flush=True)
+        if firmware.job.get('state') == 'success':
+            return True
+        if again:
+            print(f'The build failed; once more in {wait} s', flush=True)
+            await asyncio.sleep(wait)
+    return False
 
 
 async def main(board, out):
@@ -45,11 +65,7 @@ async def main(board, out):
     profile = firmware.create({'board': board, 'name': name, 'friendly_name': f'Cache {board}',
                                'wifi_ssid': 'build-cache-network', 'wifi_password': 'build-cache-password'})
     started = time.monotonic()
-    firmware.start({'file': profile['file'], 'action': 'build'})
-    await firmware.task
-    for line in firmware.logs:
-        print(line)
-    if firmware.job.get('state') != 'success':
+    if not await build(firmware, profile['file']):
         sys.exit(f'The build of {board} failed')
     out.mkdir(parents=True, exist_ok=True)
     archive = out / build_cache.asset_name(board, esphome)
