@@ -500,7 +500,7 @@ describe("New screen from this browser", () => {
     const ui = useUiStore(), builds = useBuildsStore(), inv = useInventoryStore();
     ui.go("#new-screen");
     await flush();
-    const app = mount(App, { shallow: true, global: { stubs: { InstallerView: false, KeepAlive: false, transition: true, BoardStep: false, NameStep: false, CableStep: false, ConnectStep: false, Progress: false, ModelStep: false, HangStep: false } } });
+    const app = mount(App, { shallow: true, global: { stubs: { InstallerView: false, KeepAlive: false, transition: true, BoardStep: false, NameStep: false, CableStep: false, ConnectStep: false, Progress: false, ModelStep: false, HangStep: false, WayStep: false } } });
     await flush();
     await toInstall(app as any);
     await app.find("#install-form").trigger("submit");
