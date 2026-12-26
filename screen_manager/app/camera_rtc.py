@@ -13,7 +13,7 @@ FIRST_SECONDS = 20        # a session without a frame by then gives way to the s
 LAG_REPORT_SECONDS = 60   # how often a camera's pictures say how far behind the camera they are (Lag)
 
 
-PICTURE_PACKETS = 512     # what one_h264 holds of a picture that is still coming in, a power of 2
+NEST_PACKETS = 512        # the room a Nest camera's pictures start with (picture_buffer), a power of 2
 CONFIG_SECONDS = 10       # how long Home Assistant gets to say what a camera's offer needs
 
 
@@ -24,21 +24,15 @@ def offered(kinds, channel):
 
 
 def one_h264(transceiver):
-    """Only one H.264 in the offer of a camera with a data channel (Google Nest, GitHub #611), and room for its pictures.
+    """Only one H.264 in the offer of a camera with a data channel (Google Nest, GitHub #611).
 
     aiortc offers H.264 twice, as 99 and 101. Google answers with 99 and sends on 101, as it may (RFC 3264 6.1), and
     aiortc before 1.17 listens to the answer's number alone: every picture was dropped without a word (aiortc #1486).
-    With one H.264 there is one number. Baseline 42e01f is the one a real Nest was seen to play with there.
-
-    aiortc before 1.16 also holds 128 packets of a picture that is still coming in, about 150 KB: a larger key frame was
-    never whole. 512 is what aiortc holds since. Other cameras keep what they had: a lost packet that never comes again
-    stops the picture until the buffer is full."""
+    With one H.264 there is one number. Baseline 42e01f is the one a real Nest was seen to play with there."""
     from aiortc import RTCRtpReceiver
-    from aiortc.jitterbuffer import JitterBuffer
     transceiver.setCodecPreferences([codec for codec in RTCRtpReceiver.getCapabilities('video').codecs
                                      if codec.mimeType.lower() == 'video/h264'
                                      and codec.parameters.get('profile-level-id') == '42e01f'])
-    transceiver.receiver._RTCRtpReceiver__jitter_buffer = JitterBuffer(capacity=PICTURE_PACKETS, is_video=True)
 
 
 class NoFrame(Exception):
@@ -130,14 +124,18 @@ class Session:
 
     def connect(self, channel=None):
         from aiortc import RTCConfiguration, RTCPeerConnection
+        import picture_buffer
         # No STUN server: this app and Home Assistant share a network (the Supervisor's, or the LAN), where the host's
         # own addresses reach each other. aiortc asks Google's STUN server by default and the offer waited for its answer,
         # about five seconds on a LAN without one, before every live camera started (2026-10-20, a full view and a tile).
         self.connection = RTCPeerConnection(RTCConfiguration(iceServers=[]))
         for kind in offered(self.kinds, channel):
             transceiver = self.connection.addTransceiver(kind, direction='recvonly')
-            if kind == 'video' and channel:
-                one_h264(transceiver)
+            if kind == 'video':
+                if channel:
+                    one_h264(transceiver)
+                transceiver.receiver._RTCRtpReceiver__jitter_buffer = picture_buffer.PictureBuffer(
+                    NEST_PACKETS if channel else picture_buffer.SMALLEST, self.tell_grown)
             if kind == 'video' and self.watch is not None:
                 self.receiver = transceiver.receiver
                 self.count_asks()
@@ -247,6 +245,9 @@ class Session:
         LOG.info('Live %s %s: %.2f s behind the camera on average, %.2f s at most, over %d frames; %s decoded waiting%s',
                  self.entity, 'video' if track.kind == 'video' else 'sound', *told,
                  waiting.qsize() if waiting is not None else '?', dropped)
+
+    def tell_grown(self, packets):
+        LOG.info('Live %s: large pictures, room for %d packets of one now', self.entity, packets)
 
     # ----- What the pictures' receiver asks back, for the frame watch's line
 

@@ -520,7 +520,7 @@ class WaitForWebRTC(unittest.TestCase):
         self.assertEqual(taken, {'video'})
 
     @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
-    def test_only_a_camera_with_a_data_channel_gets_one_h264_and_a_larger_buffer(self):
+    def test_only_a_camera_with_a_data_channel_gets_one_h264_and_starts_with_a_larger_buffer(self):
         async def offer(channel):
             source = camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.nest', True)
             session = camera_rtc.Session(source, ('video',), None, None)
@@ -553,6 +553,135 @@ class WaitForWebRTC(unittest.TestCase):
             with self.subTest(config=config):
                 offer, taken, session = self.play(('video',), config)
                 self.assertEqual((offer, taken, session.drains), (['video'], {'video'}, []))
+
+
+@unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+class LargePictures(unittest.TestCase):
+    """The buffer a camera's pictures come in through (picture_buffer.py, GitHub #540)."""
+
+    def play(self, sizes, lost=(), first=65000, free=None):
+        """The camera's pictures of `sizes` packets through a buffer: (the pictures that came out whole, how many came out
+        in all, the key frames asked for, the room it has at the end). `lost`: packets that never come, or by number the
+        packet they come after. The numbers go over the end of 16 bits, as a camera's do."""
+        from aiortc.rtp import RtpPacket
+        import picture_buffer
+        grown = []
+        buffer = picture_buffer.PictureBuffer(grown=grown.append, free=lambda: free)
+        packets = [(picture, part) for picture, size in enumerate(sizes) for part in range(size)]
+        order = [at for at in range(len(packets)) if at not in lost]
+        for at, after in (lost.items() if isinstance(lost, dict) else ()):
+            order.insert(order.index(after) + 1, at)
+        out, asked = [], 0
+        for at in order:
+            picture, part = packets[at]
+            packet = RtpPacket(payload_type=99, sequence_number=(first + at) & 0xffff, timestamp=picture * 3600)
+            packet._data = b'%d.%d ' % (picture, part)
+            pli, frame = buffer.add(packet)
+            asked += pli
+            if frame is not None:
+                out.append((frame.timestamp // 3600, frame.data.split()))
+        self.assertEqual(grown, [2 ** n for n in range(8, buffer.capacity.bit_length())])
+        whole = [picture for picture, parts in out if parts == [b'%d.%d' % (picture, part) for part in range(sizes[picture])]]
+        return whole, len(out), asked, buffer.capacity
+
+    def test_a_key_frame_of_any_size_comes_out_whole(self):
+        # The first packet of the next picture says that one is whole, so it needs room too; the last picture waits for it.
+        for size, room in ((127, 128), (128, 256), (129, 256), (200, 256), (800, 1024), (2000, 2048)):
+            with self.subTest(size=size):
+                sizes = ([size] + [4] * 49) * 3
+                self.assertEqual(self.play(sizes), (list(range(149)), 149, 0, room))
+
+    def test_what_aiortc_did_with_it(self):
+        # Fails once aiortc's own buffer takes it: then this one may go (screen_manager/requirements.txt).
+        import picture_buffer
+        from unittest import mock
+        with mock.patch.object(picture_buffer.PictureBuffer, 'one_picture', lambda self: False):
+            whole, _, asked, _ = self.play([4] * 5 + [200] + [4] * 49)
+        self.assertNotIn(5, whole)
+        self.assertGreater(asked, 0)
+
+    def test_a_small_camera_that_loses_a_packet_keeps_its_small_buffer(self):
+        # A larger one would hold its picture still for longer.
+        whole, _, asked, room = self.play([4] * 200, lost=(202,))
+        self.assertEqual((room, asked), (128, 1))
+        self.assertEqual(whole[-1], 198)
+        self.assertLess(len([picture for picture in range(199) if picture not in whole]), 128 // 4 + 1)
+
+    def test_a_packet_of_a_large_picture_sent_again_is_in_time(self):
+        sizes = [4] * 5 + [300] + [4] * 49
+        self.assertEqual(self.play(sizes, lost={60: 160}), (list(range(54)), 54, 0, 512))
+
+    def test_it_gives_what_aiortcs_own_gives(self):
+        # The same pictures, key frames asked for and packets held, step by step, with packets lost, late and twice.
+        import random
+        from aiortc.jitterbuffer import JitterBuffer
+        from aiortc.rtp import RtpPacket
+        import picture_buffer
+        for seed in range(40):
+            dice = random.Random(seed)
+            packets, number = [], dice.randrange(1 << 16)
+            for picture in range(120):
+                for part in range(dice.choice((1, 3, 9, 40))):
+                    packet = RtpPacket(payload_type=99, sequence_number=number & 0xffff, timestamp=picture * 3600)
+                    packet._data = b'%d.%d ' % (picture, part)
+                    packets.append(packet)
+                    number += 1 if dice.random() > 0.002 else dice.choice((90, 300, 5000, 40000))
+            order = [at + dice.choice((0, 0, 0, 0, 3, 30)) for at in range(len(packets))]
+            packets = [packets[at] for at in sorted(range(len(packets)), key=order.__getitem__) if dice.random() > 0.01]
+            packets += packets[-3:]
+            own = JitterBuffer(capacity=128, is_video=True)
+            ours = picture_buffer.PictureBuffer(free=lambda: 0)
+            for step, packet in enumerate(packets):
+                (asked, frame), (asks, picture) = own.add(packet), ours.add(packet)
+                self.assertEqual((asked, frame and (frame.timestamp, frame.data), own._origin, own._packets),
+                                 (asks, picture and (picture.timestamp, picture.data), ours._origin, ours._packets), (seed, step))
+
+    def test_each_packet_is_looked_at_once(self):
+        # aiortc's own looks at all it holds for every packet: 2000 of them made the app stand still.
+        import picture_buffer
+        looked = []
+
+        class Counted(list):
+            def __getitem__(self, at):
+                looked.append(at)
+                return super().__getitem__(at)
+        buffer = picture_buffer.PictureBuffer(capacity=2048)
+        buffer._packets = Counted(buffer._packets)
+        from aiortc.rtp import RtpPacket
+        for number in range(2000):
+            packet = RtpPacket(payload_type=99, sequence_number=number, timestamp=0)
+            packet._data = b''
+            buffer.add(packet)
+        self.assertLess(len(looked), 2000 * 5)
+
+    def test_without_memory_to_spare_it_stays_small(self):
+        import picture_buffer
+        for free, room in ((picture_buffer.FREE_MB - 1, 128), (picture_buffer.FREE_MB, 256), (None, 256)):
+            with self.subTest(free=free):
+                self.assertEqual(self.play([4] * 5 + [200] + [4] * 49, free=free)[3], room)
+
+    def test_a_session_that_ends_gives_its_room_back(self):
+        import gc
+        import weakref
+
+        async def ended():
+            session = camera_rtc.Session(camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.a', True),
+                                         ('video',), None, None)
+            session.connect()
+            receiver = session.connection.getTransceivers()[0].receiver
+            buffer = weakref.ref(receiver._RTCRtpReceiver__jitter_buffer)
+            self.assertEqual(type(buffer()).__name__, 'PictureBuffer')
+            await session.connection.close()
+            return buffer
+        buffer = asyncio.run(ended())
+        gc.collect()
+        self.assertIsNone(buffer())
+
+    def test_a_picture_larger_than_the_largest_and_a_jump_of_the_numbers_do_not_make_it_grow_on(self):
+        whole, _, asked, room = self.play([4] * 5 + [5000] + [4] * 1200)
+        self.assertEqual((room, whole[-1], 5 in whole), (2048, 1204, False))
+        self.assertGreater(asked, 0)
+        self.assertEqual(self.play([4] * 200, lost=range(100, 600))[3], 128)
 
 
 if __name__ == '__main__':
