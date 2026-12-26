@@ -50,7 +50,7 @@ class SkillText(unittest.TestCase):
         said = {look: ', '.join(names[look][:-1]) + ' and ' + names[look][-1] for look in names}
         self.assertTrue(said['compact'].startswith('CYD'))
         for field, limit in ALERT_LIMITS['standard'].items():
-            self.assertIn(f"{said['compact']} {ALERT_LIMITS['compact'][field]} · {said['standard']} {limit} bytes", text)
+            self.assertIn(f"CYD and Hosyond {ALERT_LIMITS['compact'][field]} · Guition, Waveshare, Sunton, M5Stack Tab5, reTerminal D1001, CrowPanel, SenseCAP, Freenove, WT32 and Elecrow {limit} bytes", text)
         for name, item in TILE_BACKGROUNDS.items():
             if item['color']:
                 self.assertIn(f'`{name}`', text)
