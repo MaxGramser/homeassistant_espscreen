@@ -25,9 +25,9 @@ static const char *const TAG = "picture_engine";
 static jpeg_decoder_handle_t decoder = nullptr;
 static std::atomic<bool> stills_on{false};
 
-const std::vector<std::string> &whole_formats() {
-  static const std::vector<std::string> formats{"jpeg"};
-  return formats;
+const std::vector<std::string> &whole_formats(int width, int height) {
+  static const std::vector<std::string> formats{"jpeg"}, none;
+  return picture_jpeg::p4_takes(width, height) ? formats : none;
 }
 
 bool start() {
@@ -72,6 +72,10 @@ bool info(const uint8_t *data, size_t length, Still &out) {
   jpeg_decode_picture_info_t picture{};
   if (jpeg_decoder_get_info(data, length, &picture) != ESP_OK) return false;
   if (!takes(picture.width, picture.height)) return false;
+  if (!picture_jpeg::p4_takes(picture.width, picture.height)) {
+    ESP_LOGW(TAG, "a JPEG of %ux%u is too small for the decoder", (unsigned) picture.width, (unsigned) picture.height);
+    return false;
+  }
   const picture_jpeg::Sampling sampling = sampling_of(picture.sample_method);
   out.w = picture.width;
   out.h = picture.height;

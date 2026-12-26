@@ -46,6 +46,14 @@ inline int decoded_height(int height, Sampling sampling) {
   return (height + mcu - 1) & ~(mcu - 1);
 }
 
+// The ESP32-P4's decoder never ends a picture whose sides are both 32 pixels or less: ESP-IDF waits out its time (200
+// ms, the glass held, LVGL standing still) and every retry hangs again. One side of 48 is enough, whatever is in the
+// picture (measured on v1.3 silicon with ESP-IDF 5.5.6, 2026-12-15: 1 to 4 MCUs of 4:2:0 in every shape, flat, shaded
+// and noise; 32 x 32 hangs, 48 x 16 takes 0.4 ms). Holds for a picture's own size as for the whole MCUs the app makes
+// of it.
+constexpr int P4_HANGS_UP_TO = 32;
+inline bool p4_takes(int width, int height) { return width > P4_HANGS_UP_TO || height > P4_HANGS_UP_TO; }
+
 // What the app says along with a JPEG (picture_paint.encode: an APP15 segment right after its start, NOTES_MARK): the
 // size it is shown at, since every JPEG is made whole MCUs (a multiple of 16 each way, the P4's decoder takes no
 // other), and the rounded corners of its flat places. JPEG rings where a corner's edge meets its ground (white flecks

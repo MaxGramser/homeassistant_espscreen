@@ -189,7 +189,11 @@ an ESP32-S3 with PSRAM also take JPEG: their engine takes the format whole (`pic
 A P4 decodes with the hardware decoder its streams use (`picture_engine::decode`, under the same lock of the 2D-DMA, the
 glass's); an S3 with Espressif's software decoder, esp_new_jpeg, into a picture buffer of its own that LVGL draws as it
 drew a BMP's rows, a row of MCUs at a time with a pause between, as its RGB panel reads its picture from the same PSRAM
-(a 480 x 270 camera still in 28 to 45 ms on a Guition 4848S040). What such
+(a 480 x 270 camera still in 28 to 45 ms on a Guition 4848S040). A P4's decoder never ends a picture whose sides are both
+32 pixels or less: it hangs for the 200 ms it is given, the glass held, and hangs again on every retry (measured on a
+CrowPanel Advanced 5, v1.3 silicon, 2026-12-15; one side of 48 is enough, whatever the picture shows). So a question for a
+picture that small names no JPEG (`whole_formats`, `picture_jpeg::p4_takes`) and gets a BMP, and the engine refuses a JPEG
+that small before the decoder sees it. What such
 a JPEG is (baseline, whole MCUs of 16, the shown size and the flat places' corners in an APP15 segment the screen makes
 exact again) is one profile on both sides, `picture_jpeg.h` and `picture_paint.encode`, kept equal by `tests/test_camera.py`. A
 photograph (a camera, a cover, a photo, a poster) goes in the format the screen named first, JPEG on a P4 or an S3 with PSRAM; a drawn picture

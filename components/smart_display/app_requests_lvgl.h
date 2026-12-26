@@ -80,7 +80,7 @@ inline void picture_ask(const picture_question::Question &q, const char *kind, c
     // it first in its question, and the app picks the format per picture, a photo as JPEG and a drawn map as BMP
     // (docs/PICTURES.md, "Formats").
     picture_question::Question asked = q;
-    for (const auto &format : picture_engine::whole_formats())
+    for (const auto &format : picture_engine::whole_formats(q.w, q.h))
       if (std::find(asked.formats.begin(), asked.formats.end(), format) == asked.formats.end())
         asked.formats.insert(asked.formats.begin(), format);
     data.emplace_back("n", std::to_string(picture_numbers.ask(kind, entity, own)));

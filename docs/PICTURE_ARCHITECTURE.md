@@ -281,7 +281,8 @@ is built, as the firmware chooses its modules (section 3.9):
 - Everywhere else the inline stubs: no format taken whole, no copy; the BMP rows of `picture_fetch::Decoder` and LVGL
   draw every still.
 
-What the shared code reads of an engine: `whole_formats()` (named first in every question), `limits()` (section 2.4),
+What the shared code reads of an engine: `whole_formats(w, h)` (named first in the question for a picture of that size; a P4's names none for one its decoder
+never ends, docs/PICTURES.md "Formats"), `limits()` (section 2.4),
 `fit` and `cut` (where a picture goes, in the engine's own scale), `decode` (a still into a buffer of its own, the
 glass held by the engine), `info` and `decode_into` (a stream's picture into the stream's buffer, the glass held by the
 caller), `client`, `drop` and `blit` (a copy, the glass held by the caller).

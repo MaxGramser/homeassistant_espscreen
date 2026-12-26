@@ -33,7 +33,7 @@ constexpr TickType_t BREATH = 1;
 // The decoder's output must start on 16 bytes (esp_new_jpeg on the S3, its FAQ: misaligned output otherwise).
 constexpr size_t ALIGN = 16;
 
-const std::vector<std::string> &whole_formats() {
+const std::vector<std::string> &whole_formats(int, int) {
   static const std::vector<std::string> formats{"jpeg"};
   return formats;
 }

@@ -497,6 +497,11 @@ class Run:
                 self.failures.append(f'a picture question the add-on cannot read: {dict(call.data)}')
                 call.data['_answered'] = '1'
                 continue
+            if min(read.question.box) <= 1:
+                # A card without a size, as a kept one was once its cover came (docs/KEPT_PAGES.md, `keep_page`).
+                self.failures.append(f'a picture asked at {"x".join(map(str, read.question.box))}: {dict(call.data)}')
+                call.data['_answered'] = '1'
+                continue
             found.append((call, read))
         return found
 
@@ -5541,6 +5546,25 @@ class Run:
             await asyncio.sleep(1.5)
             await self.render('media-favorites-playing')
         await self.media_group(grid, calls, call_for, answer, faults, region, bars)
+        if os.environ.get('KEPT_PAGES_HOST') == '1':
+            # The same favourites on page 2 with page 1 on the glass: each picture comes to a card of a kept page, asked for
+            # once and at the card's size. A kept card once lost its size as its picture was put in it, and asked again, at
+            # 1x1 (docs/KEPT_PAGES.md, `keep_page`; `unanswered` fails on such a question).
+            record = send_layout.migrate_legacy(dict(title='Kept', tiles=[
+                {'entity': ENTITY, 'name': 'Living room', 'slot': 0, 'options': {'icon': 'speaker'}},
+                *({**tile, 'slot': tile['slot'] + grid.slots} for tile in favorites)]), grid)
+            tiles = send_layout.compile_tiles(record['layout'], grid)
+            bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+            since = len(calls)
+            await push_favorites()
+            for _ in range(20):
+                await asyncio.sleep(0.5)
+                await answer_strip(since)
+            asks = [ref.text for call in calls[since:] if call.service == 'esphome.screen_camera'
+                    for read in [asked(dict(call.data), self.screen)] if read and read.owner.kind == 'tile' for ref in read.question.sources]
+            if not asks or len(asks) != len(set(asks)):
+                faults.append(f'the pictures of a kept page are asked for once each, not {sorted(asks)}')
+            self.warnings.append(f'media: {len(set(asks))} pictures fetched ahead for a kept page')
         self.failures += [f'media: {f}' for f in faults]
         self.warnings.append(f'media: card, speakers, library, albums, play, rest, favourites, group, inputs; {served["cover"]} covers, {served["art"]} pictures')
         return 1

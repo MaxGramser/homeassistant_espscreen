@@ -61,7 +61,7 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   // A button's photo is its key's face: the card less the edge it stands on (button_view.cpp).
   const int width = lv_obj_get_width(place),
             height = lv_obj_get_height(place) - (t.photo_button() ? button_view::foot_of() : 0);
-  if (width <= 0 || height <= 0) return false;
+  if (!tile_picture::placed(width, height)) return false;
   const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : width / 6;
   const uint32_t ground = t.transparent || art ? card_ground(w) : card_surface(w);
   // An album cover and a favourite carry their words on the picture, dimmed whole as a cover over a card is.
