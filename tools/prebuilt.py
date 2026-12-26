@@ -3,6 +3,7 @@
 
     python3 tools/prebuilt.py build BOARD OUT_DIR [--branch dev] [--esphome PROGRAM]
     python3 tools/prebuilt.py manifest REF COMMIT OUT_FILE [--previous FILE] [--built DIR] [--building]
+    python3 tools/prebuilt.py boards [--ref REF --commit COMMIT --previous FILE]
 
 BOARD is one of `boards`: a board, or a board with another part than the usual one (`sensecapd1-dx`). One firmware for
 every screen of it: this checkout's packages and components, `smart_display: passport: true`, and
@@ -12,6 +13,7 @@ camera sensor gets the plugin Screen camera, at the release the plugins index of
 `build` leaves OUT_DIR/<board>.bin.gz (the whole flash image) and OUT_DIR/<board>.json, what the app needs to know of it.
 `manifest` puts those together in the one file the app reads (screen_manager/app/prebuilt.py): `--building` before the
 builds, so the app can say they are on their way, and `--built` after them. `stale` lists the files that may go.
+`boards` lists what to build; with the manifest there is, a release's boards that are ready at that commit are left out.
 """
 import argparse
 import gzip
@@ -36,7 +38,7 @@ WORK = REPO / '.prebuilt'
 CAMERA = 'screen_camera'
 INDEX = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{branch}/index.json'
 # Where a chip's bootloader starts in its flash; its header says which silicon revisions it runs on.
-BOOTLOADERS = {'ESP32-P4': 0x2000, 'ESP32-S3': 0}
+BOOTLOADERS = {'ESP32-P4': 0x2000, 'ESP32-S3': 0, 'ESP32': 0x1000}
 # The build's stand-ins. Anyone can read them here, so a screen never runs on them: without a passport the firmware takes
 # random keys and no network (passport.cpp).
 PLACEHOLDERS = {'api_encryption_key': 'VGVzc2VyYSBwcmVidWlsdCBmaXJtd2FyZSBrZXkhISE=', 'ota_password': 'tessera-prebuilt',
@@ -136,18 +138,39 @@ def build(args):
     print(f'{args.board}: {len(data)} bytes, {len(packed)} gzipped, plugins {[p["id"] for p in plugins]}')
 
 
+def read_manifest(path):
+    return json.loads(path.read_text()) if path and path.is_file() else {}
+
+
+def ready(previous, ref, commit):
+    """The boards of a release that are built already, at this very commit: made before its tag (tools/release.py
+    prebuilt), they are not made again when the tag comes, nor when only another board failed. On dev everything is."""
+    if not RELEASE.fullmatch(ref) or (previous.get('ref'), previous.get('commit')) != (ref, commit):
+        return set()
+    return {board for board, entry in previous['boards'].items() if entry.get('state') == 'ready' and entry.get('file')}
+
+
+def left(previous, ref, commit):
+    """The boards still to build for this ref at this commit."""
+    done = ready(previous, ref, commit)
+    return [board for board in variants() if board not in done]
+
+
 def manifest(args):
-    """A board that failed keeps the firmware it had under this ref (dev moves on, a release has none before it)."""
-    previous = json.loads(args.previous.read_text()) if args.previous and args.previous.is_file() else {}
-    if previous.get('ref') != args.ref:
+    """A board that failed keeps the firmware it had under this ref on dev, which moves on. A release is one commit: what
+    another commit made under its name before it was out does not count."""
+    previous = read_manifest(args.previous)
+    if previous.get('ref') != args.ref or RELEASE.fullmatch(args.ref) and previous.get('commit') != args.commit:
         previous = {}
+    done = ready(previous, args.ref, args.commit)
     out = {'format': 1, 'ref': args.ref, 'commit': args.commit, 'at': int(time.time()), 'boards': {}}
     for board in variants():
         entry = dict((previous.get('boards') or {}).get(board) or {})
         built = args.built / f'{board}.json' if args.built else None
-        if built and built.is_file():
+        made = bool(built and built.is_file())
+        if made:
             entry = {**json.loads(built.read_text()), 'file': f'{args.ref}-{args.commit[:9]}-{board}.bin.gz'}
-        out['boards'][board] = {**entry, 'state': 'building' if args.building else 'ready' if built and built.is_file() else 'failed'}
+        out['boards'][board] = {**entry, 'state': 'ready' if made or board in done else 'building' if args.building else 'failed'}
     args.out.write_text(json.dumps(out, indent=2) + '\n')
 
 
@@ -197,7 +220,11 @@ def main():
     old = commands.add_parser('stale')
     old.add_argument('manifests', type=Path, nargs='+')
     old.set_defaults(run=print_stale)
-    commands.add_parser('boards').set_defaults(run=lambda _: print(json.dumps(list(variants()))))
+    todo = commands.add_parser('boards')
+    todo.add_argument('--ref', default='')
+    todo.add_argument('--commit', default='')
+    todo.add_argument('--previous', type=Path)
+    todo.set_defaults(run=lambda args: print(json.dumps(left(read_manifest(args.previous), args.ref, args.commit))))
     args = parser.parse_args()
     args.run(args)
 

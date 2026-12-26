@@ -17,7 +17,10 @@ upgrade from main, and then moves main to it.
     tools/release.py ci                    starts CI by hand on the pushed release commit: tools/check.sh and, beside
                                            it, the four boards of the sample on the app's ESPHome (some 40 minutes),
                                            what publish waits for; every board the release reaches builds on main
-                                           after the publish (a board that fails there is a hotfix)
+                                           after the publish (a board that fails there is a hotfix). Starts `prebuilt` too
+    tools/release.py prebuilt              has GitHub build the quick start's firmware for this release before it is out
+                                           (docs/PREBUILT.md, some 15 minutes), so New screen has it the moment the
+                                           release is; again after a board failed, it builds only what is not there
     tools/release.py candidate             pushes the branch release-candidate: HEAD with the published packages
                                            pointed at that branch, so a test Home Assistant builds the release through
                                            its own Update button before main has it (docs/TESTING.md, "6. The upgrade")
@@ -31,7 +34,7 @@ upgrade from main, and then moves main to it.
                                            and the editor's modules of its plugins there for this release's preview
                                            (tools/release_plugins.py). Only for a commit that is pushed, green in CI
                                            and the one the candidate was made of (both only when a firmware source
-                                           changed), and plugins that fit it; without
+                                           changed), with the quick start's firmware built for it, and plugins that fit it; without
                                            --yes it says what it would do and does nothing
     tools/release.py plugins [--yes]       the plugins repository's part alone, again after a step of it failed: what
                                            it brings, what stops it, and with --yes it does it
@@ -39,11 +42,13 @@ upgrade from main, and then moves main to it.
 A release that changes only the app and the editor takes a short route of its own (docs/RELEASING.md, "An app and
 editor release"), chosen by what changed and never by a flag: when nothing a screen's firmware is built from differs
 from main (affected_boards.firmware_sources), status and prepare say "app and editor only", prepare leaves every
-firmware number alone, and publish runs tools/check.sh --app in place of CI and the upgrade test.
+firmware number alone, and publish runs tools/check.sh --app in place of CI and the upgrade test. The quick start's
+firmware it does wait for: an app offers only the one of its own version.
 
 Any refusal exits 1 with the reason. Standard library and PyYAML only; publish also needs gh.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -311,6 +316,19 @@ def ci_state(sha):
     return {job: found.get(job, 'missing') for job in CI_JOBS}
 
 
+def prebuilt_state(sha, tag):
+    """{board: ready, building, failed or missing} of the quick start's firmware for the release `tag` at commit `sha`
+    (docs/PREBUILT.md). tools/prebuilt.py says what there has to be, as it does in the workflow."""
+    try:
+        found = json.loads(gh('release', 'download', 'prebuilt', '--repo', REPOSITORY, '--pattern', f'{tag}.json', '--output', '-'))
+    except (Refusal, ValueError):
+        found = {}   # nothing was built for this release yet, or GitHub does not answer
+    boards = found.get('boards', {}) if found.get('commit') == sha else {}
+    wanted = json.loads(subprocess.run([sys.executable, 'tools/prebuilt.py', 'boards'], cwd=ROOT, check=True,
+                                       capture_output=True, text=True).stdout)
+    return {board: (boards.get(board) or {}).get('state', 'missing') for board in wanted}
+
+
 def the_release():
     """What the working tree is as a release, counted from where it left origin/main."""
     base = affected_boards.default_base()
@@ -434,6 +452,7 @@ def prepare(args):
                 'tools/check.sh --app: the Python tests, the generated files, the texts, the editor and its bundle. No '
                 'firmware builds, no preview rebuild, no renders.',
                 f'Commit as "Release {version} (firmware {release["firmware"]}): <what it brings>" and push to {here}.',
+                'tools/release.py prebuilt: GitHub builds the quick start\'s firmware for this version, some 15 minutes.',
                 'Write the GitHub release notes in English in a file, then tools/release.py publish --notes <file> --yes. '
                 'It runs tools/check.sh --app on the pushed commit itself, in place of CI and the upgrade '
                 'test, and takes the plugins repository along as in every release.'], 1):
@@ -450,7 +469,7 @@ def prepare(args):
         'tools/check.sh (CI runs it again on the release commit with the sample beside it, the next steps).',
         f'Commit as "Release {version} (firmware {release["firmware"]}): <what it brings>" and push to {here}.',
         'tools/release.py ci: tools/check.sh and the four boards of the sample with the flash budget, in CI, some '
-        '40 minutes; start it first, the upgrade test runs meanwhile.',
+        '40 minutes, and the quick start\'s firmware beside it; start it first, the upgrade test runs meanwhile.',
         'tools/release.py candidate, then the upgrade test on one screen (docs/TESTING.md, "6. The upgrade").',
         'Write the GitHub release notes in English in a file, then tools/release.py publish --notes <file> --yes. '
         'It also takes the plugins repository\'s dev to its main, checks its index against this release and sees '
@@ -473,6 +492,10 @@ def ci(_args):
     here, head = branch(), git('rev-parse', 'HEAD')
     if not has(f'origin/{here}') or git('rev-parse', f'origin/{here}') != head:
         raise Refusal(f'HEAD is not origin/{here}: push the release commit first; CI builds what the branch has.')
+    try:
+        start_prebuilt(here, head)
+    except Refusal as refusal:   # CI can run on any commit; publish is what insists on this firmware
+        print(f'No firmware for the quick start: {refusal}')
     state = ci_state(head)
     if all(value == 'success' for value in state.values()):
         print(f'CI is green on {head[:12]} already.')
@@ -480,6 +503,31 @@ def ci(_args):
     gh('workflow', 'run', 'ci.yml', '--repo', REPOSITORY, '--ref', here)
     print(f'CI started on {here} at {head[:12]}: tools/check.sh and the four boards of the sample beside it.')
     print(f'Follow it with: gh run list --repo {REPOSITORY} --workflow ci.yml --branch {here} --limit 1, then gh run watch <id>')
+    return 0
+
+
+def start_prebuilt(here, head):
+    """Starts the build of what the quick start still lacks for the release this commit is."""
+    config = read(CONFIG)
+    tag = tag_of(version_of(config))
+    if name_of(config).endswith(DEV_MARK) or has(f'refs/tags/{tag}'):
+        raise Refusal(f'HEAD is no release commit: {CONFIG} says "{name_of(config)}" {version_of(config)}, '
+                      'and tools/release.py prepare makes it the next release.')
+    left = {board: state for board, state in prebuilt_state(head, tag).items() if state != 'ready'}
+    if not left:
+        print(f'The quick start has its firmware for {tag} at {head[:12]} already.')
+        return
+    gh('workflow', 'run', 'prebuilt.yml', '--repo', REPOSITORY, '--ref', here, '--field', f'release={tag}')
+    print(f'The quick start\'s firmware for {tag} is being built: {", ".join(left)}.')
+    print(f'Follow it with: gh run list --repo {REPOSITORY} --workflow prebuilt.yml --branch {here} --limit 1, then gh run watch <id>')
+
+
+def prebuilt(_args):
+    fetch()
+    here, head = branch(), git('rev-parse', 'HEAD')
+    if not has(f'origin/{here}') or git('rev-parse', f'origin/{here}') != head:
+        raise Refusal(f'HEAD is not origin/{here}: push the release commit first; GitHub builds what the branch has.')
+    start_prebuilt(here, head)
     return 0
 
 
@@ -586,6 +634,12 @@ def publish(args):
     if len(problems) > proven:
         problems.insert(proven, f'this is no app and editor release, a firmware source changed since main '
                                 f'({affected_boards.named(sources)}): it takes CI (the checks and the sample) and the upgrade test')
+    # On both routes: an app offers the quick start of its own version only, so a release without it has none.
+    if not args.without_prebuilt:
+        left = [f'{board} {state}' for board, state in prebuilt_state(head, tag).items() if state != 'ready']
+        if left:
+            problems.append(f'the quick start has no firmware for {tag} at HEAD yet: {", ".join(left)} (tools/release.py '
+                            'prebuilt starts what is missing; or say why not with --without-prebuilt)')
     notes = Path(args.notes)
     if not notes.is_file() or not notes.read_text(encoding='utf-8').strip():
         problems.append(f'no release notes in {notes}')
@@ -689,6 +743,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('status', help='what the next release holds')
     commands.add_parser('ci', help='CI on the pushed release commit: the checks and the sample')
+    commands.add_parser('prebuilt', help="the quick start's firmware for the pushed release commit, before the release")
     ready = commands.add_parser('prepare', help="the release's edits in the working tree")
     ready.add_argument('--version', help='the app version (default: the last one, its last number up)')
     ready.add_argument('--any-branch', action='store_true', help='prepare on another branch than dev or hotfix*')
@@ -699,12 +754,13 @@ def main(argv=None):
     out.add_argument('--yes', action='store_true', help='do it (without: say what it would do)')
     out.add_argument('--without-ci', action='store_true', help='publish while CI is not green on HEAD (a firmware release; an app and editor release asks no CI)')
     out.add_argument('--without-upgrade-test', action='store_true', help=f'publish without a {CANDIDATE} of HEAD')
+    out.add_argument('--without-prebuilt', action='store_true', help="publish before the quick start's firmware is there (the tag builds what is missing, after the release)")
     out.add_argument('--without-plugins', action='store_true', help='publish without taking the plugins repository along')
     plug = commands.add_parser('plugins', help="the plugins repository's part of the release alone")
     plug.add_argument('--yes', action='store_true', help='do it (without: say what it would do)')
     args = parser.parse_args(argv)
     try:
-        return {'status': status, 'prepare': prepare, 'ci': ci, 'candidate': candidate, 'publish': publish,
+        return {'status': status, 'prepare': prepare, 'ci': ci, 'prebuilt': prebuilt, 'candidate': candidate, 'publish': publish,
                 'plugins': plugins}[args.command](args)
     except Refusal as refusal:
         print(f'release: {refusal}', file=sys.stderr)

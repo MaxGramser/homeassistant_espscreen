@@ -1,7 +1,9 @@
-# The prebuilt firmware New screen offers for the recommended boards (docs/PREBUILT.md): built on every release, from its
-# tag, and on dev whenever what a screen is made of changes. First a manifest says the boards are on their way, so the
-# app can tell people; then every board builds by itself in the app's own ESPHome image; then the files go up on the
-# release `prebuilt` with the manifest that names them. A board that fails keeps what it had and stops no other.
+# The prebuilt firmware New screen offers for the recommended boards (docs/PREBUILT.md): built for every release before
+# it is out (tools/release.py prebuilt starts this by hand with the tag it will get, and its publish waits for all of
+# them), and on dev whenever what a screen is made of changes. The tag itself only builds what is not there yet. First a
+# manifest says the boards are on their way, so the app can tell people; then every board builds by itself in the app's
+# own ESPHome image; then the files go up on the release `prebuilt` with the manifest that names them. A board that fails
+# keeps what it had and stops no other.
 name: Prebuilt firmware
 
 on:
@@ -20,22 +22,28 @@ on:
       - "tools/prebuilt.py"
       - ".github/workflows/prebuilt.yml"
   workflow_dispatch:
+    inputs:
+      release:
+        description: "The tag this commit will get (screens-vX.Y.Z), to build a release before it is out"
+        required: false
 
 permissions:
   contents: read
 
 # As the firmware preview: a run that builds is never cancelled, or a busy day on dev would finish none; the newest push waits.
 concurrency:
-  group: prebuilt-${{ github.ref }}
+  group: prebuilt-${{ inputs.release || github.ref_name }}
   cancel-in-progress: false
 
 env:
   GH_REPO: ${{ github.repository }}
-  REF: ${{ github.ref_name }}
+  REF: ${{ inputs.release || github.ref_name }}
+  # Which plugins index names Screen camera. A release made on dev takes dev's: it goes to main with that release.
+  PLUGINS: ${{ github.ref_name == 'dev' && 'dev' || 'main' }}
 
 jobs:
   announce:
-    if: ${{ github.ref_name == 'dev' || startsWith(github.ref, 'refs/tags/screens-v') }}
+    if: ${{ inputs.release || github.ref_name == 'dev' || startsWith(github.ref, 'refs/tags/screens-v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,21 +53,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "boards=$(python3 tools/prebuilt.py boards)" >> "$GITHUB_OUTPUT"
+          [[ "$REF" = dev || "$REF" =~ ^screens-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a release: $REF"; exit 1; }
+          gh release download prebuilt --pattern "$REF.json" --output previous.json || true
+          boards="$(python3 tools/prebuilt.py boards --ref "$REF" --commit "$GITHUB_SHA" --previous previous.json)"
+          echo "To build for $REF: $boards"
+          echo "boards=$boards" >> "$GITHUB_OUTPUT"
           echo "image=$(sed -n 's/^FROM \(ghcr\.io[^ ]*\).*/\1/p' screen_manager/Dockerfile | head -1)" >> "$GITHUB_OUTPUT"
-      - env:
+      - if: ${{ steps.list.outputs.boards != '[]' }}
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view prebuilt > /dev/null 2>&1 || gh release create prebuilt --prerelease --latest=false \
             --title "Prebuilt firmware" \
             --notes "The firmware Tessera's quick start puts on a new screen. Made by the Prebuilt firmware workflow; install it from Tessera (New screen), which adds your screen's name and Wi-Fi."
-          gh release download prebuilt --pattern "$REF.json" --output previous.json || true
           python3 tools/prebuilt.py manifest "$REF" "$GITHUB_SHA" "$REF.json" --previous previous.json --building
           gh release upload prebuilt "$REF.json" --clobber
 
   build:
     needs: announce
+    if: ${{ needs.announce.outputs.boards != '[]' }}
     name: build (${{ matrix.board }})
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -75,9 +90,8 @@ jobs:
         # Once more when it fails: a build downloads its tools, libraries and plugin, and a server that is busy for a
         # minute must not leave a board without its firmware.
         run: |
-          branch="$([ "$REF" = dev ] && echo dev || echo main)"
-          python3 tools/prebuilt.py build "$BOARD" out --branch "$branch" \
-            || { sleep 60; python3 tools/prebuilt.py build "$BOARD" out --branch "$branch"; }
+          python3 tools/prebuilt.py build "$BOARD" out --branch "$PLUGINS" \
+            || { sleep 60; python3 tools/prebuilt.py build "$BOARD" out --branch "$PLUGINS"; }
       - uses: actions/upload-artifact@v4
         with:
           name: prebuilt-${{ matrix.board }}
@@ -87,7 +101,7 @@ jobs:
 
   publish:
     needs: [announce, build]
-    if: ${{ always() && needs.announce.result == 'success' }}
+    if: ${{ always() && needs.announce.result == 'success' && needs.announce.outputs.boards != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
