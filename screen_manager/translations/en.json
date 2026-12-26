@@ -1015,7 +1015,6 @@
           "building": "GitHub is still making the quick start of this version. Try again later, or build it yourself.",
           "missing": "The quick start is not available right now. Build it yourself instead.",
           "language": "The quick start does not have the letters of your language. Build it yourself instead.",
-          "choice": "The quick start is for another version of this screen. Build it yourself instead.",
           "revision": "The quick start does not fit the chip on this board. Build it yourself instead."
         }
       },
@@ -4126,8 +4125,7 @@
           "why": {
             "building": "GitHub is still making the quick start of this version. That can take half an hour. This page sees it when it is ready, or you can build it yourself now.",
             "missing": "The quick start is not available right now. You can always build it yourself.",
-            "language": "The quick start does not have the letters of your language, so this screen gets software of its own.",
-            "choice": "The quick start is for the most common version of this screen. Yours needs software of its own."
+            "language": "The quick start does not have the letters of your language, so this screen gets software of its own."
           }
         }
       },

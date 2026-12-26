@@ -128,11 +128,11 @@ export function arrivalOf(inventory: Pick<Inventory, "screens" | "pending">, fil
  * (only when one is suggested), the Wi-Fi (only when ESPHome has none yet), where its USB cable is, and then that way. */
 export type InstallStage = "board" | "model" | "name" | "hang" | "way" | "plugins" | "wifi" | "cable" | "connect";
 /** The prebuilt firmware GitHub has for a board (api/boards/<board>/prebuilt, docs/PREBUILT.md). */
-export type PrebuiltState = "ready" | "building" | "missing" | "language" | "choice";
+export type PrebuiltState = "ready" | "building" | "missing" | "language";
 export type PrebuiltOffer = { state: PrebuiltState; size?: number; plugins?: { id: string; version: string }[] };
-/** What the quick start is for this screen: a board with another part than the firmware is made for needs a build of its own. */
-export const quickStateOf = (offer: PrebuiltOffer | null, otherPart: boolean): PrebuiltState =>
-  !offer ? "missing" : offer.state === "ready" && otherPart ? "choice" : offer.state;
+/** Where the app asks for the firmware of a board with the parts chosen for it (a SenseCAP's panel): each has its own. */
+export const prebuiltPath = (board: string, choices: Record<string, string>) =>
+  `boards/${encodeURIComponent(board)}/prebuilt${Object.keys(choices).length ? `?${new URLSearchParams(choices)}` : ""}`;
 /** `way`: how the software gets made, on a board that has prebuilt firmware; the quick start brings its own plugins. */
 export function installStages(asks: { model: boolean; hang: boolean; way?: boolean; plugins: boolean; wifi: boolean }): InstallStage[] {
   return ["board", ...(asks.model ? ["model" as const] : []), "name", ...(asks.hang ? ["hang" as const] : []), ...(asks.way ? ["way" as const] : []),

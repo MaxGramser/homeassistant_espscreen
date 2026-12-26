@@ -1,7 +1,9 @@
 # Prebuilt firmware: the quick start
 
-New screen can put firmware on a screen that GitHub built ahead, so nothing is compiled at home. It is there for the
-boards the project recommends. A screen that needs plugins right away, or lines of its own (a local override), is built
+New screen can put firmware on a screen that GitHub built ahead, so nothing is compiled at home. It is there for every
+version of the screens the project recommends: each model of the family (the Guition 10.1 as JC8012P4A1, V2 and V3) and
+each part it is sold with (a SenseCAP with the GX or the DX panel). `screen_manager/app/prebuilt_variants.py` works the
+list out from `boards.yaml`, for the build and for the app, so a new version there gets its firmware by itself. A screen that needs plugins right away, or lines of its own (a local override), is built
 at home as always, and so is every update after the quick start.
 
 ## What a person sees
@@ -15,9 +17,9 @@ cannot, the card stays and a line says why:
 | `building` | GitHub is still making it for this version. The page asks again every half minute |
 | `missing` | There is none, or GitHub does not answer |
 | `language` | Its fonts lack the letters of the app's language (Russian) |
-| `choice` | The person chose another part than the firmware is for (a SenseCAP's DX panel) |
 
-An app without a channel (a fork, a local copy) has no prebuilt firmware, and New screen does not ask there (`off`).
+Any other board, and an app without a channel (a fork, a local copy), has no prebuilt firmware, and New screen does not
+ask there (`off`).
 The chip's silicon revision is checked at the install, when the browser knows it. A quick start that fails can be tried
 again, or built after all with **Build it instead**.
 
@@ -47,7 +49,7 @@ over that.
 of. Nobody starts it by hand. `tools/prebuilt.py` does the work:
 
 1. A manifest says the boards are being built.
-2. Every board builds by itself, in the app's own ESPHome image, with `smart_display: passport: true`. A board with a
+2. Every version builds by itself, in the app's own ESPHome image, with `smart_display: passport: true`. A board with a
    camera gets the plugin Screen camera, at the release the plugins index offers then. It speaks every language its
    fonts can draw.
 3. The files go on the release `prebuilt`, then the manifest that names them. A board that failed keeps the firmware it

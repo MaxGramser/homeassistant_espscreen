@@ -131,8 +131,10 @@ class Firmware(Controller):
         return web.json_response(self.manager.firmware.install(data, prepared=prepared))
 
     async def prebuilt(self, request):
-        """New screen's question how the firmware is made: whether GitHub has it ready for this board and language."""
-        return web.json_response(await self.manager.firmware.prebuilt.of(request.match_info['board'], self.manager.region.language()))
+        """New screen's question how the firmware is made: whether GitHub has it ready for this board, with the parts
+        the query names (`?PANEL=DX`), and language."""
+        return web.json_response(await self.manager.firmware.prebuilt.of(request.match_info['board'], self.manager.region.language(),
+                                                                         dict(request.query)))
 
     async def wifi(self, request):
         """New screen → Wi-Fi: another network or password in ESPHome's secrets.yaml (app 0.4.32), for a screen that did

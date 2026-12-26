@@ -1015,7 +1015,6 @@
           "building": "GitHub todavía está creando el inicio rápido de esta versión. Inténtalo más tarde o crea el software tú.",
           "missing": "El inicio rápido no está disponible ahora. Crea el software tú.",
           "language": "El inicio rápido no tiene las letras de tu idioma. Crea el software tú.",
-          "choice": "El inicio rápido es para otra versión de esta pantalla. Crea el software tú.",
           "revision": "El inicio rápido no encaja con el chip de esta placa. Crea el software tú."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "GitHub todavía está creando el inicio rápido de esta versión. Puede tardar media hora. Esta página lo verá cuando esté listo, o créalo tú ahora.",
             "missing": "El inicio rápido no está disponible ahora. Siempre puedes crear el software tú.",
-            "language": "El inicio rápido no tiene las letras de tu idioma, así que esta pantalla recibe su propio software.",
-            "choice": "El inicio rápido es para la versión más común de esta pantalla. La tuya necesita su propio software."
+            "language": "El inicio rápido no tiene las letras de tu idioma, así que esta pantalla recibe su propio software."
           }
         }
       },

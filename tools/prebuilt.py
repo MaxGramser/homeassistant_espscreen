@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build one board's prebuilt firmware (docs/PREBUILT.md, .github/workflows/prebuilt.yml).
+"""Build one prebuilt firmware (docs/PREBUILT.md, .github/workflows/prebuilt.yml).
 
     python3 tools/prebuilt.py build BOARD OUT_DIR [--branch dev] [--esphome PROGRAM]
     python3 tools/prebuilt.py manifest REF COMMIT OUT_FILE [--previous FILE] [--built DIR] [--building]
 
-One firmware for every screen of a board: this checkout's packages and components, `smart_display: passport: true`, and
+BOARD is one of `boards`: a board, or a board with another part than the usual one (`sensecapd1-dx`). One firmware for
+every screen of it: this checkout's packages and components, `smart_display: passport: true`, and
 placeholders for everything that is one screen's own, which its passport replaces at the start (passport.h). A board with a
 camera sensor gets the plugin Screen camera, at the release the plugins index of the branch offers.
 
@@ -26,6 +27,10 @@ import time
 import urllib.request
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / 'screen_manager/app'))
+import passport  # noqa: E402
+import prebuilt_variants  # noqa: E402
+
 WORK = REPO / '.prebuilt'
 CAMERA = 'screen_camera'
 INDEX = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{branch}/index.json'
@@ -42,10 +47,9 @@ def shapes():
     return json.loads((REPO / 'screen_manager/app/boards.json').read_text())
 
 
-def boards():
-    """The boards with a prebuilt firmware: the ones the project recommends, whose flash has room for a passport."""
-    return [key for key, shape in shapes().items()
-            if shape.get('board') == key and shape['catalog'].get('recommended') and not shape.get('wide_slots')]
+def variants():
+    """{key: (board, parts)} of every firmware to build, as the app asks for them (screen_manager/app/prebuilt_variants.py)."""
+    return prebuilt_variants.variants(shapes())
 
 
 def camera_parts(features, manifest):
@@ -67,8 +71,9 @@ def languages():
     return [path.stem for path in files if (json.loads(path.read_text()).get('_meta') or {}).get('script', 'latin') == 'latin']
 
 
-def profile(board, branch):
+def profile(variant, branch):
     """(the YAML of the build, the plugins in it as the app records them)."""
+    board, parts = variants()[variant]
     shape = shapes()[board]
     text = (REPO / f'checkout/{board}.yaml').read_text()
     for name, value in PLACEHOLDERS.items():
@@ -76,18 +81,19 @@ def profile(board, branch):
     if '!secret' in text:
         sys.exit(f'checkout/{board}.yaml names a secret this tool has no stand-in for')
     text = text.replace('substitutions:\n', f'substitutions:\n  DEVICE_NAME: {NAME}\n  DEVICE_FRIENDLY_NAME: Tessera\n'
-                                            '  SWIPE_PAGES_DEFAULT: "1"\n', 1)
+                                            '  SWIPE_PAGES_DEFAULT: "1"\n'
+                        + ''.join(f'  {name}: {json.dumps(value)}\n' for name, value in parts.items()), 1)
     text += '\nsmart_display:\n  passport: true\n'
     if 'camera_sensor' not in shape.get('features', []):
         return text, []
     repo, folder, commit, manifest = camera(branch)
-    parts = camera_parts(set(shape['features']), manifest)
-    files = ''.join(f'      - path: {folder}/{name}\n' for name in ['plugin.yaml', *(part['file'] for part in parts)])
+    chosen = camera_parts(set(shape['features']), manifest)
+    files = ''.join(f'      - path: {folder}/{name}\n' for name in ['plugin.yaml', *(part['file'] for part in chosen)])
     text = text.replace('packages:\n', f'packages:\n  plugin_{CAMERA}:\n    url: {repo}\n    ref: {commit}\n    refresh: never\n'
                                        f'    files:\n{files}', 1)
     text = text.replace('external_components:\n', f'external_components:\n  - source:\n      type: git\n      url: {repo}\n'
                                                   f'      ref: {commit}\n      path: {folder}/components\n    refresh: never\n', 1)
-    return text, [{'id': CAMERA, 'version': str(manifest['version']), 'ref': commit, 'parts': [part['id'] for part in parts]}]
+    return text, [{'id': CAMERA, 'version': str(manifest['version']), 'ref': commit, 'parts': [part['id'] for part in chosen]}]
 
 
 def revisions(data, chip):
@@ -108,7 +114,7 @@ def build(args):
     packed = gzip.compress(data, 9, mtime=0)
     (args.out / f'{args.board}.bin.gz').write_bytes(packed)
     version = re.search(r'SCREEN_FIRMWARE_VERSION: "([^"]+)"', (REPO / 'packages/core.yaml').read_text()).group(1)
-    shape = shapes()[args.board]
+    shape = shapes()[variants()[args.board][0]]
     (args.out / f'{args.board}.json').write_text(json.dumps({
         'firmware': version, 'esphome': shape['esphome'], 'size': len(data), 'packed': len(packed),
         'sha256': hashlib.sha256(data).hexdigest(), 'revisions': revisions(data, shape['chip']),
@@ -122,7 +128,7 @@ def manifest(args):
     if previous.get('ref') != args.ref:
         previous = {}
     out = {'format': 1, 'ref': args.ref, 'commit': args.commit, 'at': int(time.time()), 'boards': {}}
-    for board in boards():
+    for board in variants():
         entry = dict((previous.get('boards') or {}).get(board) or {})
         built = args.built / f'{board}.json' if args.built else None
         if built and built.is_file():
@@ -161,7 +167,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True)
     one = commands.add_parser('build')
-    one.add_argument('board', choices=boards())
+    one.add_argument('board', choices=variants(), metavar='BOARD')
     one.add_argument('out', type=Path)
     one.add_argument('--branch', default='main', choices=('main', 'dev'))
     one.add_argument('--esphome', default='esphome')
@@ -177,15 +183,13 @@ def main():
     old = commands.add_parser('stale')
     old.add_argument('manifests', type=Path, nargs='+')
     old.set_defaults(run=print_stale)
-    commands.add_parser('boards').set_defaults(run=lambda _: print(json.dumps(boards())))
+    commands.add_parser('boards').set_defaults(run=lambda _: print(json.dumps(list(variants()))))
     args = parser.parse_args()
     args.run(args)
 
 
 def check(data):
     """The passport's place in the image is free: ESPHome's table names no partition there and nothing was written."""
-    sys.path.insert(0, str(REPO / 'screen_manager/app'))
-    import passport
     passport.room(data)
 
 

@@ -34,7 +34,7 @@ function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = nu
     if (path.includes("inventory")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...useInventoryStore().inventory, line: asked && job ? [job] : [] }) });
     if (path.endsWith("api/shops")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ shops }) });
     if (path.endsWith("plugins/suggested")) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify({ plugins: suggested })), json: () => Promise.resolve({ plugins: suggested }) });
-    if (path.endsWith("/prebuilt")) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(prebuilt)), json: () => Promise.resolve(prebuilt) });
+    if (/\/prebuilt(\?|$)/.test(path)) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(prebuilt)), json: () => Promise.resolve(prebuilt) });
     const answer = path.endsWith("firmware/profiles") ? { file: "hall.yaml", api_key: "k", build: job } : path.endsWith("firmware/jobs") ? job : { state: "ready" };
     return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(answer)), json: () => Promise.resolve(answer) });
   }));

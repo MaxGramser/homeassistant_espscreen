@@ -45,12 +45,32 @@ class TheTool(unittest.TestCase):
         tool.manifest(argparse.Namespace(**{'ref': ref, 'commit': commit, 'out': out, 'previous': None, 'built': None, 'building': False, **more}))
         return json.loads(out.read_text())
 
-    def test_only_recommended_boards_with_room_for_a_passport(self):
-        shapes = tool.shapes()
-        self.assertIn(BOARD, tool.boards())
-        for board in tool.boards():
-            self.assertTrue(shapes[board]['catalog']['recommended'])
+    def test_every_version_of_a_recommended_screen_has_its_own(self):
+        shapes, variants = tool.shapes(), tool.variants()
+        for board, shape in shapes.items():
+            if shape.get('board') == board and shape['catalog'].get('recommended'):
+                self.assertIn(board, variants)
+        for key, (board, _) in variants.items():
             self.assertIn(shapes[board]['chip'], tool.BOOTLOADERS)
+            self.assertFalse(shapes[board].get('wide_slots'), 'no room for a passport')
+        self.assertEqual({key: parts for key, (board, parts) in variants.items() if board == BOARD},
+                         {BOARD: {'PANEL': 'GX'}, f'{BOARD}-dx': {'PANEL': 'DX'}})
+        self.assertLessEqual({'jc8012p4a1', 'jc8012p4a1v2', 'jc8012p4a1v3'}, set(variants))
+        self.assertNotIn('cyd', variants)
+
+    def test_a_new_version_of_a_recommended_screen_joins_by_itself(self):
+        import prebuilt_variants
+        shapes = tool.shapes()
+        shapes['waveshare101v2'] = {**shapes['waveshare101v3'], 'board': 'waveshare101v2',
+                                    'catalog': {**shapes['waveshare101v3']['catalog'], 'recommended': False, 'choices': {'PANEL': ['A', 'B']}}}
+        self.assertEqual(set(prebuilt_variants.variants(shapes)) - set(tool.variants()), {'waveshare101v2', 'waveshare101v2-b'})
+
+    def test_the_app_asks_by_the_key_it_is_built_under(self):
+        import prebuilt_variants
+        shapes = tool.shapes()
+        for key, (board, parts) in tool.variants().items():
+            self.assertEqual(prebuilt_variants.key(board, shapes[board], parts), key)
+        self.assertEqual(prebuilt_variants.key(BOARD, shapes[BOARD], {'PANEL': 'nonsense', 'OTHER': 'x'}), BOARD)
 
     def test_a_board_keeps_its_firmware_while_the_next_builds_and_when_that_fails(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -80,11 +100,13 @@ class TheTool(unittest.TestCase):
         self.assertIn('nl', tool.languages())
 
     def test_no_secret_of_a_person_can_be_in_it(self):
-        for board in tool.boards():
+        for board, (_, parts) in tool.variants().items():
             with patch.object(tool, 'camera', return_value=('https://github.com/x/y', 'plugins/screen_camera', 'f' * 40, {'version': '1.0.0', 'parts': []})):
                 text, _ = tool.profile(board, 'dev')
             self.assertNotIn('!secret', text)
             self.assertIn('passport: true', text)
+            for name, value in parts.items():
+                self.assertIn(f'  {name}: "{value}"\n', text)
 
 
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
@@ -121,9 +143,13 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await state(), 'ready')
         self.assertEqual(await state(language='nl-BE'), 'ready')
         self.assertEqual(await state(language='ru'), 'language')
-        self.assertEqual(await state(choices={'PANEL': 'DX'}), 'choice')
+        self.assertEqual(await state(picked={'PANEL': 'GX'}), 'ready')
+        self.assertEqual(await state(picked={'PANEL': 'DX'}), 'missing', 'never the firmware of the other panel')
+        self.answer['boards'][f'{BOARD}-dx'] = dict(self.entry)
+        self.assertEqual(await state(picked={'PANEL': 'DX'}), 'ready')
         self.assertEqual(await state(revision=100), 'revision')
-        self.assertEqual(await state('cyd'), 'missing')
+        self.assertEqual(await state('cyd'), 'off')
+        self.assertEqual(await state('guition'), 'missing')
         self.entry['state'] = 'building'
         self.assertEqual(await state(), 'ready', 'the one before serves until the new one is there')
         del self.entry['file']
@@ -174,6 +200,16 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         f.flashed('kitchen.yaml')
         self.assertFalse(path.exists(), 'the image with the keys goes once it is on the screen')
         self.assertFalse(f.takes_prebuilt({'file': 'kitchen.yaml', 'action': 'download'}), 'the next build is its own')
+
+    async def test_the_panel_a_person_chose_decides_the_firmware(self):
+        other = IMAGE[:-4] + b'DXDX'
+        self.answer['boards'][f'{BOARD}-dx'] = {**ENTRY, 'file': f'dev-0123456789-{BOARD}-dx.bin.gz', 'sha256': hashlib.sha256(other).hexdigest()}
+        self.packed = gzip.compress(other)
+        f = self.firmware()
+        f.install({**SCREEN, 'choices': {'PANEL': 'DX'}, 'target': 'download'})
+        await f.task
+        self.assertEqual(f.job['state'], 'success', list(f.logs))
+        self.assertTrue(f.image('kitchen.yaml')[0].read_bytes().endswith(b'DXDX'))
 
     async def test_a_try_again_takes_it_again_until_a_person_builds_it(self):
         f = self.firmware()

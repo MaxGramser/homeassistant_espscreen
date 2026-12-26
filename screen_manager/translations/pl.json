@@ -1015,7 +1015,6 @@
           "building": "GitHub nadal tworzy szybki start tej wersji. Spróbuj później albo zbuduj samodzielnie.",
           "missing": "Szybki start jest teraz niedostępny. Zbuduj samodzielnie.",
           "language": "Szybki start nie ma liter twojego języka. Zbuduj samodzielnie.",
-          "choice": "Szybki start jest dla innej wersji tego ekranu. Zbuduj samodzielnie.",
           "revision": "Szybki start nie pasuje do układu na tej płytce. Zbuduj samodzielnie."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
             "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",
-            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie.",
-            "choice": "Szybki start jest dla najczęstszej wersji tego ekranu. Twoja potrzebuje własnego oprogramowania."
+            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie."
           }
         }
       },

@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
-import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, quickStateOf,
+import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, prebuiltPath,
   roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
 import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
@@ -96,14 +96,14 @@ export function useInstaller() {
   const prebuilt = ref<PrebuiltOffer | null>(null);
   const wayPicked = ref<"quick" | "build" | null>(null);
   async function askPrebuilt() {
-    const board = form.board;
-    if (!board || !boards.value[board]?.recommended) { prebuilt.value = null; return; }
+    const board = form.board, path = prebuiltPath(board, form.choices);
+    if (!board) { prebuilt.value = null; return; }
     let found: PrebuiltOffer | null = { state: "missing" };
-    try { found = await send(`boards/${encodeURIComponent(board)}/prebuilt`, "GET") || found; } catch (err: any) { console.error("Asking for the prebuilt firmware failed:", err); }
-    // An app that has none at all (a fork, a local copy) does not ask: every screen gets a build of its own there.
-    if (form.board === board) prebuilt.value = found && (found.state as string) !== "off" ? found : null;
+    try { found = await send(path, "GET") || found; } catch (err: any) { console.error("Asking for the prebuilt firmware failed:", err); }
+    // A board that has none, or an app without any (a fork, a local copy), does not ask: the screen is built as always.
+    if (path === prebuiltPath(form.board, form.choices)) prebuilt.value = found && (found.state as string) !== "off" ? found : null;
   }
-  const quickState = computed(() => quickStateOf(prebuilt.value, choices.value.some((choice) => (form.choices[choice.key] ?? choice.options[0]) !== choice.options[0])));
+  const quickState = computed(() => prebuilt.value?.state ?? "missing");
   const quickReady = computed(() => quickState.value === "ready");
   const way = computed({ get: () => (quickReady.value && wayPicked.value !== "build" ? "quick" : "build"), set: (chosen: "quick" | "build") => { wayPicked.value = chosen; } });
   const quick = computed(() => way.value === "quick");
@@ -142,7 +142,7 @@ export function useInstaller() {
   // Another way of hanging starts at that way's own grid.
   watch(() => form.orientation, bestGrid);
   const siblings = computed(() => familyOf(boardRows.value, chosen.value));
-  watch(() => [form.board, !!boards.value[form.board]] as const, () => { prebuilt.value = null; void askPrebuilt(); }, { immediate: true });
+  watch(() => prebuiltPath(form.board, form.choices), () => { prebuilt.value = null; void askPrebuilt(); }, { immediate: true });
   // Names the screens this app knows already carry (app 0.2.123), said before anything is built.
   const clash = computed(() => nameClash(data.value?.taken || { nodes: [], prefixes: [] }, form.friendly_name, form.name));
   // The room it stands in (Home Assistant's area), which Tessera sets once Home Assistant has the screen: the one its

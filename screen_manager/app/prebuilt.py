@@ -20,7 +20,8 @@ import time
 import aiohttp
 
 import passport
-from core import REPO, channel, ref
+import prebuilt_variants
+from core import REPO, SHAPES, channel, ref
 
 LOG = logging.getLogger('screen_manager')
 
@@ -70,29 +71,28 @@ class Prebuilt:
             self.kept = (time.monotonic() + (KEEP if settled else KEEP_BUILDING), wanted, found)
             return found
 
-    async def of(self, board, language='en', choices=None, revision=None):
+    async def of(self, board, language='en', picked=None, revision=None):
         """What New screen says of a board: {state, size, plugins}. `state`: 'ready'; 'building' (GitHub is at it and
-        there is none yet); 'missing'; or why this screen needs a build of its own: 'language', 'choice' (a board with
-        another part than the firmware is for), 'revision' (another silicon of the chip); 'off' in an app that has none."""
-        if not self.on():
+        there is none yet); 'missing'; or why this screen needs a build of its own: 'language', 'revision' (another silicon
+        of the chip); 'off' for a board, or in an app, that has none at all. `picked`: the parts chosen for the board."""
+        if not self.on() or board not in prebuilt_variants.boards(SHAPES):
             return {'state': 'off'}
-        found = ((await self.manifest() or {}).get('boards') or {}).get(board)
+        found = ((await self.manifest() or {}).get('boards') or {}).get(prebuilt_variants.key(board, SHAPES[board], picked))
         if not found:
             return {'state': 'missing'}
         if not found.get('file'):
             return {'state': 'building' if found.get('state') == 'building' else 'missing'}
         lowest, highest = found.get('revisions') or (0, 0xFFFF)
         spoken = found.get('languages') or []
-        state = 'choice' if choices else \
-            'language' if language not in spoken and language.split('-')[0] not in spoken else \
+        state = 'language' if language not in spoken and language.split('-')[0] not in spoken else \
             'revision' if revision is not None and not lowest <= revision <= highest else 'ready'
         return {'state': state, 'size': found.get('packed'), 'firmware': found.get('firmware'),
                 'plugins': found.get('plugins') or []}
 
-    async def image(self, board, folder):
-        """The whole flash image for a board, checked against the manifest; Unavailable when it cannot be had. The packed
+    async def image(self, variant, folder):
+        """The whole flash image of one firmware (prebuilt_variants.key), checked against the manifest; Unavailable when it cannot be had. The packed
         file is kept in `folder`, so a second screen of the same board takes no download."""
-        entry = ((await self.manifest() or {}).get('boards') or {}).get(board) or {}
+        entry = ((await self.manifest() or {}).get('boards') or {}).get(variant) or {}
         name = entry.get('file') or ''
         if not FILE.fullmatch(name):
             raise Unavailable('GitHub has no prebuilt firmware for this board right now.')
@@ -120,7 +120,7 @@ class Prebuilt:
             raise Unavailable('The prebuilt firmware does not match its checksum; nothing was installed.')
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.glob('*.bin.gz'):
-            if old.name.endswith(f'-{board}.bin.gz'):
+            if old.name.endswith(f'-{variant}.bin.gz'):
                 old.unlink(missing_ok=True)
         path.write_bytes(packed)
         return data

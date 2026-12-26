@@ -1015,7 +1015,6 @@
           "building": "GitHub prépare encore le démarrage rapide de cette version. Réessaie plus tard ou crée le logiciel toi-même.",
           "missing": "Le démarrage rapide n'est pas disponible pour le moment. Crée le logiciel toi-même.",
           "language": "Le démarrage rapide n'a pas les lettres de ta langue. Crée le logiciel toi-même.",
-          "choice": "Le démarrage rapide est fait pour une autre version de cet écran. Crée le logiciel toi-même.",
           "revision": "Le démarrage rapide ne convient pas à la puce de cette carte. Crée le logiciel toi-même."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
             "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
-            "language": "Le démarrage rapide n'a pas les lettres de ta langue, cet écran reçoit donc son propre logiciel.",
-            "choice": "Le démarrage rapide est fait pour la version la plus courante de cet écran. Le tien a besoin de son propre logiciel."
+            "language": "Le démarrage rapide n'a pas les lettres de ta langue, cet écran reçoit donc son propre logiciel."
           }
         }
       },

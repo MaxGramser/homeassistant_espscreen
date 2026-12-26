@@ -1015,7 +1015,6 @@
           "building": "GitHub maakt de snelle start van deze versie nog. Probeer het later opnieuw, of bouw hem zelf.",
           "missing": "De snelle start is nu niet beschikbaar. Bouw hem zelf.",
           "language": "De snelle start heeft de letters van jouw taal niet. Bouw hem zelf.",
-          "choice": "De snelle start is voor een andere versie van dit scherm. Bouw hem zelf.",
           "revision": "De snelle start past niet bij de chip op dit bord. Bouw hem zelf."
         }
       },
@@ -4126,8 +4125,7 @@
           "why": {
             "building": "GitHub maakt de snelle start van deze versie nog. Dat kan een half uur duren. Deze pagina ziet het zodra hij klaar is, of bouw hem nu zelf.",
             "missing": "De snelle start is nu niet beschikbaar. Zelf bouwen kan altijd.",
-            "language": "De snelle start heeft de letters van jouw taal niet, dus dit scherm krijgt eigen software.",
-            "choice": "De snelle start is voor de meest voorkomende versie van dit scherm. Die van jou heeft eigen software nodig."
+            "language": "De snelle start heeft de letters van jouw taal niet, dus dit scherm krijgt eigen software."
           }
         }
       },

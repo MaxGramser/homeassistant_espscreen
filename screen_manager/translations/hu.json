@@ -1015,7 +1015,6 @@
           "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Próbáld később, vagy készítsd el magad.",
           "missing": "A gyors kezdés most nem érhető el. Készítsd el magad.",
           "language": "A gyors kezdésben nincsenek meg a nyelved betűi. Készítsd el magad.",
-          "choice": "A gyors kezdés a kijelző másik változatához való. Készítsd el magad.",
           "revision": "A gyors kezdés nem illik az ezen a panelen lévő chiphez. Készítsd el magad."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
             "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",
-            "language": "A gyors kezdésben nincsenek meg a nyelved betűi, ezért ez a kijelző saját szoftvert kap.",
-            "choice": "A gyors kezdés a kijelző leggyakoribb változatához való. A tiédnek saját szoftver kell."
+            "language": "A gyors kezdésben nincsenek meg a nyelved betűi, ezért ez a kijelző saját szoftvert kap."
           }
         }
       },

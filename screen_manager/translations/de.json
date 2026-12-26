@@ -1015,7 +1015,6 @@
           "building": "GitHub erstellt den Schnellstart dieser Version noch. Versuche es später erneut oder erstelle die Software selbst.",
           "missing": "Der Schnellstart ist gerade nicht verfügbar. Erstelle die Software selbst.",
           "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht. Erstelle die Software selbst.",
-          "choice": "Der Schnellstart ist für eine andere Version dieses Bildschirms. Erstelle die Software selbst.",
           "revision": "Der Schnellstart passt nicht zum Chip auf diesem Board. Erstelle die Software selbst."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
             "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
-            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software.",
-            "choice": "Der Schnellstart ist für die häufigste Version dieses Bildschirms. Deine braucht eigene Software."
+            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software."
           }
         }
       },

@@ -17,6 +17,7 @@ import build_memory
 import build_server
 import chip_revision
 import prebuilt
+import prebuilt_variants
 from core import SHAPES, channel, ref
 from firmware.profile_yaml import profile_meta, read_yaml
 from firmware.secrets_yaml import secret_values
@@ -271,7 +272,8 @@ class Jobs:
         secrets = self.named_secrets('!secret wifi_ssid !secret wifi_password')
         self.logs.append('Fetching the prebuilt firmware from GitHub; nothing is compiled here.')
         try:
-            image = await self.prebuilt.image(shape['board'], self.data / 'prebuilt')
+            variant = prebuilt_variants.key(shape['board'], shape, own['substitutions'])
+            image = await self.prebuilt.image(variant, self.data / 'prebuilt')
         except prebuilt.Unavailable as error:
             raise RuntimeError(str(error)) from None
         passport = prebuilt.passport_of(own, {'ssid': secrets['wifi_ssid'], 'password': secrets['wifi_password']},

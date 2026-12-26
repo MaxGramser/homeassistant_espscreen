@@ -1015,7 +1015,6 @@
           "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Riprova più tardi o crea il software tu.",
           "missing": "L'avvio rapido non è disponibile al momento. Crea il software tu.",
           "language": "L'avvio rapido non ha le lettere della tua lingua. Crea il software tu.",
-          "choice": "L'avvio rapido è per un'altra versione di questo schermo. Crea il software tu.",
           "revision": "L'avvio rapido non è adatto al chip di questa scheda. Crea il software tu."
         }
       },
@@ -4620,8 +4619,7 @@
           "why": {
             "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Può volerci mezz'ora. Questa pagina lo vede appena è pronto, oppure crealo tu adesso.",
             "missing": "L'avvio rapido non è disponibile al momento. Puoi sempre creare il software tu.",
-            "language": "L'avvio rapido non ha le lettere della tua lingua, quindi questo schermo riceve un software suo.",
-            "choice": "L'avvio rapido è per la versione più comune di questo schermo. La tua ha bisogno di un software suo."
+            "language": "L'avvio rapido non ha le lettere della tua lingua, quindi questo schermo riceve un software suo."
           }
         }
       },
