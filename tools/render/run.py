@@ -969,6 +969,15 @@ class Run:
         await self.page_done(0)
         if sensor is not None:
             entity = values[sensor]['entity']
+            # The demo's sensor is on page 1 of most boards; the clock and the weather fill that page of a 2 x 2 grid.
+            ends, last = [], 0
+            for shown in record['layout']['pages']:
+                last += len(shown['tiles'])
+                ends.append(last)
+            its_page = next(i for i, last in enumerate(ends) if sensor < last)
+            if its_page:
+                await self.call('show_page', page=its_page + 1)
+                await self.page_done(its_page)
             end = time.monotonic() + 3  # a state's redraw comes with ui_refresh, 100 ms after it
             while '77' not in (cards := await self.cards()).get(entity, {}).get('value', '') and time.monotonic() < end:
                 await asyncio.sleep(0.2)
