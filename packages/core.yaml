@@ -550,7 +550,7 @@ esphome:
             id(apply_screen_settings).execute(false);
           };
           settings_screen::report = [](const char *key, int32_t value) { runtime_tiles::setting_event(key, value); };
-          settings_screen::name_text = []() { return std::string("${DEVICE_FRIENDLY_NAME}"); };
+          settings_screen::name_text = []() { return esphome::App.get_friendly_name().str(); };
           settings_screen::address_text = []() { return id(wifi_ip).state.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : id(wifi_ip).state; };
           settings_screen::firmware_text = []() { return std::string("${SCREEN_FIRMWARE_VERSION}"); };
           settings_screen::link_text = []() {
@@ -2014,7 +2014,7 @@ text_sensor:
   - platform: template
     name: "Device name"
     entity_category: diagnostic
-    lambda: 'return {"${DEVICE_NAME}"};'
+    lambda: 'return {App.get_name().str()};'
     update_interval: 60s
   - platform: wifi_info
     ip_address:

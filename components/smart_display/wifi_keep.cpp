@@ -4,11 +4,14 @@
 
 #include "esphome/core/defines.h"
 
+#include <algorithm>
+
 #ifdef USE_WIFI_KEEP
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
 #include "esphome/core/preferences.h"
+#include "passport.h"
 
 namespace wifi_keep {
 namespace {
@@ -46,13 +49,40 @@ class Joined : public esphome::wifi::WiFiConnectStateListener {
   }
 };
 
+#ifdef USE_PASSPORT
+// ESPHome's own key is made of the build, and one prebuilt firmware serves every passport: installed again over USB with
+// another network, it would find the one entered on the hotspot's page before. A passport with another network than the
+// last start's wins, as a build of a changed YAML does.
+void new_passport(uint32_t yaml) {
+  auto last = esphome::global_preferences->make_preference<uint32_t>(KEY + 1, true);
+  uint32_t seen = 0;
+  if (last.load(&seen) && seen == yaml) return;
+  SavedWifiSettings saved{};
+  if (own.load(&saved)) {
+    const auto &passport = passport::the();
+    saved = {};
+    memcpy(saved.ssid, passport.wifi_ssid.data(), std::min(passport.wifi_ssid.size(), sizeof(saved.ssid) - 1));
+    memcpy(saved.password, passport.wifi_password.data(), std::min(passport.wifi_password.size(), sizeof(saved.password) - 1));
+    own.save(&saved);
+  }
+  last.save(&yaml);
+  esphome::global_preferences->sync();
+}
+#endif
+
 }  // namespace
 
 void begin(uint32_t yaml) {
+#ifdef USE_PASSPORT
+  if (passport::missing()) return;
+#endif
   mark = yaml;
   kept = esphome::global_preferences->make_preference<Copy>(KEY, true);
   // ESPHome's own key, as WiFiComponent::start() makes it for a YAML with a network.
   own = esphome::global_preferences->make_preference<SavedWifiSettings>(esphome::App.get_config_version_hash(), true);
+#ifdef USE_PASSPORT
+  new_passport(yaml);
+#endif
   static Joined joined;
   esphome::wifi::global_wifi_component->add_connect_state_listener(&joined);
 
