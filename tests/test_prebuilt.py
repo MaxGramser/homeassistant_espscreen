@@ -10,6 +10,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
+import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +46,16 @@ class TheTool(unittest.TestCase):
         out = Path(folder) / 'out.json'
         tool.manifest(argparse.Namespace(**{'ref': ref, 'commit': commit, 'out': out, 'previous': None, 'built': None, 'building': False, **more}))
         return json.loads(out.read_text())
+
+    def test_a_busy_server_is_asked_again(self):
+        busy, fine = tool.urllib.error.HTTPError('u', 503, 'max_conn', {}, None), unittest.mock.MagicMock()
+        fine.__enter__.return_value.read.return_value = b'{}'
+        with patch.object(tool.time, 'sleep') as sleep, patch('builtins.print'):
+            with patch.object(tool.urllib.request, 'urlopen', side_effect=[busy, busy, fine]):
+                self.assertEqual(tool.fetch('u'), b'{}')
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [10, 20])
+            with patch.object(tool.urllib.request, 'urlopen', side_effect=[busy] * 5), self.assertRaises(OSError):
+                tool.fetch('u')
 
     def test_every_version_of_a_recommended_screen_has_its_own(self):
         shapes, variants = tool.shapes(), tool.variants()

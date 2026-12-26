@@ -24,6 +24,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 REPO = Path(__file__).resolve().parents[1]
@@ -57,10 +58,23 @@ def camera_parts(features, manifest):
     return [part for part in manifest.get('parts') or [] if part.get('default') and set(part.get('features') or []) <= features]
 
 
+def fetch(url, tries=5, wait=10):
+    """What is at `url`. GitHub now and then answers one of nine builds that start together with a 503: asked again."""
+    for left in reversed(range(tries)):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as answer:
+                return answer.read()
+        except OSError as error:   # urllib's own errors are OSErrors
+            if not left:
+                raise
+            print(f'{url}: {error}; again in {wait} s', flush=True)
+            time.sleep(wait)
+            wait *= 2
+
+
 def camera(branch):
     """The release of Screen camera the plugins index offers: (repo, folder, commit, manifest)."""
-    with urllib.request.urlopen(INDEX.format(branch=branch), timeout=30) as answer:
-        index = json.load(answer)
+    index = json.loads(fetch(INDEX.format(branch=branch)))
     entry = next(entry for entry in index['plugins'] if entry['id'] == CAMERA)
     return entry['repo'], entry['path'], entry['release']['sha'], entry['manifest']
 
