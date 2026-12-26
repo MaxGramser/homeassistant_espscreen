@@ -50,9 +50,9 @@ class Joined : public esphome::wifi::WiFiConnectStateListener {
 };
 
 #ifdef USE_PASSPORT
-// ESPHome's own key is made of the build, and one prebuilt firmware serves every passport: installed again over USB with
-// another network, it would find the one entered on the hotspot's page before. A passport with another network than the
-// last start's wins, as a build of a changed YAML does.
+// ESPHome's own key is made of the build, and one prebuilt firmware serves every passport: installed again over USB
+// with another network, it would find the one entered on the hotspot's page before. A passport with another network
+// than the last start's wins, as a build of a changed YAML does.
 void new_passport(uint32_t yaml) {
   auto last = esphome::global_preferences->make_preference<uint32_t>(KEY + 1, true);
   uint32_t seen = 0;
@@ -62,7 +62,8 @@ void new_passport(uint32_t yaml) {
     const auto &passport = passport::the();
     saved = {};
     memcpy(saved.ssid, passport.wifi_ssid.data(), std::min(passport.wifi_ssid.size(), sizeof(saved.ssid) - 1));
-    memcpy(saved.password, passport.wifi_password.data(), std::min(passport.wifi_password.size(), sizeof(saved.password) - 1));
+    memcpy(saved.password, passport.wifi_password.data(),
+           std::min(passport.wifi_password.size(), sizeof(saved.password) - 1));
     own.save(&saved);
   }
   last.save(&yaml);

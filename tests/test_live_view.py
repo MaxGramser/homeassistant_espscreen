@@ -61,7 +61,7 @@ class FakeBuild:
             RawExpression=lambda text: text, add=self.added.append, get_variable=self._variable)
         validation = types.SimpleNamespace(Schema=lambda schema: schema, Optional=lambda key, default=None: key,
                                            All=lambda *validators: validators[0],
-                                           positive_int=int, string_strict=str, int_=int, Invalid=ValueError)
+                                           positive_int=int, boolean=bool, string_strict=str, int_=int, Invalid=ValueError)
         esp32 = types.SimpleNamespace(
             get_esp32_variant=lambda: variant, KEY_ESP32='esp32', KEY_FLASH_SIZE='flash_size',
             add_idf_sdkconfig_option=self.sdkconfig.__setitem__,
@@ -103,7 +103,7 @@ class FakeBuild:
 
     def run(self):
         with self.component() as component:
-            asyncio.run(component.to_code({'language': 'en', 'camera_orientation': 0}))
+            asyncio.run(component.to_code({'language': 'en', 'passport': False, 'camera_orientation': 0}))
             component.FINAL_VALIDATE_SCHEMA({})
             self.diagnostic = component.DIAGNOSTIC_WRAPS
         return self

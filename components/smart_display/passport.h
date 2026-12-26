@@ -1,15 +1,16 @@
 #pragma once
-// A screen's passport (docs/PREBUILT.md): what makes a prebuilt firmware one particular screen. A firmware GitHub built is
-// the same for everyone, so its name, first network, keys, language and the way it hangs stand beside it in the flash, in
-// a block of their own that only an installation over USB writes. The firmware reads the block at every start and has no
-// code that writes it; an update over Wi-Fi replaces the firmware and leaves the block alone.
+// A screen's passport (docs/PREBUILT.md): what makes a prebuilt firmware one particular screen. A firmware GitHub built
+// is the same for everyone, so its name, first network, keys, language and the way it hangs stand beside it in the
+// flash, in a block of their own that only an installation over USB writes. The firmware reads the block at every start
+// and has no code that writes it; an update over Wi-Fi replaces the firmware and leaves the block alone.
 //
 // The block lies in the 16 KB between the PHY data and the first update slot, which ESPHome's partition table leaves
 // unused on every board with 8 MB of flash or more (docs/FLASH_LAYOUT.md has the 4 MB boards, which have none).
-// The app writes it: screen_manager/app/passport.py has the other half of this format, and a test holds the two together.
+// The app writes it: screen_manager/app/passport.py has the other half of this format, and a test holds the two
+// together.
 //
 // This header reads bytes and knows no ESPHome; passport.cpp hands what it read to ESPHome's components.
-// Its test: tests/test_passport.cpp.
+// Its tests: tests/test_passport.cpp, and tests/test_passport.py with the app's half.
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -20,14 +21,24 @@ namespace passport {
 constexpr uint32_t ADDRESS = 0xC000;  // where it stands in the flash
 constexpr size_t SIZE = 4096;         // one erase block of it
 constexpr char MAGIC[8] = {'T', 'E', 'S', 'S', 'P', 'A', 'S', '1'};
-constexpr size_t HEAD = 8 + 4 + 4;    // the magic, the length of the fields and their CRC-32, little endian
+constexpr size_t HEAD = 8 + 4 + 4;  // the magic, the length of the fields and their CRC-32, little endian
 
-// A field is its number, its length in one byte and its bytes. A number this firmware does not know is passed over, so a
-// newer app can say more to an older firmware.
+// A field is its number, its length in one byte and its bytes. A number this firmware does not know is passed over, so
+// a newer app can say more to an older firmware.
 enum Field : uint8_t {
-  NAME = 1, FRIENDLY_NAME, WIFI_SSID, WIFI_PASSWORD, WIFI_MARK, API_KEY, OTA_PASSWORD, HOTSPOT_SSID, HOTSPOT_PASSWORD,
-  LANGUAGE, UPRIGHT,
+  NAME = 1,
+  FRIENDLY_NAME,
+  WIFI_SSID,
+  WIFI_PASSWORD,
+  WIFI_MARK,
+  API_KEY,
+  OTA_PASSWORD,
+  HOTSPOT_SSID,
+  HOTSPOT_PASSWORD,
+  LANGUAGE,
+  UPRIGHT,
 };
+
 constexpr size_t KEY_BYTES = 32;
 
 struct Passport {
@@ -51,8 +62,8 @@ inline uint32_t word(const uint8_t *at) {
   return (uint32_t) at[0] | (uint32_t) at[1] << 8 | (uint32_t) at[2] << 16 | (uint32_t) at[3] << 24;
 }
 
-// What `block` says; `valid` false for anything but a whole passport: erased flash, a damaged one, one without a name, a
-// network or its keys. Half a passport is none: a screen never starts with a part of someone else's.
+// What `block` says; `valid` false for anything but a whole passport: erased flash, a damaged one, one without a name,
+// a network or its keys. Half a passport is none: a screen never starts with a part of someone else's.
 inline Passport parse(const uint8_t *block, size_t size) {
   if (size < HEAD || memcmp(block, MAGIC, sizeof(MAGIC)) != 0) return {};
   const uint32_t length = word(block + 8);

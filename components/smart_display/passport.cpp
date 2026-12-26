@@ -1,5 +1,6 @@
 // A prebuilt firmware takes its passport (passport.h) at its start: the generated setup() has made ESPHome's components
 // with the build's placeholders, and apply() puts this screen's own values in their place before any of them starts.
+// Its tests: tests/test_passport.cpp and tests/test_passport.py (the block it reads).
 #include "passport.h"
 
 #ifdef USE_PASSPORT
@@ -24,6 +25,7 @@ Passport read() {
   delete[] block;
   return found;
 }
+
 // What the components point into for as long as the screen runs.
 Passport &kept() {
   static Passport passport = read();
@@ -62,7 +64,8 @@ void apply(esphome::wifi::WiFiComponent *wifi, esphome::api::APIServer *api, esp
     ESP_LOGE(TAG, "This screen has no passport: install it again over USB");
     return;
   }
-  // The name a second time: the generated setup() gave the build's. Its other work (this task's watchdog) is done already.
+  // The name a second time: the generated setup() gave the build's. Its other work (this task's watchdog) is done
+  // already.
   esphome::App.pre_setup(own.name.c_str(), own.name.size(), own.friendly_name.c_str(), own.friendly_name.size());
   esphome::wifi::WiFiAP network;
   network.set_ssid(own.wifi_ssid);
