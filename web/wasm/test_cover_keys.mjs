@@ -2,6 +2,9 @@
 // the cover an action, as the tilt cards' keys do. Until firmware 0.60.0 the keys' handler asked for the slat controls
 // that only the tilt cards have, so the key pressed and nothing went out (GitHub #363). The same card with the slats
 // keeps working; the preview runs the firmware's own C++, so it fails the way the glass did.
+// A cover that only assumes its state (assumed_state) keeps the key of the end it stands at (GitHub #625):
+// the attribute goes through the firmware's own receiver here, which read it for
+// locks alone.
 import assert from 'node:assert/strict';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
@@ -17,35 +20,51 @@ const SHAPES = [
 const shutter = { entity: 'cover.shutter', name: 'Shutter', state: 'closed', slot: 0,
   a: { current_position: 0, supported_features: 15, device_class: 'shutter' }, o: {} };
 
+// One cover on a page: its keys, and what a tap on one sends.
+async function room(tile, shape = SHAPES[0]) {
+  const m = await createFirmware();
+  assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
+  configure(connection(m), 'Room', 1, [tile]);
+  let ms = 0;
+  const tick = (n = 4) => { for (let i = 0; i < n; i++) { ms += 32; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
+  const actions = () => { const out = []; for (let a; (a = m.ccall('preview_next_action', 'string', [], [])); ) out.push(JSON.parse(a)); return out; };
+  tick(10);
+  const card = JSON.parse(m.ccall('preview_diagnostics', 'string', [], [])).tiles[0];
+  // The keys: the small clickable objects inside the card (media_key makes a round, clickable lv_obj with an icon in
+  // it), in reading order; the first of them is the open key of the first group.
+  const inside = (o) => o.x1 >= card.x - 1 && o.y1 >= card.y - 1 && o.x2 <= card.x + card.width && o.y2 <= card.y + card.height;
+  const keys = JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects.filter((o) => o.type === 'object' && o.clickable && inside(o)
+    && o.x2 - o.x1 < card.width / 2 && o.y2 - o.y1 < card.height / 2).sort((a, b) => a.y1 - b.y1 || a.x1 - b.x1);
+  const press = (key) => {
+    const x = (key.x1 + key.x2) / 2, y = (key.y1 + key.y2) / 2;
+    m._preview_touch(x, y, 1); tick(4); m._preview_touch(x, y, 0); tick(10);
+    return actions();
+  };
+  return { keys, press };
+}
+
 for (const shape of SHAPES) {
   for (const controls of ['buttons', 'buttons_tilt']) {
-    const m = await createFirmware();
-    assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
-    const receive = connection(m);
     // The slats take a wider card (one row high, two cells wide); the one-cell card is the report's.
-    const tile = controls === 'buttons_tilt'
+    const { keys, press } = await room(controls === 'buttons_tilt'
       ? { ...shutter, a: { ...shutter.a, supported_features: 255, current_tilt_position: 50 }, o: { controls, size: 'wide' } }
-      : { ...shutter, o: { controls } };
-    configure(receive, 'Room', 1, [tile]);
-    let ms = 0;
-    const tick = (n = 4) => { for (let i = 0; i < n; i++) { ms += 32; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
-    const actions = () => { const out = []; for (let a; (a = m.ccall('preview_next_action', 'string', [], [])); ) out.push(JSON.parse(a)); return out; };
-    const objects = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects;
-    const touch = (x, y) => { m._preview_touch(x, y, 1); tick(4); m._preview_touch(x, y, 0); tick(10); };
-    tick(10);
-    const card = JSON.parse(m.ccall('preview_diagnostics', 'string', [], [])).tiles[0];
-    // The keys: the small clickable objects inside the card (media_key makes a round, clickable lv_obj with an icon in
-    // it), in reading order; the first of them is the open key of the first group.
-    const inside = (o) => o.x1 >= card.x - 1 && o.y1 >= card.y - 1 && o.x2 <= card.x + card.width && o.y2 <= card.y + card.height;
-    const keys = objects().filter((o) => o.type === 'object' && o.clickable && inside(o)
-      && o.x2 - o.x1 < card.width / 2 && o.y2 - o.y1 < card.height / 2).sort((a, b) => a.y1 - b.y1 || a.x1 - b.x1);
+      : { ...shutter, o: { controls } }, shape);
     assert.ok(keys.length >= 3, `${shape.key}/${controls}: a row of keys on the card (${keys.length})`);
-    const open = keys[0];
-    touch((open.x1 + open.x2) / 2, (open.y1 + open.y2) / 2);
-    const sent = actions();
+    const sent = press(keys[0]);
     assert.equal(sent.length, 1, `${shape.key}/${controls}: one tap, one action (${JSON.stringify(sent)})`);
     assert.equal(sent[0].service, 'cover.open_cover', `${shape.key}/${controls}: the open key opens`);
     assert.deepEqual(sent[0].data, { entity_id: 'cover.shutter' });
+  }
+}
+
+// The close key of a closed cover: nothing goes out, unless its state is only assumed. An open one's open key the same.
+for (const [state, position, key, service] of [['closed', 0, 2, 'cover.close_cover'], ['open', 100, 0, 'cover.open_cover']]) {
+  for (const assumed of [false, true]) {
+    const { keys, press } = await room({ ...shutter, state, o: { controls: 'buttons' },
+      a: { ...shutter.a, supported_features: 11, current_position: position, assumed_state: assumed } });
+    assert.equal(keys.length, 3, `${state}: open, stop and close on the card`);
+    const what = `${state}, ${assumed ? 'assumed' : 'reported'}`;
+    assert.deepEqual(press(keys[key]).map((a) => a.service), assumed ? [service] : [], what);
   }
 }
 console.log('cover keys: ok');

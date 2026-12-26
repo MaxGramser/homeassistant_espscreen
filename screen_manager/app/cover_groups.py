@@ -5,9 +5,9 @@ Home Assistant lists a group's members in the group's `group_entities` attribute
 `entity_id` (the cover group helper and the old group platform: light_groups.members()), and its own more-info dialog
 shows each of them as a tile with the cover-position feature. Each cover travels with its name as Home Assistant shows
 it, its state, its position and its tilt where it reports them, its own `supported_features` (the screen reads them with
-the rules of every cover tile: tile_controls::cover_card) and its device class (a curtain's and a gate's keys point
-sideways). A cover Home Assistant no longer knows is left out; one that is unavailable is sent as such, so the screen
-can grey it.
+the rules of every cover tile: tile_controls::cover_card), whether its state is only assumed (its keys then all work) and
+its device class (a curtain's and a gate's keys point sideways). A cover Home Assistant no longer knows is left out; one
+that is unavailable is sent as such, so the screen can grey it.
 
 The covers go only to a screen whose hello lists `group_covers`, and never more than fit the message: MAX_COVERS at
 most, and within COVERS_BYTES of JSON, so the tile's own state and its other extras still fit the 4096 bytes of one
@@ -52,6 +52,8 @@ def cover(eid, state):
         value = _int(attrs.get(attr), 0, 100)
         if value is not None:
             item[key] = value
+    if attrs.get('assumed_state') is True:
+        item['as'] = 1
     device_class = attrs.get('device_class')
     if isinstance(device_class, str) and device_class:
         item['dc'] = device_class[:16]

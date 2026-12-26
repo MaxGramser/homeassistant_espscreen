@@ -399,7 +399,7 @@ struct Blind {
   std::string entity, name, state, device_class;
   uint32_t supported = 0;
   float position = NAN, tilt = NAN;
-  bool unavailable = false;
+  bool unavailable = false, assumed = false;
 };
 
 struct Extra {
@@ -532,8 +532,9 @@ struct Extra {
   std::string code_format, changed_by;
   bool arm_code_free = false, code_saved = false;
   uint32_t alarm_end = 0, alarm_delay = 0;
-  // A lock (firmware 0.5.0+) shares code_format, changed_by and code_saved with the alarm panel, and says whether the
-  // integration only assumes its state (assumed_state), which lets every key work as in Home Assistant's dialog.
+  // A lock (firmware 0.5.0+) shares code_format, changed_by and code_saved with the alarm panel. A lock, a cover and a
+  // media player say whether the integration only assumes their state (assumed_state), which lets every key work as in
+  // Home Assistant's dialog.
   bool assumed = false;
   // A plugin tile (docs/PLUGINS.md): its options as the editor set them, and what the add-on sent for it (its `x`),
   // each as the JSON it came in. The plugin reads them when its card is made and when they change

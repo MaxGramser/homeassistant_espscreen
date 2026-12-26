@@ -6,16 +6,16 @@ import assert from 'node:assert/strict';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const NOW = 1789401840, BACK = 0xf004d, PAUSE = 0xf03e4, NEXT = 0xf04ad;
+const NOW = 1789401840, BACK = 0xf004d, PAUSE = 0xf03e4, NEXT = 0xf04ad, STANDBY = 0xf0906;
 const PLAYER = { entity: 'media_player.office', name: 'Office', state: 'playing',
   a: { supported_features: 21437, media_title: 'Woman at the Loom', volume_level: 0.3 } };
 
-async function screen(x, o = {}) {
+async function screen(x, o = {}, a = {}) {
   const m = await createFirmware();
   assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, NOW, 7200); m._preview_render(); } };
-  configure(connection(m), 'Music', 1, [{ ...PLAYER, slot: 0, o, x }]);
+  configure(connection(m), 'Music', 1, [{ ...PLAYER, a: { ...PLAYER.a, ...a }, slot: 0, o, x }]);
   tick();
   const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
   const press = (o) => { tick(10); const cx = (o.x1 + o.x2) / 2, cy = (o.y1 + o.y2) / 2; m._preview_touch(cx, cy, 1); tick(2); m._preview_touch(cx, cy, 0); tick(8); };
@@ -24,7 +24,7 @@ async function screen(x, o = {}) {
   const shown = (card) => {
     const l = layout(), labels = l.objects.filter((o) => (card < 0 ? o.card < 0 : o.card === card) && o.type === 'label');
     const keyOf = (label) => { for (let o = label; o; o = l.objects.find((p) => p.id === o.parent)) if (o.clickable) return o; return label; };
-    return { words: labels.filter((o) => !o.icon).map((o) => o.text), key: (code) => keyOf(labels.find((o) => o.icon && o.text.codePointAt(0) === code)) };
+    return { words: labels.filter((o) => !o.icon).map((o) => o.text), icons: labels.filter((o) => o.icon).map((o) => o.text.codePointAt(0)), key: (code) => keyOf(labels.find((o) => o.icon && o.text.codePointAt(0) === code)) };
   };
   const open = () => { const l = layout(); press(l.objects.find((o) => o.id === l.cards[0].object)); assert.ok(shown(-1).key(BACK), "the player's card is open"); };
   return { press, actions, shown, open };
@@ -51,5 +51,12 @@ assert.deepEqual(fromCard, [[['media_player.media_pause', PLAYER.entity]], [['me
   "the card's pause and next keys");
 const page = await screen({ artist: 'KATZROAR' }, { size: 'full' });
 assert.deepEqual(await keys(page, 0), fromCard, 'the tile over the whole page does the same');
+
+// The power keys (GitHub #625): a playing player has turn off, one whose state is only assumed turn on beside it.
+for (const [assumed, count] of [[false, 1], [true, 2]]) {
+  const s = await screen({}, {}, { assumed_state: assumed });
+  s.open();
+  assert.equal(s.shown(-1).icons.filter((i) => i === STANDBY).length, count, `assumed_state ${assumed}: ${count} power key(s)`);
+}
 
 console.log('media card: artist, album and times each on their own, one action table for the card and the page');

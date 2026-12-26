@@ -73,6 +73,10 @@ A glass of ink draws no window: a slider there is a level and nothing moves by i
   ten frames a second.
 - **On a cover group's page**: each cover's bar.
 
+The key of the end a cover stands at is faded and does nothing, in all three places. A cover whose state Home Assistant
+only assumes (`assumed_state`, a motor that does not report back) keeps every key, as on Home Assistant's own dashboard
+(`tile_controls::cover_keys`, `web/wasm/test_cover_keys.mjs`).
+
 ## How it moves
 
 After Home Assistant's own dialog (`src/state-control/cover` of its frontend), with the second half it does not have.

@@ -56,6 +56,12 @@ class CoverTests(unittest.TestCase):
         self.assertEqual([c['e'] for c in cover_groups.covers('cover.living_room', states)],
                          ['cover.left', 'cover.right', 'cover.bay', 'cover.broken'])
 
+    def test_a_cover_whose_state_is_only_assumed_says_so(self):
+        # Its keys then all work on the group's page, as on a tile of its own (GitHub #625).
+        self.assertEqual(cover_groups.cover('cover.awning', cover('closed', 'Awning', 11, current_position=0, assumed_state=True)),
+                         {'e': 'cover.awning', 'n': 'Awning', 's': 'closed', 'f': 11, 'p': 0, 'as': 1})
+        self.assertNotIn('as', cover_groups.cover('cover.blind', cover('closed', 'Blind', 11, assumed_state=False)))
+
     def test_a_cover_that_is_not_a_group_has_none(self):
         states = living_room()
         self.assertIsNone(cover_groups.covers('cover.left', states))
@@ -94,9 +100,10 @@ class CoverTests(unittest.TestCase):
         states = {'cover.house': {'state': 'open', 'attributes': {'entity_id': ['cover.a', 'cover.b']}},
                   'cover.b': {'state': 'unavailable', 'attributes': {'friendly_name': 'B'}},
                   'cover.a': {'state': 'open', 'attributes': {'friendly_name': 'A', 'device_class': 'blind', 'current_position': 40,
-                                                              'current_tilt_position': 20, 'supported_features': 255}}}
+                                                              'current_tilt_position': 20, 'supported_features': 255,
+                                                              'assumed_state': True}}}
         sent = {key for cover in cover_groups.covers('cover.house', states) for key in cover}
-        self.assertEqual(sent, {'e', 'n', 's', 'dc', 'u', 'f', 'p', 't'}, 'every key cover_groups.covers sends, read below')
+        self.assertEqual(sent, {'e', 'n', 's', 'dc', 'u', 'f', 'p', 't', 'as'}, 'every key cover_groups.covers sends, read below')
         for key in sorted(sent):
             self.assertIn(f'c["{key}"]', receiver, f'the add-on sends "{key}" for a cover of a group: page_receiver.cpp reads it')
         self.assertIn('extra["covers"]', receiver, 'page_receiver.cpp reads the covers where the add-on puts them')
