@@ -89,11 +89,12 @@ export type InstallForm = { board: string; orientation: Orientation; grid: Grid;
 /** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, never a
  * grid (the screen starts with the board's best), the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
  * download. */
-export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean }) {
+export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean; prebuilt?: boolean }) {
   const payload: Record<string, unknown> = { board: form.board, orientation: form.orientation, friendly_name: form.friendly_name, name: form.name,
     target: options.browser ? "download" : form.target };
   const picked = Object.fromEntries(options.choices.filter((choice) => form.choices[choice.key] !== choice.options[0]).map((choice) => [choice.key, form.choices[choice.key]]));
   if (Object.keys(picked).length) payload.choices = picked;
+  if (options.prebuilt && payload.target) payload.prebuilt = true;
   if (form.room) payload.area = form.room.id ? { id: form.room.id } : { name: form.room.name };
   if (options.wifiMissing) {
     if (options.wifiMissing.includes("wifi_ssid")) payload.wifi_ssid = form.wifi_ssid;
@@ -125,9 +126,16 @@ export function arrivalOf(inventory: Pick<Inventory, "screens" | "pending">, fil
 /** New screen asks one thing at a time (app 0.4.103): which screen, which version of it (only when it has more than one,
  * or a choice of its own), its name, which way it hangs (only glass that is not square), the plugins for its hardware
  * (only when one is suggested), the Wi-Fi (only when ESPHome has none yet), where its USB cable is, and then that way. */
-export type InstallStage = "board" | "model" | "name" | "hang" | "plugins" | "wifi" | "cable" | "connect";
-export function installStages(asks: { model: boolean; hang: boolean; plugins: boolean; wifi: boolean }): InstallStage[] {
-  return ["board", ...(asks.model ? ["model" as const] : []), "name", ...(asks.hang ? ["hang" as const] : []),
+export type InstallStage = "board" | "model" | "name" | "hang" | "way" | "plugins" | "wifi" | "cable" | "connect";
+/** The prebuilt firmware GitHub has for a board (api/boards/<board>/prebuilt, docs/PREBUILT.md). */
+export type PrebuiltState = "ready" | "building" | "missing" | "language" | "choice";
+export type PrebuiltOffer = { state: PrebuiltState; size?: number; plugins?: { id: string; version: string }[] };
+/** What the quick start is for this screen: a board with another part than the firmware is made for needs a build of its own. */
+export const quickStateOf = (offer: PrebuiltOffer | null, otherPart: boolean): PrebuiltState =>
+  !offer ? "missing" : offer.state === "ready" && otherPart ? "choice" : offer.state;
+/** `way`: how the software gets made, on a board that has prebuilt firmware; the quick start brings its own plugins. */
+export function installStages(asks: { model: boolean; hang: boolean; way?: boolean; plugins: boolean; wifi: boolean }): InstallStage[] {
+  return ["board", ...(asks.model ? ["model" as const] : []), "name", ...(asks.hang ? ["hang" as const] : []), ...(asks.way ? ["way" as const] : []),
     ...(asks.plugins ? ["plugins" as const] : []), ...(asks.wifi ? ["wifi" as const] : []), "cable", "connect"];
 }
 /** Where the screen's USB cable is: in the computer this page runs on, or in the machine Home Assistant runs on. */

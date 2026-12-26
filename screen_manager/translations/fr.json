@@ -1010,7 +1010,14 @@
         "build_ended": "Cette compilation est déjà terminée.",
         "log_gone": "Ce journal de compilation n'est plus conservé.",
         "friendly_name_quote": "Le nom d'un écran ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
-        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2."
+        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2.",
+        "prebuilt": {
+          "building": "GitHub prépare encore le démarrage rapide de cette version. Réessaie plus tard ou crée le logiciel toi-même.",
+          "missing": "Le démarrage rapide n'est pas disponible pour le moment. Crée le logiciel toi-même.",
+          "language": "Le démarrage rapide n'a pas les lettres de ta langue. Crée le logiciel toi-même.",
+          "choice": "Le démarrage rapide est fait pour une autre version de cet écran. Crée le logiciel toi-même.",
+          "revision": "Le démarrage rapide ne convient pas à la puce de cette carte. Crée le logiciel toi-même."
+        }
       },
       "updates": {
         "automatic": "Choisissez activé ou désactivé pour les mises à jour automatiques.",
@@ -4561,14 +4568,16 @@
           "write_self": "Téléchargez le fichier et installez-le sur l'écran avec ESPHome Web. Cette page voit l'écran dès qu'il est sur votre Wi-Fi.",
           "wifi": "Il démarre et se connecte à votre Wi-Fi. Cela prend en général moins d'une minute.",
           "wifi_calibrate": "Il démarre et se connecte à votre Wi-Fi. Il vous demande d'abord de toucher quelques croix sur l'écran : c'est ainsi qu'il apprend où se trouve votre doigt.",
-          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire."
+          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire.",
+          "build_quick": "Le logiciel prêt à l'emploi est récupéré et reçoit le nom et le Wi-Fi de ton écran. Cela prend en général moins d'une minute."
         },
         "steps": {
           "build": "Création du logiciel",
           "write": "Installation sur l'écran",
           "write_self": "Vous l'installez sur l'écran",
           "wifi": "Démarrage et connexion à votre Wi-Fi",
-          "ha": "Ajout à Home Assistant"
+          "ha": "Ajout à Home Assistant",
+          "build_quick": "Préparation du logiciel"
         },
         "may_close": "vous pouvez fermer cette fenêtre",
         "keep_open_title": "Laissez Tessera ouvert",
@@ -4588,6 +4597,32 @@
           "wifi": "Sur votre Wi-Fi",
           "ha": "Dans Home Assistant",
           "actions": "Autorisé à piloter votre maison"
+        },
+        "way": {
+          "title": "Comment veux-tu l'installer ?",
+          "lead": "Le logiciel de cet écran est prêt. Le démarrage rapide est le meilleur choix, sauf si tu veux des plugins tout de suite ou si tu as ton propre YAML.",
+          "lead_build": "Le logiciel de cet écran est d'abord créé pour toi. Cela marche tout aussi bien, c'est seulement plus long.",
+          "quick": "Démarrage rapide",
+          "quick_detail": "Logiciel prêt à l'emploi, sur ton écran en quelques minutes.",
+          "recommended": "Recommandé",
+          "build": "Le créer toi-même",
+          "build_detail": "Créé d'abord pour cet écran, puis installé.",
+          "build_instead": "Le créer quand même",
+          "points": {
+            "ready": "Rien à créer, l'installation est donc très rapide",
+            "own": "Reçoit le nom, le Wi-Fi et la langue de ton écran",
+            "camera": "Screen camera est inclus",
+            "later": "Des plugins peuvent être ajoutés plus tard, avec une mise à jour",
+            "plugins": "Choisis des plugins maintenant, ils y seront tout de suite",
+            "override": "Nécessaire si tu utilises ton propre YAML (override local)",
+            "slow": "Lent : souvent 5 à 20 minutes avant l'installation"
+          },
+          "why": {
+            "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
+            "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
+            "language": "Le démarrage rapide n'a pas les lettres de ta langue, cet écran reçoit donc son propre logiciel.",
+            "choice": "Le démarrage rapide est fait pour la version la plus courante de cet écran. Le tien a besoin de son propre logiciel."
+          }
         }
       },
       "no_usb": {

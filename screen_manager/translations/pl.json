@@ -1010,7 +1010,14 @@
         "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
-        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
+        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2.",
+        "prebuilt": {
+          "building": "GitHub nadal tworzy szybki start tej wersji. Spróbuj później albo zbuduj samodzielnie.",
+          "missing": "Szybki start jest teraz niedostępny. Zbuduj samodzielnie.",
+          "language": "Szybki start nie ma liter twojego języka. Zbuduj samodzielnie.",
+          "choice": "Szybki start jest dla innej wersji tego ekranu. Zbuduj samodzielnie.",
+          "revision": "Szybki start nie pasuje do układu na tej płytce. Zbuduj samodzielnie."
+        }
       },
       "updates": {
         "automatic": "Włącz lub wyłącz automatyczne aktualizacje.",
@@ -4561,14 +4568,16 @@
           "write_self": "Pobierz plik i wgraj go na ekran przez ESPHome Web. Ta strona zobaczy ekran, gdy tylko połączy się z Twoją siecią Wi-Fi.",
           "wifi": "Uruchamia się i łączy z Twoją siecią Wi-Fi. To zwykle trwa krócej niż minutę.",
           "wifi_calibrate": "Uruchamia się i łączy z Twoją siecią Wi-Fi. Najpierw poprosi Cię o dotknięcie kilku krzyżyków na ekranie: dzięki temu uczy się, gdzie jest Twój palec.",
-          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić."
+          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić.",
+          "build_quick": "Gotowe oprogramowanie jest pobierane i dostaje nazwę oraz Wi-Fi twojego ekranu. Zwykle trwa to mniej niż minutę."
         },
         "steps": {
           "build": "Tworzenie oprogramowania",
           "write": "Wgrywanie na ekran",
           "write_self": "Wgrywasz je na ekran",
           "wifi": "Uruchamianie i łączenie z Twoją siecią Wi-Fi",
-          "ha": "Dodawanie do Home Assistant"
+          "ha": "Dodawanie do Home Assistant",
+          "build_quick": "Przygotowanie oprogramowania"
         },
         "may_close": "możesz zamknąć to okno",
         "keep_open_title": "Nie zamykaj Tessery",
@@ -4588,6 +4597,32 @@
           "wifi": "W Twojej sieci Wi-Fi",
           "ha": "W Home Assistant",
           "actions": "Może sterować Twoim domem"
+        },
+        "way": {
+          "title": "Jak chcesz go zainstalować?",
+          "lead": "Oprogramowanie dla tego ekranu jest gotowe. Szybki start jest najlepszy, chyba że od razu chcesz wtyczek lub masz własny YAML.",
+          "lead_build": "Oprogramowanie tego ekranu zostanie najpierw dla ciebie zbudowane. Działa tak samo dobrze, tylko trwa dłużej.",
+          "quick": "Szybki start",
+          "quick_detail": "Gotowe oprogramowanie, na ekranie w kilka minut.",
+          "recommended": "Zalecane",
+          "build": "Zbuduj samodzielnie",
+          "build_detail": "Najpierw budowane dla tego ekranu, potem instalowane.",
+          "build_instead": "Zbuduj mimo to",
+          "points": {
+            "ready": "Nic nie trzeba budować, więc instalacja jest bardzo szybka",
+            "own": "Dostaje nazwę, Wi-Fi i język twojego ekranu",
+            "camera": "Screen camera jest w zestawie",
+            "later": "Wtyczki możesz dodać później, z aktualizacją",
+            "plugins": "Wybierz wtyczki teraz, a będą od razu",
+            "override": "Potrzebne, jeśli używasz własnego YAML (lokalny override)",
+            "slow": "Wolno: często 5 do 20 minut przed instalacją"
+          },
+          "why": {
+            "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
+            "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",
+            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie.",
+            "choice": "Szybki start jest dla najczęstszej wersji tego ekranu. Twoja potrzebuje własnego oprogramowania."
+          }
         }
       },
       "no_usb": {

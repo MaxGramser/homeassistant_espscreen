@@ -16,10 +16,12 @@ import build_cache
 import build_memory
 import build_server
 import chip_revision
+import prebuilt
 from core import SHAPES, channel, ref
-from firmware.profile_yaml import profile_meta
+from firmware.profile_yaml import profile_meta, read_yaml
 from firmware.secrets_yaml import secret_values
 from i18n import t
+from passport import fill
 
 LOG = logging.getLogger('screen_manager')
 ACTIONS = ('validate', 'build', 'install', 'download', 'widen', 'upload')
@@ -79,6 +81,8 @@ class Jobs:
         if target:
             request = {'file': result['file'], 'action': 'download'} if target == 'download' else \
                 {'file': result['file'], 'action': 'install', 'target': target}
+            if data.get('prebuilt') is True:
+                self.quick.add(result['file'])
             if self.builds is None:
                 result['job'] = self.start(request)
             else:
@@ -119,6 +123,9 @@ class Jobs:
             # A table goes with the build that was made, and this app wrote a bridge whole.
             if makes_firmware(action):
                 notes = self.prepare(profile.name, data)
+        ready_made = action in ('download', 'install') and self.takes_prebuilt(data)
+        if not ready_made and makes_firmware(action):
+            self.quick.discard(profile.name)
         self._secret_values = self.secrets_of(profile)
         if action not in SENDS:
             self.images.pop(profile.name, None)  # until this job succeeds, the old image may no longer match the profile
@@ -126,9 +133,17 @@ class Jobs:
         self.logs.clear()
         for note in notes:
             self.logs.append(note)
-        self.job = {'file': profile.name, 'action': action, 'target': target, 'state': 'running', 'started': time.time()}
+        self.job = {'file': profile.name, 'action': action, 'target': target, 'state': 'running', 'started': time.time(),
+                    'prebuilt': ready_made}
         self.task = asyncio.create_task(self.run(profile, action, target))
         return dict(self.job)
+
+    def takes_prebuilt(self, data):
+        """Whether this job puts the prebuilt firmware on: what the page asked, else what was chosen for the new screen.
+        Only over USB (docs/PREBUILT.md): an update over Wi-Fi cannot bring a passport."""
+        target = data.get('target') or ''
+        asked = data['prebuilt'] if isinstance(data.get('prebuilt'), bool) else data.get('file') in self.quick
+        return asked and (data.get('action') == 'download' or on_usb(target))
 
     # ----- Before a build
 
@@ -209,7 +224,9 @@ class Jobs:
             self.logs.append('Succeeded: ' + action)
             if action in ('install', 'upload'):
                 self.installed.add(profile.name)
-            if image:
+            if image and self.job.get('prebuilt') and action == 'install':
+                self.drop_prebuilt(profile.name)
+            elif image:
                 self.images[profile.name] = image
                 if action in ('build', 'download'):
                     self.unfetched.add(profile.name)
@@ -230,7 +247,9 @@ class Jobs:
             await self.read_chip(profile, target)
         if action == 'validate':
             return await self.command(profile, 'config', ['--quiet'], [], env)
-        if makes_firmware(action):
+        if self.job.get('prebuilt'):
+            await self.fill_prebuilt(profile)
+        elif makes_firmware(action):
             await self.retire_platformio()
             # A build the server makes needs no compile cache here; one that falls back gets it then.
             if not (self.server and self.server.wanted()):
@@ -242,6 +261,29 @@ class Jobs:
             table = ['--partition-table'] if action == 'widen' else []
             await self.command(profile, 'upload', [], ['--device', target, *self.served_file(profile, action, target)], env, table)
         return None
+
+    async def fill_prebuilt(self, profile):
+        """The prebuilt firmware of this profile's board with the screen's passport in it, where a build would have left
+        its image. It holds the screen's keys and the Wi-Fi password, so it goes once it is on (drop_prebuilt)."""
+        self.tell(stage='compile')
+        own = read_yaml(profile.read_text())
+        shape = SHAPES[(profile_meta(profile.read_text()) or {}).get('package')]
+        secrets = self.named_secrets('!secret wifi_ssid !secret wifi_password')
+        self.logs.append('Fetching the prebuilt firmware from GitHub; nothing is compiled here.')
+        try:
+            image = await self.prebuilt.image(shape['board'], self.data / 'prebuilt')
+        except prebuilt.Unavailable as error:
+            raise RuntimeError(str(error)) from None
+        passport = prebuilt.passport_of(own, {'ssid': secrets['wifi_ssid'], 'password': secrets['wifi_password']},
+                                        shape['orientations']['landscape']['rotation'])
+        path = self.build_folder(profile.name) / self.PREBUILT
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        with path.open('xb') as file:
+            os.chmod(path, 0o600)
+            file.write(fill(image, passport))
+        self.served[profile.name] = {'factory': path}
+        self.logs.append("The firmware has this screen's name, Wi-Fi and keys.")
 
     async def command(self, profile, stage, before, after, env, options=()):
         """One ESPHome command that has to go well."""

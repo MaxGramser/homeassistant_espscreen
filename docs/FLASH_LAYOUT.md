@@ -6,6 +6,8 @@ table gives 1,835,008. This page says what the table is, how a screen that is al
 losing anything, and what to keep in mind when you change any of it. For what a screen's owner notices and what to
 do when you flash a screen yourself, read [UPDATING_4MB_SCREENS.md](UPDATING_4MB_SCREENS.md).
 
+On a board with 8 MB or more, the unused part at 0xC000 holds the passport of a prebuilt firmware ([PREBUILT.md](PREBUILT.md)).
+
 ## The two tables
 
 ESPHome's own table for 4 MB keeps 448 KB at the end of the flash for settings. A screen keeps a few hundred bytes

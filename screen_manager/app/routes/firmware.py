@@ -29,6 +29,7 @@ class Firmware(Controller):
             web.get('/api/firmware/profiles/{file}/files', self.files),
             web.post('/api/firmware/profiles/{file}/flashed', self.flashed),
             web.get('/api/boards/known', self.board_known),
+            web.get('/api/boards/{board}/prebuilt', self.prebuilt),
             web.post('/api/boards/replace', self.board_replace),
             web.delete('/api/firmware/profiles/{file}', self.forget),
             web.post('/api/firmware/profiles', self.create),
@@ -109,14 +110,29 @@ class Firmware(Controller):
         chosen = data.pop('plugins', None) if isinstance(data, dict) else None
         area = data.pop('area', None) if isinstance(data, dict) else None
 
+        # The quick start (docs/PREBUILT.md): the firmware GitHub made ahead, with the plugins that are in it.
+        ready_made = None
+        if isinstance(data, dict) and data.get('prebuilt') is True:
+            ready_made = await self.manager.firmware.prebuilt.of(data.get('board'), data['language'], data.get('choices'),
+                                                                 data.get('chip_revision'))
+            if ready_made['state'] != 'ready':
+                state = 'missing' if ready_made['state'] == 'off' else ready_made['state']
+                raise ValueError(t(f'addon.errors.firmware.prebuilt.{state}'))
+            chosen = {'add': [plugin['id'] for plugin in ready_made['plugins']]}
+
         def prepared(made):
             self.manager.rooms.ask(data['name'], area)
             if isinstance(chosen, dict) and core.plugins_enabled():
                 try:
-                    self.manager.plugins.start_with(made['file'], data['name'], data.get('board'), chosen)
+                    self.manager.plugins.start_with(made['file'], data['name'], data.get('board'), chosen,
+                                                         (ready_made or {}).get('plugins'))
                 except Exception as error:  # noqa: BLE001 - the screen is made without them; its card suggests them again
                     LOG.warning('The plugins chosen for %s did not go into its first build: %s', made['file'], error)
         return web.json_response(self.manager.firmware.install(data, prepared=prepared))
+
+    async def prebuilt(self, request):
+        """New screen's question how the firmware is made: whether GitHub has it ready for this board and language."""
+        return web.json_response(await self.manager.firmware.prebuilt.of(request.match_info['board'], self.manager.region.language()))
 
     async def wifi(self, request):
         """New screen → Wi-Fi: another network or password in ESPHome's secrets.yaml (app 0.4.32), for a screen that did

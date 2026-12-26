@@ -10,8 +10,8 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
-import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest,
-  roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type SizeFilter } from "../model/installer";
+import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, quickStateOf,
+  roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
 import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
 import { flashSupport } from "../flasher/logic";
@@ -91,6 +91,24 @@ export function useInstaller() {
       for (const plugin of suggested.value) if (!(plugin.id in picks)) picks[plugin.id] = true;
     } catch (err: any) { console.error("Asking which plugins go with the board failed:", err); }
   }, { immediate: true });
+  // The firmware GitHub made ahead (docs/PREBUILT.md): asked for a recommended board, and again every half minute while
+  // GitHub is still at it. The quick start is chosen whenever it can be, until the person says otherwise.
+  const prebuilt = ref<PrebuiltOffer | null>(null);
+  const wayPicked = ref<"quick" | "build" | null>(null);
+  async function askPrebuilt() {
+    const board = form.board;
+    if (!board || !boards.value[board]?.recommended) { prebuilt.value = null; return; }
+    let found: PrebuiltOffer | null = { state: "missing" };
+    try { found = await send(`boards/${encodeURIComponent(board)}/prebuilt`, "GET") || found; } catch (err: any) { console.error("Asking for the prebuilt firmware failed:", err); }
+    // An app that has none at all (a fork, a local copy) does not ask: every screen gets a build of its own there.
+    if (form.board === board) prebuilt.value = found && (found.state as string) !== "off" ? found : null;
+  }
+  const quickState = computed(() => quickStateOf(prebuilt.value, choices.value.some((choice) => (form.choices[choice.key] ?? choice.options[0]) !== choice.options[0])));
+  const quickReady = computed(() => quickState.value === "ready");
+  const way = computed({ get: () => (quickReady.value && wayPicked.value !== "build" ? "quick" : "build"), set: (chosen: "quick" | "build") => { wayPicked.value = chosen; } });
+  const quick = computed(() => way.value === "quick");
+  const askAgain = window.setInterval(() => { if (installer.view === "setup" && prebuilt.value?.state === "building" && !document.hidden) void askPrebuilt(); }, 30000);
+  onBeforeUnmount(() => window.clearInterval(askAgain));
   // The boards and everything said about them come from the add-on (boards.yaml and the board files, through
   // boards.json): the list, each board's glass drawn to one scale, its abilities, its choices. Nothing here names a board.
   const boards = computed<Record<string, BoardChoice>>(() => data.value?.boards || {});
@@ -124,6 +142,7 @@ export function useInstaller() {
   // Another way of hanging starts at that way's own grid.
   watch(() => form.orientation, bestGrid);
   const siblings = computed(() => familyOf(boardRows.value, chosen.value));
+  watch(() => [form.board, !!boards.value[form.board]] as const, () => { prebuilt.value = null; void askPrebuilt(); }, { immediate: true });
   // Names the screens this app knows already carry (app 0.2.123), said before anything is built.
   const clash = computed(() => nameClash(data.value?.taken || { nodes: [], prefixes: [] }, form.friendly_name, form.name));
   // The room it stands in (Home Assistant's area), which Tessera sets once Home Assistant has the screen: the one its
@@ -164,7 +183,7 @@ export function useInstaller() {
   // The steps this screen asks, and the one it is at.
   const asksModel = computed(() => familyOf(boardRows.value, chosen.value).length > 1 || choices.value.length > 0);
   const stages = computed<InstallStage[]>(() => installStages({ model: asksModel.value, hang: orientations.value.length > 0,
-    plugins: suggested.value.length > 0, wifi: askWifi.value }));
+    way: !!prebuilt.value, plugins: suggested.value.length > 0 && !quick.value, wifi: askWifi.value }));
   const stage = computed<InstallStage>(() => stages.value[step.value - 1] || "connect");
   async function refresh() {
     try { await firmware.refresh(); } catch (e: any) { note.value = e.message; }
@@ -344,9 +363,9 @@ export function useInstaller() {
   }
   async function build(browser: boolean) {
     try {
-      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser });
+      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser, prebuilt: quick.value });
       // What stayed ticked on the Plugins step goes into the first firmware; what was unticked is not suggested again.
-      if (suggested.value.length) payload.plugins = pluginChoice(suggested.value, picks);
+      if (suggested.value.length && !payload.prebuilt) payload.plugins = pluginChoice(suggested.value, picks);
       // The chip's silicon revision, read from the board on the cable: the first firmware is built for it, so a board
       // with the newer ESP32-P4 silicon starts as well as one with the older (docs/CHIP_REVISIONS.md).
       if (browser && flash.state.revision !== null) payload.chip_revision = flash.state.revision;
@@ -362,7 +381,11 @@ export function useInstaller() {
       if (browser) flash.cancel();
     }
   }
-  async function retry(every = false) {
+  /** The quick start could not be fetched: the same screen, built after all. */
+  async function buildInstead() { await retry(false, false); }
+  /** `ready`: whether the firmware GitHub made ahead goes on; left out, what was chosen for this screen stands. */
+  async function retry(every = false, ready?: boolean) {
+    const how = ready === undefined ? {} : { prebuilt: ready };
     try {
       if (installer.browser) {
         // Again from this click: pick the port, then write the image that is already built, wait for the one that is
@@ -370,7 +393,7 @@ export function useInstaller() {
         if (!(await flash.connect(installer.chip || chosen.value?.chip, every))) return;
         installer.paused = false;
         if (job.value && (job.value.state === "success" || !builds.lineEnded(job.value))) return;
-        showProgress(await builds.askBuild({ file: installer.file!, action: "download", chip_revision: flash.state.revision }));
+        showProgress(await builds.askBuild({ file: installer.file!, action: "download", chip_revision: flash.state.revision, ...how }));
         return;
       }
       if (!download.value) {
@@ -379,8 +402,8 @@ export function useInstaller() {
         if (!fresh.includes(installer.target) && fresh.length === 1) installer.target = fresh[0];
       }
       showProgress(await builds.askBuild(download.value
-        ? { file: installer.file!, action: "download" }
-        : { file: installer.file!, action: "install", target: installer.target }));
+        ? { file: installer.file!, action: "download", ...how }
+        : { file: installer.file!, action: "install", target: installer.target, ...how }));
     } catch (err: any) {
       ui.toast(err.message);
     }
@@ -461,7 +484,7 @@ export function useInstaller() {
     browse, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
     boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival, tied,
-    submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
+    prebuilt, quickState, quickReady, way, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
   });
 }
 /** What the add-on knows of the board on the cable: the screen Home Assistant has with its MAC (boards/known). */

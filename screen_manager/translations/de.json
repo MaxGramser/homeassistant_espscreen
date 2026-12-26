@@ -1010,7 +1010,14 @@
         "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
-        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
+        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2.",
+        "prebuilt": {
+          "building": "GitHub erstellt den Schnellstart dieser Version noch. Versuche es später erneut oder erstelle die Software selbst.",
+          "missing": "Der Schnellstart ist gerade nicht verfügbar. Erstelle die Software selbst.",
+          "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht. Erstelle die Software selbst.",
+          "choice": "Der Schnellstart ist für eine andere Version dieses Bildschirms. Erstelle die Software selbst.",
+          "revision": "Der Schnellstart passt nicht zum Chip auf diesem Board. Erstelle die Software selbst."
+        }
       },
       "updates": {
         "automatic": "Wähle für automatische Updates an oder aus.",
@@ -4561,14 +4568,16 @@
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
           "wifi_calibrate": "Er startet und verbindet sich mit deinem Wi-Fi. Zuerst bittet er dich, auf ein paar Fadenkreuze zu tippen: So lernt er, wo dein Finger ist.",
-          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun."
+          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun.",
+          "build_quick": "Die fertige Software wird geholt und bekommt Name und WLAN deines Bildschirms. Das dauert meist weniger als eine Minute."
         },
         "steps": {
           "build": "Software erstellen",
           "write": "Auf den Bildschirm spielen",
           "write_self": "Du spielst sie auf den Bildschirm",
           "wifi": "Starten und mit deinem Wi-Fi verbinden",
-          "ha": "Zu Home Assistant hinzufügen"
+          "ha": "Zu Home Assistant hinzufügen",
+          "build_quick": "Software wird vorbereitet"
         },
         "may_close": "du kannst dieses Fenster schließen",
         "keep_open_title": "Lass Tessera offen",
@@ -4588,6 +4597,32 @@
           "wifi": "In deinem WLAN",
           "ha": "In Home Assistant",
           "actions": "Darf dein Zuhause steuern"
+        },
+        "way": {
+          "title": "Wie möchtest du ihn installieren?",
+          "lead": "Die Software für diesen Bildschirm ist fertig. Der Schnellstart ist am besten, außer du willst gleich Plugins oder hast eigenes YAML.",
+          "lead_build": "Die Software für diesen Bildschirm wird erst für dich erstellt. Das funktioniert genauso gut, dauert nur länger.",
+          "quick": "Schnellstart",
+          "quick_detail": "Fertige Software, in wenigen Minuten auf deinem Bildschirm.",
+          "recommended": "Empfohlen",
+          "build": "Selbst erstellen",
+          "build_detail": "Erst für diesen Bildschirm erstellt, dann installiert.",
+          "build_instead": "Doch selbst erstellen",
+          "points": {
+            "ready": "Nichts muss erstellt werden, deshalb geht es sehr schnell",
+            "own": "Bekommt Name, WLAN und Sprache deines Bildschirms",
+            "camera": "Screen camera ist enthalten",
+            "later": "Plugins kannst du später mit einem Update hinzufügen",
+            "plugins": "Wähle jetzt Plugins, dann sind sie gleich dabei",
+            "override": "Nötig, wenn du eigenes YAML nutzt (lokaler Override)",
+            "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
+          },
+          "why": {
+            "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
+            "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
+            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software.",
+            "choice": "Der Schnellstart ist für die häufigste Version dieses Bildschirms. Deine braucht eigene Software."
+          }
         }
       },
       "no_usb": {

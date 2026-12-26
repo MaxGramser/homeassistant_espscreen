@@ -1010,7 +1010,14 @@
         "build_ended": "Esta compilação já terminou.",
         "log_gone": "Este registo de compilação já não é guardado.",
         "friendly_name_quote": "O nome de um ecrã não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
-        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2."
+        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2.",
+        "prebuilt": {
+          "building": "O GitHub ainda está a criar o início rápido desta versão. Tenta mais tarde ou cria o software tu mesmo.",
+          "missing": "O início rápido não está disponível neste momento. Cria o software tu mesmo.",
+          "language": "O início rápido não tem as letras do teu idioma. Cria o software tu mesmo.",
+          "choice": "O início rápido é para outra versão deste ecrã. Cria o software tu mesmo.",
+          "revision": "O início rápido não serve para o chip desta placa. Cria o software tu mesmo."
+        }
       },
       "updates": {
         "automatic": "Escolha se as atualizações automáticas ficam ativadas ou desativadas.",
@@ -4561,14 +4568,16 @@
           "write_self": "Transfira o ficheiro e ponha-o no ecrã com o ESPHome Web. Esta página vê o ecrã assim que ele estiver no seu Wi-Fi.",
           "wifi": "Inicia e liga-se ao seu Wi-Fi. Isto demora normalmente menos de um minuto.",
           "wifi_calibrate": "Inicia e liga-se ao seu Wi-Fi. Primeiro pede-lhe que toque em algumas cruzes no ecrã: assim aprende onde está o seu dedo.",
-          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada."
+          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada.",
+          "build_quick": "O software já pronto é transferido e recebe o nome e o Wi-Fi do teu ecrã. Normalmente demora menos de um minuto."
         },
         "steps": {
           "build": "A criar o software",
           "write": "A pôr no ecrã",
           "write_self": "Você põe no ecrã",
           "wifi": "A iniciar e a ligar ao seu Wi-Fi",
-          "ha": "A adicionar ao Home Assistant"
+          "ha": "A adicionar ao Home Assistant",
+          "build_quick": "A preparar o software"
         },
         "may_close": "pode fechar esta janela",
         "keep_open_title": "Mantenha o Tessera aberto",
@@ -4588,6 +4597,32 @@
           "wifi": "No seu Wi-Fi",
           "ha": "No Home Assistant",
           "actions": "Pode controlar a sua casa"
+        },
+        "way": {
+          "title": "Como o queres instalar?",
+          "lead": "O software para este ecrã está pronto. O início rápido é o melhor, a não ser que queiras já plugins ou tenhas o teu próprio YAML.",
+          "lead_build": "O software deste ecrã é primeiro criado para ti. Funciona igualmente bem, só demora mais.",
+          "quick": "Início rápido",
+          "quick_detail": "Software já pronto, no teu ecrã em poucos minutos.",
+          "recommended": "Recomendado",
+          "build": "Criar tu mesmo",
+          "build_detail": "Primeiro criado para este ecrã, depois instalado.",
+          "build_instead": "Criar mesmo assim",
+          "points": {
+            "ready": "Não há nada para criar, por isso instala-se muito depressa",
+            "own": "Recebe o nome, o Wi-Fi e o idioma do teu ecrã",
+            "camera": "Screen camera está incluído",
+            "later": "Podes adicionar plugins mais tarde, com uma atualização",
+            "plugins": "Escolhe plugins agora e ficam logo incluídos",
+            "override": "Necessário se usas o teu próprio YAML (override local)",
+            "slow": "Lento: muitas vezes 5 a 20 minutos antes de instalar"
+          },
+          "why": {
+            "building": "O GitHub ainda está a criar o início rápido desta versão. Pode demorar meia hora. Esta página vê quando estiver pronto, ou cria-o tu agora.",
+            "missing": "O início rápido não está disponível neste momento. Podes sempre criar o software tu mesmo.",
+            "language": "O início rápido não tem as letras do teu idioma, por isso este ecrã recebe software próprio.",
+            "choice": "O início rápido é para a versão mais comum deste ecrã. A tua precisa de software próprio."
+          }
         }
       },
       "no_usb": {

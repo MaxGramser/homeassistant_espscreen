@@ -1010,7 +1010,14 @@
         "build_ended": "Ez a fordítás már befejeződött.",
         "log_gone": "Ezt a fordítási naplót már nem őrizzük.",
         "friendly_name_quote": "A kijelző neve nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
-        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez."
+        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez.",
+        "prebuilt": {
+          "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Próbáld később, vagy készítsd el magad.",
+          "missing": "A gyors kezdés most nem érhető el. Készítsd el magad.",
+          "language": "A gyors kezdésben nincsenek meg a nyelved betűi. Készítsd el magad.",
+          "choice": "A gyors kezdés a kijelző másik változatához való. Készítsd el magad.",
+          "revision": "A gyors kezdés nem illik az ezen a panelen lévő chiphez. Készítsd el magad."
+        }
       },
       "updates": {
         "automatic": "Kapcsold be vagy ki az automatikus frissítéseket.",
@@ -4561,14 +4568,16 @@
           "write_self": "Töltsd le a fájlt, és told fel a kijelzőre az ESPHome Weben keresztül. Ez az oldal akkor látja a kijelzőt, amint csatlakozik a Wi-Fi-dhez.",
           "wifi": "Elindul, és csatlakozik a Wi-Fi-dhez. Ez általában egy percnél is rövidebb ideig tart.",
           "wifi_calibrate": "Elindul, és csatlakozik a Wi-Fi-dhez. Először megkér, hogy koppints néhány célkeresztre a kijelzőn: így tanulja meg, hol van az ujjad.",
-          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd."
+          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd.",
+          "build_quick": "A kész szoftver letöltődik, és megkapja a kijelző nevét és Wi-Fi-jét. Ez általában egy percnél rövidebb."
         },
         "steps": {
           "build": "Szoftver készítése",
           "write": "Feltöltés a kijelzőre",
           "write_self": "Te tolod fel a kijelzőre",
           "wifi": "Indulás és csatlakozás a Wi-Fi-dhez",
-          "ha": "Hozzáadás a Home Assistanthoz"
+          "ha": "Hozzáadás a Home Assistanthoz",
+          "build_quick": "A szoftver előkészítése"
         },
         "may_close": "bezárhatod ezt az ablakot",
         "keep_open_title": "Hagyd nyitva a Tesserát",
@@ -4588,6 +4597,32 @@
           "wifi": "A Wi-Fi-hálózatodon",
           "ha": "A Home Assistantben",
           "actions": "Vezérelheti az otthonodat"
+        },
+        "way": {
+          "title": "Hogyan szeretnéd telepíteni?",
+          "lead": "A kijelző szoftvere készen áll. A gyors kezdés a legjobb, hacsak nem szeretnél rögtön bővítményeket, vagy nincs saját YAML-od.",
+          "lead_build": "A kijelző szoftvere először elkészül neked. Ugyanolyan jól működik, csak tovább tart.",
+          "quick": "Gyors kezdés",
+          "quick_detail": "Kész szoftver, néhány perc alatt a kijelzőn.",
+          "recommended": "Ajánlott",
+          "build": "Saját készítés",
+          "build_detail": "Először elkészül ehhez a kijelzőhöz, aztán települ.",
+          "build_instead": "Mégis saját készítés",
+          "points": {
+            "ready": "Semmit sem kell elkészíteni, ezért nagyon gyorsan települ",
+            "own": "Megkapja a kijelző nevét, Wi-Fi-jét és nyelvét",
+            "camera": "A Screen camera benne van",
+            "later": "Bővítményeket később is hozzáadhatsz, egy frissítéssel",
+            "plugins": "Válassz most bővítményeket, és rögtön benne lesznek",
+            "override": "Saját YAML-hoz (helyi override) ez kell",
+            "slow": "Lassú: gyakran 5–20 perc, mire települhet"
+          },
+          "why": {
+            "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
+            "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",
+            "language": "A gyors kezdésben nincsenek meg a nyelved betűi, ezért ez a kijelző saját szoftvert kap.",
+            "choice": "A gyors kezdés a kijelző leggyakoribb változatához való. A tiédnek saját szoftver kell."
+          }
         }
       },
       "no_usb": {

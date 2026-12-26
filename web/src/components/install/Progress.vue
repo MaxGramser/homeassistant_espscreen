@@ -33,6 +33,8 @@ const logBox = ref<HTMLElement | null>(null);
 useStickToBottom(logBox, () => install.logs.length, { near: 40 });
 
 const name = computed(() => install.installer.friendly);
+// The firmware GitHub made ahead goes on (docs/PREBUILT.md): it is fetched, not built.
+const quick = computed(() => !!install.job?.prebuilt);
 const saved = computed(() => install.installer.view === "done" && !install.installer.build);
 const ready = computed(() => install.journey.done);
 // From this browser the page itself writes the firmware once it is built: until it is on the screen, closing Tessera
@@ -62,9 +64,9 @@ const lead = computed(() => {
   if (install.arrival === "missing" || install.arrival === "failed") return "";
   if (waits.value) return install.progressDetail;
   if (now.value === "wifi" && install.installer.calibrate) return t("editor.installer.flow.lead.wifi_calibrate");
-  return t(`editor.installer.flow.lead.${now.value === "write" && install.download ? "write_self" : install.installer.browser && now.value === "build" ? "build_browser" : now.value || "build"}`);
+  return t(`editor.installer.flow.lead.${now.value === "write" && install.download ? "write_self" : now.value === "build" && quick.value ? "build_quick" : install.installer.browser && now.value === "build" ? "build_browser" : now.value || "build"}`);
 });
-const stepName = (key: string) => t(`editor.installer.flow.steps.${key === "write" && install.download ? "write_self" : key}`);
+const stepName = (key: string) => t(`editor.installer.flow.steps.${key === "write" && install.download ? "write_self" : key === "build" && quick.value ? "build_quick" : key}`);
 // The page's own check stands beside the screen once it is ready, so the drawing itself keeps quiet then.
 const artState = computed(() => (ready.value ? "idle" : failed.value ? "failed" : paused.value ? "idle" : "working"));
 // The board's own steps, one page each, between "it works" and the last page. The page of a step stays until someone
@@ -205,6 +207,7 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
       </template>
       <template v-else-if="!install.running && !install.ok">
         <button type="button" class="ob-go" id="install-retry" @click="install.retry()">{{ t("editor.installer.retry") }}</button>
+        <button v-if="quick && install.job?.state === 'failed'" type="button" class="ob-quiet" id="install-build" :disabled="install.flash.busy()" @click="install.buildInstead">{{ t("editor.installer.flow.way.build_instead") }}</button>
         <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.reset">{{ t("editor.installer.start_over") }}</button>
       </template>
       <template v-else-if="saved">

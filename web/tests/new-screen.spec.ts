@@ -21,8 +21,8 @@ const ESP = "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_AA-if00"
 const ZIGBEE = "/dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_9c2a-if00-port0";
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await new Promise((done) => setTimeout(done, 0)); };
 
-type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[]; areas?: any[] };
-function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [], areas = [] }: Addon = {}) {
+type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[]; areas?: any[]; prebuilt?: any };
+function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [], areas = [], prebuilt = { state: "off" } }: Addon = {}) {
   const calls: { url: string; method: string; body?: any }[] = [];
   const pending = { file: "hall.yaml", friendly: "Hall", node: "hall", installed: true, seen: false };
   vi.stubGlobal("fetch", vi.fn((url: string, options: any = {}) => {
@@ -34,6 +34,7 @@ function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = nu
     if (path.includes("inventory")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...useInventoryStore().inventory, line: asked && job ? [job] : [] }) });
     if (path.endsWith("api/shops")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ shops }) });
     if (path.endsWith("plugins/suggested")) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify({ plugins: suggested })), json: () => Promise.resolve({ plugins: suggested }) });
+    if (path.endsWith("/prebuilt")) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(prebuilt)), json: () => Promise.resolve(prebuilt) });
     const answer = path.endsWith("firmware/profiles") ? { file: "hall.yaml", api_key: "k", build: job } : path.endsWith("firmware/jobs") ? job : { state: "ready" };
     return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(answer)), json: () => Promise.resolve(answer) });
   }));
@@ -289,6 +290,52 @@ describe("New screen, one question a step", () => {
     await next(view);
     await submit(view);
     expect(profile()).toMatchObject({ wifi_ssid: "Home", wifi_password: "pw" });
+  });
+});
+
+describe("New screen, the quick start (docs/PREBUILT.md)", () => {
+  const CAMERA = { id: "screen_camera", name: { en: "Screen camera" }, summary: { en: "The camera of the screen." }, version: "0.8.0", why: "camera", image: null };
+  async function toWay(prebuilt: any, more: Addon = {}) {
+    const opened = await open({ prebuilt, ...more });
+    await next(opened.view);
+    await opened.view.find("#friendly_name").setValue("Hall");
+    await next(opened.view);
+    expect(at(opened.view)).toBe("way");
+    return opened;
+  }
+  const chosen = (view: ReturnType<typeof mount>) => view.find(".way-card.chosen").attributes("data-way");
+
+  it("is chosen when it is there, brings its own plugins, and is sent with the profile", async () => {
+    const { view, profile } = await toWay({ state: "ready", plugins: [{ id: "screen_camera", version: "0.8.0" }] }, { suggested: [CAMERA] });
+    expect(chosen(view)).toBe("quick");
+    expect(view.find('[data-way="quick"]').text()).toContain(t("editor.installer.flow.way.points.camera"));
+    expect(view.find('[data-way="build"]').text()).toContain(t("editor.installer.flow.way.points.slow"));
+    await next(view);
+    expect(at(view)).toBe("cable");
+    await next(view);
+    await submit(view);
+    expect(profile().prebuilt).toBe(true);
+    expect(profile().plugins).toBeUndefined();
+  });
+
+  it("asks about the plugins when a person builds it themselves", async () => {
+    const { view } = await toWay({ state: "ready" }, { suggested: [CAMERA] });
+    await view.find('input[name="way"][value="build"]').setValue();
+    await flush();
+    expect(chosen(view)).toBe("build");
+    await next(view);
+    expect(at(view)).toBe("plugins");
+  });
+
+  it.each(["building", "missing", "language"])("says why it is not there (%s), and building goes on as always", async (state) => {
+    const { view, profile } = await toWay({ state });
+    expect(chosen(view)).toBe("build");
+    expect(view.find('input[name="way"][value="quick"]').attributes("disabled")).toBeDefined();
+    expect(view.find("#way-why").text()).toContain(t(`editor.installer.flow.way.why.${state}`));
+    await next(view);
+    await next(view);
+    await submit(view);
+    expect(profile().prebuilt).toBeUndefined();
   });
 });
 

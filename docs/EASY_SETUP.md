@@ -106,7 +106,11 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
-   - **This screen can do more.** Only for a board with hardware a plugin makes work, such as a camera (see
+   - **How do you want to install it?** Only for the recommended boards. The **quick start** puts on software that GitHub
+     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. **Build it yourself** makes
+     the software for this screen first, often 5 to 20 minutes; you need it to start with plugins or with a local
+     override. When the quick start is not there, the page says why ([PREBUILT.md](PREBUILT.md)).
+   - **This screen can do more.** Not with the quick start, which has its own. Only for a board with hardware a plugin makes work, such as a camera (see
      [PLUGINS.md](PLUGINS.md)): each plugin with a switch, on to begin with.
    - **Which Wi-Fi will it join?** Only when `wifi_ssid` and `wifi_password` are not in the ESPHome `secrets.yaml`
      yet, or the file doesn't exist. Tessera only adds the missing lines to `secrets.yaml`; comments and other

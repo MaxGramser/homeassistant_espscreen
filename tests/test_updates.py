@@ -160,6 +160,7 @@ class FakeFirmware:
                       'kitchen.yaml': {'node': 'kitchen', 'friendly': 'Kitchen'}}
 
     def profile_names(self): return self.names
+    def takes_prebuilt(self, data): return False
 
     # A screen's last image against its slot (Firmware.image_room): none here, these profiles were never built.
     def image_room(self, name, word=None): return None
