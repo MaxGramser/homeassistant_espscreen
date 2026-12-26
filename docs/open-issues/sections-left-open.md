@@ -24,7 +24,7 @@ is worth a tile, a section gets a price in `ui_scale.h`'s tile memory table and 
 
 ### Solved
 2026-11-16. Measured by the sizes on the chip (riscv32 build of the records): a section keeps 60 bytes in its page's
-list and 20 in the list of what is drawn, both now reserved exactly (`page_receiver.cpp`, `sections::make`), and its title
+list and 20 in the list of what is drawn, both now reserved exactly (`receive_layout.h`, `sections::make`), and its title
 and summary, a heap block each once longer than 15 bytes, at most 216 bytes inside the chip. Its four LVGL objects are
 about 1 KB in PSRAM, where LVGL allocates on the boards that draw sections, and stay out of the budget. A section costs
 224 bytes (`catalogue/_tile.yaml` `section`, `tile_memory::page_cost`, `core.page_cost`, `pageCost` in
@@ -45,7 +45,7 @@ the JC4880P443 shares the preview's 217 dpi look with the Waveshare 4.3 inch, wh
 
 ## Not tested at the receiver
 
-The screen's own reading of a page's `sections` and of a `sums` update (`page_receiver.cpp`, about lines 310 and 345)
+The screen's own reading of a page's `sections` and of a `sums` update (`receive_layout.h`)
 and the change of a screen's hello in the middle of a delivery (`page_delivery.py`, the `sections` feature turning on)
 are only exercised whole, by `tools/render/sections.py`. A malformed `sections` array, a section past the grid and a
 `sums` update for a page without sections have no test of their own.

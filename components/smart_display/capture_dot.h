@@ -1,13 +1,15 @@
 #pragma once
-// The screen's own camera in use (docs/PICTURES.md "Capture", plugin API 0.17; docs/PICTURE_ARCHITECTURE.md, section 3.8).
-// A dot in the glass's top right corner, on top of everything (LVGL's system layer: pages, cards, the full view, the
-// screensaver), while the screen's own camera is in use: Home Assistant taking pictures or a stream of it, which the core
-// sees by itself on the camera with the id ts_camera (the feature `camera`, smart_display.register_plugin binds it
-// through plugin_host::watch_camera), or a plugin that uses it on the screen itself (tessera::capturing). No plugin or
-// setting takes it away. Solid while anyone watches (Home Assistant, or a plugin's Capture::CAMERA); a ring of the same
-// size while the camera only senses on the screen (Capture::SENSING, plugin API 0.20: a light level, motion), so a
-// glance tells "seen" from "counted". It lies in the top bar's row, so it never lies over a live picture (live_view.h
-// stops one under anything LVGL draws); a call's view has no bar and keeps its picture below the dot (camera_dot::bottom). The rule is the screen's, not a plugin's: the plugin API only reports to it.
+// The screen's own camera in use (docs/PICTURES.md "Capture", plugin API 0.17; docs/PICTURE_ARCHITECTURE.md,
+// section 3.8). A dot in the glass's top right corner, on top of everything (LVGL's system layer: pages, cards, the
+// full view, the screensaver), while the screen's own camera is in use: Home Assistant taking pictures or a stream of
+// it, which the core sees by itself on the camera with the id ts_camera (the feature `camera`,
+// smart_display.register_plugin binds it through plugin_host::watch_camera), or a plugin that uses it on the screen
+// itself (tessera::capturing). No plugin or setting takes it away. Solid while anyone watches (Home Assistant, or a
+// plugin's Capture::CAMERA); a ring of the same size while the camera only senses on the screen (Capture::SENSING,
+// plugin API 0.20: a light level, motion), so a glance tells "seen" from "counted". It lies in the top bar's row, so it
+// never lies over a live picture (live_view.h stops one under anything LVGL draws); a call's view has no bar and keeps
+// its picture below the dot (camera_dot::bottom). The rule is the screen's, not a plugin's: the plugin API only reports
+// to it.
 //
 // Included by plugin_host.cpp alone, in a build with a plugin (a camera is always a plugin's).
 #include <algorithm>
@@ -37,11 +39,13 @@ struct User {
   const tessera::Plugin *plugin;
   bool sensing;
 };
+
 inline std::vector<User> &users() {
   static std::vector<User> list;
   return list;
 }
-inline uint32_t picture_at = 0;   // millis() of the camera's last picture to Home Assistant, 0 before the first
+
+inline uint32_t picture_at = 0;  // millis() of the camera's last picture to Home Assistant, 0 before the first
 inline bool streaming = false;
 inline lv_obj_t *dot = nullptr;
 inline bool dot_dark = false;
@@ -54,16 +58,23 @@ inline State state(uint32_t now) {
     sensing = true;
   }
   // Signed: a picture may come after the caller took its `now`, and the dot must not blink for that.
-  if (picture_at && static_cast<int32_t>(now - picture_at) < static_cast<int32_t>(streaming ? STREAM_QUIET_MS : PICTURE_IN_USE_MS)) return WATCHED;
+  if (picture_at &&
+      static_cast<int32_t>(now - picture_at) < static_cast<int32_t>(streaming ? STREAM_QUIET_MS : PICTURE_IN_USE_MS))
+    return WATCHED;
   return sensing ? SENSING : OFF;
 }
+
 inline bool in_use(uint32_t now) { return state(now) != OFF; }
 // The dot goes once the camera's last picture is old and no plugin uses it, and takes the look's colour (every 250 ms
 // from the plugin host's tick, and at once when the camera is heard or a plugin says so).
 inline void update(uint32_t now) {
   const State now_state = state(now);
   if (now_state == OFF) {
-    if (dot) { lv_obj_delete(dot); dot = nullptr; ESP_LOGI("plugins", "the camera is no longer in use"); }
+    if (dot) {
+      lv_obj_delete(dot);
+      dot = nullptr;
+      ESP_LOGI("plugins", "the camera is no longer in use");
+    }
     return;
   }
   if (!dot) {
@@ -77,8 +88,8 @@ inline void update(uint32_t now) {
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
     lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -camera_dot::margin(), camera_dot::margin());
     lv_obj_set_style_border_width(dot, std::max(1, d / 5), 0);  // the ring's line, a fifth of the dot
-    dot_dark = !theme::dark;          // coloured below
-    dot_ring = now_state != SENSING;  // shaped below
+    dot_dark = !theme::dark;                                    // coloured below
+    dot_ring = now_state != SENSING;                            // shaped below
     ESP_LOGI("plugins", "the camera is in use: the dot shows");
   }
   if (dot_dark != theme::dark) {
@@ -101,8 +112,14 @@ inline void update(uint32_t now) {
 class Watch : public esphome::camera::CameraListener {
  public:
   void on_camera_image(const std::shared_ptr<esphome::camera::CameraImage> &) override { seen(); }
-  void on_stream_start() override { streaming = true; seen(); }
-  void on_stream_stop() override { streaming = false; update(esphome::millis()); }
+  void on_stream_start() override {
+    streaming = true;
+    seen();
+  }
+  void on_stream_stop() override {
+    streaming = false;
+    update(esphome::millis());
+  }
 
  private:
   static void seen() {
@@ -110,6 +127,7 @@ class Watch : public esphome::camera::CameraListener {
     update(picture_at);
   }
 };
+
 inline void watch(esphome::camera::Camera *camera) {
   static Watch watcher;
   if (camera) camera->add_listener(&watcher);

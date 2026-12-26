@@ -71,6 +71,10 @@ class HostBuild(unittest.TestCase):
                 for path in (mirror / 'packages').rglob('*.yaml'):
                     blocks = set(re.findall(r'(?m)^([a-z_0-9]+):', path.read_text()))
                     self.assertFalse(blocks & set(host.HARDWARE_BLOCKS + host.AUDIO_BLOCKS), f'{item.key}: {path.name}')
+                    # An `!extend` of the touch panel stays, without the lines and the range of the board's own.
+                    for _, start, end in host.blocks_of(path.read_text(), 'touchscreen'):
+                        self.assertNotRegex(path.read_text()[start:end], r'(?m)^    (reset_pin|interrupt_pin|calibration):',
+                                            f'{item.key}: {path.name}')
                     if host.audio_package(path.relative_to(mirror / 'packages')):
                         self.assertEqual(blocks, {'font'}, f'{item.key}: {path}')
                         self.assertNotIn('!include', path.read_text(), f'{item.key}: {path}')

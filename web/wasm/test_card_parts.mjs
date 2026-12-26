@@ -62,6 +62,7 @@ const CASES = [
 
 async function screen(shape) {
   const m = await createFirmware();
+  m._preview_still(1);  // pictures are compared: what moves by itself stands at its first drawing
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

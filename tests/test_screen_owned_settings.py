@@ -26,15 +26,19 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import core  # noqa: E402
+from firmware_sources import tight  # noqa: E402
 from core import (FIRMWARE_VERSION, SETTING_ENTITIES, SETTING_ENTITIES_MIN_FIRMWARE, SETTING_RULES, forecast_kinds,  # noqa: E402
                   setting_action, setting_entities, setting_from_state, validate_settings)
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    import server
+    from home_assistant import actions
     from aiohttp import WSMsgType
     from aiohttp.test_utils import TestClient, TestServer
-    from server import ANSWER_RETRY_SECONDS, HomeAssistant, Manager, Refused, create_app
+    from home_assistant import HomeAssistant, Refused
+    from manager import Manager
+    from manager.delivery import ANSWER_RETRY_SECONDS
+    from server import create_app
 
 # Every board, as a checkout builds it and as a screen installed from ESP Screens does.
 PROFILES = {board: profile for board, _, profile in profiles.BOARD_TABLE}
@@ -532,7 +536,7 @@ class Answers(unittest.IsolatedAsyncioTestCase):
         async def slow(kind, **data):
             await asyncio.sleep(1)
         ha.request = slow
-        with patch.object(server, 'ANSWER_TIMEOUT_SECONDS', 0.05):
+        with patch.object(actions, 'ANSWER_TIMEOUT_SECONDS', 0.05):
             with self.assertRaises(TimeoutError):
                 await ha.send('text.screen', {'v': 1, 'op': 'ping'}, 'esphome.x_screen_message', respond=True)
 
@@ -707,7 +711,7 @@ class Editor(unittest.TestCase):
         # Labels and steps as on the screen: the same rows, the same -/+ steps, the same duration ladder.
         # The labels are keys into the translations since app 0.2.90; English is the reference.
         english = json.loads((ROOT / 'screen_manager/translations/en.json').read_text(encoding='utf-8'))['screen']['settings']
-        page_labels = {english[key] for key in re.findall(r'(?:number|toggle|duration|moment|choice)\(screen_text::txt::settings_(\w+)', SCREEN_PAGE)}
+        page_labels = {english[key] for key in re.findall(r'(?:number|toggle|duration|moment|choice)\(\s*screen_text::txt::settings_(\w+)', SCREEN_PAGE)}
         script_labels = {editor_sources.text(f'screen_settings.rows.{key}') for key, _ in keys}
         # The screen page has two rows the editor has no row for (app 0.2.105): on a board whose backlight is lit
         # or dark, standby and night are drawn as a switch. It is the same setting and the same key underneath,
@@ -723,7 +727,8 @@ class Editor(unittest.TestCase):
         # own order, keeps the whole name.
         whole = {editor_sources.text('screen_settings.rows.standby_seconds')}
         self.assertEqual(whole, {'Standby after'})
-        self.assertIn('duration(screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; }', SCREEN_PAGE)
+        self.assertIn(tight('duration(screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; }'),
+                      tight(SCREEN_PAGE))
         self.assertEqual(page_labels - switch_labels - screen_only, script_labels - whole)
         # The -/+ steps and the duration ladder are run on both sides over the same edges: ladderStep and steppedSetting
         # in web/tests/settings.spec.ts, ladder_step in tests/test_settings_screen.cpp.

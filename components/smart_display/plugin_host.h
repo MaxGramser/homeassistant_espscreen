@@ -12,13 +12,15 @@
 #include "lvgl.h"
 #include "theme.h"
 #include "ui_scale.h"
-namespace esphome::camera { class Camera; }
+namespace esphome::camera {
+class Camera;
+}
 #include "roomy.h"
 
 namespace runtime_tiles {
 struct Widgets;
 struct Tile;
-}
+}  // namespace runtime_tiles
 
 // The dot that says the screen's own camera is in use (capture_dot.h): its place in the glass's top right corner, for a
 // live picture that comes up to the top of the glass, as a call's does: it may not lie under anything LVGL draws.
@@ -37,8 +39,6 @@ constexpr uint16_t PLACEHOLDER_BYTES = 64;
 bool known(const runtime_tiles::Tile &t);
 // Draws the plugin tile into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
-// The card shows something else, or goes: its plugin tile goes with it.
-void release(runtime_tiles::Widgets &w);
 // The colour the plugin tile on this card gave its card (plugin API 0.26, ui::set_card_color): a swatch, an
 // instrument's face, or the card (none given). The palette of the card takes it over the tile's own background
 // (runtime_tiles::card_face).
@@ -69,15 +69,16 @@ uint16_t bytes(const std::string &entity);
 bool pictured(const runtime_tiles::Widgets &w);
 // The places of a plugin tile's card that stream (0.17, ui::live): each with its camera's entity and whether it shows
 // the picture whole (contain); runtime_tiles streams them as it does a camera tile set to Live.
-void live_places(const runtime_tiles::Widgets &w, const std::function<void(lv_obj_t *, const std::string &, bool)> &each);
+void live_places(const runtime_tiles::Widgets &w,
+                 const std::function<void(lv_obj_t *, const std::string &, bool)> &each);
 // What the card asks for: every place with an address that lies within the card, as the parts of one picture; false
 // when there is none. Each place keeps the piece it takes in that picture, for picture_place.
 bool picture_ask(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, tile_picture::Ask &a);
 // The card's picture (an lv_image_dsc_t of the store, or nullptr for none) onto its places, each its own piece; a
 // place whose piece is not in it shows its block again.
 // The screen's own camera (docs/PICTURES.md "Capture", capture_dot.h): the core watches the camera a plugin brings as
-// ts_camera (the feature `camera`, smart_display.register_plugin calls this) and shows its dot while Home Assistant uses
-// it or a plugin says it does (tessera::capturing).
+// ts_camera (the feature `camera`, smart_display.register_plugin calls this) and shows its dot while Home Assistant
+// uses it or a plugin says it does (tessera::capturing).
 void watch_camera(esphome::camera::Camera *camera);
 void camera_dot_update(uint32_t now_ms);
 void picture_place(runtime_tiles::Widgets &w, void *picture);
@@ -91,28 +92,29 @@ bool picture_draws(const runtime_tiles::Widgets &w, const void *picture);
 // The places let go of this picture (nullptr: of every picture): another layout, or the store takes it off a page out
 // of sight. True when one did.
 bool picture_let_go(runtime_tiles::Widgets &w, const void *picture);
-// Pictures on a plugin's card over the page (plugin API 0.13): what the open card wants this round (pictures_round), the
-// app's answer to its question ("pcard", with the question's number), whether a number is its last question's, whether
-// its places draw this picture (the store frees nothing a card draws), and the full view's download going away (a board
-// without the store draws from it).
+// Pictures on a plugin's card over the page (plugin API 0.13): what the open card wants this round (pictures_round),
+// the app's answer to its question ("pcard", with the question's number), whether a number is its last question's,
+// whether its places draw this picture (the store frees nothing a card draws), and the full view's download going away
+// (a board without the store draws from it).
 void card_picture_want();
 void card_picture_answer(const std::string &card, const std::string &url, uint32_t number);
 bool card_question(uint32_t number);
 bool card_draws(const void *picture);
 void card_letgo(const void *download);
 
-// A plugin's screensaver (plugin API 0.14, plugin_api.h "A screensaver"), shown by runtime_tiles in standby when the app's
-// word names it: whether this screen has it (plugin:<plugin>.<saver>), whether one is on the glass, show one on the glass
-// `root` with the app's word for it ({"o": options, "x": what it draws from}), at the backlight's level, a new word for
-// it, the same word again (a finger's wish on the player shows in it, saver_wish), and its end (the root goes with it).
+// A plugin's screensaver (plugin API 0.14, plugin_api.h "A screensaver"), shown by runtime_tiles in standby when the
+// app's word names it: whether this screen has it (plugin:<plugin>.<saver>), whether one is on the glass, show one on
+// the glass `root` with the app's word for it ({"o": options, "x": what it draws from}), at the backlight's level, a
+// new word for it, the same word again (a finger's wish on the player shows in it, saver_wish), and its end (the root
+// goes with it).
 bool saver_known(const std::string &key);
 // The saver has the step's own picture under it (`backdrop: true`): runtime_tiles opens that picture first.
 bool saver_backdrop(const std::string &key);
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night);
 void saver_state(const roomy::Text &data);
 void saver_refresh();
-// A finger's wish (plugin API 0.31, docs/OPTIMISTIC.md "A plugin's wish") in the data of a plugin's tile, which hears of
-// its own entity and of those its options chose. Read and write are false where that data has no such value.
+// A finger's wish (plugin API 0.31, docs/OPTIMISTIC.md "A plugin's wish") in the data of a plugin's tile, which hears
+// of its own entity and of those its options chose. Read and write are false where that data has no such value.
 bool wish_read(const runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, std::string &value);
 bool wish_write(runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value);
 // The open card and popup of a plugin hear their data again, once the call that wished has returned.
@@ -120,7 +122,8 @@ void wish_shown();
 // How many parts' turns (ui::rotate) the host keeps: a test hook, so the host probe proves a deleted part leaves none.
 size_t turns_kept();
 void saver_hide();
-// Its pictures, as a card's: what it wants this round, the app's answer ("psaver"), and whether a number is its question's.
+// Its pictures, as a card's: what it wants this round, the app's answer ("psaver"), and whether a number is its
+// question's.
 void saver_picture_want();
 void saver_picture_answer(const std::string &key, const std::string &url, uint32_t number);
 bool saver_question(uint32_t number);
@@ -137,8 +140,8 @@ void before_update();
 void hello(JsonObject root);
 
 // What the core does for a plugin that only the YAML can do. tessera::wake (plugin API 0.16): the screen wakes as Home
-// Assistant's Wake button does, through the one way every wake that is not a finger takes (packages/core.yaml, the script
-// wake_from); `source` names the plugin in the log. `sensed`: the plugin's own wake, someone sensed, which waits for
-// the quiet after a standby by hand (screen_standby.h, firmware 0.64.0+); a call, a doorbell or a popup is not.
+// Assistant's Wake button does, through the one way every wake that is not a finger takes (packages/core.yaml, the
+// script wake_from); `source` names the plugin in the log. `sensed`: the plugin's own wake, someone sensed, which waits
+// for the quiet after a standby by hand (screen_standby.h, firmware 0.64.0+); a call, a doorbell or a popup is not.
 inline void (*wake)(const std::string &source, bool sensed) = nullptr;
 }  // namespace plugin_host

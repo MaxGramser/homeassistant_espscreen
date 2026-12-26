@@ -22,11 +22,13 @@ import type { PageLayout } from "../types";
 import { glassColours } from "../model/glass-colours";
 import { FIRMWARE_MARK } from "../wasm/load";
 import CanvasPicture from "./CanvasPicture.vue";
+import { useWhoDrawsStore } from "../stores/who-draws";
+import AppPreview from "./AppPreview.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
 const props = defineProps<{ glass: Glass; layout: PageLayout }>();
 const emit = defineEmits<{ failed: [message: string, final: boolean] }>();
-const inv = useInventoryStore();
+const inv = useInventoryStore(), who = useWhoDrawsStore();
 // What is kept, under a word of its own beside the editor's cards.
 const KEPT = "overview";
 // FNV-1a, as eight hex digits: a key names a picture, it does not have to be read.
@@ -46,7 +48,8 @@ const open = computed(() => {
 });
 // A firmware that drew its page stays this long at most for a picture that is slow to come (a camera), and one that draws
 // nothing is let go of.
-const LONGEST = 8000, NEVER = 20000;
+// The app may have to fetch what it draws with first (stores/who-draws.ts `preparing`).
+const LONGEST = 8000, NEVER = 20000, NEVER_BY_APP = 90000;
 // The picture shown, and what it is a picture of: one of an earlier layout stays until the new one is drawn.
 const last = shallowRef<HTMLCanvasElement | null>(null);
 watch(last, (_, before) => letGo(before), { flush: "sync" });
@@ -87,8 +90,18 @@ function rested() {
   if (!coming || !running.value) return;
   take(coming, drawing, true); drawnAt.set(drawing, Date.now()); done();
 }
+// A firmware that ended, or never came: once more, and then the app's where this browser gives up (stores/who-draws.ts).
+// What fails after that is not drawn in this visit.
+const TRIES = 2, round = ref(0);
+let tries = 0;
+function ended(message: string, final: boolean) {
+  if (final && !who.byApp) who.browserEnded();
+  if (final && tries < TRIES) { tries += 1; round.value += 1; never.start(); return; }
+  if (final) done();
+  emit("failed", message, final);
+}
 const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
-const never = useTimeoutFn(() => { gaveUp.value = true; done(); }, NEVER, { immediate: false });
+const never = useTimeoutFn(() => { gaveUp.value = true; done(); }, () => (who.byApp ? NEVER_BY_APP : NEVER), { immediate: false });
 // Looked for in the keeping first, this browser's and then the app's, and then drawn, when the screen is in sight and
 // the firmware did not draw it a moment ago (FRESH). The looking takes a moment (the app is asked over the network), and
 // the screen may come in sight meanwhile: nothing is drawn before the looking is done, or a phone would show an empty
@@ -123,7 +136,7 @@ async function show() {
     if (gone || key.value !== wanted || leave || !seen.value || current(wanted)) return;
   }
   drawing = wanted; due.value = true;
-  leave = takeTurn(() => { running.value = true; never.start(); });
+  leave = takeTurn(() => { tries = 0; running.value = true; never.start(); });
 }
 watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
 // A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
@@ -149,8 +162,8 @@ export const forgetDrawn = () => drawnAt.clear();
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
     <span v-else-if="!first.busy" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->
-    <FirmwarePreview v-if="running" :key="drawing" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
-      @failed="(message: string, final: boolean) => { if (final) done(); emit('failed', message, final); }" />
+    <component :is="who.byApp ? AppPreview : FirmwarePreview" v-if="running" :key="`${who.byApp ? 'app:' : ''}${round}:${drawing}`" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
+      @failed="ended" />
   </span>
 </template>
 

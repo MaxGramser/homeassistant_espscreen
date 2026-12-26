@@ -31,6 +31,11 @@ IPV6 = re.compile(r'(?i)(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])'
 COORDINATE = re.compile(r'(?i)\b(latitude|longitude)(\s*[:=]\s*"?)-?\d+(?:\.\d+)?')
 
 
+def without_login(text):
+    """An address with the name and password in it, as a camera's often is, without those: for the app's own log."""
+    return re.sub(r'(?i)\b([a-z][a-z0-9+.-]*://)[^/\s\'"]+@', r'\1***@', str(text))
+
+
 def redact_text(text, names=(), values=()):
     """A log, a YAML or any text with its secrets, addresses and the screen's names taken out. `names` are the screen's
     own names (device, friendly, node, entry title), `values` extra secret values known to the app."""

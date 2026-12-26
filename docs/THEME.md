@@ -97,7 +97,7 @@ Both are read-only: they are views of values private to `theme::Looks`, which on
 moment opens a `LookScope` or asks `hex_in(role, dark)`; `tests/test_card_look.py` holds that no file assigns either.
 
 - A card holds its look and what lies behind it, relative to the screen's look (`Widgets::look_other`, `ground_role`,
-  `ground_other` in `runtime_tiles.h`), set where the card is placed on its own page (`sections::place`). A change of
+  `ground_other` in `widgets_lvgl.h`), set where the card is placed on its own page (`sections::place`). A change of
   Dark mode needs no card told: each card's look follows from the screen's.
 - **`CardScope`** is the one door into a card's paint: for as long as it lasts, `theme::dark` is the card's look, and
   after it, what it was. Every path that paints into a card enters through it, so a card outside a section, and every

@@ -49,4 +49,9 @@ displays:
     screen: {feature: clock_library, else: analog}
   pride:
     screen: {feature: clock_library, else: analog}
+# The clock's faces of the library that can show their seconds, a tile's choice and the screensaver's (docs/CLOCK_FACES.md,
+# "Seconds"): the faces with hands get a seconds hand, Stack and LCD the seconds small after the minutes. The others
+# stand for the minute or longer, and a screen without the library draws none.
+clock:
+  seconds: [analog, dial, fan, onedot, pride, stack, lcd]
 key: false

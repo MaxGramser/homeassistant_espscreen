@@ -14,6 +14,7 @@ import PluginOptions from "./PluginOptions.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
 import NameField from "./inspector/NameField.vue";
+import TilePresses from "./inspector/TilePresses.vue";
 import TitleButton from "./inspector/TitleButton.vue";
 import PropRow from "./ui/PropRow.vue";
 import Section from "./ui/Section.vue";
@@ -112,6 +113,11 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
     </Section>
     <Section v-for="group in laidOut.groups" :key="`${tile.id || tile.slot}-${group.key}`" :title="text(group.title)" foldable :open="groupOpen(group.options)">
       <PluginOptions :plugin="kind.plugin" :options="group.options" :values="values" @change="set" />
+    </Section>
+
+    <!-- A tap and a hold of someone's choice, before the plugin's own (docs/BUTTON.md). -->
+    <Section :title="t('editor.tile.sections.controls')">
+      <TilePresses :tile="tile" />
     </Section>
 
     <Section :title="t('editor.plugin_tile.on_screen')">

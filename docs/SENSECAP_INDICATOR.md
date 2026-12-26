@@ -18,7 +18,8 @@ since tested it on Indicators of its own, buzzer included, so the board is **sta
 ## Which panel
 
 Seeed fits the Indicator with one of two panels, **GX** or **DX**, and sells both under the same model numbers: the
-label on the back does not say which one is inside. New screen asks for it when the screen is built:
+label on the back does not say which one is inside. Seeed moved to GX in July 2025 and says most of its stock has it, so
+GX is what New screen has chosen already; take DX only when the touch says so (below):
 
 - **GX** (the default) is an ST7701S that the screen sets up over a small SPI bus, through ESPHome's
   `SEEED-INDICATOR-D1` model. This is the panel the project has tested.
@@ -71,7 +72,8 @@ The RP2040 drives the buzzer. After the installation New screen offers one more 
 two clicks put Tessera's firmware on the RP2040 through its own USB port, over the same cable
 ([BOARD_STEPS.md](BOARD_STEPS.md)). From then on the buzzer is the screen's speaker: it plays the doorbell's chime, the
 sounds of alerts chosen under Events and a plugin's sounds, at the **Volume** under Extras
-([SECOND_CHIP.md](SECOND_CHIP.md)). The step can be put off; the screen works without it, without sound, and the step
+([SECOND_CHIP.md](SECOND_CHIP.md)). It also ticks under your finger: a tick for a press, a softer one for every step of a
+slider. **Tap sound** under Extras turns that off. The step can be put off; the screen works without it, without sound, and the step
 waits in the screen's menu. Seeed's firmware on the RP2040 is replaced by it and goes back the same way. Tessera's
 firmware does not read the sensors of a D1S or a D1Pro yet.
 

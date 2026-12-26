@@ -127,8 +127,8 @@ export function pagesShown() {
   if (!layout) return 1;
   const shown = doc.editorLayout.pageCount(dragging.preview || entriesOf(layout), layout.pages);
   // While a tile is being dragged, one more page waits after the last one. A page on the move is looking for a place in
-  // the row it is already in, so the row stays as long as it is.
-  return dragging.active && !dragging.page && shown < grid.pages ? shown + 1 : shown;
+  // the row it is already in, and the Home label goes to a page that is there, so then the row stays as long as it is.
+  return dragging.active && !dragging.page && !dragging.home && shown < grid.pages ? shown + 1 : shown;
 }
 // What the screen's navigation settings (stores/settings.ts) leave out of reach: a page no button, swipe or Go to page
 // tile leads to, and one with no way back home.

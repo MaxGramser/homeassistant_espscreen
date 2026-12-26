@@ -3,7 +3,7 @@
 # on the real firmware built for this computer. It is never on a screen, and never in the index.
 id: host_probe
 version: 1.0.0
-api: "0.34"
+api: "0.35"
 icon: puzzle-outline
 topics: [tech]
 maintainer: tessera
@@ -38,6 +38,11 @@ cards:
 # A popup that shows a picture (plugin API 0.27), from the host the probe's card uses.
 popups:
   - { id: shot, pictures: 1 }
+# For Home Assistant's automations (plugin API 0.35): asked to say a word, the probe tells that it said it.
+events:
+  - { id: said, label: said, fields: [{ id: word, kind: text, label: word, filter: true }, { id: times, kind: number, label: times }] }
+actions:
+  - { id: say, label: say, fields: [{ id: word, kind: text, label: word }, { id: loud, kind: toggle, label: loud }] }
 tap_actions:
   - { id: open, label: open, domains: [sensor] }
 bar_items:

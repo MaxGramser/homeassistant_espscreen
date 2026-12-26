@@ -77,7 +77,7 @@ class CoverMessages(unittest.TestCase):
 class CoverSync(unittest.IsolatedAsyncioTestCase):
     async def test_a_battery_change_reaches_the_card_and_restarts_publish_no_second_sensor(self):
         import test_scaling
-        from server import Manager
+        from manager import Manager
         states, device = motionblinds()
         with tempfile.TemporaryDirectory() as tmp:
             ha = test_scaling.fake_ha(firmware='0.2.50')
@@ -150,8 +150,8 @@ class Firmware(unittest.TestCase):
 
     def test_a_slider_has_one_radius(self):
         # Rule: track and fill share one radius, so the CYD draws no layer for each redraw.
-        self.assertIn('lv_obj_set_style_radius(slider,radius,LV_PART_MAIN);lv_obj_set_style_radius(slider,radius,LV_PART_INDICATOR);', RUNTIME,
-                      "a cover slider's track and fill take one radius")
+        kit = (ROOT / 'components/smart_display/kit.cpp').read_text()
+        self.assertIn('theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_MAIN);\n  theme::put(slider, LV_STYLE_RADIUS, radius, LV_PART_INDICATOR);', kit, "a slider's track and fill take one radius")
 
     def test_every_setting_number_publishes_a_value_home_assistant_lacks(self):
         # Rule (core.yaml, which the preview does not run): a setting's number publishes only a value Home Assistant lacks.

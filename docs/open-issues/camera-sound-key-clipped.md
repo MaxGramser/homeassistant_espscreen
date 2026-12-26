@@ -38,5 +38,5 @@ live_stream.py) on the bench D1001, with the serial log; the moment the key appe
 picture whole and the panel's a quarter: the stream's copy; both a quarter: the keep-out's cut.
 
 ## Pointers
-`runtime_tiles.h` camera_sound_show, camera_warm; `detail_bar.h` right_slot; `glass_core.cpp` keep_out, place,
+`live_view_lvgl.h` camera_sound_show, camera_warm; `detail_bar.h` right_slot; `glass_core.cpp` keep_out, place,
 follow; `live_view.cpp` show (the full view's branch).

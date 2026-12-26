@@ -19,16 +19,27 @@ inline uint32_t host_millis = 1000;
 // firmware writes as a time of day (a script's last run, a plugin's clock) reads as the clock beside it does.
 inline int host_utc_offset = 0;
 inline uint32_t millis() { return host_millis; }
+inline uint32_t micros() { return host_millis * 1000; }
 inline uint64_t millis_64() { return host_millis; }
 inline uint32_t random_uint32() {
   static uint32_t value = 0x6d2b79f5;
-  value ^= value << 13; value ^= value >> 17; value ^= value << 5;
+  value ^= value << 13;
+  value ^= value >> 17;
+  value ^= value << 5;
   return value;
 }
+
 struct ESPPreferenceObject {
-  template <typename T> bool load(T *) const { return false; }
-  template <typename T> bool save(const T &) { return true; }
+  template <typename T>
+  bool load(T *) const {
+    return false;
+  }
+  template <typename T>
+  bool save(const T &) {
+    return true;
+  }
 };
+
 struct ESPTime {
   int year = 2026, month = 1, day_of_month = 1, day_of_year = 1, day_of_week = 4, hour = 12, minute = 0, second = 0;
   uint32_t timestamp = 0;
@@ -38,16 +49,27 @@ struct ESPTime {
     auto *t = std::gmtime(&time);
     ESPTime result;
     if (!t) return result;
-    result.timestamp = epoch; result.year = t->tm_year + 1900; result.month = t->tm_mon + 1;
-    result.day_of_month = t->tm_mday; result.day_of_year = t->tm_yday + 1; result.day_of_week = t->tm_wday + 1;
-    result.hour = t->tm_hour; result.minute = t->tm_min; result.second = t->tm_sec;
+    result.timestamp = epoch;
+    result.year = t->tm_year + 1900;
+    result.month = t->tm_mon + 1;
+    result.day_of_month = t->tm_mday;
+    result.day_of_year = t->tm_yday + 1;
+    result.day_of_week = t->tm_wday + 1;
+    result.hour = t->tm_hour;
+    result.minute = t->tm_min;
+    result.second = t->tm_sec;
     return result;
   }
 };
+
 struct PreferenceStore {
-  template <typename T> ESPPreferenceObject make_preference(uint32_t) { return {}; }
+  template <typename T>
+  ESPPreferenceObject make_preference(uint32_t) {
+    return {};
+  }
   bool sync() { return true; }
 };
+
 inline PreferenceStore host_preferences;
 inline PreferenceStore *global_preferences = &host_preferences;
 struct StringRef {
@@ -60,21 +82,36 @@ struct StringRef {
   StringRef(const char *text, size_t n) : value(text), length(n) {}
   explicit StringRef(const std::string &text) : value(text.c_str()), length(text.size()) {}
 };
+
 namespace api {
 struct HomeAssistantStateSubscription {};
-struct HomeassistantServiceMap { StringRef key, value; };
+struct HomeassistantServiceMap {
+  StringRef key, value;
+};
+
 struct StringList {
   std::vector<HomeassistantServiceMap> values;
-  void init(size_t n) { values.clear(); values.reserve(n); }
+  void init(size_t n) {
+    values.clear();
+    values.reserve(n);
+  }
   void push_back(const HomeassistantServiceMap &item) { values.push_back(item); }
 };
-struct HomeassistantActionRequest { StringRef service; uint32_t call_id = 0; bool is_event = false; StringList data, data_template; };
+
+struct HomeassistantActionRequest {
+  StringRef service;
+  uint32_t call_id = 0;
+  bool is_event = false;
+  StringList data, data_template;
+};
+
 struct ActionResponse {
   bool success = false;
   StringRef error;
   bool is_success() const { return success; }
   StringRef get_error_message() const { return error; }
 };
+
 struct HostApiServer {
   std::deque<std::string> outgoing;
   std::map<uint32_t, std::function<void(const ActionResponse &)>> callbacks;
@@ -92,8 +129,10 @@ struct HostApiServer {
       for (const auto &entry : items.values)
         data[std::string(entry.key.c_str(), entry.key.size())] = std::string(entry.value.c_str(), entry.value.size());
     };
-    copy("data", request.data); copy("templates", request.data_template);
-    std::string message; serializeJson(packet, message);
+    copy("data", request.data);
+    copy("templates", request.data_template);
+    std::string message;
+    serializeJson(packet, message);
     outgoing.push_back(std::move(message));
   }
   void register_action_response_callback(uint32_t id, std::function<void(const ActionResponse &)> callback) {
@@ -107,12 +146,13 @@ struct HostApiServer {
     callback(ActionResponse{success, error});
   }
 };
+
 inline HostApiServer host_api_server;
 inline HostApiServer *global_api_server = &host_api_server;
-}
+}  // namespace api
 inline bool api_is_connected() { return true; }
-// What a plugin's component is made of (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview has no ESPHome loop, so a
-// component is only its setup(), which the plugin's module calls once, and the application is always set up.
+// What a plugin's component is made of (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview has no ESPHome loop, so
+// a component is only its setup(), which the plugin's module calls once, and the application is always set up.
 namespace setup_priority {
 constexpr float BUS = 1000.0f, IO = 900.0f, HARDWARE = 800.0f, DATA = 600.0f, PROCESSOR = 400.0f, BLUETOOTH = 350.0f,
                 AFTER_BLUETOOTH = 300.0f, WIFI = 250.0f, ETHERNET = 250.0f, BEFORE_CONNECTION = 220.0f,
@@ -127,27 +167,38 @@ class Component {
   virtual float get_setup_priority() const { return setup_priority::DATA; }
   virtual float get_loop_priority() const { return 0.0f; }
 };
+
 struct HostApplication {
   bool is_setup_complete() const { return true; }
 };
+
 inline HostApplication App;
 namespace json {
-template <typename Callback> bool parse_json(const std::string &payload, Callback callback) {
+template <typename Callback>
+bool parse_json(const std::string &payload, Callback callback) {
   JsonDocument document;
   if (deserializeJson(document, payload)) return false;
   return callback(document.as<JsonObject>());
 }
-}
-}
+}  // namespace json
+}  // namespace esphome
 
 #ifndef ESP_LOGE
-#define ESP_LOGE(...) do {} while (0)
-#define ESP_LOGW(...) do {} while (0)
-#define ESP_LOGI(...) do {} while (0)
-#define ESP_LOGD(...) do {} while (0)
+#define ESP_LOGE(...) \
+  do {                \
+  } while (0)
+#define ESP_LOGW(...) \
+  do {                \
+  } while (0)
+#define ESP_LOGI(...) \
+  do {                \
+  } while (0)
+#define ESP_LOGD(...) \
+  do {                \
+  } while (0)
 #endif
-// How ESPHome code names its log tag since 2026.11 (esphome/core/log.h, its form off the ESP8266): the font renderer and
-// the BMP decoder the preview compiles from ESPHome.
+// How ESPHome code names its log tag since 2026.11 (esphome/core/log.h, its form off the ESP8266): the font renderer
+// and the BMP decoder the preview compiles from ESPHome.
 #ifndef ESPHOME_LOG_TAG
 #define ESPHOME_LOG_TAG(name, tag) static constexpr const char *const name = tag
 #endif

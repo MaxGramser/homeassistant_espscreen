@@ -104,6 +104,13 @@ def flash_mb(board):
     return found
 
 
+def smallest_flash(board):
+    """The smallest flash chip a board is offered with (its choice FLASH_SIZE in boards.yaml), as "8MB"; empty for a board
+    with one size. Its firmware has to fit that one too, so tools/check.sh builds the board for it (GitHub #618)."""
+    sizes = (CATALOG.get(board, {}).get('choices') or {}).get('FLASH_SIZE') or []
+    return min(map(str, sizes), key=lambda size: int(size.removesuffix('MB')), default='')
+
+
 def esphome_floor(board, tree=ROOT):
     """The oldest ESPHome a board builds with, as "2026.11.0": the newest `esphome: min_version` that its files (the
     board file and everything it includes) and the core state. One rule for every reader: New screen leaves out a board
@@ -144,14 +151,21 @@ def modules(board):
     return _modules().modules_for(tier(board))
 
 
+def still(board):
+    """Whether a board's glass is one of ink, on which nothing moves: its files state the inks it prints (PAPER_INKS)."""
+    return bool(int(str(substitutions(BOARDS[board]).get('PAPER_INKS', '0')).strip('"') or 0))
+
+
 def preview_lacks(board):
     """What the editor's firmware preview of this board does not draw, as the features a screen says in its hello
     (modules.py `hello`): those of the modules the preview of its tier is built without (web/wasm/toolchain.py
     preview_modules). The app shapes what it sends such a preview by them, as it does for a screen by its hello
     (core.PreviewFeatures), so a board with 4 MB of flash is shown what its own screens are sent."""
     table, has = _modules(), set(modules(board))
-    return sorted(feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
-                  for feature in module['hello'])
+    lacks = {feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
+             for feature in module['hello']}
+    # A glass of ink says none of what moves (packages/core.yaml, docs/PAPER.md).
+    return sorted(lacks | (set(table.MOVING) if still(board) else set()))
 
 
 def wide_slots(board):

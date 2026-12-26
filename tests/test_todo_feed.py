@@ -235,14 +235,14 @@ class Service(unittest.IsolatedAsyncioTestCase):
 
 
 class Manager(unittest.IsolatedAsyncioTestCase):
-    """The app around the feed (server.Manager): a tile's `x.todo`, and a screen's request turned into Home Assistant's
+    """The app around the feed (Manager): a tile's `x.todo`, and a screen's request turned into Home Assistant's
     action, only where the tile's choices and the list's features allow it."""
 
     async def asyncSetUp(self):
         import tempfile
         import test_scaling
         from manager_fixtures import with_screen_grid
-        from server import Manager as AppManager
+        from manager import Manager as AppManager
         self.ha = test_scaling.fake_ha(firmware='0.61.0')
         self.ha.states['todo.shopping'] = {'state': '4', 'attributes': {'friendly_name': 'Shopping', 'supported_features': ALL}}
         self.calls = []

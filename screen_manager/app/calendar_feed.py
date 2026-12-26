@@ -62,7 +62,7 @@ EVENT = 'esphome.screen_calendar'
 # The events a screen keeps (page_receiver.cpp): 80 with PSRAM, 48 without; a firmware from before `calendar_detail`
 # keeps 24 without PSRAM.
 KEEPS_PSRAM, KEEPS, KEEPS_BEFORE = 80, 48, 24
-# How long fetched events stay fresh; a calendar's own state change fetches again at once (server.Manager).
+# How long fetched events stay fresh; a calendar's own state change fetches again at once (manager/calendars.py).
 SECONDS = 120
 
 
@@ -168,107 +168,137 @@ def matches(text, words):
 
 
 def card(tile, fetched, states, entries, tz, now, compact=False, most=None):
-    """The `x.cal` of a calendar tile: today, the calendars' colours and names, the events its choices let through as
-    minutes from today 00:00, how many did not fit, the notes of the event of the moment (or the next), and a mask a day
-    for the month glance. `fetched`: {entity: [Home Assistant's events]}; `entries`: the entity registry by id.
-    `compact`: each event's title and place short, and `a` says the screen may ask for the rest (`detail`). `most`: the
-    events the screen keeps (`keeps`), the nearest first."""
-    options = tile.get('options') or {}
-    now = now.astimezone(tz) if tz else now
-    today = now.date()
-    midnight = datetime.combine(today, day_time(0, 0), tzinfo=now.tzinfo)
-    ahead = ahead_of(tile)
-    start, end = window(today, ahead)
-    calendars = calendars_of(tile)
-    every = [e for e in states if e.startswith('calendar.')]
-    places = [p for p in options.get('places') or [] if isinstance(p, str) and p.strip()]
-    words = [w for w in options.get('words') or [] if isinstance(w, str) and w.strip()]
-    hide = [w for w in options.get('hide_words') or [] if isinstance(w, str) and w.strip()]
-    show_all_day = options.get('all_day', True) is not False
-    show_tentative = options.get('tentative', True) is not False
-    private = options.get('private') is True
+    """The `x.cal` of a calendar tile (docs/CALENDAR.md). `fetched`: {entity: [Home Assistant's events]}; `entries`: the
+    entity registry by id. `compact`: each event's title and place short, and `a` says the screen may ask for the rest
+    (`detail`). `most`: the events the screen keeps (`keeps`), the nearest first."""
+    return Card(tile, now.astimezone(tz) if tz else now, compact, most).message(fetched, states, entries)
 
-    def minutes(at):
-        return int((at - midnight).total_seconds() // 60)
 
-    rows, glance = [], [0] * 42
-    glance_start = today.replace(day=1) - timedelta(days=today.replace(day=1).weekday())
-    for index, entity in enumerate(calendars):
-        for event in fetched.get(entity) or []:
-            if not isinstance(event, dict):
-                continue
-            found = moments(event, now.tzinfo)
-            if not found:
-                continue
-            begin, finish, all_day = found
-            title, place = event.get('summary') or '', event.get('location') or ''
-            if places and not matches(place, places):
-                continue
-            if words and not matches(title, words):
-                continue
-            if hide and matches(title, hide):
-                continue
-            if all_day and not show_all_day:
-                continue
-            tentative = event.get('status') == 'tentative'
-            if tentative and not show_tentative:
-                continue
-            # The month glance: a bit for this calendar on every day the event touches.
-            day = max(begin.date(), glance_start)
-            while day < finish.date() + timedelta(days=0 if all_day or finish.time() == day_time(0, 0) else 1) and (day - glance_start).days < 42:
-                glance[(day - glance_start).days] |= 1 << index
-                day += timedelta(days=1)
-            flags = (ALL_DAY if all_day else 0) | (TENTATIVE if tentative else 0) | (PRIVATE if private else 0)
-            rows.append({'s': minutes(begin), 'e': minutes(finish), 'f': flags, 'c': index,
-                         't': '' if private else cut(title, SHORT_TITLE) if compact else short(title, TITLE_BYTES),
-                         'p': '' if private else cut(place, SHORT_PLACE) if compact else short(place, PLACE_BYTES),
-                         'n': '' if private else short(event.get('description') or '', NOTES_BYTES)})
-    rows.sort(key=lambda r: (r['s'], r['e']))
-    # The detail list: from the Monday of this week through `ahead` days.
-    first_day = -today.weekday()
-    every_row = rows
-    rows = [r for r in rows if r['e'] > first_day * 1440 and r['s'] < (ahead + 1) * 1440]
-    t_now = minutes(now)
-    # Nothing on or ahead in those days: the first event after them, so the card says when the next one is ("Next Wed
-    # 4 Nov") instead of only that nothing is planned.
-    if not any(r['e'] > t_now for r in rows):
-        later = [r for r in every_row if r['s'] >= (ahead + 1) * 1440]
-        if later:
-            rows.append(later[0])
-    running = [r for r in rows if not r['f'] & ALL_DAY and r['s'] <= t_now < r['e']]
-    coming = [r for r in rows if r['s'] > t_now]
-    focus = running[0] if running else coming[0] if coming else None
-    names = []
-    for entity in calendars:
-        attributes = (states.get(entity) or {}).get('attributes') or {}
-        names.append([colour_of(entity, entries.get(entity), every), short(attributes.get('friendly_name') or entity, 32)])
-    data = {'d': [today.year, today.month, today.day, today.weekday()], 'r': [first_day, ahead], 'c': names,
-            'e': [], 'm': 0, 'n': focus['n'] if focus else '',
-            'g': [(glance_start - today).days, glance]}
-    book = booking(tile, states)
-    if book:
-        data['b'] = book
-    if compact:
-        data['a'] = 1
-    # Nearest first: the events around now matter most; what does not fit is counted, never silently cut.
-    order = sorted(range(len(rows)), key=lambda i: abs(rows[i]['s'] - t_now) if rows[i]['e'] > t_now else 10 ** 9 + t_now - rows[i]['e'])
-    kept = set()
-    size = len(json.dumps(data, separators=(',', ':')))
-    for rank, i in enumerate(order):
-        if most is not None and len(kept) >= most:
-            break
-        r = rows[i]
-        if compact and rank >= PLACED:
-            r['p'] = ''
-        item = [r['s'], r['e'], r['f'], r['c'], r['t'], r['p']]
-        cost = len(json.dumps(item, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) + 1
-        if size + cost > BUDGET:
-            continue
-        kept.add(i)
-        size += cost
-    data['e'] = [[r['s'], r['e'], r['f'], r['c'], r['t'], r['p']] for i, r in enumerate(rows) if i in kept]
-    data['m'] = len(rows) - len(kept)
-    return data
+def said(options, key):
+    """The words of a list the tile's options hold."""
+    return [word for word in options.get(key) or [] if isinstance(word, str) and word.strip()]
+
+
+class Choices:
+    """What a tile's options let through of an event."""
+
+    def __init__(self, options):
+        self.places, self.words, self.hidden = said(options, 'places'), said(options, 'words'), said(options, 'hide_words')
+        self.all_day = options.get('all_day', True) is not False
+        self.tentative = options.get('tentative', True) is not False
+        self.private = options.get('private') is True
+
+    def let_through(self, event, all_day):
+        title, place = event.get('summary') or '', event.get('location') or ''
+        return (not (self.places and not matches(place, self.places))
+                and not (self.words and not matches(title, self.words))
+                and not (self.hidden and matches(title, self.hidden))
+                and (self.all_day or not all_day)
+                and (self.tentative or event.get('status') != 'tentative'))
+
+
+class Card:
+    """A calendar tile's events as the screen counts them, in minutes from today 00:00."""
+
+    def __init__(self, tile, now, compact, most):
+        self.tile, self.now, self.compact, self.most = tile, now, compact, most
+        self.choices = Choices(tile.get('options') or {})
+        self.today, self.ahead = now.date(), ahead_of(tile)
+        self.midnight = datetime.combine(self.today, day_time(0, 0), tzinfo=now.tzinfo)
+        self.calendars = calendars_of(tile)
+        # The month glance: six weeks from the Monday on or before the 1st, a bit a calendar for each day.
+        first = self.today.replace(day=1)
+        self.glance_start, self.glance = first - timedelta(days=first.weekday()), [0] * 42
+
+    def message(self, fetched, states, entries):
+        """Today, the calendars' colours and names, the events its choices let through, how many did not fit, the notes
+        of the event of the moment (or the next), and the month glance."""
+        rows = self.in_reach(self.rows(fetched))
+        focus = self.focus(rows)
+        data = {'d': [self.today.year, self.today.month, self.today.day, self.today.weekday()],
+                'r': [-self.today.weekday(), self.ahead], 'c': self.names(states, entries),
+                'e': [], 'm': 0, 'n': focus['n'] if focus else '', 'g': [(self.glance_start - self.today).days, self.glance]}
+        if book := booking(self.tile, states):
+            data['b'] = book
+        if self.compact:
+            data['a'] = 1
+        data['e'] = self.that_fit(rows, len(json.dumps(data, separators=(',', ':'))))
+        data['m'] = len(rows) - len(data['e'])
+        return data
+
+    def minutes(self, at):
+        return int((at - self.midnight).total_seconds() // 60)
+
+    def names(self, states, entries):
+        every = [entity for entity in states if entity.startswith('calendar.')]
+        return [[colour_of(entity, entries.get(entity), every),
+                 short(((states.get(entity) or {}).get('attributes') or {}).get('friendly_name') or entity, 32)]
+                for entity in self.calendars]
+
+    # ----- The events
+
+    def rows(self, fetched):
+        """Every event its choices let through, by when it starts; each marks its days on the month glance."""
+        rows = []
+        for index, entity in enumerate(self.calendars):
+            for event in fetched.get(entity) or []:
+                found = moments(event, self.now.tzinfo) if isinstance(event, dict) else None
+                if not found or not self.choices.let_through(event, found[2]):
+                    continue
+                begin, finish, all_day = found
+                self.mark_glance(index, begin, finish, all_day)
+                flags = (ALL_DAY if all_day else 0) | (TENTATIVE if event.get('status') == 'tentative' else 0) \
+                    | (PRIVATE if self.choices.private else 0)
+                rows.append({'s': self.minutes(begin), 'e': self.minutes(finish), 'f': flags, 'c': index, **self.texts(event)})
+        return sorted(rows, key=lambda row: (row['s'], row['e']))
+
+    def texts(self, event):
+        if self.choices.private:
+            return {'t': '', 'p': '', 'n': ''}
+        title, place = event.get('summary') or '', event.get('location') or ''
+        return {'t': cut(title, SHORT_TITLE) if self.compact else short(title, TITLE_BYTES),
+                'p': cut(place, SHORT_PLACE) if self.compact else short(place, PLACE_BYTES),
+                'n': short(event.get('description') or '', NOTES_BYTES)}
+
+    def mark_glance(self, index, begin, finish, all_day):
+        """A bit for this calendar on every day the event touches; one that ends at midnight is not on the day after."""
+        day = max(begin.date(), self.glance_start)
+        end = finish.date() + timedelta(days=0 if all_day or finish.time() == day_time(0, 0) else 1)
+        while day < end and (day - self.glance_start).days < len(self.glance):
+            self.glance[(day - self.glance_start).days] |= 1 << index
+            day += timedelta(days=1)
+
+    def in_reach(self, rows):
+        """The detail list: from the Monday of this week through `ahead` days. Nothing on or ahead in those days: the
+        first event after them too, so the card says when the next one is ("Next Wed 4 Nov") instead of only that
+        nothing is planned."""
+        first, last = -self.today.weekday() * 1440, (self.ahead + 1) * 1440
+        near = [row for row in rows if row['e'] > first and row['s'] < last]
+        if not any(row['e'] > self.minutes(self.now) for row in near):
+            near += [row for row in rows if row['s'] >= last][:1]
+        return near
+
+    def focus(self, rows):
+        """The event of the moment, or the next."""
+        now = self.minutes(self.now)
+        running = [row for row in rows if not row['f'] & ALL_DAY and row['s'] <= now < row['e']]
+        return next(iter(running + [row for row in rows if row['s'] > now]), None)
+
+    def that_fit(self, rows, size):
+        """The events as they go out, within what the message holds (`size`: what it takes already) and the screen keeps.
+        Nearest first: the events around now matter most; what does not fit is counted, never silently cut."""
+        now, kept = self.minutes(self.now), {}
+        nearest = sorted(range(len(rows)), key=lambda i: abs(rows[i]['s'] - now) if rows[i]['e'] > now else 10 ** 9 + now - rows[i]['e'])
+        for rank, i in enumerate(nearest):
+            if self.most is not None and len(kept) >= self.most:
+                break
+            row = rows[i]
+            item = [row['s'], row['e'], row['f'], row['c'], row['t'], '' if self.compact and rank >= PLACED else row['p']]
+            cost = len(json.dumps(item, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) + 1
+            if size + cost <= BUDGET:
+                kept[i] = item
+                size += cost
+        return [kept[i] for i in sorted(kept)]
 
 
 def moments(event, tz):
@@ -319,83 +349,66 @@ def booking(tile, states):
     return [entity, plain(options.get('book_place'), BOOK_TEXT), plain(options.get('book_title'), BOOK_TEXT)]
 
 
+def _texts(value, most, long, start=''):
+    return isinstance(value, list) and len(value) <= most and all(
+        isinstance(text, str) and len(text) <= long and text.startswith(start) for text in value)
+
+
+def _whole(value, low, high):
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def _hours(value):
+    return value is None or (isinstance(value, list) and len(value) == 2 and all(_whole(hour, 0, 24) for hour in value)
+                             and value[1] - value[0] >= 4)
+
+
+def _a_calendar(value):
+    return isinstance(value, str) and len(value) <= 128 and (value in ('', 'none') or value.startswith('calendar.'))
+
+
+def _once(value):
+    return list(dict.fromkeys(value))
+
+
+def _words(value):
+    return _once(word.strip() for word in value if word.strip())
+
+
+# A calendar choice: whether a value is one, and its default, which is never kept.
+CHOICES = {
+    'calendars': (lambda value: _texts(value, MAX_CALENDARS - 1, 128, 'calendar.'), []),
+    'places': (lambda value: _texts(value, MAX_WORDS, 48), []),
+    'words': (lambda value: _texts(value, MAX_WORDS, 48), []),
+    'hide_words': (lambda value: _texts(value, MAX_WORDS, 48), []),
+    'all_day': (lambda value: isinstance(value, bool), True),
+    'tentative': (lambda value: isinstance(value, bool), True),
+    'private': (lambda value: isinstance(value, bool), False),
+    'ahead': (lambda value: _whole(value, 1, AHEAD_MAX), AHEAD_DEFAULT),
+    'style': (lambda value: value in STYLES, STYLES[0]),
+    'soon': (lambda value: _whole(value, 0, 120), 0),
+    'start_view': (lambda value: value in START_VIEWS, START_VIEWS[0]),
+    'week_start': (lambda value: value in WEEK_STARTS, WEEK_STARTS[0]),
+    'hours': (_hours, None),
+    'week_numbers': (lambda value: isinstance(value, bool), False),
+    'book_on': (_a_calendar, ''),
+    'book_place': (lambda value: isinstance(value, str) and len(value) <= BOOK_TEXT, ''),
+    'book_title': (lambda value: isinstance(value, str) and len(value) <= BOOK_TEXT, ''),
+}
+TIDY = {'calendars': _once, 'places': _words, 'words': _words, 'hide_words': _words, 'book_place': str.strip, 'book_title': str.strip}
+
+
 def validate(options):
     """The calendar choices of a tile's options, checked and without defaults; ValueError(key) on a wrong one."""
     out = dict(options)
-    if 'calendars' in out:
-        value = out['calendars']
-        if not isinstance(value, list) or len(value) > MAX_CALENDARS - 1 or \
-                any(not isinstance(e, str) or not e.startswith('calendar.') or len(e) > 128 for e in value):
-            raise ValueError('calendars')
-        out['calendars'] = list(dict.fromkeys(value))
-        if not out['calendars']:
-            del out['calendars']
-    for key in ('places', 'words', 'hide_words'):
-        if key in out:
-            value = out[key]
-            if not isinstance(value, list) or len(value) > MAX_WORDS or any(not isinstance(w, str) or len(w) > 48 for w in value):
-                raise ValueError(key)
-            value = [w.strip() for w in value if w.strip()]
-            if value:
-                out[key] = list(dict.fromkeys(value))
-            else:
-                del out[key]
-    for key, default in (('all_day', True), ('tentative', True), ('private', False)):
-        if key in out:
-            if not isinstance(out[key], bool):
-                raise ValueError(key)
-            if out[key] == default:
-                del out[key]
-    if 'ahead' in out:
-        if not isinstance(out['ahead'], int) or isinstance(out['ahead'], bool) or not 1 <= out['ahead'] <= AHEAD_MAX:
-            raise ValueError('ahead')
-        if out['ahead'] == AHEAD_DEFAULT:
-            del out['ahead']
-    if 'style' in out:
-        if out['style'] not in STYLES:
-            raise ValueError('style')
-        if out['style'] == STYLES[0]:
-            del out['style']
-    if 'soon' in out:
-        if not isinstance(out['soon'], int) or isinstance(out['soon'], bool) or not 0 <= out['soon'] <= 120:
-            raise ValueError('soon')
-        if out['soon'] == 0:
-            del out['soon']
-    if 'start_view' in out:
-        if out['start_view'] not in START_VIEWS:
-            raise ValueError('start_view')
-        if out['start_view'] == START_VIEWS[0]:
-            del out['start_view']
-    if 'week_start' in out:
-        if out['week_start'] not in WEEK_STARTS:
-            raise ValueError('week_start')
-        if out['week_start'] == WEEK_STARTS[0]:
-            del out['week_start']
-    if 'hours' in out:
-        value = out['hours']
-        if value is None:
-            del out['hours']
-        elif not isinstance(value, list) or len(value) != 2 or any(not isinstance(h, int) or isinstance(h, bool) for h in value) \
-                or not 0 <= value[0] < value[1] <= 24 or value[1] - value[0] < 4:
-            raise ValueError('hours')
-    if 'week_numbers' in out:
-        if not isinstance(out['week_numbers'], bool):
-            raise ValueError('week_numbers')
-        if not out['week_numbers']:
-            del out['week_numbers']
-    if 'book_on' in out:
-        value = out['book_on']
-        if not isinstance(value, str) or len(value) > 128 or (value != 'none' and not value.startswith('calendar.') and value):
-            raise ValueError('book_on')
-        if not value:
-            del out['book_on']
-    for key in ('book_place', 'book_title'):
-        if key in out:
-            if not isinstance(out[key], str) or len(out[key]) > BOOK_TEXT:
-                raise ValueError(key)
-            out[key] = out[key].strip()
-            if not out[key]:
-                del out[key]
+    for key, (is_one, default) in CHOICES.items():
+        if key not in out:
+            continue
+        if not is_one(out[key]):
+            raise ValueError(key)
+        out[key] = TIDY.get(key, lambda value: value)(out[key])
+        if out[key] == default:
+            del out[key]
     return out
 
 

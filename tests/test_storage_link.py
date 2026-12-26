@@ -425,7 +425,9 @@ class Memory(TheFirmware):
                 if files is None:
                     before, files = heap, descriptors
         self.assertEqual(descriptors, files, 'a file or a socket stayed open')
-        self.assertLess(heap - before, 4096, f'{heap - before} bytes more after a hundred rounds')
+        # A Mac counts its heap in pages of its allocator's own (host.cpp), so one page more or less is no leak there; a
+        # leak of a hundred bytes a round is ten thousand all the same.
+        self.assertLess(heap - before, 8192 if sys.platform == 'darwin' else 4096, f'{heap - before} bytes more after a hundred rounds')
         self.assertEqual(self.part(), [])
         print(f'\nstorage_link after 100 more rounds: {heap - before:+d} bytes, {descriptors - files:+d} open files')
 

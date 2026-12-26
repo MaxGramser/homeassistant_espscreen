@@ -21,7 +21,8 @@ class Walk(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         import test_scaling
         from aiohttp.test_utils import TestClient, TestServer
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         self.ha = ha = test_scaling.fake_ha(firmware='99.0.0')
         ha.states['calendar.house'] = {'state': 'off', 'attributes': {'friendly_name': 'House'}}
         ha.states['media_player.hall'] = {'state': 'idle', 'attributes': {'friendly_name': 'Hall', 'supported_features': 131072 | 512}}
@@ -91,6 +92,27 @@ class Walk(unittest.IsolatedAsyncioTestCase):
             i18n.SCREENS.update(before)
         self.assertEqual(self.spoken, {'language': 'nl', 'legacy': False})
 
+    async def test_russian_names_are_shown_as_a_russian_screen_has_them_and_no_other(self):
+        # The preview's fonts have the letters of every script (GitHub #465): what a screen of the screens' language
+        # cannot draw is left out of a name here as it is there, and in a title it is the box it is on the glass.
+        from core import Grid
+        from layout_migrations import migrate_legacy
+        self.ha.states['light.a']['attributes']['friendly_name'] = 'Свет 2'
+        layout = migrate_legacy({'title': 'Кухня 1', 'tiles': [{'entity': 'light.a', 'name': '', 'slot': 0}]}, Grid(2, 3))['layout']
+        before = dict(i18n.SCREENS)
+        try:
+            for language, title, name in (('ru', 'Кухня 1', 'Свет 2'), ('nl', '\u07ff' * 5 + ' 1', '2')):
+                i18n.SCREENS['language'] = language
+                answer = await self.client.post('/api/firmware-preview', headers=self.headers, json={'shape': SHAPE, 'layout': layout})
+                body = await answer.json()
+                told = str(body['configuration'] + body['values'])
+                self.assertIn(repr(title), told, language)
+                self.assertIn(repr(name), told, language)
+                self.assertEqual(any(letter in told for letter in 'СветКухня'), language == 'ru', told)
+        finally:
+            i18n.SCREENS.clear()
+            i18n.SCREENS.update(before)
+
     async def test_only_what_its_own_layout_shows_is_answered(self):
         revision = await self.preview('light.a')
         ask = {'entity': 'sensor.t', 'hours': '24', 'view': '1'}
@@ -145,7 +167,9 @@ class Walk(unittest.IsolatedAsyncioTestCase):
                      'esphome.screen_plugin',   # a plugin's own questions (firmware_preview_ask)
                      # What a screen reports of itself: a preview has no doorbell, call, alert, screensaver, card or setting to report.
                      'esphome.screen_doorbell', 'esphome.screen_call', 'esphome.screen_alert', 'esphome.screen_saver_choice',
-                     'esphome.screen_storage', 'esphome.screen_setting', 'esphome.screen_alarm_code_refused', 'esphome.screen_lock_code_refused'}
+                     'esphome.screen_storage', 'esphome.screen_setting', 'esphome.screen_alarm_code_refused', 'esphome.screen_lock_code_refused',
+                     # Somebody looks at a robot's map (vacuum_live.py): a preview asks no robot, its maker counts every question.
+                     'esphome.screen_robot'}
         self.assertEqual(sorted(asked - set(preview_questions.READS) - set(preview_questions.DOES) - elsewhere), [])
         self.assertGreaterEqual(len(asked & set(preview_questions.READS)), 5)
 

@@ -96,7 +96,7 @@ const PLUGINS = "\u0002plugins", SCREEN = "\u0001screen", NONE = "\u0000none";
 /** The entities under their room while browsing: the screen's own cards first, the plugins' tiles last; a search or a
  * room is one list. */
 export function libraryGroups(list: readonly Entry[], grouped: boolean) {
-  if (!grouped) return [{ key: "", title: "", entities: [...list] }];
+  if (!grouped) return [{ key: "", title: "", room: false, entities: [...list] }];
   const byRoom = new Map<string, Entry[]>();
   for (const e of list) {
     const key = isPluginTile(e.id) ? PLUGINS : e.id.startsWith("screen.") ? SCREEN : e.area || NONE;
@@ -108,7 +108,8 @@ export function libraryGroups(list: readonly Entry[], grouped: boolean) {
   // In a room its extras come last, so the window of the list reaches them after the rest.
   const extrasLast = (list: Entry[]) => [...list.filter((e) => !isExtra(e)), ...list.filter(isExtra)];
   return [...byRoom.keys()].sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((key) => ({
-    key, entities: extrasLast(byRoom.get(key)!),
+    // `room`: a room of the house, and not the screen's own tiles, the plugins or what has no room.
+    key, room: key !== PLUGINS && key !== SCREEN && key !== NONE, entities: extrasLast(byRoom.get(key)!),
     title: key === PLUGINS ? t("editor.library.plugins") : key === SCREEN ? t("editor.library.filters.screen") : key === NONE ? t("editor.library.no_room") : key,
   }));
 }

@@ -23,7 +23,8 @@ except ImportError:
 if READY:
     import picture_links
     import storage
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from storage_screen import Card
     spec = importlib.util.spec_from_file_location('storage_demo', ROOT / 'diagnostics' / 'storage_demo.py')
     with patch.object(sys, 'argv', ['storage_demo.py']):
@@ -80,7 +81,7 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.cards['kitchen'] | {'card': None}, {'ready': True, 'card': None, 'layout': True})
         self.assertEqual(self.cards['kitchen']['card']['state'], 'ready')
         self.assertEqual(self.cards['living']['card'], {'state': 'empty', 'n': 1})
-        self.assertIsNone(self.cards['hall'], 'a slot, and no firmware out that manages it')
+        self.assertEqual(self.cards['hall'], {'ready': False, 'card': None, 'layout': True}, 'a slot, and its update brings what manages it')
         hall = next(one for one in self.manager.screens() if one['id'] == 'text.hall')
         with patch.object(storage, 'MIN_FIRMWARE', (0, 1, 0)):
             self.assertEqual(self.manager.storage_view(hall), {'ready': False, 'card': None, 'layout': True})
@@ -158,6 +159,18 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
     def test_large_blocks_go_apart_where_the_allocator_can(self):
         import app_memory
         self.assertEqual(app_memory.large_apart(), sys.platform.startswith('linux'))
+
+    async def test_cameras_that_close_together_give_their_memory_back_once(self):
+        import app_memory
+        with patch.object(app_memory, 'GIVE_BACK_SECONDS', 0.02), patch.object(app_memory, 'give_back') as given:
+            for _ in range(3):
+                app_memory.give_back_soon()
+            await asyncio.sleep(0.1)
+            self.assertEqual(given.call_count, 1)
+            app_memory.give_back_soon()
+            await asyncio.sleep(0.1)
+            self.assertEqual(given.call_count, 2)
+        app_memory.give_back()  # on every system without an error, also where the allocator cannot
 
     async def test_the_log_names_no_file_and_no_folder(self):
         with self.assertLogs(level='DEBUG') as log:

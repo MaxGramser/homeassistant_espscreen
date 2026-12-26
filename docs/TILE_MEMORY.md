@@ -56,7 +56,8 @@ What a tile costs comes from the tile catalogue, the one place every type is des
   a type without it. A screen card that keeps more than its type has a price of its own in `catalogue/screen.yaml`
   (`cards`), counted by its entity first: the energy card (docs/ENERGY.md).
 - `catalogue/_tile.yaml` states what a tile's own choices add: `action` for a tap that runs an action of its own, `line`
-  for a second line set to one of its values. Each also keeps a block of extras on a tile whose type keeps none. It also
+  for a second line set to one of its values. Each also keeps a block of extras on a tile whose type keeps none. `press`
+  is a tap or a hold of another choice than the tile's own (docs/BUTTON.md, `Tile::Button`), and keeps none. It also
   states what a page keeps (`page`, its title), an item of its top bar that shows an entity (`bar_text`, its text) and a
   section of a page (`section`, below).
 - On a board with PSRAM a tile costs its type's bytes plus what its choices add. On a board without PSRAM it also pays
@@ -197,7 +198,7 @@ entities are thin and price a type up to ten times too low.
 **Estimate it.** `python tools/estimate_tile_memory.py <type>` builds the tile's state message with the add-on's own code
 from an example state (`tools/tile_memory_examples.json`, or `--state` with an entity of your own) and prices what the
 screen keeps of it. It reads what to price from the firmware's own source: the attributes and extras
-`page_receiver.cpp` takes, the longest text it keeps of each, and the lists it keeps as one text. Its constants (a heap
+the `receive_*.h` readers take, the longest text they keep of each, and the lists they keep as one text. Its constants (a heap
 block's overhead, the size of a list's slots, a std::vector doubling its room as it grows) come from the bench, and it
 comes within about 15 bytes of the measured prices on average. `tests/test_tile_memory.py` holds every catalogue price
 within 15 % (or 48 bytes) of its estimate, so a firmware that starts keeping more cannot leave a price behind.
@@ -240,15 +241,15 @@ least of it there has been since the screen started, and `room`, the room the ed
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
 - The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the reserve, the low water),
-  `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
+  `screen_manager/app/core/memory_cost.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
   holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
   in `module_sections.h`.
-- The screen: `components/smart_display/page_protocol.h` (the ceilings), `runtime_tiles.h` (`layout_cost`,
+- The screen: `components/smart_display/page_protocol.h` (the ceilings), `layout_memory_lvgl.h` (`layout_cost`,
   `sample_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
-  `page_receiver.cpp` (the lean
+  `receive_tile.h` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
-- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`), `server.py`
-  (`ceilings`, `memory`), `page_capabilities.py` (kept for offline editing).
+- The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core/grid.py` (`Grid`, `STORE_MAX_*`),
+  `manager/grids.py` (`ceilings`), `manager/screens.py` (`memory`), `page_capabilities.py` (kept for offline editing).
 - The editor: `web/src/components/MemoryMeter.vue`, `web/src/stores/document.ts` (`memory`), `web/src/editor/tiles.ts`
   (`confirmMemory`), `web/src/drag.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
 - `tools/generate_board_shapes.py` (`max_tiles`, `max_pages` in `boards.json`), and the tests:

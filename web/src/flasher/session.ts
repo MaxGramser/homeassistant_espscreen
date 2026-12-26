@@ -7,7 +7,7 @@
 import { reactive } from "vue";
 import { api, send } from "../api";
 import { firmwareImage } from "../model/firmware-job";
-import { chipMatches, CONNECT_SECONDS, connectProblem, flashSupport, imageChip, imageRevisions, otherChip, pickProblem, revisionFits, revisionText,
+import { chipMatches, CONNECT_SECONDS, connectProblem, flashSupport, imageChip, imageRevisions, otherChip, pickProblem, revisionFits, revisionText, SCREEN_PORTS,
   type FlashProblem } from "./logic";
 
 export type FlashPhase = "idle" | "picking" | "connecting" | "waiting" | "downloading" | "erasing" | "writing"
@@ -57,9 +57,10 @@ export function useBrowserFlash() {
 
   /**
    * Pick the port and connect: call it straight from a click, before anything else waits. True when a board of the
-   * expected chip answers; the port then stays open for `install`, as in ESPHome while it compiles.
+   * expected chip answers; the port then stays open for `install`, as in ESPHome while it compiles. The picker lists the
+   * ports a screen can be on (SCREEN_PORTS), or with `every` all the computer has.
    */
-  async function connect(expected?: string | null): Promise<boolean> {
+  async function connect(expected?: string | null, every = false): Promise<boolean> {
     await close();
     written = false;
     Object.assign(state, { phase: "picking", percent: 0, chip: "", mac: "", problem: null, params: {}, detail: "", revision: null });
@@ -76,7 +77,7 @@ export function useBrowserFlash() {
       // A remembered port of another chip (a board's RP2040, which a step of its own was given: docs/BOARD_STEPS.md)
       // is no port to write a screen through, and does not make the remembered ones "several".
       const remembered = ((await navigator.serial.getPorts?.()) || []).filter((known) => !otherChip(known.getInfo?.()));
-      port = remembered.length === 1 ? remembered[0] : await navigator.serial.requestPort();
+      port = remembered.length === 1 ? remembered[0] : await navigator.serial.requestPort(every ? {} : { filters: SCREEN_PORTS });
     } catch (error) {
       fail(pickProblem(error), {}, (error as Error)?.message || "");
       return false;

@@ -16,14 +16,19 @@ set -x
 
 node web/wasm/test_profiles.mjs
 node web/wasm/test_text_icons.mjs
+node web/wasm/test_letters.mjs
 node web/wasm/test_runtime.mjs
 node web/wasm/test_card_parts.mjs
 node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
+node web/wasm/test_covered_swipe.mjs
+node web/wasm/test_keys_held.mjs
+node web/wasm/test_tile_presses.mjs
 node web/wasm/test_quiet_resync.mjs
 node web/wasm/test_settings_hold.mjs
+node web/wasm/test_settings_redraw.mjs
 node web/wasm/test_settings_tile.mjs
 node web/wasm/test_state_look.mjs
 node web/wasm/test_binary_words.mjs
@@ -35,6 +40,8 @@ node web/wasm/test_history_head.mjs
 node web/wasm/test_tile_shapes.mjs
 node web/wasm/test_lock_card.mjs
 node web/wasm/test_run_card.mjs
+node web/wasm/test_still_lines.mjs
+node web/wasm/test_app_draws.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
 node web/wasm/test_automation_tile.mjs
@@ -43,6 +50,7 @@ node web/wasm/test_last_run.mjs
 node web/wasm/test_dark_switch.mjs
 node web/wasm/test_paper.mjs
 node web/wasm/test_vacuum_tile.mjs
+node web/wasm/test_vacuum_live.mjs
 node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs
@@ -63,6 +71,8 @@ node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.
 node web/wasm/test_controls_drawn.mjs
 node web/wasm/test_level_keys.mjs
+node web/wasm/test_slow_lamp.mjs
+node web/wasm/test_told.mjs
 # The firmware's own Settings page in the preview: hold, Extras, a write only with Taps control devices, Back.
 node web/wasm/test_settings.mjs
 

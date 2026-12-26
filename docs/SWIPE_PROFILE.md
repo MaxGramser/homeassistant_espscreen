@@ -62,7 +62,7 @@ CPU per card in the content pass, median, baseline → final: to page 1 `11.8, 1
 
 ## What changed
 
-1. **Fill in steps** (task step 2). `render()` is split into `render_slot()`. The swipe pass
+1. **Fill in steps** (task step 2). `render()` is split into `render_slot()` (render_tile_lvgl.h). The swipe pass
    places the page (page number, card widths) and shows every card as a skeleton; each LVGL
    refresh after that draws the next two cards (`fill_cards`, one step per `LV_EVENT_REFR_READY`,
    40 ms fallback when a step changed no pixel). A new swipe cancels the fill. `render()` leaves

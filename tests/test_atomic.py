@@ -99,7 +99,7 @@ class OneWay(unittest.TestCase):
         which links a file into place because a backup refuses to replace an earlier one."""
         own = re.compile(r'mkstemp|NamedTemporaryFile|\.tmp[\'"]|os\.replace\(|\.replace\((?:path|self\.path|target)\)')
         found = {}
-        for path in sorted(APP.glob('*.py')):
+        for path in sorted(APP.rglob('*.py')):
             if path.name == 'atomic.py':
                 continue
             for number, line in enumerate(path.read_text().split('\n'), 1):

@@ -15,7 +15,7 @@ import alert_pile  # noqa: E402
 from core import ALERT_EVENT, BROADCAST_DISMISS, BROADCAST_SHOW  # noqa: E402
 
 try:
-    from server import Manager
+    from manager import Manager
     from test_alert_broadcast import fake_ha
     HAS_AIOHTTP = True
 except ImportError:

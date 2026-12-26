@@ -13,7 +13,8 @@ The code is in three places:
 | --- | --- |
 | `components/smart_display/kept_pages.h` | Which kept set holds which page, and the change numbers (pure, `tests/test_kept_pages.cpp`) |
 | `components/smart_display/picture_store.h` | The picture copies and their budget (pure, `tests/test_picture_store.cpp`) |
-| `components/smart_display/runtime_tiles.h` | The cards, the exchange, preparing and the picture paths (search for `kept_pages` and `pictures`) |
+| `components/smart_display/kept_pages_lvgl.h`, `turn_page_lvgl.h`, `prepared_pages_lvgl.h` | The exchange of the cards, the turn to another page, and the pages prepared ahead |
+| `components/smart_display/picture_store_lvgl.h`, `tile_picture_lvgl.h` | The picture paths |
 
 ## Kept cards
 

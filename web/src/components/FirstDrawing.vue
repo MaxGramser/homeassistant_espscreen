@@ -8,6 +8,7 @@ import Icon from "./ui/Icon.vue";
 
 const first = useFirstDrawingStore();
 const step = computed(() => (first.stuck ? t("editor.first_drawing.again")
+  : first.preparing ? t("editor.first_drawing.preparing", { percent: first.percent })
   : first.fetching ? t("editor.first_drawing.fetching", { percent: first.percent })
     : t(`editor.first_drawing.drawing_${first.what}`)));
 </script>

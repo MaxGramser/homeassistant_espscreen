@@ -10,6 +10,7 @@ import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
 import { allTiles } from './page-tiles';
 import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
+import { hasSeconds } from './clock-faces';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -120,13 +121,19 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       fields(tile, ['id', 'content', 'placement', 'appearance', 'interaction', 'children'], ['id', 'content', 'placement', 'appearance', 'interaction']);
       fields(tile.placement, ['row', 'column', 'columns', 'rows']);
       fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
-        'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
+        'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'clockSeconds', 'textTemplate',
         ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS, ...Object.keys(COVER_FIELDS)], ['label']);
-      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button'], []);
-      // A button's presses, colour and alignment (the add-on's button.validate); its pages are pages of this layout.
+      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button', 'camera'], []);
+      // A button's presses, colour and alignment (the add-on's button.validate), or the presses of any other tile but a Go
+      // to page tile and the bedside clock (button.validate_tile); its pages are pages of this layout.
       if (tile.interaction.button !== undefined) {
-        if (tile.content.kind !== 'builtin' || tile.content.name !== 'button') fail();
-        validateButton(tile.interaction.button, new Set(layout.pages.map((p) => p.id)));
+        const ids = new Set(layout.pages.map((p) => p.id));
+        if (tile.content.kind === 'builtin' && tile.content.name === 'button') validateButton(tile.interaction.button, ids);
+        else {
+          if (tile.content.kind === 'navigation' || (tile.content.kind === 'builtin' && tile.content.name === 'nightstand')) fail();
+          validatePresses(tile.interaction.button, ids, tile.content.kind === 'entity');
+          if (tile.interaction.button.tap && (tile.interaction.tap !== undefined || tile.interaction.action !== undefined)) fail('normalization');
+        }
       } else if (tile.content.kind === 'builtin' && tile.content.name === 'button') fail();
       const content = tile.content;
       fields(content, ['kind', 'entityId', 'name', 'target', 'plugin', 'tile', 'options'], ['kind']);
@@ -164,10 +171,10 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
   }
 }
 
-const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings'];
+const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings'], TILE_LOCALS = ['card', 'toggle', 'none'];
 const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const TARGET_KEYS = ['entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'];
-function validatePress(press: any, pages: Set<string>) {
+function validatePress(press: any, pages: Set<string>, locals = BUTTON_LOCALS) {
   if (!press || typeof press !== 'object' || Array.isArray(press) || !Object.keys(press).length) fail('button');
   fields(press, ['action', 'target', 'data', 'local', 'page'], []);
   if (press.action !== undefined) {
@@ -180,9 +187,18 @@ function validatePress(press: any, pages: Set<string>) {
         if (!/^[a-z0-9_]{1,32}$/.test(key) || TARGET_KEYS.includes(key)) throw new Error(t('addon.errors.tap_action.field_not_allowed', { field: key }));
     }
   } else if (press.target !== undefined || press.data !== undefined) fail('button');
-  if (press.local !== undefined && !BUTTON_LOCALS.includes(press.local)) fail('button');
+  if (press.local !== undefined && (!locals.includes(press.local) || (TILE_LOCALS.includes(press.local) && press.action !== undefined))) fail('button');
   if (press.page !== undefined && (!pages.has(press.page) || press.local !== undefined)) throw new Error(t('addon.errors.pages.page_missing'));
   if (press.action === undefined && press.local === undefined && press.page === undefined) fail('button');
+}
+// The presses of a tile that is no button: at least one, and none of a button's look.
+function validatePresses(button: any, pages: Set<string>, own: boolean) {
+  if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
+  fields(button, ['tap', 'hold', 'ask'], []);
+  if (button.tap === undefined && button.hold === undefined) fail('button');
+  const locals = [...BUTTON_LOCALS, ...(own ? TILE_LOCALS : ['none'])];
+  for (const press of [button.tap, button.hold]) if (press !== undefined) validatePress(press, pages, locals);
+  if (button.ask !== undefined && (button.ask !== true || !button.tap || button.tap.local === 'none')) fail('normalization');
 }
 function validateButton(button: any, pages: Set<string>) {
   if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
@@ -244,6 +260,8 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (value !== undefined && (a.display !== 'map' || !choices.includes(value) || value === choices[0])) fail('normalization');
   // How the energy card shows power along a line: the energy card's own, the default (dots) never stored.
   if (a.energyFlow !== undefined && (entityId !== 'screen.energy' || !rules.energyFlow.includes(a.energyFlow) || a.energyFlow === rules.energyFlow[0])) fail('normalization');
+  // A clock's seconds: true on a face that has them (catalogue/screen.yaml `clock`), never stored otherwise.
+  if (a.clockSeconds !== undefined && (entityId !== 'screen.clock' || a.clockSeconds !== true || !hasSeconds(a.display))) fail('normalization');
   // The template tile's template (text_tile.validate): text, not empty, at most 4000 characters, on that tile only.
   if (a.textTemplate !== undefined && (entityId !== 'screen.text' || typeof a.textTemplate !== 'string' || !a.textTemplate.trim() || a.textTemplate.length > 4000)) fail('normalization');
   // A calendar card (firmware 0.56.0), as calendar_feed.validate checks it: its own choices, a default never stored.

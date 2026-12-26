@@ -32,18 +32,25 @@ struct Spring {
       const float step = std::min(STEP, left);
       velocity += (stiffness * stiffness * (goal - value) - 2 * damping * stiffness * velocity) * step;
       value += velocity * step;
-      if (value < 0 || value > 100) { value = std::clamp(value, 0.0f, 100.0f); velocity = 0; }
+      if (value < 0 || value > 100) {
+        value = std::clamp(value, 0.0f, 100.0f);
+        velocity = 0;
+      }
     }
     return true;
   }
 };
+
 constexpr float FOLLOW = 7, RETURN = 30, SWIPE = 22;
 
 // A curtain that moves drags its hem behind it and swings out when it stops: a speed that fades and a phase that runs
 // with it. `velocity` in percent per frame of a sixtieth of a second, as Home Assistant's.
 struct Wave {
   float velocity = 0, phase = 0, position = 0;
-  void rest(float at) { position = at; velocity = 0; }
+  void rest(float at) {
+    position = at;
+    velocity = 0;
+  }
   bool move(float to, float dt) {
     const float frames = std::max(0.01f, dt * 60), keep = std::pow(0.9f, frames), now = (to - position) / frames;
     velocity = velocity * keep + now * (1 - keep);
@@ -58,10 +65,10 @@ struct Wave {
 
 struct Motion {
   // What the caller says.
-  float real = NAN;      // where Home Assistant says it is, NAN while it does not say
-  float asked = NAN;     // where it was sent and is not yet, NAN when nothing is asked
-  float finger = NAN;    // where the finger holds the handle, NAN without one
-  bool swipe = false;    // the finger pulls at a cover that only opens and closes: the handle gives way slowly
+  float real = NAN;    // where Home Assistant says it is, NAN while it does not say
+  float asked = NAN;   // where it was sent and is not yet, NAN when nothing is asked
+  float finger = NAN;  // where the finger holds the handle, NAN without one
+  bool swipe = false;  // the finger pulls at a cover that only opens and closes: the handle gives way slowly
   // What is drawn.
   Spring cover, handle;
   Wave wave;
@@ -88,7 +95,8 @@ struct Motion {
     const Phase before = handle_to_;
     if (held()) handle_to_ = Phase::HELD;
     else if (waiting()) handle_to_ = Phase::ASKED;
-    else if ((before == Phase::ASKED || before == Phase::HELD || before == Phase::RETURNS) && std::fabs(handle.value - cover.value) > 0.5f)
+    else if ((before == Phase::ASKED || before == Phase::HELD || before == Phase::RETURNS) &&
+             std::fabs(handle.value - cover.value) > 0.5f)
       handle_to_ = Phase::RETURNS;
     else handle_to_ = Phase::FOLLOWS;
     switch (handle_to_) {
@@ -99,9 +107,18 @@ struct Motion {
     }
     // The cover: with the finger, back to where it is, or where it is.
     const float stood = drawn;
-    if (held()) { cover_to_ = Phase::HELD; drawn = handle.value; back_.jump(drawn); }
-    else if (cover_to_ != Phase::FOLLOWS && std::fabs(drawn - cover.value) > 0.5f) { cover_to_ = Phase::RETURNS; back_.move(cover.value, dt, RETURN); drawn = back_.value; }
-    else { cover_to_ = Phase::FOLLOWS; drawn = cover.value; }
+    if (held()) {
+      cover_to_ = Phase::HELD;
+      drawn = handle.value;
+      back_.jump(drawn);
+    } else if (cover_to_ != Phase::FOLLOWS && std::fabs(drawn - cover.value) > 0.5f) {
+      cover_to_ = Phase::RETURNS;
+      back_.move(cover.value, dt, RETURN);
+      drawn = back_.value;
+    } else {
+      cover_to_ = Phase::FOLLOWS;
+      drawn = cover.value;
+    }
     if (drawn != stood) moved = true;
     return wave.move(drawn, dt) || moved;
   }
@@ -119,15 +136,21 @@ struct Motion {
 // pulled: it gives way slowly, and lets go past the middle, where Home Assistant's opens or closes on release.
 struct Finger {
   enum class End : uint8_t { NOTHING, SET, OPEN, CLOSE };
-  struct Result { End end = End::NOTHING; int position = 0; };
+  struct Result {
+    End end = End::NOTHING;
+    int position = 0;
+  };
   bool down = false, dragging = false, can_set = true;
-  float start = 0, from = 0;   // the handle's place, and the finger's, when it landed (both positions, 0 to 100)
-  float pulled = 0;            // how far an open-and-close cover was pulled towards its other end
+  float start = 0, from = 0;  // the handle's place, and the finger's, when it landed (both positions, 0 to 100)
+  float pulled = 0;           // how far an open-and-close cover was pulled towards its other end
 
   // `at`: the position under the finger. `known`: whether the cover says where it is; one that does not is taken at
   // the finger itself.
   void land(const Motion &m, float at, bool sets) {
-    down = true; dragging = false; can_set = sets; pulled = 0;
+    down = true;
+    dragging = false;
+    can_set = sets;
+    pulled = 0;
     from = at;
     start = !sets || m.known() || m.waiting() ? m.goal() : at;
   }

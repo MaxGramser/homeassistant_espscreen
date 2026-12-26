@@ -1,5 +1,6 @@
 #pragma once
 #include "header_bar.h"
+#include "kit.h"
 #include "theme.h"
 #include "tile_icon.h"
 #include "esphome/core/time.h"
@@ -18,7 +19,10 @@ enum class Leading { none, home, back };
 // One item drawn the bar's way, apart from its widgets, so the screensaver clock's row (firmware 0.50.0+) is the bar's
 // own: the same words, the same ink-to-ink gaps, the same middle line.
 // Ink edges of a text from its label's left edge, and its advance (what LVGL sizes a label by).
-struct TextInk { int left = 0, right = 0, advance = 0; };
+struct TextInk {
+  int left = 0, right = 0, advance = 0;
+};
+
 inline TextInk text_ink(const lv_font_t *font, const std::string &text) {
   TextInk ink;
   bool first = true;
@@ -27,24 +31,34 @@ inline TextInk text_ink(const lv_font_t *font, const std::string &text) {
     lv_font_glyph_dsc_t g;
     if (!lv_font_get_glyph_dsc(font, &g, cp, 0)) continue;
     if (g.box_w > 0) {
-      if (first) { ink.left = ink.advance + g.ofs_x; first = false; }
+      if (first) {
+        ink.left = ink.advance + g.ofs_x;
+        first = false;
+      }
       ink.right = ink.advance + g.ofs_x + g.box_w;
     }
     ink.advance += g.adv_w;
   }
   return ink;
 }
+
 inline std::string hhmm(const esphome::ESPTime &time) {
-  char text[8]; snprintf(text, sizeof(text), "%02d:%02d", time.hour, time.minute); return text;
+  char text[8];
+  snprintf(text, sizeof(text), "%02d:%02d", time.hour, time.minute);
+  return text;
 }
+
 // The words of a clock, a date, a moment ("5 min ago", counted here) or an entity's text.
 inline std::string item_text(const header_bar::Item &item, const esphome::ESPTime &now, int64_t epoch, bool clock_24h) {
   using header_bar::Kind;
-  if (item.kind == Kind::clock) return now.is_valid() ? screen_text::clock_text(hhmm(now), clock_24h) : std::string("--:--");
-  if (item.kind == Kind::date) return now.is_valid() ? header_bar::date_text(now.day_of_week, now.day_of_month, now.month) : std::string("—");
+  if (item.kind == Kind::clock)
+    return now.is_valid() ? screen_text::clock_text(hhmm(now), clock_24h) : std::string("--:--");
+  if (item.kind == Kind::date)
+    return now.is_valid() ? header_bar::date_text(now.day_of_week, now.day_of_month, now.month) : std::string("—");
   if (item.kind == Kind::ago) return header_bar::ago_text(item.epoch, epoch);
   return item.text;
 }
+
 // An icon and its words, measured by their ink; `width` is 0 when neither draws.
 struct Piece {
   uint32_t icon = 0;
@@ -52,10 +66,17 @@ struct Piece {
   int icon_left = 0, icon_w = 0, text_left = 0, text_w = 0, width = 0;
   std::string text;
 };
-inline Piece piece(uint32_t icon, const lv_font_t *icon_font, std::string text, const lv_font_t *text_font, const header_bar::Gaps &gaps) {
+
+inline Piece piece(uint32_t icon, const lv_font_t *icon_font, std::string text, const lv_font_t *text_font,
+                   const header_bar::Gaps &gaps) {
   Piece p;
   lv_font_glyph_dsc_t g;
-  if (icon && icon_font && lv_font_get_glyph_dsc(icon_font, &g, icon, 0) && g.box_w) { p.icon = icon; p.font = icon_font; p.icon_left = g.ofs_x; p.icon_w = g.box_w; }
+  if (icon && icon_font && lv_font_get_glyph_dsc(icon_font, &g, icon, 0) && g.box_w) {
+    p.icon = icon;
+    p.font = icon_font;
+    p.icon_left = g.ofs_x;
+    p.icon_w = g.box_w;
+  }
   const auto ink = text_ink(text_font, text);
   p.text_left = ink.left;
   p.text_w = std::max(0, ink.right - ink.left);
@@ -63,6 +84,7 @@ inline Piece piece(uint32_t icon, const lv_font_t *icon_font, std::string text, 
   p.text = std::move(text);
   return p;
 }
+
 // A label's top that centres an icon's ink on a middle line given twice (exact halves); LVGL draws a glyph's ink from
 // (line_height - base_line) - box_h - ofs_y below the label's top.
 inline int icon_top(const lv_font_t *font, uint32_t icon, int middle2) {
@@ -70,6 +92,7 @@ inline int icon_top(const lv_font_t *font, uint32_t icon, int middle2) {
   if (!lv_font_get_glyph_dsc(font, &g, icon, 0)) return middle2 / 2;
   return (middle2 - g.box_h) / 2 - ((font->line_height - font->base_line) - g.box_h - g.ofs_y);
 }
+
 // A label's top that puts its text on `baseline`.
 inline int text_top(const lv_font_t *font, int baseline) { return baseline - (font->line_height - font->base_line); }
 // The baseline that centres a font's digits on a middle line given twice.
@@ -88,6 +111,7 @@ struct Surface {
   // The Wi-Fi item's bars (firmware 0.38.0): a font of their own, so the tile icon fonts carry none of them.
   const lv_font_t *status_font = nullptr;
 };
+
 struct View {
   const header_bar::Bar &bar;
   const std::string &title;
@@ -97,6 +121,7 @@ struct View {
   bool live, clock_24h;
   header_bar::Device device{};  // what the screen's own items read (firmware 0.38.0)
 };
+
 class Renderer {
   void (*leading_action)() = nullptr;
   // A finger held on the leading key for HOLD_MS (firmware 0.64.0+) asks the runtime for the screensaver: true when
@@ -122,7 +147,11 @@ class Renderer {
   static void set_line_width(lv_obj_t *obj, int width) {
     if (lv_obj_get_style_line_width(obj, LV_PART_MAIN) != width) lv_obj_set_style_line_width(obj, width, 0);
   }
-  struct HeaderSlot { lv_obj_t *icon{}, *text{}; uint32_t icon_color = 0; bool own = false; };
+  struct HeaderSlot {
+    lv_obj_t *icon{}, *text{};
+    uint32_t icon_color = 0;
+    bool own = false;
+  };
   lv_obj_t *header_root = nullptr, *header_ring = nullptr;
   std::array<lv_obj_t *, 2> header_hands{};
   std::array<HeaderSlot, header_bar::MAX_ITEMS> header_slots{};
@@ -142,7 +171,8 @@ class Renderer {
   static constexpr uint32_t HOME_GLYPH = 0xF02DC;
   void set_visible(lv_obj_t *obj, bool visible) {
     if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) != visible) return;
-    if (visible) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    if (visible) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
   }
   lv_obj_t *header_part(lv_obj_t *parent) {
     auto *part = lv_label_create(parent);
@@ -152,17 +182,23 @@ class Renderer {
     return part;
   }
   // `live`: Home Assistant's values may show; without its link or the manager's feed only clocks stay.
-public:
+ public:
   lv_obj_t *leading_target() const { return header_home_tap; }
   void on_status(void (*action)()) { status_action = action; }
   void on_leading_hold(bool (*action)()) { leading_hold = action; }
   void on_item(void (*action)(size_t item)) { item_action = action; }
-  void restyle() { for (auto &slot : header_slots) { slot.own = true; slot.icon_color = UINT32_MAX; } }
+  void restyle() {
+    for (auto &slot : header_slots) {
+      slot.own = true;
+      slot.icon_color = UINT32_MAX;
+    }
+  }
   // Used only when a host renderer replaces its preview surface.
   void reset() {
     if (header_home_tap) lv_obj_delete(header_home_tap);
     if (status_tap) lv_obj_delete(status_tap);
-    for (auto *tap : item_taps) if (tap) lv_obj_delete(tap);
+    for (auto *tap : item_taps)
+      if (tap) lv_obj_delete(tap);
     if (header_root) lv_obj_delete(header_root);
     *this = Renderer{};
   }
@@ -180,10 +216,7 @@ public:
     set_visible(time_label, false);
     auto *page = lv_obj_get_parent(room_label);
     if (!header_root) {
-      header_root = lv_obj_create(page);
-      lv_obj_remove_style_all(header_root);
-      lv_obj_remove_flag(header_root, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(header_root, LV_OBJ_FLAG_SCROLLABLE);
+      header_root = kit::room(page);
       // The clock label's place in the drawing order: under the tiles, cards and overlays.
       lv_obj_move_to_index(header_root, lv_obj_get_index(time_label));
       for (auto &slot : header_slots) {
@@ -204,60 +237,62 @@ public:
       // The finger's area, over the glyph and bigger than it: an empty object that only takes taps. It sits on the
       // page itself, one place above the strip that opens the settings page on a long press, so a tap on the house
       // is the house's; the cards and the alert stay above it and keep every tap of their own.
-      header_home_tap = lv_obj_create(page);
-      lv_obj_remove_style_all(header_home_tap);
-      lv_obj_remove_flag(header_home_tap, LV_OBJ_FLAG_SCROLLABLE);
+      header_home_tap = kit::room(page);
       lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_HIDDEN);
       lv_obj_move_to_index(header_home_tap, surface.hold_area && lv_obj_get_parent(surface.hold_area) == page
-                                          ? lv_obj_get_index(surface.hold_area) + 1
-                                          : lv_obj_get_index(header_root) + 1);
-      lv_obj_add_event_cb(header_home_tap, [](lv_event_t *event) {
-        auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
-        const auto code = lv_event_get_code(event);
-        if (code == LV_EVENT_PRESSED) {
-          renderer->leading_down = lv_tick_get();
-          renderer->leading_asked = renderer->leading_held = false;
-        } else if (code == LV_EVENT_PRESSING) {
-          if (!renderer->leading_asked && renderer->leading_hold && lv_tick_elaps(renderer->leading_down) >= HOLD_MS) {
-            renderer->leading_asked = true;  // once a press
-            renderer->leading_held = renderer->leading_hold();
-          }
-        } else if (code == LV_EVENT_CLICKED) {
-          if (renderer->leading_held) return;
-          if (renderer->leading_action) renderer->leading_action();
-        }
-      }, LV_EVENT_ALL, this);
+                                                ? lv_obj_get_index(surface.hold_area) + 1
+                                                : lv_obj_get_index(header_root) + 1);
+      lv_obj_add_event_cb(
+          header_home_tap,
+          [](lv_event_t *event) {
+            auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
+            const auto code = lv_event_get_code(event);
+            if (code == LV_EVENT_PRESSED) {
+              renderer->leading_down = lv_tick_get();
+              renderer->leading_asked = renderer->leading_held = false;
+            } else if (code == LV_EVENT_PRESSING) {
+              if (!renderer->leading_asked && renderer->leading_hold &&
+                  lv_tick_elaps(renderer->leading_down) >= HOLD_MS) {
+                renderer->leading_asked = true;  // once a press
+                renderer->leading_held = renderer->leading_hold();
+              }
+            } else if (code == LV_EVENT_CLICKED) {
+              if (renderer->leading_held) return;
+              if (renderer->leading_action) renderer->leading_action();
+            }
+          },
+          LV_EVENT_ALL, this);
       // The same kind of finger's area over the screen's own items, in the same place in the drawing order.
-      status_tap = lv_obj_create(page);
-      lv_obj_remove_style_all(status_tap);
-      lv_obj_remove_flag(status_tap, LV_OBJ_FLAG_SCROLLABLE);
+      status_tap = kit::room(page);
       lv_obj_add_flag(status_tap, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_flag(status_tap, LV_OBJ_FLAG_HIDDEN);
       lv_obj_move_to_index(status_tap, lv_obj_get_index(header_home_tap) + 1);
-      lv_obj_add_event_cb(status_tap, [](lv_event_t *event) {
-        auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
-        if (renderer->status_action) renderer->status_action();
-      }, LV_EVENT_CLICKED, this);
-      // And one over each item, for an entity's that opens a card: the item it covers rides on the area's own user data.
+      lv_obj_add_event_cb(
+          status_tap,
+          [](lv_event_t *event) {
+            auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
+            if (renderer->status_action) renderer->status_action();
+          },
+          LV_EVENT_CLICKED, this);
+      // And one over each item, for an entity's that opens a card: the item it covers rides on the area's own user
+      // data.
       for (auto *&tap : item_taps) {
-        tap = lv_obj_create(page);
-        lv_obj_remove_style_all(tap);
-        lv_obj_remove_flag(tap, LV_OBJ_FLAG_SCROLLABLE);
+        tap = kit::room(page);
         lv_obj_add_flag(tap, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_flag(tap, LV_OBJ_FLAG_HIDDEN);
         lv_obj_move_to_index(tap, lv_obj_get_index(status_tap) + 1);
-        lv_obj_add_event_cb(tap, [](lv_event_t *event) {
-          auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
-          const auto item = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(static_cast<lv_obj_t *>(lv_event_get_current_target(event))));
-          if (renderer->item_action) renderer->item_action(static_cast<size_t>(item));
-        }, LV_EVENT_CLICKED, this);
+        lv_obj_add_event_cb(
+            tap,
+            [](lv_event_t *event) {
+              auto *renderer = static_cast<Renderer *>(lv_event_get_user_data(event));
+              const auto item = reinterpret_cast<uintptr_t>(
+                  lv_obj_get_user_data(static_cast<lv_obj_t *>(lv_event_get_current_target(event))));
+              if (renderer->item_action) renderer->item_action(static_cast<size_t>(item));
+            },
+            LV_EVENT_CLICKED, this);
       }
-      header_ring = lv_obj_create(header_root);
-      lv_obj_remove_style_all(header_ring);
-      lv_obj_remove_flag(header_ring, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(header_ring, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_style_radius(header_ring, LV_RADIUS_CIRCLE, 0);
+      header_ring = kit::box(header_root, {.radius = kit::ROUND});
       lv_obj_add_style(header_ring, theme::style(theme::Paint::slate), 0);
       lv_obj_set_style_border_opa(header_ring, LV_OPA_COVER, 0);
       lv_obj_add_flag(header_ring, LV_OBJ_FLAG_HIDDEN);
@@ -277,19 +312,28 @@ public:
     // int32_t is long on the ESP32 toolchain: keep the arithmetic in int.
     int width = std::max(0, page_w + static_cast<int>(lv_obj_get_style_x(time_label, LV_PART_MAIN)) - left);
     // The name's margin from the side of the glass, as the profile placed it before the key moved it along.
-    if (header_name_owner != room_label) { header_name_owner = room_label; header_name_left = left; }
+    if (header_name_owner != room_label) {
+      header_name_owner = room_label;
+      header_name_left = left;
+    }
     // The key's slot: the mark's picture, or the house of the icon font. Back takes the same slot, so the title and
     // the finger's area stay where they are when a detail page swaps the key for a chevron.
     int slot_w = 0, slot_h = 0;
     lv_font_glyph_dsc_t house, cap;
-    if (header_home_mark) { slot_w = home_mark->header.w; slot_h = home_mark->header.h; }
-    else if (lv_font_get_glyph_dsc(header_icon_font, &house, HOME_GLYPH, 0)) { slot_w = house.box_w; slot_h = house.box_h; }
+    if (header_home_mark) {
+      slot_w = home_mark->header.w;
+      slot_h = home_mark->header.h;
+    } else if (lv_font_get_glyph_dsc(header_icon_font, &house, HOME_GLYPH, 0)) {
+      slot_w = house.box_w;
+      slot_h = house.box_h;
+    }
     // The bar keeps one margin all round (firmware 0.14.0+): the top of the key's slot lies as far below the top of
     // the glass as the name lies from its side. Since firmware 0.15.0 the name's capitals are centred on the slot
     // (GitHub #90), so the name and the key share one middle line whatever the fonts, and the bar stays put when the
     // key is switched off.
     if (slot_h && lv_font_get_glyph_dsc(name_font, &cap, 'H', 0) && cap.box_h)
-      lv_obj_set_y(room_label, header_name_left + (slot_h + cap.box_h) / 2 + cap.ofs_y - (name_font->line_height - name_font->base_line));
+      lv_obj_set_y(room_label, header_name_left + (slot_h + cap.box_h) / 2 + cap.ofs_y -
+                                   (name_font->line_height - name_font->base_line));
     int baseline = lv_obj_get_y(room_label) + (name_font->line_height - name_font->base_line);
     lv_obj_set_pos(header_root, 0, 0);
     lv_obj_set_size(header_root, page_w, baseline + name_font->line_height);
@@ -303,10 +347,17 @@ public:
     const int item_baseline = digits_baseline(header_text_font, middle2);
     auto gaps = header_bar::gaps(zero.box_h);
     // The dial is as large as a round icon (clock-outline) of the icon font.
-    int dial = lv_font_get_glyph_dsc(header_icon_font, &dial_glyph, 0xF0150, 0) && dial_glyph.box_h ? dial_glyph.box_h : zero.box_h * 3 / 2;
+    int dial = lv_font_get_glyph_dsc(header_icon_font, &dial_glyph, 0xF0150, 0) && dial_glyph.box_h
+                   ? dial_glyph.box_h
+                   : zero.box_h * 3 / 2;
 
     // A part's own colour: a plugin item's tone, which it says each time it is read (plugin API 0.8).
-    struct Part : Piece { size_t item = 0; bool dial = false; uint32_t color = 0; bool has_color = false; };
+    struct Part : Piece {
+      size_t item = 0;
+      bool dial = false;
+      uint32_t color = 0;
+      bool has_color = false;
+    };
     std::array<Part, header_bar::MAX_ITEMS> parts;
     std::array<int, header_bar::MAX_ITEMS> widths{};
     size_t count = 0;
@@ -317,21 +368,26 @@ public:
       if (!header_bar::shown_at(item, view.epoch)) continue;  // its time in the bar is over (a missed ring's keep)
       Part p;
       p.item = i;
-      if (item.kind == Kind::analog) { p.dial = true; p.width = dial; }
-      else if (item.kind == Kind::wifi || item.kind == Kind::link || item.kind == Kind::battery || item.kind == Kind::plugin) {
+      if (item.kind == Kind::analog) {
+        p.dial = true;
+        p.width = dial;
+      } else if (item.kind == Kind::wifi || item.kind == Kind::link || item.kind == Kind::battery ||
+                 item.kind == Kind::plugin) {
         const auto own = header_bar::device_item(item, view.device);
         if (!own.shown) continue;
         const lv_font_t *font = header_icon_font;
         if (item.kind == Kind::wifi && surface.status_font) font = surface.status_font;
         // The battery's charging and alert icons are in the status font, its level icons among the tile icons.
         lv_font_glyph_dsc_t probe;
-        if (item.kind == Kind::battery && surface.status_font && lv_font_get_glyph_dsc(surface.status_font, &probe, own.icon, 0))
+        if (item.kind == Kind::battery && surface.status_font &&
+            lv_font_get_glyph_dsc(surface.status_font, &probe, own.icon, 0))
           font = surface.status_font;
         static_cast<Piece &>(p) = piece(own.icon, font, own.text, header_text_font, gaps);
         p.color = own.color;
         p.has_color = own.has_color;
       } else {
-        static_cast<Piece &>(p) = piece(item.icon, header_icon_font, item_text(item, now, view.epoch, view.clock_24h), header_text_font, gaps);
+        static_cast<Piece &>(p) = piece(item.icon, header_icon_font, item_text(item, now, view.epoch, view.clock_24h),
+                                        header_text_font, gaps);
       }
       if (!p.width) continue;
       widths[count] = p.width;
@@ -363,14 +419,16 @@ public:
         label(header_home_icon, tile_icon::utf8(leading_glyph));
         // Back replaces Home inside the same slot. Keep the title and touch
         // target fixed even though a chevron is naturally narrower than the mark.
-        lv_obj_set_pos(header_home_icon, left + (slot_w - leading.box_w) / 2 - leading.ofs_x,
-                       ink_top - ((leading_font->line_height - leading_font->base_line) - leading.box_h - leading.ofs_y));
+        lv_obj_set_pos(
+            header_home_icon, left + (slot_w - leading.box_w) / 2 - leading.ofs_x,
+            ink_top - ((leading_font->line_height - leading_font->base_line) - leading.box_h - leading.ofs_y));
       }
       // The finger gets the whole height of the bar and a little air either side of the key, so a tap near the
       // key is a tap on it; the key itself is only a couple of dozen pixels.
       const int pad = gaps.item / 2;
       // The band above the tiles, which the board states as the grid's own y; without it the name's line.
-      const int band = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
+      const int band =
+          tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
       lv_obj_set_pos(header_home_tap, std::max(0, left - pad), 0);
       lv_obj_set_size(header_home_tap, slot_w + 2 * pad, band);
       // The same air on both sides of the key: the margin the board keeps from the edge of the glass stands between
@@ -392,9 +450,11 @@ public:
     lv_obj_set_height(room_label, lv_font_get_line_height(name_font));
 
     std::array<bool, header_bar::MAX_ITEMS> icon_on{}, text_on{}, tap_on{};
-    // The finger's area of the items: the whole height of the bar and half an item's gap either side, as the home key's.
+    // The finger's area of the items: the whole height of the bar and half an item's gap either side, as the home
+    // key's.
     const int tap_pad = gaps.item / 2;
-    const int tap_band = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
+    const int tap_band =
+        tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
     bool dial_on = false;
     // The screen's own items on the bar, left edge to right edge, for the finger's area over them.
     int status_left = -1, status_right = -1;
@@ -415,18 +475,23 @@ public:
         tap_on[k] = true;
       }
       if (p.dial) {
-        int top = (middle2 - dial) / 2, stroke = std::max(1, (dial + 5) / 10), hand = std::max(1, (dial * 75 + 500) / 1000);
+        int top = (middle2 - dial) / 2, stroke = std::max(1, (dial + 5) / 10),
+            hand = std::max(1, (dial * 75 + 500) / 1000);
         lv_obj_set_pos(header_ring, x, top);
         lv_obj_set_size(header_ring, dial, dial);
-        if (lv_obj_get_style_border_width(header_ring, LV_PART_MAIN) != stroke) lv_obj_set_style_border_width(header_ring, stroke, 0);
+        if (lv_obj_get_style_border_width(header_ring, LV_PART_MAIN) != stroke)
+          lv_obj_set_style_border_width(header_ring, stroke, 0);
         int minute = now.is_valid() ? now.hour * 60 + now.minute : 0;
         int key = ((minute * 1024 + x) * 1024 + top) * 64 + dial;
         if (key != header_dial_key) {
           header_dial_key = key;
-          float centre = dial / 2.0f, hour_angle = (minute % 720) * 3.14159265f / 360, minute_angle = (minute % 60) * 3.14159265f / 30;
-          header_points[0] = header_points[2] = {(lv_value_precise_t)centre, (lv_value_precise_t)centre};
-          header_points[1] = {(lv_value_precise_t)(centre + 0.24f * dial * sinf(hour_angle)), (lv_value_precise_t)(centre - 0.24f * dial * cosf(hour_angle))};
-          header_points[3] = {(lv_value_precise_t)(centre + 0.34f * dial * sinf(minute_angle)), (lv_value_precise_t)(centre - 0.34f * dial * cosf(minute_angle))};
+          float centre = dial / 2.0f, hour_angle = (minute % 720) * 3.14159265f / 360,
+                minute_angle = (minute % 60) * 3.14159265f / 30;
+          header_points[0] = header_points[2] = {(lv_value_precise_t) centre, (lv_value_precise_t) centre};
+          header_points[1] = {(lv_value_precise_t) (centre + 0.24f * dial * sinf(hour_angle)),
+                              (lv_value_precise_t) (centre - 0.24f * dial * cosf(hour_angle))};
+          header_points[3] = {(lv_value_precise_t) (centre + 0.34f * dial * sinf(minute_angle)),
+                              (lv_value_precise_t) (centre - 0.34f * dial * cosf(minute_angle))};
           for (size_t h = 0; h < header_hands.size(); ++h) {
             lv_line_set_points(header_hands[h], header_points + 2 * h, 2);
             lv_obj_set_pos(header_hands[h], x, top);
@@ -460,14 +525,19 @@ public:
         text_on[k] = true;
       }
     }
-    for (size_t k = 0; k < header_slots.size(); ++k) { set_visible(header_slots[k].icon, icon_on[k]); set_visible(header_slots[k].text, text_on[k]); }
-    for (size_t k = 0; k < item_taps.size(); ++k) if (item_taps[k]) set_visible(item_taps[k], tap_on[k]);
+    for (size_t k = 0; k < header_slots.size(); ++k) {
+      set_visible(header_slots[k].icon, icon_on[k]);
+      set_visible(header_slots[k].text, text_on[k]);
+    }
+    for (size_t k = 0; k < item_taps.size(); ++k)
+      if (item_taps[k]) set_visible(item_taps[k], tap_on[k]);
     if (status_tap) {
       const bool on = status_left >= 0 && status_action;
       if (on) {
         // The whole height of the bar and half an item's gap either side, as the home key's area.
         const int pad = gaps.item / 2;
-        const int band = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
+        const int band =
+            tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
         lv_obj_set_pos(status_tap, std::max(0, status_left - pad), 0);
         lv_obj_set_size(status_tap, status_right - status_left + 2 * pad, band);
       }

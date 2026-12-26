@@ -5,7 +5,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SaverClock from "../src/components/SaverClock.vue";
-import { LIBRARY_FACES, minuteHandOf, twelveFits } from "../src/model/clock-faces";
+import { LIBRARY_FACES, facesOn, minuteHandOf, twelveFits } from "../src/model/clock-faces";
 import type { Inventory, ScreensaverView } from "../src/types";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
@@ -107,5 +107,13 @@ describe("the clock's faces", () => {
     const numbers = wrapper.findAll(".seg button").map((b) => b.text());
     expect(numbers).toContain("4");
     expect(numbers).not.toContain("12");
+  });
+});
+
+describe("the weather behind the clock", () => {
+  it("is a face only where the board draws a sky", () => {
+    expect(facesOn(true, true)).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES, "sky"]);
+    expect(facesOn(true, false)).not.toContain("sky");
+    expect(facesOn(false, false)).toEqual(["digital"]);
   });
 });

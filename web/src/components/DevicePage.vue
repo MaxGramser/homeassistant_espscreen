@@ -2,10 +2,10 @@
 
 // One page of the screen: the page as the firmware draws it (PageGlass: its top bar, its sections and its page bar) with
 // its cards (TileCard) and its empty cells laid over it, in the screen's own grid.
-import { useEventListener } from "@vueuse/core";
-import { computed, nextTick, provide, ref, shallowRef } from "vue";
-import { useGesture } from "../composables/useGesture";
+import { useTimeoutFn } from "@vueuse/core";
+import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch } from "vue";
 import { usePageTitle } from "../composables/usePageTitle";
+import { useTileAsk } from "../composables/useTileAsk";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
 import { sizeOf } from "../model/layout";
@@ -32,7 +32,7 @@ import { useDragStore } from "../stores/drag";
 import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useCanvasStore } from "../stores/canvas";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
-import { movePage, pageTitleShown, setHomePage } from "../editor/pages";
+import { movePage, pageTitleShown } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
@@ -50,6 +50,11 @@ const { cellsOf, grid, pageOf, spanOf } = doc.editorLayout;
 
 const props = defineProps<{ page: number; entries: { tile: Tile; slot: number }[]; pages: number; moving: Tile | null; map?: boolean }>();
 const owned = computed(() => doc.pageAt(props.page));
+// The page under the pointer lives: its names roll by as on the glass, and every other page stands (GlassFaces.vue). A finger
+// points at a page by touching it, until it touches another.
+function point() { faces.pointed = owned.value?.id ?? ""; }
+function leave(event?: PointerEvent) { if (event?.pointerType !== "touch" && faces.pointed === owned.value?.id) faces.pointed = ""; }
+onBeforeUnmount(() => leave());
 // A click on the page itself opens its settings: its head ("Page 3"), the room around the tiles and its dots. A tile, an
 // empty cell, the screen's top bar and the menus keep their own click (app 0.4.32).
 function pageClick(event: MouseEvent) {
@@ -74,6 +79,16 @@ const filled = computed(() => props.entries.filter((e) => pageOf(e.slot) === pro
 // ---- Sections (docs/PAGES.md "Sections"): the room they take from their own cards, as the glass lays them out ----
 // The sections as they stand, or as a drag, a grip or "Make a section" would leave them (the drag store's preview).
 const blocks = computed(() => (dragging.previewBlocks ?? doc.layout?.sections ?? []).filter((block) => block.page === props.page));
+// Cards that stand as an earlier visit left them, dimmed (TileFace.vue `kept`), until they are drawn with what their tiles
+// read now. Mostly a blink; what takes longer (a picture that has to be fetched, a home far away) is said at the edge of
+// the glass, or a pale page reads as one that is broken.
+const askOf = useTileAsk();
+const old = computed(() => [...bySlot.value.values()].some(({ tile }) => {
+  const ask = pageOf(tile.slot) === props.page ? askOf(tile, true) : null;
+  return Boolean(ask && faces.of(faces.keyOf(ask))?.kept);
+}));
+const SAID = 500, updating = ref(false), say = useTimeoutFn(() => { updating.value = true; }, SAID, { immediate: false });
+watch(old, (now) => { if (now) say.start(); else { say.stop(); updating.value = false; } }, { immediate: true });
 const metrics = computed(() => sectionMetrics(doc.screenShape as Parameters<typeof sectionMetrics>[0]));
 const sectionGrid = computed<SectionGrid>(() => {
   const list = blocks.value;
@@ -148,21 +163,9 @@ const inSection = (slot: number) => {
 // A whole page moves by its label (app 0.2.121) and leaves by the button beside its cell count (app 0.2.123). One
 // page has nowhere to go and cannot leave either, and the page a tile can start behind the last one isn't a page yet.
 const movable = computed(() => !props.map && props.pages > 1 && props.page < props.pages);
-// The home mark carried to another page: where the pointer is let go names the new home page.
-const homeDrag = useGesture();
-function dragHome(event: PointerEvent) {
-  if (!isHome.value || !scr.pageReady || event.button !== 0) return;
-  const start = { x: event.clientX, y: event.clientY };
-  homeDrag.begin(() => {
-    useEventListener(window, 'pointerup', (end: PointerEvent) => {
-      homeDrag.end();
-      if (Math.hypot(end.clientX - start.x, end.clientY - start.y) < 8) return;
-      const id = document.elementFromPoint(end.clientX, end.clientY)?.closest<HTMLElement>('[data-page-id]')?.dataset.pageId;
-      if (id) setHomePage(id);
-    });
-    useEventListener(window, 'pointercancel', () => homeDrag.end());
-  });
-}
+// The Home label carried to another page (drag.ts): the page it would land on shows it, and its own page shows it leaving.
+const homeLands = computed(() => Boolean(dragging.home && dragging.home.to !== dragging.home.from && dragging.home.to === owned.value?.id));
+const homeLeaves = computed(() => Boolean(dragging.home && dragging.home.to !== dragging.home.from));
 // This is the page being carried, drawn in the place it would land.
 const carried = computed(() => dragging.page?.to === props.page);
 // Left and right move the page a place along, for a finger on a phone and for anyone who can't drag.
@@ -180,7 +183,7 @@ async function onKey(e: KeyboardEvent) {
 
 <template>
   <UiContextMenu v-model:open="menuOpen" width="248px" :disabled="!owned" @update:open="menuOpened">
-  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim">
+  <div class="page" :class="{ carried, 'home-lands': homeLands, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim" @pointerenter="point" @pointerleave="leave">
     <div class="page-head" :class="{ selected: doc.selectedPageId === owned?.id && insp.inspector?.kind === 'page' }">
       <button v-if="movable" type="button" class="grab" :data-page="page" v-drag="{ kind: 'page', page }"
         :title="t('editor.page.move_title')" :aria-label="t('editor.page.move_aria', { page: page + 1 })" @keydown="onKey">
@@ -197,8 +200,9 @@ async function onKey(e: KeyboardEvent) {
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" @keydown.esc.stop.prevent="($event.target as HTMLInputElement).blur()"
           @pointerdown.stop @click.stop @dblclick.stop />
       </span>
-      <span v-if="isHome" class="home-chip" :class="{ movable: scr.pageReady }" role="img" :aria-label="t('editor.pages.drag_home')" :title="t('editor.pages.drag_home')"
-        @pointerdown.stop="dragHome"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
+      <span v-if="isHome" class="home-chip" :class="{ movable: scr.pageReady, leaving: homeLeaves }" v-drag="scr.pageReady && owned ? { kind: 'home', id: owned.id } : null" role="img" :aria-label="t('editor.pages.drag_home')" :title="t('editor.pages.drag_home')"
+        @pointerdown.stop><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
+      <span v-if="homeLands" class="home-chip landing" aria-hidden="true"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
       <span v-if="owned?.navigation.excludeFromPagination" class="detail-chip" :title="t('editor.pages.include_navigation_hint')"><Icon name="link-variant" />{{ t('editor.pages.detail_chip') }}</span>
       <span class="page-side">
         <span class="page-count" :title="t('editor.pages.cells_used')">{{ filled }}/{{ grid.slots }}</span>
@@ -208,12 +212,15 @@ async function onKey(e: KeyboardEvent) {
     </div>
     <!-- The glass, laid out at the scale its letters are drawn for and shown scaled whole (stores/canvas.ts pageScale). -->
     <div class="device-fit">
+    <Transition name="page-updating">
+      <span v-if="updating" class="page-updating" role="status" :title="t('editor.page.updating_hint')"><span class="spin small" aria-hidden="true"></span>{{ t("editor.page.updating") }}</span>
+    </Transition>
     <div class="device" :class="{ paged: canvas.pageBarShown }">
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
-        <span v-if="!drawn" class="bar-wait" :role="first.busy ? undefined : 'status'"><span v-if="!first.busy" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy">{{ t("editor.preview.drawing") }}</small></span>
+        <span v-if="!drawn" class="bar-wait" :role="first.busy || first.without ? undefined : 'status'"><span v-if="!first.busy && !first.without" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy && !first.without">{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
         <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"
@@ -258,7 +265,12 @@ async function onKey(e: KeyboardEvent) {
 <style scoped>
 .page { min-width: 0; }
 /* The room the glass takes as it is shown, and in it the glass at the size it is laid out at, scaled whole. */
-.device-fit { width: var(--page-width, var(--mockup-width)); aspect-ratio: var(--screen-aspect, 1 / 1); }
+.device-fit { position: relative; width: var(--page-width, var(--mockup-width)); aspect-ratio: var(--screen-aspect, 1 / 1); }
+/* On the edge of the glass, where a phone has no head over its page to say it in, and in no one's way. */
+.page-updating { position: absolute; z-index: 4; left: 50%; top: 0; translate: -50% -32%; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px; white-space: nowrap;
+  font-size: 11px; line-height: 16px; font-weight: 550; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(20, 24, 40, 0.16); cursor: default; }
+.page-updating-enter-active, .page-updating-leave-active { transition: opacity 0.2s ease; }
+.page-updating-enter-from, .page-updating-leave-to { opacity: 0; }
 .device-fit > .device { width: var(--mockup-width); transform: scale(var(--page-scale, 1)); transform-origin: 0 0; }
 /* The page in the glass's proportions (stores/canvas.ts deviceStyle, app 0.4.74): the top bar from the top edge of the glass down
    to where the tiles start, the grid's margins and gaps, and the page bar at its own height, so every card is as high

@@ -68,7 +68,7 @@ Under Standby and Night stands a **Screensaver** card:
   Photos once a folder is, Camera once a camera is, and the Clock always. A plugin's step of its own is offered once it
   is in the order.
 - **Clock face**: Digital, Glass, Classic, Bauhaus, the faces of the clock library (docs/CLOCK_FACES.md: Stack, Ring, Fan,
-  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), and the clock face of every plugin this screen runs (Flip clock).
+  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), Weather, and the clock face of every plugin this screen runs (Flip clock).
 - **Music face** and **Photos face**: the step's own picture (Standard) or a plugin's face for it (Vinyl deck, Photo
   clock). A row shows only when there is something to choose: on a screen without such a plugin it is not there.
 
@@ -119,9 +119,15 @@ choice shown as a small picture of your own glass:
 - **Bauhaus**: the whole glass is a grid of squares, each a circle, a half or quarter circle, a half square or stripes
   in red, yellow, blue, black and cream, with a round clock on top.
 
+- **Weather**: the digital clock on the sky outside, moving as a weather tile's Sky does (docs/SCENES.md): sun, clouds,
+  rain, snow, lightning, a slow sunset, the moon and the stars. The weather is the one chosen under Temperature, and Home
+  Assistant's first when none is. It has the row of entities, as Digital has. With
+  **Show the clock** off the glass is the weather alone: no time, date or temperature. Without a weather in Home Assistant the
+  screen shows Digital.
 - **The clock library** (docs/CLOCK_FACES.md): Stack, Ring, Fan, Sun, Dots, Words, LCD, Wandering hour, One dot and
-  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look** and nothing else to set; none has
-  a seconds hand. Sun shows the daylight of Home Assistant's sun.
+  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look**. Sun shows the
+  daylight of Home Assistant's sun. Stack, Fan, LCD, One dot and Pride have **Seconds**, off to start with
+  (docs/CLOCK_FACES.md, "Seconds").
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
 seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
@@ -148,6 +154,8 @@ moves a photo that fills the glass slowly across it, a pixel every second and a 
 opposite one; it reads as a still photo that breathes, and nothing stands on the same pixels for long. The 10-inch
 screens keep their photos still: the larger photo that moving needs does not fit their picture memory. A photo has no
 words over it. The next photo is fetched and read before its turn, so it changes at once. iPhone photos (HEIC) are read too.
+A photo you add to the folder joins by itself: Tessera reads the folder again every hour, and at once when you open it
+under Folder. Shuffled, a new photo is among the next ones; in order, it comes at its place in the folder.
 Google Photos cannot be used: Google lets an app read only the photos that app uploaded itself.
 
 **Photos from the SD card** (docs/STORAGE.md). On a screen with an SD card, Folder offers **SD card in this screen**
@@ -199,9 +207,14 @@ has.
   measure and word each item, and `header_bar::centre`, beside the bar's `place`, centres the line with the bar's gaps
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
+- **The weather behind the clock** is the module `scene_tiles`. The choice's `face` is `sky`; a screen whose hello lists
+  `weather_sky` gets `sky` in the clock's message (`screen_saver.sky`): the condition `c`, what is measured beside it `a`
+  (`weather_air.py`, with the hourly forecast the app fetches for it) and today's sunrise and sunset `sr`, `ss`,
+  with `o` 1 for the weather alone (`sky_clock` false in the choice). Any other
+  screen gets the digital clock. `scene_tiles::saver` draws it; the words are the digital clock's own.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
   The choice holds `face` (`digital`, `glass`, `classic`, `bauhaus` or a face of the clock library, `LIBRARY_FACES`), `numerals` (0, 4 or 12), `seconds`,
-  `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
+  `library_seconds` (a library face's seconds, docs/CLOCK_FACES.md), `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
   the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
   or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
   (`core.is_paper`) and true for any other, and the editor shows the same (`minuteHandOf` in
@@ -223,11 +236,16 @@ has.
   only its old and new box (`clock_faces::tick`).
 - **The photos** (app 0.4.89, `screen_manager/app/saver_photos.py`): the choice keeps `photos` (`source`, a
   `media-source://` id; `every`; `order`, `shuffle` or `in_order`; `fit`). The app reads the folder through Home
-  Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
-  walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
+  Assistant's websocket (`media_source/browse_media`, three levels deep, at most 5000 photos, again after an hour),
+  picks each next photo from the list as it is then (`Photos._pick`: a screen remembers what it showed, never a round
+  dealt ahead, so there is nothing to bring up to date when the folder changes), and fetches it before its turn:
+  `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
-  (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
+  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor a photo in Home
+  Assistant's own media folder (`/media/local/...`) is read from that folder, which the app has to read only
+  (`media:ro`, `pictures.folder_file`), so it also shows with a Home Assistant that asks every visitor for a client
+  certificate (`ssl_verify_client`, GitHub #613). Any other file outside `/api/`, which is all the Supervisor's proxy
+  passes (Immich's, a folder of `media_dirs` elsewhere), comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
   address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
   Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
   A photo that cannot be read is passed over, and the log says why (`saver_photos.reason`: the error and its message,

@@ -33,6 +33,8 @@ APPEARANCE = {
     "mapLook": "look",
     # How the energy card shows power along a line: running dots or calm lines (catalogue/screen.yaml `energy`).
     "callTo": "call_to", "callKind": "call_kind", "energyFlow": "flow",
+    # Whether a clock tile shows its seconds, on a face that has them (catalogue/screen.yaml `clock`).
+    "clockSeconds": "seconds",
     # The template tile (docs/TEXT_TILE.md): its template, as typed. Home Assistant renders it; it never reaches a screen.
     "textTemplate": "template",
     # A calendar card (firmware 0.56.0, calendar_feed.py): its look, its calendars and filters, how far it looks, when an
@@ -58,7 +60,9 @@ INTERACTION = {"tap": "tap", "inline": "inline", "controls": "controls", "action
                # A button's tap and hold (button.py, docs/BUTTON.md); its pages by their ids here, by number flat.
                "button": "button",
                # A light's presets (module light_presets, light_presets.py): a brightness with a white shade or a colour each.
-               "presets": "presets", "preset_levels": "preset_levels"}
+               "presets": "presets", "preset_levels": "preset_levels",
+               # A camera's keys on its tile and the panel beside its full view (camera_card.py).
+               "camera": "camera"}
 
 
 class LayoutError(ValueError):
@@ -573,7 +577,7 @@ def compile_tiles(layout, grid):
 
 def refused_tiles(data, grid):
     """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
-    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, routes/preview.py
     firmware_preview), where one card that cannot be drawn is no reason to draw none."""
     refused = {}
     for index, page in enumerate(data['pages']):

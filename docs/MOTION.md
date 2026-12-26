@@ -42,6 +42,14 @@ goes there and back rests where it began. An animation that keeps time for somet
 is not motion and keeps LVGL's own call. Whoever draws again by itself, once a frame or once a second, asks `still()`
 and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
 
+## A tile that waits
+
+A tile whose device has not been heard of a second after a finger asked something of it breathes with its icon: down to
+40 % and back in 1.6 seconds, eased both ways, for as long as it waits, and in 200 ms up to the whole colour once
+something is heard (`wait_sign_lvgl.h`; docs/OPTIMISTIC.md, "The wait"). It is a style animation of one small part, so
+every board has it, the CYD too, and nothing of the tile but the icon is drawn again. A value that has to go back glides
+there in 300 ms (`slider_follow`).
+
 ## A dissolve
 
 `dissolve.h` lets an opaque part of the glass, a photo in its place, go over into its next look. LVGL would draw both
@@ -92,6 +100,40 @@ one ends in dots. One header does it for every part, `rolling_line.h`:
 Who uses it: a tile's name and second line and a player's title (the cards' `marquee()`, whose ends know the card's
 own picture), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
 (`detail_bar.h`). A new part with a line that may be too long calls `roll()` once after it sets the label's size.
+
+## An icon that moves
+
+A thermostat's mode, its fan and a robot vacuum show that they are at work by moving (`module_living_icons.cpp`, the
+module living_icons, so only on a board with 8 MB of flash or more). The rule of the drawing is what makes it calm: **the icon
+is the first drawing, and the 24 after it are the same icon**. Same outline, same one colour, nothing added: no second
+tone, no glow, no sparks. The last one is the icon again, so it starts and stops without a jump, and at rest the glass
+shows the font's own letter.
+
+| Icon | What moves | A round |
+|---|---|---|
+| Heat | The flame breathes in two uneven beats: its foot stands, the body draws in 8 % in width and 12 % in height, the hole in it 27 % | 2.0 s |
+| Cool | The six arms draw in and grow out again, one after the other | 3.8 s |
+| Auto | The dial's arc runs back a little and looks for its place | 6 s |
+| Dry | The drop grows long, lets go and falls while the next one swells | 3.4 s |
+| Fan, and the fan of an A/C icon | It turns, gathers speed and runs out to where it looks as it did | 4.8 s and 8.6 s |
+| Heat/cool | The sun's rays and the flake take turns | 3.6 s |
+| Robot vacuum | It stays in the middle of its disc and looks around | 6.2 s |
+
+**When.** While it works: what Home Assistant says it does (`hvac_action`), and for a device that does not say, the mode it
+is in (`tile_controls::at_work`). A room at its temperature has a still flame. One thing moves on a tile: where a bar of
+modes shows the one at work, the tile's own icon stands.
+
+**The pill** of the chosen mode slides along the bar to the mode that was tapped, on a spring that stops at its place and
+not past it, and each icon turns white as it comes under it.
+
+**What it costs.** Outlines of 1.6 KB for eight icons (`living_icon_shapes.h`, read from the icon font), drawn into a picture of
+the icon's own size 30 times a second, and only that square is sent. Nothing of it runs off the glass, under an open card or
+at rest. A glass of ink has none of it, and in the editor a page nobody points at shows every icon at its first drawing
+(`screen_motion::held`).
+
+To give another icon movement: its outline in `living_icon_shapes.h`, its glyph in `kind_of`, its parts' movement in
+`place` (or poses of its own), and `tests/test_living_icon.cpp` then asks that it begins and ends on the icon, moves in
+small steps and adds nothing.
 
 ## What each block rests on
 

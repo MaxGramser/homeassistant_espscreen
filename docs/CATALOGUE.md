@@ -61,10 +61,16 @@ with nine speeds) is one key with the row's name and the choice it is on, and a 
 the select card's rows (`render_choice_list`), as Home Assistant's dialog puts them in a menu. The key and the list are
 named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operation mode). The add-on sends such a list
 whole, up to the 64 choices a row reads (`CLIMATE_ROW_MOST`) and the 512 bytes a screen keeps of one list
-(`ROW_LISTS` in `core.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
+(`ROW_LISTS` in `core/messages.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
+
+A select's card lists its options in Home Assistant's words, as its dialog does, and a tap still sends the option
+itself. The add-on sends the words beside the options as
+`x.ol`, one per option in their order (`option_words` in `ha_catalogue.py`), only when at least one option has a word
+of its own; a screen without them, or with a list of another length, lists the options (`render_select_detail`).
+`tests/test_state_words.py` holds the case.
 
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
-(`tile_controls::list_supported`, asked where the attributes arrive in `page_receiver.cpp`), so no tile, row or card
+(`tile_controls::list_supported`, asked where the attributes arrive in `receive_tile.h`), so no tile, row or card
 offers it: a humidifier's `available_modes` with `MODES`, a water heater's `operation_list` with `OPERATION_MODE`, a vacuum's `fan_speed_list` with `FAN_SPEED` (the add-on's
 suction row in `vacuum_extras` asks the same flag) and a remote's `activity_list` with `ACTIVITY`. A list without a
 flag of its own, such as a select's `options`, is always kept.
@@ -123,6 +129,7 @@ controls:                     # direct controls on a card; the first is the defa
     room: {feature: cover_rows}           # a screen with this feature lays the control out by its card's room (cover_tile.h)
 grow: [setpoint_mode]         # what a tile that grows suggests first, the richest first (see "A tile that grows")
 showcase: graph               # the face the library shows it in from two cells up (see "The library's tiles")
+beside: glow                  # a second face the library shows beside the usual tiles (see "The library's tiles")
 shelf: wide                   # the size the library's shelf shows it at: single, wide or square (see "The library's tiles")
 inline:                       # the small slider beside the name
   control: brightness         # which of the type's controls it is: the screen and the editor draw that control's slider
@@ -145,9 +152,13 @@ favorite:                     # what a favourite sets as it starts, each where t
   shuffle: {needs: {actions: [media_player.shuffle_set]}}
 ```
 
-A type's `grow` names only its own controls, and its `showcase` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
+A type's `grow` names only its own controls, and its `showcase` and `beside` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
 `screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
 the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
+
+In the firmware a type is a name, not a text: the generator writes `enum class Domain` with one name per type, and
+`t.domain() == Domain::COVER` is how code asks what a tile shows. An action of the type is `t.service("toggle")`. A
+misspelt or missing type is a compile error, where a text would never have matched.
 
 Which controls a type has and which of them its small slider is reach the firmware as two tables in
 `tile_catalogue.h` (`CONTROLS`, `INLINE`): `tile_controls::panel_available` draws a panel only for a control of the
@@ -234,6 +245,8 @@ sizes, each as rich as the screen draws it there:
   hundreds of sensors, and a shelf of curves and covers reads as none. On a screen that has no such size the entity
   stands at the largest it takes under it.
 - A type without `showcase` keeps its usual face.
+- A type with `beside` (a light: filled with its light; the weather: the sky outside, docs/SCENES.md) shows that face too in the card with all sizes,
+  at each of them, on a screen that draws it. The shelf's one tile stays the usual one.
 
 `web/src/editor/library-tiles.ts` holds the rule. It only chooses among what the catalogue and the add-on's rules
 already offer, so it adds no capability of its own.
@@ -264,13 +277,13 @@ already offer, so it adds no capability of its own.
 The remote tile (firmware 0.22.0, with its keypad and its commands per integration) touched all of these. A file
 marked *generated* is written by the tool named and never edited by hand.
 
-- **Firmware** (`components/smart_display`): the tile renderer is `runtime_tiles.h` with its parts (`*_lvgl.h`). A
+- **Firmware** (`components/smart_display`): the tile renderer is the parts `*_lvgl.h`, which `runtime_tiles.h` lists in their order. A
   type's places in it: `tile_controls.h` has the lists written by hand per domain (`accent` for its colour,
   `runtime_card_domain` and `tap_route` for what a tap and a hold do) and what `panel_available` asks of an entity
   beyond its type having the control (its controls and small slider come from the catalogue), `tile_tap_lvgl.h` a tap
-  of the type's own, `detail_show_lvgl.h` its card (one branch per type), `tile_words_lvgl.h` `icon_for` (the icon
+  of the type's own, `card_kinds_lvgl.h` its card (one row per kind), `tile_words_lvgl.h` `icon_for` (the icon
   when the add-on sends none), `runtime_model.h` any new state field and whether the type counts as available and
-  active, `page_receiver.cpp` the new attributes. A state the card shows by colour takes a part of `theme_parts.h`
+  active, `receive_types.h` the new attributes. A state the card shows by colour takes a part of `theme_parts.h`
   (docs/GLASS_KINDS.md, "Adding a part"). Tests in `tests/test_tile_controls.cpp` and a C++ test of the card's layout.
 - **Catalogue**: `catalogue/<type>.yaml`, with the attributes the screen needs beside every tile's (`attributes`, see
   "The keys of a type's file"); `catalogue/_ha.json` (generated by `tools/read_ha_source.py`). A type that needs a new
@@ -301,7 +314,7 @@ marked *generated* is written by the tool named and never edited by hand.
   a card that asks which glass it is on. A render stage in `tools/render/run.py` when the card has a moment worth
   drawing, and the same stage on a board of e-paper (step 6).
 - **Release**: `tools/affected_boards.py`, then the shared firmware number (`SCREEN_FIRMWARE_VERSION` in
-  `packages/core.yaml`, `FIRMWARE_VERSION` in `screen_manager/app/core.py`), `tools/generate_board_shapes.py`,
+  `packages/core.yaml`, `FIRMWARE_VERSION` in `screen_manager/app/core/versions.py`), `tools/generate_board_shapes.py`,
   `screen_manager/config.yaml` and the CHANGELOG (docs/BOARD_RELEASES.md, "A shared fix or feature"); the user docs
   that list the tile types (README_EXTENDED.md, docs/EASY_SETUP.md).
 

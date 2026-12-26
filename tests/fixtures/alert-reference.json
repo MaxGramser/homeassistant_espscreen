@@ -309,6 +309,18 @@
    "cp": "F0A66"
   },
   {
+   "name": "eye-off",
+   "cp": "F0209"
+  },
+  {
+   "name": "fullscreen",
+   "cp": "F0293"
+  },
+  {
+   "name": "fullscreen-exit",
+   "cp": "F0294"
+  },
+  {
    "name": "white-balance-sunny",
    "cp": "F05A8"
   },

@@ -12,6 +12,7 @@
 // inspector is the firmware's own drawing.
 import { hold, letGo } from "../model/canvas-room";
 import { cut, unfold, without } from "../model/pixels";
+import { partsOf } from "../../../screen_manager/app/drawer/parts.mjs";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
 import { faceOfCanvas, forgetOldFaces, keptFaces, keptKeys, storeFaces, type KeptFace } from "../model/face-cache";
@@ -86,25 +87,6 @@ function restKey(glass: string, ask: FaceAsk): string {
   return faceKey(glass, { ...ask, tile: { ...ask.tile, options } });
 }
 
-/** A card's parts in its own pixels, from the boxes the firmware gave in its frame. */
-export function partsOf(card: GlassCard, all: GlassCard[]): FaceParts {
-  const box = (area: Area | undefined): Box | undefined => {
-    if (!area) return undefined;
-    const x = Math.max(0, area[0] - card.x), y = Math.max(0, area[1] - card.y);
-    const w = Math.min(card.w, area[0] + area[2] - card.x) - x, h = Math.min(card.h, area[1] + area[3] - card.y) - y;
-    return w > 0 && h > 0 ? { x, y, w, h } : undefined;
-  };
-  const keys = all.filter((other) => other.parent === card.i && other.key !== undefined)
-    .map((other) => ({ place: other.key!, box: box([other.x, other.y, other.w, other.h]) }))
-    .filter((key): key is { place: number; box: Box } => Boolean(key.box)).sort((a, b) => a.place - b.place);
-  const parts: FaceParts = {};
-  const icon = box(card.icon), name = box(card.name);
-  if (icon) parts.icon = icon;
-  if (name) parts.name = name;
-  if (keys.length) parts.keys = keys;
-  return parts;
-}
-
 const whole = (frame: ImageData) => ({ x: 0, y: 0, w: frame.width, h: frame.height });
 
 export const useFacesStore = defineStore("faces", () => {
@@ -112,6 +94,9 @@ export const useFacesStore = defineStore("faces", () => {
   const glass = ref("");
   // The firmware ended, or never came, and is started again after a while (GlassFaces.vue): nothing is drawn meanwhile.
   const stopped = ref(false);
+  // Why nothing is drawn now, as whoever draws last said it: a question the app refused as well, which is asked again and
+  // stops nothing. Empty once the firmware has a layout.
+  const trouble = ref("");
   const faces = shallowReactive(new Map<string, Face>());
   // What is asked for now, each with how many ask for it.
   const asks = shallowReactive(new Map<string, Asked>());
@@ -126,6 +111,8 @@ export const useFacesStore = defineStore("faces", () => {
   const LACKS = 300000;
   const lacking = shallowReactive(new Map<string, number>());
   // `looks` counts every change of them, for whoever draws by them.
+  // The page of the draft that is pointed at (DevicePage.vue): the one page whose names roll by.
+  const pointed = ref("");
   const sight = new Map<string, number>(), near = new Map<string, number>(), looks = ref(0);
   function stands(place: "sight" | "near", key: string, on: boolean) {
     const where = place === "sight" ? sight : near, now = (where.get(key) ?? 0) + (on ? 1 : -1);
@@ -344,7 +331,7 @@ export const useFacesStore = defineStore("faces", () => {
     dropAll(faces); dropAll(pages); drawn.clear();
   }
 
-  return { glass, stopped, faces, asks, pages, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, stopped, trouble, faces, asks, pages, pointed, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The screen a glass is of: what it is named by begins with it (GlassFaces.vue `made`). */

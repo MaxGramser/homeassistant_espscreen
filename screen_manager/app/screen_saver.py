@@ -15,7 +15,9 @@ import time
 from datetime import datetime, timezone
 
 import atomic
+import catalogue
 import core
+import weather_air
 
 LOG = logging.getLogger(__name__)
 
@@ -76,7 +78,8 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # `items` (app 0.4.81): entities the clock shows beside the temperature, in one centred row: the top bar's entity items,
 # each with its state or its icon alone (content `state` or `icon`, with the icon `auto`, `none` or a named one).
 # `face` (clock_faces): the clock's face, `digital` (every screen), `glass`, `classic` or `bauhaus`; `numerals` the numbers
-# on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`).
+# on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`), and
+# `library_seconds` the seconds of a face of the library that has them (LIBRARY_SECONDS below).
 # `minute_hand`: a face's minute hand, True or False as the editor set it, or None for what the screen's glass starts
 # with (minute_hand below): none on e-paper, one on every other glass. Without it the face shows its hour hand alone,
 # has no seconds hand, and the screen draws it again every ten minutes instead of every minute (firmware
@@ -84,17 +87,25 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md), which the clock tile shares: only to a screen
 # whose hello says clock_library; any other draws the digital clock in their place.
 LIBRARY_FEATURE = 'clock_library'
+# The digital clock on the weather outside (module scene_tiles, docs/SCENES.md): only to a screen whose hello says it
+# draws a sky. The weather is the one whose temperature the clock shows, and with none chosen Home Assistant's first.
+SKY_FEATURE = 'weather_sky'
+SKY = 'sky'
 # What the app's own firmware takes: the editor's preview of a choice (Manager.saver_message).
-FEATURES = frozenset((KEYS_FEATURE, ITEMS_FEATURE, FACES_FEATURE, PHOTOS_FEATURE, CARD_FEATURE, LIBRARY_FEATURE))
+FEATURES = frozenset((KEYS_FEATURE, ITEMS_FEATURE, FACES_FEATURE, PHOTOS_FEATURE, CARD_FEATURE, LIBRARY_FEATURE, SKY_FEATURE))
 LIBRARY_FACES = ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride')
-FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES)
+# `library_seconds`: the seconds on a face of the library that has them (catalogue/screen.yaml `clock: {seconds}`), off
+# until chosen. `seconds` stays Glass's, Classic's and Bauhaus's, on from the start as it always was.
+LIBRARY_SECONDS = tuple(face for face in LIBRARY_FACES if face in catalogue.of_type('screen').get('clock', {}).get('seconds', ()))
+FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES, SKY)
 LOOKS = ('dark', 'light', 'auto')
 NUMERALS = (0, 4, 12)
 # `media_face`, `photos_face` (plugin API 0.14): a plugin's face for that step, '' for the screen's own; `face` takes a
 # plugin's face of the clock as well. `plugins`: per plugin face or step its options as the editor set them and the entity
 # it belongs to (a step of a plugin of an entity), {key: {'options': {...}, 'entity': ''}}.
+# `sky_clock`: whether the clock stands on the weather of the face `sky`; without it the glass is the weather alone.
 DEFAULT = {'show': False, 'media': '', 'camera': '', 'order': list(KINDS), 'off': [], 'weather': 'auto', 'more': [],
-           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
+           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'library_seconds': False, 'minute_hand': None, 'look': 'dark', 'sky_clock': True,
            'photos': dict(PHOTOS_DEFAULT),
            'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 ITEMS_MAX = 4
@@ -156,10 +167,11 @@ def validate(value):
         result['photos'] = valid_photos(value['photos'])
     if 'plugins' in value:
         result['plugins'] = valid_plugins(value['plugins'])
-    if 'seconds' in value:
-        if not isinstance(value['seconds'], bool):
-            raise ValueError('screensaver seconds')
-        result['seconds'] = value['seconds']
+    for key in ('seconds', 'library_seconds', 'sky_clock'):
+        if key in value:
+            if not isinstance(value[key], bool):
+                raise ValueError(f'screensaver {key}')
+            result[key] = value[key]
     if 'minute_hand' in value:
         if value['minute_hand'] is not None and not isinstance(value['minute_hand'], bool):
             raise ValueError('screensaver minute_hand')
@@ -415,10 +427,16 @@ def face(choice, paper=False, library=False, states=None, zone=None):
     before it reads past the key), and a face without one has no seconds hand. A face of the library goes only to a
     screen that draws it (`library`), the sun face with today's sunrise and sunset (`sr`, `ss`) from Home Assistant."""
     chosen = choice.get('face', 'digital')
-    if chosen not in FACES[1:] or (chosen in LIBRARY_FACES and not library):
+    if chosen not in FACES[1:] or chosen == SKY or (chosen in LIBRARY_FACES and not library):
         return None
     minutes = minute_hand(choice, paper)
-    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
+    # A face of the library always has its minutes, and its seconds are its own choice (`library_seconds`); a glass of ink
+    # prints the minute.
+    if chosen in LIBRARY_FACES:
+        seconds = bool(choice.get('library_seconds', False)) and chosen in LIBRARY_SECONDS and not paper
+    else:
+        seconds = minutes and choice.get('seconds', True)
+    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if seconds else 0,
               'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
     if chosen == 'sun':
         sun = ((states or {}).get('sun.sun') or {}).get('attributes', {})
@@ -430,8 +448,30 @@ def face(choice, paper=False, library=False, states=None, zone=None):
     return result
 
 
+def sky_entity(choice, states):
+    """The weather entity the clock's sky shows, or '' for a choice without a sky or a house without a weather."""
+    if choice.get('face') != SKY:
+        return ''
+    entity = weather_entity(choice, states) or weather_entity(None, states)
+    return entity if (states.get(entity) or {}).get('state', '') not in GONE else ''
+
+
+def sky(choice, states, hourly=None, zone=None, now=None):
+    """The weather behind the clock as the screen reads it (`sky`), or None: Home Assistant's condition (`c`), what is
+    measured beside it (`a`, weather_air.py) and today's sunrise and sunset (`sr`, `ss`), as a weather tile's sky; `o` where the clock does not stand on it."""
+    entity = sky_entity(choice, states)
+    if not entity:
+        return None
+    state = states[entity]
+    sun = (states.get('sun.sun') or {}).get('attributes', {})
+    rise, down = core.local_clock(sun.get('next_rising'), zone), core.local_clock(sun.get('next_setting'), zone)
+    air = weather_air.of(state.get('attributes'), hourly, now)
+    return {'c': state['state'], **({'a': air} if air else {}), **({'sr': rise, 'ss': down} if rise and down else {}),
+            **({} if choice.get('sky_clock', True) else {'o': 1})}
+
+
 def message(choice, states, pictures, short, media_extras, ground=None, keys=False, now=None, held='', bar=None, broken=(),
-            faces=False, photos=None, plugins=None, paper=False, library=False, zone=None):
+            faces=False, photos=None, plugins=None, paper=False, library=False, zone=None, skies=False, hourly=None):
     """The screen message for what the screensaver shows now. `short(text, n)` cuts a text the way every message does,
     `media_extras(attrs)` is the media card's (core.media_extras), `ground(entity, attrs)` the cover's colours, `keys`
     whether the screen's screensaver has keys (KEYS_FEATURE), `held` the player it shows now, `bar(item)` the top bar's
@@ -440,6 +480,8 @@ def message(choice, states, pictures, short, media_extras, ground=None, keys=Fal
     (FACES_FEATURE), `paper` whether its glass is e-paper (core.is_paper, for a face's minute hand), `photos` the photos step of this screen ({'ready', 'mark', 'index', 'count', 'album'}, None for a
     screen without it), `plugins` its plugins' savers ({'faces': {key: step}, 'steps': {key: data or None}}, None for a
     screen without them).
+
+    `skies`: the screen draws the weather behind its clock (SKY_FEATURE), `hourly` that weather's hourly forecast.
 
     A plugin's face or step adds `pf`: the face (`p`), its options (`o`) and what it draws from (`x`, the step's
     contract in docs/PLUGINS.md "A screensaver"), which the screen hands the plugin as it is."""
@@ -468,6 +510,9 @@ def message(choice, states, pictures, short, media_extras, ground=None, keys=Fal
         chosen = face(choice, paper, library, states, zone) if faces and not own else None
         if chosen:
             result['cf'] = chosen
+        behind = sky(choice, states, hourly, zone) if skies and not own else None
+        if behind:
+            result['sky'] = behind
         if own:
             result['pf'] = plugin_face(own, choice, clock_contract(degrees, row[1:] if degrees and row else row))
         return result

@@ -5,7 +5,8 @@
 // opens the card with all of the entity's sizes over it (LibrarySizes.vue). Under the tile stands the entity's name on a
 // line of its own, as under a widget in a gallery: a tile's own name shares its room with a slider or a curve, and on
 // the shelf the name is what a thing is found by.
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { useSight } from "../composables/useSight";
 import { samplesOf, shelfSample } from "../editor/library-tiles";
 import { startTile } from "../editor/tiles";
 import type { Entry, ShelfView } from "../model/library";
@@ -17,6 +18,12 @@ import type { Tile } from "../types";
 const props = defineProps<{ entity: Entry; name: string; mark: string; view: ShelfView; disabled: boolean; glass: number; zoom: number; maxHeight: number; maxWidth: number; columns: number; active?: boolean }>();
 const emit = defineEmits<{ add: [tile: Tile]; point: [el: HTMLElement]; leave: [] }>();
 const entities = useEntitiesStore();
+// Far from sight a tile is its place alone: the cells it takes in the shelf's grid, and nothing in them. Its card, its
+// name and what they watch come when a scroll can reach it (useSight `near`, about three screenfuls) and go again behind
+// it, so a library scrolled to its end holds what is near and not the thousand tiles it passed. Before, only the picture
+// was let go of (TileFace.vue `far`) and every card stayed.
+const here = ref<HTMLElement | null>(null);
+const { near } = useSight(here);
 
 // Read again when what decides it is known: what Home Assistant says the entity can do, and what it reports.
 const sample = computed(() => {
@@ -26,12 +33,14 @@ const sample = computed(() => {
 </script>
 
 <template>
-  <div v-if="sample" :id="`lib-${entity.id}`" class="shelf" :class="{ active, disabled }" role="option" :aria-selected="active ? 'true' : 'false'"
+  <div v-if="sample" ref="here" :id="`lib-${entity.id}`" class="shelf" :class="{ active, disabled }" role="option" :aria-selected="active ? 'true' : 'false'"
     :style="{ gridColumn: `span ${Math.max(1, Math.min(sample.columns, columns))}`, gridRow: `span ${Math.min(sample.rows, 2)}` }"
     @pointerenter="(e) => e.pointerType === 'mouse' && emit('point', e.currentTarget as HTMLElement)" @pointerleave="emit('leave')">
-    <LibrarySample :sample="sample" :name="name" :disabled="disabled" :glass="glass" :zoom="zoom" :max-height="maxHeight" :max-width="maxWidth" @add="(tile) => emit('add', tile)" />
-    <span class="shelf-name" :title="`${name} · ${entity.id}`">{{ name }}</span>
-    <span v-if="mark !== '+'" class="shelf-mark" aria-hidden="true">{{ mark }}</span>
+    <template v-if="near">
+      <LibrarySample :sample="sample" :name="name" :disabled="disabled" :glass="glass" :zoom="zoom" :max-height="maxHeight" :max-width="maxWidth" @add="(tile) => emit('add', tile)" />
+      <span class="shelf-name" :title="`${name} · ${entity.id}`">{{ name }}</span>
+      <span v-if="mark !== '+'" class="shelf-mark" aria-hidden="true">{{ mark }}</span>
+    </template>
   </div>
 </template>
 

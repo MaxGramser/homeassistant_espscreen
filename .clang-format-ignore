@@ -1,0 +1,20 @@
+# Written by a tool, which has the last word on them.
+components/smart_display/tile_catalogue.h
+components/smart_display/tile_icon_names.h
+components/smart_display/screen_text_keys.h
+# What a plugin is built against: its text is part of the number a built plugin is held to (docs/PLUGINS.md), so it
+# changes with the plugin API and not with its layout.
+components/smart_display/audio_owner.h
+components/smart_display/glass_kind.h
+components/smart_display/hw.h
+components/smart_display/look_trade.h
+components/smart_display/look_trade_log.h
+components/smart_display/plugin_api.h
+components/smart_display/roomy.h
+components/smart_display/sd_files.h
+components/smart_display/storage_volume.h
+components/smart_display/theme.h
+components/smart_display/theme_ink.h
+components/smart_display/theme_lit.h
+components/smart_display/theme_parts.h
+components/smart_display/ui_scale.h

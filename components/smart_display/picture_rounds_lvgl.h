@@ -13,15 +13,20 @@ namespace runtime_tiles {
 // and colour are part of it, so another track is another picture).
 inline std::string camera_key() {
   std::string key = "camera|" + camera.entity;
-  if (camera_map_index >= 0) key += "|" + map_focus + (theme::dark ? "|dark" : "") + (map_move.none() ? "" : "|" + map_move.text());
-  // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new picture.
-  if (saver_camera && saver_now.card.on()) return card_photos_key();  // the card's album names its own (card_photos_lvgl.h)
+  if (camera_map_index >= 0)
+    key += "|" + map_focus + (theme::dark ? "|dark" : "") + (map_move.none() ? "" : "|" + map_move.text());
+  // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new
+  // picture.
+  if (saver_camera && saver_now.card.on())
+    return card_photos_key();  // the card's album names its own (card_photos_lvgl.h)
   if (saver_camera) {
     key += "|saver|" + saver_now.picture + (saver_now.motion ? "|moves" : "");
-    if (saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill) key += "|" + saver_now.ground;
+    if (saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill)
+      key += "|" + saver_now.ground;
   }
   return key;
 }
+
 inline std::string camera_tag() { return (saver_camera ? "saver|" : "full|") + camera.entity; }
 // A photo of the screensaver that moves (app 0.4.89, picture_motion.h): the app cut it larger than the glass, and the
 // glass shows its piece of it, a pixel further every PIXEL_MS. One that came at the glass's size (a screen whose memory
@@ -37,6 +42,7 @@ inline void saver_motion_place(uint32_t now) {
   lv_image_set_offset_x(camera_picture, -o.x);
   lv_image_set_offset_y(camera_picture, -o.y);
 }
+
 inline void saver_motion_start(const lv_image_dsc_t *src) {
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   saver_motion = saver_now.kind == "photos" && saver_now.motion && src && !screen_motion::still()
@@ -54,14 +60,21 @@ inline void saver_motion_start(const lv_image_dsc_t *src) {
   saver_motion_since = esphome::millis();
   saver_motion_place(saver_motion_since);
 }
+
 // Every 250 ms (tick): the next pixel, only when it is due.
-inline void saver_motion_tick(uint32_t now) { if (saver_camera) saver_motion_place(now); }
+inline void saver_motion_tick(uint32_t now) {
+  if (saver_camera) saver_motion_place(now);
+}
+
 // The full view's picture is here, or not.
 inline void view_done(picture_loader::Outcome outcome) {
   if (!camera_root) return;
   if (!shows(outcome)) {
     if (!camera.shown && !saver_camera) camera_note_text(tr(txt::camera_no_image));
-    if (!camera.shown && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }  // none comes now
+    if (!camera.shown && saver_camera && camera_spinner) {
+      lv_obj_delete(camera_spinner);
+      camera_spinner = nullptr;
+    }  // none comes now
     if (map_waiting) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);  // no picture comes: nothing to wait for
     saver_follow_pending();
     return;
@@ -73,7 +86,10 @@ inline void view_done(picture_loader::Outcome outcome) {
   const bool first = camera_picture == nullptr;
   camera_show(camera_root, camera_picture, src, outcome == picture_loader::Outcome::LOADED);
   if (camera_picture && saver_camera) saver_motion_start(src);
-  if (camera_picture && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }
+  if (camera_picture && saver_camera && camera_spinner) {
+    lv_obj_delete(camera_spinner);
+    camera_spinner = nullptr;
+  }
   if (first && camera_picture && saver_camera) {
     // The screensaver's picture is the whole glass; one that came smaller (the size cap, picture_store::MAX_BYTES) is
     // scaled to it, the same proportions. Its words lie over it. A photo that moves shows the glass's piece of it.
@@ -87,6 +103,12 @@ inline void view_done(picture_loader::Outcome outcome) {
     camera_note_text("");
 #ifdef SD_MOD_DOORBELL
     if (doorbell::shown()) doorbell::picture_shown(camera_picture);
+#endif
+#ifdef SD_MOD_CALL
+    if (call::shown()) call::picture_shown(camera_picture);
+#endif
+#ifdef SD_MOD_CAMERA_CONTROLS
+    if (camera_panel::shown()) camera_panel::picture_shown(camera_picture);
 #endif
     if (camera_back) lv_obj_move_foreground(camera_back);
     if (camera_title) lv_obj_move_foreground(camera_title);  // a call's view has no name over its picture
@@ -102,10 +124,14 @@ inline void view_done(picture_loader::Outcome outcome) {
   }
   saver_follow_pending();
 }
+
 // The alert's picture: its camera, for this alert.
 inline std::string alert_key() { return alert_key(alert_camera, alert_number); }
 inline void alert_done(picture_loader::Outcome outcome) {
-  if (!shows(outcome)) { ESP_LOGI("camera", "alert picture failed"); return; }
+  if (!shows(outcome)) {
+    ESP_LOGI("camera", "alert picture failed");
+    return;
+  }
   // Only for the alert on screen: a picture that arrives after its alert was dismissed or replaced is not shown.
   if (alert_camera.empty() || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
   auto *source = picture_of(alert_key());
@@ -117,41 +143,52 @@ inline void alert_done(picture_loader::Outcome outcome) {
   const auto card = alert_place(true, picture_w, picture_h);
   if (card.image_w <= 0 || card.image_h <= 0) return;  // no room for a picture on this glass after all
   if (picture_w <= card.image_w && picture_h <= card.image_h) {
-    lv_obj_set_pos(alert_frame, card.image_x + (card.image_w - picture_w) / 2, card.image_y + (card.image_h - picture_h) / 2);
-    lv_obj_set_size(alert_frame, picture_w, picture_h);
+    kit::place(alert_frame, {card.image_x + (card.image_w - picture_w) / 2,
+                             card.image_y + (card.image_h - picture_h) / 2, picture_w, picture_h});
   }
   // The picture takes the frame's radius, the alert card's own (features/camera.yaml sets it on the frame).
-  camera_show(alert_frame, alert_picture, source, outcome == picture_loader::Outcome::LOADED, lv_obj_get_style_radius(alert_frame, LV_PART_MAIN));
+  camera_show(alert_frame, alert_picture, source, outcome == picture_loader::Outcome::LOADED,
+              lv_obj_get_style_radius(alert_frame, LV_PART_MAIN));
   if (alert_picture && alert_frame_icon) lv_obj_add_flag(alert_frame_icon, LV_OBJ_FLAG_HIDDEN);
   ESP_LOGI("camera", "alert picture shown");
 }
-// A slot's download let go (another picture lands in it, or the download broke off): a picture drawn from it goes first.
-// Only where the store did not keep it (a board without the store, or no room).
+
+// A slot's download let go (another picture lands in it, or the download broke off): a picture drawn from it goes
+// first. Only where the store did not keep it (a board without the store, or no room).
 inline void slot_letgo(picture_loader::Slot slot) {
   const int s = static_cast<int>(slot);
   if (slot_key[s].empty()) return;
   const std::string had = slot_key[s];
   slot_key[s].clear();
-  if (slot == picture_loader::Slot::LIVE) { tile_pictures_letgo(); return; }
+  if (slot == picture_loader::Slot::LIVE) {
+    tile_pictures_letgo();
+    return;
+  }
   if (slot == picture_loader::Slot::THUMB) {
-    if (alert_picture) { lv_obj_delete(alert_picture); alert_picture = nullptr; }
+    if (alert_picture) {
+      lv_obj_delete(alert_picture);
+      alert_picture = nullptr;
+    }
     return;
   }
   cover_forget_pictures();
 #if LV_USE_IMAGE
-  if (camera_picture) { lv_image_set_src(camera_picture, nullptr); }
+  if (camera_picture) {
+    lv_image_set_src(camera_picture, nullptr);
+  }
 #endif
   media_library::art_forget_download();
   plugin_host::card_letgo(camera_full.source ? camera_full.source() : nullptr);
 }
+
 // A download ended (picture_fetch, any slot; packages/features/camera.yaml): the store takes the picture over under its
 // key, a 304 keeps what the store has, and its owner shows it. Without room in the store the owner draws the download
 // itself until the slot loads another picture; the loader then lets that picture keep its slot (loader.in_slot).
 inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
   const uint32_t now = esphome::millis();
   auto &hooks = slot_hooks(slot);
-  // A 304 for a picture the store let go meanwhile: the slot handed its pixels over, so nothing is left to show. The link
-  // forgets its ETag (release) and the load counts as failed, so the loader fetches the picture whole.
+  // A 304 for a picture the store let go meanwhile: the slot handed its pixels over, so nothing is left to show. The
+  // link forgets its ETag (release) and the load counts as failed, so the loader fetches the picture whole.
   if (ok && cached && pictures_kept()) {
     const std::string asked = loader.loading_key(slot);
     // The same bytes as the picture its owner had before (the ETag that went along with this link): that picture is
@@ -159,7 +196,8 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
     if (!asked.empty() && !pictures.entry(asked) && pictures.rekey(loader.loading_had(slot), asked, now))
       ESP_LOGD("picture", "%s came back unchanged: the picture its owner showed is this one", asked.c_str());
     const lv_image_dsc_t *held = hooks.source ? hooks.source() : nullptr;
-    if (picture_store::load_again(true, ok, cached, !asked.empty(), !asked.empty() && pictures.entry(asked), held && held->data)) {
+    if (picture_store::load_again(true, ok, cached, !asked.empty(), !asked.empty() && pictures.entry(asked),
+                                  held && held->data)) {
       ESP_LOGD("picture", "%s came back unchanged, but the store let it go: loaded again", asked.c_str());
       if (hooks.release) hooks.release();
       ok = cached = false;
@@ -172,11 +210,13 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
     const int s = static_cast<int>(slot);
     bool kept = false;
     if (src) picture_memory("after", key.substr(0, key.find('|')).c_str(), src->header.w * src->header.h);
-    const auto arrival = picture_store::arrival(pictures_kept(), cached, pictures.entry(key) != nullptr, src && src->data);
+    const auto arrival =
+        picture_store::arrival(pictures_kept(), cached, pictures.entry(key) != nullptr, src && src->data);
     // Fetched ahead, and the spare room it fitted is gone meanwhile (a picture for the glass came first): it is not
     // kept, so it never makes another picture go; it loads when its page comes back (GitHub #415).
     if (ahead && arrival == picture_store::Arrival::adopt && src && !pictures.fits_ahead(src->data_size)) {
-      ESP_LOGI("picture", "%s came for a page out of sight, but the spare room is gone: it waits for its page", key.c_str());
+      ESP_LOGI("picture", "%s came for a page out of sight, but the spare room is gone: it waits for its page",
+               key.c_str());
       if (hooks.release) hooks.release();
       pictures_round();
       return;
@@ -194,13 +234,17 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
         std::memcpy(copy, src->data, src->data_size);
         taken.data = static_cast<const uint8_t *>(copy);
       }
-      kept = (hooks.hand_over || copy) && pictures.adopt(key, taken, now, hooks.etag ? hooks.etag() : std::string()) != nullptr;
+      kept = (hooks.hand_over || copy) &&
+             pictures.adopt(key, taken, now, hooks.etag ? hooks.etag() : std::string()) != nullptr;
       if (!kept && copy) kept_free(copy);
       if (kept && hooks.hand_over) hooks.hand_over();
       else if (kept && hooks.release) hooks.release();  // the copy is the store's: the slot's own goes
       if (!kept) ESP_LOGW("picture", "no room to keep %s", key.c_str());
     }
-    if (!kept) { slot_key[s] = key; slot_at[s] = now; }
+    if (!kept) {
+      slot_key[s] = key;
+      slot_at[s] = now;
+    }
     loader.arrived(key, cached);
   }
   pictures_round();
@@ -211,7 +255,8 @@ inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
   if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
   if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
-  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN)) return;  // it waits under another view (glass_owner.h): nobody sees it
+  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN))
+    return;  // it waits under another view (glass_owner.h): nobody sees it
   picture_loader::Want w;
   w.key = camera_key();
   w.tag = camera_tag();
@@ -225,6 +270,7 @@ inline void camera_want() {
   w.done = view_done;
   loader.want(owners::VIEW, std::move(w));
 }
+
 inline void alert_want() {
   if (alert_camera.empty() || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
   picture_loader::Want w;
@@ -237,20 +283,26 @@ inline void alert_want() {
   w.done = alert_done;
   loader.want(owners::ALERT, std::move(w));
 }
+
 // The open media card's cover, while its tiles are seen (firmware 0.40.0+): the card paints it in with its colour.
 inline void card_cover_want() {
   if (!media_card_cover.valid() || !detail_shown() || !tiles_seen() || detail_index >= model.count ||
-      model.tiles[detail_index].entity != media_card_cover.entity) return;
+      model.tiles[detail_index].entity != media_card_cover.entity)
+    return;
   loader.want(owners::CARD, cover_picture(media_card_cover, picture_loader::Rank::CARD, [](picture_loader::Outcome o) {
-    if (shows(o) && detail_shown() && detail_index < model.count) refresh_detail(detail_index);
-  }));
+                if (shows(o) && detail_shown() && detail_index < model.count) refresh_detail(detail_index);
+              }));
 }
+
 // A tile's own picture (tile_picture.h): the card records what it wants (art_key), draws it from the store at once when
 // the store has it (a page that comes back, a look that comes back), and hands the rest to the loader.
 inline void tile_picture_want(Widgets &w, bool glass) {
   const Tile &t = model.tiles[w.index];
   tile_picture::Ask a;
-  if (!tile_ask(w, t, a)) { w.art_key.clear(); return; }
+  if (!tile_ask(w, t, a)) {
+    w.art_key.clear();
+    return;
+  }
   const std::string key = tile_picture::key(a);
   if (key != w.art_key) {
     w.art_key = key;
@@ -272,6 +324,7 @@ inline void tile_picture_want(Widgets &w, bool glass) {
   want.done = [index](picture_loader::Outcome o) { tile_picture_done(index, o); };
   loader.want(owners::tile(index), std::move(want));
 }
+
 // Every card's picture, one owner per tile: a tile's own picture, and the cover of a media card over a whole page.
 // What is on the glass is wanted while the tiles are seen (a dimmed screen without a screensaver too, firmware 0.40.0+,
 // GitHub #161); what is on a kept page is fetched ahead while the screen is in use, after everything on the glass and
@@ -280,17 +333,19 @@ inline void tile_picture_want(Widgets &w, bool glass) {
 inline void card_picture_wants() {
   // On the glass while the tiles are seen; ahead only while the store has room to spare and the screen is not busy.
   const bool seen = camera_view::pictures_on_glass(tiles_seen(), card_open(), camera_root != nullptr);
-  const bool ahead = camera_view::pictures_ahead(awake(), pictures_kept(), prepare_busy(), pressure::level_of(pressure::BACKGROUND));
+  const bool ahead =
+      camera_view::pictures_ahead(awake(), pictures_kept(), prepare_busy(), pressure::level_of(pressure::BACKGROUND));
   const bool tiles = tile_pictures_supported() && model.ready();
   each_card([&](Widgets &w) {
 #if LV_USE_IMAGE
     // A hidden picture object draws nothing, so it holds no picture either (a card that shows another tile now).
-    if (w.picture && lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(w.picture)) lv_image_set_src(w.picture, nullptr);
+    if (w.picture && lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(w.picture))
+      lv_image_set_src(w.picture, nullptr);
 #endif
     if (!w.tile || w.index >= model.count) return;
     const auto &t = model.tiles[w.index];
     // A plugin tile with places that have an address shows pictures too (plugin API 0.10).
-    const bool pictured = t.pictured() || (w.plugin && plugin_host::pictured(w));
+    const bool pictured = t.pictured() || (w.drawn == Drawn::PLUGIN && plugin_host::pictured(w));
     // A tile that shows no picture any more (a track without one, a player turned off): its last one goes once nothing
     // draws it, not when the store happens to need the room.
     if (tiles && !pictured && !w.art_key.empty()) {
@@ -303,12 +358,15 @@ inline void card_picture_wants() {
     if (!glass && !ahead) return;
     // A slot keeps the parts of the media card it drew last while it shows another tile (hide_extra), so the card's
     // cover is only this tile's while those parts are on it: a cover or camera tile in that slot asks for its own.
-    if (w.extra_mode == "media" && !w.cover_entity.empty() && w.extra && !lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
+    if (w.drawn == Drawn::MEDIA && !w.cover_entity.empty() && w.extra &&
+        !lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
       if (t.entity != w.cover_entity || t.extra().media_picture != w.cover_mark) return;
       const size_t index = w.index;
       auto cover = cover_picture({w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground},
                                  glass ? picture_loader::Rank::PAGE : picture_loader::Rank::AHEAD,
-                                 [index](picture_loader::Outcome o) { if (shows(o)) tile_cover_arrived(index); });
+                                 [index](picture_loader::Outcome o) {
+                                   if (shows(o)) tile_cover_arrived(index);
+                                 });
       cover.bytes = picture_store::bytes_of(w.cover_size, w.cover_size);
       loader.want(owners::tile(index), std::move(cover));
     } else if (tiles && pictured) {
@@ -318,6 +376,7 @@ inline void card_picture_wants() {
     }
   });
 }
+
 // Who wants a picture, in the log.
 inline const char *owner_name(const picture_loader::Owner &o) {
   switch (o.kind) {
@@ -328,20 +387,31 @@ inline const char *owner_name(const picture_loader::Owner &o) {
     default: return "tile";
   }
 }
+
 inline void loader_bind() {
   // Every step of every picture, for a diagnosis (`logger: level: DEBUG`).
   loader.log = [](const picture_loader::Owner &o, const std::string &key, const char *what, const std::string &detail) {
-    ESP_LOGD("picture", "%s %u %s: %s%s%s", owner_name(o), (unsigned) o.index, what, key.c_str(), detail.empty() ? "" : " -> ",
-             detail.c_str());
+    ESP_LOGD("picture", "%s %u %s: %s%s%s", owner_name(o), (unsigned) o.index, what, key.c_str(),
+             detail.empty() ? "" : " -> ", detail.c_str());
   };
   loader.kept = [](const std::string &key, uint32_t &at) {
-    if (pictures_kept()) if (auto *e = pictures.entry(key)) { at = e->stored_at; return true; }
-    for (int s = 0; s < 3; ++s) if (slot_key[s] == key) { at = slot_at[s]; return true; }
+    if (pictures_kept())
+      if (auto *e = pictures.entry(key)) {
+        at = e->stored_at;
+        return true;
+      }
+    for (int s = 0; s < 3; ++s)
+      if (slot_key[s] == key) {
+        at = slot_at[s];
+        return true;
+      }
     return false;
   };
   // A picture the store did not take over (picture_done: every place of it on a card, or a host program without a
   // store) is its slot's own download. The loader gives such a picture one turn in its slot (picture_loader.h).
-  loader.in_slot = [](picture_loader::Slot slot, const std::string &key) { return slot_key[static_cast<int>(slot)] == key; };
+  loader.in_slot = [](picture_loader::Slot slot, const std::string &key) {
+    return slot_key[static_cast<int>(slot)] == key;
+  };
   loader.load = [](picture_loader::Slot slot, const std::string &url, const std::string &key) {
     if (slot_key[static_cast<int>(slot)] != key) slot_letgo(slot);
     picture_memory("before", key.substr(0, key.find('|')).c_str(), 0);
@@ -359,12 +429,15 @@ inline void loader_bind() {
     auto &hooks = slot_hooks(slot);
     if (hooks.release) hooks.release();
   };
-  loader.forget = [](const std::string &key) { if (!alert_keeps(key)) picture_retire(key); };
+  loader.forget = [](const std::string &key) {
+    if (!alert_keeps(key)) picture_retire(key);
+  };
   // A picture for a page out of sight uses spare room and nothing else (GitHub #415, picture_store fits_ahead).
   loader.room_ahead = [](size_t bytes, size_t coming) { return pictures_kept() && pictures.fits_ahead(bytes, coming); };
 }
-// One round: every picture says what it wants, and the loader does the rest. From camera_tick, and right after an answer
-// of the app, a download's end, a page turn, a camera that opens.
+
+// One round: every picture says what it wants, and the loader does the rest. From camera_tick, and right after an
+// answer of the app, a download's end, a page turn, a camera that opens.
 inline bool pictures_rounding = false;
 inline void pictures_round() {
   if (!camera_supported() || pictures_rounding) return;
@@ -373,7 +446,8 @@ inline void pictures_round() {
   const uint32_t now = esphome::millis();
   // One budget for every picture (docs/PICTURES.md): while streams run (live_view.h) they hold their share of it, at
   // most half, and the store keeps the rest. A store over its budget lets go of what no card draws as it needs room.
-  if (pictures_kept()) pictures.budget = pictures_budget_whole - std::min(pictures_budget_whole / 2, live_view::held_bytes());
+  if (pictures_kept())
+    pictures.budget = pictures_budget_whole - std::min(pictures_budget_whole / 2, live_view::held_bytes());
   loader.begin();
   alert_want();
   camera_want();

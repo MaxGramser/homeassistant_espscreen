@@ -6,6 +6,7 @@
 import { computed, ref } from "vue";
 import { t } from "../../i18n";
 import { triggerKind, type TriggerKind } from "../../model/automation";
+import { signalTriggers } from "../../model/signals";
 import { useInventoryStore } from "../../stores/inventory";
 import Icon from "../ui/Icon.vue";
 import UiChoiceCards from "../ui/UiChoiceCards.vue";
@@ -19,7 +20,9 @@ const inv = useInventoryStore();
 const known = computed(() => Object.fromEntries((props.suggestions || []).map((s) => [s.trigger, s.kind])));
 const entities = computed(() => (inv.inventory.entities || []).filter((e) => triggerKind(e.id, known.value, props.domains))
   .map((e) => ({ id: e.id, name: e.name || e.id, hint: [e.area, e.id].filter(Boolean).join(" · ") })));
-const nameOf = (id: string) => (inv.inventory.entities || []).find((e) => e.id === id)?.name || id;
+// What Zoom and the plugins tell (docs/SIGNALS.md) starts one as well, except where only certain entities may.
+const signals = computed(() => (props.domains ? [] : signalTriggers(inv.inventory.signals)));
+const nameOf = (id: string) => (inv.inventory.entities || []).find((e) => e.id === id)?.name || signals.value.find((one) => one.id === id)?.name || id;
 const kind = computed(() => (props.modelValue ? triggerKind(props.modelValue, known.value, props.domains) : null));
 // The cards: the suggestions and "something else", which opens the list.
 const other = ref(!props.suggestions?.length || Boolean(props.modelValue && !props.suggestions?.some((s) => s.trigger === props.modelValue)));
@@ -43,14 +46,14 @@ const domain = computed(() => props.modelValue.split(".", 1)[0]);
   <div class="trigger-step">
     <UiChoiceCards v-if="suggestions?.length" :model-value="picked" :cards="cards" :label="t('editor.events.wizard.suggested')" @update:model-value="choose" />
     <div v-if="other || !suggestions?.length" class="trigger-row">
-      <UiPicker :id="id" :items="entities" :placeholder="t('editor.plugin_tile.search')" :empty="t('editor.events.wizard.none')" width="var(--reka-popover-trigger-width)"
+      <UiPicker :id="id" :items="[...signals, ...entities]" :placeholder="t('editor.plugin_tile.search')" :empty="t('editor.events.wizard.none')" width="var(--reka-popover-trigger-width)"
         @pick="(entity: string) => emit('update:modelValue', entity)">
         <template #trigger><button type="button" class="ghost-btn trigger-pick"><Icon name="magnify" />{{ modelValue ? nameOf(modelValue) : t("editor.events.wizard.pick_trigger") }}</button></template>
       </UiPicker>
     </div>
     <div v-if="kind" class="understood" :id="`${id}-kind`" :data-kind="kind">
       <Icon name="check" />
-      <span><b>{{ t(`editor.events.wizard.kind.${kind}`) }}</b><small><template v-if="nameOf(modelValue) !== modelValue">{{ nameOf(modelValue) }} · </template><code>{{ modelValue }}</code><template v-if="kind === 'on'"> · {{ t(`editor.events.wizard.domain.${domain}`) }}</template></small></span>
+      <span><b>{{ t(`editor.events.wizard.kind.${kind}`) }}</b><small><template v-if="nameOf(modelValue) !== modelValue">{{ nameOf(modelValue) }} </template><template v-if="kind !== 'signal'"> · <code>{{ modelValue }}</code></template><template v-if="kind === 'on'"> · {{ t(`editor.events.wizard.domain.${domain}`) }}</template></small></span>
     </div>
   </div>
 </template>

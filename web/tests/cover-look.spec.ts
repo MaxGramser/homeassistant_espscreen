@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadLayout, screenFixture } from "./helpers/fixtures";
 import CoverSection from "../src/components/inspector/CoverSection.vue";
-import { coverCloses, coverKind, coverLook, usualLook } from "../src/model/cover-look";
+import { coverCloses, coverDrawn, coverKind, coverLook, usualLook } from "../src/model/cover-look";
 import { canonicalOptions } from "../src/model/tile-options";
 import { useDocumentStore } from "../src/stores/document";
 import { useEntitiesStore } from "../src/stores/entities";
@@ -29,13 +29,18 @@ describe("what a cover does by itself", () => {
     expect([usualLook(false), usualLook(true)]).toEqual(["flat", "window"]);
     expect([coverLook({ cover_look: "flat" }, true), coverLook({ cover_look: "real" }, false), coverLook({ cover_look: "real" }, true)]).toEqual(["flat", "flat", "real"]);
   });
+  it("draws a cover that has a position or opens and closes, the slats of one that only turns them, else its keys", () => {
+    expect([coverDrawn(undefined), coverDrawn({}), coverDrawn({ supported_features: 15 }), coverDrawn({ supported_features: 3 | 240 })]).toEqual(["cover", "cover", "cover", "cover"]);
+    expect([coverDrawn({ supported_features: 240 }), coverDrawn({ supported_features: 128 }), coverDrawn({ supported_features: 1 | 128 })]).toEqual(["slats", "slats", "slats"]);
+    expect([coverDrawn({ supported_features: 16 | 32 | 64 }), coverDrawn({ supported_features: 8 })]).toEqual(["", ""]);
+  });
   it("is never stored, and no other tile keeps a cover's choices", () => {
     expect(canonicalOptions("cover.a", { cover_kind: "auto", closes: "left", cover_look: "auto", fabric: "blue" })).toEqual({ closes: "left", fabric: "blue" });
     expect(canonicalOptions("light.a", { cover_look: "flat" })).toEqual({});
   });
 });
 
-function open(windows: boolean, options: Record<string, unknown> = {}) {
+function open(windows: boolean, options: Record<string, unknown> = {}, attributes: Record<string, unknown> = { device_class: "curtain" }) {
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
   useInventoryStore().inventory = {
     csrf: "t", connected: true,
@@ -48,7 +53,7 @@ function open(windows: boolean, options: Record<string, unknown> = {}) {
   } as unknown as Inventory;
   useScreenStore().selected = "living";
   loadLayout({ title: "Living room", tiles: [{ entity: "cover.curtains", name: "Curtains", slot: 0, options }] } as any);
-  useEntitiesStore().liveStates = { "cover.curtains": { state: "open", word: null, a: { device_class: "curtain" } } } as any;
+  useEntitiesStore().liveStates = { "cover.curtains": { state: "open", word: null, a: attributes } } as any;
   const tile = () => useDocumentStore().layout!.tiles[0]!;
   return { tile, view: () => mount(CoverSection, { props: { tile: tile() }, attachTo: document.body }) };
 }
@@ -73,6 +78,17 @@ describe("the inspector's Cover section", () => {
     await flushPromises();
     expect(flat.text()).toContain("Style");
     expect(flat.text()).not.toContain("Colour of the cloth");
+  });
+  it("offers a blind that only turns its slats their style and cloth, and nothing it is or closes from", async () => {
+    const view = open(true, {}, { device_class: "blind", supported_features: 240 }).view();
+    await flushPromises();
+    for (const word of ["Style", "Colour of the cloth"]) expect(labels(view)).toContain(word);
+    for (const word of ["What it is", "Closes from"]) expect(view.text()).not.toContain(word);
+  });
+  it("offers nothing to a cover drawn as its keys alone", async () => {
+    const view = open(true, {}, { device_class: "blind", supported_features: 16 | 32 | 64 }).view();
+    await flushPromises();
+    expect(view.find(".cover-section").exists()).toBe(false);
   });
   it("offers no side to a kind that has one", async () => {
     const view = open(true, { cover_kind: "garage" }).view();

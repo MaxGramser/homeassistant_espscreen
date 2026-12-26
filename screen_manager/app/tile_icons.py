@@ -201,6 +201,9 @@ GROUPS = (
 FIXED = (
     ('alert-circle-outline', 'F05D6'),
     ('puzzle-outline', 'F0A66'),  # a plugin: the settings page's Plugins row, a plugin tile's placeholder
+    ('eye-off', 'F0209'),  # a camera's privacy mode (module camera_controls): its switch and the picture's room
+    ('fullscreen', 'F0293'),  # a camera's view with its controls: the picture over the whole glass, and back
+    ('fullscreen-exit', 'F0294'),
     # The settings' parts on the screen, with the app's glyphs for the same parts (PART_LOOK in
     # web/src/model/settings-parts.ts): Display, Navigation, This screen and Extras (settings_screen.h, menu_rows).
     ('white-balance-sunny', 'F05A8'),
@@ -510,6 +513,8 @@ FALLBACK = 'power'
 # domain, a state or a built-in card, at 64 px on the Guition and 40 px on the CYD. Kept to these so the CYD's flash
 # stays free; a chosen icon outside this set shows at its usual size in the big circle.
 BIG_GLYPHS = tuple(dict.fromkeys(list(DEFAULTS.values()) + list(BUILTIN_TILES.values()) + ['lightbulb-off', 'robot-off', 'robot-confused', 'remote-off', 'air-humidifier-off', 'water-boiler-off', 'calendar-check', 'calendar-blank', FALLBACK] +
+                                 # A camera's privacy screen, which also stands over a doorbell no page shows.
+                                 ['eye-off'] +
                                  ['weather-sunny', 'weather-night', 'weather-cloudy', 'weather-partly-cloudy', 'weather-rainy',
                                   'weather-pouring', 'weather-snowy', 'weather-snowy-rainy', 'weather-fog', 'weather-hail',
                                   'weather-lightning', 'weather-lightning-rainy', 'weather-windy', 'alert-circle-outline',

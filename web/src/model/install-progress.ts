@@ -73,6 +73,10 @@ export function buildShare(logs: readonly string[]): number | null {
   return share;
 }
 
+/** The further of two shares of one build: a build never goes back. */
+export const furthest = (before: number | null, now: number | null) =>
+  before === null ? now : now === null ? before : Math.max(before, now);
+
 // What ESPHome says on its way to the build, before ninja counts anything (app 0.4.63): a first build on a Raspberry Pi
 // spends minutes here, setting ESP-IDF up and configuring CMake, and the bar should move while it does.
 const GETTING_READY: [RegExp, number][] = [
@@ -114,9 +118,10 @@ const SHARES: Record<"install" | "download", [StepKey, number][]> = {
 
 /**
  * The steps and the bar for a job of the add-on, and for this browser's own writing when it installs (`browser`).
- * `mode` "download" builds a file to download and stops there.
+ * `mode` "download" builds a file to download and stops there. `counted` is the furthest this build was seen
+ * (furthest): the log is its last few hundred lines, and one file's warnings can push ninja's count out of it.
  */
-export function installProgress(job: Job, logs: readonly string[], opts: { browser?: boolean; mode?: "install" | "download"; flash?: Flash } = {}): Progress {
+export function installProgress(job: Job, logs: readonly string[], opts: { browser?: boolean; mode?: "install" | "download"; flash?: Flash; counted?: number | null } = {}): Progress {
   const mode = opts.mode ?? (opts.browser ? "install" : job?.action === "download" ? "download" : "install");
   const shares = SHARES[mode];
   const keys = shares.map(([key]) => key);
@@ -126,7 +131,7 @@ export function installProgress(job: Job, logs: readonly string[], opts: { brows
   // A build that waits its turn in the add-on's line (behind another screen's) has not started: every step waits.
   const buildFailed = !!state && state !== "queued" && state !== "running" && state !== "success";
   const flashFailed = opts.browser && flash?.phase === "failed";
-  const share = buildShare(logs);
+  const share = furthest(opts.counted ?? null, buildShare(logs));
   // Where the work stands, as the index of the step running now; the length of the list when all is done.
   let at = 0;
   let within: number | null = null;

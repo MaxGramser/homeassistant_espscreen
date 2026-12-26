@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { appDrawer } from './app_drawer.mjs';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
@@ -88,6 +89,41 @@ async function screen(withCode, language) {
   const x = card.x + Math.floor(card.w / 2), y = card.y + Math.floor(card.h / 2);
   s.tick(250); s.m._preview_touch(x, y, 1); s.tick(120); s.m._preview_touch(x, y, 0); s.tick(600);
   assert.ok(s.labels().includes('Meer van de proef'), `a tap opened the plugin's card: ${s.labels().join(' | ')}`);
+}
+
+// A plugin's card over the tiles keeps the page under it where it is, as a card of the screen's own does
+// (test_covered_swipe.mjs): up to app 0.4.132 a swipe from a side edge turned the pages behind it.
+{
+  const m = await createFirmware();
+  m.FS.writeFile('/plugin-preview_probe.wasm', code);
+  await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
+  assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
+  assert.equal(m.ccall('preview_plugin', 'number', ['string', 'string', 'string'], ['/plugin-preview_probe.wasm', 'preview_probe', 'en']), 1);
+  let ms = 0;
+  const tick = (span = 512) => { for (let t = 0; t < span; t += 64) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
+  configure(connection(m), 'Swipe', 2, [TILE, { entity: 'switch.garden', name: 'Garden', state: 'off', a: {}, slot: SHAPE.columns * SHAPE.rows, o: {} }]);
+  tick(2048);
+  const objects = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects;
+  const labels = () => objects().filter((o) => o.type === 'label').map((o) => o.text);
+  const swipe = (from) => {
+    const at = (step) => (from === 'right' ? SHAPE.width - 2 - step * 25 : 2 + step * 25);
+    tick(640); m._preview_touch(at(0), SHAPE.height / 2, 1);
+    for (let step = 1; step <= 6; ++step) { tick(64); m._preview_touch(at(step), SHAPE.height / 2, 1); }
+    m._preview_touch(at(6), SHAPE.height / 2, 0); tick(768);
+  };
+  swipe('right');
+  assert.ok(labels().includes('Garden'), 'over the tiles a swipe turns the page');
+  swipe('left');
+  assert.ok(!labels().includes('Garden'), 'and back');
+  const card = JSON.parse(m.ccall('preview_cards', 'string', [], []))[0];
+  const x = card.x + Math.floor(card.w / 2), y = card.y + Math.floor(card.h / 2);
+  tick(640); m._preview_touch(x, y, 1); tick(120); m._preview_touch(x, y, 0); tick(600);
+  const opened = labels().filter((text) => /probe/i.test(text));
+  assert.ok(opened.length, `the plugin's card is open: ${labels().join(' | ')}`);
+  swipe('right');
+  assert.ok(!labels().includes('Garden'), 'no page turns behind a plugin\'s card');
+  swipe('left');
+  assert.ok(labels().some((text) => opened.includes(text)), 'and the card stays open');
 }
 
 // The frame says which cards look different (preview_cards' `n`), so the editor copies a card only when it changed:
@@ -195,5 +231,39 @@ async function screen(withCode, language) {
 {
   const s = await screen(true, 'fr');
   assert.ok(s.labels().includes('Hello Proef 42'), `English where the plugin lacks the language: ${s.labels().join(' | ')}`);
+}
+// The app draws it as well, for a browser that cannot (screen_manager/app/drawer/draw.mjs): the same module under Node, which
+// gets its code once. Without it the same tile is the plain card there too.
+{
+  const app = appDrawer(), revision = '0000000000000abc';
+  const packets = [{ op: 'begin', title: 'Probe', pages: 1, tiles: 1, home: 0, keepalive: 60 }, { op: 'page', p: 0, id: '0'.repeat(15) + '1', title: '', home_control: false, excluded: false, items: [] }, { op: 'tile', i: 0, ...TILE }, { op: 'commit' }];
+  const asked = (plugins) => app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'nl', settings: { name: 'Hall', values: {} }, plugins,
+    bundle: { revision, configuration: packets, values: [] }, have: [0] });
+  const plain = (await asked([])).pages[0], own = (await asked([{ id: 'preview_probe', key: 'probe@1', module: code.toString('base64') }])).pages[0];
+  assert.deepEqual([plain.cards[0].plugin, own.cards[0].plugin], [false, true], 'its own code draws the card in the app');
+  assert.notEqual(own.looks, plain.looks);
+  assert.equal((await asked([{ id: 'preview_probe', key: 'probe@1' }])).pages[0].cards[0].plugin, true, 'its code is sent once');
+  // What it asks, the app answers. The question is out as long as nobody did: its card waits, and it is handed to the first who
+  // answers, also when another layout came meanwhile. One that was dropped left a rain forecast empty for minutes (2026-12-15).
+  const wired = (revision, more) => app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'en', settings: { name: 'Hall', values: {} },
+    plugins: [{ id: 'preview_probe', key: 'probe@1', module: code.toString('base64') }], have: [0], ...more,
+    bundle: { revision, configuration: [...packets.slice(0, 2), { op: 'tile', i: 0, entity: 'plugin:preview_probe.wired', name: 'Wired', state: 'ok', a: {}, slot: 0, o: { size: 'wide' } }, { op: 'commit' }], values: [] } });
+  const first = await wired('0000000000000a01');
+  assert.deepEqual([first.pages[0].cards[0].wait, first.asks], [true, []], 'its card waits, and nobody who only looks is handed the question');
+  const stands = await wired('0000000000000a02', { only: 0, stay: true });
+  assert.deepEqual(stands.asks.map(({ service, data }) => [service, data.plugin, JSON.parse(data.body).ask]), [['esphome.screen_plugin', 'preview_probe', 'call_service:calendar.get_events']]);
+  assert.equal(stands.pages[0].cards[0].wait, true);
+  const [{ to }] = stands.asks, answer = { op: 'plugin', p: 'preview_probe', m: { re: JSON.parse(stands.asks[0].data.body).re, ok: true, result: { first: 'Friday' } } };
+  // However long the answer takes, and whatever another firmware (another language) is asked meanwhile.
+  assert.equal((await wired('0000000000000a02', { only: 0, stay: true })).pages[0].cards[0].wait, true, 'the answer is still on its way');
+  assert.equal((await wired('0000000000000a02', { packets: [{ to: 'somebody else', packet: answer }] })).pages[0].cards[0].wait, true);
+  await asked([{ id: 'preview_probe', key: 'probe@1' }]);
+  // By then there may be another layout again, and a question about another firmware brings it: the answer is the plugin's.
+  await app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'nl', settings: { name: 'Hall', values: {} }, plugins: [{ id: 'preview_probe', key: 'probe@1' }], have: [0],
+    bundle: { revision, configuration: packets, values: [] }, packets: [{ to, packet: answer }] });
+  const answered = await wired('0000000000000a03');
+  assert.ok(!answered.pages[0].cards[0].wait, 'answered, it waits no more');
+  assert.notEqual(answered.pages[0].looks, stands.pages[0].looks, 'and shows what it was told');
+  assert.equal(await app.end(), 0);
 }
 console.log(`PASS a plugin's module in the preview: ${built.id} ${built.version} (${code.length} bytes), its own line, its ticks, its card, the plain card without it, and a count per card that moves only when that card changed`);

@@ -20,6 +20,7 @@ const TILES = [
 // page and its Display part first (on this wide glass beside the list of parts from the start).
 async function frame({ dark, booted, settings }) {
   const m = await createFirmware();
+  m._preview_still(1);  // pictures are compared: what moves by itself stands at its first drawing
   assert.equal(m._preview_init(W, H, 149, 4, 3), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, NOW, 7200); m._preview_render(); } };

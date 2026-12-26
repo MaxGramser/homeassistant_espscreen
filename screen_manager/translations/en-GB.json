@@ -349,6 +349,9 @@
       "cycles": "Cycles",
       "efficiency": "Efficiency",
       "batteries": "Batteries"
+    },
+    "clock_page": {
+      "synced": "Synchronised"
     }
   },
   "editor": {

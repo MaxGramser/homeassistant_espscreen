@@ -1,10 +1,11 @@
 // The question for a tile's card on the open screen (model/faces.ts faceOf), from the stores that answer its parts: the
 // cells it covers, the draft's sections and keys, and what draws a plugin's tile. One place, so a card, a choice drawn
 // ahead and the firmware's own layout ask the very same question and share one picture.
+import type { Own } from "../model/face-layout";
 import { faceOf } from "../model/faces";
 import { dimensions, sizeOf } from "../model/layout";
 import { useDocumentStore } from "../stores/document";
-import type { FaceAsk } from "../stores/faces";
+import { useFacesStore, type FaceAsk } from "../stores/faces";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useScreenStore } from "../stores/screen";
 import type { Tile } from "../types";
@@ -16,4 +17,13 @@ export function useTileAsk() {
     const { grid } = doc.editorLayout, { columns, rows } = dimensions(sizeOf(tile), grid);
     return faceOf(tile, columns, rows, doc.layout, code.drawnBy(scr.currentScreen, tile.entity), placed ? grid.slots : 0);
   };
+}
+/** The draft's own cards, each with the key of its picture: what a layout of the draft is drawn for. A tile asked for
+ * otherwise than the draft has it (a template still to be written) is drawn by itself. */
+export function useOwnCards(): () => Own[] {
+  const doc = useDocumentStore(), faces = useFacesStore(), askOf = useTileAsk();
+  return () => (doc.layout?.tiles ?? []).filter((tile) => tile.in === undefined).flatMap((tile) => {
+    const ask = askOf(tile, true);
+    return ask && ask.tile === tile ? [{ key: faces.keyOf(ask), tile, keys: ask.keys ?? [] }] : [];
+  });
 }

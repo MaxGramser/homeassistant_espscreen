@@ -36,6 +36,24 @@ describe("a list sorted by dragging", () => {
     expect(rows().drag.value).toEqual({ index: -1, active: false, away: false });
   });
 
+  it("holds a copy of the row under the pointer, and none once it is let go, cancelled or gone with its list", () => {
+    const { view } = list(["media", "camera", "clock"]);
+    const copy = () => document.querySelector<HTMLElement>("body > .lifted-copy");
+    for (const end of ["pointerup", "pointercancel"]) {
+      view.findAll(".row").forEach((row, i) => { row.element.getBoundingClientRect = () => ({ top: i * 20, height: 20, bottom: i * 20 + 20, left: 0, right: 100, width: 100 }) as DOMRect; });
+      view.findAll(".row")[0].element.dispatchEvent(pointer("pointerdown", { y: 5 }));
+      document.dispatchEvent(pointer("pointermove", { y: 35 }));
+      expect(copy()!.style.transform).toContain("30px");
+      document.dispatchEvent(pointer(end, { y: 35 }));
+      expect([copy(), document.documentElement.classList.contains("lifting")]).toEqual([null, false]);
+    }
+    view.findAll(".row")[0].element.dispatchEvent(pointer("pointerdown", { y: 5 }));
+    document.dispatchEvent(pointer("pointermove", { y: 35 }));
+    expect(copy()).not.toBeNull();
+    view.unmount();
+    expect([copy(), document.documentElement.classList.contains("lifting")]).toEqual([null, false]);
+  });
+
   it("keeps nothing of a cancelled drag, or of a press on a row's control", async () => {
     const { view, commit, rows } = list(["media", "camera", "clock"]);
     view.findAll(".row")[0].element.dispatchEvent(pointer("pointerdown", { y: 5 }));

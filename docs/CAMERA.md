@@ -37,7 +37,7 @@ The CYD, the Waveshare 3.5-inch and the Hosyond 4-inch cannot (see below). Which
 The CYD has no memory for images (a 320×180 image needs 115 KB in one piece, the CYD's largest
 free block is about 45 KB), and neither have the Waveshare 3.5-inch and the Hosyond 4-inch (no
 PSRAM). They show the alert without the picture, and the app refuses a camera tile on them ("This
-screen cannot show camera pictures", `server.py` and `page_service.py`).
+screen cannot show camera pictures", `manager/layouts.py` and `page_service.py`).
 
 ## The album cover on the media card
 
@@ -183,6 +183,50 @@ shows a spinner; a camera that has no picture for Home Assistant (a camera that 
 icon and name as any tile does. Firmware before 0.3.7 ignores both settings on a single, double-width
 or full-page tile and keeps the small picture in the icon's place there.
 
+## Controls
+
+A camera that turns, zooms or has switches of its own gets controls in its full view. Beside the picture (on a screen
+lying down) or under it (on one that is square or stands up) stands a panel with only what shows on the picture at once:
+the directions, the zoom and the privacy mode. Everything else is a page of its own over the whole glass, reached by the
+key in the top bar's corner, as a light reaches its lamps: a card a row, paged with the shared pager where they do not
+fit, day and night and the saved positions each opening a page of their choices. The page closes the camera's view, and
+its back key opens it again. Beside that key is the fullscreen key: the view without the panel, its picture over the
+whole room under the bar, until the same key or the back key brings the panel back. A live stream's sound key and
+spinner stand beside these keys.
+
+The picture keeps a room of its own, with the panel and in fullscreen alike: nothing of LVGL lies on it, not the
+panel, not the bar, not the name. On a P4 a live stream is scaled into that room by the PPA, which must have it alone.
+
+Home Assistant gives a camera no turn or zoom of its own. They are entities of the camera's device, and ESP Screen Manager
+finds them by the names Home Assistant's integrations give them (`camera_card.py`), so a Reolink, an EZVIZ, an Imou or a
+TP-Link Tapo works without setting anything:
+
+| On the panel | Found as |
+|---|---|
+| Directions (a pad) | the buttons `ptz_up`, `ptz_down`, `ptz_left`, `ptz_right` (or `tilt_*`, `pan_*`), and `ptz_stop` |
+| Guard point (the pad's middle) | the button `guard_go_to` or `ptz_home` |
+| Zoom | the number `zoom` or `zoom_level`, or the buttons `ptz_zoom_in` and `ptz_zoom_out` |
+| Positions | the select `ptz_preset` |
+| Day and night | the select `day_night_mode` |
+| Privacy mode, Tracking, Infrared, Light, Sleep, Siren | the switch `privacy_mode`, `auto_tracking`, `ir_lights`, the light `floodlight`, the switch `sleep`, the siren |
+
+A camera with a stop (a Reolink) turns while a finger stays on the pad and stops as it lets go; one without (an EZVIZ)
+moves a step a press, and a step every half second while held. The siren sounds while it is held. With privacy on the
+camera sends no picture: its room says so and offers to turn it off, and the pad and zoom dim. The live stream ends
+while that room is up and starts again after it, so nothing writes over it past LVGL. A camera that makes its other
+parts unavailable meanwhile (a Reolink, its camera entity too) keeps them on the panel, dimmed, and its tile still opens,
+into the privacy room, the one way to end it from the screen. Settings of the camera (recording, its volume, its motion
+sensitivity) are never on the panel.
+
+The tile's Controls section in the editor turns the panel off, leaves out a part, or names another entity where nothing was
+found (any switch for the privacy mode, any light for the light). A tile stores only what differs from this (the option
+`camera`: `panel`, `hide`, `pick`).
+
+The panel is a module of the full tier (`module_camera_controls.cpp`, `camera_controls.h` for its plan), on every screen
+that shows a camera full screen. On a low glass the zoom stands beside the pad as two keys, so a 4.3 inch screen
+lying down keeps its pad a finger wide. A glass too small for that keeps the picture alone, and everything the camera
+has goes on the page. A screen says `camera_controls` in its hello, and gets the `cc` block in the camera's state message.
+
 ## A doorbell
 
 The doorbell's own event, `esp_screens_doorbell`, opens its camera live with its sound on the ESP32-P4 screens and shows
@@ -290,6 +334,19 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   camera's next key frame, a few seconds on some cameras) the screen gets the camera's still, again every two seconds,
   each such part marked `X-Picture: still` (see "Until it is live" below). The app offers WebRTC without a STUN server:
   it and Home Assistant share a network, and gathering a STUN candidate first cost about five seconds.
+- A camera whose maker answers the offer itself can ask for more in it. Google Nest takes only an offer with audio, video
+  and a data channel, in that order (GitHub #611). The app first asks Home Assistant what its own frontend asks
+  (`camera/webrtc/get_client_config`); when that names a `dataChannel`, the offer has all three (`camera_rtc.offered`),
+  and a track nobody asked for is read and dropped (`Session.drain`), since aiortc keeps every frame until it is taken.
+  Any other camera's offer has only what the screen needs.
+- A camera with large key frames (much detail, a high bitrate, over 150 KB a key frame) gets more room for them as they
+  come (`picture_buffer.PictureBuffer`, GitHub #540). aiortc's own buffer of 128 packets threw the beginning of such a
+  picture away, so what changed was drawn over an old picture in wrong colours, for minutes; the app's log showed it as a
+  PLI with every key frame and no packet lost. The room doubles, to at most 2048 packets, when one picture alone fills it
+  (`Live camera.porch: large pictures, room for 256 packets of one now`), unless the host has less than 100 MB free, and
+  goes with the session. Nothing changes for a screen: it gets the same JPEGs, within its own room. It stays small for every other camera: after a
+  packet that never comes, the picture stands still until the buffer is full.
+- A camera that closes leaves nothing behind in the app (**Memory of the app**, below).
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.
@@ -299,7 +356,7 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   back from its privacy mode, or a go2rtc that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
   works again (`Live camera.door: WebRTC works again at try 3, after 121 s of snapshots`).
 
-**Every frame looked at** (`camera_source.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
+**Every frame looked at** (`frame_watch.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
 
 - a frame the decoder marks corrupt (`is_corrupt`, after packets that never came) is left out, and the screen keeps the
   one before;
@@ -627,6 +684,18 @@ sees a frame jump sideways on an S3 while a camera plays, please say so through 
   wait on its Wi-Fi less often while an image comes in: a loop held over 50 ms in one of eleven
   opens, against five of twelve with power save.
 
+## Memory of the app
+
+A live camera costs the app memory while it plays; once nobody watches, that goes back, in two steps (2026-12-26):
+
+- `camera_rtc.Session.let_go` empties what waits in a closed session, the reading of a track holds no picture while it
+  waits for the next, and a source that ended has no last picture. aiortc's connection points at itself, so Python only
+  frees it in its rare full clean-up; one picture of 1080p (3 MB) stayed with every session until then.
+- `app_memory.give_back_soon` asks glibc, 5 seconds after a camera ended, for what is free. A decoder has a thread of its
+  own, glibc keeps a pool of memory for each thread, and a camera's pictures are mostly smaller than the 1 MB from which
+  a block goes back by itself (`large_apart`). The log says it from 20 MB:
+  `Memory: 85 MB given back, 120 MB in use (9 ms)`.
+
 ## One route for every picture
 
 Every picture on a screen goes the same way (firmware 0.52.0, `components/smart_display/picture_loader.h`): the
@@ -662,7 +731,7 @@ its own (the reTerminal D1001 and the M5Stack Tab5, the feature `camera_sensor`)
 with sound, playing in the browser and the app with about a third of a second of delay.
 
 Measured and open: watched as a live tile on the screen itself, the video comes to the app at about 0.1 s behind the
-camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_source's
+camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_rtc's
 "behind the camera" line), where another camera through Home Assistant stays within 0.3 s. Likely the wait for a key
 frame or the encoder on the screen while it streams two tiles; not looked into yet.
 
@@ -709,7 +778,11 @@ The key is the screen's ESPHome entry's, asked from Home Assistant every time a 
 (integration 1.0.2), never kept: a screen that is removed from Home Assistant and added again gets another entry and
 another key. While that entry is gone the camera is unavailable and its own entry waits for the screen. A video entry
 that Home Assistant says is waiting (`setup_retry`) is taken away by the app, which gives the screen's device of today
-an entry in the same look (`screen_video.Videos.sync`); before that, such a camera went on asking with the old key and
+an entry in the same look (`screen_video.Videos.sync`). The integration says it waits from the entry itself, before the
+camera is made (1.0.4): said from the camera, Home Assistant called the entry loaded and never tried again. For an
+older integration the app sees it another way: Home Assistant's own dialog says the screen has a video already, while
+the camera with that screen's MAC sits on no device; that entry is made again (`Videos.stranded`). A screen removed in Tessera takes its video entry along at once
+(`Manager.remove_screen`). Before all that, such a camera went on asking with the old key and
 Home Assistant's go2rtc said "wrong user/pass" for it. Only Home Assistant's own word takes an entry away, never a
 guess from the registries.
 
@@ -814,7 +887,7 @@ back whole.
   is, fetched once per camera and checked against the layout), `picture_paint.py` (sizing, cutting, the shade and the
   corners), `picture_links.py` (the links and the port), `lan_address.py` (where the screens reach the app, the address
   the links carry) and `picture_service.py` (the question in, the link out);
-  `Manager.answer_camera` in `server.py` hands a screen's question to it.
+  `Manager.answer_camera` in `manager/cameras.py` hands a screen's question to it.
 - `components/smart_display/camera_view.h`: when to ask for a link and when to load again
   (`tests/test_camera_view.cpp`).
 - `components/smart_display/picture_loader.h`: the one route every picture goes (`tests/test_picture_loader.cpp`
@@ -853,7 +926,8 @@ back whole.
   rooms); `glass_dsi.cpp` a P4's MIPI-DSI panel (its underrun count and the PPA bursts of every client, with
   `glass_dsi_refresh.cpp` for the panel's DMA); `glass_rgb.cpp` an S3's RGB panel.
 - `screen_manager/app/camera_source.py`: a camera live on a P4, the source per camera (WebRTC or snapshots, its stills
-  first, its sound) (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
+  first, its sound), `camera_rtc.py` one WebRTC session, `picture_buffer.py` the room its pictures come in through and `frame_watch.py` its frames looked at
+  (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
   (`tests/test_live_pictures.py`); `live_stream.py`: the links, the stream and a tile's pace (`live_pace`)
   (`tests/test_live_stream.py`); `components/smart_display/live_view.h` and
   `live_view.cpp`: the screen's streams, up to seven at once (`tests/test_live_view.cpp` checks the stream's framing,

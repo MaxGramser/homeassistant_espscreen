@@ -5,9 +5,14 @@
 // requests the editor makes by itself, again and again, end after a time of their own; the one who made it asks again.
 // Not the ones a person starts and the app may take long over (a save waits for the screen's answer).
 
+import { t } from "../i18n";
+
+/** Why a request ended that was waited for long enough, in words that can be shown. */
+export const noAnswer = () => new DOMException(t("editor.api.no_answer"), "AbortError");
+
 /** A signal that ends after `ms`, or when `also` ends. `done()` when the answer is in. */
 export function within(ms: number, also?: AbortSignal): { signal: AbortSignal; done(): void } {
-  const stop = new AbortController(), give = () => stop.abort(), timer = setTimeout(give, ms);
+  const stop = new AbortController(), give = () => stop.abort(noAnswer()), timer = setTimeout(give, ms);
   also?.addEventListener("abort", give, { once: true });
   if (also?.aborted) give();
   return { signal: stop.signal, done: () => { clearTimeout(timer); also?.removeEventListener("abort", give); } };
@@ -17,6 +22,6 @@ export function within(ms: number, also?: AbortSignal): { signal: AbortSignal; d
 export async function answered<T>(ms: number, ask: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const wait = within(ms);
   // The answer or the end of the wait, whichever is first: not left to the request alone to notice that it was ended.
-  const ended = new Promise<never>((_resolve, reject) => wait.signal.addEventListener("abort", () => reject(new DOMException("No answer in time", "AbortError")), { once: true }));
+  const ended = new Promise<never>((_resolve, reject) => wait.signal.addEventListener("abort", () => reject(noAnswer()), { once: true }));
   try { return await Promise.race([ask(wait.signal), ended]); } finally { wait.done(); }
 }

@@ -232,6 +232,41 @@ describe("Firmware preview transport", () => {
     expect(made.emitted("synced")!.at(-1)![0]).toBeNull();
   });
 
+  it("hands the firmware the second it waits before it asks for a picture, and not one more while something is out", async () => {
+    let page = 0, waits = true, asks: object[] = [], answer: (value: unknown) => void = () => {};
+    vi.mocked(createModule).mockResolvedValue({ ...firmware, _preview_page: () => page, _preview_show: (at: number) => { page = at; return 1; } } as any);
+    const clock = () => firmware._preview_time.mock.lastCall![0] as number, start = { at: 0 };
+    vi.spyOn(performance, "now").mockReturnValue(5000);
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return JSON.stringify([{ i: 0, slot: 0, ...(waits ? { wait: true } : {}) }]);
+      // As the firmware does: it asks once its page stood for 800 ms of its own clock (camera_view.h SETTLE_MS).
+      if (name === "preview_next_action" && asks.length && clock() - start.at >= 800) return JSON.stringify(asks.shift());
+      return response(name, result, types, args);
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/image" ? new Promise((give) => { answer = give; }) : Promise.resolve(bundle())) as any);
+    const made = await preview(480, 480, { manual: true });
+    const capture = (at: number) => { (made.vm as any).capture(at); };
+    // A page that just came is only looked at: the sweep over the pages goes on.
+    capture(1);
+    start.at = clock();
+    asks = [{ service: "esphome.screen_camera", event: true, data: {} }];
+    expect(vi.mocked(send).mock.calls.map(([path]) => path)).not.toContain("firmware-preview/image");
+    // Looked at again, it is asked at once, though no time passed here.
+    capture(1);
+    await flushPromises();
+    expect(vi.mocked(send).mock.calls.map(([path]) => path)).toContain("firmware-preview/image");
+    const asked = clock();
+    expect(asked - start.at).toBeLessThan(1200);
+    for (let look = 0; look < 5; look += 1) capture(1);
+    expect(clock()).toBe(asked);
+    // It never goes back, and a page that waits for nothing gets none of it.
+    answer({ session: "another" });
+    await flushPromises();
+    waits = false;
+    capture(1); capture(0); capture(0);
+    expect(clock()).toBe(asked);
+  });
+
   it("stands as it will only once a plugin has its answer, so a picture taken of it has the plugin's item in the bar", async () => {
     let queued = true, give: (value: unknown) => void = () => {}, now = 5000;
     const frames: FrameRequestCallback[] = [];

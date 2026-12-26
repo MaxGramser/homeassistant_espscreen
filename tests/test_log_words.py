@@ -30,7 +30,7 @@ class LogOnlyHeaders(unittest.TestCase):
     def test_the_lint_reads_every_other_header(self):
         linted = set(i18n.linted_files())
         for path in COMPONENT.glob('*.h'):
-            self.assertEqual(path in linted, not path.name.endswith('_log.h'), path.name)
+            self.assertEqual(path in linted, not path.name.endswith('_log.h') and path.name not in i18n.LINT_LEAVES, path.name)
 
 
 if __name__ == '__main__':

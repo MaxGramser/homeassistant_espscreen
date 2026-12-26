@@ -81,7 +81,7 @@ class FaceStore:
         self.root = Path(data) / 'faces'
         self.most, self.now = most, now
         self._sizes = None   # {path: (bytes, last used)}, read once from the folder
-        # Every request is a thread of its own (server.py faces_look, faces_keep), and two browsers ask at once.
+        # Every request is a thread of its own (routes/preview.py), and two browsers ask at once.
         self._lock = threading.RLock()
 
     # ----- what is kept -----
@@ -107,6 +107,29 @@ class FaceStore:
         with self._lock:
             paths = list(self._all())
         return sorted(Path(path).name for path in paths if path.startswith(folder))
+
+    def size(self):
+        """Everything kept, in bytes."""
+        with self._lock:
+            return sum(size for size, _ in self._all().values())
+
+    def forget_others(self, mark):
+        """The pictures another build of the firmware drew go: the editor of this app names its own in every key it asks
+        for (web/src/model/faces.ts `by`), so nobody asks for those any more."""
+        with self._lock:
+            paths = list(self._all())
+        gone = 0
+        for path in paths:
+            try:
+                with open(path, 'rb') as handle:
+                    by = json.loads(json.loads(handle.readline())['key'])[1]
+            except (OSError, ValueError, KeyError, IndexError, TypeError):
+                continue
+            if isinstance(by, str) and by.startswith('firmware:') and by != f'firmware:{mark}':
+                with self._lock:
+                    self._drop(path)
+                gone += 1
+        return gone
 
     def look(self, glass, keys):
         """The pictures kept of these keys, each as the editor handed it in. A picture that is given counts as used."""

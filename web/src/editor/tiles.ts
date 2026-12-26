@@ -11,7 +11,7 @@ import { suggestedPageTitle } from "../model/page-naming";
 import { validateCardOptions } from "../model/page-validation";
 import * as pages from "../model/pages";
 import { isTallSize, sizeColumns, sizesOn, spanOf, spanOffered } from "../model/sizes";
-import { canonicalOptions, coupledOptions, growthOf, type TilePanel } from "../model/tile-options";
+import { canonicalOptions, coupledOptions, growthOf, withoutTap, type TilePanel } from "../model/tile-options";
 import { isPluginTile, PLUGIN_TILE_OPTIONS } from "../model/plugins";
 import { startLook } from "../model/sensor-look";
 import { energyFits } from "../model/ui-scale";
@@ -283,7 +283,9 @@ export function tilePanel(tile: Tile): TilePanel {
   return { caps: entities.capabilities[tile.entity], supports: scr.supports, pictures: scr.pictures, catalogue: inv.inventory.controls?.[tile.entity.split(".")[0]],
     columns: useDocumentStore().editorLayout.grid.columns, attributes: entities.liveOf(tile.entity)?.a || {}, rangeless: scr.currentScreen?.climate_range === false,
     vacuumTile: scr.currentScreen ? scr.currentScreen.vacuum_tile !== false : undefined,
-    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined };
+    vacuumFloor: scr.currentScreen ? scr.currentScreen.vacuum_floor !== false : undefined,
+    lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined,
+    sceneTiles: scr.currentScreen ? scr.currentScreen.scene_tiles === true : undefined };
 }
 /** What a tile's size brings with it: the richest control set that keeps what it drew, where it grew (growthOf), and the
  * control it had written down where its room now offers others. The tile at that size as the page will hold it, and what
@@ -435,6 +437,11 @@ export function setTileAction(tile: Tile, action: { action: string; data?: Recor
     if (!found) throw new Error(t("addon.errors.pages.tile_missing"));
     found.interaction.tap = "action";
     found.interaction.action = pages.clone(action);
+    // In the place of a tap of another choice (docs/BUTTON.md).
+    if (found.interaction.button?.tap) {
+      const button = withoutTap(found.interaction.button);
+      if (button) found.interaction.button = button; else delete found.interaction.button;
+    }
   }, field);
 }
 export function setTileName(tile: Tile, value: string) {

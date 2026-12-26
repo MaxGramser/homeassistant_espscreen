@@ -162,4 +162,20 @@ for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 14
   assert.deepEqual(sent.map((a) => a.service), ['cover.set_cover_tilt_position']);
   assert.ok(Number(sent[0].data.tilt_position) > 50, `turned open: ${sent[0].data.tilt_position}`);
 }
-console.log('cover window: kinds, sides and styles, the handle and the cover apart, taken over on its way, pulled, its slats');
+// A blind that only turns its slats: their window alone, in the tile's style, whatever the blind is called; flat keeps its
+// bar with the slats on it, and so does a small board.
+for (const [shape, chosen, windows] of [[[480, 480, 170, 2, 3], undefined, 1], [[480, 480, 170, 2, 3], 'real', 1], [[1280, 800, 149, 5, 4], 'window', 1],
+  [[480, 480, 170, 2, 3], 'flat', 0], [[320, 240, 143, 2, 2], undefined, 0]]) {
+  const s = await screen(...shape), it = tile('curtain', { controls: 'tilt', ...(chosen ? { cover_look: chosen } : {}) }, { supported_features: 240, current_tilt_position: 70 });
+  delete it.a.current_position;
+  configure(s.receive, 'One', 1, [it]);
+  s.tick(20);
+  const views = s.covers();
+  assert.equal(views.length, windows, `${shape.slice(0, 2)} ${chosen ?? 'by itself'}: ${views.length} windows`);
+  if (!windows) continue;
+  const [w] = views;
+  assert.ok(w.cover.turns, 'the slats');
+  assert.equal(w.cover.style, STYLE[chosen ?? 'window'], 'in the tile\'s style');
+  near(w.cover.tilt, 70, 0.5, 'at the angle the blind says');
+}
+console.log('cover window: kinds, sides and styles, the handle and the cover apart, taken over on its way, pulled, its slats, slats alone');

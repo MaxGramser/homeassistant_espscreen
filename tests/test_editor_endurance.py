@@ -40,6 +40,10 @@ LEFT = 40 * MB
 # A jump, in milliseconds: the middle one of a round, and the slowest. A quarter to half a second and 2.1 s on a laptop, 0.6 s
 # and 2.7 s on a runner of GitHub.
 MIDDLE, SLOWEST = 2500, 12000
+# The library's tiles that stand on the page with their card at the end of a round: what is near, and not what was passed
+# (web/src/components/LibraryShelf.vue). 64 to 126 of the 1023 on 2026-12-16; before that all 1023 stood there by the third
+# round, and the middle jump went from 650 ms in the first round to 1177 ms in the fourth, where it now stays under 500.
+CARDS = 400
 # The whole trial takes a minute on a laptop.
 PATIENCE = 600
 
@@ -83,6 +87,7 @@ class LeftOpen(unittest.IsolatedAsyncioTestCase):
             where = f'round {number} of {ROUNDS}: {each}'
             self.assertGreater(each['furthest'], 4000, f'the library was scrolled, {where}')
             self.assertLess(each['pixels'], PIXELS, f'canvases were let go of without being emptied (web/src/model/canvas-room.ts), {where}')
+            self.assertLess(each['cards'], CARDS, f'the library keeps the cards it passed, {where}')
             self.assertLess(statistics.median(each['waits']), MIDDLE, f'the library keeps loading, {where}')
             self.assertLess(max(each['waits']), SLOWEST, f'a card keeps loading, {where}')
         self.assertLess(told['left'], LEFT, 'canvases of the library that nobody shows any more')

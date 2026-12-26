@@ -24,7 +24,7 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from manager_fixtures import with_screen_grid, seed_layout
     from core import validate_layout
-    from server import Manager
+    from manager import Manager
 
 SONOS_FEATURES = 8321599   # what a Sonos reports: GROUPING, VOLUME_SET, PLAY_MEDIA, BROWSE_MEDIA, SELECT_SOURCE, ...
 ENTRY = '01M3XFSVN2KFNE8RS03ED5VEM2'

@@ -76,6 +76,27 @@ def write_bytes(path, data, mode=0o600, durable=True):
         sync(path.parent)
 
 
+def write_pieces(path, pieces, mode=0o600):
+    """What `pieces` gives, one after the other, into `path`, whole or not at all, as write_bytes: a file too large to hold
+    in memory (node_runtime). An error on the way leaves what was there."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + '.', suffix='.tmp')
+    try:
+        os.fchmod(descriptor, mode)
+        with os.fdopen(descriptor, 'wb') as handle:
+            for piece in pieces:
+                handle.write(piece)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+    sync(path.parent)
+
+
 def write_json(path, data, mode=0o600, **dumps):
     """`data` as JSON into `path`, as write_text; `dumps` goes to json.dumps (indent, sort_keys, separators)."""
     write_text(path, json.dumps(data, ensure_ascii=False, **dumps) + '\n', mode)

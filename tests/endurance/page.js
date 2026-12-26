@@ -75,7 +75,9 @@
           tops.push(Math.round(scroller.scrollTop));
         }
       }
-      rounds.push({ waits, furthest: Math.max(...tops), pixels: most, now: standing() });
+      // `cards`: the library's tiles that stand on the page with their card, `places` every tile's place (LibraryShelf.vue).
+      rounds.push({ waits, furthest: Math.max(...tops), pixels: most, now: standing(), places: document.querySelectorAll(".shelf").length,
+        cards: document.querySelectorAll(".shelf .tile").length, nodes: document.querySelectorAll("*").length });
       most = 0;
     }
     // Left alone: what nobody shows any more is gone.

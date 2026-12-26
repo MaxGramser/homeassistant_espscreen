@@ -25,7 +25,7 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from manager_fixtures import with_screen_grid
     import test_tile_events
-    from server import Manager
+    from manager import Manager
 
 
 def tile(entity, slot, **options):

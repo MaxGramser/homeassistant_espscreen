@@ -36,7 +36,12 @@ It follows Home Assistant's own generated dashboards (the frontend's areas and h
   (a lamp, a player, a camera), never a device's own switches.
 - Within a room the groups stand in the order of Home Assistant's area view: lights, covers, climate, media, security,
   scenes, other devices. A room's light group comes first, then a speaker before a television.
-- The **screen's own area** comes first and is Home. Then the house: weather, security (the alarm), who is home, energy,
+- The **screen's own area** comes first and is Home: whoever hung the screen there reaches for that room most. It is the
+  area Home Assistant has for the screen's device, which New screen asks for (`screen_rooms.py`; a room still waiting to
+  be set counts already). It holds everything of that room, also what the house keeps together otherwise: its vacuum
+  (after the players), its cameras and its lists. When room runs short, the other rooms and the house give up their tiles
+  before the own room does (`OWN_RANK`). The offer on an empty screen and the dialog name the room.
+- Then the house: weather, security (the alarm), who is home, energy,
   cameras, the vacuum, lists, the calendar (one card, the other calendars in it). In a home of rooms, what has no room
   joins the house by kind (lights, climate, media, covers, locks, scenes); a device's own switches and sensors without a
   room stay in the library.
@@ -107,7 +112,7 @@ against the whole draft before it, crossing no line the editor would ask about (
 (`proposalHolds`): a draft past nine tenths gets pages that keep it within its room, one past its room nothing that costs
 memory.
 Pages that go after the screen's own are priced beside them. A screen still measuring its room has no say yet. When room
-runs short, the least wanted go first, in this order: binary sensors, sensors and scenes, the calendar,
+runs short, the own room keeps its tiles longest, and within it and the rest the least wanted go first, in this order: binary sensors, sensors and scenes, the calendar,
 people and switches, covers, locks, cameras and lists, lights and players, and the alarm and climate last; the dialog
 says how many found no room. Every layout passes the editor's `validatePages` and the add-on's `validate_document`
 (`tests/test_auto_layout.py` checks the documents of `tests/fixtures/auto-layout-documents.json`, which the editor's test

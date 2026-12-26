@@ -64,4 +64,4 @@ The fix, when it is done, belongs where the guarded setters are (`tile_widgets_l
    LVGL's own code.
 
 ## Pointers
-`runtime_tiles.h` `render()` (the log line), `render_slot`, `card_shaped()`, docs/CARD_PARTS.md.
+`redraw_lvgl.h` `render()` (the log line), `render_tile_lvgl.h` `render_slot`, `card_bind_lvgl.h` `card_shaped()`, docs/CARD_PARTS.md.
