@@ -268,7 +268,7 @@
 .ob-recap .ui-icon { color: var(--good); font-size: 17px; }
 
 /* How the software gets made (WayStep): two cards of words, no drawing. */
-.way-card { padding: 22px 16px 24px; }
+.way-card { padding: 22px 16px 24px; text-align: left; }
 .way-card.off { opacity: 0.55; pointer-events: none; }
 .way-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-right: 32px; }
 .way-name .ui-icon { font-size: 22px; color: var(--accent); }
