@@ -78,6 +78,7 @@
       "boards": [
         "jc3248w535",
         "waveshare35",
+        "wt32sc01",
         "wt32sc01plus"
       ]
     },
