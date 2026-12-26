@@ -160,6 +160,18 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
         import app_memory
         self.assertEqual(app_memory.large_apart(), sys.platform.startswith('linux'))
 
+    async def test_cameras_that_close_together_give_their_memory_back_once(self):
+        import app_memory
+        with patch.object(app_memory, 'GIVE_BACK_SECONDS', 0.02), patch.object(app_memory, 'give_back') as given:
+            for _ in range(3):
+                app_memory.give_back_soon()
+            await asyncio.sleep(0.1)
+            self.assertEqual(given.call_count, 1)
+            app_memory.give_back_soon()
+            await asyncio.sleep(0.1)
+            self.assertEqual(given.call_count, 2)
+        app_memory.give_back()  # on every system without an error, also where the allocator cannot
+
     async def test_the_log_names_no_file_and_no_folder(self):
         with self.assertLogs(level='DEBUG') as log:
             import logging

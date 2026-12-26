@@ -340,7 +340,7 @@ class WaitForWebRTC(unittest.TestCase):
         WebRTC again every WEBRTC_RETRY_SECONDS while it is watched, its snapshots going on meanwhile; only the first
         failure is in the log, and one line says when it works again."""
         async def main():
-            fetched, quiet_asked = [], []
+            fetched, quiet_asked, shown = [], [], []
 
             async def fetch(entity):
                 fetched.append(asyncio.get_running_loop().time())
@@ -355,6 +355,7 @@ class WaitForWebRTC(unittest.TestCase):
                 if len(quiet_asked) < 3:
                     return False
                 await take('video', object())
+                shown.append(source.frame.video)
                 return True
             source.rtc = rtc
             saved = (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
@@ -367,16 +368,17 @@ class WaitForWebRTC(unittest.TestCase):
             finally:
                 (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
                  camera_source.webrtc_here) = saved
-            return fetched, quiet_asked, logged.output, source
+            return fetched, quiet_asked, logged.output, source, shown
 
-        fetched, quiet_asked, output, source = asyncio.run(main())
+        fetched, quiet_asked, output, source, shown = asyncio.run(main())
         self.assertEqual(quiet_asked, [False, True, True])
         works = [line for line in output if 'WebRTC works again' in line]
         self.assertEqual(len(works), 1, output)
         self.assertIn('Live camera.door: WebRTC works again at try 3, after', works[0])
         # Snapshots between the tries and during the last one, at the snapshots' pace, not a still every 2 s.
         self.assertGreater(len(fetched), 10)
-        self.assertIsNotNone(source.frame.video)
+        self.assertIsNotNone(shown[0])
+        self.assertIsNone(source.frame, 'a camera nobody watches keeps no picture')
 
     def test_the_sounds_own_session_ends_when_the_pictures_bring_the_sound(self):
         """A tile first (pictures without sound), then the full view with sound: the listener's own sound session goes,
@@ -676,6 +678,26 @@ class LargePictures(unittest.TestCase):
         buffer = asyncio.run(ended())
         gc.collect()
         self.assertIsNone(buffer())
+
+    def test_a_closed_session_holds_no_picture_and_no_packet(self):
+        # Before Python's full clean-up, which may be minutes away in an app with a large heap.
+        async def closed():
+            session = camera_rtc.Session(camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.a', True),
+                                         ('video', 'audio'), None, None)
+            session.connect()
+            receivers = [each.receiver for each in session.connection.getTransceivers()]
+            for receiver in receivers:
+                receiver._RTCRtpReceiver__jitter_buffer._packets[3] = object()
+            from aiortc.rtcrtpreceiver import RemoteStreamTrack
+            receivers[0]._track = RemoteStreamTrack(kind='video')  # the other camera never began: it has no track
+            for each in (object(), object(), None):
+                receivers[0].track._queue.put_nowait(each)
+            await session.connection.close()
+            session.let_go()
+            return receivers
+        for receiver in asyncio.run(closed()):
+            self.assertEqual(set(receiver._RTCRtpReceiver__jitter_buffer._packets), {None})
+            self.assertTrue(receiver.track is None or receiver.track._queue.empty())
 
     def test_a_picture_larger_than_the_largest_and_a_jump_of_the_numbers_do_not_make_it_grow_on(self):
         whole, _, asked, room = self.play([4] * 5 + [5000] + [4] * 1200)

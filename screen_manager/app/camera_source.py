@@ -31,6 +31,7 @@ import asyncio
 import logging
 import time
 
+import app_memory
 import camera_rtc
 import catalogue
 from frame_watch import DUMP_MARK, FrameDump, FrameWatch
@@ -138,6 +139,9 @@ class Source:
             raise
         except Exception as error:  # noqa: BLE001 - a camera that fails ends its streams; screens ask again
             LOG.warning('Live %s ended: %s', self.entity, without_login(error))
+        finally:
+            self.frame = None  # up to 3 MB for 1080p, and old by the time anyone watches again
+            app_memory.give_back_soon()
 
     def watched(self):
         return self.viewers > 0 or (self.idle_since and time.monotonic() - self.idle_since < LINGER_SECONDS)

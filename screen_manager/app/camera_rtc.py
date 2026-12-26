@@ -106,6 +106,19 @@ class Session:
                 task.cancel()
             if self.connection is not None:
                 await self.connection.close()
+                self.let_go()
+
+    def let_go(self):
+        """The pictures and packets of a closed session. aiortc's connection and this session point at each other, and
+        Python finds such a ring only in its rare full clean-up: until then a camera opened and closed again kept what
+        waited, up to 3 MB for each picture of 1080p."""
+        for transceiver in self.connection.getTransceivers():
+            receiver = transceiver.receiver
+            buffer = receiver._RTCRtpReceiver__jitter_buffer
+            buffer._packets = [None] * buffer.capacity
+            waiting = getattr(receiver.track, '_queue', None)
+            while waiting is not None and not waiting.empty():
+                waiting.get_nowait()
 
     def mark(self, what):
         if self.kind == 'video':
@@ -234,6 +247,7 @@ class Session:
                 if told := lag.report():
                     self.tell_lag(track, told)
             await self.take(track.kind, frame)
+            frame = None  # not held while it waits for the next, nor by a session that ended
 
     def tell_lag(self, track, told):
         # aiortc's own queue of decoded frames, read for the log alone (no public way to it).
