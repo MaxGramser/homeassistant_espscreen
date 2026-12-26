@@ -89,6 +89,7 @@
       "boards": [
         "guition",
         "waveshare4b",
+        "waveshare4rev3",
         "waveshare4v4"
       ]
     },
