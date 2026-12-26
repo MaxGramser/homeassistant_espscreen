@@ -237,8 +237,7 @@
       "refused": "Rifiutato",
       "command_sent": "Comando inviato...",
       "updating": "Aggiornamento...",
-      "confirmed": "Confermato da Home Assistant",
-      "no_answer": "Nessuna risposta"
+      "no_response": "Nessuna risposta"
     },
     "alert": {
       "notification": "Notifica",
@@ -1011,7 +1010,13 @@
         "build_ended": "Questa compilazione è già terminata.",
         "log_gone": "Questo log di compilazione non è più conservato.",
         "friendly_name_quote": "Il nome di uno schermo non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
-        "chip_revision": "La revisione del chip deve essere un numero intero, come 302 per v3.2."
+        "chip_revision": "La revisione del chip deve essere un numero intero, come 302 per v3.2.",
+        "prebuilt": {
+          "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Riprova più tardi o crea il software tu.",
+          "missing": "L'avvio rapido non è disponibile al momento. Crea il software tu.",
+          "language": "L'avvio rapido non ha le lettere della tua lingua. Crea il software tu.",
+          "revision": "L'avvio rapido non è adatto al chip di questa scheda. Crea il software tu."
+        }
       },
       "updates": {
         "automatic": "Scegli attivo o disattivo per gli aggiornamenti automatici.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Suono al tocco",
-          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto, prima che la carta elettronica abbia stampato la risposta."
+          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto."
         },
         "greys": {
           "label": "Toni di grigio",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware scaricato. Installalo sullo schermo con ESPHome Web.",
         "not_flashed": "Non ancora installato: Firmware e USB → {file}.",
         "adding": "Sulla tua Wi-Fi. Lo sto preparando...",
-        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto."
+        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto.",
+        "broken_off": "Non ancora sullo schermo.",
+        "stopped": "L'installazione si è fermata.",
+        "resume": "Continua l'installazione"
       },
       "copy_api_key": "Copia chiave API",
       "files": "Scarica i file dello schermo",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} ha risposto con un'impronta diversa da quella che hai controllato. Se l'hai reinstallato, abbinalo di nuovo.",
         "send": "Compila gli schermi su questo server",
         "send_hint": "Se disattivato, o se il server non è raggiungibile: le compilazioni avvengono qui.",
+        "symbols": "Conserva le informazioni di debug",
+        "symbols_hint": "Per trovare la causa di un crash. Attivalo e aggiorna lo schermo: il file per leggere il prossimo crash resta qui. I download richiedono più tempo.",
+        "symbols_kept": "Conservato dall'ultima compilazione. Questi file contengono la password del Wi-Fi e le chiavi dello schermo: condividili solo con qualcuno di cui ti fidi.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila con ESPHome {version}, la stessa di Tessera.",
         "version_other": "Compila con ESPHome {ours}, quella usata da Tessera. Il server la installa una volta, accanto alla sua {theirs}.",
         "update_text": "{name} non è riuscito a installare ESPHome {ours}, la versione con cui compila Tessera. Per questo ogni schermo viene compilato qui, e ci vuole molto di più. Aggiorna ESPHome sul server di compilazione a {ours} o successivo, poi compila di nuovo. Sotto trovi ciò che ha riportato il server: se non può proprio installare questo ESPHome, usa un altro computer come server di compilazione.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Pannello del display"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
+        "DISPLAY_MODEL": "Inizia con il primo. Scegline un altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
         "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
-        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX solo se con GX lo schermo non risponde al tocco."
+        "PANEL": "GX è quasi sempre quello giusto: Seeed lo monta da luglio 2025. Scegli DX solo se con GX lo schermo non risponde al tocco."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Puoi chiudere questa finestra: continua da solo.",
-          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperta questa pagina: mette il software sullo schermo appena è pronto.",
+          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperto Tessera: mette il software sullo schermo appena è pronto.",
           "write": "Lascia il cavo collegato finché non ha finito.",
           "write_self": "Scarica il file e mettilo sullo schermo con ESPHome Web. Questa pagina vede lo schermo appena è sul tuo Wi-Fi.",
           "wifi": "Si avvia e si collega al tuo Wi-Fi. Di solito ci vuole meno di un minuto.",
           "wifi_calibrate": "Si avvia e si collega al tuo Wi-Fi. Prima ti chiede di toccare alcune croci sullo schermo: così impara dove si trova il tuo dito.",
-          "ha": "Tessera lo aggiunge a ESPHome in Home Assistant e gli permette di controllare la tua casa. Non devi fare nulla."
+          "ha": "Tessera lo aggiunge a ESPHome in Home Assistant e gli permette di controllare la tua casa. Non devi fare nulla.",
+          "build_quick": "Il software già pronto viene scaricato e riceve il nome e il Wi-Fi del tuo schermo. Di solito ci vuole meno di un minuto."
         },
         "steps": {
           "build": "Creazione del software",
           "write": "Installazione sullo schermo",
           "write_self": "Lo metti tu sullo schermo",
           "wifi": "Avvio e connessione al tuo Wi-Fi",
-          "ha": "Aggiunta a Home Assistant"
+          "ha": "Aggiunta a Home Assistant",
+          "build_quick": "Preparazione del software"
         },
         "may_close": "puoi chiudere questa finestra",
-        "keep_open_title": "Lascia aperta questa pagina",
-        "keep_open": "È questa pagina a mettere il software sullo schermo, appena è pronto. Se chiudi questa scheda, lasci la pagina o il computer va in sospensione, non viene scritto nulla. Lascia collegato anche il cavo USB.",
+        "keep_open_title": "Lascia aperto Tessera",
+        "keep_open": "Guarda pure le altre pagine di Tessera: questo continua. Se chiudi questa scheda, apri altro in Home Assistant o il computer va in sospensione, si ferma. Lascia collegato anche il cavo USB.",
+        "goes_on": "{name} continua in background. Lascia aperto Tessera.",
+        "back_to": "Torna all'installazione",
+        "stopped": "L'installazione di {name} si è fermata.",
+        "resume_title": "{name} non è ancora pronto",
+        "resume_lead": "Quello che era già fatto è conservato. Collega lo schermo a questo computer con il cavo USB e continua.",
+        "resume_go": "Collega e continua",
+        "resume_later": "Più tardi",
         "show_log": "Cosa succede esattamente",
         "to_pages": "Crea le sue pagine",
         "another": "Aggiungi un altro schermo",
@@ -4575,6 +4596,31 @@
           "wifi": "Sul tuo Wi-Fi",
           "ha": "In Home Assistant",
           "actions": "Può controllare la tua casa"
+        },
+        "way": {
+          "title": "Come vuoi installarlo?",
+          "lead": "Il software per questo schermo è pronto. L'avvio rapido è la scelta migliore, a meno che tu non voglia subito dei plugin o abbia un tuo YAML.",
+          "lead_build": "Il software di questo schermo viene prima creato per te. Funziona altrettanto bene, ci vuole solo di più.",
+          "quick": "Avvio rapido",
+          "quick_detail": "Software già pronto, sul tuo schermo in pochi minuti.",
+          "recommended": "Consigliato",
+          "build": "Crealo tu",
+          "build_detail": "Prima creato per questo schermo, poi installato.",
+          "build_instead": "Crealo comunque",
+          "points": {
+            "ready": "Niente da creare, quindi si installa molto in fretta",
+            "own": "Riceve il nome, il Wi-Fi e la lingua del tuo schermo",
+            "camera": "Screen camera è incluso",
+            "later": "I plugin si possono aggiungere più tardi, con un aggiornamento",
+            "plugins": "Scegli ora i plugin e ci saranno da subito",
+            "override": "Necessario se usi un tuo YAML (override locale)",
+            "slow": "Lento: spesso da 5 a 20 minuti prima dell'installazione"
+          },
+          "why": {
+            "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Può volerci mezz'ora. Questa pagina lo vede appena è pronto, oppure crealo tu adesso.",
+            "missing": "L'avvio rapido non è disponibile al momento. Puoi sempre creare il software tu.",
+            "language": "L'avvio rapido non ha le lettere della tua lingua, quindi questo schermo riceve un software suo."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "Collegato al computer di Home Assistant",
       "group_here": "Collegato a questo computer",
-      "group_wifi": "Via Wi-Fi"
+      "group_wifi": "Via Wi-Fi",
+      "only_usb": "Il tuo schermo non è nell'elenco? Il browser ora mostra solo le porte USB.",
+      "every_port": "Mostra tutte le porte"
     },
     "first_drawing": {
       "tiles": "Preparazione dei riquadri",

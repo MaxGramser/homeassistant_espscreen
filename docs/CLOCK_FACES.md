@@ -38,7 +38,7 @@ and in ink). A new clock tile starts with the fan. A screen without the library 
 - `clock_faces::draw_face(stage, face, room, tones, now, sun)` draws one face whole into `stage`, an object the size of
   the room that the caller cleans first. `Room` is the room's size, its padding and its corner radius, `Tones` the
   colours to draw in, `SunTimes` the sunrise and sunset for the sun face.
-- A tile (`render_library` in `clock_tile_lvgl.h`) gives the card's own size, padding and radius, and the card's
+- A tile (`render_library` in `clock_tile.cpp`) gives the card's own size, padding and radius, and the card's
   tones. The face is drawn again every minute, and again on a change of look.
 - The screensaver (`clock_faces::draw`) gives the glass, a margin of a twentieth of its short side and square corners,
   and the tones of the face's look (dark, light or the screen's own).

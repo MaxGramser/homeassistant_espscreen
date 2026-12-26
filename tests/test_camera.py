@@ -39,7 +39,8 @@ from core import (ALERT_FIELDS, BROADCAST_SHOW, CAMERA_MIN_FIRMWARE, alert_camer
 HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import HomeAssistant, Manager
+    from home_assistant import HomeAssistant, pictures
+    from manager import Manager
 
 PROFILE = profiles.text('checkout/guition.yaml')
 PACKAGES = ROOT / 'packages'
@@ -621,6 +622,37 @@ class Photos(unittest.IsolatedAsyncioTestCase):
         # A photo without Home Assistant's signature says so.
         with self.assertRaisesRegex(ValueError, 'no signature'):
             await ha.media_file('/media/local/a.jpg')
+
+    async def test_a_photo_of_the_media_folder_is_read_from_the_folder(self):
+        # GitHub #613: a Home Assistant with mutual TLS refuses the app at its own address, so a photo of the media
+        # folder never asks for it. What is not in the folder, or leads out of it, is still Home Assistant's to serve.
+        config = yaml.safe_load((ROOT / 'screen_manager/config.yaml').read_text())
+        self.assertIn('media:ro', config['map'], 'the media folder is here, and to read only')
+        with tempfile.TemporaryDirectory() as home:
+            media = Path(home, 'media')
+            (media / 'My photos').mkdir(parents=True)
+            (media / 'My photos/été 100%.jpg').write_bytes(b'from the folder')
+            Path(home, 'secrets.yaml').write_bytes(b'secret')
+            (media / 'link.jpg').symlink_to(Path(home, 'secrets.yaml'))
+            session = RecordingSession()
+            ha = HomeAssistant(session, 'http://supervisor/core/api', 'token')
+            ha._internal_url = 'http://192.168.1.10:8123'
+            with mock.patch.object(pictures, 'MEDIA_FOLDER', media):
+                self.assertEqual(await ha.media_file('/media/local/My%20photos/%C3%A9t%C3%A9%20100%25.jpg?authSig=x'), b'from the folder')
+                self.assertEqual(session.calls, [], 'nothing asked over the network')
+                for path in ('/media/local/gone.jpg', '/media/local/My%20photos', '/media/local/link.jpg',
+                             '/media/local/%2e%2e/secrets.yaml', '/media/local/%2Fetc/hosts', '/media/local/a%00.jpg',
+                             '/media/nas/link.jpg', '/immich/a/b.jpg'):
+                    with self.subTest(path=path):
+                        self.assertEqual(await ha.media_file(f'{path}?authSig=x'), b'picture')
+                        self.assertEqual(session.calls.pop()[0], f'http://192.168.1.10:8123{path}?authSig=x')
+                with self.assertRaisesRegex(ValueError, 'no signature'):
+                    await ha.media_file('/media/local/link.jpg')
+                with mock.patch.dict(HomeAssistant.PICTURE_LIMITS, photo=4), self.assertRaisesRegex(ValueError, 'too large'):
+                    await ha.media_file('/media/local/My%20photos/%C3%A9t%C3%A9%20100%25.jpg?authSig=x')
+                # Outside the Supervisor there is no such folder: its Home Assistant is asked, as before.
+                ha = HomeAssistant(session, 'http://127.0.0.1:8123/api', 'token')
+                self.assertEqual(await ha.media_file('/media/local/My%20photos/a.jpg?authSig=x'), b'picture')
 
 
 class Clock:
@@ -1861,7 +1893,7 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.base('10.0.50.33', env={'SCREEN_CAMERA_URL': 'http://pictures:9000/'}), 'http://pictures:9000')
 
     async def test_the_manager_asks_for_the_screens_own_network(self):
-        import server
+        from manager import Manager
         asked = []
 
         async def base_url(request, *args, near=None):
@@ -1870,8 +1902,8 @@ class TwoNetworks(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
         manager = type('M', (), {'ha': type('HA', (), {'request': None})()})()
         with mock.patch.object(lan_address, 'base_url', base_url):
-            await server.Manager.link_base(manager, {'ip': '10.0.50.33'})
-            await server.Manager.link_base(manager, None)
+            await Manager.link_base(manager, {'ip': '10.0.50.33'})
+            await Manager.link_base(manager, None)
         self.assertEqual(asked, ['10.0.50.33', None])
 
 

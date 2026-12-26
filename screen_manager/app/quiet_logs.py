@@ -1,6 +1,6 @@
 """The add-on's log without the floods of the libraries it brings (installed at the start, server.py).
 
-A camera's WebRTC (camera_source.py, aiortc) warns once for every packet its H.264 decoder cannot read: a stream that
+A camera's WebRTC (camera_rtc.py, aiortc) warns once for every packet its H.264 decoder cannot read: a stream that
 breaks up writes thousands of the same line a minute, and a troubleshooting report's last 1500 lines held little else
 (TR-ZFE8J8: 1078 of them). aioice writes every check of every candidate pair at INFO. The first of a repeated line still
 shows, then one a minute at most with how many were left out; aioice says what goes wrong only.

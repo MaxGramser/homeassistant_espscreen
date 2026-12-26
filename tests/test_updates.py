@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import FIRMWARE_VERSION, discover
-import firmware
+from firmware import profiles as profile_files
 from firmware import Firmware
 import updates
 from updates import Updater, parse_version
@@ -61,6 +61,46 @@ class VersionSourceTests(unittest.TestCase):
         self.assertIsNone(screens[0]['node'])
 
 
+class OtherFirmwareTests(unittest.TestCase):
+    """A device that speaks the protocol from another project's firmware (TECHO5 on an Echo Show 5)."""
+    NAMES = {'text.screen': ('Tile settings', 'Synced'), 'text.fw': ('Screen firmware', '0.57.0'),
+             'text.shape': ('Screen layout', '960x480 4x2 standard')}
+
+    def found(self, **more):
+        names = {**self.NAMES, **more}
+        registry = [{'entity_id': eid, 'platform': 'esphome', 'original_name': name, 'device_id': 'd1'} for eid, (name, _) in names.items()]
+        return discover(registry, {eid: {'state': state} for eid, (_, state) in names.items()}, [{'id': 'd1', 'name': 'Echo'}], [])[0][0]
+
+    def updater(self, resolved=(None, None)):
+        updater = Updater.__new__(Updater)
+        # German here, and the screen has no language sensor: that is no update for it either.
+        updater.manager = mock.Mock(region=mock.Mock(language=lambda: 'de'))
+        updater.results = {}
+        updater.resolve = lambda screen, profiles: resolved
+        updater.build_of = lambda inbox: None
+        return updater
+
+    def test_it_is_known_by_the_sensor_it_lacks_also_while_away(self):
+        self.assertTrue(self.found()['other_firmware'])
+        self.assertFalse(self.found(**{'text.board': ('Screen board', 'cyd')})['other_firmware'])
+        self.assertFalse(self.found(**{'text.board': ('Screen board', 'unavailable')})['other_firmware'])
+
+    def test_firmware_from_before_both_sensors_is_ours(self):
+        names = {k: v for k, v in self.NAMES.items() if k != 'text.shape'}
+        with mock.patch.object(OtherFirmwareTests, 'NAMES', names):
+            self.assertFalse(self.found()['other_firmware'])
+
+    def test_it_is_offered_no_update(self):
+        state = self.updater().state_for(self.found(), {})
+        self.assertFalse(state['available'])
+        self.assertFalse(state['language'])
+
+    def test_a_screen_of_ours_still_is(self):
+        ours = self.found(**{'text.board': ('Screen board', 'cyd')})
+        self.assertTrue(self.updater().state_for(ours, {})['available'])
+        self.assertTrue(self.updater(('hall.yaml', None)).state_for(self.found(), {})['available'], 'a YAML here can build it')
+
+
 class ProfileNameTests(unittest.TestCase):
     def test_profiles_are_read_without_resolving_secrets(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -92,8 +132,8 @@ class ProfileNameTests(unittest.TestCase):
             a.write_text('esphome:\n  name: a\n  friendly_name: A\n')
             b.write_text('esphome:\n  name: b\n  friendly_name: B\n')
             parsed = []
-            original = firmware.profile_meta
-            firmware.profile_meta = lambda text: parsed.append(text) or original(text)
+            original = profile_files.profile_meta
+            profile_files.profile_meta = lambda text: parsed.append(text) or original(text)
             try:
                 self.assertEqual(set(f.profile_names()), {'a.yaml', 'b.yaml'})
                 self.assertEqual(len(parsed), 2)
@@ -109,7 +149,7 @@ class ProfileNameTests(unittest.TestCase):
                 self.assertEqual(set(f.profile_names()), {'b.yaml'})
                 self.assertEqual(len(parsed), 3)
             finally:
-                firmware.profile_meta = original
+                profile_files.profile_meta = original
 
 
 class FakeFirmware:
@@ -120,6 +160,7 @@ class FakeFirmware:
                       'kitchen.yaml': {'node': 'kitchen', 'friendly': 'Kitchen'}}
 
     def profile_names(self): return self.names
+    def takes_prebuilt(self, data): return False
 
     # A screen's last image against its slot (Firmware.image_room): none here, these profiles were never built.
     def image_room(self, name, word=None): return None
@@ -142,7 +183,7 @@ class FakeFirmware:
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class UpdaterTests(unittest.IsolatedAsyncioTestCase):
     def setup_manager(self, path, outcome='success'):
-        from server import Manager
+        from manager import Manager
         class HA:
             online = True
             time_zone = timezone.utc

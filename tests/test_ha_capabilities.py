@@ -21,7 +21,9 @@ from core import validate_layout  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import HomeAssistant, Manager, Refused, create_app
+    from home_assistant import HomeAssistant, Refused
+    from manager import Manager
+    from server import create_app
     from aiohttp.test_utils import TestClient, TestServer
 
 SERVICES = json.loads('''{"cover":{"toggle":{"target":{"entity":[{"domain":["cover"],"supported_features":[3]}]}},

@@ -23,7 +23,7 @@ struct Board {const char *name,*look; int width,height,dpi,cols,rows,top,footer,
 struct Rect {int x,y,w,h; int right()const{return x+w;} int bottom()const{return y+h;}};
 struct Day {const char *name,*cond; float high,low,mm,pct;};
 struct Hour {int hour; const char *cond; float temp,mm,pct;};
-struct Scene {const char *key,*place,*cond,*words; float now; int hour; std::vector<Day> days; std::vector<Hour> hours; float hum,wind,bearing,pressure,vis,feels;};
+struct Scene {const char *key,*place,*cond,*words; float now; int hour; weather_week::Days days; weather_week::Hours hours; float hum,wind,bearing,pressure,vis,feels;};
 
 inline int cuts=0;
 inline std::string where;

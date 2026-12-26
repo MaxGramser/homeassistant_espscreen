@@ -9,12 +9,12 @@ from homeassistant.components.ffmpeg import async_get_image
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import PASSWORD_LENGTH, PASSWORD_SALT, PORT, USER
+from .screen import _entries_of, _screen  # noqa: F401 - the tests ask for both here
 
 LOG = logging.getLogger(__name__)
 
@@ -32,29 +32,9 @@ def password(key: str | None) -> str:
 NAMES_ITS_DEVICE = (MAJOR_VERSION, MINOR_VERSION) >= (2025, 8)
 
 
-def _entries_of(device) -> set[str]:
-    """The entries a device belongs to: one from Home Assistant 2026.11 (config_entry_id), several before."""
-    if hasattr(device, "config_entry_id"):
-        return {device.config_entry_id}
-    return set(device.config_entries)
-
-
-def _screen(hass: HomeAssistant, device_id: str):
-    """The device, its MAC and the ESPHome entry behind it (its host and API key)."""
-    device = dr.async_get(hass).async_get(device_id)
-    if device is None:
-        return None, None, None
-    mac = next((value for kind, value in device.connections if kind == dr.CONNECTION_NETWORK_MAC), None)
-    held = _entries_of(device)
-    esphome = next((e for e in hass.config_entries.async_entries("esphome") if e.entry_id in held), None)
-    return device, mac, esphome
-
-
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     device, mac, esphome = _screen(hass, entry.data["device"])
-    if device is None or mac is None or esphome is None:
-        # The screen's ESPHome integration is not there (yet): Home Assistant tries again.
-        raise ConfigEntryNotReady("The screen's ESPHome device is not in Home Assistant")
+    # There: the entry looked before it set this up (__init__.py), which is where Home Assistant hears that it waits.
     add([ScreenVideo(mac, esphome, entry.entry_id, device)])
 
 

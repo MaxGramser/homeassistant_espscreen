@@ -237,8 +237,7 @@
       "refused": "Rechazado",
       "command_sent": "Orden enviada...",
       "updating": "Actualizando...",
-      "confirmed": "Confirmado por Home Assistant",
-      "no_answer": "Sin respuesta"
+      "no_response": "Sin respuesta"
     },
     "alert": {
       "notification": "Notificación",
@@ -1011,7 +1010,13 @@
         "build_ended": "Esta compilación ya ha terminado.",
         "log_gone": "Este registro de compilación ya no se guarda.",
         "friendly_name_quote": "El nombre de una pantalla no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
-        "chip_revision": "La revisión del chip debe ser un número entero, como 302 para v3.2."
+        "chip_revision": "La revisión del chip debe ser un número entero, como 302 para v3.2.",
+        "prebuilt": {
+          "building": "GitHub todavía está creando el inicio rápido de esta versión. Inténtalo más tarde o crea el software tú.",
+          "missing": "El inicio rápido no está disponible ahora. Crea el software tú.",
+          "language": "El inicio rápido no tiene las letras de tu idioma. Crea el software tú.",
+          "revision": "El inicio rápido no encaja con el chip de esta placa. Crea el software tú."
+        }
       },
       "updates": {
         "automatic": "Elige si activar o desactivar las actualizaciones automáticas.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Sonido al tocar",
-          "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla, antes de que el papel electrónico haya impreso la respuesta."
+          "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla."
         },
         "greys": {
           "label": "Tonos de gris",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware descargado. Instálalo en la pantalla con ESPHome Web.",
         "not_flashed": "Aún no instalada: Firmware y USB → {file}.",
         "adding": "En tu Wi-Fi. Preparándola...",
-        "failed": "Tessera no puede añadirla a Home Assistant por sí sola. Añádela en Configuración → Dispositivos y servicios, con la clave API de abajo."
+        "failed": "Tessera no puede añadirla a Home Assistant por sí sola. Añádela en Configuración → Dispositivos y servicios, con la clave API de abajo.",
+        "broken_off": "Aún no está en la pantalla.",
+        "stopped": "La instalación se ha detenido.",
+        "resume": "Continuar la instalación"
       },
       "copy_api_key": "Copiar clave API",
       "files": "Descargar archivos de la pantalla",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} respondió con otra huella distinta de la que comprobaste. Si lo reinstalaste, vuelve a emparejarlo.",
         "send": "Compilar pantallas en este servidor",
         "send_hint": "Desactivado, o si no se puede llegar al servidor: se compila aquí.",
+        "symbols": "Conservar la información de depuración",
+        "symbols_hint": "Para encontrar la causa de un fallo. Actívalo y actualiza la pantalla: el archivo para leer el próximo fallo se guarda aquí. Las descargas tardan más.",
+        "symbols_kept": "Guardado de la última compilación. Estos archivos contienen tu contraseña de Wi-Fi y las claves de la pantalla: compártelos solo con alguien de confianza.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila con ESPHome {version}, el mismo que Tessera.",
         "version_other": "Compila con ESPHome {ours}, el que usa Tessera. El servidor lo instala una vez, junto a su propio {theirs}.",
         "update_text": "{name} no pudo instalar ESPHome {ours}, la versión con la que compila Tessera. Por eso cada pantalla se compila aquí, lo que tarda mucho más. Actualiza ESPHome en el servidor de compilación a {ours} o posterior y vuelve a compilar. Abajo está lo que dijo el servidor: si no puede instalar este ESPHome de ningún modo, usa otro ordenador como servidor de compilación.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Panel de pantalla"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Empieza por el primero. Elige el otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
+        "DISPLAY_MODEL": "Empieza por el primero. Elige otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
         "FLASH_SIZE": "La mayoría de estas placas tienen 16 MB. Elige 8 MB si la pantalla se queda negra tras la instalación y se reinicia una y otra vez.",
         "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha.",
-        "PANEL": "Seeed monta uno de dos paneles; la etiqueta no dice cuál. Empieza con GX. Elige DX solo si la pantalla no responde al tacto con GX."
+        "PANEL": "GX es casi siempre la correcta: Seeed la monta desde julio de 2025. Elige DX solo si la pantalla no responde al tacto con GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Puedes cerrar esta ventana: sigue en marcha.",
-          "build_browser": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Deja esta página abierta: pone el software en la pantalla en cuanto esté listo.",
+          "build_browser": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Deja Tessera abierto: pone el software en la pantalla en cuanto esté listo.",
           "write": "Deja el cable puesto hasta que termine.",
           "write_self": "Descarga el archivo y ponlo en la pantalla con ESPHome Web. Esta página ve la pantalla en cuanto está en tu Wi-Fi.",
           "wifi": "Se inicia y se conecta a tu Wi-Fi. Suele tardar menos de un minuto.",
           "wifi_calibrate": "Se inicia y se conecta a tu Wi-Fi. Primero te pide que toques unas cruces en la pantalla: así aprende dónde está tu dedo.",
-          "ha": "Tessera la añade a ESPHome en Home Assistant y le da permiso para controlar tu casa. No tienes que hacer nada."
+          "ha": "Tessera la añade a ESPHome en Home Assistant y le da permiso para controlar tu casa. No tienes que hacer nada.",
+          "build_quick": "Se descarga el software ya preparado y recibe el nombre y el wifi de tu pantalla. Suele tardar menos de un minuto."
         },
         "steps": {
           "build": "Creando el software",
           "write": "Poniéndolo en la pantalla",
           "write_self": "Tú lo pones en la pantalla",
           "wifi": "Iniciando y conectando a tu Wi-Fi",
-          "ha": "Añadiéndola a Home Assistant"
+          "ha": "Añadiéndola a Home Assistant",
+          "build_quick": "Preparando el software"
         },
         "may_close": "puedes cerrar esta ventana",
-        "keep_open_title": "Deja esta página abierta",
-        "keep_open": "Esta página pone el software en la pantalla ella misma, en cuanto está compilado. Si cierras esta pestaña, sales de la página o el ordenador entra en reposo, no se escribe nada. Deja también el cable USB conectado.",
+        "keep_open_title": "Deja Tessera abierto",
+        "keep_open": "Puedes mirar otras páginas de Tessera: esto sigue. Si cierras esta pestaña, abres otra cosa en Home Assistant o el ordenador entra en reposo, se detiene. Deja también el cable USB conectado.",
+        "goes_on": "{name} sigue en segundo plano. Deja Tessera abierto.",
+        "back_to": "Volver a la instalación",
+        "stopped": "La instalación de {name} se ha detenido.",
+        "resume_title": "{name} aún no está lista",
+        "resume_lead": "Lo que ya estaba hecho se conserva. Conecta la pantalla a este ordenador con su cable USB y continúa.",
+        "resume_go": "Conectar y continuar",
+        "resume_later": "Más tarde",
         "show_log": "Qué ocurre exactamente",
         "to_pages": "Crear sus páginas",
         "another": "Añadir otra pantalla",
@@ -4575,6 +4596,31 @@
           "wifi": "En tu Wi-Fi",
           "ha": "En Home Assistant",
           "actions": "Puede controlar tu casa"
+        },
+        "way": {
+          "title": "¿Cómo quieres instalarlo?",
+          "lead": "El software de esta pantalla está listo. El inicio rápido es lo mejor, salvo que quieras plugins ya o tengas tu propio YAML.",
+          "lead_build": "El software de esta pantalla se crea primero para ti. Funciona igual de bien, solo tarda más.",
+          "quick": "Inicio rápido",
+          "quick_detail": "Software ya preparado, en tu pantalla en pocos minutos.",
+          "recommended": "Recomendado",
+          "build": "Crearlo tú",
+          "build_detail": "Primero se crea para esta pantalla y luego se instala.",
+          "build_instead": "Crearlo de todos modos",
+          "points": {
+            "ready": "No hay que crear nada, así que se instala muy rápido",
+            "own": "Recibe el nombre, el wifi y el idioma de tu pantalla",
+            "camera": "Screen camera está incluido",
+            "later": "Puedes añadir plugins más adelante, con una actualización",
+            "plugins": "Elige plugins ahora y estarán desde el principio",
+            "override": "Necesario si usas tu propio YAML (override local)",
+            "slow": "Lento: a menudo de 5 a 20 minutos antes de instalar"
+          },
+          "why": {
+            "building": "GitHub todavía está creando el inicio rápido de esta versión. Puede tardar media hora. Esta página lo verá cuando esté listo, o créalo tú ahora.",
+            "missing": "El inicio rápido no está disponible ahora. Siempre puedes crear el software tú.",
+            "language": "El inicio rápido no tiene las letras de tu idioma, así que esta pantalla recibe su propio software."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "Conectada al equipo de Home Assistant",
       "group_here": "Conectada a este ordenador",
-      "group_wifi": "Por wifi"
+      "group_wifi": "Por wifi",
+      "only_usb": "¿Tu pantalla no está en la lista? El navegador ahora solo muestra puertos USB.",
+      "every_port": "Mostrar todos los puertos"
     },
     "first_drawing": {
       "tiles": "Preparando tus mosaicos",

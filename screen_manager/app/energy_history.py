@@ -490,156 +490,171 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
             device: str = '', group: str = '', page: int = 0, per: int = 4, fc: list[float] | None = None,
             charge: dict | None = None, now: dict | None = None) -> dict:
     """What the card draws (op `energy`, page_receiver.cpp): the period (`span`, `back`, `t0`, `o`, `n`, `now`), the
-    bars from the bottom up (`s`, a list of series in the order of `k`, the colours' keys), the totals of `k` (`tot`; the page protocol keeps `v` for itself),
-    the house's use (`u`) and for the devices view a page of rows (`d`) with the page (`pg`, `pages`)."""
-    n = len(w.starts)
-    out = {'op': 'energy', 'what': view, 'span': w.span, 'back': w.back, 't0': w.starts[0], 'o': w.offset, 'n': n,
-           'now': w.now_index, 'tb': tabs(src)}
-    known = _known(data, src.source_ids(), n)
-    split = flows(src, data, n)
-    # The house's use: used_total summed over the buckets with a reading, as the usage graph's total (unclamped).
-    used = [f['used_total'] if known[i] else 0.0 for i, f in enumerate(split)]
-    out['u'] = _round(max(sum(used), 0.0))
+    bars from the bottom up (`s`, a list of series in the order of `k`, the colours' keys), the totals of `k` (`tot`; the
+    page protocol keeps `v` for itself), the house's use (`u`) and for the devices view a page of rows (`d`) with the page
+    (`pg`, `pages`)."""
+    period = Period(w, src, data, icons or {}, glyph)
+    out = {'op': 'energy', 'what': view, 'span': w.span, 'back': w.back, 't0': w.starts[0], 'o': w.offset, 'n': period.n,
+           'now': w.now_index, 'tb': tabs(src), 'u': _round(period.used)}
     if view == 'usage':
-        keys = []
-        if src.solar:
-            keys.append(('solar', 'used_solar'))
-        if src.from_battery or src.to_battery:
-            keys.append(('battery', 'used_battery'))
-        keys.append(('grid', 'used_grid'))
-        if src.home:
+        return {**out, **period.usage()}
+    if view == 'solar':
+        return {**out, **period.solar(fc)}
+    if view == 'storage':
+        return {**out, **period.storage(charge or {}, now or {})}
+    if view == 'device':
+        return {**out, **period.device(device)}
+    if view == 'devices':
+        return {**out, **period.devices(group, page, per)}
+    raise ValueError(view)
+
+
+class Period:
+    """One period of the house's energy, each view of it as the part of the message it fills."""
+
+    def __init__(self, w: Window, src: Sources, data: dict, icons: dict, glyph=None):
+        self.w, self.src, self.data, self.icons, self.glyph = w, src, data, icons, glyph
+        self.n = len(w.starts)
+        self.known = _known(data, src.source_ids(), self.n)
+        self.split = flows(src, data, self.n)
+        # The house's use: used_total summed over the buckets with a reading, as the usage graph's total (unclamped).
+        self.used = max(sum(f['used_total'] for f, known in zip(self.split, self.known) if known), 0.0)
+
+    @staticmethod
+    def bars(series, known: list[bool]) -> list:
+        """A series as it is drawn: a bucket without a reading is no bar, not a bar of 0."""
+        return [_round(value) if there else None for value, there in zip(series, known)]
+
+    def flow(self, field: str) -> list[float]:
+        return [f.get(field, 0.0) for f in self.split]
+
+    def usage(self) -> dict:
+        shown = []
+        if self.src.solar:
+            shown.append(('solar', self.flow('used_solar')))
+        if self.src.from_battery or self.src.to_battery:
+            shown.append(('battery', self.flow('used_battery')))
+        shown.append(('grid', self.flow('used_grid')))
+        if self.src.home:
             # What the home meter counts that no source explains (the usage graph's used_home, Home Assistant's primary colour).
-            for f in split:
-                f['used_home'] = max(0.0, f['used_total'] - f['used_grid'] - f['used_solar'] - f['used_battery'])
-            keys.append(('home', 'used_home'))
-        out['k'] = [k for k, _ in keys]
-        out['s'] = [[_round(split[i][field]) if known[i] else None for i in range(n)] for _, field in keys]
-        out['tot'] = [_round(sum(split[i][field] for i in range(n))) for _, field in keys]
-    elif view == 'solar':
-        made = _summed(data, src.solar, n)
-        exported = [split[i]['solar_to_grid'] for i in range(n)]
-        mine = [max(made[i] - exported[i], 0.0) for i in range(n)]
-        solar_known = _known(data, src.solar, n)
-        out['k'] = ['solar', 'return']
-        out['s'] = [[_round(v) if solar_known[i] else None for i, v in enumerate(series)] for series in (mine, exported)]
-        out['tot'] = [_round(sum(mine)), _round(sum(exported))]
-        out['u'] = _round(sum(made))
-        if fc:
-            out['f'] = [_round(v) for v in fc]
-    elif view == 'storage':
-        storage(out, w, src, data, split, known, charge or {}, now or {})
-    elif view == 'device':
-        own = own_use(src, data, n).get(device)
+            shown.append(('home', [max(0.0, f['used_total'] - f['used_grid'] - f['used_solar'] - f['used_battery']) for f in self.split]))
+        return {'k': [key for key, _ in shown], 's': [self.bars(series, self.known) for _, series in shown],
+                'tot': [_round(sum(series)) for _, series in shown]}
+
+    def solar(self, forecast: list[float] | None) -> dict:
+        made, exported = _summed(self.data, self.src.solar, self.n), self.flow('solar_to_grid')
+        mine = [max(all_of_it - gone, 0.0) for all_of_it, gone in zip(made, exported)]
+        known = _known(self.data, self.src.solar, self.n)
+        out = {'k': ['solar', 'return'], 's': [self.bars(mine, known), self.bars(exported, known)],
+               'tot': [_round(sum(mine)), _round(sum(exported))], 'u': _round(sum(made))}
+        if forecast:
+            out['f'] = [_round(value) for value in forecast]
+        return out
+
+    # ----- The devices
+
+    def device(self, stat: str) -> dict:
+        own = own_use(self.src, self.data, self.n).get(stat)
         if own is None:
-            return {**out, 'error': 'unknown'}
-        dev = next(d for d in src.devices if d.stat == device)
-        device_known = _known(data, [device], n)
-        out['id'] = device
-        out['k'] = ['c%d' % (dev.order % 9)]
-        out['s'] = [[_round(v) if device_known[i] else None for i, v in enumerate(own)]]
-        out['tot'] = [_round(sum(own))]
-        out['u'] = out['tot'][0]
-        out['name'] = _name(dev, icons)[:NAME_BYTES]
-    elif view == 'devices':
-        own = own_use(src, data, n)
-        level = [d for d in src.devices if d.parent == (group or None)]
+            return {'error': 'unknown'}
+        dev = next(d for d in self.src.devices if d.stat == stat)
+        total = _round(sum(own))
+        return {'id': stat, 'k': ['c%d' % (dev.order % 9)], 's': [self.bars(own, _known(self.data, [stat], self.n))],
+                'tot': [total], 'u': total, 'name': _name(dev, self.icons)[:NAME_BYTES]}
+
+    def whole(self, stat: str) -> float:
+        """All a device measures, the devices inside it included."""
+        return sum(value or 0.0 for value in self.data.get(stat) or [])
+
+    def devices(self, group: str, page: int, per: int) -> dict:
+        """The devices by what they used, a page of them; with `group` those inside that device, and what it measures
+        that none of them does (`x`)."""
+        out, base = {}, self.used
         if group:
-            parent = next((d for d in src.devices if d.stat == group), None)
+            parent = next((d for d in self.src.devices if d.stat == group), None)
             if parent is None:
-                return {**out, 'error': 'unknown'}
-            out['id'] = group
-            out['name'] = _name(parent, icons)[:NAME_BYTES]
-            # A device with devices inside it: those, and what it measures that none of them does.
-            whole = sum(v or 0.0 for v in data.get(group) or [])
-            out['u'] = _round(whole)
-            base = whole
-        else:
-            base = max(sum(used), 0.0)
-        totals = []
-        for d in level:
-            # A device's place in the list is all it measures, the devices inside it included; it opens them.
-            inside = [c for c in src.devices if c.parent == d.stat]
-            value = sum(v or 0.0 for v in data.get(d.stat) or []) if inside else sum(own[d.stat])
-            totals.append((d, max(value, 0.0), len(_all_inside(src, d.stat))))
-        # A device that used nothing in the period takes no row: a long list then holds what counts.
-        totals = [t for t in totals if t[1] >= 0.0005]
-        totals.sort(key=lambda item: (-item[1], item[0].order))
-        tracked = sum(t[1] for t in totals)
-        out['t'] = _round(tracked)
-        out['x'] = _round(max(base - tracked, 0.0))
-        out['max'] = _round(totals[0][1]) if totals else 0.0
+                return {'error': 'unknown'}
+            base = self.whole(group)
+            out = {'id': group, 'name': _name(parent, self.icons)[:NAME_BYTES], 'u': _round(base)}
+        used = self.device_totals(group or None)
+        tracked = sum(value for _, value in used)
         per = max(1, min(int(per), MAX_PER_PAGE))
-        pages = max(1, -(-len(totals) // per))
+        pages = max(1, -(-len(used) // per))
         page = max(0, min(int(page), pages - 1))
-        out['pg'], out['pages'], out['per'] = page, pages, per
-        rows = []
-        for d, value, count in totals[page * per:(page + 1) * per]:
-            row = {'e': d.stat, 'n': _name(d, icons)[:NAME_BYTES], 'v': _round(value), 'c': d.order % 9}
-            if count:
-                row['in'] = count
-            icon = (icons or {}).get(d.stat, {}).get('icon')
-            code = glyph(icon) if glyph and icon else None
-            if code:
-                row['i'] = code
-            rows.append(row)
-        out['d'] = rows
-    else:
-        raise ValueError(view)
-    return out
+        return {**out, 't': _round(tracked), 'x': _round(max(base - tracked, 0.0)), 'max': _round(used[0][1]) if used else 0.0,
+                'pg': page, 'pages': pages, 'per': per, 'd': [self.row(d, value) for d, value in used[page * per:(page + 1) * per]]}
 
+    def device_totals(self, parent: str | None) -> list[tuple[Device, float]]:
+        """The devices of one level, the most first. A device's place is all it measures, the devices inside it included:
+        it opens them. One that used nothing in the period takes no row: a long list then holds what counts."""
+        own = own_use(self.src, self.data, self.n)
+        holders = {d.parent for d in self.src.devices}
+        totals = [(d, max(self.whole(d.stat) if d.stat in holders else sum(own[d.stat]), 0.0))
+                  for d in self.src.devices if d.parent == parent]
+        return sorted((each for each in totals if each[1] >= 0.0005), key=lambda each: (-each[1], each[0].order))
 
-def storage(out: dict, w: Window, src: Sources, data: dict, split: list[dict], known: list[bool], charge: dict, now: dict):
-    """The Storage tab (docs/ENERGY_HISTORY.md, "Storage"): what went out of the batteries above the line (`battery`)
-    and what went in below it (`charge`; a screen reads a key of eight letters at most), as Home Assistant's usage graph draws them, with where it came from and
-    went (`sp`: from the sun, from the grid, to the house, to the grid, computeConsumptionSingle); the charge per bucket
-    (`sc`, the recorder's mean, weighted by capacity); the period's out (`u`), and for the period that holds now the
-    charge (`sn`), the power (`pw`, W, + out) and when the batteries are full or empty at that power (`tf`, `te`,
-    unix time; `now['at']` is now). `cap` the capacity, `cy` the cycles (out over capacity), `cv` what went to the house as a part of the
-    house's use, `ef` out over in for a month or a year, `bt` each battery when there are more."""
-    n = len(w.starts)
-    ins, outs = _summed(data, src.to_battery, n), _summed(data, src.from_battery, n)
-    out['k'] = ['battery', 'charge']
-    out['s'] = [[_round(outs[i]) if known[i] else None for i in range(n)], [_round(ins[i]) if known[i] else None for i in range(n)]]
-    total_out, total_in = sum(outs), sum(ins)
-    out['tot'] = [_round(total_out), _round(total_in)]
-    out['u'] = _round(total_out)
-    from_solar = sum(f.get('solar_to_battery', 0.0) for f in split)
-    from_grid = sum(f.get('grid_to_battery', 0.0) for f in split)
-    to_grid = sum(f.get('battery_to_grid', 0.0) for f in split)
-    to_home = sum(f.get('used_battery', 0.0) for f in split)
-    out['sp'] = [_round(from_solar), _round(from_grid), _round(to_home), _round(to_grid)]
-    used = sum(f['used_total'] for i, f in enumerate(split) if known[i])
-    if used > 0:
-        out['cv'] = int(round(min(max(to_home / used, 0.0), 1.0) * 100))
-    cap = now.get('capacity')
-    if cap:
-        out['cap'] = _round(cap)
-        out['cy'] = _round(total_out / cap)
-    if w.span in ('month', 'year') and total_in > 0:
-        out['ef'] = int(round(total_out / total_in * 100))
-    if charge and w.span != 'year':
-        caps = {b.soc: c for b, (_, _, c) in zip(src.batteries, now.get('each') or [])}
-        line = []
-        for i in range(n):
-            line.append(weighted([((charge.get(b.soc) or [None] * n)[i], caps.get(b.soc)) for b in src.batteries if b.soc]))
-        if any(v is not None for v in line):
-            out['sc'] = [None if v is None else round(v, 1) for v in line]
-    if w.now_index >= 0:
-        if now.get('soc') is not None:
-            out['sn'] = round(now['soc'], 1)
-        power = now.get('power')
-        if power is not None:
-            out['pw'] = round(power)
-            at = now.get('at')
-            # When they are full (or empty) at the power of now: a day's word, beside its percent.
-            if w.span == 'day' and cap and now.get('soc') is not None and abs(power) >= 10 and at:
-                if power < 0:
-                    out['tf'] = int(at + (100.0 - now['soc']) / 100.0 * cap / (-power / 1000.0) * 3600)
-                else:
-                    out['te'] = int(at + now['soc'] / 100.0 * cap / (power / 1000.0) * 3600)
-    if len(src.batteries) > 1:
-        out['bt'] = [[(name or '')[:NAME_BYTES], None if soc is None else round(soc), None if c is None else _round(c)]
-                     for name, soc, c in now.get('each') or []]
+    def row(self, d: Device, value: float) -> dict:
+        row = {'e': d.stat, 'n': _name(d, self.icons)[:NAME_BYTES], 'v': _round(value), 'c': d.order % 9}
+        if inside := len(_all_inside(self.src, d.stat)):
+            row['in'] = inside
+        icon = self.icons.get(d.stat, {}).get('icon')
+        if code := self.glyph(icon) if self.glyph and icon else None:
+            row['i'] = code
+        return row
+
+    # ----- The batteries
+
+    def storage(self, charge: dict, now: dict) -> dict:
+        """The Storage tab (docs/ENERGY_HISTORY.md, "Storage"): what went out of the batteries above the line (`battery`)
+        and what went in below it (`charge`; a screen reads a key of eight letters at most), as Home Assistant's usage
+        graph draws them, with where it came from and went (`sp`: from the sun, from the grid, to the house, to the grid,
+        computeConsumptionSingle); the period's out (`u`), `cap` the capacity, `cy` the cycles (out over capacity), `cv`
+        what went to the house as a part of the house's use, `ef` out over in for a month or a year, `bt` each battery when
+        there are more."""
+        ins, outs = _summed(self.data, self.src.to_battery, self.n), _summed(self.data, self.src.from_battery, self.n)
+        went_in, went_out = sum(ins), sum(outs)
+        to_home = sum(self.flow('used_battery'))
+        out = {'k': ['battery', 'charge'], 's': [self.bars(outs, self.known), self.bars(ins, self.known)],
+               'tot': [_round(went_out), _round(went_in)], 'u': _round(went_out),
+               'sp': [_round(sum(self.flow('solar_to_battery'))), _round(sum(self.flow('grid_to_battery'))), _round(to_home),
+                      _round(sum(self.flow('battery_to_grid')))]}
+        used = sum(f['used_total'] for f, known in zip(self.split, self.known) if known)
+        if used > 0:
+            out['cv'] = int(round(min(max(to_home / used, 0.0), 1.0) * 100))
+        if cap := now.get('capacity'):
+            out['cap'], out['cy'] = _round(cap), _round(went_out / cap)
+        if self.w.span in ('month', 'year') and went_in > 0:
+            out['ef'] = int(round(went_out / went_in * 100))
+        if len(self.src.batteries) > 1:
+            out['bt'] = [[(name or '')[:NAME_BYTES], None if soc is None else round(soc), None if c is None else _round(c)]
+                         for name, soc, c in now.get('each') or []]
+        return {**out, **self.charge_line(charge, now), **self.charge_now(now)}
+
+    def charge_line(self, charge: dict, now: dict) -> dict:
+        """The charge per bucket (`sc`, the recorder's mean, weighted by capacity); a year has none."""
+        if not charge or self.w.span == 'year':
+            return {}
+        capacities = {b.soc: capacity for b, (_, _, capacity) in zip(self.src.batteries, now.get('each') or [])}
+        line = [weighted([((charge.get(b.soc) or [None] * self.n)[i], capacities.get(b.soc)) for b in self.src.batteries if b.soc])
+                for i in range(self.n)]
+        return {'sc': [None if value is None else round(value, 1) for value in line]} if any(v is not None for v in line) else {}
+
+    def charge_now(self, now: dict) -> dict:
+        """For the period that holds now: the charge (`sn`), the power (`pw`, W, + out) and when the batteries are full or
+        empty at that power (`tf`, `te`, unix time; `now['at']` is now), a day's word beside its percent."""
+        if self.w.now_index < 0:
+            return {}
+        out, soc, power = {}, now.get('soc'), now.get('power')
+        if soc is not None:
+            out['sn'] = round(soc, 1)
+        if power is None:
+            return out
+        out['pw'] = round(power)
+        cap, at = now.get('capacity'), now.get('at')
+        if self.w.span == 'day' and cap and soc is not None and abs(power) >= 10 and at:
+            left = 100.0 - soc if power < 0 else soc
+            out['tf' if power < 0 else 'te'] = int(at + left / 100.0 * cap / (abs(power) / 1000.0) * 3600)
+        return out
 
 
 def _all_inside(src: Sources, stat: str) -> list[str]:

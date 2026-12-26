@@ -16,9 +16,9 @@ numbers.
 |---|---|---|
 | `packages/core.yaml` | Everything every screen shares: the LVGL tree (tiles, cards, overlays, the touch test page), the scripts, the API actions, the entities, the fonts, the globals, the Rotation select. It names no board and no hardware, and gives a default for every value a board may change. | The entry files |
 | `packages/looks/` | How big everything is: `standard.yaml` (drawn on the 4-inch Guition at 170 dpi) and `compact.yaml` (drawn on the CYD at 143 dpi). Every size is written at the look's own density and scaled to the board's `DISPLAY_DPI`, so a tile, a letter and a key keep their size in millimetres. | Every board, exactly one |
-| `packages/features/` | What a board can do, once for every board that can, one file per ability, each opening with what it does and what a board states for it: how its touch panel is read (`capacitive-touch.yaml`, `resistive-touch.yaml`), its light (`backlight.yaml`, `backlight-always-on.yaml`) or its glass of e-paper (`paper.yaml`), its sound (`audio*.yaml`, `chip-speaker.yaml`, `buzzer.yaml`), its battery (`battery-*.yaml`, and `sleeps-at-rest.yaml` for a chip that sleeps while the screen rests), its keys and sensors (`standby-key.yaml`, `page-keys.yaml`, `wake-when-moved.yaml`, `rgb-led.yaml`), and what needs memory (`camera.yaml`, `snapshot.yaml`). docs/ADDING_A_BOARD.md, step 3, says which a board includes. | Board files |
-| `packages/hardware/` | Hardware that several boards share: `esp-idf.yaml` (how every firmware is built), `esp32s3-rgb.yaml` (an ESP32-S3 with octal PSRAM driving an RGB panel), `waveshare-ch422g.yaml` (the Waveshare boards whose panel, touch and backlight hang on a CH422G expander), `guition-esp32p4.yaml` (the Guition ESP32-P4 boards with an ESP32-C6 for Wi-Fi) and the Guition boards on it, `guition-jc1060p470.yaml` and `guition-jc8012p4a1.yaml`, `m5stack-tab5.yaml` (the Tab5's different ESP32-C6 pins and I/O expander), and `cyd-2432s028.yaml` (the CYD apart from its display controller). | Board files, and each other |
-| `packages/hardware/parts/` | One part: a codec, a sensor or an amplifier (`es7210.yaml`, `es8311.yaml`, `es8388.yaml`, `amplifier.yaml`), the chip's own facts as defaults and the components it turns into, bound to the ids the features build on (`ts_microphone`, `ts_speaker_out`, `ts_audio_dac`). A part that runs a bus knows its transport (`es7210/aec.yaml`, `es7210/i2s.yaml`). See "Parts" below. | Board files and the hardware files that declare a family's wiring (`wavesharep4-audio.yaml`) |
+| `packages/features/` | What a board can do, once for every board that can, one file per ability, each opening with what it does and what a board states for it: how its touch panel is read (`capacitive-touch.yaml`, `resistive-touch.yaml`), its light (`backlight.yaml`, `backlight-always-on.yaml`) or its glass of e-paper (`paper.yaml`), its sound (`audio*.yaml`, `chip-speaker.yaml`, `buzzer.yaml`), its battery (`battery-*.yaml`, and `sleeps-at-rest.yaml` for a chip that sleeps while the screen rests), its clock (`clock-chip.yaml`), its keys and sensors (`standby-key.yaml`, `page-keys.yaml`, `wake-when-moved.yaml`, `rgb-led.yaml`), and what needs memory (`camera.yaml`, `snapshot.yaml`). docs/ADDING_A_BOARD.md, step 3, says which a board includes. | Board files |
+| `packages/hardware/` | Hardware that several boards share: `esp-idf.yaml` (how every firmware is built); a chip: `esp32s3.yaml` (an ESP32-S3 with octal PSRAM), `esp32s3-rgb.yaml` (the same driving an RGB panel), `esp32p4-core.yaml` (what every ESP32-P4 shares, the ESPHome it needs with it) and `esp32p4-c6.yaml` (with its ESP32-C6 for Wi-Fi and the touch bus); its flash when it has rules of its own: `flash-4mb.yaml`, `flash-32mb.yaml`; and a family of boards or one board apart from its glass: `waveshare-ch422g.yaml` and `waveshare-ch32v003.yaml` (the Waveshare boards whose touch and backlight hang on that expander), `waveshare-esp32s3-43.yaml` (the 4.3 and 5-inch on the CH422G), `waveshare101.yaml`, `guition-esp32p4.yaml` (the Guition ESP32-P4 boards) and the boards on it, `guition-jc1060p470.yaml` and `guition-jc8012p4a1.yaml`, `m5stack-tab5.yaml` (the Tab5's different ESP32-C6 pins and I/O expander), and `cyd-2432s028.yaml` (the CYD apart from its display controller). | Board files, and each other |
+| `packages/hardware/parts/` | One part: a codec or an amplifier (`es7210.yaml`, `es8311.yaml`, `es8388.yaml`, `amplifier.yaml`), a touch controller (`gt911.yaml`, `ft63x6.yaml`) or a card slot (`sd-card.yaml`), the chip's own facts as defaults and the components it turns into, bound to the ids the features build on (`ts_microphone`, `ts_speaker_out`, `ts_audio_dac`, `ts_touch`). A part that runs a bus knows its transport (`es7210/aec.yaml`, `es7210/i2s.yaml`). See "Parts" below. | Board files and the hardware files that declare a family's wiring (`wavesharep4-audio.yaml`, `waveshare-ch422g.yaml`) |
 | `packages/boards/` | One board: its word (`BOARD_ID`), its glass (`PANEL_W`, `PANEL_H`, `DISPLAY_DPI`, and `ROTATION_LANDSCAPE` when it is not the core's 0), its grid, its draw buffer, the packages it includes, and its own hardware sections. `TOUCH_CONTROLLER` may name the physical chip when the ESPHome platform uses another chip's protocol driver. | The entry files |
 | `packages/<board>.yaml` | The entry a screen installed from Tessera builds from over GitHub. Tessera Screen Manager writes every screen's YAML with `files: [packages/<board>.yaml]`, so these names never change. | A screen's own YAML |
 | `checkout/<board>.yaml` | The same entry for a build from a clone of this repository (checkout/README.md), with the secrets from `checkout/secrets.yaml` and the components of the checkout. | You |
@@ -39,6 +39,7 @@ A board file reads like this (the 4-inch Guition, without its comments):
 ```yaml
 packages:
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
@@ -58,7 +59,7 @@ substitutions:
   LVGL_BUFFER_SIZE: "25%"
   BACKLIGHT_FREQUENCY: "150Hz"
 
-# ... then its flash size, logger, the buses, the backlight output, the touch panel and the display
+# ... then its flash size, its log's port, the buses, the backlight output, the touch panel's range and the display
 # (esp-idf.yaml and the S3's PSRAM come with hardware/esp32s3-rgb.yaml)
 ```
 
@@ -124,12 +125,24 @@ and its I2S channel. Boards wired alike declare their wiring once, in a hardware
 includes (`hardware/wavesharep4-audio.yaml` for four Waveshare P4 boards). A part's code at start goes in its own slot
 of the core (`BOOT_SPEAKER_PART`, `BOOT_MICROPHONE_PART`), so `BOOT_BOARD_SETTINGS` stays the board's.
 
+A part whose optional keys ESPHome would refuse empty takes no substitution for them: a touch controller's reset, its
+interrupt and its range are there on some boards and not on others, so `gt911.yaml` and `ft63x6.yaml` hold what every
+board shares and a board adds its own with `!extend`, only when it has it:
+
+```yaml
+touchscreen:
+  - id: !extend ts_touch
+    reset_pin: GPIO23
+    interrupt_pin: GPIO33
+```
+
 `tests/test_board_declarations.py` holds the rule: a board file has `packages:` and `substitutions:` only, and a list
 says which board files still hold which other keys. A board that moves a block to a part leaves the list for that key,
 and no board takes on a key it did not hold. The audio is declared as parts (the Tab5, the Waveshare P4 boards and the
-reTerminal D1001), and so is the camera's sensor (`CAMERA_I2C`, `CAMERA_XCLK_PIN`). The panels, the touch and the chips
-have no parts yet and move last, so a new board still holds them: `tools/new_board.py` copies them from the board it
-starts from and lists the new board under each of those keys.
+reTerminal D1001), and so are the camera's sensor (`CAMERA_I2C`, `CAMERA_XCLK_PIN`) and the touch controllers three
+boards or more have (`gt911.yaml`, `ft63x6.yaml`); the chips stand in `packages/hardware/`. The panels, the buses, the
+backlight's output and a touch controller only one or two boards have stay in the board file, so a new board still holds
+them: `tools/new_board.py` copies them from the board it starts from and lists the new board under each of those keys.
 
 ## Sizes: the look works them out
 
@@ -245,7 +258,9 @@ The move of the Tab5's and the Waveshare P4 boards' audio to parts (firmware 0.5
 `tools/config_diff.py`: the validated configuration of each board at the commit before and in the working tree, with
 the echo-cancelling transport and with the plain I2S bus, the same in everything but the order of a domain's
 components. The one difference meant: the Tab5's plain I2S bus reads its microphones with `es7210_extended`, as the
-Waveshare P4 does. A move of another board's hardware to parts gives the same proof with one command:
+Waveshare P4 does. The move of what several boards repeated (the ESP32-S3 chip, 32 MB of flash, the GT911 and FT6336,
+the ESP32-P4's `min_version`, the reTerminal D1001's battery and clock) was checked the same way over every board of
+the catalog, with no difference. A move of another board's hardware to parts gives the same proof with one command:
 
 ```bash
 tools/config_diff.py HEAD <board> [--set NAME=VALUE]

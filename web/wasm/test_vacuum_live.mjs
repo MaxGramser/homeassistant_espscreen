@@ -1,6 +1,6 @@
 // What moves of a robot vacuum (docs/VACUUM.md), by the firmware itself with a finger of software: a start that says so
 // from the tap, the floor it is dragged over, its place on its own map on a tile and on the open card, and that nothing of
-// it runs where nobody looks or on a picture the editor takes. And what a board with 4 MB of flash gets of it: nothing.
+// it runs where nobody looks or on a picture the editor takes. And what a board with 4 MB of flash gets of it: the words.
 import assert from 'node:assert/strict';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
@@ -96,12 +96,12 @@ const ground = [16, 56, 463, 244];  // the tile's ground on a 4-inch
   assert.ok(s.texts().some((t) => t.startsWith('Starting')), 'the same state again is no answer');
   s.said('cleaning'); s.tick(10);
   assert.ok(!s.texts().some((t) => t.startsWith('Starting')));
-  // Nothing came of it: after a minute the tile says what Home Assistant says.
+  // Nothing came of it: the tile says so, and what Home Assistant says once it says anything.
   const u = await screen([{ ...robot('buttons'), o: { size: 'wide', controls: 'buttons' } }]);
   u.touch((play.x1 + play.x2) / 2, (play.y1 + play.y2) / 2, 1); u.tick(3); u.touch((play.x1 + play.x2) / 2, (play.y1 + play.y2) / 2, 0); u.tick(6);
   assert.ok(u.texts().some((t) => t.startsWith('Starting')));
   u.tick(320, 200);
-  assert.ok(u.texts().some((t) => /Docked/.test(t)), 'it gives up');
+  assert.ok(u.texts().includes('No response'), 'it gives up');
 }
 // ---- On its own map ----
 const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500, 1970] };
@@ -208,12 +208,12 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   const moved = changed(shown, s.frame(), 1280, box);
   assert.ok(moved && moved[2] - moved[0] > w * 0.2, `the robot drives over the card's map: ${moved}`);
 }
-// ---- A board with 4 MB of flash has none of it ----
+// ---- A board with 4 MB of flash says so too, and draws none of it ----
 {
   const s = await screen([{ ...robot('buttons'), o: { size: 'wide', controls: 'buttons' } }], { width: 320, height: 240, dpi: 143, board: 'cyd' });
   const play = JSON.parse(s.m.ccall('preview_layout', 'string', [], [])).objects.find((o) => o.text === '\u{f040a}');
   if (play) { s.touch((play.x1 + play.x2) / 2, (play.y1 + play.y2) / 2, 1); s.tick(3); s.touch((play.x1 + play.x2) / 2, (play.y1 + play.y2) / 2, 0); s.tick(6); }
-  assert.ok(!s.texts().some((t) => t.startsWith('Starting')), 'it says what Home Assistant says');
+  assert.ok(play && s.texts().some((t) => t.startsWith('Starting')), 'from the tap it says that it starts');
   s.said('cleaning'); s.tick(40);
   const a = s.frame();
   s.tick(30);

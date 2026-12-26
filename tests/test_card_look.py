@@ -11,12 +11,14 @@ import re
 import unittest
 
 COMPONENT = Path(__file__).resolve().parents[1] / 'components/smart_display'
-CALL = 'lv_obj_add_event_cb('
+# LVGL's own registration, and the kit's room a maker draws itself (kit::canvas), which registers its second argument.
+CALL = re.compile(r'lv_obj_add_event_cb\(|kit::canvas\(')
 SCOPE = re.compile(r'\b(CardScope|LookScope|LookOf)\b')
 
 # A registration whose callback is a parameter: the functions handed in there, each checked like any other.
 HANDED_IN = {
-    ('module_vacuum_tile.cpp', 'draw'): ['draw_under', 'draw_over'],
+    ('module_vacuum_tile.cpp', 'draw'): ['draw_under', 'draw_scene', 'draw_over'],
+    ('kit.cpp', 'draw'): [],  # kit::canvas: each call of it is read as a registration
 }
 # Draw callbacks that need no scope, and why.
 NEEDS_NONE = {
@@ -48,16 +50,16 @@ NEEDS_NONE = {
 
 
 def registrations(text):
-    """Every lv_obj_add_event_cb(...) for a draw event in `text`: (callback name, None) or (None, a lambda's body)."""
+    """Every draw callback registered in `text`: (callback name, None) or (None, a lambda's body)."""
     found, at = [], 0
-    while (at := text.find(CALL, at)) >= 0:
-        depth, end = 0, at + len(CALL) - 1
-        for end in range(at + len(CALL) - 1, len(text)):
+    while start := CALL.search(text, at):
+        depth, end = 0, start.end() - 1
+        for end in range(start.end() - 1, len(text)):
             depth += {'(': 1, ')': -1}.get(text[end], 0)
             if depth == 0:
                 break
-        call, at = text[at + len(CALL):end], end
-        if 'LV_EVENT_DRAW_' not in call:
+        call, at = text[start.end():end], end
+        if 'LV_EVENT_DRAW_' not in call and not start[0].startswith('kit::'):
             continue
         callback = call.split(',', 1)[1].strip() if ',' in call else ''
         if callback.startswith('['):
@@ -115,6 +117,7 @@ class CardLook(unittest.TestCase):
         self.assertEqual(readers, [], 'only look_trade.h reads an object\'s styles (docs/THEME.md "A card\'s look")')
         # LVGL's private headers, and why each file needs them; a new one names its reason here.
         allowed = {
+            'glyph_flash.cpp': "the letters of a text one by one (lv_text_encoded_next)",
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",

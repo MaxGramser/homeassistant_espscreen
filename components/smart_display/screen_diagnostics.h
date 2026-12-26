@@ -23,12 +23,11 @@ inline bool check_geometry(lv_obj_t *obj) {
   if (lv_obj_has_flag(obj, LV_OBJ_FLAG_CLICKABLE) &&
       (area.x1 < 0 || area.y1 < 0 || area.x2 >= lv_display_get_horizontal_resolution(lv_display_get_default()) ||
        area.y2 >= lv_display_get_vertical_resolution(lv_display_get_default()))) {
-    ESP_LOGE("ui_test", "GEOMETRY FAIL clickable=(%d,%d)-(%d,%d)",
-             (int) area.x1, (int) area.y1, (int) area.x2, (int) area.y2);
+    ESP_LOGE("ui_test", "GEOMETRY FAIL clickable=(%d,%d)-(%d,%d)", (int) area.x1, (int) area.y1, (int) area.x2,
+             (int) area.y2);
     ok = false;
   }
-  for (uint32_t i = 0; i < lv_obj_get_child_count(obj); ++i)
-    ok = check_geometry(lv_obj_get_child(obj, i)) && ok;
+  for (uint32_t i = 0; i < lv_obj_get_child_count(obj); ++i) ok = check_geometry(lv_obj_get_child(obj, i)) && ok;
   return ok;
 }
 #if LV_USE_SNAPSHOT
@@ -46,6 +45,7 @@ inline void image_size(int w, int h) {
   image_w = (w + image_step - 1) / image_step;
   image_h = (h + image_step - 1) / image_step;
 }
+
 // Or what the panel's frame buffer holds (glass_snapshot): LVGL's drawing and a live picture written past it, copied
 // whole under the glass's lock, so it is one frame. What only the panel's own scan does (a frame shifted sideways on an
 // RGB panel) no copy shows.
@@ -76,14 +76,16 @@ inline void glass_begin() {
   image_size(panel.w, panel.h);
   snapshot_row = 0;
   // The frame buffer as the panel scans it: a glass LVGL turns comes standing up (the panel's own size).
-  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of the frame buffer, step %d, panel %d x %d", image_w, image_h, image_step, panel.w, panel.h);
+  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of the frame buffer, step %d, panel %d x %d", image_w, image_h, image_step,
+           panel.w, panel.h);
 #else
   ESP_LOGE("ui_image", "IMAGE FAIL no frame buffer to read");
 #endif
 }
-// A part of the frame buffer at its own size (glass_part): `w` by `h` of the panel's pixels from (`x`, `y`), at most 240
-// each way, every one of them. A picture of the whole glass steps over a line one pixel wide (a seam between what LVGL
-// drew and what was laid on the glass past it); this shows it. In the panel's own coordinates, as glass_snapshot.
+
+// A part of the frame buffer at its own size (glass_part): `w` by `h` of the panel's pixels from (`x`, `y`), at most
+// 240 each way, every one of them. A picture of the whole glass steps over a line one pixel wide (a seam between what
+// LVGL drew and what was laid on the glass past it); this shows it. In the panel's own coordinates, as glass_snapshot.
 inline void glass_part(int x, int y, int w, int h) {
   glass_begin();
   if (!frame) return;
@@ -94,9 +96,11 @@ inline void glass_part(int x, int y, int w, int h) {
   image_h = std::clamp(h, 1, std::min(240, panel.h));
   image_x0 = std::clamp(x, 0, panel.w - image_w);
   image_y0 = std::clamp(y, 0, panel.h - image_h);
-  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of the frame buffer from %d,%d, every pixel", image_w, image_h, image_x0, image_y0);
+  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of the frame buffer from %d,%d, every pixel", image_w, image_h, image_x0,
+           image_y0);
 #endif
 }
+
 // A burst of the frame buffer (glass_burst): the glass now and after each of LVGL's refreshes that follow, at least
 // `every` ms apart, up to `count` copies in PSRAM, each with when it was taken. What a change of the whole glass looks
 // like in its first moments (a tile that comes back later than the rest). glass_send(n) streams copy n afterwards.
@@ -115,7 +119,11 @@ inline void burst_take() {
   if (!buffer) return;
   const size_t bytes = static_cast<size_t>(panel.w) * panel.h * 2;
   auto *copy = static_cast<uint16_t *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM));
-  if (!copy) { burst_want = burst_count; ESP_LOGW("ui_image", "BURST no room for copy %d", burst_count); return; }
+  if (!copy) {
+    burst_want = burst_count;
+    ESP_LOGW("ui_image", "BURST no room for copy %d", burst_count);
+    return;
+  }
   glass::hold();
   memcpy(copy, buffer, bytes);
   glass::release();
@@ -128,12 +136,17 @@ inline void burst_take() {
   }
 #endif
 }
+
 inline void burst_free() {
 #ifdef USE_ESP32
-  for (auto *&f : burst_frames) { if (f) heap_caps_free(f); f = nullptr; }
+  for (auto *&f : burst_frames) {
+    if (f) heap_caps_free(f);
+    f = nullptr;
+  }
 #endif
   burst_count = burst_want = 0;
 }
+
 inline void glass_burst(int count, int every) {
   burst_free();
   burst_want = std::clamp(count, 1, 8);
@@ -145,21 +158,28 @@ inline void glass_burst(int count, int every) {
   }
   burst_take();  // the glass as it is now, before what follows
 }
+
 inline void glass_send(int n) {
 #ifdef USE_ESP32
-  if (n < 0 || n >= burst_count || !burst_frames[n]) { ESP_LOGE("ui_image", "IMAGE FAIL no burst copy %d", n); return; }
+  if (n < 0 || n >= burst_count || !burst_frames[n]) {
+    ESP_LOGE("ui_image", "IMAGE FAIL no burst copy %d", n);
+    return;
+  }
   const glass::Panel panel = glass::panel();
   if (frame) heap_caps_free(frame);
   frame = burst_frames[n];
   burst_frames[n] = nullptr;  // the stream frees it at its end
   if (panel.swapped)
-    for (size_t i = 0; i < static_cast<size_t>(panel.w) * panel.h; ++i) frame[i] = static_cast<uint16_t>(frame[i] << 8 | frame[i] >> 8);
+    for (size_t i = 0; i < static_cast<size_t>(panel.w) * panel.h; ++i)
+      frame[i] = static_cast<uint16_t>(frame[i] << 8 | frame[i] >> 8);
   frame_w = panel.w;
   image_size(panel.w, panel.h);
   snapshot_row = 0;
-  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of burst copy %d at %u ms, step %d", image_w, image_h, n, (unsigned) burst_at[n], image_step);
+  ESP_LOGI("ui_image", "IMAGE BEGIN %d %d of burst copy %d at %u ms, step %d", image_w, image_h, n,
+           (unsigned) burst_at[n], image_step);
 #endif
 }
+
 inline void snapshot_begin() {
   if (snapshot) lv_draw_buf_destroy(snapshot);
   if (overlay) lv_draw_buf_destroy(overlay);
@@ -177,12 +197,16 @@ inline void snapshot_begin() {
   for (uint32_t i = 0; i < lv_obj_get_child_count(lv_layer_top()); ++i)
     if (!lv_obj_has_flag(lv_obj_get_child(lv_layer_top(), i), LV_OBJ_FLAG_HIDDEN)) {
       overlay = lv_snapshot_take(lv_layer_top(), LV_COLOR_FORMAT_ARGB8888);
-      if (overlay && ((int) overlay->header.w != width || (int) overlay->header.h != height)) { lv_draw_buf_destroy(overlay); overlay = nullptr; }
+      if (overlay && ((int) overlay->header.w != width || (int) overlay->header.h != height)) {
+        lv_draw_buf_destroy(overlay);
+        overlay = nullptr;
+      }
       break;
     }
   image_size(width, height);
   ESP_LOGI("ui_image", "IMAGE BEGIN %d %d%s, step %d", image_w, image_h, overlay ? " with top layer" : "", image_step);
 }
+
 // The top layer's pixel over the page's, as the panel shows them.
 inline uint16_t layered(uint16_t pixel, int x, int y) {
   if (!overlay) return pixel;
@@ -194,6 +218,7 @@ inline uint16_t layered(uint16_t pixel, int x, int y) {
                  mb = (p[0] * alpha + b * (255 - alpha)) / 255;
   return static_cast<uint16_t>((mr * 31 / 255) << 11 | (mg * 63 / 255) << 5 | (mb * 31 / 255));
 }
+
 // Whether an image is on its way: its rows are sent until the last.
 inline bool streaming() { return snapshot != nullptr || frame != nullptr; }
 inline void snapshot_next_row() {
@@ -206,8 +231,7 @@ inline void snapshot_next_row() {
   for (int x = 0; x < image_w; ++x) {
     const int at = image_x0 + x * image_step;
     uint16_t pixel = frame ? row[at] : layered(row[at], at, y);
-    for (int digit = 0; digit < 4; ++digit)
-      line[x * 4 + digit] = hex[(pixel >> (12 - digit * 4)) & 15];
+    for (int digit = 0; digit < 4; ++digit) line[x * 4 + digit] = hex[(pixel >> (12 - digit * 4)) & 15];
   }
   line[image_w * 4] = 0;
   ESP_LOGI("ui_image", "ROW %03d %s", snapshot_row, line);

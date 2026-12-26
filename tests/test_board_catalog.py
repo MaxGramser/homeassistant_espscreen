@@ -106,11 +106,11 @@ class Catalog(unittest.TestCase):
         tab5 = firmware_module.BOARD_CHOICES['tab5']
         self.assertEqual((tab5['name'], tab5['model'], tab5['inch'], tab5['touch'], tab5['status'], tab5['calibrate'],
                           tab5['camera']),
-                         ('M5Stack Tab5', 'Tab5', 5.0, 'ST7121/ST7123', 'new', False, True))
-        # Two controllers under one name (GitHub #79, #240): New screen asks, and the ST7121 stays the default.
+                         ('M5Stack Tab5', 'Tab5', 5.0, 'ST7121/ST7123/GT911', 'new', False, True))
+        # Three controllers under one name (GitHub #79, #240, #622): New screen asks, and the ST7121 stays the default.
         # The board file's own value comes first (every board, below), and its display reads the choice
         # (tests/test_override_contract.py, KNOBS); the two models and the touch they share are docs/TAB5.md.
-        self.assertEqual(tab5['choices'], {'DISPLAY_MODEL': ['ST7121', 'ST7123']})
+        self.assertEqual(tab5['choices'], {'DISPLAY_MODEL': ['ST7121', 'ST7123', 'ILI9881C']})
 
     def test_a_board_is_offered_only_when_this_app_can_build_it(self):
         # A board file may ask for a newer ESPHome than the app ships (`esphome: min_version`). boards.json carries that

@@ -110,6 +110,8 @@ tight on every board. A language written in another script brings its letters al
   so a screen built in Russian carries the Cyrillic letters and every other screen carries none of them.
 - The app keeps those letters in what it sends to that screen alone: names and state words in Cyrillic reach a Russian
   screen, and other screens get them left out as before (`header_bar.SCRIPT_GLYPHS`, `clean_text`).
+- The editor's preview draws the screens of every language with one set of fonts, so it carries the letters of every
+  list (`web/wasm/preview_profiles.py`, `every_script`; `web/wasm/test_letters.mjs` draws each language's).
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
 
@@ -205,7 +207,7 @@ firmware update.
   add its code to `HA_LANGUAGES` in `tools/i18n.py` and run `cldr --write` for its clock and numbers.
 - **What stays English everywhere:**
   - the names of the screens' own entities in Home Assistant (renaming one gives it a new entity id). The add-on
-    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core.py`: Tile
+    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core/screens.py`: Tile
     settings, Screen firmware, Device name, Screen board, ...). If one must change, keep the old name in its
     `NAME_*` pair, and for Tile settings `Manager.follow_renamed_inboxes` as well, since the stored layouts are
     keyed by its entity id. A new unit or device class for an existing sensor needs a new entity, because Home

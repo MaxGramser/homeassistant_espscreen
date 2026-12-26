@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // What did not build on this screen, first thing in its Plugins tab: a new plugin that stayed out, or an update the
-// screen went back from. Each kind of failure (plugins.py failure_kind) has its own words and its own way out: a fault
+// screen went back from. Each kind of failure (build_failures.py failure_kind) has its own words and its own way out: a fault
 // in the plugin's code goes to its maker, memory that ran short to a build server, a screen that was away installs by
 // itself once it is back, a download that did not come is tried again. Always: the build's log to download (kept on
 // disk by the add-on, build_logs.py) and the way to try again. It stays until the plugin builds or is taken off.

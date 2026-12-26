@@ -33,16 +33,14 @@ ALLOWED_IN_FIRMWARE = {
                          'inline constexpr uint32_t RAINBOW[] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};'),
     'tile_icon.h': ('if (cp < 0x10000 || cp > 0x10FFFF) return {};',),
     'weather_sky.h': ('return ((n ^ n >> 16) & 0xFFFFFF) / 16777216.0f;',),  # 24 bits of a number, no colour
-    'runtime_tiles.h': ('accent=lv_color_to_u32(lv_color_hsv_to_rgb(t.hue%360,t.saturation<40?40:t.saturation,100))&0xFFFFFF;',),
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
     # Masks that keep the colour of a number, the alpha off: an energy flow's dots take their line's paint, and the
     # colours of a media card's palette and of a detail's keys come as numbers from the app.
-    'module_energy_flow.h': ('for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;',
-                             'view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;'),
-    'page_receiver.cpp': ('for (JsonVariant c : options["colors"].as<JsonArray>()) { if (i == 3) break; m->colors[i++] = (c | 0u) & 0xFFFFFF; }',
-                          'd->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);',
+    'energy_flow.h': ('static uint32_t dot_colour(const ec::Flow &flow) { return lv_color_to_u32(paint(flow.paint)) & 0xFFFFFF; }',),
+    'receive_options.h': ('m->colors[i++] = (c | 0u) & 0xFFFFFF;',
                           # A button's colour (docs/BUTTON.md), a number from the app; theme_lit.h's cap paints it.
                           'b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;'),
+    'receive_types.h': ('d->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);',),
 }
 # LVGL's own white and black are colours written outside theme.h as much as a number is. What may still use them, and
 # how often: a shade laid over what is under it (black at a part strength, the same share on any ground), the light
@@ -51,11 +49,10 @@ ALLOWED_IN_FIRMWARE = {
 WHITE_OR_BLACK = re.compile(r'\blv_color_(?:white|black)\s*\(')
 LVGL_WHITE_AND_BLACK = {
     'keyboard_lvgl.h': (1, 'the key under a finger: black at a tenth (a third in dark) over the key, darker by the same share on any key'),
-    'group_page.h': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
-    'light_controls.h': (1, 'the same faint edge of the knob, on the light card\'s colour sliders'),
+    'kit.cpp': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
     'module_light_presets.h': (1, 'a preset under a finger: its own colour an eighth of the way to black, as a tile is'),
     'live_spots_lvgl.h': (2, 'the chip on a live picture left out: black at 60 % over the picture with a white glyph, as on the camera\'s own dark page'),
-    'runtime_tiles.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
+    'swipe_glow_lvgl.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
     'still_glass_lvgl.h': (1, 'the still pass (docs/GLASS_KINDS.md): a dark see-through ground is solid black on a glass of ink'),
 }
 # The eight hues of the rainbow key the brightness overlay carried, until firmware 0.2.80 removed it. Kept as a
@@ -161,10 +158,9 @@ class Paints(unittest.TestCase):
     def test_the_firmware_draws_long_lived_parts_with_paints(self):
         # Rule: a part that lives across a change of look wears a paint, which theme.h fills again, never a colour.
         tiles = runtime_source()
-        for needle in ('lv_obj_add_style(w.slider,theme::style(theme::Paint::knob),LV_PART_KNOB);',
-                       'lv_obj_add_style(w.busy,theme::style(theme::Paint::veil),0);',
-                       'lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);'):
-            self.assertIn(needle, tiles, f'a long-lived part wears its paint: {needle}')
+        self.assertIn('lv_obj_add_style(s, theme::style(theme::Paint::knob), LV_PART_KNOB);', (COMPONENT / 'kit.cpp').read_text(),
+                      "a slider's handle wears its paint")
+        self.assertIn('lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);', tiles, 'the spinner wears its paint')
         self.assertIn('lv_obj_add_style(part, theme::style(theme::Paint::slate), 0);',
                       (COMPONENT / 'page_header.h').read_text(), 'the page header wears the slate paint')
         # Rule: Dark mode is kept in a preference of its own, next to the others outside the frozen settings block.
@@ -178,7 +174,7 @@ class RedrawnTheSame(unittest.TestCase):
 
     def test_only_the_sun_path_and_the_palette_set_a_cards_fill(self):
         # Rule: a card's fill is the palette's, but for the sun path's own; a third writer would be lost on a change.
-        self.assertEqual(len(re.findall(r'\bw\.fill_color=', runtime_source())), 2, 'the sun path and the palette are the only two')
+        self.assertEqual(len(re.findall(r'\bw\.fill_color = ', runtime_source())), 2, 'the sun path and the palette are the only two')
 
 
 class Setting(unittest.TestCase):

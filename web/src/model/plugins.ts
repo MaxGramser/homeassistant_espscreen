@@ -209,7 +209,7 @@ export type Plugin = {
   inputs?: PluginInput[];             // what a person fills in when adding it: a key, a pin, a name
   parts?: PluginPart[];               // optional parts, on or off per screen, each with its own room
   attributes: string[];               // cloud, commercial, ai-developed
-  // From the add-on (plugins.py): where it comes from (the index, or a folder someone is making it in), its label, the
+  // From the add-on (plugins/store_page.py): where it comes from (the index, or a folder someone is making it in), its label, the
   // reason it is blocked, whether this app's plugin API takes it, and its privacy statement.
   source?: PluginSource;
   label?: PluginLabel;
@@ -238,7 +238,7 @@ export type Installed = {
   state?: "building" | "active" | "failed"; reason?: string | null;
   // The key of the failed build's log the add-on keeps on disk (build_logs.py): buildLogHref downloads it.
   log?: string | null;
-  // Why the last build failed (plugins.py failure_kind): plugin, memory, offline, network, build or interrupted; or
+  // Why the last build failed (build_failures.py failure_kind): plugin, memory, offline, network, build or interrupted; or
   // cancelled, a build a person stopped (GitHub #499).
   kind?: "plugin" | "memory" | "offline" | "network" | "build" | "interrupted" | "cancelled" | null;
   // The version it ran before its last update, to go back to (go_back), and whether the screen said after the build
@@ -246,16 +246,16 @@ export type Installed = {
   before?: string | null; verified?: boolean | null;
   // When the add-on built it once more after its screen came back (a failure kind 'offline' waits for that once).
   waited?: number | null;
-  // Whether the screen's last hello names it at this version (plugins.py runs): false is a plugin that crashed at boot
+  // Whether the screen's last hello names it at this version (plugins/store_page.py runs): false is a plugin that crashed at boot
   // or a firmware built without it; null while that cannot be known (offline, building, just built).
   running?: boolean | null;
-  // The version the screen runs instead (plugins.py runs_version): a firmware built elsewhere, from another commit.
+  // The version the screen runs instead (plugins/store_page.py runs_version): a firmware built elsewhere, from another commit.
   runs_version?: string | null;
   // An update whose build failed: the screen went back to this record's version, and this is the one that did not build.
   failed_update?: { version: string; ref?: string | null; reason?: string | null; log?: string | null; kind?: Installed["kind"]; waited?: number };
   // Which of its secrets for this screen alone are set (never their values).
   secrets?: Record<string, boolean>;
-  // The newest release of its own source (plugins.py newest_for), what an update of it builds: the index's for one from
+  // The newest release of its own source (plugins/fitting.py newest_for), what an update of it builds: the index's for one from
   // the index, its link's for a branch; null for a folder or one its source no longer lists. The list has one entry of an
   // id, a test's while one screen runs a branch, so it is not what another screen is compared with.
   newest?: { version: string; ref?: string | null } | null;
@@ -310,7 +310,7 @@ export const pluginTileId = (plugin: string, tile: string) => `plugin:${plugin}.
 export const isPluginTile = (entity: string) => PLUGIN_TILE.test(entity);
 // The plugin a tile is of (plugin:<plugin>.<tile>), "" for any other tile.
 export const pluginOfTile = (entity: string) => (isPluginTile(entity) ? entity.slice(7, entity.indexOf(".")) : "");
-// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core.py, which refuses any other).
+// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core/plugin_tiles.py, which refuses any other).
 export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "plugin", "plugin_entity"];
 // A plugin's tile type by its entity (plugin:<plugin>.<tile>), and what finds one: the plugins store keeps the tile types
 // of the plugins the editor knows (tileTypesOf its index) and hands its lookup to the layout model, the memory price and

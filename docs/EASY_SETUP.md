@@ -53,7 +53,7 @@ tried. Expect rough edges on those, and say how it goes.
 | Waveshare P4, 4 inch (experimental) | ESP32-P4-86-Panel-ETH-2RO, 720×720, ST7703 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP4.md)) |
 | Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
-| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
+| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, MIPI-DSI ST7121, ST7123 or ILI9881C and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
 Other screens with roughly the same name can have different pins. Use
 the board profile that matches the hardware. Use a USB cable that supports data.
@@ -107,7 +107,11 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
-   - **This screen can do more.** Only for a board with hardware a plugin makes work, such as a camera (see
+   - **How do you want to install it?** Only for the recommended boards. The **quick start** puts on software that GitHub
+     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. **Build it yourself** makes
+     the software for this screen first, often 5 to 20 minutes; you need it to start with plugins or with a local
+     override. When the quick start is not there, the page says why ([PREBUILT.md](PREBUILT.md)).
+   - **This screen can do more.** Not with the quick start, which has its own. Only for a board with hardware a plugin makes work, such as a camera (see
      [PLUGINS.md](PLUGINS.md)): each plugin with a switch, on to begin with.
    - **Which Wi-Fi will it join?** Only when `wifi_ssid` and `wifi_password` are not in the ESPHome `secrets.yaml`
      yet, or the file doesn't exist. Tessera only adds the missing lines to `secrets.yaml`; comments and other
@@ -151,14 +155,26 @@ opened over https (see below):
 2. In **New screen**, choose **In this computer** where it asks for the cable, and click **Install**.
 3. The browser asks which port to use: choose the screen's. Tessera first checks that the
    board carries the chip the chosen board needs (an ESP32, ESP32-S3 or ESP32-P4), then builds the
-   firmware the same way as over USB. Keep the tab open. As soon as the build is ready, the page
+   firmware the same way as over USB. Keep the tab open; other pages of Tessera are fine, the installation goes on behind them. As soon as the build is ready, the page
    erases the board and writes the firmware, which takes about two minutes, and the screen
    restarts and joins your Wi-Fi.
 
 A browser only reaches USB ports on a secure page. Home Assistant opened as
 `http://homeassistant.local:8123` isn't one: open it over https, for example through your
 Home Assistant Cloud address or your own certificate. On a plain http page, **In this computer** says so and
-makes a file to download instead (below). Not in the port list? Use a cable that carries data
+makes a file to download instead (below).
+
+The browser's list holds only the USB ports a screen can be on: Espressif's own USB, and the USB chips of WCH (CH340,
+CH9102), Silicon Labs (CP210x), FTDI and Prolific (`SCREEN_PORTS` in `web/src/flasher/logic.ts`). Without that filter
+Chrome and Edge also list every paired Bluetooth device, on macOS, Windows and Linux. A board with another USB chip is
+not in the list: close it, and **Show every port** opens it again with everything the computer has. Does the board have two USB-C connectors, as
+several ESP32-P4 boards do? Try the other one: only one of them carries the serial port.
+
+Was the installation broken off, because the tab was closed, something else was opened in Home Assistant or the computer
+went to sleep? The build goes on without the page. **Go on installing** in the sidebar connects to the screen again and
+writes the software that was made, or builds it first when the app was restarted in between.
+
+Not in the port list? Use a cable that carries data
 (some only charge), and install the driver for the board's USB chip (CP210x, CH340 or CH9102) if
 your computer needs one. The board doesn't answer? Hold its **BOOT** button while you choose the
 port, until the installation starts. The page waits 20 seconds for the chip on the chosen port. Without an
@@ -466,7 +482,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121`, `ST7123` or `ILI9881C` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |
@@ -536,7 +552,7 @@ Wi-Fi doesn't work it says why, as far as it can tell: the network isn't found, 
 signal is too weak. A step that takes more than 30 seconds adds what usually fixes it, and when Home Assistant tried to
 connect with a key that is not this screen's, the screen says so at once. Once the screen runs, **This screen** on its
 settings page shows the network and its signal, and the **Wi-Fi signal** item can stand in the top bar. A tap that Home
-Assistant ignores says "No answer" and, the first time, shows where to allow the screen's actions.
+Assistant ignores says "No response" after ten seconds and, the first time, shows where to allow the screen's actions.
 
 - **No screen in the list:** check that the new Easy Setup firmware is running,
   the ESPHome integration is connected, and the **Tile settings** text entity
@@ -552,6 +568,9 @@ Assistant ignores says "No answer" and, the first time, shows where to allow the
     screen's name (`<screen name> Setup` on a screen made before app 0.4.63, until its next update). The screen shows
     the hotspot's name, its password and a QR code: point a phone's camera at the code to join, or use the password
     under `wifi:` → `ap:` in the screen's own YAML. Pick the new network on the page that opens.
+    The screen keeps that network over its updates, until you change `wifi_ssid` or `wifi_password` in ESPHome's
+    `secrets.yaml`: then those win. The hotspot takes no firmware: that comes from the app or over USB. (Older firmware forgot it with every update, so the first update to this one may ask
+    for it once more.)
   - A CYD and the other boards with 4 MB of flash have no hotspot (app 0.4.5+): it would take
     some 90 KB of their update slot. Connect the screen to a computer over USB and install its own
     profile again under **Firmware & USB**. The name, the keys and the calibration stay.

@@ -19,7 +19,8 @@ import face_store  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 GLASS = 'text.hall:480x480:2x3:170:light:en'

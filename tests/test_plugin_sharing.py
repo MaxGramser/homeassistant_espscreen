@@ -232,7 +232,7 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         repo = 'https://github.com/maxgramser/tessera-plugins'
 
         def entry(plugin, path):
-            return type('Entry', (), {'id': plugin, 'origin': plugin_service.origin_of(repo, path), 'repo': repo,
+            return type('Entry', (), {'id': plugin, 'origin': plugin_service.known.origin_of(repo, path), 'repo': repo,
                                       'texts': {'name': {'en': plugin.title()}}, 'label': 'tessera', 'image': None,
                                       'manifest': {'maintainer': 'MaxGramser'}})()
         self.service.index = {'waste_collection': entry('waste_collection', 'plugins/waste_collection'),

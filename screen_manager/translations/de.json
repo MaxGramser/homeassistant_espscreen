@@ -237,8 +237,7 @@
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
       "updating": "Wird aktualisiert...",
-      "confirmed": "Von Home Assistant bestätigt",
-      "no_answer": "Keine Antwort"
+      "no_response": "Keine Reaktion"
     },
     "alert": {
       "notification": "Benachrichtigung",
@@ -1011,7 +1010,13 @@
         "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
-        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
+        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2.",
+        "prebuilt": {
+          "building": "GitHub erstellt den Schnellstart dieser Version noch. Versuche es später erneut oder erstelle die Software selbst.",
+          "missing": "Der Schnellstart ist gerade nicht verfügbar. Erstelle die Software selbst.",
+          "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht. Erstelle die Software selbst.",
+          "revision": "Der Schnellstart passt nicht zum Chip auf diesem Board. Erstelle die Software selbst."
+        }
       },
       "updates": {
         "automatic": "Wähle für automatische Updates an oder aus.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Tippton",
-          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt."
         },
         "greys": {
           "label": "Graustufen",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
+        "symbols": "Debug-Informationen behalten",
+        "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
+        "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
         "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Display-Panel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
+        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm einen anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
           "wifi_calibrate": "Er startet und verbindet sich mit deinem Wi-Fi. Zuerst bittet er dich, auf ein paar Fadenkreuze zu tippen: So lernt er, wo dein Finger ist.",
-          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun."
+          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun.",
+          "build_quick": "Die fertige Software wird geholt und bekommt Name und WLAN deines Bildschirms. Das dauert meist weniger als eine Minute."
         },
         "steps": {
           "build": "Software erstellen",
           "write": "Auf den Bildschirm spielen",
           "write_self": "Du spielst sie auf den Bildschirm",
           "wifi": "Starten und mit deinem Wi-Fi verbinden",
-          "ha": "Zu Home Assistant hinzufügen"
+          "ha": "Zu Home Assistant hinzufügen",
+          "build_quick": "Software wird vorbereitet"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -4575,6 +4596,31 @@
           "wifi": "In deinem WLAN",
           "ha": "In Home Assistant",
           "actions": "Darf dein Zuhause steuern"
+        },
+        "way": {
+          "title": "Wie möchtest du ihn installieren?",
+          "lead": "Die Software für diesen Bildschirm ist fertig. Der Schnellstart ist am besten, außer du willst gleich Plugins oder hast eigenes YAML.",
+          "lead_build": "Die Software für diesen Bildschirm wird erst für dich erstellt. Das funktioniert genauso gut, dauert nur länger.",
+          "quick": "Schnellstart",
+          "quick_detail": "Fertige Software, in wenigen Minuten auf deinem Bildschirm.",
+          "recommended": "Empfohlen",
+          "build": "Selbst erstellen",
+          "build_detail": "Erst für diesen Bildschirm erstellt, dann installiert.",
+          "build_instead": "Doch selbst erstellen",
+          "points": {
+            "ready": "Nichts muss erstellt werden, deshalb geht es sehr schnell",
+            "own": "Bekommt Name, WLAN und Sprache deines Bildschirms",
+            "camera": "Screen camera ist enthalten",
+            "later": "Plugins kannst du später mit einem Update hinzufügen",
+            "plugins": "Wähle jetzt Plugins, dann sind sie gleich dabei",
+            "override": "Nötig, wenn du eigenes YAML nutzt (lokaler Override)",
+            "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
+          },
+          "why": {
+            "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
+            "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
+            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
     },
     "first_drawing": {
       "tiles": "Deine Kacheln werden aufgebaut",

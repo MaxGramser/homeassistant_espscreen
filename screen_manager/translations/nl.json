@@ -237,8 +237,7 @@
       "refused": "Geweigerd",
       "command_sent": "Opdracht verstuurd...",
       "updating": "Bezig...",
-      "confirmed": "Bevestigd door Home Assistant",
-      "no_answer": "Geen antwoord"
+      "no_response": "Geen reactie"
     },
     "alert": {
       "notification": "Melding",
@@ -1011,7 +1010,13 @@
         "build_ended": "Deze build is al klaar.",
         "log_gone": "Dit build-log wordt niet meer bewaard.",
         "friendly_name_quote": "De naam van een scherm mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
-        "chip_revision": "De chipversie moet een heel getal zijn, zoals 302 voor v3.2."
+        "chip_revision": "De chipversie moet een heel getal zijn, zoals 302 voor v3.2.",
+        "prebuilt": {
+          "building": "GitHub maakt de snelle start van deze versie nog. Probeer het later opnieuw, of bouw hem zelf.",
+          "missing": "De snelle start is nu niet beschikbaar. Bouw hem zelf.",
+          "language": "De snelle start heeft de letters van jouw taal niet. Bouw hem zelf.",
+          "revision": "De snelle start past niet bij de chip op dit bord. Bouw hem zelf."
+        }
       },
       "updates": {
         "automatic": "Kies aan of uit voor automatisch bijwerken.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Tikgeluid",
-          "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
+          "hint": "Een korte tik zodra het scherm een aanraking of toets hoort."
         },
         "greys": {
           "label": "Grijstinten",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware gedownload. Zet die met ESPHome Web op het scherm.",
         "not_flashed": "Nog niet geïnstalleerd: Firmware & USB → {file}.",
         "adding": "Op je wifi. Wordt klaargezet...",
-        "failed": "Tessera kan hem niet zelf aan Home Assistant toevoegen. Voeg hem toe onder Instellingen → Apparaten & diensten, met de API-sleutel hieronder."
+        "failed": "Tessera kan hem niet zelf aan Home Assistant toevoegen. Voeg hem toe onder Instellingen → Apparaten & diensten, met de API-sleutel hieronder.",
+        "broken_off": "Staat nog niet op het scherm.",
+        "stopped": "Het installeren is gestopt.",
+        "resume": "Verder installeren"
       },
       "copy_api_key": "API-sleutel kopiëren",
       "files": "Schermbestanden downloaden",
@@ -3700,6 +3708,10 @@
         "mismatch_text": "{name} antwoordde met een andere vingerafdruk dan die je hebt gecontroleerd. Heb je hem opnieuw geïnstalleerd, koppel dan opnieuw.",
         "send": "Schermen op deze server bouwen",
         "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
+        "symbols": "Debug-informatie bewaren",
+        "symbols_hint": "Om de oorzaak van een crash te vinden. Zet dit aan en werk het scherm bij: het bestand om de volgende crash mee te lezen blijft dan hier bewaard. Downloads duren langer.",
+        "symbols_kept": "Bewaard van de laatste build. Deze bestanden bevatten je wifi-wachtwoord en de sleutels van het scherm: deel ze alleen met iemand die je vertrouwt.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
         "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
@@ -3863,10 +3875,10 @@
         "PANEL": "Beeldscherm"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Begin met de eerste. Kies de andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
+        "DISPLAY_MODEL": "Begin met de eerste. Kies een andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
         "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
-        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX alleen als het scherm met GX niet op je aanraking reageert."
+        "PANEL": "GX is bijna altijd goed: Seeed bouwt er sinds juli 2025 mee. Kies DX alleen als het scherm met GX niet op je aanraking reageert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4056,23 +4068,32 @@
         },
         "lead": {
           "build": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Je mag dit venster sluiten: het gaat gewoon door.",
-          "build_browser": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Laat deze pagina open: hij zet de software op het scherm zodra die klaar is.",
+          "build_browser": "Dit duurt meestal 5 tot 20 minuten, de eerste keer het langst. Laat Tessera open: hij zet de software op het scherm zodra die klaar is.",
           "write": "Laat de kabel erin zitten tot dit klaar is.",
           "write_self": "Download het bestand en zet het met ESPHome Web op het scherm. Deze pagina ziet het scherm zodra het op je Wi-Fi zit.",
           "wifi": "Hij start op en maakt verbinding met je Wi-Fi. Dat duurt meestal minder dan een minuut.",
           "wifi_calibrate": "Hij start op en maakt verbinding met je Wi-Fi. Eerst vraagt hij je op een paar kruisjes op het scherm te tikken: zo leert hij waar je vinger is.",
-          "ha": "Tessera voegt hem toe aan ESPHome in Home Assistant en geeft hem toestemming om je huis te bedienen. Je hoeft niets te doen."
+          "ha": "Tessera voegt hem toe aan ESPHome in Home Assistant en geeft hem toestemming om je huis te bedienen. Je hoeft niets te doen.",
+          "build_quick": "De kant-en-klare software wordt opgehaald en krijgt de naam en wifi van je scherm. Dat duurt meestal minder dan een minuut."
         },
         "steps": {
           "build": "Software maken",
           "write": "Op het scherm zetten",
           "write_self": "Jij zet het op het scherm",
           "wifi": "Opstarten en verbinden met je Wi-Fi",
-          "ha": "Toevoegen aan Home Assistant"
+          "ha": "Toevoegen aan Home Assistant",
+          "build_quick": "De software klaarzetten"
         },
         "may_close": "je mag dit venster sluiten",
-        "keep_open_title": "Laat deze pagina open",
-        "keep_open": "Deze pagina zet de software zelf op het scherm, zodra die gebouwd is. Sluit je dit tabblad, verlaat je de pagina of gaat de computer in slaap, dan wordt er niets geschreven. Laat ook de USB-kabel erin.",
+        "keep_open_title": "Laat Tessera open",
+        "keep_open": "Kijk gerust rond in Tessera: dit gaat door. Sluit je dit tabblad, open je iets anders in Home Assistant of gaat de computer in slaap, dan stopt het. Laat ook de USB-kabel erin.",
+        "goes_on": "{name} gaat door op de achtergrond. Laat Tessera open.",
+        "back_to": "Terug naar de installatie",
+        "stopped": "Het installeren van {name} is gestopt.",
+        "resume_title": "{name} is nog niet klaar",
+        "resume_lead": "Wat al gemaakt is, is bewaard. Sluit het scherm met de USB-kabel aan op deze computer en ga verder.",
+        "resume_go": "Verbinden en verder",
+        "resume_later": "Later",
         "show_log": "Wat er precies gebeurt",
         "to_pages": "Pagina's maken",
         "another": "Nog een scherm toevoegen",
@@ -4081,6 +4102,31 @@
           "wifi": "Op je Wi-Fi",
           "ha": "In Home Assistant",
           "actions": "Mag je huis bedienen"
+        },
+        "way": {
+          "title": "Hoe wil je hem installeren?",
+          "lead": "De software voor dit scherm staat klaar. De snelle start is het beste, tenzij je meteen plugins wilt of eigen YAML hebt.",
+          "lead_build": "De software voor dit scherm wordt eerst voor je gemaakt. Dat werkt net zo goed, het duurt alleen langer.",
+          "quick": "Snelle start",
+          "quick_detail": "Kant-en-klare software, binnen een paar minuten op je scherm.",
+          "recommended": "Aanbevolen",
+          "build": "Zelf bouwen",
+          "build_detail": "Eerst gemaakt voor dit scherm, dan geïnstalleerd.",
+          "build_instead": "Toch zelf bouwen",
+          "points": {
+            "ready": "Er hoeft niets gebouwd te worden, dus de installatie is heel snel",
+            "own": "Krijgt de naam, wifi en taal van je scherm",
+            "camera": "Screen camera zit erin",
+            "later": "Plugins kun je later nog toevoegen, met een update",
+            "plugins": "Kies nu plugins, dan zitten ze er meteen in",
+            "override": "Nodig als je eigen YAML gebruikt (lokale override)",
+            "slow": "Langzaam: vaak 5 tot 20 minuten voordat hij kan installeren"
+          },
+          "why": {
+            "building": "GitHub maakt de snelle start van deze versie nog. Dat kan een half uur duren. Deze pagina ziet het zodra hij klaar is, of bouw hem nu zelf.",
+            "missing": "De snelle start is nu niet beschikbaar. Zelf bouwen kan altijd.",
+            "language": "De snelle start heeft de letters van jouw taal niet, dus dit scherm krijgt eigen software."
+          }
         }
       },
       "no_usb": {
@@ -4561,7 +4607,9 @@
       },
       "group_ha": "Aangesloten op de Home Assistant-machine",
       "group_here": "Aangesloten op deze computer",
-      "group_wifi": "Via wifi"
+      "group_wifi": "Via wifi",
+      "only_usb": "Staat je scherm niet in de lijst? De browser laat nu alleen USB-poorten zien.",
+      "every_port": "Alle poorten tonen"
     },
     "first_drawing": {
       "tiles": "Je tegels worden opgebouwd",

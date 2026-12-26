@@ -11,7 +11,7 @@ In the last 3000 lines of one home app's log (2026-12-16, a day the robot's map 
 | Screen | "did not answer ... in time" |
 |---|---|
 | Guition 10.1 | 27 for `state`, 8 for `robot`, 1 for `saver` |
-| Guition Wallbox | 11 for `state`, 1 each for `value` and `saver` |
+| Guition 4 inch | 11 for `state`, 1 each for `value` and `saver` |
 | CYD 2.8 | 4 for `state` |
 | Guition 4.3, SenseCAP | 2 and 1 for `ping`, 1 for `state` |
 
@@ -38,5 +38,5 @@ on the glass and a day without. The spread says whether it is the drawing, the n
 
 ## Pointers
 
-`screen_manager/app/page_delivery.py` (`_packet`, the resend), `screen_manager/app/server.py` (`sync_one`, "Retrying screen sync"),
+`screen_manager/app/page_delivery.py` (`_packet`, the resend), `screen_manager/app/manager/delivery.py` (`sync_one`, "Retrying screen sync"),
 `docs/PAGES.md`.

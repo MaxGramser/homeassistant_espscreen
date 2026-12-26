@@ -15,6 +15,7 @@ struct Progress {
   Phase phase = Phase::none;
   int percent = 0;
 };
+
 inline Progress now;
 // The screen's drawing of it (runtime_tiles binds it): called on ESPHome's loop, in the middle of the update.
 inline void (*draw)() = nullptr;
@@ -25,11 +26,14 @@ inline void (*wake)() = nullptr;
 #if defined(USE_OTA_STATE_LISTENER) && !defined(ESP_SCREEN_HOST)
 class Listener : public esphome::ota::OTAGlobalStateListener {
  public:
-  void on_ota_global_state(esphome::ota::OTAState state, float progress, uint8_t, esphome::ota::OTAComponent *) override {
+  void on_ota_global_state(esphome::ota::OTAState state, float progress, uint8_t,
+                           esphome::ota::OTAComponent *) override {
     Progress next = now;
     switch (state) {
       case esphome::ota::OTA_STARTED: next = {Phase::running, 0}; break;
-      case esphome::ota::OTA_IN_PROGRESS: next = {Phase::running, progress < 0 ? 0 : progress > 100 ? 100 : (int) progress}; break;
+      case esphome::ota::OTA_IN_PROGRESS:
+        next = {Phase::running, progress < 0 ? 0 : progress > 100 ? 100 : (int) progress};
+        break;
       case esphome::ota::OTA_COMPLETED: next = {Phase::done, 100}; break;
       default: next = {Phase::failed, now.percent}; break;
     }
@@ -38,6 +42,7 @@ class Listener : public esphome::ota::OTAGlobalStateListener {
     if (draw) draw();
   }
 };
+
 inline void watch() {
   static Listener listener;
   static bool watching = false;

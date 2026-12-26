@@ -16,7 +16,7 @@ firmware's map, with the add-on where the firmware's layers end at it.
                           │  pictures, streams, layouts, events, the hello
                           ▼
   ┌──────────────────────────────────────────────────────────────┐
-  │ runtime_tiles.h: the binder (pages, tiles, cards, the loop)   │
+  │ runtime_tiles.h: the tile renderer, a list of its parts       │
   │   picture_loader / picture_question / picture_fetch           │
   │   live_spots ── live_view (streams: Source + shared draw)      │
   │   pressure (the governor)   audio_owner   glass_owner          │
@@ -266,30 +266,81 @@ docs/TROUBLESHOOTING.md.
 
 ### 12. The binder and its parts
 
-`runtime_tiles.h` is the binder: the model's glue, a tile's widgets, the pass that renders a tile (`render_slot`), the
-pages and the loop. What draws one kind of thing with LVGL stands in a file of its own beside it, named after the plain
-rules it draws from: `media_card.h` holds what a media card is and is tested on a PC (`tests/test_media_card.cpp`),
-`media_card_lvgl.h` draws it. There are thirty-four such parts: the cards that open from a tile (weather, select,
-vacuum, cover, the remote, light and fan, climate, the alarm panel, the lock, history, media, the colour card) with
-opening a card (`detail_show_lvgl.h`), the open card's own keys and sliders (`detail_lvgl.h`) and what several cards
-share, before the first of them (`card_parts_lvgl.h`: a card's frame and words, its shapes, words that fit their room,
-the segmented control, the status line and the round key); what a tile itself
-is made of and draws (its widgets, its tap and hold, its icon and words, its direct controls, the clock, the weather);
-the optimistic wish and a cover's travel stripe; the pictures (the camera's state, the store, a tile's own, the rounds,
-the full view, what an answer with a picture does); the live view and the live spots; the governor; the page
-pictures; and the screensaver with its state. Three more files have the same ending and are headers of their own,
-outside the binder: the keyboard (`keyboard_lvgl.h`), the still glass's pass (`still_glass_lvgl.h`) and touch
-feedback (`touch_feedback_lvgl.h`).
+`runtime_tiles.h` puts the tile renderer together. It draws and decides nothing: it is the list of the renderer's parts
+in the order they are read, under a heading for each subject, so it is the table of contents to click through.
 
-A `*_lvgl.h` part is not a header on its own. It belongs to the binder's translation unit and is included there in its
-place, after what it uses, so there is one copy of every inline function and one order of definitions, as when all of
-it was one file of 14,333 lines (until 2026-11-16). That is also why the split could be proven to change nothing: the
-parts read back in their places give the old file line for line, and the tests that read the firmware's source read
-it that way (`tests/firmware_sources.py`).
+| Heading | Parts |
+|---|---|
+| What the screen is and knows | its state (`screen_state_lvgl.h`), its fonts, its stored settings, a card's bound parts, and what a part needs of one that stands after it (`promises_lvgl.h`) |
+| A card on the glass | a card's widgets (`widgets_lvgl.h`), the grid of cells, an icon on its centre |
+| What goes out and what comes in | whether a finger may act, the actions, the questions to the app, the wish, the readers of the app's messages (`page_receiver.h`) |
+| The card a tile opens | one part for each kind of card, what they share (`card_parts_lvgl.h`), the list of all of them (`card_kinds_lvgl.h`), and how one opens, is painted, goes back and closes (`detail_show_lvgl.h`) |
+| A tile | its words, its tap, its widgets, the tiles that draw themselves (`tile_faces_lvgl.h`), the forms a size takes (`tile_layout_lvgl.h`), its colours (`tile_paint_lvgl.h`), and one tile drawn (`render_tile_lvgl.h`) |
+| The page around the tiles | the start, an update, a redraw, the top bar, where each card stands |
+| Pages | their memory, the ones kept, the turn, the ones prepared ahead, the four beats a second (`tick_lvgl.h`) |
+| Pictures | the store, a tile's own, the rounds, a camera full screen, live video, the governor |
+| The screensaver, and a finger | the saver, the glow at the edge, the touch input, the swipe |
+
+**How one tile is drawn.** `render_slot` in `render_tile_lvgl.h` reads as the order of the work: its words
+(`tile_line`), its form (`card_form`), then either its own drawing or the layout of its size (`lay_out`), then its
+colours (`paint_card`). A tile that draws itself (a clock, a calendar, a to-do list, a meter, a plugin) is a **face**: one row in
+`FACES` (`tile_faces_lvgl.h`) that says when it stands, how it is drawn, which of its parts a finger can press and what
+a tap on one does, and nothing else in the renderer asks what kind of tile it is. What a face keeps from one drawing to
+the next is a `FaceState` of its own, which the card owns and lets go of by itself (`tile_face.h`). To add one: a value
+in `Drawn`, its name in `name_of`, a `render` that starts with `begin_extra(w, Drawn::X, ...)`, and its row
+(tests/test_tile_faces.py).
+
+**How one card opens.** `show_detail` in `detail_show_lvgl.h` clears the glass, gives the card its room and its top bar
+and builds it, without knowing what it is. A kind of card is one row in `CARD_KINDS` (`card_kinds_lvgl.h`, the row's
+fields in `card_kind.h`): when it stands, how it is built, how much of the glass it takes, whether it says its state
+itself, and what it does as it opens, four times a second, on the back key and when it is gone. A card keeps the
+objects it needs later in a small struct of its own (`ClimateWidgets`, `MediaWidgets`) that its `forget` empties. To add
+one: a `render_<name>_detail(const CardPage &page)` in a part of its own and its row (tests/test_card_kinds.py).
+
+**What every card is built of.** A box, words, a glyph, a key, a row of choices, a slider: each is one function of the
+kit (`kit.h`) that takes its properties by name, as a component is given its props. A card names what differs from most
+and nothing else; how a key looks and how it looks under a finger is the kit's. A key has one of three heights
+(`key_sizes.h`, docs/RESPONSIVE.md "Three sizes of key"): what a card is about (`kit::main_key`), one of a list
+(`kit::row_key`), one of a few beside each other (`kit::chip`). `kit::place` puts a part at a rectangle. A key
+whose tap means something for the tile (it waits, it follows a wish) is a `card_key` (`card_keys_lvgl.h`), which is the kit's key with an action. Every key answers a
+finger the same way: it is darker and 2 px smaller while it is held (`kit::gives`, one style for all of them), and on a
+glass of ink, where nothing moves, darker alone. A row of a list keeps its size (`card_row`), as the rows around it do.
+A key made of other parts, on a tile or by a plugin (`ui::takes_taps`), calls `kit::gives` once. `tests/test_kit.py`
+counts what is still made by hand and lets that number only go down.
+
+**What a tap is.** A finger that came down on a part and let go on it, however long it stayed. LVGL sends its short click
+only within 400 ms, so what listened for that was dead under a slow finger; a part says what it takes with the kit
+instead: `kit::taps`, `kit::repeats` (- and +: a tap, the start of a hold and every repeat) or `kit::taps_and_holds` (a
+tile: the hold opens its card). A part of the last kind on which this hold means nothing says so
+(`screen_input::slow_press.nothing_held()`), and the lift is its tap. A slow finger can change its mind: past 400 ms it is
+no tap once it slid off the part or moved more than 5 mm, so a slow swipe over a list opens nothing. That rule stands
+once, on the pointer (`touch_input::listen`, `SlowPress` in `screen_input.h`), and goes for the page bar and the YAML's
+`on_click` as well. `web/wasm/test_keys_held.mjs`, and `tools/compare_glass.py --held` for every key of every card.
+
+**How a tall tile divides its room.** `tall_tile.h` works out where the head, the keys, a dial and the picture of a tile
+of two rows or more stand, from sizes alone, and `tall_tile_lvgl.h` puts them there. The direct controls of a tile
+(`tile_panel.cpp`) and the larger cards work the same way: a struct with what the card knows, a `plan_...` that makes it
+fit, and one short function for each part that is drawn. A card that grows gets another function, not a longer one.
+
+**How a message is read.** `page_receiver.cpp` is one table, `READERS`: every message the app can send, when it may come
+(always, in a session, in a layout, only when it is whole) and the function that reads it. The functions stand by
+subject in `receive_layout.h`, `receive_tile.h`, `receive_options.h`, `receive_types.h`, `receive_answers.h` and
+`receive_events.h`; how a field is read, and what a missing one means, is `receive_message.h`. To add a message: its
+function and its row.
+
+A part is named after the plain rules it draws from: `media_card.h` holds what a media card is and is tested on a PC
+(`tests/test_media_card.cpp`), `media_card_lvgl.h` draws it. Each opens with what it is, what it knows nothing of and
+which test proves it. Three more files have the same ending and are headers of their own, outside the binder: the
+keyboard (`keyboard_lvgl.h`), the still glass's pass (`still_glass_lvgl.h`) and touch feedback
+(`touch_feedback_lvgl.h`).
+
+A part is not a header on its own. It belongs to the binder's translation unit and is included there in its place, after
+what it uses, so there is one copy of every inline function and one order of definitions, as when all of it was one file
+of 14,333 lines. The tests that read the firmware's source read the parts back in their places
+(`tests/firmware_sources.py`).
 
 When you add to a card, add to its part, and put a rule that needs no LVGL in the plain header beside it, with a test.
-A part that grows past about a thousand lines wants a second plain header, not a second part. What is still in the
-binder and wants cutting next is in docs/open-issues/binder-still-large.md.
+A part that grows past about a thousand lines wants a second plain header, not a second part.
 
 ### 13. The standby
 
@@ -448,7 +499,7 @@ when a card came or went. No file is ever whole in memory, and no file's name go
   On a Guition 10.1 with a large layout a layout's commit left 40 bytes, and a page of live tiles then overflowed it
   (2026-11-16): the parser was one function of 9,456 bytes for every message (a tile's Extra alone is 1,284), and the
   commit built the page and its cards on top of it, inside the API's call. Now each message type is its own function
-  (`noinline`, page_receiver.cpp), a tile's Extra lives on the heap while its tile is redrawn, and a page asked for by the
+  (`noinline`, the table `READERS` in page_receiver.cpp), a tile's Extra lives on the heap while its tile is redrawn, and a page asked for by the
   app or Home Assistant (a layout's commit, `show_page`, `open_settings`, Sleep with Back to page 1 on standby) is built
   on the loop's next pass (`show_tile_page_soon` and `open_page` start with `delay: 0ms`; the way home and a standby
   wait their pass in `screen_standby.h`). `tools/stack_chains.py <board>` builds a board
@@ -468,13 +519,15 @@ when a card came or went. No file is ever whole in memory, and no file's name go
 
 ## Where the add-on meets these layers
 
+The app's own layers are in docs/APP_ARCHITECTURE.md.
+
 | firmware | add-on (`screen_manager/app/`) |
 |---|---|
-| the hello, `hw::caps`, `picture_turn` | `core.py`, `picture_service.py` |
+| the hello, `hw::caps`, `picture_turn` | `core/screens.py`, `picture_service.py` |
 | the question (`picture_question.h`) | `picture_service.py`, `picture_links.py`, `live_pictures.py` (turning, sizes, the fallback to upright) |
-| the streams (`live_view.cpp`) | `live_stream.py` (the pull link, `X-Made`, `X-Turn`, the ceiling, `LiveFeed`), `camera_source.py` (WebRTC, snapshots) |
+| the streams (`live_view.cpp`) | `live_stream.py` (the pull link, `X-Made`, `X-Turn`, the ceiling, `LiveFeed`), `camera_source.py` (snapshots), `camera_rtc.py` (WebRTC) |
 | the doorbell (`module_doorbell`, `header_bar`) | `doorbell.py` (the wizard, `keep_minutes`) |
-| plugins (`plugin_api.h`) | `plugins.py`, `plugin_manifest.py` |
+| plugins (`plugin_api.h`) | `plugins/`, `plugin_manifest.py` |
 
 Detail: docs/PICTURE_ARCHITECTURE.md section 4; the add-on's tests are under `tests/` with the others (`tools/check.sh --app`).
 

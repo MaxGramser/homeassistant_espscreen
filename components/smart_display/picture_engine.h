@@ -1,27 +1,28 @@
 #pragma once
-// The picture engine: decode, scale, turn (docs/PICTURE_ARCHITECTURE.md, section 3.2). What turns a picture's bytes into
-// pixels and pixels into other pixels, and which formats this screen's decoder takes. Three engines, chosen by the chip
-// when the firmware is built (engine_build.py), as the firmware chooses its modules: on an ESP32-P4 the hardware JPEG
-// decoder and the PPA, with ppa_guard between (PICTURE_ENGINE_P4, picture_engine_p4.cpp); on an ESP32-S3 with PSRAM
-// Espressif's software JPEG decoder, which decodes the stills LVGL draws and a live tile's pictures, and a blit by the
-// CPU that copies a picture as it is (PICTURE_ENGINE_S3, picture_engine_s3.cpp); everywhere else the BMP decoder row by
-// row (picture_fetch::Decoder) and no blit at all, since LVGL draws every still there: the inline stubs below, which
-// cost no flash.
+// The picture engine: decode, scale, turn (docs/PICTURE_ARCHITECTURE.md, section 3.2). What turns a picture's bytes
+// into pixels and pixels into other pixels, and which formats this screen's decoder takes. Three engines, chosen by the
+// chip when the firmware is built (engine_build.py), as the firmware chooses its modules: on an ESP32-P4 the hardware
+// JPEG decoder and the PPA, with ppa_guard between (PICTURE_ENGINE_P4, picture_engine_p4.cpp); on an ESP32-S3 with
+// PSRAM Espressif's software JPEG decoder, which decodes the stills LVGL draws and a live tile's pictures, and a blit
+// by the CPU that copies a picture as it is (PICTURE_ENGINE_S3, picture_engine_s3.cpp); everywhere else the BMP decoder
+// row by row (picture_fetch::Decoder) and no blit at all, since LVGL draws every still there: the inline stubs below,
+// which cost no flash.
 //
 // The app sends a live tile's pictures at its card's size and turned as the glass is (the hello's picture_turn,
-// live_stream.py), so an engine never has to scale or turn for a tile: the S3's blit does neither, and the P4's PPA does
-// so only for an app that sends them upright (live_view.cpp, turn_between).
+// live_stream.py), so an engine never has to scale or turn for a tile: the S3's blit does neither, and the P4's PPA
+// does so only for an app that sends them upright (live_view.cpp, turn_between).
 //
 // The engine knows the decoder, the PPA, the guard and the decoder's memory; it knows nothing of streams, sockets,
 // owners or LVGL objects. The glass (glass.h) is held around every decode and every blit: by the engine itself for a
 // still it decodes into a buffer of its own (decode), by the caller for a stream's decode into the stream's own buffer
 // (decode_into) and for a blit, so the stream's task keeps its stop check under the same lock it had.
 //
-// The 2D-DMA's own facts are the engine's and nobody else's: its units of 64 pixels for 16-bit output and 32 for 24- and
-// 32-bit, its macro block of 16 rows on every P4 build ESPHome makes, its FIFO of 1536 bits and the turned block with a
-// small leftover it never finishes (DIG-734), as ppa_guard.h holds them; every PPA call of the firmware, the streams',
-// LVGL's and a plugin's, passes the guard through the linker's wrap (ppa_guard.cpp). The clockwise turn LVGL counts
-// becomes the PPA's counter-clockwise angle in one place, ppa_angle, which tests/test_picture_engine.cpp checks on a PC.
+// The 2D-DMA's own facts are the engine's and nobody else's: its units of 64 pixels for 16-bit output and 32 for 24-
+// and 32-bit, its macro block of 16 rows on every P4 build ESPHome makes, its FIFO of 1536 bits and the turned block
+// with a small leftover it never finishes (DIG-734), as ppa_guard.h holds them; every PPA call of the firmware, the
+// streams', LVGL's and a plugin's, passes the guard through the linker's wrap (ppa_guard.cpp). The clockwise turn LVGL
+// counts becomes the PPA's counter-clockwise angle in one place, ppa_angle, which tests/test_picture_engine.cpp checks
+// on a PC.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -40,6 +41,7 @@ struct Still {
   size_t bytes = 0;
   uint32_t waited_ms = 0, held_ms = 0;  // decode's wait for the glass, then its hold of it (the P4's hardware decoder)
 };
+
 // One copy: the block `bw` x `bh` at bx, by of the picture `in` (`in_w` pixels a row, `in_rows` rows, RGB565) to x, y
 // of the picture `out` (`out_w` x `out_h`, `out_size` bytes), scaled by `scale` (the engine's own unit, as fit and cut
 // below give it; AS_IS leaves the size) and turned `turn` degrees clockwise, as LVGL counts its rotation.
@@ -57,9 +59,10 @@ struct Block {
   // `out` wants each RGB565 pixel's two bytes swapped (a panel LVGL draws big-endian, glass::Panel::swapped).
   bool swap = false;
 };
+
 // Two pictures of one size (`w` x `h`, RGB565) mixed into one: `from` at 0, `to` at 255, to x, y of the picture `out`
-// (dissolve.cpp). An ESP32-P4's PPA does it without the CPU, 10 ms for 480 x 800; an ESP32-S3 with the CPU, 50 ms for 480 x
-// 480. `swap`: `out` wants each pixel's two bytes swapped (glass::Panel::swapped), which the S3's alone does.
+// (dissolve.cpp). An ESP32-P4's PPA does it without the CPU, 10 ms for 480 x 800; an ESP32-S3 with the CPU, 50 ms for
+// 480 x 480. `swap`: `out` wants each pixel's two bytes swapped (glass::Panel::swapped), which the S3's alone does.
 struct Mix {
   const void *from = nullptr, *to = nullptr;
   // `to` is one byte a pixel, how much of `tone` (0xRRGGBB) lies there; `by` says nothing then (a P4 alone).
@@ -71,6 +74,7 @@ struct Mix {
   int out_w = 0, out_h = 0, x = 0, y = 0;
   bool swap = false;
 };
+
 // A client of the PPA, one per stream; nullptr for none.
 using Client = void *;
 
@@ -80,17 +84,21 @@ using Client = void *;
 // that scales otherwise brings its own fit, cut and blit.
 constexpr int AS_IS = 16;
 inline int scaled(int n, int sixteenths) { return (sixteenths / 16) * n + (sixteenths % 16) * n / 16; }
-constexpr int MAX_SIDE = 2048;      // a picture larger than this a side the engine does not take
+constexpr int MAX_SIDE = 2048;  // a picture larger than this a side the engine does not take
+// Whether the engine takes a picture that says it is this large, asked before its size is multiplied into bytes: a JPEG
+// may say 65535 a side, and a decoded picture of that wraps in 32 bits into a buffer far too small for it.
+constexpr bool takes(int64_t w, int64_t h) { return w > 0 && h > 0 && w <= MAX_SIDE && h <= MAX_SIDE; }
 constexpr int MAX_SCALE = 16 * 16;  // sixteen times: a 80 x 50 picture still fills the glass
-// A picture of w x h as large as it fits in the room ax, ay, aw x ah, its proportions kept, in the middle: the app sends
-// the camera's own size where that is smaller than the glass (a substream of 512 x 288 costs Home Assistant a fraction
-// of a 1280 x 720 JPEG), and the engine scales it on its way to the frame buffer. Empty when even the least step does
-// not fit, or for a picture over MAX_SIDE.
+// A picture of w x h as large as it fits in the room ax, ay, aw x ah, its proportions kept, in the middle: the app
+// sends the camera's own size where that is smaller than the glass (a substream of 512 x 288 costs Home Assistant a
+// fraction of a 1280 x 720 JPEG), and the engine scales it on its way to the frame buffer. Empty when even the least
+// step does not fit, or for a picture over MAX_SIDE.
 struct Fit {
   int x = 0, y = 0, w = 0, h = 0;
   int scale = 0;
   bool empty() const { return w <= 0 || h <= 0; }
 };
+
 inline Fit fit(int w, int h, int ax, int ay, int aw, int ah) {
   if (w <= 0 || h <= 0 || w > MAX_SIDE || h > MAX_SIDE || aw <= 0 || ah <= 0) return {};
   int s = std::min(16 * aw / w, 16 * ah / h);
@@ -101,9 +109,10 @@ inline Fit fit(int w, int h, int ax, int ay, int aw, int ah) {
   const int fw = scaled(w, s), fh = scaled(h, s);
   return {ax + (aw - fw) / 2, ay + (ah - fh) / 2, fw, fh, s};
 }
-// Where a picture of w x h goes in a card of cw x ch: the engine reads the block in_* of it and writes out_* at `scale`.
-// Filling: the middle of the picture, scaled up only when it is smaller than the card. Whole (contain): all of it, as
-// large as fits, in the middle.
+
+// Where a picture of w x h goes in a card of cw x ch: the engine reads the block in_* of it and writes out_* at
+// `scale`. Filling: the middle of the picture, scaled up only when it is smaller than the card. Whole (contain): all of
+// it, as large as fits, in the middle.
 struct Cut {
   int in_x = 0, in_y = 0, in_w = 0, in_h = 0;
   int out_x = 0, out_y = 0, out_w = 0, out_h = 0;
@@ -111,6 +120,7 @@ struct Cut {
   bool ok = false;
   bool covers(int cw, int ch) const { return ok && out_x == 0 && out_y == 0 && out_w == cw && out_h == ch; }
 };
+
 inline Cut cut(int w, int h, int cw, int ch, bool contain) {
   Cut c;
   if (w <= 0 || h <= 0 || cw <= 0 || ch <= 0 || w > MAX_SIDE || h > MAX_SIDE) return c;
@@ -168,6 +178,7 @@ struct Limits {
   uint8_t stream_core;
   uint8_t streams;
 };
+
 // The pictures a second each of `tiles` live tiles shows: the engine's budget shared among them, at least 2 (fewer
 // reads as stills) and at most `most` (hw::LIVE_TILE_PPS, every board alike). On a P4 four tiles keep their 10 each; an
 // S3's budget of 6 is its one tile's (its CPU decodes it).
@@ -182,10 +193,10 @@ inline int ppa_angle(int turn) { return turn == 90 ? 3 : turn == 180 ? 2 : turn 
 
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
 // The P4's: bursts of 64 bytes instead of ESP-IDF's 128, or the DSI bridge runs dry and the panel shows a frame of blue
-// (lvgl/lvgl #9590); a full view's picture of at most 1 MB and a tile's of 384 KB, over what a 1280 x 800 JPEG of a busy
-// camera is (150 to 250 KB) and a tile's room needs (docs/CAMERA.md, "Live on the P4 boards", 2026-10-10); four live
-// tiles at once, measured on a reTerminal D1001 and a Guition 10.1 (docs/PLATFORM_PLAN.md 4.1), 40 pictures a second
-// among them: 10 each.
+// (lvgl/lvgl #9590); a full view's picture of at most 1 MB and a tile's of 384 KB, over what a 1280 x 800 JPEG of a
+// busy camera is (150 to 250 KB) and a tile's room needs (docs/CAMERA.md, "Live on the P4 boards", 2026-10-10); four
+// live tiles at once, measured on a reTerminal D1001 and a Guition 10.1 (docs/PLATFORM_PLAN.md 4.1), 40 pictures a
+// second among them: 10 each.
 constexpr Limits limits() { return {64, 1024 * 1024, 384 * 1024, 4, true, 0, 40, 1, 7}; }
 #elif defined(PICTURE_ENGINE_S3) && defined(SCREEN_PICTURES)
 // The S3's: no 2D engine, so no bursts; one live tile, its picture at most 128 KB (the app's JPEG of a 4-inch card is
@@ -215,11 +226,11 @@ uint8_t *input(size_t bytes, size_t *got);
 uint8_t *output(size_t bytes, size_t *got);
 // A JPEG's size, and the decoded picture's stride and bytes (whole MCUs). False for a JPEG the decoder cannot read.
 bool info(const uint8_t *data, size_t length, Still &out);
-// A whole JPEG decoded into `into` (`into_size` bytes, at least `out.bytes` of info): RGB565 in LVGL's order. The caller
-// holds the glass.
+// A whole JPEG decoded into `into` (`into_size` bytes, at least `out.bytes` of info): RGB565 in LVGL's order. The
+// caller holds the glass.
 bool decode_into(const uint8_t *data, size_t length, uint8_t *into, size_t into_size);
-// A whole JPEG decoded into a buffer of its own (free() it), the glass held meanwhile on a P4; nullptr before ready() or
-// for a JPEG the decoder cannot read. From a download's task.
+// A whole JPEG decoded into a buffer of its own (free() it), the glass held meanwhile on a P4; nullptr before ready()
+// or for a JPEG the decoder cannot read. From a download's task.
 uint8_t *decode(const uint8_t *data, size_t length, Still &out);
 #endif
 #if (defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) && defined(SCREEN_PICTURES)
@@ -228,16 +239,18 @@ Client mixer();
 int mix(Client client, const Mix &m);
 #endif
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
-// The other way, on a P4 alone (its hardware encoder; a call's own picture, call_serve.h): a buffer the encoder may read
-// pixels from and one it may write a JPEG to (free() them), and RGB565 pixels in LVGL's order (`w` x `h`, both whole
-// blocks of 16) as a JPEG of `quality` (1 to 100). The JPEG's length, 0 when it failed. The caller holds the glass; the
-// decoder and the encoder are one engine behind one lock, so a decode waits for an encode and the other way round.
+// The other way, on a P4 alone (its hardware encoder; a call's own picture, call_serve.h): a buffer the encoder may
+// read pixels from and one it may write a JPEG to (free() them), and RGB565 pixels in LVGL's order (`w` x `h`, both
+// whole blocks of 16) as a JPEG of `quality` (1 to 100). The JPEG's length, 0 when it failed. The caller holds the
+// glass; the decoder and the encoder are one engine behind one lock, so a decode waits for an encode and the other way
+// round.
 uint8_t *encode_input(size_t bytes, size_t *got);
 uint8_t *encode_output(size_t bytes, size_t *got);
 size_t encode(const uint8_t *pixels, size_t pixels_size, int w, int h, int quality, uint8_t *out, size_t out_size);
 #endif
 #if (defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) && defined(SCREEN_PICTURES)
-// A client of the engine's copies, and its end: on a P4 a PPA client with the glass's bursts (glass.h), on an S3 a token.
+// A client of the engine's copies, and its end: on a P4 a PPA client with the glass's bursts (glass.h), on an S3 a
+// token.
 Client client();
 void drop(Client client);
 // The copy: 0 when it is done, else ESP-IDF's error. The caller holds the glass. On a P4 the PPA's, through the guard,
@@ -256,16 +269,19 @@ inline const std::vector<std::string> &whole_formats() {
   static const std::vector<std::string> none;
   return none;
 }
+
 inline bool start() { return false; }
 inline bool ready() { return false; }
 inline uint8_t *input(size_t, size_t *got) {
   if (got) *got = 0;
   return nullptr;
 }
+
 inline uint8_t *output(size_t, size_t *got) {
   if (got) *got = 0;
   return nullptr;
 }
+
 inline bool info(const uint8_t *, size_t, Still &) { return false; }
 inline bool decode_into(const uint8_t *, size_t, uint8_t *, size_t) { return false; }
 inline uint8_t *decode(const uint8_t *, size_t, Still &) { return nullptr; }

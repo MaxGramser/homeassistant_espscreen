@@ -114,7 +114,7 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
   `runtime_model.h`, the key, its push, its layout and its colours in `button_view.cpp` (a unit of its own: in
   `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
   in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
-- The app: `screen_manager/app/button.py`, `button_images.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
+- The app: `screen_manager/app/button.py`, `button_images.py`, `answer_button` in `manager/actions.py`, `tests/test_button.py`.
 - The editor: `web/src/components/inspector/ButtonSection.vue`, `ButtonPressWizard.vue`,
   `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
 - The host render of a page of buttons: `tools/render/button_pages.py` (`--dashboard`, `--photos FOLDER` with

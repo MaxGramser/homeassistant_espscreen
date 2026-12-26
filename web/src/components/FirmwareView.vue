@@ -76,7 +76,7 @@ const statusText = computed(() => {
   if (!data.value) return t("editor.common.loading");
   if (!data.value.available) return t("editor.firmware.no_cli");
   const own = followed.build.value;
-  // Where its compile runs: on the build server, at its step, or here after all, with the reason (build_server.py).
+  // Where its compile runs: on the build server, at its step, or here after all, with the reason (build_server/).
   const where = (build: ServerSide | null | undefined) => { const step = serverStep(build); return step ? ` · ${step.text}` : ""; };
   if (own) return `${own.file} · ${own.action} · ${own.state === "queued" ? t("editor.firmware.waiting", own.place || 1) : own.state}${own.state === "running" ? where(own) : ""}${own.reason ? ` · ${own.reason}` : ""}`;
   const job = data.value.job;
@@ -115,9 +115,9 @@ async function run(action: "validate" | "build" | "install") {
   }
 }
 // The port picker first, from this click; then the build, whose image the watch above writes.
-async function runBrowser() {
+async function runBrowser(every = false) {
   const name = file.value;
-  if (!(await flash.connect(chipOf(name)))) return;
+  if (!(await flash.connect(chipOf(name), every))) return;
   try {
     const build = await builds.askBuild({ file: name, action: "download", target: "", chip_revision: flash.state.revision });
     asked.value = { id: build.id, file: name, browser: true };
@@ -186,7 +186,7 @@ onBeforeUnmount(() => flash.cancel());
       <p v-if="memoryText" id="firmware-memory" class="notice warn">{{ memoryText }}</p>
       <template v-if="target === 'browser'">
         <small id="firmware-browser-hint">{{ browserHint }}</small>
-        <BrowserFlash :state="flash.state" />
+        <BrowserFlash :state="flash.state" @every="runBrowser(true)" />
       </template>
       <div v-if="downloadReady" id="firmware-download" class="card" style="background: var(--surface-2)">
         <FirmwareDownload :file="file" id="firmware-download-link" link-class="btn primary" error-class="notice warn" />

@@ -237,8 +237,7 @@
       "refused": "Odrzucono",
       "command_sent": "Wysłano polecenie...",
       "updating": "Aktualizowanie...",
-      "confirmed": "Potwierdzone przez Home Assistant",
-      "no_answer": "Brak odpowiedzi"
+      "no_response": "Brak odpowiedzi"
     },
     "alert": {
       "notification": "Powiadomienie",
@@ -1011,7 +1010,13 @@
         "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
-        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
+        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2.",
+        "prebuilt": {
+          "building": "GitHub nadal tworzy szybki start tej wersji. Spróbuj później albo zbuduj samodzielnie.",
+          "missing": "Szybki start jest teraz niedostępny. Zbuduj samodzielnie.",
+          "language": "Szybki start nie ma liter twojego języka. Zbuduj samodzielnie.",
+          "revision": "Szybki start nie pasuje do układu na tej płytce. Zbuduj samodzielnie."
+        }
       },
       "updates": {
         "automatic": "Włącz lub wyłącz automatyczne aktualizacje.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Dźwięk dotyku",
-          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk."
         },
         "greys": {
           "label": "Odcienie szarości",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware pobrany. Wgraj go na ekran przez ESPHome Web.",
         "not_flashed": "Jeszcze nie zainstalowany: Firmware i USB → {file}.",
         "adding": "W Wi-Fi. Przygotowuję...",
-        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej."
+        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej.",
+        "broken_off": "Jeszcze nie ma go na ekranie.",
+        "stopped": "Instalacja została zatrzymana.",
+        "resume": "Kontynuuj instalację"
       },
       "copy_api_key": "Kopiuj klucz API",
       "files": "Pobierz pliki ekranu",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} odpowiedział innym odciskiem niż ten, który sprawdzono. Jeśli zainstalowano go ponownie, sparuj go ponownie.",
         "send": "Kompiluj ekrany na tym serwerze",
         "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
+        "symbols": "Zachowaj informacje debugowania",
+        "symbols_hint": "Pomaga znaleźć przyczynę awarii. Włącz i zaktualizuj ekran: plik potrzebny do odczytania następnej awarii zostanie tutaj. Pobieranie trwa dłużej.",
+        "symbols_kept": "Zachowane z ostatniej kompilacji. Te pliki zawierają hasło do Wi-Fi i klucze ekranu: udostępniaj je tylko zaufanej osobie.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
         "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Panel wyświetlacza"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
+        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz inny, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
         "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
-        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk."
+        "PANEL": "GX jest prawie zawsze właściwy: Seeed montuje go od lipca 2025. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Możesz zamknąć to okno: wszystko działa dalej.",
-          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw tę stronę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
+          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw Tesserę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
           "write": "Zostaw kabel podłączony, aż to się skończy.",
           "write_self": "Pobierz plik i wgraj go na ekran przez ESPHome Web. Ta strona zobaczy ekran, gdy tylko połączy się z Twoją siecią Wi-Fi.",
           "wifi": "Uruchamia się i łączy z Twoją siecią Wi-Fi. To zwykle trwa krócej niż minutę.",
           "wifi_calibrate": "Uruchamia się i łączy z Twoją siecią Wi-Fi. Najpierw poprosi Cię o dotknięcie kilku krzyżyków na ekranie: dzięki temu uczy się, gdzie jest Twój palec.",
-          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić."
+          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić.",
+          "build_quick": "Gotowe oprogramowanie jest pobierane i dostaje nazwę oraz Wi-Fi twojego ekranu. Zwykle trwa to mniej niż minutę."
         },
         "steps": {
           "build": "Tworzenie oprogramowania",
           "write": "Wgrywanie na ekran",
           "write_self": "Wgrywasz je na ekran",
           "wifi": "Uruchamianie i łączenie z Twoją siecią Wi-Fi",
-          "ha": "Dodawanie do Home Assistant"
+          "ha": "Dodawanie do Home Assistant",
+          "build_quick": "Przygotowanie oprogramowania"
         },
         "may_close": "możesz zamknąć to okno",
-        "keep_open_title": "Nie zamykaj tej strony",
-        "keep_open": "Ta strona sama wgrywa oprogramowanie na ekran, gdy tylko zostanie zbudowane. Jeśli zamkniesz tę kartę, opuścisz stronę albo komputer przejdzie w stan uśpienia, nic nie zostanie zapisane. Zostaw też podłączony kabel USB.",
+        "keep_open_title": "Nie zamykaj Tessery",
+        "keep_open": "Możesz przeglądać inne strony Tessery: to będzie trwać dalej. Jeśli zamkniesz tę kartę, otworzysz coś innego w Home Assistant albo komputer przejdzie w stan uśpienia, instalacja się zatrzyma. Zostaw też podłączony kabel USB.",
+        "goes_on": "{name}: instalacja trwa w tle. Nie zamykaj Tessery.",
+        "back_to": "Wróć do instalacji",
+        "stopped": "Instalacja {name} została zatrzymana.",
+        "resume_title": "{name} nie jest jeszcze gotowy",
+        "resume_lead": "To, co już powstało, jest zachowane. Podłącz ekran kablem USB do tego komputera i kontynuuj.",
+        "resume_go": "Połącz i kontynuuj",
+        "resume_later": "Później",
         "show_log": "Co dokładnie się dzieje",
         "to_pages": "Stwórz jego strony",
         "another": "Dodaj kolejny ekran",
@@ -4575,6 +4596,31 @@
           "wifi": "W Twojej sieci Wi-Fi",
           "ha": "W Home Assistant",
           "actions": "Może sterować Twoim domem"
+        },
+        "way": {
+          "title": "Jak chcesz go zainstalować?",
+          "lead": "Oprogramowanie dla tego ekranu jest gotowe. Szybki start jest najlepszy, chyba że od razu chcesz wtyczek lub masz własny YAML.",
+          "lead_build": "Oprogramowanie tego ekranu zostanie najpierw dla ciebie zbudowane. Działa tak samo dobrze, tylko trwa dłużej.",
+          "quick": "Szybki start",
+          "quick_detail": "Gotowe oprogramowanie, na ekranie w kilka minut.",
+          "recommended": "Zalecane",
+          "build": "Zbuduj samodzielnie",
+          "build_detail": "Najpierw budowane dla tego ekranu, potem instalowane.",
+          "build_instead": "Zbuduj mimo to",
+          "points": {
+            "ready": "Nic nie trzeba budować, więc instalacja jest bardzo szybka",
+            "own": "Dostaje nazwę, Wi-Fi i język twojego ekranu",
+            "camera": "Screen camera jest w zestawie",
+            "later": "Wtyczki możesz dodać później, z aktualizacją",
+            "plugins": "Wybierz wtyczki teraz, a będą od razu",
+            "override": "Potrzebne, jeśli używasz własnego YAML (lokalny override)",
+            "slow": "Wolno: często 5 do 20 minut przed instalacją"
+          },
+          "why": {
+            "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
+            "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",
+            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "Podłączony do komputera z Home Assistant",
       "group_here": "Podłączony do tego komputera",
-      "group_wifi": "Przez Wi-Fi"
+      "group_wifi": "Przez Wi-Fi",
+      "only_usb": "Nie ma Twojego ekranu na liście? Przeglądarka pokazuje teraz tylko porty USB.",
+      "every_port": "Pokaż wszystkie porty"
     },
     "first_drawing": {
       "tiles": "Przygotowywanie kafelków",

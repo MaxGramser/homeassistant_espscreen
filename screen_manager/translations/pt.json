@@ -237,8 +237,7 @@
       "refused": "Recusado",
       "command_sent": "Comando enviado...",
       "updating": "A atualizar...",
-      "confirmed": "Confirmado pelo Home Assistant",
-      "no_answer": "Sem resposta"
+      "no_response": "Sem resposta"
     },
     "alert": {
       "notification": "Notificação",
@@ -1011,7 +1010,13 @@
         "build_ended": "Esta compilação já terminou.",
         "log_gone": "Este registo de compilação já não é guardado.",
         "friendly_name_quote": "O nome de um ecrã não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
-        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2."
+        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2.",
+        "prebuilt": {
+          "building": "O GitHub ainda está a criar o início rápido desta versão. Tenta mais tarde ou cria o software tu mesmo.",
+          "missing": "O início rápido não está disponível neste momento. Cria o software tu mesmo.",
+          "language": "O início rápido não tem as letras do teu idioma. Cria o software tu mesmo.",
+          "revision": "O início rápido não serve para o chip desta placa. Cria o software tu mesmo."
+        }
       },
       "updates": {
         "automatic": "Escolha se as atualizações automáticas ficam ativadas ou desativadas.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Som ao tocar",
-          "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla, antes de o papel eletrónico imprimir a resposta."
+          "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla."
         },
         "greys": {
           "label": "Tons de cinzento",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware transferido. Instale-o no ecrã com o ESPHome Web.",
         "not_flashed": "Ainda não instalado: Firmware e USB → {file}.",
         "adding": "Na sua Wi-Fi. A preparar...",
-        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo."
+        "failed": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. Adicione-o em Configuração → Dispositivos & serviços, com a chave API abaixo.",
+        "broken_off": "Ainda não está no ecrã.",
+        "stopped": "A instalação parou.",
+        "resume": "Continuar a instalação"
       },
       "copy_api_key": "Copiar chave API",
       "files": "Transferir ficheiros do ecrã",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} respondeu com outra impressão digital, diferente da que verificou. Se o reinstalou, emparelhe-o de novo.",
         "send": "Compilar os ecrãs neste servidor",
         "send_hint": "Desligado, ou se o servidor estiver inacessível: as compilações correm aqui.",
+        "symbols": "Guardar informações de depuração",
+        "symbols_hint": "Para encontrar a causa de uma falha. Ative e atualize o ecrã: o ficheiro para ler a próxima falha fica guardado aqui. As transferências demoram mais.",
+        "symbols_kept": "Guardado da última compilação. Estes ficheiros contêm a sua palavra-passe do Wi-Fi e as chaves do ecrã: partilhe-os apenas com alguém de confiança.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila com o ESPHome {version}, o mesmo que o Tessera.",
         "version_other": "Compila com o ESPHome {ours}, que o Tessera usa. O servidor instala-o uma vez, ao lado do seu {theirs}.",
         "update_text": "{name} não conseguiu instalar o ESPHome {ours}, a versão com que o Tessera compila. Por isso cada ecrã é compilado aqui, o que demora muito mais. Atualize o ESPHome no servidor de compilação para {ours} ou mais recente e compile de novo. Abaixo está o que o servidor indicou: se ele não conseguir de todo instalar este ESPHome, use outro computador como servidor de compilação.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Painel do ecrã"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
+        "DISPLAY_MODEL": "Comece pelo primeiro. Escolha outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
         "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
-        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX apenas se o ecrã não responder ao toque com GX."
+        "PANEL": "GX está quase sempre certo: a Seeed monta-o desde julho de 2025. Escolha DX apenas se o ecrã não responder ao toque com GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Pode fechar esta janela: continua sozinho.",
-          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe esta página aberta: ela põe o software no ecrã assim que estiver pronto.",
+          "build_browser": "Isto demora normalmente de 5 a 20 minutos, e a primeira vez é a mais longa. Deixe o Tessera aberto: ela põe o software no ecrã assim que estiver pronto.",
           "write": "Deixe o cabo ligado até isto terminar.",
           "write_self": "Transfira o ficheiro e ponha-o no ecrã com o ESPHome Web. Esta página vê o ecrã assim que ele estiver no seu Wi-Fi.",
           "wifi": "Inicia e liga-se ao seu Wi-Fi. Isto demora normalmente menos de um minuto.",
           "wifi_calibrate": "Inicia e liga-se ao seu Wi-Fi. Primeiro pede-lhe que toque em algumas cruzes no ecrã: assim aprende onde está o seu dedo.",
-          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada."
+          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada.",
+          "build_quick": "O software já pronto é transferido e recebe o nome e o Wi-Fi do teu ecrã. Normalmente demora menos de um minuto."
         },
         "steps": {
           "build": "A criar o software",
           "write": "A pôr no ecrã",
           "write_self": "Você põe no ecrã",
           "wifi": "A iniciar e a ligar ao seu Wi-Fi",
-          "ha": "A adicionar ao Home Assistant"
+          "ha": "A adicionar ao Home Assistant",
+          "build_quick": "A preparar o software"
         },
         "may_close": "pode fechar esta janela",
-        "keep_open_title": "Mantenha esta página aberta",
-        "keep_open": "É esta página que põe o software no ecrã, assim que estiver compilado. Se fechar este separador, sair da página ou deixar o computador entrar em suspensão, nada é escrito. Deixe também o cabo USB ligado.",
+        "keep_open_title": "Mantenha o Tessera aberto",
+        "keep_open": "Pode ver outras páginas do Tessera: isto continua. Se fechar este separador, abrir outra coisa no Home Assistant ou deixar o computador entrar em suspensão, para. Deixe também o cabo USB ligado.",
+        "goes_on": "{name} continua em segundo plano. Mantenha o Tessera aberto.",
+        "back_to": "Voltar à instalação",
+        "stopped": "A instalação de {name} parou.",
+        "resume_title": "{name} ainda não está pronto",
+        "resume_lead": "O que já estava feito fica guardado. Ligue o ecrã a este computador com o cabo USB e continue.",
+        "resume_go": "Ligar e continuar",
+        "resume_later": "Mais tarde",
         "show_log": "O que acontece exatamente",
         "to_pages": "Criar as suas páginas",
         "another": "Adicionar outro ecrã",
@@ -4575,6 +4596,31 @@
           "wifi": "No seu Wi-Fi",
           "ha": "No Home Assistant",
           "actions": "Pode controlar a sua casa"
+        },
+        "way": {
+          "title": "Como o queres instalar?",
+          "lead": "O software para este ecrã está pronto. O início rápido é o melhor, a não ser que queiras já plugins ou tenhas o teu próprio YAML.",
+          "lead_build": "O software deste ecrã é primeiro criado para ti. Funciona igualmente bem, só demora mais.",
+          "quick": "Início rápido",
+          "quick_detail": "Software já pronto, no teu ecrã em poucos minutos.",
+          "recommended": "Recomendado",
+          "build": "Criar tu mesmo",
+          "build_detail": "Primeiro criado para este ecrã, depois instalado.",
+          "build_instead": "Criar mesmo assim",
+          "points": {
+            "ready": "Não há nada para criar, por isso instala-se muito depressa",
+            "own": "Recebe o nome, o Wi-Fi e o idioma do teu ecrã",
+            "camera": "Screen camera está incluído",
+            "later": "Podes adicionar plugins mais tarde, com uma atualização",
+            "plugins": "Escolhe plugins agora e ficam logo incluídos",
+            "override": "Necessário se usas o teu próprio YAML (override local)",
+            "slow": "Lento: muitas vezes 5 a 20 minutos antes de instalar"
+          },
+          "why": {
+            "building": "O GitHub ainda está a criar o início rápido desta versão. Pode demorar meia hora. Esta página vê quando estiver pronto, ou cria-o tu agora.",
+            "missing": "O início rápido não está disponível neste momento. Podes sempre criar o software tu mesmo.",
+            "language": "O início rápido não tem as letras do teu idioma, por isso este ecrã recebe software próprio."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "Ligado ao computador do Home Assistant",
       "group_here": "Ligado a este computador",
-      "group_wifi": "Por Wi-Fi"
+      "group_wifi": "Por Wi-Fi",
+      "only_usb": "O seu ecrã não está na lista? O navegador agora só mostra portas USB.",
+      "every_port": "Mostrar todas as portas"
     },
     "first_drawing": {
       "tiles": "A preparar os seus mosaicos",

@@ -22,7 +22,7 @@ from core import (PAGE_TILE_REPEAT_MIN_FIRMWARE, TILE_RESULT_EVENT, apply_tile_e
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import test_tile_events
-    from server import Manager
+    from manager import Manager
 
 BACK = 'screen.page_1'
 

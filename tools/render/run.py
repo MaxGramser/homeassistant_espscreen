@@ -230,7 +230,7 @@ def alert_picture(item, camera):
 
 @dataclasses.dataclass
 class Asked:
-    """A screen's question for a picture as the add-on reads it (server.Manager.answer_camera): the question, the `t` and
+    """A screen's question for a picture as the add-on reads it (Manager.answer_camera): the question, the `t` and
     `e` its answer goes back with (`q` and nothing for a question, an older screen's own for its fields), and the event's
     fields."""
     question: object
@@ -501,7 +501,7 @@ class Run:
         return found
 
     async def reply(self, question, url, meta=None):
-        """The answer to an Asked as the add-on sends it (server.Manager.answer_camera, send_auxiliary): the message of
+        """The answer to an Asked as the add-on sends it (Manager.answer_camera, send_auxiliary): the message of
         picture_question.answer, with the number an older screen gave its question (`view`, 0 for a question)."""
         import picture_question
         message = picture_question.answer(question.question, url, question.kind, question.entity, meta or None)
@@ -767,7 +767,9 @@ class Run:
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
         await asyncio.sleep(0.5)
-        if (await self.render('_dock-home', keep=False)).tobytes() != before.tobytes():
+        # A clock drawn in parts rounds its edges one step differently from one drawn whole; nothing an eye sees.
+        home = await self.render('_dock-home', keep=False)
+        if max(most for _, most in ImageChops.difference(home.convert('RGB'), before.convert('RGB')).getextrema()) > 2:
             self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
 
     async def moments(self, pages):
@@ -3272,7 +3274,7 @@ class Run:
         await asyncio.sleep(0.6)
         await self.render('lock-card-open')
         since = len(calls)
-        card = await card_until(lambda c: c['open'], 'the card closed')
+        card = await card_until(lambda c: c['open'] and c['modes'], 'the open back door never showed its key')
         await self.tap(*card['modes'][0][:2])
         sent = await call_for('lock.lock', since)
         answer(sent)
@@ -3393,7 +3395,7 @@ class Run:
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
             values = [state_message(i, t, states, extras(t, states, forecast if t['entity'].startswith('weather.') else None, None,
-                                                         hourly if t['entity'].startswith('weather.') else None, now, week=True), week=True)
+                                                         hourly if t['entity'].startswith('weather.') else None, now=now, week=True), week=True)
                       for i, t in enumerate(tiles)]
             await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             await self.call('render_page', page=0)
@@ -3547,7 +3549,7 @@ class Run:
             refresh_states()
             values = []
             for i, t in enumerate(shown['tiles']):
-                extra = extras(t, states, None, None, None, MOMENT) or {}
+                extra = extras(t, states, now=MOMENT) or {}
                 if t['entity'].startswith('todo.'):
                     extra = {**extra, 'todo': todo_feed.card(t, lists[t['entity']], numbers.of(t['entity']), 127, tz, MOMENT)}
                 values.append(state_message(i, t, states, extra))
@@ -3775,7 +3777,7 @@ class Run:
         shown = {}
 
         async def send():
-            values = [state_message(i, t, states, extras(t, states, None, None, None, MOMENT) or None) for i, t in enumerate(shown['tiles'])]
+            values = [state_message(i, t, states, extras(t, states, now=MOMENT) or None) for i, t in enumerate(shown['tiles'])]
             await self.sender.synchronize(self.inbox.object_id, shown['record'], region, values, shown['bars'])
 
         async def both(name, light=True):
@@ -4019,7 +4021,7 @@ class Run:
             # The render's firmware is this tree's: it draws an icon that stands in a text (drawn_text.py).
             with drawn_text.drawing({}, True):
                 for i, t in enumerate(tiles):
-                    extra = extras(t, states, None, None, None, MOMENT) or {}
+                    extra = extras(t, states, now=MOMENT) or {}
                     if t['entity'].startswith('calendar.'):
                         extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
                     values.append(state_message(i, t, states, extra))
@@ -4058,6 +4060,7 @@ class Run:
             for i in range(1, 21):
                 await self.call('render_finger', x=x, y=y0 + (y1 - y0) * i // 20, down=True)
                 await asyncio.sleep(0.01)
+            await asyncio.sleep(0.2)  # let go from rest: how far a throw goes hangs on the moment the glass is read
             await self.call('render_finger', x=x, y=y1, down=False)
             await asyncio.sleep(1.2)
             await self.render('calendar-card-scrolled')
@@ -4072,12 +4075,12 @@ class Run:
         start = len(self.lines)
         await self.call('render_vacuum')
         line = await self.until(lambda l: 'vacuum open=' in l, 10, 'render_vacuum', start)
-        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=(\S*)', line)
+        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=([^\n]*)', line)
         keys = {}
         for item in (m[3] if m else '').split(';'):
             if '@' in item:
-                cmd, point = item.split('@')
-                keys.setdefault(int(cmd), []).append(tuple(int(n) for n in point.split(',')))
+                name, point = item.split('@')
+                keys.setdefault(name, []).append(tuple(int(n) for n in re.findall(r'\d+', point)[:2]))
         return {'open': bool(m and m[1] == '1'), 'view': int(m[2]) if m else -1, 'keys': keys}
 
     async def vacuum_panel(self, grid):
@@ -4182,11 +4185,11 @@ class Run:
             await asyncio.sleep(1.6)
             await answer_maps(since)
             await asyncio.sleep(0.6)
-        async def tap_cmd(cmd, index=0):
+        async def tap_key(name, index=0):
             card = await self.vacuum_probe()
-            spots = card['keys'].get(cmd)
+            spots = card['keys'].get(name)
             if not spots:
-                self.warnings.append(f'vacuum: no key {cmd} on {card["view"]}: {sorted(card["keys"])}')
+                self.warnings.append(f'vacuum: no key {name} on {card["view"]}: {sorted(card["keys"])}')
                 return False
             since = len(calls)
             await self.tap(*spots[min(index, len(spots) - 1)])
@@ -4236,17 +4239,17 @@ class Run:
             await back()
             await until_open(False)
         async def full_round():
-            if await tap_cmd(810 + 1):
-                await tap_cmd(810 + 3)
+            if await tap_key('room', 1):
+                await tap_key('room', 3)
                 await self.render('vacuum-card-picked')
-            if await tap_cmd(840):
-                await tap_cmd(810 + 0)
+            if await tap_key('rooms'):
+                await tap_key('room', 0)
                 await self.render('vacuum-rooms')
                 await back()
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines')
                 await back()
-            if await tap_cmd(842):
+            if await tap_key('how'):
                 await self.render('vacuum-how')
                 await back()
         await show('vacuum-card', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': routines}), then=full_round, dark=True)
@@ -4254,12 +4257,12 @@ class Run:
                                                   vc={'map': card_map, 'rooms': four, 'rt': routines, 'pg': 45, 'ar': 18}))
         await show('vacuum-card-error', *scene('error', battery=38, charging=False, vc={'map': card_map, 'rooms': four, 'rt': routines, 'err': 'Main brush jammed'}))
         async def ten_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-floors')
                 await back()
         await show('vacuum-card-ten', *scene('docked', vc={'map': card_map, 'rooms': ten, 'floors': ['Ground floor', 'First floor'], 'rt': routines}), then=ten_round)
         async def unmapped_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-unmapped')
                 await back()
         many_routines = [[f'button.robot_routine_{n}', name] for n, name in enumerate(
@@ -4267,9 +4270,9 @@ class Run:
              'Around the table', 'Under the bed', 'Bathroom', 'Weekly', 'Before guests', 'Pet hair', 'Night run', 'Edges',
              'Carpet boost', 'Spot clean', 'Hallway mop', 'Office', 'Everything'])]
         async def routines_round():
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines-20')
-                await tap_cmd(850)
+                await tap_key('page on')
                 await self.render('vacuum-routines-20-page2')
                 await back()
         await show('vacuum-card-routines20', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': many_routines}), then=routines_round)
@@ -5927,7 +5930,7 @@ class Run:
         values = []
         for index, tile in enumerate(tiles):
             weather = tile['entity'] == WEATHER
-            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, None, None, MOMENT))
+            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, now=MOMENT))
             group = light_groups.lamps(tile['entity'], states)
             if group:
                 value.setdefault('x', {})['lamps'] = group

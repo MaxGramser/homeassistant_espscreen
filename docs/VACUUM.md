@@ -78,8 +78,11 @@ opens, as on every tile.
 Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
 tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
 only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
-light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, when Home
-Assistant refuses, or after a minute (`vacuum_live.h`).
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, or when Home
+Assistant refuses. After a minute without a sign the tile says what Home Assistant says, and "No response".
+
+Pause, Stop and Dock say **Paused**, **Idle** and **Returning** from the tap in the same way, and have the same minute. All
+of them are one wish, `optimistic::Field::ROBOT` (docs/OPTIMISTIC.md, "A command to a device"), on every board.
 
 ### A floor
 
@@ -188,7 +191,7 @@ screen with older firmware gets the keys too until it is updated.
   (`tests/test_vacuum_model.cpp`).
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
-  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what runtime_tiles.h reaches of it.
+  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with

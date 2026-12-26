@@ -13,17 +13,10 @@
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
 # is added. Two entry files include this one: checkout/crowpanel101.yaml (a build on this computer) and
 # packages/crowpanel101.yaml (the package a screen builds from over GitHub).
-esphome:
-  # The panel watch reads the DPI panel's vsync callback (glass_dsi.cpp, esp_lcd_dpi_panel_event_callbacks_t on_vsync),
-  # which the ESP-IDF of ESPHome 2026.6.2 does not have: this board builds on 2026.9.0, the add-on's ESPHome, as the
-  # other ESP32-P4 boards do (CI's min_version build, 2026-10-29).
-  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
-  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
-  min_version: 2026.9.1
-
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, with this board's own pins below.
   hardware: !include ../hardware/esp32p4-c6.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   large_title: !include ../features/large-title.yaml
@@ -133,15 +126,11 @@ display:
     update_interval: never
     auto_clear_enabled: false
 
-# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's.
+# The GT911's reset and interrupt (parts/gt911.yaml).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
+  - id: !extend ts_touch
     reset_pin: GPIO40
     interrupt_pin: GPIO42
-    update_interval: 20ms
 
 # The audio, as Elecrow's wiki wires it: the amplifier's I2S bus (LRCLK GPIO21, BCLK GPIO22, data GPIO23) and the PDM
 # microphone's, whose clock is the bus's word clock (GPIO24, data GPIO26).

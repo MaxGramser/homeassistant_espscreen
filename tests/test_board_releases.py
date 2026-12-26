@@ -71,7 +71,7 @@ class WhatAChangeReaches(unittest.TestCase):
         self.assertTrue(touch and touch != EVERY and 'cyd' not in touch, touch)
 
     def test_the_app_the_editor_docs_and_tools_are_no_firmware(self):
-        for name in ('screen_manager/app/core.py', 'screen_manager/config.yaml', 'screen_manager/CHANGELOG.md',
+        for name in ('screen_manager/app/core/versions.py', 'screen_manager/config.yaml', 'screen_manager/CHANGELOG.md',
                      'web/src/stores/document.ts', 'docs/BOARD_RELEASES.md', 'README.md', 'tools/check.sh', 'tests/test_updates.py',
                      'boards.yaml', 'screen_manager/app/boards.json', '.github/ISSUE_TEMPLATE/bug_report.yml',
                      'tools/generate_issue_templates.py'):
@@ -111,7 +111,7 @@ class WhatAChangeReaches(unittest.TestCase):
     def test_an_app_and_editor_change_has_no_firmware_source(self):
         """The gate of the short release route (docs/RELEASING.md, "An app and editor release"): the add-on, the editor
         and its bundle, docs, tests and tools are no firmware source, and neither is what the preview's build writes."""
-        paths = ('screen_manager/app/core.py', 'screen_manager/app/static/index.html', 'screen_manager/config.yaml',
+        paths = ('screen_manager/app/core/versions.py', 'screen_manager/app/static/index.html', 'screen_manager/config.yaml',
                  'screen_manager/CHANGELOG.md', 'web/src/stores/document.ts', 'web/package.json', 'docs/RELEASING.md',
                  'AGENTS.md', 'tools/release.py', 'tools/check.sh', 'tests/test_release_tool.py', 'boards.yaml',
                  'screen_manager/app/boards.json', 'web/wasm/generated/firmware_renderer_manifest.h')
@@ -127,7 +127,7 @@ class WhatAChangeReaches(unittest.TestCase):
     def test_a_firmware_source_is_never_app_and_editor_only(self):
         """Whatever a screen's firmware or its preview is built from, among any number of app files, also when it reaches
         no screen that exists: a comment in a package, a new board, the ESPHome the app builds with, the preview's code."""
-        app = ('screen_manager/app/core.py', 'web/src/stores/document.ts')
+        app = ('screen_manager/app/core/versions.py', 'web/src/stores/document.ts')
         for name in ('packages/core.yaml', 'components/smart_display/theme.h', 'fonts/Roboto-400.ttf', 'checkout/cyd.yaml',
                      str(profiles.BOARDS['cyd'].relative_to(ROOT)), 'packages/features/not-included-yet.yaml',
                      'screen_manager/Dockerfile', 'web/wasm/firmware_preview.cpp', 'web/wasm/build.sh'):
@@ -183,7 +183,7 @@ class WhatAChangeReaches(unittest.TestCase):
                     mock.patch.object(affected_boards, 'only_comments', return_value=False), \
                     contextlib.redirect_stdout(out):
                 return affected_boards.run(['--app-only', '--base', 'HEAD']), out.getvalue()
-        self.assertEqual(run(['web/src/App.vue', 'screen_manager/app/core.py'])[0], 0)
+        self.assertEqual(run(['web/src/App.vue', 'screen_manager/app/core/versions.py'])[0], 0)
         status, said = run(['web/src/App.vue', 'packages/core.yaml'])
         self.assertEqual(status, 1)
         self.assertIn('  packages/core.yaml', said)
@@ -248,7 +248,7 @@ class TheReleasePlan(unittest.TestCase):
             self.assertNotIn('(set:', affected_boards.plan(reach(fourb), read_base=tree('0.4.0', '0.4.2')))
 
     def test_no_firmware_is_an_app_release(self):
-        text = affected_boards.plan(reach('screen_manager/app/core.py'))
+        text = affected_boards.plan(reach('screen_manager/app/core/versions.py'))
         self.assertIn('App and editor only', text)
         self.assertIn(f'(firmware {FIRMWARE_VERSION})', text)
         self.assertNotIn('--firmware --board', text)
@@ -299,7 +299,7 @@ class TheReleasePlan(unittest.TestCase):
         self.assertNotIn('uv run', text, 'the packages promise the app\'s ESPHome: no build on an older one')
 
     def test_an_app_release_builds_nothing_on_the_oldest_esphome(self):
-        self.assertNotIn('uv run', affected_boards.plan(reach('screen_manager/app/core.py')))
+        self.assertNotIn('uv run', affected_boards.plan(reach('screen_manager/app/core/versions.py')))
 
 
 

@@ -64,6 +64,6 @@ is sized from that reading for that chip (32 KB is ESPHome's ceiling), and a bud
 
 ## Pointers
 
-`components/smart_display/page_receiver.cpp` (receive), `loop_stack.h`, `packages/core.yaml` (show_tile_page_soon,
+`components/smart_display/page_receiver.cpp` (receive, and its readers in `receive_*.h`), `loop_stack.h`, `packages/core.yaml` (show_tile_page_soon,
 open_page, go_home, Loop Stack Free), `packages/hardware/esp-idf.yaml`, `tools/stack_chains.py`, docs/ARCHITECTURE.md
 "The loop's stack".

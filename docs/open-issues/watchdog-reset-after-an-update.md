@@ -32,7 +32,7 @@ this screen's layout, and it is older than firmware 0.64.0.
    stop), and the watchdog ends it. The screen then loses a few seconds, and a settings write at that moment could
    be lost.
 2. ESPHome reports this reset reason on an ESP32-S3 for a restart that went well, and nothing hangs. Then the app's
-   list of harmless reasons (`HARMLESS_RESETS` in `screen_manager/app/reports.py`) lacks a case, for this chip only.
+   list of harmless reasons (`HARMLESS_RESETS` in `screen_manager/app/reports/crashes.py`) lacks a case, for this chip only.
 3. Only this screen: one of its plugins holds the restart.
 
 2026-12-12: ESPHome names candidate 2 itself. `debug_esp32.cpp` of 2026.11.1 says that on some ESP32-S3
@@ -50,5 +50,5 @@ by one decides candidate 3.
 
 ## Pointers
 
-- `screen_manager/app/reports.py`: `crash_summary`, `HARMLESS_RESETS`, the capture after a restart.
+- `screen_manager/app/reports/crashes.py`: `crash_summary`, `HARMLESS_RESETS`, the capture after a restart.
 - ESPHome's `debug` component: the reset reason's words. `ota` and `App.safe_reboot()`: the restart after an update.

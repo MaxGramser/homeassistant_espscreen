@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'screen_manager/app'))
-from server import KEEPALIVE_SECONDS
+from manager.delivery import KEEPALIVE_SECONDS
 from core import validate_layout, state_message, packets
 from firmware import Firmware
 # The module, not the class: a TestCase imported by name runs its tests a second time in this module.
@@ -43,7 +43,7 @@ class FirmwareJobs(unittest.IsolatedAsyncioTestCase):
   with tempfile.TemporaryDirectory() as tmp:
    f=Firmware(tmp,tmp);f.create({'board':'guition','name':'test','friendly_name':'Test','wifi_ssid':'homewifi','wifi_password':'secretwifi'})
    async def waiting(*args):await asyncio.sleep(20)
-   with patch('firmware.shutil.which',return_value='/bin/esphome'),patch.object(f,'run',side_effect=waiting):
+   with patch('shutil.which',return_value='/bin/esphome'),patch.object(f,'run',side_effect=waiting):
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'1.2.3.4;evil'})
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'/dev/unknown'})
     f.start({'file':'test.yaml','action':'validate'})
@@ -63,7 +63,7 @@ class SpecialTiles(unittest.TestCase):
  def test_new_domains_displays_and_wide_option(self):
   from core import extras, min_firmware
   from zoneinfo import ZoneInfo
-  layout=validate_layout({'title':'T','tiles':[{'entity':'screen.clock','options':{'display':'analog','size':'wide'}},{'entity':'sun.sun'},{'entity':'timer.egg'},{'entity':'person.max'},
+  layout=validate_layout({'title':'T','tiles':[{'entity':'screen.clock','options':{'display':'analog','size':'wide'}},{'entity':'sun.sun'},{'entity':'timer.egg'},{'entity':'person.alex'},
    {'entity':'weather.home','options':{'display':'forecast'}},{'entity':'sensor.t','options':{'display':'graph','size':'wide'}}]})
   self.assertEqual(layout['tiles'][4]['options'],{'display':'forecast','size':'wide'},'forecast forces a wide card')
   self.assertEqual(validate_layout({'title':'T','tiles':[{'entity':'sun.sun','options':{'display':'sunpath'}}]})['tiles'][0]['options'],{'display':'sunpath','size':'wide'})

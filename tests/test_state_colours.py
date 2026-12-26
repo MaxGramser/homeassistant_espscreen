@@ -8,7 +8,7 @@ weather condition and a lamp's contrast rule); tests/test_theme.cpp holds Home A
 web/wasm/test_state_look.mjs reads the real cards (off is grey, on is coloured, a lamp's own colour, a slider, an airco
 that is off, a card over the whole page). Here: the add-on's side, the top bar.
 """
-from firmware_sources import runtime_source
+from firmware_sources import runtime_source, tight
 import sys
 import unittest
 from pathlib import Path
@@ -41,8 +41,8 @@ class StateColours(unittest.TestCase):
     def test_a_camera_picture_smaller_than_its_card_is_dark_around_it(self):
         # Kept as a quote: the firmware preview asks no picture for a camera tile, so it cannot show a picture smaller
         # than its card (the picture cap, firmware 0.9.0) yet; to be replaced by the host render (tools/render).
-        self.assertIn('press_ground(w.tile,letterboxed(w)?theme::color(theme::CAMERA_PAGE):lv_color_hex(theme::surface(',
-                      runtime_source())
+        self.assertIn(tight('press_ground(w.tile, letterbox ? theme::color(theme::CAMERA_PAGE) : lv_color_hex(theme::surface('),
+                      tight(runtime_source()))
 
 
 if __name__ == '__main__':

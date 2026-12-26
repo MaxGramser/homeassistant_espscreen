@@ -1,4 +1,4 @@
-/** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+/** The cards built into a screen, with no Home Assistant entity of their own (core/tiles.py BUILTIN, the page tiles aside). */
 import type { SignalSource } from "./model/signals";
 import type { ScreenStorage } from "./model/storage";
 
@@ -505,7 +505,7 @@ export type Build = {
   id?: number; by: "update" | "plugins" | "icons" | "install"; state: "queued" | "running"; place?: number; file?: string | null;
   stage?: string | null; phase?: string | null; plugins?: string[];
 } & ServerSide;
-// Where a build's compile runs (the add-on's build_server.py): `server` with the build server's name and its step
+// Where a build's compile runs (the add-on's build_server/): `server` with the build server's name and its step
 // (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>).
 export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null };
 export type BuildServerStep = "bundle" | "send" | "queued" | "build" | "fetch";
@@ -520,6 +520,8 @@ export type BuildServerView = {
   building: { file: string; phase: BuildServerStep; started: number } | null;
   // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
   last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
+  // Whether builds come back with their debug information, and the screens whose last build left it here.
+  symbols?: boolean; kept?: { name: string; bytes: number }[];
 };
 // What Look it up finds at an address: the server's name, its ESPHome, its fingerprint, and whether it wants the one-time
 // key a headless server prints.
@@ -535,6 +537,8 @@ export type LineBuild = {
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];
   place?: number; after?: string | null; stage?: string | null; memory?: import("./model/install-progress").BuildMemory | null;
   reason?: string | null;
+  // The firmware GitHub made ahead goes on (docs/PREBUILT.md): fetched and filled in, not compiled.
+  prebuilt?: boolean;
   // The key of its log kept on disk (build_logs.py), from its first ESPHome step: buildLogHref downloads it.
   log?: string | null;
   // An ended plugin build: whether the screen said after its restart that it runs what was built (null: it could not
@@ -570,7 +574,7 @@ export type Inventory = {
   // The add-on's build line (build_queue.py, docs/BUILDS.md): what runs, what waits and the last that ended (newest
   // first), from the same look at the line as `builds`, in every live answer.
   line?: LineBuild[];
-  // The build server (build_server.py, docs/BUILDS.md "On a build server"), in every live answer.
+  // The build server (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
   build_server?: BuildServerView;
   // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
   esphome?: string | null;

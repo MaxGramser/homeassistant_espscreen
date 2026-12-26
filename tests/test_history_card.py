@@ -284,7 +284,7 @@ class Requests(unittest.IsolatedAsyncioTestCase):
 
     def manager(self, tmp, firmware='0.2.51', extra_tiles=()):
         import test_scaling
-        from server import Manager
+        from manager import Manager
         ha = test_scaling.fake_ha(firmware=firmware)
         ha.states['binary_sensor.door'] = {'state': 'off', 'attributes': {'device_class': 'door'}}
         ha.states['light.a']['attributes']['brightness'] = 100

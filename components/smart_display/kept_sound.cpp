@@ -20,7 +20,10 @@ void Kept::want(const std::string &link, std::function<void()> before_swap) {
   asked_ = esphome::millis();
   const bool asked = file_fetch::get(link, MOST, [this, name, before_swap](bool ok, uint8_t *data, size_t size) {
     if (wanted_ == name) wanted_.clear();
-    if (!ok) { ESP_LOGW(TAG, "%s %s did not come", what_, name.c_str()); return; }
+    if (!ok) {
+      ESP_LOGW(TAG, "%s %s did not come", what_, name.c_str());
+      return;
+    }
     const wav::Sound w = wav::read(data, size);
     if (!w.ok || w.bits != 16 || w.channels > 2 || w.rate < 8000 || w.rate > 48000) {
       ESP_LOGW(TAG, "%s %s is no 16-bit sound", what_, name.c_str());

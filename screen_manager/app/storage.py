@@ -871,14 +871,16 @@ class Storage:
     async def _names(self, inbox, upload):
         """The names taken where a file goes, and by the files before it in line. A screen that is away says nothing: the
         screen itself refuses a name that is taken."""
-        desk = self.desk(inbox)
-        ahead = [one.name for one in desk.uploads.values() if one is not upload and one.folder == upload.folder and one.job]
         try:
             if upload.album:
-                return ahead + [one['name'] for one in await self._album(inbox) if one['_path'].rpartition('/')[0] == PHOTOS]
-            return ahead + [one['n'] for one in (await self.ask(inbox, 'list', upload.folder, deep=False, most=MAX_ENTRIES))['entries']]
+                there = [one['name'] for one in await self._album(inbox) if one['_path'].rpartition('/')[0] == PHOTOS]
+            else:
+                there = [one['n'] for one in (await self.ask(inbox, 'list', upload.folder, deep=False, most=MAX_ENTRIES))['entries']]
         except Fault:
-            return ahead
+            there = []
+        # Read after the card answered: another file may have taken its place in line, and its name, in the meantime.
+        return there + [one.name for one in self.desk(inbox).uploads.values()
+                        if one is not upload and one.folder == upload.folder and one.job]
 
     def _landed(self, desk, upload, job, stamp):
         """A photo that is on the card joins the album the app knows, with its small picture, so the page shows it at once

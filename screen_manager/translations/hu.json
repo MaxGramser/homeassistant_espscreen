@@ -237,8 +237,7 @@
       "refused": "Elutasítva",
       "command_sent": "Parancs elküldve...",
       "updating": "Frissítés...",
-      "confirmed": "A Home Assistant megerősítette",
-      "no_answer": "Nincs válasz"
+      "no_response": "Nincs válasz"
     },
     "alert": {
       "notification": "Értesítés",
@@ -1011,7 +1010,13 @@
         "build_ended": "Ez a fordítás már befejeződött.",
         "log_gone": "Ezt a fordítási naplót már nem őrizzük.",
         "friendly_name_quote": "A kijelző neve nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
-        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez."
+        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez.",
+        "prebuilt": {
+          "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Próbáld később, vagy készítsd el magad.",
+          "missing": "A gyors kezdés most nem érhető el. Készítsd el magad.",
+          "language": "A gyors kezdésben nincsenek meg a nyelved betűi. Készítsd el magad.",
+          "revision": "A gyors kezdés nem illik az ezen a panelen lévő chiphez. Készítsd el magad."
+        }
       },
       "updates": {
         "automatic": "Kapcsold be vagy ki az automatikus frissítéseket.",
@@ -1440,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Érintési hang",
-          "hint": "Rövid kattanás, amint a képernyő érintést vagy gombot érzékel, még mielőtt az e-papír kirajzolná a választ."
+          "hint": "Rövid kattanás, amint a képernyő érintést vagy gombot érzékel."
         },
         "greys": {
           "label": "Szürkeárnyalatok",
@@ -2054,7 +2059,10 @@
         "downloaded": "Firmware letöltve. Tedd fel a kijelzőre az ESPHome Webbel.",
         "not_flashed": "Még nincs telepítve: Firmware és USB → {file}.",
         "adding": "A Wi-Fi-n van. Előkészítés...",
-        "failed": "A Tessera nem tudja magától hozzáadni a Home Assistanthez. Add hozzá a Beállítások → Eszközök és szolgáltatások alatt, a lenti API-kulccsal."
+        "failed": "A Tessera nem tudja magától hozzáadni a Home Assistanthez. Add hozzá a Beállítások → Eszközök és szolgáltatások alatt, a lenti API-kulccsal.",
+        "broken_off": "Még nincs a kijelzőn.",
+        "stopped": "A telepítés leállt.",
+        "resume": "Telepítés folytatása"
       },
       "copy_api_key": "API-kulcs másolása",
       "files": "Képernyőfájlok letöltése",
@@ -4194,6 +4202,10 @@
         "mismatch_text": "{name} más ujjlenyomattal válaszolt, mint amit ellenőriztél. Ha újratelepítetted, párosítsd újra.",
         "send": "Kijelzők fordítása ezen a szerveren",
         "send_hint": "Kikapcsolva, vagy ha a szerver nem érhető el: a fordítások itt futnak.",
+        "symbols": "Hibakeresési adatok megőrzése",
+        "symbols_hint": "Egy összeomlás okának megtalálásához. Kapcsold be, és frissítsd a kijelzőt: a következő összeomlás olvasásához szükséges fájl itt marad. A letöltés tovább tart.",
+        "symbols_kept": "A legutóbbi fordításból megőrizve. Ezek a fájlok tartalmazzák a Wi-Fi-jelszavadat és a kijelző kulcsait: csak olyannal oszd meg, akiben megbízol.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "ESPHome {version} verzióval fordít, ugyanazzal, mint a Tessera.",
         "version_other": "ESPHome {ours} verzióval fordít, amit a Tessera használ. A szerver egyszer telepíti a saját {theirs} verziója mellé.",
         "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért minden kijelző itt fordul le, ami sokkal tovább tart. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra. Lent látható, mit jelzett a szerver: ha egyáltalán nem tudja telepíteni ezt az ESPHome-ot, használj másik számítógépet fordítószerverként.",
@@ -4357,10 +4369,10 @@
         "PANEL": "Kijelzőpanel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
+        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válassz egy másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
         "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
-        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."
+        "PANEL": "Szinte mindig a GX a jó: a Seeed 2025 júliusa óta ezzel építi. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4550,23 +4562,32 @@
         },
         "lead": {
           "build": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Bezárhatod ezt az ablakot: tovább fut.",
-          "build_browser": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Hagyd nyitva ezt az oldalt: amint kész a szoftver, ez teszi fel a kijelzőre.",
+          "build_browser": "Ez általában 5-20 percig tart, az első alkalommal a leghosszabban. Hagyd nyitva a Tesserát: amint kész a szoftver, ez teszi fel a kijelzőre.",
           "write": "Hagyd bedugva a kábelt, amíg ez be nem fejeződik.",
           "write_self": "Töltsd le a fájlt, és told fel a kijelzőre az ESPHome Weben keresztül. Ez az oldal akkor látja a kijelzőt, amint csatlakozik a Wi-Fi-dhez.",
           "wifi": "Elindul, és csatlakozik a Wi-Fi-dhez. Ez általában egy percnél is rövidebb ideig tart.",
           "wifi_calibrate": "Elindul, és csatlakozik a Wi-Fi-dhez. Először megkér, hogy koppints néhány célkeresztre a kijelzőn: így tanulja meg, hol van az ujjad.",
-          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd."
+          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd.",
+          "build_quick": "A kész szoftver letöltődik, és megkapja a kijelző nevét és Wi-Fi-jét. Ez általában egy percnél rövidebb."
         },
         "steps": {
           "build": "Szoftver készítése",
           "write": "Feltöltés a kijelzőre",
           "write_self": "Te tolod fel a kijelzőre",
           "wifi": "Indulás és csatlakozás a Wi-Fi-dhez",
-          "ha": "Hozzáadás a Home Assistanthoz"
+          "ha": "Hozzáadás a Home Assistanthoz",
+          "build_quick": "A szoftver előkészítése"
         },
         "may_close": "bezárhatod ezt az ablakot",
-        "keep_open_title": "Hagyd nyitva ezt az oldalt",
-        "keep_open": "Ez az oldal maga tölti fel a szoftvert a kijelzőre, amint elkészült. Ha bezárod ezt a lapot, elhagyod az oldalt vagy a számítógép alvó módba lép, semmi sem íródik ki. Az USB-kábelt is hagyd bedugva.",
+        "keep_open_title": "Hagyd nyitva a Tesserát",
+        "keep_open": "Nyugodtan nézz körül a Tesserában: ez közben folytatódik. Ha bezárod ezt a lapot, mást nyitsz meg a Home Assistantban vagy a számítógép alvó módba lép, leáll. Az USB-kábelt is hagyd bedugva.",
+        "goes_on": "{name}: a háttérben folytatódik. Hagyd nyitva a Tesserát.",
+        "back_to": "Vissza a telepítéshez",
+        "stopped": "{name}: a telepítés leállt.",
+        "resume_title": "{name} még nincs kész",
+        "resume_lead": "Ami már elkészült, megmaradt. Csatlakoztasd a kijelzőt USB-kábellel ehhez a számítógéphez, és folytasd.",
+        "resume_go": "Csatlakozás és folytatás",
+        "resume_later": "Később",
         "show_log": "Mi történik pontosan",
         "to_pages": "Oldalak létrehozása",
         "another": "Újabb kijelző hozzáadása",
@@ -4575,6 +4596,31 @@
           "wifi": "A Wi-Fi-hálózatodon",
           "ha": "A Home Assistantben",
           "actions": "Vezérelheti az otthonodat"
+        },
+        "way": {
+          "title": "Hogyan szeretnéd telepíteni?",
+          "lead": "A kijelző szoftvere készen áll. A gyors kezdés a legjobb, hacsak nem szeretnél rögtön bővítményeket, vagy nincs saját YAML-od.",
+          "lead_build": "A kijelző szoftvere először elkészül neked. Ugyanolyan jól működik, csak tovább tart.",
+          "quick": "Gyors kezdés",
+          "quick_detail": "Kész szoftver, néhány perc alatt a kijelzőn.",
+          "recommended": "Ajánlott",
+          "build": "Saját készítés",
+          "build_detail": "Először elkészül ehhez a kijelzőhöz, aztán települ.",
+          "build_instead": "Mégis saját készítés",
+          "points": {
+            "ready": "Semmit sem kell elkészíteni, ezért nagyon gyorsan települ",
+            "own": "Megkapja a kijelző nevét, Wi-Fi-jét és nyelvét",
+            "camera": "A Screen camera benne van",
+            "later": "Bővítményeket később is hozzáadhatsz, egy frissítéssel",
+            "plugins": "Válassz most bővítményeket, és rögtön benne lesznek",
+            "override": "Saját YAML-hoz (helyi override) ez kell",
+            "slow": "Lassú: gyakran 5–20 perc, mire települhet"
+          },
+          "why": {
+            "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
+            "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",
+            "language": "A gyors kezdésben nincsenek meg a nyelved betűi, ezért ez a kijelző saját szoftvert kap."
+          }
         }
       },
       "no_usb": {
@@ -5055,7 +5101,9 @@
       },
       "group_ha": "A Home Assistant-géphez csatlakoztatva",
       "group_here": "Ehhez a számítógéphez csatlakoztatva",
-      "group_wifi": "Wi-Fi-n keresztül"
+      "group_wifi": "Wi-Fi-n keresztül",
+      "only_usb": "Nincs a kijelződ a listában? A böngésző most csak az USB-portokat mutatja.",
+      "every_port": "Minden port mutatása"
     },
     "first_drawing": {
       "tiles": "A csempék előkészítése",

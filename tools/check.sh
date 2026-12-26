@@ -174,6 +174,8 @@ cpp_tests() {
   ((total > 0 && good == total))
 }
 
+# The firmware's C++ is laid out by .clang-format; python3 tools/format_cpp.py does it.
+cpp_laid_out() { cd "$ROOT" && "$PYTHON" tools/format_cpp.py --check; }
 packages_current() { cd "$ROOT" && "$PYTHON" tools/check_packages.py; }
 icons_current() { cd "$ROOT" && "$PYTHON" tools/generate_icons.py --check; }
 # The tile catalogue (docs/CATALOGUE.md): what each entity type can do, from catalogue/*.yaml to what the add-on, the
@@ -278,6 +280,7 @@ esphome_version() {
 # copy of each profile compiles in a temporary checkout/ folder with placeholder secrets of the same length as real ones,
 # beside links to this tree's components, fonts and packages (the shared core and the board files the profile includes,
 # which a checkout entry names as ../packages): this commit's code, never GitHub's main, never the real secrets.yaml.
+PLUGIN_BOARDS=(cyd guition)  # the boards also built with a plugin in them (compile_plugin)
 prepare_profiles() {
   local root="$WORK/config" config="$WORK/config/checkout" board file
   mkdir -p "$config" && ln -s "$ROOT/components" "$root/components" && ln -s "$ROOT/fonts" "$root/fonts" \
@@ -315,26 +318,29 @@ EOF
       return 1
     fi
   done < <(board_entries)
-  # The Guition with the host probe plugin (tests/fixtures/plugins/host_probe) in it, the way the app builds a screen
+  # The Guition and the CYD with the host probe plugin (tests/fixtures/plugins/host_probe) in it, the way the app builds a screen
   # with plugins (plugins.Plugins.sidecar: its plugin.yaml as a package, its components as a local source): a change to
-  # the plugin API that no plugin builds against any more fails here, on the add-on's ESPHome, before a release.
-  if [[ -f "$config/check-guition.yaml" ]]; then
-    cat > "$config/check-plugin.yaml" <<EOF2 || return 1
-# The Guition with the host probe plugin in it (tools/check.sh, docs/TESTING.md "2. Firmware builds").
+  # the plugin API that no plugin builds against any more fails here, on the add-on's ESPHome, before a release. The CYD
+  # is the one a plugin's code pushes out of the Xtensa literal range first (GitHub #616).
+  for board in "${PLUGIN_BOARDS[@]}"; do
+    [[ -f "$config/check-$board.yaml" ]] || continue
+    cat > "$config/check-plugin-$board.yaml" <<EOF2 || return 1
+# The $board with the host probe plugin in it (tools/check.sh, docs/TESTING.md "2. Firmware builds").
 packages:
-  screen: !include check-guition.yaml
+  screen: !include check-$board.yaml
   plugin_host_probe: !include $ROOT/tests/fixtures/plugins/host_probe/plugin.yaml
 external_components:
   - source: {type: local, path: $ROOT/tests/fixtures/plugins/host_probe/components}
 EOF2
-  fi
+  done
   echo "Check profiles in $config"
 }
 
+# compile_plugin BOARD: one of PLUGIN_BOARDS with the host probe plugin in it.
 compile_plugin() {
   cd "$WORK/config/checkout" || return 1
-  "${ESPHOME_CMD[@]}" -s DEVICE_NAME check-plugin -s DEVICE_FRIENDLY_NAME "Check plugin" compile check-plugin.yaml || return 1
-  note "the Guition with host_probe"
+  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-plugin-$1" -s DEVICE_FRIENDLY_NAME "Check plugin $1" compile "check-plugin-$1.yaml" || return 1
+  note "$1 with host_probe"
 }
 
 # The boards that ship and their checkout entries, one "board entry" per line (tools/profiles.py is the one list).
@@ -362,10 +368,15 @@ older_version() {  # older_version A B -> true when A is older than B
   [[ $1 != "$2" ]] && [[ $(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1) == "$1" ]]
 }
 
-compile_board() {  # compile_board <board>
-  local board=$1
+# compile_board BOARD: a board sold with two sizes of flash (the Waveshare 4.3) is built for the smallest, whose update slot
+# is the one its firmware outgrows first. Until 2026-12-24 only the 16 MB build was made here, and 0.4.125 to 0.4.129 did not
+# fit the 8 MB board (GitHub #618).
+compile_board() {
+  local board=$1 flash size=()
+  flash=$(cd "$ROOT" && "$PYTHON" -c 'import sys; sys.path.insert(0, "tools"); import profiles; print(profiles.smallest_flash(sys.argv[1]))' "$board") || return 1
+  [[ -z $flash ]] || { size=(-s FLASH_SIZE "$flash"); echo "$board is built for $flash of flash, its smallest"; }
   cd "$WORK/config/checkout" || return 1
-  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
+  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" ${size[@]+"${size[@]}"} compile "check-$board.yaml" || return 1
   flash_report "$board"
 }
 
@@ -528,6 +539,7 @@ if ((want_fast)); then
   run "Python tests" python_tests
   run "C++ tests" cpp_tests
   run "Packages fit together" packages_current
+  run "C++ laid out" cpp_laid_out
   run "Board shapes for the manager" shapes_current
   run "Entry files of every board" entries_current
   run "Issue template boards" issue_templates_current
@@ -624,11 +636,15 @@ if ((want_firmware)); then
       fi
       run "Firmware: $board" compile_board "$board"
       if ((last_ok)); then run "Literal margin: $board" literal_margin "$board"; fi
-      if [[ $board == guition ]]; then
-        if ((last_ok)); then run "Firmware: a plugin in the Guition" compile_plugin; else skip "Firmware: a plugin in the Guition" "no build"; fi
-      fi
+      board_ok=$last_ok
       if [[ " ${small_flash[*]} " == *" $board "* ]]; then
-        if ((last_ok)); then run "Flash budget: $board" flash_budget "$board"; built_small+=("$board"); else skip "Flash budget: $board" "no build"; fi
+        if ((board_ok)); then run "Flash budget: $board" flash_budget "$board"; built_small+=("$board"); else skip "Flash budget: $board" "no build"; fi
+      fi
+      if [[ " ${PLUGIN_BOARDS[*]} " == *" $board "* ]]; then
+        if ((board_ok)); then
+          run "Firmware: a plugin in $board" compile_plugin "$board"
+          if ((last_ok)); then run "Literal margin: a plugin in $board" literal_margin "plugin-$board"; fi
+        else skip "Firmware: a plugin in $board" "no build"; fi
       fi
     done < <(board_entries)
     # With a board of 4 MB among them, the bridge those boards may need.

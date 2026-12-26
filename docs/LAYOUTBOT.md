@@ -7,7 +7,7 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 | Part | Source | Test |
 | --- | --- | --- |
 | The question, the checked plan and the split by screen | `screen_manager/app/layoutbot.py` | `tests/test_layoutbot.py` |
-| The route | `layoutbot_ask` in `screen_manager/app/server.py` (`POST api/screens/<id>/layoutbot`) | |
+| The route | `screen_manager/app/routes/layoutbot.py` (`POST api/screens/<id>/layoutbot`) | |
 | The plan placed in a draft | `web/src/model/layoutbot.ts` (applyPlan) over `web/src/model/placement.ts` (placeUnits) | `web/tests/layoutbot-plan.spec.ts` |
 | Restructuring a page or the screen | `layoutbot.restructured`, `web/src/model/layoutbot.ts` (applyRestructure) | `tests/test_layoutbot.py`, `web/tests/layoutbot-restructure.spec.ts` |
 | What a screen takes, for the open one and the others | `web/src/editor/layoutbot.ts` | |

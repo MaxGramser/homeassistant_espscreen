@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, installStages, nameClash, portLabel, portName, profileRequest, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -71,8 +71,15 @@ describe("how the firmware gets onto it", () => {
     expect(installStages({ model: false, hang: false, plugins: false, wifi: false })).toEqual(["board", "name", "cable", "connect"]);
     expect(installStages({ model: true, hang: true, plugins: true, wifi: true }))
       .toEqual(["board", "model", "name", "hang", "plugins", "wifi", "cable", "connect"]);
+    // How the software gets made comes before the plugins: the quick start brings its own, so that step can fall away.
+    expect(installStages({ model: false, hang: true, way: true, plugins: false, wifi: false })).toEqual(["board", "name", "hang", "way", "cable", "connect"]);
     // The cable is in this computer to begin with only where this browser can write a board.
     expect([firstCable("ok"), firstCable("insecure"), firstCable("unsupported")]).toEqual(["here", "ha", "ha"]);
+  });
+
+  it("offers the quick start only for the screen it was made for (docs/PREBUILT.md)", () => {
+    expect(prebuiltPath("guition", {})).toBe("boards/guition/prebuilt");
+    expect(prebuiltPath("sensecapd1", { PANEL: "DX" })).toBe("boards/sensecapd1/prebuilt?PANEL=DX");
   });
 
   it("names a port by itself, and keeps what is certainly not a screen out of the way", () => {

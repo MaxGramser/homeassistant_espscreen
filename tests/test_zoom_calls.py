@@ -24,7 +24,7 @@ if HAS_AIOHTTP:
     from aiohttp import web
     import live_stream
     import picture_links
-    from server import Manager
+    from manager import Manager
 
 KEY, NOW, MEETING = 'k' * 40, 1_800_000_000, 'zoom:123456789'
 

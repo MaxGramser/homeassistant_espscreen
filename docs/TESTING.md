@@ -47,6 +47,19 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   floor. A new catalogue type fails it until it has a case; what the firmware does today that it would flag is listed
   in its `KNOWN` and `TOUCH_FLOORS` with the code behind it. Without Node or the preview it is skipped on a laptop and
   fails in CI, and a preview older than the firmware sources fails everywhere.
+- **Two builds held against each other** (`tools/compare_glass.py`, by hand): for a change of how the code is built and
+  not of what a screen shows. It takes the preview of another commit out of Git, so there is always a "before", and
+  compares it with the working copy's to the pixel: every card of the layout audit on every board, light, dark and in
+  ink, and on a handful of glasses every key and slider of a tile, of its card and of what the card opens, pressed by a
+  finger (`web/wasm/glass_walk.mjs`): how it looks under the finger, what stands on the glass after it, and which
+  actions went to Home Assistant. `--quick` is three minutes of it; `--out <folder>` makes pictures of what differs.
+  A refactoring ends with "0 differ", or with each difference named in its commit. It does not look at the starting
+  screen, the settings or the energy history: hold those against each other by hand, or with tools/render.
+  With `--held` it holds one build against itself: a quick finger on every key against one that stays 0.7 s. What is
+  left is what a hold means of its own (a tile's card, - and +, a letter's accents, a to-do item).
+- **How the firmware's code is written** (`tests/test_firmware_rules.py`, `tests/test_kit.py`, `tools/format_cpp.py
+  --check`): one layout for every C++ file, no key, slider or row of choices made outside the kit (what is still made by
+  hand is counted, and the count only goes down), and the rules the compiler does not know.
 - **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
   inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
   draw there (docs/PAPER.md).
@@ -153,10 +166,11 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   board, it builds the sample of four in `tools/profiles.py` `SAMPLE` instead (the CYD and the Guition always, and two
   that differ in chip, flash or glass). `--affected --every-board` builds them all.
 - `--sample` builds the sample directly, and `--board <key>` (repeatable) one board.
-- Whenever the Guition is among the boards built, the plugin host goes with it: `check-plugin.yaml` is the Guition's
-  entry with the host probe plugin (`tests/fixtures/plugins/host_probe`) in it, built the way the app builds a screen
-  with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
-  on the add-on's ESPHome, before a release instead of on a screen.
+- Whenever the CYD or the Guition is among the boards built (`PLUGIN_BOARDS`), it is built once more with a plugin and
+  its literal margin measured again: `check-plugin-<board>.yaml` is the board's entry with the host probe plugin
+  (`tests/fixtures/plugins/host_probe`) in it, built the way the app builds a screen with plugins. A change to the
+  plugin API that no plugin builds against any more (a signature, a name) fails here, on the add-on's ESPHome, before
+  a release instead of on a screen.
 - CI's firmware job builds with the ESPHome the add-on ships, the one a screen builds with (docs/RELEASING.md,
   "ESPHome versions"): on a release's commit the sample, beside the checks, which is what a release waits for; on main,
   after the release, every board the release reaches (`--affected --every-board`); on a pull request the boards it

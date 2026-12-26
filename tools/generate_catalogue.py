@@ -399,7 +399,10 @@ def header(catalogue):
              '// The entity types a screen draws, and Home Assistant\'s feature bits of each by the names its source gives them',
              '// (catalogue/_ha.json, read from Home Assistant core by tools/read_ha_source.py), so no firmware code counts bits by hand.',
              '#include <cstdint>', '', 'namespace tile_catalogue {', '',
-             '// Every type a tile can show, the screen\'s own cards (screen.*) included.',
+             '// Every type a tile can show, the screen\'s own cards (screen.*) included, by its Home Assistant domain; OTHER is one',
+             '// this firmware does not know, PLUGIN a tile a plugin draws (it has no entity).',
+             'enum class Domain : uint8_t { ' + ', '.join([d.upper() for d in catalogue['domains']] + ['PLUGIN', 'OTHER']) + ' };',
+             '// Their names, in the order of the enum.',
              'inline constexpr const char *DOMAINS[] = {' + ', '.join(f'"{d}"' for d in catalogue['domains']) + '};', '']
     lines += ['// What one tile of each type keeps in the memory inside the chip besides the tile itself, in bytes, measured on a board',
               '// with PSRAM, and whether it keeps a block of extras (catalogue `memory`, docs/TILE_MEMORY.md): tile_memory.h works out',
@@ -421,13 +424,13 @@ def header(catalogue):
                   for data in catalogue['domains'].values() for e, price in data.get('cards', {}).items()) + '};', '']
     lines += ['// The direct controls each type has on a tile (catalogue `controls`), in the catalogue\'s order: a panel is drawn',
               '// only for a control its type has (tile_controls::has_control, panel_available).',
-              'struct Control { const char *domain; const char *key; };',
+              'struct Control { Domain domain; const char *key; };',
               'inline constexpr Control CONTROLS[] = {' + ', '.join(
-                  f'{{"{d}", "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
+                  f'{{Domain::{d.upper()}, "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
               '// Which of its controls the small slider beside a tile\'s name is, per type that has one (catalogue `inline`',
               '// `control`, tile_controls::inline_kind).',
               'inline constexpr Control INLINE[] = {' + ', '.join(
-                  f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+                  f'{{Domain::{d.upper()}, "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
     lines += ['// The clock\'s faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).',
               'inline constexpr const char *CLOCK_SECONDS[] = {' + ', '.join(
                   f'"{key}"' for key in catalogue['domains']['screen'].get('clock', {}).get('seconds', [])) + '};', '']

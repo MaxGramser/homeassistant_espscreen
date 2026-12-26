@@ -21,7 +21,7 @@ from core import (DEFAULT_GRID, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, ap
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 WIDE = Grid(3, 3)      # the Waveshare 800 x 480
 TALL = Grid(1, 4)      # a CYD in portrait, one column

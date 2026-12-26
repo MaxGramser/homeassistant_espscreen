@@ -1,4 +1,4 @@
-"""My screen doesn't work right (app 0.4.91): the troubleshooting report, reports.py and redaction.py."""
+"""My screen doesn't work right (app 0.4.91): the troubleshooting report, reports/ and redaction.py."""
 import asyncio
 import importlib.util
 import io
@@ -19,7 +19,8 @@ import reports  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 
@@ -326,20 +327,20 @@ class PluginLines(unittest.TestCase):
     INSTALLED = [{'id': 'buienradar', 'version': '0.3.6', 'state': 'active'}, {'id': 'timers', 'version': '0.2.1', 'state': 'failed'}]
 
     def test_a_hello_lists_what_runs_beside_what_is_installed(self):
-        lines = reports.Reports._plugin_lines({'plugins_installed': self.INSTALLED, 'plugins_source': 'hello',
+        lines = reports.plugin_lines({'plugins_installed': self.INSTALLED, 'plugins_source': 'hello',
                                                'plugins': [{'id': 'buienradar', 'version': '0.3.6'}]})
         self.assertEqual(lines, ['- Plugins installed: buienradar 0.3.6, timers 0.2.1 (failed)',
                                  "- Plugins running (the screen's hello): buienradar 0.3.6"])
 
     def test_without_a_hello_the_installed_ones_stand_in_and_the_report_says_so(self):
         summary = {'plugins_installed': self.INSTALLED, 'plugins_source': 'installed',
-                   'plugins': reports.Reports._plugin_summary(self.INSTALLED)}
+                   'plugins': reports.plugin_summary(self.INSTALLED)}
         self.assertEqual(summary['plugins'], [{'id': 'buienradar', 'version': '0.3.6'}, {'id': 'timers', 'version': '0.2.1'}])
-        self.assertEqual(reports.Reports._plugin_lines(summary)[1],
+        self.assertEqual(reports.plugin_lines(summary)[1],
                          "- Plugins running (the screen's hello): not heard (the screen said no hello while the report was made; the installed ones stand in)")
 
     def test_a_screen_without_plugins_says_none_twice(self):
-        self.assertEqual(reports.Reports._plugin_lines({'plugins': [], 'plugins_installed': [], 'plugins_source': None}),
+        self.assertEqual(reports.plugin_lines({'plugins': [], 'plugins_installed': [], 'plugins_source': None}),
                          ['- Plugins installed: none', "- Plugins running (the screen's hello): none"])
 
 
@@ -358,7 +359,7 @@ class DeviceSensors(unittest.TestCase):
                   'text_sensor.b_wifi_co_processor': {'state': 'ESP-Hosted 2.12.12 (host 2.12.12)'}}
         service = reports.Reports.__new__(reports.Reports)
         service.manager = types.SimpleNamespace(ha=types.SimpleNamespace(registry=registry, states=states))
-        self.assertEqual(service._device_sensors({'device_id': 'a'}),
+        self.assertEqual(service.device_sensors({'device_id': 'a'}),
                          {'heap free': '236132.0', 'wi-fi co-processor': 'ESP-Hosted 2.3.2 (host 2.12.12)',
                           'loop stack free': '152.0'})
 
@@ -405,7 +406,7 @@ class TheRoute(unittest.IsolatedAsyncioTestCase):
                             plugin_api='0.18', plugins=[{'id': 'timers', 'version': '0.2.1', 'tiles': ['timer']}])
                     await gate.wait()
                     return Crashes.CRASH + ['[I][wifi:200] IP 10.0.0.5 MAC AA:BB:CC:DD:EE:FF ssid: MyHome'], None
-                reports.screen_log = fake_screen_log
+                reports.live_log.screen_log = fake_screen_log
                 sent = []
 
                 async def transport(token, fields, blob, filename):

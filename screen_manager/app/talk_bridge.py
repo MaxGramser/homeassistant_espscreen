@@ -148,7 +148,7 @@ class Talk:
     async def start(self):
         from aiortc import RTCConfiguration, RTCPeerConnection, RTCRtpSender, RTCSessionDescription
         from aiortc.sdp import candidate_from_sdp
-        # No STUN: this app and Home Assistant share a network (camera_source says what a STUN server cost).
+        # No STUN: this app and Home Assistant share a network (camera_rtc says what a STUN server cost).
         self.connection = RTCPeerConnection(RTCConfiguration(iceServers=[]))
         transceiver = self.connection.addTransceiver(_voice_track(self.source), direction='sendonly')
         offered = RTCRtpSender.getCapabilities('audio').codecs

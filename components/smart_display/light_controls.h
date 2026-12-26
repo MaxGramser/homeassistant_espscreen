@@ -32,11 +32,12 @@ struct Values {
   // Which rows show and where: what decides whether the card is laid out again.
   bool same_rows(const Values &o) const { return color == o.color && temperature == o.temperature; }
 };
-}
+}  // namespace light_controls
 
 #ifndef LIGHT_CONTROLS_TEST
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "kit.h"
 #include "esphome/core/hal.h"
 #include "light_choices.h"
 #include "screen_input.h"
@@ -46,12 +47,18 @@ struct Values {
 #include <functional>
 namespace light_controls {
 struct Row {
-  lv_obj_t *box{}, *slider{}, *value{}, *icon{}; bool dirty = false; unsigned index{}; bool off = false; int held = 0;
+  lv_obj_t *box{}, *slider{}, *value{}, *icon{};
+  bool dirty = false;
+  unsigned index{};
+  bool off = false;
+  int held = 0;
   int h = 0;  // the height of its card
   // On a still glass the colour and the white shade are keys with names, and no slider: the keys, how many, and
   // which one stands filled (-1: none).
-  lv_obj_t *keys[light_choices::COLOURS]{}; int count = 0, chosen = -1;
+  lv_obj_t *keys[light_choices::COLOURS]{};
+  int count = 0, chosen = -1;
 };
+
 inline Row rows[3];
 // The card the rows stand on: a hand's width, in the middle of the overlay that covers the glass.
 inline lv_obj_t *card = nullptr;
@@ -68,17 +75,11 @@ inline int extra = 0;
 inline int row_x = 0, row_w = 0, row_h = 0, row_inset = 0, row_text_y = 0;
 // A row's own white card, as each of the three has one (a change of look builds the card again).
 inline lv_obj_t *row_card(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *box = lv_obj_create(parent);
-  lv_obj_remove_style_all(box);
-  lv_obj_remove_flag(box, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(box, x, y); lv_obj_set_size(box, w, h);
-  lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(box, ui::px(ui::large() ? 18 : 10), 0);
-  lv_obj_set_style_border_width(box, 1, 0);
-  lv_obj_set_style_bg_color(box, theme::color(theme::CARD), 0);
-  lv_obj_set_style_border_color(box, theme::color(theme::LINE), 0);
-  return box;
+  return kit::box(
+      parent,
+      {.at = {x, y, w, h}, .ground = theme::CARD, .radius = ui::px(ui::large() ? 18 : 10), .line = theme::LINE});
 }
+
 // The picker's own spectrum: the colours a light can take, not a look, so they stay the same in dark.
 constexpr uint32_t WARM = 0xFF9C32, COOL = 0xC6E6FF;
 inline constexpr uint32_t RAINBOW[] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};
@@ -87,6 +88,7 @@ inline lv_color_t kelvin_color(int value, int low, int high) {
   int mix = high > low ? clamp((value - low) * 255 / (high - low), 0, 255) : 128;
   return lv_color_hex(theme::mix(COOL, WARM, static_cast<uint8_t>(mix)));
 }
+
 // A row of named keys: the one the light has now stands filled, the others are paper with a rim.
 inline void choose(Row &row, int chosen) {
   row.chosen = chosen;
@@ -98,6 +100,7 @@ inline void choose(Row &row, int chosen) {
     lv_obj_set_style_text_color(key, theme::color(on ? theme::KEY_ON_ICON : theme::INK), 0);
   }
 }
+
 inline void choice_tapped(lv_event_t *e) {
   auto &row = *static_cast<Row *>(lv_event_get_user_data(e));
   const int n = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target_obj(e))));
@@ -105,10 +108,12 @@ inline void choice_tapped(lv_event_t *e) {
   if (row.index == 1 && !shown.temperature_ready()) return;
   if (!screen_input::touch_guard.accept_repeat(esphome::millis(), 360 + static_cast<int>(row.index) * 10 + n)) return;
   choose(row, n);
-  const int value = row.index == 0 ? light_choices::HUES[n] : light_choices::shade_kelvin(n, shown.minimum, shown.maximum);
+  const int value =
+      row.index == 0 ? light_choices::HUES[n] : light_choices::shade_kelvin(n, shown.minimum, shown.maximum);
   if (row.index == 1) lv_label_set_text_fmt(row.value, "%d K", value);
   if (!demo && commits[row.index]) commits[row.index](value);
 }
+
 inline void preview(Row &row) {
   if (!row.slider) return;
   int value = lv_slider_get_value(row.slider);
@@ -117,21 +122,29 @@ inline void preview(Row &row) {
     lv_obj_set_style_bg_color(row.slider, lv_color_hsv_to_rgb(clamp(value, 0, 360) % 360, 100, 100), LV_PART_KNOB);
   } else if (row.index == 1) {
     lv_label_set_text_fmt(row.value, "%d K", value);
-    lv_obj_set_style_bg_color(row.slider, kelvin_color(value, lv_slider_get_min_value(row.slider), lv_slider_get_max_value(row.slider)), LV_PART_KNOB);
+    lv_obj_set_style_bg_color(
+        row.slider, kelvin_color(value, lv_slider_get_min_value(row.slider), lv_slider_get_max_value(row.slider)),
+        LV_PART_KNOB);
   } else {
     // The range reaches below 1 only to draw the short stub that holds the handle at 1 %.
-    if (value < 1) { lv_slider_set_value(row.slider, 1, LV_ANIM_OFF); value = 1; }
+    if (value < 1) {
+      lv_slider_set_value(row.slider, 1, LV_ANIM_OFF);
+      value = 1;
+    }
     // An off light shows only the track, as in Home Assistant, until the slider moves.
     lv_obj_set_style_bg_opa(row.slider, row.off ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(row.slider, row.off ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_KNOB);
     // The fill in the lamp's own colour on that colour's pale track, as its tile and a group's lamp page draw it
     // (tile_controls::lamp_accent, lamp_track): a lamp is one colour wherever it is shown.
     lv_obj_set_style_bg_color(row.slider, lv_color_hex(shown.accent), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(row.slider, row.off ? theme::color(theme::TRACK) : lv_color_hex(tile_controls::lamp_track(shown.accent)), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(
+        row.slider, row.off ? theme::color(theme::TRACK) : lv_color_hex(tile_controls::lamp_track(shown.accent)),
+        LV_PART_MAIN);
     if (row.off) lv_label_set_text(row.value, screen_text::tr(screen_text::txt::ha_off));
     else lv_label_set_text(row.value, screen_text::percent(value).c_str());
   }
 }
+
 inline void event(lv_event_t *e) {
   auto &row = *static_cast<Row *>(lv_event_get_user_data(e));
   auto code = lv_event_get_code(e);
@@ -141,13 +154,17 @@ inline void event(lv_event_t *e) {
     auto *indev = lv_indev_active();
     const int value = lv_slider_get_value(row.slider);
     if (!indev || lv_indev_get_state(indev) != LV_INDEV_STATE_RELEASED) row.held = value;
-    else if (row.dirty && screen_input::release_jump(row.held, value, lv_slider_get_min_value(row.slider), lv_slider_get_max_value(row.slider))) {
+    else if (row.dirty && screen_input::release_jump(row.held, value, lv_slider_get_min_value(row.slider),
+                                                     lv_slider_get_max_value(row.slider))) {
       static const char *const names[] = {"Color", "Color temperature", "Brightness"};
       lv_point_t point;
       lv_indev_get_point(indev, &point);
-      ESP_LOGW("slider", "%s slider jumped on release: %d -> %d (touch x=%d y=%d)", names[row.index], row.held, value, (int) point.x, (int) point.y);
+      ESP_LOGW("slider", "%s slider jumped on release: %d -> %d (touch x=%d y=%d)", names[row.index], row.held, value,
+               (int) point.x, (int) point.y);
     }
-    row.dirty = true; row.off = false; preview(row);
+    row.dirty = true;
+    row.off = false;
+    preview(row);
   }
   if (code == LV_EVENT_PRESS_LOST) row.dirty = false;
   if (code == LV_EVENT_RELEASED && row.dirty) {
@@ -162,7 +179,9 @@ inline void event(lv_event_t *e) {
       const int snap = screen_input::edge_snap(p.x, a.x1, a.x2, screen, screen_input::edge_snap_band);
       if (snap) {
         const int end = snap > 0 ? lv_slider_get_max_value(row.slider) : lv_slider_get_min_value(row.slider);
-        ESP_LOGI("slider", "Let go %d px from the %s edge: slider %d -> %d", snap > 0 ? screen - 1 - (int) p.x : (int) p.x, snap > 0 ? "right" : "left", (int) lv_slider_get_value(row.slider), end);
+        ESP_LOGI("slider", "Let go %d px from the %s edge: slider %d -> %d",
+                 snap > 0 ? screen - 1 - (int) p.x : (int) p.x, snap > 0 ? "right" : "left",
+                 (int) lv_slider_get_value(row.slider), end);
         lv_slider_set_value(row.slider, end, LV_ANIM_OFF);
         preview(row);
       }
@@ -176,20 +195,7 @@ inline void event(lv_event_t *e) {
     if (!demo && commits[row.index]) commits[row.index](value);
   }
 }
-inline lv_obj_t *plain(lv_obj_t *parent, int x, int y, int w, int h) {
-  auto *obj = lv_obj_create(parent);
-  lv_obj_remove_style_all(obj);
-  lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-  lv_obj_set_pos(obj, x, y); lv_obj_set_size(obj, w, h);
-  return obj;
-}
-inline lv_obj_t *round_end(lv_obj_t *parent, int x, int y, int size, uint32_t color) {
-  auto *end = plain(parent, x, y, size, size);
-  lv_obj_set_style_radius(end, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_opa(end, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(end, lv_color_hex(color), 0);
-  return end;
-}
+
 // The colours of a row's card, set when it is built (a change of look builds the card again).
 inline void colours(Row &row) {
   lv_obj_set_style_bg_color(row.box, theme::color(theme::CARD), 0);
@@ -201,6 +207,150 @@ inline void colours(Row &row) {
   if (row.index < 2) lv_obj_set_style_border_color(row.slider, theme::color(theme::KNOB), LV_PART_KNOB);
   else lv_obj_set_style_bg_color(row.slider, theme::color(theme::KNOB), LV_PART_KNOB);
 }
+
+// A hue or a white shade: a gradient pill with a round knob in the chosen colour, on the colour card and in a group's
+// panel of one lamp.
+inline lv_obj_t *gradient_slider(lv_obj_t *parent, const kit::Rect &at, bool hue, int low, int high,
+                                 lv_event_cb_t moved, void *user) {
+  static constexpr uint32_t SHADES[] = {WARM, COOL};
+  const bool large = ui::large();
+  return kit::slider(parent, {.at = at,
+                              .grip = kit::Grip::RING,
+                              .colours = hue ? RAINBOW : SHADES,
+                              .colour_count = hue ? 7 : 2,
+                              .low = low,
+                              .high = high,
+                              .handle = ui::px(large ? 4 : 3),
+                              .reach = ui::px(large ? 12 : 8),
+                              .on_move = moved,
+                              .user = user});
+}
+
+// The first two rows' keys on a still glass: how many each has, and the words of the first of them (the others follow).
+inline int choices_of(int row) { return row == 0 ? light_choices::COLOURS : light_choices::SHADES; }
+inline const char *choice_name(int row, int n) {
+  return screen_text::tr((row == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n);
+}
+
+// What stands where in a row: worked out once for the three of them.
+struct RowPlan {
+  const lv_font_t *font, *icon_font;
+  const bool large = ui::large(), still = screen_motion::still();
+  const int line_h = lv_font_get_line_height(font), inset = ui::px(large ? 18 : 10), text_y = ui::px(large ? 14 : 5);
+  int x = ui::px(large ? 20 : 12), w = 0, h = 0;  // a row on the card
+  kit::Rect track;                                // the slider in it
+  // On a still glass: the names' keys under the words, and the level.
+  int head = text_y + line_h + ui::px(large ? 8 : 4), key_h = 0, level_h = 0;
+  const int key_gap = std::max(4, ui::px(large ? 8 : 4));
+  light_choices::Grid grids[2];
+
+  int keys_h(int row) const { return grids[row].rows * (key_h + key_gap) - key_gap; }
+  int row_height(int row) const { return !still ? h : head + inset + (row < 2 ? keys_h(row) : level_h); }
+};
+
+// The slider at the foot of its row, under the words. A row squeezed by a short screen keeps its words: the track moves
+// right under them and gets thinner, never thinner than something a finger can still drag.
+inline kit::Rect track_in(const RowPlan &r) {
+  const int w = r.w - 2 * r.inset, lowest = r.text_y + r.line_h + ui::px(r.large ? 6 : 3);
+  int h = ui::px(r.large ? 32 : 18), y = r.h - r.inset + ui::px(r.large ? 2 : 3) - h;
+  if (y < lowest) {
+    const int foot = ui::px(r.large ? 8 : 4);
+    h = std::max(ui::px(r.large ? 18 : 10), r.h - lowest - foot);
+    y = r.h - h - foot;
+  }
+  return {r.inset, y, w, h};
+}
+
+// A still glass: keys with names for the colour and the white shade, as many beside each other as the row has room for,
+// a level thick enough for a key at each end, and so each row as high as what it holds. What the glass lacks in height
+// (`room` for the three) the keys give up, down to their words.
+inline void plan_still(RowPlan &r, int room) {
+  const int pad = ui::px(r.large ? 14 : 8);
+  for (int row = 0; row < 2; ++row) {
+    int widest = 0;
+    for (int n = 0; n < choices_of(row); ++n) {
+      lv_point_t size;
+      lv_text_get_size(&size, choice_name(row, n), r.font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      widest = std::max(widest, static_cast<int>(size.x));
+    }
+    r.grids[row] = light_choices::grid(choices_of(row), r.w - 2 * r.inset, widest + 2 * pad, r.key_gap);
+  }
+  r.key_h = std::max(ui::mm(6), r.line_h + ui::px(14));
+  r.level_h = ui::mm(6);
+  if (r.row_height(0) + r.row_height(1) + r.row_height(2) + 2 * row_gap > room) {
+    r.key_h = r.line_h + ui::px(6);
+    r.level_h = ui::mm(5);
+  }
+  r.track = {r.inset, r.head, r.w - 2 * r.inset, r.level_h};
+}
+
+// A row's icon and name at the left and its value at the right.
+inline void row_words(Row &row, const RowPlan &r) {
+  static constexpr const char *ICONS[] = {"\U000F03D8", "\U000F050F", "\U000F0335"};
+  static constexpr decltype(screen_text::txt::light_color) NAMES[] = {
+      screen_text::txt::light_color, screen_text::txt::light_color_temperature, screen_text::txt::light_brightness};
+  int text_x = r.inset;
+  if (r.icon_font) {
+    const int icon_h = lv_font_get_line_height(r.icon_font);
+    row.icon = kit::words(
+        row.box, ICONS[row.index],
+        {.x = r.inset - ui::px(r.large ? 2 : 1), .y = r.text_y + (r.line_h - icon_h) / 2, .font = r.icon_font});
+    text_x += icon_h + ui::px(r.large ? 6 : 4);
+  }
+  kit::words(row.box, screen_text::tr(NAMES[row.index]), {.x = text_x, .y = r.text_y});
+  row.value = lv_label_create(row.box);
+  lv_obj_align(row.value, LV_ALIGN_TOP_RIGHT, -r.inset, r.text_y);
+}
+
+// The names as keys, on a still glass.
+inline void row_keys(Row &row, const RowPlan &r) {
+  const int i = static_cast<int>(row.index), columns = r.grids[i].columns;
+  const int w = (r.w - 2 * r.inset - (columns - 1) * r.key_gap) / columns;
+  row.count = choices_of(i);
+  for (int n = 0; n < row.count; ++n) {
+    auto *key = row.keys[n] = kit::room(
+        row.box, {r.inset + n % columns * (w + r.key_gap), r.head + n / columns * (r.key_h + r.key_gap), w, r.key_h});
+    lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
+    auto *word = lv_label_create(key);
+    lv_label_set_text(word, choice_name(i, n));
+    lv_obj_center(word);
+    kit::taps(key, choice_tapped, &row);
+  }
+}
+
+// The brightness: corners, handle and shortest fill as in Home Assistant's 42 px control slider. Its fill and its track
+// take the lamp's colour as the light is painted (preview), not here. A level (still_glass_lvgl.h draws it) has no stub
+// to hold: it counts from nothing in whole tenths.
+inline lv_obj_t *brightness_slider(Row &row, const RowPlan &r) {
+  return kit::slider(row.box, {.at = r.track,
+                               .low = r.still ? 0 : 1,
+                               .high = 100,
+                               .stub = !r.still,
+                               .handle = ui::px(r.large ? 4 : 3),
+                               .corner = r.track.h * 12 / 42,
+                               .reach = ui::px(r.large ? 12 : 8),
+                               .on_move = event,
+                               .user = &row});
+}
+
+inline void build_row(lv_obj_t *parent, Row &row, unsigned index, const RowPlan &r) {
+  row.index = index;
+  row.h = r.row_height(static_cast<int>(index));
+  row.box = row_card(parent, r.x, top + static_cast<int>(index) * spacing, r.w, row.h);
+  lv_obj_set_style_text_font(row.box, r.font, 0);
+  row_words(row, r);
+  const bool keys = r.still && index < 2;
+  if (keys) row_keys(row, r);
+  else if (index == 2) row.slider = brightness_slider(row, r);
+  else row.slider = gradient_slider(row.box, r.track, index == 0, index ? 2000 : 0, index ? 6500 : 360, event, &row);
+  colours(row);
+  if (keys) choose(row, -1);
+  else preview(row);
+}
+
 // Three white cards like the tiles: an icon, the name and the value, then a pill-shaped track.
 // Colour and temperature are gradient pills with a round knob in the chosen colour; brightness
 // is filled like the tile sliders, with the white handle inside the fill.
@@ -209,185 +359,54 @@ inline void colours(Row &row) {
 // other control (overlay_card::content_width). The board profile gives this the card it centred on the glass;
 // before firmware 0.2.82 it got the whole screen and a ten-inch panel drew three sliders twenty-one
 // centimetres wide across the top with two thirds of the glass empty under them.
-inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height, const lv_font_t *icon_font = nullptr) {
+inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height,
+                  const lv_font_t *icon_font = nullptr) {
   // The look decides the class, never the glass: a wide panel draws the same rows, only at its own density.
-  const bool large = ui::large();
-  top = ui::px(large ? 100 : 52);
+  RowPlan r{font, icon_font};
+  top = ui::px(r.large ? 100 : 52);
+  row_gap = ui::px(r.large ? 12 : 5);
+  glass_h = height;
   // The three rows share the room under the title. A row wants the look's pitch, keeps at least a finger and
   // its words, and the three together never take more than what is left, so the card fits any glass it lands
   // on (a 800 x 480 panel at 217 dpi asked for 122 x 1.28 = 156 px a row and ran off the bottom). Three rows
   // are two pitches and one card: the last row needs no gap under it, which is why the gap counts once more.
-  const int wanted = ui::px(large ? 122 : 60), gap = ui::px(large ? 12 : 5);
-  const int least = ui::touch_min() + lv_font_get_line_height(font) + ui::px(12);
-  const int room = height - top - ui::px(large ? 18 : 8);
-  spacing = std::max(least, std::min(wanted, (room + gap) / (3 + extra)));
-  row_gap = gap; glass_h = height;
-  int margin = ui::px(large ? 20 : 12), w = width - 2 * margin, card_h = spacing - gap;
-  int inset = ui::px(large ? 18 : 10), text_y = ui::px(large ? 14 : 5), track_h = ui::px(large ? 32 : 18);
-  row_x = margin; row_w = w; row_h = card_h; row_inset = inset; row_text_y = text_y;
-  int track_x = inset, track_w = w - 2 * inset, track_y = card_h - inset + (ui::px(large ? 2 : 3)) - track_h;
-  // A still glass: keys with names for the colour and the white shade, a level thick enough for a key at each end,
-  // and so each row as high as what it holds. What the glass lacks in height the keys give up, down to their words.
-  const bool still = screen_motion::still();
-  const int line_h = lv_font_get_line_height(font), head = text_y + line_h + ui::px(large ? 8 : 4), under = inset;
-  const int key_gap = std::max(4, ui::px(large ? 8 : 4)), key_pad = ui::px(large ? 14 : 8);
-  int key_h = std::max(ui::mm(6), line_h + ui::px(14)), level_h = ui::mm(6);
-  light_choices::Grid grids[2];
-  if (still) {
-    for (unsigned i = 0; i < 2; ++i) {
-      const int count = i == 0 ? light_choices::COLOURS : light_choices::SHADES;
-      int widest = 0;
-      for (int n = 0; n < count; ++n) {
-        lv_point_t size;
-        lv_text_get_size(&size, screen_text::tr((i == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-        widest = std::max(widest, static_cast<int>(size.x));
-      }
-      grids[i] = light_choices::grid(count, track_w, widest + 2 * key_pad, key_gap);
-    }
-    const auto all = [&]() {
-      int sum = 3 * (head + under) + 2 * gap + level_h;
-      for (const auto &g : grids) sum += g.rows * key_h + (g.rows - 1) * key_gap;
-      return sum;
-    };
-    if (all() > room - extra * spacing) {
-      key_h = line_h + ui::px(6);
-      level_h = ui::mm(5);
-    }
-  }
-  // A row squeezed by a short screen keeps its words: the track moves right under them and gets thinner,
-  // never thinner than something a finger can still drag.
-  const int lowest = text_y + lv_font_get_line_height(font) + ui::px(large ? 6 : 3), foot = ui::px(large ? 8 : 4);
-  if (track_y < lowest) {
-    track_h = std::max(ui::px(large ? 18 : 10), card_h - lowest - foot);
-    track_y = card_h - track_h - foot;
-  }
-  const int radius = track_h / 2;
-  const char *names[] = {screen_text::tr(screen_text::txt::light_color), screen_text::tr(screen_text::txt::light_color_temperature), screen_text::tr(screen_text::txt::light_brightness)};
-  const char *icons[] = {"\U000F03D8", "\U000F050F", "\U000F0335"};
-  for (unsigned i = 0; i < 3; ++i) {
-    auto &row = rows[i]; row.index = i;
-    row.h = !still ? card_h : head + under + (i < 2 ? grids[i].rows * key_h + (grids[i].rows - 1) * key_gap : level_h);
-    row.box = plain(parent, margin, top + i * spacing, w, row.h);
-    lv_obj_set_style_bg_opa(row.box, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(row.box, ui::px(large ? 18 : 10), 0);
-    lv_obj_set_style_border_width(row.box, 1, 0);
-    lv_obj_set_style_text_font(row.box, font, 0);
-    int text_x = inset;
-    if (icon_font) {
-      auto *icon = row.icon = lv_label_create(row.box); lv_label_set_text(icon, icons[i]);
-      lv_obj_set_style_text_font(icon, icon_font, 0);
-      int icon_h = lv_font_get_line_height(icon_font), text_h = lv_font_get_line_height(font);
-      lv_obj_set_pos(icon, inset - (ui::px(large ? 2 : 1)), text_y + (text_h - icon_h) / 2);
-      text_x += icon_h + (ui::px(large ? 6 : 4));
-    }
-    auto *label = lv_label_create(row.box); lv_label_set_text(label, names[i]);
-    lv_obj_set_pos(label, text_x, text_y);
-    row.value = lv_label_create(row.box); lv_obj_align(row.value, LV_ALIGN_TOP_RIGHT, -inset, text_y);
-    if (still && i < 2) {
-      // The names, as many beside each other as the row has room for, each a key.
-      const auto &g = grids[i];
-      row.count = i == 0 ? light_choices::COLOURS : light_choices::SHADES;
-      const int key_w = (track_w - (g.columns - 1) * key_gap) / g.columns;
-      for (int n = 0; n < row.count; ++n) {
-        auto *key = row.keys[n] = plain(row.box, track_x + (n % g.columns) * (key_w + key_gap), head + (n / g.columns) * (key_h + key_gap), key_w, key_h);
-        lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-        lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
-        auto *word = lv_label_create(key);
-        lv_label_set_text(word, screen_text::tr((i == 0 ? screen_text::txt::light_color_red : screen_text::txt::light_shade_warm) + n));
-        lv_obj_center(word);
-        lv_obj_add_event_cb(key, choice_tapped, LV_EVENT_SHORT_CLICKED, &row);
-      }
-      colours(row);
-      choose(row, -1);
-      continue;
-    }
-    if (still) {
-      // The brightness: its track as thick as a key, right under its words (still_glass_lvgl.h draws the level).
-      track_h = level_h;
-      track_y = head;
-    }
-    row.slider = lv_slider_create(row.box);
-    lv_obj_remove_style_all(row.slider);
-    lv_obj_remove_flag(row.slider, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_ext_click_area(row.slider, ui::px(large ? 12 : 8));
-    if (i < 2) {
-      // The knob travels between the centres of the two round ends.
-      round_end(row.box, track_x, track_y, track_h, i == 0 ? RAINBOW[0] : WARM);
-      round_end(row.box, track_x + track_w - track_h, track_y, track_h, i == 0 ? RAINBOW[6] : COOL);
-      unsigned segments = i == 0 ? 6 : 1;
-      int span = track_w - track_h;
-      for (unsigned n = 0; n < segments; ++n) {
-        int start = n * span / segments, end = (n + 1) * span / segments;
-        auto *stripe = plain(row.box, track_x + radius + start, track_y, end - start, track_h);
-        lv_obj_set_style_bg_opa(stripe, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(stripe, lv_color_hex(i == 0 ? RAINBOW[n] : WARM), 0);
-        lv_obj_set_style_bg_grad_color(stripe, lv_color_hex(i == 0 ? RAINBOW[n + 1] : COOL), 0);
-        lv_obj_set_style_bg_grad_dir(stripe, LV_GRAD_DIR_HOR, 0);
-      }
-      lv_obj_move_foreground(row.slider);
-      lv_obj_set_pos(row.slider, track_x + radius, track_y); lv_obj_set_size(row.slider, span, track_h);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_TRANSP, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
-      lv_obj_set_style_pad_all(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
-      lv_obj_set_style_border_width(row.slider, ui::px(large ? 4 : 3), LV_PART_KNOB);
-      lv_obj_set_style_outline_width(row.slider, 1, LV_PART_KNOB);
-      // A faint dark edge that lifts the white ring off a pale end of the track.
-      lv_obj_set_style_outline_color(row.slider, lv_color_black(), LV_PART_KNOB);
-      lv_obj_set_style_outline_opa(row.slider, LV_OPA_20, LV_PART_KNOB);
-      lv_slider_set_range(row.slider, i == 0 ? 0 : 2000, i == 0 ? 360 : 6500);
-    } else {
-      // Corners, handle and shortest fill as in Home Assistant's 42 px control slider. The fill keeps
-      // the track's radius: a smaller one makes LVGL draw the fill into its own full-size buffer on
-      // every redraw (20 KB on the CYD) and clip it to the track.
-      lv_obj_set_pos(row.slider, track_x, track_y); lv_obj_set_size(row.slider, track_w, track_h);
-      int corner = track_h * 12 / 42;
-      lv_obj_set_style_radius(row.slider, corner, LV_PART_MAIN);
-      lv_obj_set_style_radius(row.slider, corner, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_INDICATOR);
-      // Its fill and its track take the lamp's colour as the light is painted (preview), not here.
-      // White handle inside the end of the fill, as on the tiles (runtime_tiles::slider_handle).
-      int handle = ui::px(large ? 4 : 3), back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
-      lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
-      lv_obj_set_style_radius(row.slider, 2, LV_PART_KNOB);
-      lv_obj_set_style_pad_left(row.slider, back + handle / 2 - half, LV_PART_KNOB);
-      lv_obj_set_style_pad_right(row.slider, handle / 2 - back - (track_h - half), LV_PART_KNOB);
-      lv_obj_set_style_pad_top(row.slider, -(track_h / 4), LV_PART_KNOB);
-      lv_obj_set_style_pad_bottom(row.slider, -(track_h / 4), LV_PART_KNOB);
-      // 1 % still shows a stub a third of the height wide: the range starts that far below 1.
-      int stub = std::max(track_h / 3, 2 * std::max(1, track_h / 8) + handle), below = track_w > stub ? 99 * stub / (track_w - stub) : 0;
-      // A level has no stub to hold: it counts from nothing in whole tenths.
-      lv_slider_set_range(row.slider, still ? 0 : 1 - below, 100);
-    }
-    lv_obj_add_event_cb(row.slider, event, LV_EVENT_ALL, &row);
-    colours(row);
-    preview(row);
-  }
+  const int wanted = ui::px(r.large ? 122 : 60), least = ui::touch_min() + r.line_h + ui::px(12);
+  const int room = height - top - ui::px(r.large ? 18 : 8);
+  spacing = std::max(least, std::min(wanted, (room + row_gap) / (3 + extra)));
+  row_x = r.x;
+  row_w = r.w = width - 2 * r.x;
+  row_h = r.h = spacing - row_gap;
+  row_inset = r.inset;
+  row_text_y = r.text_y;
+  if (r.still) plan_still(r, room - extra * spacing);
+  else r.track = track_in(r);
+  for (unsigned i = 0; i < 3; ++i) build_row(parent, rows[i], i, r);
 }
+
 // The rows the light has, in the middle of the room under the title, and only when that leaves more than a finger
 // over: on a CYD and a Guition three rows already fill the glass, so nothing there moves. The way every card centres
 // what it draws (overlay_card::centre).
 inline int place(const Values &v) {
-  const int showing = (v.color ? 1 : 0) + (v.temperature ? 1 : 0) + 1 + extra;
   // Each row that shows with its own height (all the same on a glass that is lit), and a gap between two.
   int block = extra * spacing - row_gap;
   for (unsigned i = 0; i < 3; ++i)
     if (i == 0 ? v.color : i == 1 ? v.temperature : true) block += rows[i].h + row_gap;
-  (void) showing;
   const int over = glass_h - top - ui::px(ui::large() ? 18 : 8) - block;
   int y = over > ui::touch_min() ? top + over / 2 : top;
   for (unsigned i = 0; i < 3; ++i) {
     auto &row = rows[i];
     const bool visible = i == 0 ? v.color : i == 1 ? v.temperature : true;
-    if (!visible) { lv_obj_add_flag(row.box, LV_OBJ_FLAG_HIDDEN); continue; }
-    lv_obj_remove_flag(row.box, LV_OBJ_FLAG_HIDDEN); lv_obj_set_y(row.box, y); y += row.h + row_gap;
+    if (!visible) {
+      lv_obj_add_flag(row.box, LV_OBJ_FLAG_HIDDEN);
+      continue;
+    }
+    lv_obj_remove_flag(row.box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_y(row.box, y);
+    y += row.h + row_gap;
   }
   return y;
 }
+
 // The light as it is now: each slider where the tile says, unless a finger holds it or has just let it go (its wish
 // is on its way and comes back through the tile). A white shade waits for the light's range; an off light shows only
 // the brightness track, as in Home Assistant.
@@ -421,15 +440,18 @@ inline void paint(const Values &v, bool fresh_card) {
     }
     if (lv_slider_get_value(row.slider) != values[i]) lv_slider_set_value(row.slider, values[i], LV_ANIM_OFF);
     row.off = i == 2 && v.brightness <= 0;
-    preview(row); row.dirty = false;
-    if (i == 1 && !v.temperature_ready()) lv_label_set_text(row.value, screen_text::tr(screen_text::txt::light_waiting));
+    preview(row);
+    row.dirty = false;
+    if (i == 1 && !v.temperature_ready())
+      lv_label_set_text(row.value, screen_text::tr(screen_text::txt::light_waiting));
   }
 }
+
 // The card is gone with its page (runtime_tiles::colour_close): nothing here points into it any more.
 inline void forget() {
   for (auto &row : rows) row = Row{};
   card = nullptr;
 }
 
-}
+}  // namespace light_controls
 #endif

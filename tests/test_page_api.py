@@ -14,7 +14,8 @@ from layout_migrations import migrate_legacy
 from page_layout import LayoutError
 from core import Grid
 import catalogue
-from server import create_app, status_text
+from routes.inventory import status_text
+from server import create_app
 
 
 class PageApiTests(unittest.IsolatedAsyncioTestCase):
@@ -44,7 +45,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_screen_without_tiles_hears_so_in_its_hello(self):
         # Firmware 0.45.0 shows "Choose your tiles" instead of "Waiting for Tessera" while the app has none for it.
-        from server import Manager
+        from manager import Manager
         screen = {**self.manager.screen('text.screen'), 'device_id': 'test-device'}
         sent = []
         async def answer(message):
@@ -108,6 +109,27 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 200, await response.text())
         self.assertEqual(self.record()['layout']['homePageId'], draft['homePageId'])
         sender.send.assert_not_awaited()
+
+    async def test_a_screen_that_is_off_keeps_its_sections_and_its_camera(self):
+        # Off, a screen says no board; its profile still does (a Guition 7 with a camera and sections, 2026-12-23).
+        away = {**self.manager.screen('text.screen'), 'board': 'unknown', 'firmware_known': '0.77.0', 'firmware': 'unavailable'}
+        self.manager.ha.states['camera.door'] = {'state': 'idle', 'attributes': {}}
+        self.manager.page_sender('text.screen', away).last_protocol = 2
+        before = self.record()
+        draft = deepcopy(before['layout'])
+        page = draft['pages'][0]
+        page['sections'] = [{'id': 'a' * 16, 'title': 'Lamps', 'icon': 'lightbulb-group',
+                             'placement': {'row': 0, 'column': 0, 'columns': before['sourceGrid']['columns'], 'rows': 1}}]
+        page['tiles'][0]['content'] = {'kind': 'entity', 'entityId': 'camera.door'}
+        request = {'format': 'pages-v2', 'revision': before['revision'], 'layout': draft}
+        with patch.object(self.manager, 'screens', return_value=[away]):
+            with patch.object(self.manager, 'package_of', return_value=None):
+                refused = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+            with patch.object(self.manager, 'package_of', return_value='packages/jc1060p470v2.yaml'):
+                kept = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+        self.assertEqual(refused.status, 400)
+        self.assertEqual(kept.status, 200, await kept.text())
+        self.assertEqual([s['title'] for s in self.record()['layout']['pages'][0]['sections']], ['Lamps'])
 
     async def test_old_firmware_tile_limit_is_enforced_by_the_save_endpoint(self):
         raw = {'title': 'Many tiles', 'tiles': [{'entity': f'light.test_{i}', 'slot': i} for i in range(21)]}
@@ -386,6 +408,70 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(bars.call_count, 2)
             self.assertEqual(tiles.call_count, 1)
 
+    ALARM = 'alarm_control_panel.home'
+
+    async def alarm_rounds(self):
+        """A layout with a lamp and an alarm, sent once to a wire-level screen: a function for one more round."""
+        from page_layout import new_id
+        from test_page_delivery import Screen
+        self.manager.ha.states[self.ALARM] = {'state': 'disarmed', 'attributes': {}}
+        document = deepcopy(self.record()['layout'])
+        lamp = document['pages'][0]['tiles'][0]
+        alarm = {**deepcopy(lamp), 'id': new_id()}
+        alarm['content']['entityId'] = self.ALARM
+        alarm['placement']['column'] = 1 - lamp['placement']['column']
+        document['pages'][0]['tiles'].append(alarm)
+        record = self.manager.store.save('text.screen', document, self.record()['revision'])
+        screen = self.manager.screen('text.screen')
+        self.manager.page_sender('text.screen', screen).send = Screen().send
+
+        async def again(**how):
+            return await self.manager.sync_pages('text.screen', record, screen, **how)
+        await again()
+        self.assertEqual(self.manager.status['text.screen'], 'Applied')
+        return again
+
+    async def test_a_round_is_freed_once_it_is_over(self):
+        # With an alarm on a layout each round held the one before it, back to the first since the app started: 40 to
+        # 50 MiB an hour on two screens (GitHub #619). Every kind of round: nothing new, a value, the alarm, all of it.
+        import gc
+        import weakref
+        import page_service
+        made, begin = [], page_service.Round.__init__
+
+        def counted(one, *args):
+            made.append(weakref.ref(one))
+            begin(one, *args)
+        with patch.object(page_service.Round, '__init__', counted):
+            again = await self.alarm_rounds()
+            for n in range(5):
+                self.manager.ha.states['light.a']['state'] = 'on' if n % 2 else 'off'
+                self.manager.ha.states[self.ALARM]['state'] = 'armed_away' if n % 2 else 'disarmed'
+                for how in ({'dirty': set()}, {'dirty': {'light.a'}}, {'dirty': {self.ALARM}}, {'force': True}):
+                    await again(**how)
+        gc.collect()
+        self.assertEqual(len(made), 21)
+        self.assertEqual([n for n, one in enumerate(made) if one() is not None], [], 'rounds still in memory')
+        self.assertTrue(self.manager.page_values['text.screen']['urgent'], 'the alarm is kept, for the moment it goes off')
+
+    async def test_a_kept_alarm_is_drawn_as_it_is_now_for_its_own_screen(self):
+        # What a round keeps of an alarm makes its message when the alarm changes, long after that round, and as that
+        # round would have: for what this screen's hello said it takes.
+        again = await self.alarm_rounds()
+        sender = self.manager.page_senders['text.screen']
+        sender.features, sender.group_lamps = frozenset({'a_feature'}), True
+        await again(dirty=set())
+        (index, (tile, value)), = self.manager.page_values['text.screen']['urgent'].items()
+        self.assertEqual(tile['entity'], self.ALARM)
+        self.manager.ha.states[self.ALARM]['state'] = 'triggered'
+        self.assertEqual((await value())['state'], 'triggered')
+        with patch.object(type(self.manager), 'tile_message', autospec=True, wraps=type(self.manager).tile_message) as made:
+            await again(dirty={'light.a'})
+            made.reset_mock()
+            (index, (tile, value)), = self.manager.page_values['text.screen']['urgent'].items()
+            await value()
+        made.assert_called_once_with(self.manager, index, tile, lamps=True, features=frozenset({'a_feature'}), inbox='text.screen')
+
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -435,7 +521,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_old_export_runs_the_isolated_importer_with_an_explicit_grid(self):
         old = {'esp_screens_layout': 1, 'title': 'Old export', 'tiles': [{'entity': 'light.a', 'slot': 5}]}
-        with patch('server.migrate_legacy', wraps=migrate_legacy) as migration:
+        with patch('routes.layouts.migrate_legacy', wraps=migrate_legacy) as migration:
             result = await self.post_import(old, {'columns': 3, 'rows': 3})
             self.assertEqual(result.status, 200)
             self.assertEqual(migration.call_args.args[1], Grid(3, 3))
@@ -488,7 +574,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         from page_delivery import Refused
         record = self.record(); before = self.path.read_bytes()
         record['layout']['title'] = 'Oversized configuration'
-        with patch('server.page_delivery.prepare', side_effect=Refused('Message too large')):
+        with patch('page_delivery.prepare', side_effect=Refused('Message too large')):
             with self.assertRaisesRegex(LayoutError, 'Message too large'):
                 self.manager.save_pages('text.screen', {'format': 'pages-v2', 'revision': record['revision'], 'layout': record['layout']})
         self.assertEqual(self.path.read_bytes(), before)

@@ -18,7 +18,8 @@ if HAS_AIOHTTP:
     sys.path.insert(0, str(ROOT / 'screen_manager/app'))
     import test_scaling
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 
 class Build(unittest.TestCase):

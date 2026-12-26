@@ -238,7 +238,9 @@ def item_of(raw):
     if not play and not expand:
         return None
     thumbnail = raw.get('thumbnail')
-    if isinstance(thumbnail, str) and thumbnail.startswith('/'):
+    if thumbnail and core.plex_picture(content_id):
+        thumbnail = core.plex_picture(content_id)
+    elif isinstance(thumbnail, str) and thumbnail.startswith('/'):
         # Home Assistant's own proxy for a player's library (Sonos, Music Assistant): this app fetches it with its own
         # token, so a signature in the address is left out and never stored or shown.
         thumbnail = core.unsigned(thumbnail)

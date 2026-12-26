@@ -15,7 +15,7 @@ small piece at a time and rests twice as long as that took, and stops at the nex
 leaves a machine that is short of memory alone. Settings, Drawing the tiles turns it off.
 
 What it does not know: who asks the app something (server.py says so, `touch`), and how a layout becomes a picture (`draw`,
-which server.py hands it). tests/test_faces_ahead.py.
+which routes/preview.py hands it). tests/test_faces_ahead.py.
 """
 import asyncio
 import json
@@ -61,7 +61,7 @@ class FacesAhead:
         self.choice = Choice(Path(data) / 'faces-ahead.json')
         self.faces, self.node, self.static = faces, node, Path(static)
         self.busy, self.free, self.clock, self.now = busy, free, clock, now
-        self.draw = None       # async (question) -> the cards of its pages, cut out: server.py hands it in
+        self.draw = None       # async (question) -> the cards of its pages, cut out: routes/preview.py hands it in
         self.versions = None   # async (screen, abi) -> {plugin: version} of what a screen runs
         self.touched, self.working = clock(), False
         self.tried, self.fetched, self._build = {}, 0, None

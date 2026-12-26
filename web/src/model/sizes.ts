@@ -1,6 +1,6 @@
 // ---- A tile's size (app 0.4.32) ----
 // Five names and every other rectangle as a span ("3x2": three columns, two rows), set with the tile's handles. The
-// same rules as the add-on (core.py span_of, span_offered) and the firmware (page_protocol.h): a span is any rectangle
+// same rules as the add-on (core/grid.py span_of, span_offered) and the firmware (page_protocol.h): a span is any rectangle
 // smaller than the grid that no name already says, and a screen names the ones its grid takes in tile_sizes. What a
 // card looks like follows its columns and rows the way the firmware draws it: more than one column is a wide card,
 // more than one row a tall one.
@@ -19,7 +19,7 @@ export const isSize = (size: unknown): size is Size => NAMED_SIZES.includes(size
 /** Whether a grid takes this rectangle as a span: smaller than the grid, and more than the names say (2 x 2). */
 export const spanOffered = (columns: number, rows: number, grid: Grid) =>
   columns <= grid.columns && rows <= grid.rows && !(columns === grid.columns && rows === grid.rows) && (columns > 2 || rows > 2);
-/** The sizes a screen on this grid takes, as its hello names them (tile_sizes in core.yaml, core.py sizes_on). */
+/** The sizes a screen on this grid takes, as its hello names them (tile_sizes in core.yaml, core/grid.py sizes_on). */
 export function sizesOn(grid: Grid): string[] {
   const sizes = ["single", "wide", "full"];
   if (grid.rows >= 2) sizes.push("tall");

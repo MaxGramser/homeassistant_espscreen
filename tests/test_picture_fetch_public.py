@@ -1,4 +1,4 @@
-"""A public picture's fetch (server.HomeAssistant.picture_address and picture_bytes), GitHub #552: a station's logo on
+"""A public picture's fetch (HomeAssistant.picture_address and picture_bytes), GitHub #552: a station's logo on
 Wikimedia, which refuses a library's own User-Agent, and one that moved to another host. One of Home Assistant's own
 (sent with the token) never follows a redirect (GitHub #77)."""
 import asyncio
@@ -49,7 +49,7 @@ class Session:
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class PublicPictures(unittest.TestCase):
     def ha(self, answers):
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(Session(answers), 'http://supervisor/core/api', 'token')
 
         async def public(url):
@@ -65,6 +65,26 @@ class PublicPictures(unittest.TestCase):
         self.assertIn('github.com', plugin_fetch.USER_AGENT, 'Wikimedia wants a way to reach whoever asks')
         _, own = asyncio.run(ha.picture_address('/api/media_player_proxy/media_player.x/browse_media/a', lambda path: True))
         self.assertEqual(set(own), {'Authorization'})
+
+    def test_a_plex_picture_is_asked_again_once_home_assistant_knows_the_item(self):
+        """GitHub #610: Home Assistant forgets the pictures of Plex when it starts, until the item is browsed."""
+        address = '/api/plex_image_proxy/0a1b2c/77'
+        full = f'http://supervisor/core{address}'
+        ha, browsed = self.ha({full: Response(404)}), []
+
+        async def call_answer(domain, service, data):
+            browsed.append((f'{domain}.{service}', data['entity_id'], data['media_content_id']))
+            ha.session.answers[full] = Response(200, b'JPEG')
+        ha.call_answer = call_answer
+        for _again in range(2):
+            self.assertEqual(asyncio.run(ha.browse_image('media_player.plex', address)), b'JPEG')
+        self.assertEqual(browsed, [('media_player.browse_media', 'media_player.plex', 'plex://0a1b2c/77')])
+        self.assertEqual({tuple(headers) for _, headers, _ in ha.session.asked}, {('Authorization',)})
+        # Nothing else of Home Assistant's opens with it, and no other picture browses anything.
+        for other in ('/api/plex_image_proxy/0a1b2c/77/../../config', '/api/plex_image_proxy/0a1b2c/x', '/api/config'):
+            with self.assertRaises(ValueError):
+                asyncio.run(ha.browse_image('media_player.plex', other))
+        self.assertEqual(len(browsed), 1)
 
     def test_a_picture_that_moved_to_another_public_host_comes_along(self):
         old, new = 'https://www.francetvinfo.fr/logo.png', 'https://www.franceinfo.fr/logo.png'

@@ -67,7 +67,7 @@ class Messages(unittest.TestCase):
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class Connection(unittest.IsolatedAsyncioTestCase):
     def home(self):
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(None, 'http://ha/api', 'unused')
         ha.relevant = {'light.kitchen'}
         return ha
@@ -104,7 +104,7 @@ class Connection(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ha.states['light.kitchen']['state'], 'off')
 
     async def test_an_older_home_assistant_gets_every_state_the_old_way(self):
-        from server import Refused
+        from home_assistant import Refused
         ha = self.home()
         asked = []
 
@@ -135,7 +135,7 @@ class Connection(unittest.IsolatedAsyncioTestCase):
     async def test_a_slow_action_keeps_the_link_and_a_missing_pong_closes_it(self):
         """GitHub #399: Home Assistant that stops listening is found by its own ping; a call_service that takes long
         (it is answered when the action is done) says nothing about that."""
-        import server
+        from home_assistant import link
         from unittest import mock
         from aiohttp import WSMsgType
         ha = self.home()
@@ -159,7 +159,7 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(TimeoutError):
                 await ha.request('call_service', wait=0.01)
         self.assertEqual(closed, [], 'slow actions never close the link')
-        with mock.patch.object(server, 'PING_SECONDS', 0.01), mock.patch.object(server, 'PONG_SECONDS', 0.05):
+        with mock.patch.object(link, 'PING_SECONDS', 0.01), mock.patch.object(link, 'PONG_SECONDS', 0.05):
             pongs = True
             prober = asyncio.ensure_future(ha.listen_for_answers())
             await asyncio.sleep(0.1)

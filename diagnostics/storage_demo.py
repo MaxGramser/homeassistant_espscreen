@@ -21,7 +21,8 @@ from aiohttp import web  # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 import picture_links  # noqa: E402
 import storage  # noqa: E402
-from server import Manager, create_app  # noqa: E402
+from manager import Manager
+from server import create_app  # noqa: E402
 from storage_screen import Card, StorageScreen  # noqa: E402
 from test_page_delivery import Screen as Glass  # noqa: E402
 from test_scaling import fake_ha  # noqa: E402

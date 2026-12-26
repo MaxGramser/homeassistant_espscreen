@@ -48,9 +48,9 @@ static Metrics metrics(const Board &b) {
   return m;
 }
 
-static std::vector<Day> week(bool rain, bool chance) {
+static Days week(bool rain, bool chance) {
   const char *names[] = {"Today", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-  std::vector<Day> days;
+  Days days;
   for (int k = 0; k < 7; ++k) {
     Day d;
     d.name = names[k];
@@ -133,7 +133,7 @@ int main() {
   // The hours lead the days and hand over to them: the curve has a value everywhere and no jump where hours end.
   {
     auto days = week(true, true);
-    std::vector<Hour> hours;
+    Hours hours;
     for (int h = 10; h < 58; ++h) hours.push_back({h, "rainy", 12.0f + (h % 24 > 12 ? 2.0f : 0.0f), 0});
     for (float h = 10; h < 168; h += 0.5f) assert(std::isfinite(through(days, hours, h)));
     assert(std::fabs(through(days, hours, 57.5f) - through(days, hours, 57.0f)) < 1.0f);
@@ -144,9 +144,9 @@ int main() {
   assert(first_day_from_today(0, 6) == 1 && first_day_from_today(6, 0) == -1 && first_day_from_today(-1, 2) == 0);
   {
     // ...and why the week chart counts its hours from that day: today 15:00 to 23:00 is 30 degrees, tomorrow's high 12.
-    std::vector<Day> days(2);
+    Days days(2);
     days[0].high = 12; days[0].low = 5; days[1].high = 14; days[1].low = 6;
-    std::vector<Hour> hours;
+    Hours hours;
     for (int h = 15; h <= 23; ++h) { Hour o; o.at = h; o.temp = 30; hours.push_back(o); }
     assert(std::fabs(through(days, hours, 15) - 30) < 0.5f);  // before: today's afternoon under tomorrow's column
     for (auto &o : hours) o.at -= 24 * first_day_from_today(3, 2);
@@ -156,7 +156,7 @@ int main() {
   // A tile set to the next hours on a card of one row (weather_tile_lvgl.h): a column per hour from the running one,
   // named by its time, its temperature alone, in the form of one line on every board's double card.
   {
-    std::vector<Hour> hours;
+    Hours hours;
     for (int h = 13; h < 61; ++h) { Hour o; o.at = h; o.condition = "cloudy"; o.temp = 8.0f + h % 5; o.mm = h == 16 ? 1.2f : 0; hours.push_back(o); }
     const auto cols = hour_columns(hours, 14);
     assert(cols.size() == (size_t) DAYS && cols[0].name == "14:00" && cols[0].high == hours[1].temp && std::isnan(cols[0].low));
