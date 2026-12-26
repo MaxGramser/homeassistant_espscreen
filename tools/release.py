@@ -379,7 +379,7 @@ def status(_args):
     print(f'On {here} at {git("rev-parse", "--short", "HEAD")}.')
     ahead = git('log', '--oneline', f'origin/{RELEASES}..HEAD')
     missing = git('log', '--oneline', f'HEAD..origin/{RELEASES}')
-    print(f'\nSince the last release ({git("describe", "--tags", "--abbrev=0", f"origin/{RELEASES}", check=False) or RELEASES}): '
+    print(f'\nSince the last release ({git("describe", "--tags", "--match", "screens-v*", "--abbrev=0", f"origin/{RELEASES}", check=False) or RELEASES}): '
           f'{len(ahead.splitlines())} commit(s).')
     for line in ahead.splitlines()[:40]:
         print(f'  {line}')
