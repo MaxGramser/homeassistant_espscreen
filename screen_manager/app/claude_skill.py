@@ -67,7 +67,7 @@ def _lines(names):
 
 # The words after the boards are few, so the catalog's names have the room: each maker a new board brings adds its name,
 # and a second board of a line it already names adds nothing (_lines).
-DESCRIPTION = f'ESP Screens ({_and(_lines(NAMES))}) in Home Assistant: order tiles and buttons, alerts, open a page, keep awake.'
+DESCRIPTION = f'ESP Screens ({_and(_lines(NAMES))}) in Home Assistant: tiles, alerts, open a page, standby.'
 TYPES = {'string': 'text', 'int': 'number', 'bool': 'on/off'}
 
 def skill_dir(config=None):

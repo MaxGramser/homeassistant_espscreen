@@ -35,6 +35,9 @@ class HostBuild(unittest.TestCase):
         self.assertEqual(host.variant('guition').name, 'render-guition')
         self.assertEqual(host.variant('waveshare43-portrait').name, 'render-waveshare43-portrait')
         self.assertEqual(host.variant('freenovefnk0104s-portrait').name, 'render-freenovefnk0104s-tall')
+        elecrow = host.variant('elecrow-terminal-35-rgb-portrait')
+        self.assertEqual(dataclasses.replace(elecrow, key=f'{elecrow.key}-plugin').name,
+                         'r-elecrow-terminal-35-rgb-v-p')
 
     def test_a_board_says_which_esphome_its_host_build_needs(self):
         # profiles.esphome_floor, the newest min_version of the board's files and the core's (tests/test_esphome_floor.py):

@@ -87,10 +87,10 @@ class Variant:
     @property
     def name(self):
         """The program's name in ESPHome, which takes 31 characters at most (a hostname): `render-<key>`, and for a
-        key too long for that the shortest of `render-<key>` with -tall for -portrait and `r-` for `render-` that
-        fits (render-freenovefnk0104s-portrait is 32, and ESPHome refused it)."""
+        key too long for that a shorter prefix and suffixes, keeping the longer names where they already fit."""
         for name in (f'render-{self.key}', f'render-{self.key}'.replace('-portrait', '-tall'),
-                     f'r-{self.key}'.replace('-portrait', '-tall')):
+                     f'r-{self.key}'.replace('-portrait', '-tall'),
+                     f'r-{self.key}'.replace('-portrait', '-v').replace('-plugin', '-p')):
             if len(name) <= NAME_LIMIT:
                 return name
         raise SystemExit(f'variant {self.key}: no name of {NAME_LIMIT} characters for its host program')

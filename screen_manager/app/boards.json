@@ -49,7 +49,7 @@
    "inch": 10.1,
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
-   "order": 22,
+   "order": 23,
    "recommended": false,
    "settings": [
     "media_player",
@@ -455,6 +455,171 @@
   "wide_slots": true,
   "width": 320
  },
+ "checkout/elecrow-terminal-35-rgb.yaml": {
+  "alert": {
+   "line": 23,
+   "title_line": 30
+  },
+  "battery": false,
+  "board": "elecrow-terminal-35-rgb",
+  "camera": {
+   "full": [
+    480,
+    320
+   ],
+   "thumb": [
+    187,
+    105
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 3.5,
+   "model": "ESP32 Terminal 3.5 RGB",
+   "name": "Elecrow",
+   "order": 13,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 165,
+  "esphome": "2026.11.1",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 26,
+   "icon": 41,
+   "icon_home": 33,
+   "icon_mini": 25,
+   "label": 17,
+   "setpoint": 62,
+   "sublabel": 16,
+   "sublabel_big": 20,
+   "watch_icon": 17,
+   "watch_value": 37
+  },
+  "height": 320,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "clock_page",
+   "doorbell",
+   "camera_controls",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "scene_tiles",
+   "living_icons",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      480,
+      320
+     ],
+     "thumb": [
+      187,
+      105
+     ]
+    },
+    "columns": 2,
+    "height": 320,
+    "max": [
+     3,
+     3
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 480
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      320,
+      480
+     ],
+     "thumb": [
+      249,
+      140
+     ]
+    },
+    "columns": 1,
+    "height": 480,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
+  "spacing": {
+   "circle": 52,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 45,
+   "radius": 21,
+   "tile_pad": 12,
+   "top": 55
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 480
+ },
  "checkout/freenovefnk0104s.yaml": {
   "alert": {
    "line": 21,
@@ -469,7 +634,7 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 27,
+   "order": 28,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -1497,7 +1662,7 @@
    "inch": 4.3,
    "model": "JC4880P443",
    "name": "Guition",
-   "order": 21,
+   "order": 22,
    "recommended": false,
    "settings": [
     "media_player",
@@ -1900,7 +2065,7 @@
    "inch": 10.1,
    "model": "JC8012P4A1 V2",
    "name": "Guition",
-   "order": 15,
+   "order": 16,
    "recommended": false,
    "settings": [
     "media_player",
@@ -2278,7 +2443,7 @@
    "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
-   "order": 18,
+   "order": 19,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -2465,7 +2630,7 @@
    "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
-   "order": 20,
+   "order": 21,
    "recommended": true,
    "settings": [
     "media_player",
@@ -2642,7 +2807,7 @@
    "inch": 7.5,
    "model": "Seeed reTerminal E1001",
    "name": "reTerminal E1001",
-   "order": 26,
+   "order": 27,
    "recommended": false,
    "settings": [
     "tap_sound",
@@ -2811,7 +2976,7 @@
    "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
-   "order": 25,
+   "order": 26,
    "recommended": false,
    "settings": [
     "wake_when_moved",
@@ -2987,7 +3152,7 @@
    "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
-   "order": 24,
+   "order": 25,
    "recommended": true,
    "settings": [
     "volume",
@@ -3160,7 +3325,7 @@
    "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
-   "order": 14,
+   "order": 15,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -3354,7 +3519,7 @@
    "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
-   "order": 16,
+   "order": 17,
    "recommended": false,
    "settings": [
     "media_player",
@@ -3554,7 +3719,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 31,
+   "order": 32,
    "recommended": false,
    "settings": [
     "media_player",
@@ -3756,7 +3921,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
-   "order": 32,
+   "order": 33,
    "recommended": true,
    "settings": [
     "media_player",
@@ -4229,7 +4394,7 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 33,
+   "order": 34,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -4551,7 +4716,7 @@
    "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
-   "order": 23,
+   "order": 24,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -4712,7 +4877,7 @@
    "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
-   "order": 17,
+   "order": 18,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -5035,7 +5200,7 @@
    "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 13,
+   "order": 14,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -5228,7 +5393,7 @@
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
-   "order": 19,
+   "order": 20,
    "recommended": false,
    "settings": [
     "media_player",
@@ -5429,7 +5594,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 30,
+   "order": 31,
    "recommended": false,
    "settings": [
     "media_player",
@@ -5631,7 +5796,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 29,
+   "order": 30,
    "recommended": false,
    "settings": [
     "media_player",
@@ -5807,7 +5972,7 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 28,
+   "order": 29,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -5994,7 +6159,7 @@
    "inch": 10.1,
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
-   "order": 22,
+   "order": 23,
    "recommended": false,
    "settings": [
     "media_player",
@@ -6400,6 +6565,171 @@
   "wide_slots": true,
   "width": 320
  },
+ "elecrow-terminal-35-rgb": {
+  "alert": {
+   "line": 23,
+   "title_line": 30
+  },
+  "battery": false,
+  "board": "elecrow-terminal-35-rgb",
+  "camera": {
+   "full": [
+    480,
+    320
+   ],
+   "thumb": [
+    187,
+    105
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 3.5,
+   "model": "ESP32 Terminal 3.5 RGB",
+   "name": "Elecrow",
+   "order": 13,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 165,
+  "esphome": "2026.11.1",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 26,
+   "icon": 41,
+   "icon_home": 33,
+   "icon_mini": 25,
+   "label": 17,
+   "setpoint": 62,
+   "sublabel": 16,
+   "sublabel_big": 20,
+   "watch_icon": 17,
+   "watch_value": 37
+  },
+  "height": 320,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "clock_page",
+   "doorbell",
+   "camera_controls",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "scene_tiles",
+   "living_icons",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      480,
+      320
+     ],
+     "thumb": [
+      187,
+      105
+     ]
+    },
+    "columns": 2,
+    "height": 320,
+    "max": [
+     3,
+     3
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 480
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      320,
+      480
+     ],
+     "thumb": [
+      249,
+      140
+     ]
+    },
+    "columns": 1,
+    "height": 480,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
+  "spacing": {
+   "circle": 52,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 45,
+   "radius": 21,
+   "tile_pad": 12,
+   "top": 55
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 480
+ },
  "freenovefnk0104s": {
   "alert": {
    "line": 21,
@@ -6414,7 +6744,7 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 27,
+   "order": 28,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -7442,7 +7772,7 @@
    "inch": 4.3,
    "model": "JC4880P443",
    "name": "Guition",
-   "order": 21,
+   "order": 22,
    "recommended": false,
    "settings": [
     "media_player",
@@ -7845,7 +8175,7 @@
    "inch": 10.1,
    "model": "JC8012P4A1 V2",
    "name": "Guition",
-   "order": 15,
+   "order": 16,
    "recommended": false,
    "settings": [
     "media_player",
@@ -8223,7 +8553,7 @@
    "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
-   "order": 18,
+   "order": 19,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -8410,7 +8740,7 @@
    "inch": 10.1,
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
-   "order": 22,
+   "order": 23,
    "recommended": false,
    "settings": [
     "media_player",
@@ -8816,6 +9146,171 @@
   "wide_slots": true,
   "width": 320
  },
+ "packages/elecrow-terminal-35-rgb.yaml": {
+  "alert": {
+   "line": 23,
+   "title_line": 30
+  },
+  "battery": false,
+  "board": "elecrow-terminal-35-rgb",
+  "camera": {
+   "full": [
+    480,
+    320
+   ],
+   "thumb": [
+    187,
+    105
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 3.5,
+   "model": "ESP32 Terminal 3.5 RGB",
+   "name": "Elecrow",
+   "order": 13,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "FT63X6"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 165,
+  "esphome": "2026.11.1",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
+  "fonts": {
+   "headline": 26,
+   "icon": 41,
+   "icon_home": 33,
+   "icon_mini": 25,
+   "label": 17,
+   "setpoint": 62,
+   "sublabel": 16,
+   "sublabel_big": 20,
+   "watch_icon": 17,
+   "watch_value": 37
+  },
+  "height": 320,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "clock_page",
+   "doorbell",
+   "camera_controls",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections",
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "scene_tiles",
+   "living_icons",
+   "saver_menu"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      480,
+      320
+     ],
+     "thumb": [
+      187,
+      105
+     ]
+    },
+    "columns": 2,
+    "height": 320,
+    "max": [
+     3,
+     3
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 480
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      320,
+      480
+     ],
+     "thumb": [
+      249,
+      140
+     ]
+    },
+    "columns": 1,
+    "height": 480,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   }
+  },
+  "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
+  "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
+  "spacing": {
+   "circle": 52,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 45,
+   "radius": 21,
+   "tile_pad": 12,
+   "top": 55
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 480
+ },
  "packages/freenovefnk0104s.yaml": {
   "alert": {
    "line": 21,
@@ -8830,7 +9325,7 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 27,
+   "order": 28,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -9858,7 +10353,7 @@
    "inch": 4.3,
    "model": "JC4880P443",
    "name": "Guition",
-   "order": 21,
+   "order": 22,
    "recommended": false,
    "settings": [
     "media_player",
@@ -10261,7 +10756,7 @@
    "inch": 10.1,
    "model": "JC8012P4A1 V2",
    "name": "Guition",
-   "order": 15,
+   "order": 16,
    "recommended": false,
    "settings": [
     "media_player",
@@ -10639,7 +11134,7 @@
    "inch": 5.0,
    "model": "JC8048W550C_I",
    "name": "Guition",
-   "order": 18,
+   "order": 19,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -10826,7 +11321,7 @@
    "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
-   "order": 20,
+   "order": 21,
    "recommended": true,
    "settings": [
     "media_player",
@@ -11003,7 +11498,7 @@
    "inch": 7.5,
    "model": "Seeed reTerminal E1001",
    "name": "reTerminal E1001",
-   "order": 26,
+   "order": 27,
    "recommended": false,
    "settings": [
     "tap_sound",
@@ -11172,7 +11667,7 @@
    "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
-   "order": 25,
+   "order": 26,
    "recommended": false,
    "settings": [
     "wake_when_moved",
@@ -11348,7 +11843,7 @@
    "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
-   "order": 24,
+   "order": 25,
    "recommended": true,
    "settings": [
     "volume",
@@ -11521,7 +12016,7 @@
    "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
-   "order": 14,
+   "order": 15,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -11715,7 +12210,7 @@
    "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
-   "order": 16,
+   "order": 17,
    "recommended": false,
    "settings": [
     "media_player",
@@ -11915,7 +12410,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 31,
+   "order": 32,
    "recommended": false,
    "settings": [
     "media_player",
@@ -12117,7 +12612,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
-   "order": 32,
+   "order": 33,
    "recommended": true,
    "settings": [
     "media_player",
@@ -12590,7 +13085,7 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 33,
+   "order": 34,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -12912,7 +13407,7 @@
    "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
-   "order": 23,
+   "order": 24,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -13073,7 +13568,7 @@
    "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
-   "order": 17,
+   "order": 18,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -13396,7 +13891,7 @@
    "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 13,
+   "order": 14,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -13589,7 +14084,7 @@
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
-   "order": 19,
+   "order": 20,
    "recommended": false,
    "settings": [
     "media_player",
@@ -13790,7 +14285,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 30,
+   "order": 31,
    "recommended": false,
    "settings": [
     "media_player",
@@ -13992,7 +14487,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 29,
+   "order": 30,
    "recommended": false,
    "settings": [
     "media_player",
@@ -14168,7 +14663,7 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 28,
+   "order": 29,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -14355,7 +14850,7 @@
    "inch": 8.0,
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
-   "order": 20,
+   "order": 21,
    "recommended": true,
    "settings": [
     "media_player",
@@ -14532,7 +15027,7 @@
    "inch": 7.5,
    "model": "Seeed reTerminal E1001",
    "name": "reTerminal E1001",
-   "order": 26,
+   "order": 27,
    "recommended": false,
    "settings": [
     "tap_sound",
@@ -14701,7 +15196,7 @@
    "inch": 4.0,
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
-   "order": 25,
+   "order": 26,
    "recommended": false,
    "settings": [
     "wake_when_moved",
@@ -14877,7 +15372,7 @@
    "inch": 4.0,
    "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
-   "order": 24,
+   "order": 25,
    "recommended": true,
    "settings": [
     "volume",
@@ -15050,7 +15545,7 @@
    "inch": 7.0,
    "model": "ESP32-8048S070",
    "name": "Sunton",
-   "order": 14,
+   "order": 15,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -15244,7 +15739,7 @@
    "inch": 5.0,
    "model": "Tab5",
    "name": "M5Stack Tab5",
-   "order": 16,
+   "order": 17,
    "recommended": false,
    "settings": [
     "media_player",
@@ -15444,7 +15939,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 31,
+   "order": 32,
    "recommended": false,
    "settings": [
     "media_player",
@@ -15646,7 +16141,7 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
-   "order": 32,
+   "order": 33,
    "recommended": true,
    "settings": [
     "media_player",
@@ -16119,7 +16614,7 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 33,
+   "order": 34,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -16441,7 +16936,7 @@
    "inch": 4.0,
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
-   "order": 23,
+   "order": 24,
    "recommended": false,
    "settings": [],
    "status": "experimental",
@@ -16602,7 +17097,7 @@
    "inch": 5.0,
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
-   "order": 17,
+   "order": 18,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -16925,7 +17420,7 @@
    "inch": 7.0,
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 13,
+   "order": 14,
    "recommended": false,
    "settings": [],
    "status": "new",
@@ -17118,7 +17613,7 @@
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
-   "order": 19,
+   "order": 20,
    "recommended": false,
    "settings": [
     "media_player",
@@ -17319,7 +17814,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 30,
+   "order": 31,
    "recommended": false,
    "settings": [
     "media_player",
@@ -17521,7 +18016,7 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 29,
+   "order": 30,
    "recommended": false,
    "settings": [
     "media_player",
@@ -17697,7 +18192,7 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 28,
+   "order": 29,
    "recommended": false,
    "settings": [],
    "status": "experimental",

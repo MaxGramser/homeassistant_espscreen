@@ -1,0 +1,4 @@
+# Contract fixture for Elecrow ESP32 Terminal 3.5-inch RGB.
+substitutions:
+  PANEL_W: "480"
+  PANEL_H: "320"

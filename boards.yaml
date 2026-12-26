@@ -132,6 +132,12 @@ jc3248w535:
   model: JC3248W535
   status: stable
 
+elecrow-terminal-35-rgb:
+  file: elecrow-terminal-35-rgb.yaml
+  name: Elecrow
+  model: ESP32 Terminal 3.5 RGB
+  status: experimental
+
 waveshare7b:
   file: waveshare-esp32s3-7b.yaml
   name: Waveshare
