@@ -2652,6 +2652,13 @@
         "hold_timer": "Hold the tile to cancel the timer.",
         "detail_no_toggle": "A tap opens the card and no longer switches on or off. With {auto}, a tap switches and holding the tile opens the card."
       },
+      "press": {
+        "custom": "Something else",
+        "hold": "On hold",
+        "this_tile": "This tile",
+        "parts": "The keys and sliders on the tile keep working. This is for the rest of it.",
+        "needs_firmware": "This screen's firmware can't do this yet: press Update on the screen. Until then a tap opens the tile's card and holding it does what it always did."
+      },
       "guard": {
         "label": "Unlocking here",
         "confirm": "After a confirm",
@@ -3125,6 +3132,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Large",
         "kinds": {
+          "card": "Open its card",
           "none": "Nothing",
           "page": "Go to a page",
           "back": "Go back",

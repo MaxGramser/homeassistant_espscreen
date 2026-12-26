@@ -89,6 +89,7 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
   }
   paint_card(slot, w, t);
+  button_view::ask_sign(w, t);
   show_wait(w);
   lap(swipe_profile::PALETTE);
 }

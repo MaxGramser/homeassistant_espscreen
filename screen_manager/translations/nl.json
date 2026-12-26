@@ -2652,6 +2652,13 @@
         "hold_timer": "Houd de tegel vast om de timer te annuleren.",
         "detail_no_toggle": "Een tik opent de kaart en zet niets meer aan of uit. Met {auto} zet een tik aan of uit en opent vasthouden de kaart."
       },
+      "press": {
+        "custom": "Iets anders",
+        "hold": "Bij vasthouden",
+        "this_tile": "Deze tegel",
+        "parts": "De knoppen en schuiven op de tegel blijven werken. Dit gaat over de rest van de tegel.",
+        "needs_firmware": "De firmware van dit scherm kan dit nog niet: druk bij het scherm op Bijwerken. Tot die tijd opent een tik de kaart van de tegel en doet vasthouden wat het altijd deed."
+      },
       "guard": {
         "label": "Ontgrendelen hier",
         "confirm": "Na bevestigen",
@@ -3125,6 +3132,7 @@
         "icon_size_normal": "Normaal",
         "icon_size_large": "Groot",
         "kinds": {
+          "card": "De kaart openen",
           "none": "Niets",
           "page": "Naar een pagina",
           "back": "Terug",

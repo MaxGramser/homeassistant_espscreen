@@ -11,7 +11,7 @@ import { suggestedPageTitle } from "../model/page-naming";
 import { validateCardOptions } from "../model/page-validation";
 import * as pages from "../model/pages";
 import { isTallSize, sizeColumns, sizesOn, spanOf, spanOffered } from "../model/sizes";
-import { canonicalOptions, coupledOptions, growthOf, type TilePanel } from "../model/tile-options";
+import { canonicalOptions, coupledOptions, growthOf, withoutTap, type TilePanel } from "../model/tile-options";
 import { isPluginTile, PLUGIN_TILE_OPTIONS } from "../model/plugins";
 import { startLook } from "../model/sensor-look";
 import { energyFits } from "../model/ui-scale";
@@ -437,6 +437,11 @@ export function setTileAction(tile: Tile, action: { action: string; data?: Recor
     if (!found) throw new Error(t("addon.errors.pages.tile_missing"));
     found.interaction.tap = "action";
     found.interaction.action = pages.clone(action);
+    // In the place of a tap of another choice (docs/BUTTON.md).
+    if (found.interaction.button?.tap) {
+      const button = withoutTap(found.interaction.button);
+      if (button) found.interaction.button = button; else delete found.interaction.button;
+    }
   }, field);
 }
 export function setTileName(tile: Tile, value: string) {

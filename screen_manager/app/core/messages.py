@@ -20,13 +20,13 @@ from core.tiles import (BOOL_ATTRS, BUILTIN, builtin_name, MAP_OWN, resolve_cont
                         ROW_LISTS, SHOWN_ATTRS, STATE_BYTES, TEXT_DOMAINS, TEXT_STATE_BYTES, tile_icon, WEATHER_WEEK)
 
 
-def screen_options(tile, attrs, state=None, entry=None):
+def screen_options(tile, attrs, state=None, entry=None, key=0):
     """Stored options on the wire; `icon` travels as the resolved codepoint (firmware 0.2.18+, ignored before)
     and `controls` only as the set the card really shows (firmware 0.2.19+, ignored before)."""
     # A map's own choices stay in the app: who is on it and how it frames them say where people are (app 0.4.33).
     # So do a favourite's own (app 0.4.42): the screen asks to play its tile, never an id.
     # A calendar's filters stay too (calendar_feed.OWN): the screen gets the events they let through.
-    options = {k: v for k, v in tile.get('options', {}).items() if k not in ('icon', 'controls', 'action', text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.OWN, *todo_feed.OWN)}
+    options = {k: v for k, v in tile.get('options', {}).items() if k not in ('icon', 'controls', 'action', 'button', text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.OWN, *todo_feed.OWN)}
     # A meter's colours travel as numbers (firmware 0.56.0): the screen keeps no table of names.
     options = meter.screen_options(options)
     # A light preset's device settings travel as [entity, value] pairs.
@@ -45,6 +45,10 @@ def screen_options(tile, attrs, state=None, entry=None):
             options['act'] = action_for_screen(validate_tap_action(action))
         except ValueError:
             pass
+    # The presses someone chose, a button's or another tile's, as the screen does them (button.wire): `key`, the tile's
+    # slot, comes back with a press.
+    if tile.get('options', {}).get('button') or tile['entity'] == button_tile.ENTITY:
+        options.update(button_tile.wire(tile.get('options', {}).get('button') or {}, key))
     return options if options or 'options' in tile else None
 
 
@@ -103,11 +107,8 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
         message = {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
                    'name': words(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
         # The same wire form as any tile, so a chosen icon travels as its codepoint (app 0.2.74+).
-        options = screen_options(tile, {})
-        # A button's presses as the screen does them (button.wire), its key the tile's slot: the screen sends it back.
+        options = screen_options(tile, {}, key=tile.get('slot', index))
         if tile['entity'] == button_tile.ENTITY:
-            options = {k: v for k, v in (options or {}).items() if k != 'button'}
-            options.update(button_tile.wire((tile.get('options') or {}).get('button') or {}, tile.get('slot', index)))
             message['name'] = words(tile['name'] or '', 80)
         if options is not None:
             message['o'] = options
@@ -149,7 +150,7 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
     # half a degree otherwise (hui-target-temperature-card-feature), which also decides the decimals it shows.
     if tile['entity'].startswith(('climate.', 'water_heater.')) and 'target_temp_step' not in bounded and units is not None:
         bounded['target_temp_step'] = 1 if units.get('temperature') == '°F' else 0.5
-    options = screen_options(tile, attrs, state.get('state'), entry)
+    options = screen_options(tile, attrs, state.get('state'), entry, key=tile.get('slot', index))
     return {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
             'name': words(tile['name'] or attrs.get('friendly_name') or tile['entity'], 80),
             # A sensor's state is only shown; any other can be a word the screen reads or sends back (an option, a text).

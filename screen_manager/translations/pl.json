@@ -2973,7 +2973,7 @@
         "meter": "Wskaźnik",
         "sunpath": "Tor słońca",
         "live": "Obraz na żywo",
-        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
+        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij „Aktualizuj” przy tym ekranie.",
         "live_card_hint": "Obraz wypełnia kafelek i odświeża się w tempie poniżej, dopóki strona jest na ekranie. Dotknięcie nadal otwiera go na pełnym ekranie.",
         "live_card_needs_firmware": "Obraz wypełniający kafelek wymaga firmware 0.3.7 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie. Do tego czasu ekran pokazuje mały obraz w miejscu ikony.",
         "cover": "Okładka albumu",
@@ -3145,6 +3145,13 @@
         "hold_history": "Przytrzymaj kafelek, aby zobaczyć jego historię.",
         "hold_timer": "Przytrzymaj kafelek, aby anulować minutnik.",
         "detail_no_toggle": "Dotknięcie otwiera kartę i już nie włącza ani nie wyłącza. Przy opcji {auto} dotknięcie włącza lub wyłącza, a przytrzymanie otwiera kartę."
+      },
+      "press": {
+        "custom": "Coś innego",
+        "hold": "Po przytrzymaniu",
+        "this_tile": "Ten kafelek",
+        "parts": "Przyciski i suwaki na kafelku działają nadal. To dotyczy reszty kafelka.",
+        "needs_firmware": "Oprogramowanie tego ekranu jeszcze tego nie potrafi: naciśnij Aktualizuj przy ekranie. Do tego czasu dotknięcie otwiera kartę kafelka, a przytrzymanie robi to, co zawsze."
       },
       "guard": {
         "label": "Odblokowanie tutaj",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normalny",
         "icon_size_large": "Duży",
         "kinds": {
+          "card": "Otwórz jego kartę",
           "none": "Nic",
           "page": "Przejdź do strony",
           "back": "Wstecz",

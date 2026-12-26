@@ -977,6 +977,9 @@ api:
                     // Home Assistant action it keeps; to a screen without it a button that only goes to a page is sent
                     // as the Go to page tile it was.
                     features.add("button");
+                    // tile_press (docs/BUTTON.md, "On any other tile"): every tile takes a tap and a hold of its own choice in
+                    // the same words, with `card`, `toggle` and `none` beside a button's.
+                    features.add("tile_press");
                     // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
                     // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
                     if (text_icons::bound) features.add("text_icons");

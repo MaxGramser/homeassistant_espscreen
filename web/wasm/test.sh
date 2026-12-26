@@ -25,6 +25,7 @@ node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
 node web/wasm/test_covered_swipe.mjs
 node web/wasm/test_keys_held.mjs
+node web/wasm/test_tile_presses.mjs
 node web/wasm/test_quiet_resync.mjs
 node web/wasm/test_settings_hold.mjs
 node web/wasm/test_settings_redraw.mjs

@@ -71,6 +71,10 @@ export function placeFaces(asks: Asked[], room: FaceRoom, drawn: (key: string) =
 function drawable(tile: Tile): Tile {
   const button = tile.options?.button;
   if (!button) return tile;
+  if (tile.entity !== "screen.button") {   // a press on any other tile draws nothing
+    const { button: _button, ...options } = tile.options!;
+    return { ...tile, options };
+  }
   const { hold: _hold, ...look } = button;
   return { ...tile, options: { ...tile.options, button: { ...look, tap: { local: "home" } } } };
 }

@@ -731,8 +731,9 @@ struct Tile {
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
   bool is_meter() const { return display == "meter" && domain() == Domain::SENSOR; }
-  // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
-  // first. Only a button pays for it: one pointer on every other tile.
+  // What someone chose for the tap and the hold (docs/BUTTON.md): every press of a button tile (screen.button), and of
+  // any other tile the ones that are not its own, with whether a tap asks first. The rest of it is a button's look. A
+  // tile without one pays one pointer.
   struct Press {
     bool event = false;  // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
     uint8_t page = 0;    // then go to this page, counted from one; 0 for none

@@ -45,7 +45,7 @@ class Actions:
                 LOG.info('A plugin question went unanswered (%s)', type(error).__name__)
 
     async def button_loop(self):
-        """Take a press of a button tile (button.EVENT) and run the Home Assistant action it keeps."""
+        """Take a press of a button, or of a tile with a press of its own (button.EVENT), and run the action it keeps."""
         while True:
             request = await self.ha.button_requests.get()
             try:
@@ -54,7 +54,7 @@ class Actions:
                 LOG.info('A button did not run its action (%s)', type(error).__name__)
 
     async def answer_button(self, request):
-        """One press: from the screen of this inbox in the session it holds now, on a button of the layout it holds
+        """One press: from the screen of this inbox in the session it holds now, on a tile of the layout it holds that has one
         (its key is the tile's slot), so a stale press or a made-up event runs nothing it was not given."""
         if not isinstance(request, dict) or request.get('press') not in button_tile.PRESSES:
             return
@@ -68,15 +68,15 @@ class Actions:
         except (TypeError, ValueError):
             return
         flat = self.layout_of(inbox) or {}
-        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
-        press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
+        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and (t.get('options') or {}).get('button')), None)
+        press = tile['options']['button'].get(request['press']) if tile else None
         call = button_tile.call(press)
         if not call:
             return
         domain, service, data, target = call
         if target:
             data = {**data, **target}
-        LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
+        LOG.info('Press on %s on %s: %s.%s', tile.get('name') or tile['entity'], screen.get('name', inbox), domain, service)
         await self.ha.call_service(domain, service, data)
 
     def plugin_home(self, inbox):

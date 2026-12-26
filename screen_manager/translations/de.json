@@ -3146,6 +3146,13 @@
         "hold_timer": "Halte die Kachel gedrückt, um den Timer abzubrechen.",
         "detail_no_toggle": "Ein Tippen öffnet die Karte und schaltet nicht mehr ein oder aus. Mit {auto} schaltet ein Tippen, und Gedrückthalten öffnet die Karte."
       },
+      "press": {
+        "custom": "Etwas anderes",
+        "hold": "Beim Halten",
+        "this_tile": "Diese Kachel",
+        "parts": "Die Tasten und Regler auf der Kachel funktionieren weiter. Hier geht es um den Rest der Kachel.",
+        "needs_firmware": "Die Firmware dieses Bildschirms kann das noch nicht: Drücke beim Bildschirm auf „Aktualisieren“. Bis dahin öffnet ein Tippen die Karte der Kachel, und Halten tut, was es immer tat."
+      },
       "guard": {
         "label": "Hier entriegeln",
         "confirm": "Nach Bestätigen",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Groß",
         "kinds": {
+          "card": "Ihre Karte öffnen",
           "none": "Nichts",
           "page": "Zu einer Seite",
           "back": "Zurück",

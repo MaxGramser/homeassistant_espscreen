@@ -3146,6 +3146,13 @@
         "hold_timer": "Mantén pulsado el mosaico para cancelar el temporizador.",
         "detail_no_toggle": "Un toque abre la tarjeta y ya no enciende ni apaga. Con {auto}, un toque enciende o apaga y mantener pulsado abre la tarjeta."
       },
+      "press": {
+        "custom": "Otra cosa",
+        "hold": "Al mantener pulsado",
+        "this_tile": "Este mosaico",
+        "parts": "Las teclas y los deslizadores del mosaico siguen funcionando. Esto es para el resto del mosaico.",
+        "needs_firmware": "El firmware de esta pantalla aún no puede hacerlo: pulsa Actualizar en la pantalla. Hasta entonces, un toque abre la tarjeta del mosaico y mantenerlo pulsado hace lo de siempre."
+      },
       "guard": {
         "label": "Desbloquear aquí",
         "confirm": "Tras confirmar",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Abrir su tarjeta",
           "none": "Nada",
           "page": "Ir a una página",
           "back": "Volver",

@@ -262,7 +262,7 @@ describe("the tile panel", () => {
     useInventoryStore().inventory.screens[0].firmware = "0.7.0";
     let panel = mount(TileInspector, { props: { tile: current(tile)! } });
     const tap = () => panel.findAll(".prop").find((f) => f.text().replace(/^[^\p{L}\d]+/u, "").startsWith("On tap"))!;
-    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action"]);
+    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action", "Something else"]);
     expect(tap().find(".seg button[aria-pressed='true']").text()).toBe("On / off");
     await tap().findAll(".seg button").find((b) => b.text() === "Run automation actions")!.trigger("click");
     expect(useUiStore().notice).toBeNull();

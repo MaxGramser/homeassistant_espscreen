@@ -6,12 +6,14 @@ export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy"
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
-export type ButtonLocal = "back" | "home" | "standby" | "settings";
+// On a tile that is no button also what is the tile's own (button.TILE_LOCALS): its card, its On / off, and nothing.
+export type ButtonLocal = "back" | "home" | "standby" | "settings" | "card" | "toggle" | "none";
 export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
 // `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
+// A button always has a tap; any other tile has only the presses someone chose, with `ask`, and none of the look.
+export type ButtonOptions = { tap?: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
 /** How large a button's name is (button.SIZES): the tile name's step, the headline, the large value, the large title. */
 export type ButtonSize = "s" | "m" | "l" | "xl";
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
@@ -61,7 +63,7 @@ export type TileOptions = {
   call_to?: string;
   call_kind?: string;
   action?: { action: string; data?: Record<string, unknown> };
-  // A button's tap and hold, colour and alignment (docs/BUTTON.md).
+  // A button's tap and hold, colour and alignment, and the tap and hold someone chose for any other tile (docs/BUTTON.md).
   button?: ButtonOptions;
   // The template tile's template (docs/TEXT_TILE.md, text_tile.py): Home Assistant renders it, the screen gets rows.
   template?: string;
@@ -447,6 +449,8 @@ export type Screen = {
   energy_tiles?: boolean;
   /** The board has the module call: the Call tile is offered. */
   call_tiles?: boolean;
+  // Whether its firmware does a tap or a hold someone chose on any tile (docs/BUTTON.md); null before its hello.
+  tile_press?: boolean | null;
   /** A Call tile may stand for the next Zoom meeting (docs/ZOOM.md): a bridge is connected and the firmware can. */
   zoom_tiles?: boolean;
   // Whether its board has the to-do card (boards.json `modules` has todo, docs/TODO.md): 8 MB of flash or more. The

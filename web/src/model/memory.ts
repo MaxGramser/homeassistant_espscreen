@@ -19,7 +19,8 @@ export function tileCost(tile: PricedTile, memory: Pick<ScreenMemory, "psram" | 
   const type = plugin ? { bytes: plugin.tile.memory, extras: false } : TYPES.screen?.cards?.[tile.entity] ?? TYPES[tile.entity.split(".", 1)[0]]?.memory ?? DEAREST;
   const options = (tile.options || {}) as { tap?: string; sub?: string };
   const action = options.tap === "action", line = typeof options.sub === "string" && options.sub.startsWith("attr:");
-  let bytes = type.bytes + (action ? TILE.memory.action : 0) + (line ? TILE.memory.line : 0);
+  const press = tile.entity !== "screen.button" && Boolean((tile.options as Record<string, unknown> | undefined)?.button);
+  let bytes = type.bytes + (action ? TILE.memory.action : 0) + (line ? TILE.memory.line : 0) + (press ? TILE.memory.press : 0);
   if (!memory.psram) bytes += memory.tile + (type.extras || action || line ? memory.extra : 0);
   return bytes;
 }

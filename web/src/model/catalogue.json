@@ -24,6 +24,7 @@
   "memory": {
    "action": 256,
    "line": 96,
+   "press": 112,
    "page": 48,
    "bar_text": 48,
    "section": 224

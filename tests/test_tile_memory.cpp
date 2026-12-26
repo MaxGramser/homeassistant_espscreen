@@ -25,16 +25,18 @@ int main() {
   // A type the catalogue names costs its own; a board without PSRAM pays the tile and, where it keeps one, its extras.
   const auto &weather = entry("weather"), &sw = entry("switch");
   assert(weather.extras && !sw.extras);
-  assert(cost("weather", false, false, psram) == weather.bytes);
-  assert(cost("weather", false, false, inside) == weather.bytes + 524u + 1056u);
-  assert(cost("switch", false, false, inside) == sw.bytes + 524u);
+  assert(cost("weather", false, false, false, psram) == weather.bytes);
+  assert(cost("weather", false, false, false, inside) == weather.bytes + 524u + 1056u);
+  assert(cost("switch", false, false, false, inside) == sw.bytes + 524u);
   // A tile's own action or line adds its bytes, and a block of extras where its type keeps none.
-  assert(cost("switch", true, false, psram) == sw.bytes + tile_catalogue::ACTION_BYTES);
-  assert(cost("switch", false, true, inside) == sw.bytes + tile_catalogue::LINE_BYTES + 524u + 1056u);
+  assert(cost("switch", true, false, false, psram) == sw.bytes + tile_catalogue::ACTION_BYTES);
+  assert(cost("switch", false, true, false, inside) == sw.bytes + tile_catalogue::LINE_BYTES + 524u + 1056u);
+  // A tap or a hold of someone's choice adds its own, and no block of extras.
+  assert(cost("switch", false, false, true, inside) == sw.bytes + tile_catalogue::PRESS_BYTES + 524u);
   // An unknown type costs as the dearest one.
   uint32_t dearest = 0;
   for (const auto &m : tile_catalogue::MEMORY) dearest = std::max<uint32_t>(dearest, m.bytes);
-  assert(cost("nonsense", false, false, psram) == dearest);
+  assert(cost("nonsense", false, false, false, psram) == dearest);
   assert(own_action("action") && !own_action("toggle") && own_line("attr:battery") && !own_line("text:Hi") && !own_line("auto"));
   assert(domain_of("light.kitchen") == "light" && domain_of("screen.page_12") == "screen");
   // A page: its title, each entity item of its bar, and on a board without PSRAM its record.
@@ -88,7 +90,8 @@ int main() {
     // A screen keeps the sections of a page only when it draws them (the add-on sends none to any other).
     const unsigned sections = page && field(line, "sections") == "true" ? static_cast<unsigned>(std::stoul(field(line, "page_sections"))) : 0;
     const uint32_t got = page ? page_cost(static_cast<unsigned>(std::stoul(field(line, "page_entities"))), sections, board)
-                              : cost(field(line, "domain"), field(line, "action") == "true", field(line, "line") == "true", board);
+                              : cost(field(line, "domain"), field(line, "action") == "true", field(line, "line") == "true",
+                                     field(line, "press") == "true", board);
     if (got != want) { std::printf("%s: %u, the fixture says %u\n", line.c_str(), got, want); return 1; }
     ++cases;
   }

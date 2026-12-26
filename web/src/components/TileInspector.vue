@@ -23,6 +23,7 @@ import CoverSection from "./inspector/CoverSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
 import MeterSection from "./inspector/MeterSection.vue";
+import TilePresses from "./inspector/TilePresses.vue";
 import PresetsSection from "./inspector/PresetsSection.vue";
 import TodoSection from "./inspector/TodoSection.vue";
 import TextSection from "./inspector/TextSection.vue";
@@ -242,7 +243,10 @@ const lookShown = computed(() => !goesTo.value && !bedside.value && !key.value &
 const controlsHere = computed(() => Boolean(catalogue.value) && (size.value !== "single" || roomHere(props.tile, panel.value)));
 // A light's presets (module light_presets): their keys right under the control that draws them, on a board that has them.
 const presetsShown = computed(() => presetsOffered(props.tile, panel.value, controls.value));
-const controlsShown = computed(() => (domain.value !== "screen" && !goesTo.value) || (controlsHere.value && !goesTo.value) || (showSlider.value && !goesTo.value));
+// What a finger does to it can be anything on every tile but a Go to page tile, which is its page, a button, which has its
+// own section, the bedside clock and its keys (docs/BUTTON.md).
+const pressable = computed(() => !goesTo.value && !buttonTile.value && !bedside.value && !key.value);
+const controlsShown = computed(() => pressable.value || (domain.value !== "screen" && !goesTo.value) || (controlsHere.value && !goesTo.value) || (showSlider.value && !goesTo.value));
 // What the pointer rests on is drawn on the tile before it is picked (ChoiceField does the same for its lists).
 const subSample = (kind: string) => kind === "attr" ? `attr:${subAttribute.value || "state"}` : kind === "text" ? `text:${subText.value || t("editor.tile.sub.text_placeholder")}` : kind;
 const controlSample = (key: string) => domain.value === "cover" ? withCoverTilt(key, tiltSelected.value) : key;
@@ -398,14 +402,21 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         <ChoiceField :choices="pages" :value="goesTo" :aria-label="t('editor.tile.goes_to.label')" @pick="(v) => retargetPageTile(tile, Number(v))" />
         <template v-if="goesHint.warn" #note><small class="help warn">{{ goesHint.text }}</small></template>
       </PropRow>
-      <PropRow v-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')" icon="gesture-tap">
+      <TilePresses v-if="pressable" :tile="tile" :taps="domain !== 'screen' ? taps : undefined" :tap="domain !== 'screen' ? tap : undefined" @pick="pickTap">
+        <template v-if="tapNote && (tapNote.warn || !tile.options?.button?.hold)" #note>
+          <small v-if="tapNote.warn" class="help warn">{{ tapNote.text }}</small>
+          <span v-else class="gesture-note">{{ tapNote.text }}</span>
+        </template>
+        <ActionPicker v-if="domain !== 'screen' && tap === 'action'" :tile="tile" />
+      </TilePresses>
+      <PropRow v-else-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')" icon="gesture-tap">
         <ChoiceField :choices="taps" :value="tap" :aria-label="t('editor.tile.tap.label')" @pick="pickTap" />
         <template v-if="tapNote" #note>
           <small v-if="tapNote.warn" class="help warn">{{ tapNote.text }}</small>
           <span v-else class="gesture-note">{{ tapNote.text }}</span>
         </template>
       </PropRow>
-      <ActionPicker v-if="domain !== 'screen' && !goesTo && tap === 'action'" :tile="tile" />
+      <ActionPicker v-if="!pressable && domain !== 'screen' && !goesTo && tap === 'action'" :tile="tile" />
       <PropRow v-if="domain === 'lock'" :label="t('editor.tile.guard.label')" icon="check-circle" :hint="t(guard === 'lock_only' ? 'editor.tile.guard.lock_only_hint' : 'editor.tile.guard.confirm_hint')">
         <ChoiceField :choices="guards" :value="guard" :aria-label="t('editor.tile.guard.label')" @pick="(v) => setTileOption(tile, 'guard', v)" />
       </PropRow>

@@ -19,6 +19,11 @@ value); without it the screen chooses. On the wire (firmware with the hello feat
 it), `is` (a large icon; older firmware reads past it), `bi` (its photo's id: the screen asks for the picture of its tile, button_images.py), and `bk`, the tile's key the
 screen sends back.
 
+Every other tile can have the same presses in the same option (docs/BUTTON.md, "On any other tile"): {"tap": PRESS, "hold":
+PRESS, "ask": bool}, at least one of the two, none of a button's look. What it leaves out stays the tile's own. A tile of
+an entity knows three more of the screen's own (TILE_LOCALS): `card`, the tile's own card; `toggle`, its own On / off; and
+`none`, nothing. On the wire they are the same words, to a screen whose hello says `tile_press`.
+
 A screen without the feature gets a button that only goes to a page as the Go to page tile (screen.page_<n>), which every
 firmware since 0.2.62 draws, and no other button: it could not do what it says."""
 import json
@@ -28,10 +33,13 @@ from i18n import t
 import meter
 
 FEATURE = 'button'
+TILE_FEATURE = 'tile_press'
 EVENT = 'esphome.screen_button'
 ENTITY = 'screen.button'
 PRESSES = ('tap', 'hold')
 LOCALS = ('back', 'home', 'standby', 'settings')
+# What a press can do on any other tile besides: `none` on all of them, its card and its own switch on an entity's.
+TILE_LOCALS = ('card', 'toggle', 'none')
 ALIGNS = ('left', 'right')
 # How large a button's name is (button_view.cpp, layout): the tile name's step, the headline, the large value, the large
 # title. Without one the screen chooses: the tile name's, and the headline on a key two rows tall where the name fits.
@@ -56,7 +64,7 @@ def _error(setting='button'):
     return ValueError(t('addon.errors.layout.invalid_setting', setting=setting))
 
 
-def _press(value, pages):
+def _press(value, pages, locals_=LOCALS):
     if not isinstance(value, dict) or not value or set(value) - {'action', 'target', 'data', 'local', 'page'}:
         raise _error()
     clean = {}
@@ -86,7 +94,7 @@ def _press(value, pages):
     elif 'target' in value or 'data' in value:
         raise _error()
     if 'local' in value:
-        if value['local'] not in LOCALS:
+        if value['local'] not in locals_:
             raise _error()
         clean['local'] = value['local']
     if 'page' in value:
@@ -96,7 +104,7 @@ def _press(value, pages):
         if 'local' in clean:
             raise _error()
         clean['page'] = page
-    if not clean:
+    if not clean or (clean.get('local') in TILE_LOCALS and 'action' in clean):
         raise _error()
     return clean
 
@@ -141,6 +149,30 @@ def validate(value, pages):
     return clean
 
 
+def validate_tile(value, pages, own=True):
+    """The stored form of the presses of a tile that is no button; ValueError with what to change. `own`: the tile is one of
+    a Home Assistant entity, with a card and a switch of its own."""
+    if not isinstance(value, dict) or not value or set(value) - {'tap', 'hold', 'ask'}:
+        raise _error()
+    locals_ = LOCALS + (TILE_LOCALS if own else ('none',))
+    clean = {press: _press(value[press], pages, locals_) for press in PRESSES if press in value}
+    if not clean:
+        raise _error()
+    if 'ask' in value:
+        if type(value['ask']) is not bool:
+            raise _error('ask')
+        # Asking first is the tap's: a hold is no accident, and a tap that does nothing has nothing to ask.
+        if value['ask'] and 'tap' in clean and clean['tap'] != {'local': 'none'}:
+            clean['ask'] = True
+    return clean
+
+
+def toggles(tile):
+    """Whether one of a tile's presses is its own On / off, which Home Assistant has to offer for its entity."""
+    presses = (tile.get('options') or {}).get('button') if tile.get('entity') != ENTITY else None
+    return isinstance(presses, dict) and any((presses.get(press) or {}).get('local') == 'toggle' for press in PRESSES)
+
+
 def page_only(button):
     """The page a button goes to and nothing else (as the Go to page tile does), or 0."""
     tap = (button or {}).get('tap') or {}
@@ -162,7 +194,9 @@ def _words(press):
 
 def wire(button, key):
     """What the screen is sent of a button (with the feature `button`)."""
-    out = {'bt': _words(button.get('tap') or {}), 'bk': str(key)}
+    out = {'bk': str(key)}
+    if button.get('tap'):
+        out['bt'] = _words(button['tap'])
     if button.get('hold'):
         out['bh'] = _words(button['hold'])
     if button.get('ask'):
@@ -218,12 +252,38 @@ def ids_to_pages(button, page_indexes):
     return out
 
 
+def _without_presses(tile):
+    """A tile with presses of its own choice as a screen without `tile_press` gets it: the nearest tap that firmware knows.
+    An action on the tile's own entity is its Perform action, its card and its switch have a tap of their own. A press it
+    cannot do opens the tile's card, never the tile's usual tap: where someone chose a page, or a question first, a light
+    must not switch. Its hold is the tile's own."""
+    from core.actions import validate_tap_action   # core reads this module as it loads
+    options = {k: v for k, v in tile['options'].items() if k != 'button'}
+    tap = tile['options']['button'].get('tap')
+    entity = tile['entity']
+    if tap and not entity.startswith(('screen.', 'plugin:')):
+        own = 'detail'
+        if not tile['options']['button'].get('ask'):
+            own = {'toggle': 'toggle', 'none': 'none'}.get(tap.get('local'), 'detail')
+            if set(tap) <= {'action', 'target', 'data'} and tap.get('target') == entity:
+                try:
+                    options['action'] = validate_tap_action({k: v for k, v in tap.items() if k != 'target'})
+                    own = 'action'
+                except ValueError:   # more than that firmware's message holds
+                    pass
+        options['tap'] = own
+    return {**tile, 'options': options}
+
+
 def for_screen(tile, features):
     """A tile as this screen gets it: a button as it is to a screen that draws buttons (its hello says `button`; None:
     the editor's preview, which runs the newest firmware), else the Go to page tile of the page it only goes to, or a
     Go to page tile that does nothing, which shows its name and icon: a screen that cannot do what a button says shows it
     still, and refusing it would refuse the whole layout."""
-    if tile.get('entity') != ENTITY or features is None or FEATURE in features:
+    if tile.get('entity') != ENTITY:
+        presses = (tile.get('options') or {}).get('button')
+        return tile if not presses or features is None or TILE_FEATURE in features else _without_presses(tile)
+    if features is None or FEATURE in features:
         return tile
     options = {k: v for k, v in (tile.get('options') or {}).items() if k != 'button'}
     page = page_only((tile.get('options') or {}).get('button'))

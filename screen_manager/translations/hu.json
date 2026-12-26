@@ -3146,6 +3146,13 @@
         "hold_timer": "Tartsd nyomva a csempét az időzítő megszakításához.",
         "detail_no_toggle": "Egy koppintás megnyitja a kártyát, és már nem kapcsol be vagy ki. {auto} beállítással egy koppintás be- vagy kikapcsol, a nyomva tartás pedig megnyitja a kártyát."
       },
+      "press": {
+        "custom": "Valami más",
+        "hold": "Nyomva tartáskor",
+        "this_tile": "Ez a csempe",
+        "parts": "A csempén lévő gombok és csúszkák továbbra is működnek. Ez a csempe többi részére vonatkozik.",
+        "needs_firmware": "Ennek a kijelzőnek a firmware-e ezt még nem tudja: nyomd meg a Frissítés gombot a kijelzőnél. Addig egy koppintás a csempe kártyáját nyitja meg, a nyomva tartás pedig azt teszi, amit eddig."
+      },
       "guard": {
         "label": "Kinyitás innen",
         "confirm": "Megerősítés után",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normál",
         "icon_size_large": "Nagy",
         "kinds": {
+          "card": "A kártyájának megnyitása",
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
           "back": "Vissza",

@@ -3146,6 +3146,13 @@
         "hold_timer": "Tieni premuto il riquadro per annullare il timer.",
         "detail_no_toggle": "Un tocco apre la scheda e non accende né spegne più. Con {auto}, un tocco accende o spegne e tenere premuto apre la scheda."
       },
+      "press": {
+        "custom": "Qualcos'altro",
+        "hold": "Tenendo premuto",
+        "this_tile": "Questo riquadro",
+        "parts": "I tasti e i cursori sul riquadro continuano a funzionare. Questo riguarda il resto del riquadro.",
+        "needs_firmware": "Il firmware di questo schermo non può ancora farlo: premi Aggiorna sullo schermo. Fino ad allora un tocco apre la scheda del riquadro e tenerlo premuto fa quello che ha sempre fatto."
+      },
       "guard": {
         "label": "Sblocco qui",
         "confirm": "Dopo conferma",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Aprire la sua scheda",
           "none": "Niente",
           "page": "Vai a una pagina",
           "back": "Indietro",

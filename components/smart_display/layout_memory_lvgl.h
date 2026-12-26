@@ -41,7 +41,9 @@ inline size_t layout_cost() {
     const auto &t = model.tiles[i];
     // A plugin's tile costs what its plugin says (its manifest's memory), and keeps its options and data as extras.
     if (t.is_plugin()) sum += plugin_host::bytes(t.entity) + (board.psram ? 0 : board.tile_bytes + board.extra_bytes);
-    else sum += tile_memory::cost(t.entity, tile_memory::own_action(t.tap), tile_memory::own_line(t.subtitle), board);
+    else
+      sum += tile_memory::cost(t.entity, tile_memory::own_action(t.tap), tile_memory::own_line(t.subtitle),
+                               t.button && !t.is_button(), board);
   }
   // And its pages: a page's title, each item of its top bar that shows an entity (a text or a moment), its sections.
   for (const auto &page : model.page_data.records) {

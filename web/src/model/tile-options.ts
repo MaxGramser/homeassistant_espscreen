@@ -12,7 +12,7 @@ import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
 import { coverPrimary, hasCoverTilt, withCoverTilt } from "./cover-tilt";
-import type { CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
+import type { ButtonOptions, CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
@@ -90,6 +90,10 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   // A button (docs/BUTTON.md) keeps its own tap and hold: no face, slider, controls, action or guard of a tile's, as
   // core.validate_layout drops them. So a button made taller gets no controls either (GitHub #555).
   if (entity === "screen.button") for (const field of ["display", "inline", "controls", "history_hours", "action", "guard"]) delete out[field];
+  // Any other tile may have a tap and a hold of someone's choice; a tap chosen there is the tile's tap, and no other stays.
+  // A Go to page tile, the bedside clock and its keys have none (core.validate_layout).
+  else if (pageTile(entity) || entity === "screen.nightstand" || key || !out.button) delete out.button;
+  else if (out.button.tap) { delete out.tap; delete out.action; }
   // Used today and Solar today draw their hours and open the energy history: no face or action of their own.
   if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
@@ -153,6 +157,9 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
 
 /** What else changes with one choice, as the inspector applies it: a watch face has no slider or controls, a slider
  * no controls, direct controls the standard face. `controlled`: the domain has direct controls at all. */
+export function withoutTap(button: ButtonOptions): ButtonOptions | undefined {
+  return button.hold ? { hold: button.hold } : undefined;
+}
 export function coupledOptions(options: TileOptions = {}, key: string, value: unknown, controlled: boolean): TileOptions {
   const out: TileOptions = { ...options, [key]: value };
   const size = String(out.size ?? "single");
@@ -164,6 +171,8 @@ export function coupledOptions(options: TileOptions = {}, key: string, value: un
   if (key === "display" && (value === "map" || value === "favorite")) { delete out.inline; delete out.controls; }
   // Choosing an action is choosing Perform action.
   if (key === "action") out.tap = "action";
+  // One of the tile's own taps takes the place of the tap someone chose (docs/BUTTON.md); its hold stays.
+  if ((key === "tap" || key === "action") && out.button?.tap) out.button = withoutTap(out.button);
   return out;
 }
 

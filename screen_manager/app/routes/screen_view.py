@@ -1,6 +1,7 @@
 """One screen as the editor knows it: its layout, what it reported, what it can do and what is left to do with it. Each
 subject adds its own fields to the screen Manager.screens() found; routes/inventory.py sends the lot.
 tests/test_page_api.py and tests/test_web_api.py read it over the app's own address."""
+import button as button_tile
 import calls
 import core
 import energy_history
@@ -210,6 +211,8 @@ class ScreenView:
         # The Call tile: only a screen that says it can (a build of the full tier without live pictures, a microphone or
         # a speaker has the module and cannot).
         screen['call_tiles'] = calls.FEATURE in said
+        # Whether its firmware does a tap or a hold someone chose on any tile (docs/BUTTON.md); None before its hello.
+        screen['tile_press'] = button_tile.TILE_FEATURE in said if said else None
         # A Call tile may stand for the next Zoom meeting (docs/ZOOM.md): with a bridge, on firmware that says so.
         screen['zoom_tiles'] = self.manager.zoom.ws is not None and zoom_calls.FEATURE in said
         # The to-do card (docs/TODO.md): 8 MB of flash or more.

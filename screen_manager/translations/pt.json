@@ -3146,6 +3146,13 @@
         "hold_timer": "Mantenha o mosaico premido para cancelar o temporizador.",
         "detail_no_toggle": "Um toque abre o cartão e já não liga nem desliga. Com {auto}, um toque liga ou desliga e manter premido abre o cartão."
       },
+      "press": {
+        "custom": "Outra coisa",
+        "hold": "Ao manter premido",
+        "this_tile": "Este mosaico",
+        "parts": "As teclas e os controlos deslizantes do mosaico continuam a funcionar. Isto é para o resto do mosaico.",
+        "needs_firmware": "O firmware deste ecrã ainda não consegue fazer isto: prima Atualizar no ecrã. Até lá, um toque abre o cartão do mosaico e mantê-lo premido faz o que sempre fez."
+      },
       "guard": {
         "label": "Destrancar aqui",
         "confirm": "Após confirmar",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Abrir o seu cartão",
           "none": "Nada",
           "page": "Ir para uma página",
           "back": "Voltar",

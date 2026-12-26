@@ -3146,6 +3146,13 @@
         "hold_timer": "Maintenez le doigt sur la tuile pour annuler le minuteur.",
         "detail_no_toggle": "Toucher la tuile ouvre la carte et n'allume ni n'éteint plus. Avec {auto}, toucher la tuile allume ou éteint, et maintenir le doigt dessus ouvre la carte."
       },
+      "press": {
+        "custom": "Autre chose",
+        "hold": "Au maintien",
+        "this_tile": "Cette tuile",
+        "parts": "Les touches et curseurs de la tuile continuent de fonctionner. Ceci concerne le reste de la tuile.",
+        "needs_firmware": "Le firmware de cet écran ne sait pas encore le faire : appuyez sur Mettre à jour pour l'écran. D'ici là, un toucher ouvre la carte de la tuile et maintenir le doigt fait ce qu'il a toujours fait."
+      },
       "guard": {
         "label": "Déverrouiller ici",
         "confirm": "Après confirmation",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Ouvrir sa carte",
           "none": "Rien",
           "page": "Aller à une page",
           "back": "Retour",

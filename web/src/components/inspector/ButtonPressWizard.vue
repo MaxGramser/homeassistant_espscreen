@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// What one press of a button does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
+// What one press of a button, or of any other tile (TilePresses.vue), does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
 // never stand in the way: what kind of thing (a device, a scene, a script, an automation, a button entity, or the
 // screen's own: a page, back, page 1, the settings, standby), then which one (the house's entities by room, searchable,
 // or a page), then for a device what to do with it (the actions Home Assistant offers for that entity, under its own
 // names: the usual ones first, a value only when asked for), and last, after an action, where the screen goes. Closed,
 // it says in two lines what the press does. What it stores is what button.validate (the add-on) keeps.
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { t } from "../../i18n";
-import type { ButtonPress, EntityAction } from "../../types";
+import type { ButtonLocal, ButtonPress, EntityAction } from "../../types";
 import { kindOf } from "../../model/button";
 import { domainInfo } from "../../model/layout";
 import type { IconName } from "../../model/ui-icons";
@@ -17,17 +17,19 @@ import UiSelect from "../ui/UiSelect.vue";
 import { useEntitiesStore } from "../../stores/entities";
 import { useInventoryStore } from "../../stores/inventory";
 
-const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][] }>();
-const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined] }>();
+// `own`: what a press may do that is the tile's own (its card, its On / off, nothing), on a tile that is no button.
+// `asking`: open at once, on its first question.
+const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][]; own?: ButtonLocal[]; asking?: boolean }>();
+const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined]; close: [] }>();
 const entities = useEntitiesStore();
 const inv = useInventoryStore();
 
 // ---- The kinds, as a person thinks of them ----
-type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "custom" | "none";
+type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "card" | "toggle" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
 const SCREEN: Kind[] = ["page", "back", "home", "settings", "standby"];
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
-  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", custom: "hammer-wrench", none: "close" };
+  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", card: "eye-outline", toggle: "swap-horizontal", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
 const DOMAINS: Partial<Record<Kind, string[]>> = {
   device: ["light", "switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "lawn_mower", "valve", "siren", "humidifier", "water_heater",
@@ -83,13 +85,15 @@ function start() {
   open.value = true; step.value = "kind"; kind.value = null; entity.value = ""; action.value = null; data.value = {}; shown.value = [];
   search.value = ""; pending.value = null; moreActions.value = false;
 }
-function close() { open.value = false; }
+function close() { open.value = false; emit("close"); }
+onMounted(() => { if (props.asking) start(); });
 function go(next: Step) {
   step.value = next;
   if (next === "entity") void nextTick(() => searchInput.value?.focus());
 }
 function pickKind(next: Kind) {
   kind.value = next; search.value = "";
+  if (props.own?.includes(next as ButtonLocal)) { emit("update:modelValue", { local: next as ButtonLocal }); return close(); }
   if (next === "none") { emit("update:modelValue", undefined); return close(); }
   if (next === "back" || next === "home" || next === "settings" || next === "standby") { emit("update:modelValue", { local: next }); return close(); }
   if (next === "page") return go("page");
@@ -281,6 +285,14 @@ const title = computed(() => {
 
       <!-- 1 · What kind of thing -->
       <template v-if="step === 'kind'">
+        <template v-if="own?.length">
+          <small class="wiz-group">{{ t("editor.tile.press.this_tile") }}</small>
+          <div class="wiz-cards">
+            <button v-for="k in own" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
+              <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
+            </button>
+          </div>
+        </template>
         <small class="wiz-group">{{ t("editor.tile.button.wizard.in_house") }}</small>
         <div class="wiz-cards one">
           <button v-for="k in HOUSE" :key="k" type="button" class="wiz-card" :class="`wiz-kind-${k}`" @click="pickKind(k)">
@@ -292,7 +304,7 @@ const title = computed(() => {
           <button v-for="k in SCREEN" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
             <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
           </button>
-          <button v-if="which === 'hold'" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
+          <button v-if="which === 'hold' && !own" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
             <Icon name="close" /><b>{{ t("editor.tile.button.kinds.none") }}</b>
           </button>
         </div>

@@ -8,7 +8,7 @@ from core.top_bar import bar_entities
 def tile_cost(tile, memory):
     """What one tile takes inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md), by the tile catalogue's
     price for its type (catalogue `memory`), what its own choices add (a tap that runs its own action, a second line set to
-    one of its values), and on a board without PSRAM the tile itself and, where it keeps one, its block of extras, whose
+    one of its values, a tap or a hold of another choice than its own), and on a board without PSRAM the tile itself and, where it keeps one, its block of extras, whose
     sizes the screen gave in its hello (page_delivery.memory_of). The screen counts the same way (tile_memory::cost), and
     so does the editor (web/src/model/memory.ts): tests/fixtures/memory-conformance.json holds the cases."""
     entity = str(tile.get('entity', ''))
@@ -21,7 +21,8 @@ def tile_cost(tile, memory):
     options = tile.get('options') or {}
     action = options.get('tap') == 'action'
     line = isinstance(options.get('sub'), str) and options['sub'].startswith('attr:')
-    cost = entry['bytes'] + (catalogue.CHOICE_MEMORY['action'] if action else 0) + (catalogue.CHOICE_MEMORY['line'] if line else 0)
+    press = entity != 'screen.button' and bool(options.get('button'))
+    cost = entry['bytes'] + sum(catalogue.CHOICE_MEMORY[key] for key, has in (('action', action), ('line', line), ('press', press)) if has)
     if not memory['psram']:
         cost += memory['tile'] + (memory['extra'] if entry['extras'] or action or line else 0)
     return cost

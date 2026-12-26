@@ -46,11 +46,12 @@ inline const tile_catalogue::Memory &entry(const std::string &what) {
 }
 
 // What one tile costs inside the chip: its type's bytes, what its own choices add (a tap that runs its own action, a
-// second line set to one of its values), and on a board without PSRAM the tile itself and, where it keeps one, its
-// block of extras.
-inline uint32_t cost(const std::string &what, bool action, bool line, const Board &board) {
+// second line set to one of its values, a tap or a hold of another choice than the tile's own), and on a board without
+// PSRAM the tile itself and, where it keeps one, its block of extras.
+inline uint32_t cost(const std::string &what, bool action, bool line, bool press, const Board &board) {
   const auto &m = entry(what);
-  uint32_t bytes = m.bytes + (action ? tile_catalogue::ACTION_BYTES : 0) + (line ? tile_catalogue::LINE_BYTES : 0);
+  uint32_t bytes = m.bytes + (action ? tile_catalogue::ACTION_BYTES : 0) + (line ? tile_catalogue::LINE_BYTES : 0) +
+                   (press ? tile_catalogue::PRESS_BYTES : 0);
   if (!board.psram) bytes += board.tile_bytes + ((m.extras || action || line) ? board.extra_bytes : 0);
   return bytes;
 }
