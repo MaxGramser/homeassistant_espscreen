@@ -115,6 +115,18 @@ class HostBuild(unittest.TestCase):
             self.assertNotIn('ts_chip', board)
             self.assertNotIn('chip_link', ''.join(p.read_text() for p in mirror.rglob('*.yaml')))
 
+    def test_an_amplifier_on_an_i2c_chip_goes_with_the_audio(self):
+        # The CrowPanel Advanced 5 enables its amplifiers through a chip on the touch bus, in lambdas that write to it.
+        # They are in its audio file, which the host leaves out: in the board file they stayed and named a bus that was
+        # gone ("Couldn't find ID 'touch_bus'", 2026-12-15).
+        with tempfile.TemporaryDirectory() as tmp:
+            for key in ('crowpanel5p4', 'crowpanel5p4-portrait'):
+                host.Build(host.variant(key), work=tmp).package()
+                mirror = Path(tmp) / 'host' / key / 'packages'
+                files = ''.join(p.read_text() for p in mirror.rglob('*.yaml'))
+                self.assertNotIn('id(touch_bus)', files, key)
+                self.assertNotIn('board_speaker_amp', files, key)
+
 
 if __name__ == '__main__':
     unittest.main()

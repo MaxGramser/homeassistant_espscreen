@@ -1,0 +1,128 @@
+# ESP Screens - Elecrow CrowPanel Advanced 5-inch ESP32-P4 (DHE04005D), EXPERIMENTAL: a 5-inch 800x480 parallel RGB
+# panel with GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
+#
+# 800x480 at 187 dpi, the standard look, a grid of 3 x 3 cells lying down and 1 x 5 standing up. It shares little with
+# the CrowPanel Advanced P4 boards of 7 inches and up beside the name: those have a 1024x600 MIPI-DSI panel and a
+# backlight on a pin, this one an RGB panel, other pins for the Wi-Fi link, and an STC8 helper chip on the touch bus
+# that drives the backlight and enables the amplifier. The pins are those of Elecrow's schematic (V1.1) and its hardware
+# notes. Run on a pre-v3 ESP32-P4 ("ESP32-P4 v1.3"); ESP Screen Manager reads the chip and builds for the revision it
+# finds (CHIP_REVISION, docs/CHIP_REVISIONS.md). What has been tried on the glass is in docs/CROWPANEL5P4.md.
+#
+# A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
+# features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
+# is added. Two entry files include this one: checkout/crowpanel5p4.yaml (a build on this computer) and
+# packages/crowpanel5p4.yaml (the package a screen builds from over GitHub).
+packages:
+  # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, with this board's own pins below.
+  hardware: !include ../hardware/esp32p4-c6.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
+  look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  large_title: !include ../features/large-title.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  # The speakers with their amplifiers, and the microphone, as the screen's audio: this board's wiring of them.
+  audio: !include ../hardware/crowpanel5p4-audio.yaml
+  # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "crowpanel5p4"
+  DEVICE_NAME: "crowpanel5p4-new"
+  DEVICE_FRIENDLY_NAME: "My CrowPanel 5"
+
+  # The glass: the panel's own pixels and its density, 933 diagonal pixels over 5.0 inches.
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "186.590"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "3"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "5"
+  LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen
+
+  STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): an ESP32-P4 has the PSRAM and
+  # the memory inside the chip for them, and the memory budget (tile_memory.h) says how many a layout really takes.
+  SCREEN_MAX_TILES: "256"
+  SCREEN_MAX_PAGES: "16"
+  SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
+  # The Wi-Fi link and the touch bus on this board's own pins (hardware/esp32p4-c6.yaml has the Guition's). The C6's
+  # reset is GPIO20, as the schematic has it; Elecrow's own ESPHome example names GPIO32, the larger boards' pin.
+  HOSTED_RESET_PIN: GPIO20
+  HOSTED_CMD_PIN: GPIO54
+  HOSTED_CLK_PIN: GPIO53
+  HOSTED_D0_PIN: GPIO52
+  HOSTED_D1_PIN: GPIO51
+  HOSTED_D2_PIN: GPIO50
+  HOSTED_D3_PIN: GPIO49
+  TOUCH_SDA: GPIO45
+  TOUCH_SCL: GPIO46
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  flash_size: 16MB
+  framework:
+    sdkconfig_options:
+      # The RGB panel's interrupt and its bookkeeping stay inside the chip, so the panel is served while the flash is
+      # written, as on the ESP32-S3 boards with an RGB panel (hardware/esp32s3-rgb.yaml says what happens without).
+      CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"
+
+# The STC8 helper chip (I2C 0x2F, on the touch bus) takes a register and a value: 0x1B is the backlight's power, 0x20 its
+# duty from 0 to 100, and 0x1A the amplifiers' enable (hardware/crowpanel5p4-audio.yaml).
+output:
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: |-
+          static int sent = -1;
+          const int duty = static_cast<int>(state * 100.0f + 0.5f);
+          if (duty == sent) return;  // a fade asks more often than the duty has steps
+          const uint8_t power[2] = {0x1B, 0x01};
+          const uint8_t level[2] = {0x20, static_cast<uint8_t>(duty)};
+          if (id(touch_bus)->write(0x2F, power, 2) == i2c::ERROR_OK &&
+              id(touch_bus)->write(0x2F, level, 2) == i2c::ERROR_OK)
+            sent = duty;
+
+# A plain RGB panel with no setup of its own, so ESPHome's mipi_rgb as `model: RPI`, with this board's pins and the
+# timings of Elecrow's ESPHome example.
+display:
+  - platform: mipi_rgb
+    id: my_display
+    model: RPI
+    update_interval: never
+    auto_clear_enabled: false
+    color_order: RGB
+    pclk_frequency: 16MHz
+    pclk_inverted: true
+    dimensions:
+      width: 800
+      height: 480
+    de_pin: GPIO2
+    hsync_pin: GPIO40
+    vsync_pin: GPIO41
+    pclk_pin: GPIO3
+    hsync_pulse_width: 8
+    hsync_back_porch: 4
+    hsync_front_porch: 8
+    vsync_pulse_width: 8
+    vsync_back_porch: 4
+    vsync_front_porch: 8
+    data_pins:
+      red: [GPIO19, GPIO18, GPIO17, GPIO16, GPIO15]
+      green: [GPIO14, GPIO13, GPIO12, GPIO11, GPIO10, GPIO9]
+      blue: [GPIO8, GPIO7, GPIO6, GPIO5, GPIO4]
+
+touchscreen:
+  - id: !extend ts_touch
+    reset_pin: GPIO36
+    interrupt_pin: GPIO42

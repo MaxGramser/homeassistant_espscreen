@@ -89,6 +89,7 @@ it is proven on a board, looking at the moments it touches.
 | `glass_dsi.cpp` | a P4's MIPI-DSI panel picked up as ESP-IDF makes it (a wrap of `esp_lcd_new_panel_dpi`), its frame buffer, its underrun count and the panel watch, the PPA bursts of every client (a wrap of `ppa_register_client`) | glass |
 | `glass_dsi_refresh.h`, `glass_dsi_refresh.cpp` | the panel's DMA repeating the frame buffer by itself, so no interrupt stands between two frames (docs/CAMERA.md, "A frame's restart") | the bench, with a camera on the glass |
 | `glass_rgb.cpp` | an S3's RGB panel picked up as ESP-IDF makes it (a wrap of `esp_lcd_new_rgb_panel`), its frame buffer and its byte order; no underrun count | glass |
+| `glass_rgb_p4.cpp` | larger bounce buffers for a P4's RGB panel (a wrap of `esp_lcd_new_rgb_panel`, only with `mipi_rgb`): ESP-IDF cannot restart that panel's DMA after a late refill | glass |
 | `components/paper_glass/` | a glass of ink: not a direct glass, a layer of its own between LVGL and the e-paper driver (docs/PAPER.md) | `tests/test_paper_ink.cpp` and docs/PAPER.md's |
 
 **The build**: which engine, glass and streams a firmware gets.
@@ -183,7 +184,7 @@ a fact of its chip, its panel, its memory or its sensors, read where section 2.4
 
 Shared code reads a chip's fact from `picture_engine::limits()`, `fit`, `cut` or a linker wrap, never from a header of
 its own. Outside the engine's and the glass's own files (`picture_engine.h`, `picture_engine_p4.cpp`, `ppa_guard.h`,
-`ppa_guard.cpp`, `picture_jpeg.h`, `glass_dsi.cpp`, `glass_dsi_refresh.cpp`, `glass_rgb.cpp`) the code names no
+`ppa_guard.cpp`, `picture_jpeg.h`, `glass_dsi.cpp`, `glass_dsi_refresh.cpp`, `glass_rgb.cpp`, `glass_rgb_p4.cpp`) the code names no
 sixteenths, no PPA, no JPEG driver and no panel driver; `tests/test_live_view.py` (`ChipFactsBehindTheEngine`) keeps it
 so. A new chip or panel kind is then one implementation beside the others, never an `#if` in the shared files.
 
