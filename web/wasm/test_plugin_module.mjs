@@ -91,6 +91,41 @@ async function screen(withCode, language) {
   assert.ok(s.labels().includes('Meer van de proef'), `a tap opened the plugin's card: ${s.labels().join(' | ')}`);
 }
 
+// A plugin's card over the tiles keeps the page under it where it is, as a card of the screen's own does
+// (test_covered_swipe.mjs): up to app 0.4.132 a swipe from a side edge turned the pages behind it.
+{
+  const m = await createFirmware();
+  m.FS.writeFile('/plugin-preview_probe.wasm', code);
+  await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
+  assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
+  assert.equal(m.ccall('preview_plugin', 'number', ['string', 'string', 'string'], ['/plugin-preview_probe.wasm', 'preview_probe', 'en']), 1);
+  let ms = 0;
+  const tick = (span = 512) => { for (let t = 0; t < span; t += 64) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
+  configure(connection(m), 'Swipe', 2, [TILE, { entity: 'switch.garden', name: 'Garden', state: 'off', a: {}, slot: SHAPE.columns * SHAPE.rows, o: {} }]);
+  tick(2048);
+  const objects = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects;
+  const labels = () => objects().filter((o) => o.type === 'label').map((o) => o.text);
+  const swipe = (from) => {
+    const at = (step) => (from === 'right' ? SHAPE.width - 2 - step * 25 : 2 + step * 25);
+    tick(640); m._preview_touch(at(0), SHAPE.height / 2, 1);
+    for (let step = 1; step <= 6; ++step) { tick(64); m._preview_touch(at(step), SHAPE.height / 2, 1); }
+    m._preview_touch(at(6), SHAPE.height / 2, 0); tick(768);
+  };
+  swipe('right');
+  assert.ok(labels().includes('Garden'), 'over the tiles a swipe turns the page');
+  swipe('left');
+  assert.ok(!labels().includes('Garden'), 'and back');
+  const card = JSON.parse(m.ccall('preview_cards', 'string', [], []))[0];
+  const x = card.x + Math.floor(card.w / 2), y = card.y + Math.floor(card.h / 2);
+  tick(640); m._preview_touch(x, y, 1); tick(120); m._preview_touch(x, y, 0); tick(600);
+  const opened = labels().filter((text) => /probe/i.test(text));
+  assert.ok(opened.length, `the plugin's card is open: ${labels().join(' | ')}`);
+  swipe('right');
+  assert.ok(!labels().includes('Garden'), 'no page turns behind a plugin\'s card');
+  swipe('left');
+  assert.ok(labels().some((text) => opened.includes(text)), 'and the card stays open');
+}
+
 // The frame says which cards look different (preview_cards' `n`), so the editor copies a card only when it changed:
 // a card the plugin ticks counts on, a card whose state came in counts once, and the cards beside them stay as they were.
 {

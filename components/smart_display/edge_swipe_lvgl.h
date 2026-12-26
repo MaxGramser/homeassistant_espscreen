@@ -78,7 +78,6 @@ inline void edge_move(int x, int y) {
   // Up from the bottom and down from the top work wherever the person is, over a card, a camera or the settings page,
   // as on a phone (firmware 0.28.0+). A page turns only over the tiles.
   const bool page = gesture == Gesture::previous || gesture == Gesture::next;
-  const bool detail_open = detail_shown();
   const char *held = swipe_blocked ? swipe_blocked() : nullptr;
   const char *blocked = !enabled                     ? "no runtime tiles"
                         : !swipe_pages               ? "setting off"
@@ -86,11 +85,7 @@ inline void edge_move(int x, int y) {
                         : held                       ? held
                         : !page                      ? nullptr
                         : !navigation_ready()        ? "configuration not ready"
-                        : camera_visible()           ? "camera open"
-                        : detail_open                ? "detail card open"
-                        : card_open && card_open()   ? "card open"
-                        : settings_screen::visible() ? "settings page open"
-                                                     : nullptr;
+                                                     : covered();
   if (blocked) {
     ESP_LOGI("touch", "edge swipe ignored: %s", blocked);
     return;
@@ -105,9 +100,7 @@ inline void edge_move(int x, int y) {
     // Full: up from the bottom opens the dock once the pages are there to show, but only from a page of tiles. Over
     // anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
     // plugin's card) the swipe is Back alone: it closes that and goes home, and a second swipe up opens the Dock.
-    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) ||
-                           settings_screen::visible() || effects_page::visible() || group_page::visible() ||
-                           screen_hooks::is_away();
+    const bool over_page = covered() != nullptr;
     if (over_page) ESP_LOGI("touch", "edge swipe up over an open card: back home, no dock");
     if (!over_page && navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
       // No glow: the drawer under the finger is the answer, and a haze fading under it would draw its area anew.

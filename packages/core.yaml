@@ -328,7 +328,6 @@ esphome:
             if (glass_owner::the().on(glass_owner::View::ALERT)) return "alert showing";
             return nullptr;
           };
-          runtime_tiles::touch_input::card_open = runtime_tiles::colour_shown;
           // The screen's standby (screen_standby.h): what only this file can answer or do for it. The state, its rules
           // and their order are there; the scripts and entities below call in.
           {

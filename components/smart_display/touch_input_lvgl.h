@@ -16,14 +16,24 @@ SD_GLOBAL std::function<void(int &x, int &y)> to_screen;
 // Why no edge swipe may do anything now, or nullptr when one may. Reads what only the YAML knows (a dimmed screen, a
 // calibration, an alert).
 SD_GLOBAL std::function<const char *()> swipe_blocked;
-// Whether a card is open (what only the YAML knows): a page stays where it is under it.
-SD_GLOBAL std::function<bool()> card_open;
+// What lies over the tiles, or nullptr when they are seen: a page stays where it is under it. Whatever counts as away
+// from page 1 (screen_hooks::away) counts here too: a plugin's card, and what a feature brings next.
+inline const char *covered() {
+  return camera_visible()                                       ? "camera open"
+         : settings_screen::visible()                           ? "settings page open"
+         : runtime_tiles::card_open() || screen_hooks::is_away() ? "card open"
+                                                                : nullptr;
+}
 // One page further or back, and draw it.
 SD_GLOBAL std::function<void(int target)> turn_page;
-// Both capacitive edge swipes and resistive LVGL gestures resolve one target
-// here. An edge or excluded page neither glows nor logs a move that did not run.
+// Capacitive edge swipes, resistive LVGL gestures and a board's page keys resolve one target
+// here. An edge or excluded page neither glows nor logs a move that did not run, and nothing turns out of sight.
 inline bool step_page(int step) {
   if (!navigation_ready() || !shown_page || !turn_page) return false;
+  if (const char *what = covered()) {
+    ESP_LOGI("touch", "page swipe ignored: %s", what);
+    return false;
+  }
   const int target = sequential_page(*shown_page, step);
   if (target == *shown_page) return false;
   ESP_LOGI("touch", "page swipe: page %d -> %d", *shown_page, target);
