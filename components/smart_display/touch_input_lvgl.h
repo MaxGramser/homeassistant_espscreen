@@ -19,11 +19,12 @@ SD_GLOBAL std::function<const char *()> swipe_blocked;
 // What lies over the tiles, or nullptr when they are seen: a page stays where it is under it. Whatever counts as away
 // from page 1 (screen_hooks::away) counts here too: a plugin's card, and what a feature brings next.
 inline const char *covered() {
-  return camera_visible()                                       ? "camera open"
-         : settings_screen::visible()                           ? "settings page open"
+  return camera_visible()                                        ? "camera open"
+         : settings_screen::visible()                            ? "settings page open"
          : runtime_tiles::card_open() || screen_hooks::is_away() ? "card open"
-                                                                : nullptr;
+                                                                 : nullptr;
 }
+
 // One page further or back, and draw it.
 SD_GLOBAL std::function<void(int target)> turn_page;
 // Capacitive edge swipes, resistive LVGL gestures and a board's page keys resolve one target

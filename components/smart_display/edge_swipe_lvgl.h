@@ -79,13 +79,13 @@ inline void edge_move(int x, int y) {
   // as on a phone (firmware 0.28.0+). A page turns only over the tiles.
   const bool page = gesture == Gesture::previous || gesture == Gesture::next;
   const char *held = swipe_blocked ? swipe_blocked() : nullptr;
-  const char *blocked = !enabled                     ? "no runtime tiles"
-                        : !swipe_pages               ? "setting off"
-                        : captured_slider            ? "a slider is being dragged"
-                        : held                       ? held
-                        : !page                      ? nullptr
-                        : !navigation_ready()        ? "configuration not ready"
-                                                     : covered();
+  const char *blocked = !enabled              ? "no runtime tiles"
+                        : !swipe_pages        ? "setting off"
+                        : captured_slider     ? "a slider is being dragged"
+                        : held                ? held
+                        : !page               ? nullptr
+                        : !navigation_ready() ? "configuration not ready"
+                                              : covered();
   if (blocked) {
     ESP_LOGI("touch", "edge swipe ignored: %s", blocked);
     return;
