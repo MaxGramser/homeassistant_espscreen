@@ -1,0 +1,93 @@
+# ESP Screens - waveshare35b: the Waveshare ESP32-S3-Touch-LCD-3.5B, a 3.5-inch 480 x 320 glass. AXS15231B over a
+# four-line QSPI bus (the same controller as the Guition JC3248W535); ESPHome's mipi_spi model
+# WAVESHARE-ESP32-S3-TOUCH-LCD-3.5B carries the panel's init sequence, chip select (GPIO12) and data rate (40 MHz).
+# The touch half of the AXS15231B answers on I2C at 0x3B, the backlight is a PWM pin (GPIO6) and the BOOT key (GPIO0)
+# is the standby key; the PWR key reaches the chip only through the AXP2101 PMU, not a GPIO. An ESP32-S3R8 with 16MB
+# flash and 8MB octal PSRAM. docs/PROFILES.md says how the files of a screen fit together.
+#
+# The panel takes a full-screen write only: the partial windows LVGL flushes a changed area into (CASET/RASET) do not
+# land - with a smaller draw buffer the first band the size of the buffer shows and the rest of the glass keeps its
+# power-on noise, and a layout that redraws in pieces paints over itself. So the board renders the whole canvas every
+# frame (LVGL_BUFFER_SIZE 100%, LVGL_FULL_REFRESH true; about 300 ms an LVGL operation on the glass, which is fine for
+# the clock and the tiles).
+packages:
+  # The chip with its PSRAM, which ESPHome's model requires: the panel is driven from a frame in it.
+  chip: !include ../hardware/esp32s3.yaml
+  look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  # The BOOT key, GPIO0, as the standby key.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "waveshare35b"
+  DEVICE_NAME: "waveshare35b-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
+
+  # The glass: the panel's own pixels and its density, 577 diagonal pixels over 3.5 inches.
+  PANEL_W: "320"
+  PANEL_H: "480"
+  DISPLAY_DPI: "164.825"
+  # The LVGL angle that lays this panel out lying down (480 x 320). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "3"
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): the tile list, the cards and the
+  # extras live in PSRAM here, and the memory budget (tile_memory.h) says how many of them a layout really takes.
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
+  # The whole canvas every frame: the panel does not take partial windows (see the header).
+  LVGL_BUFFER_SIZE: "100%"
+  LVGL_FULL_REFRESH: "true"
+  BACKLIGHT_FREQUENCY: "20000Hz"                # the backlight's PWM (see the output block)
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  flash_size: 16MB
+
+# The panel's bus: four data lines (QSPI). Chip select (GPIO12) comes with ESPHome's model.
+spi:
+  id: lcd
+  type: quad
+  clk_pin: GPIO5
+  data_pins: [GPIO1, GPIO2, GPIO3, GPIO4]
+
+i2c:
+  id: touch_bus
+  sda: GPIO8
+  scl: GPIO7
+  scan: true
+
+output:
+  - platform: ledc
+    pin: GPIO6
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+
+# The touch half of the AXS15231B, at 0x3B. No interrupt line: polled.
+touchscreen:
+  - platform: axs15231
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+
+# ESPHome's model carries the init sequence, the size, the colour order, chip select and the data rate (40 MHz).
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: WAVESHARE-ESP32-S3-TOUCH-LCD-3.5B
+    spi_id: lcd
+    update_interval: never
+    auto_clear_enabled: false

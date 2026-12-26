@@ -86,6 +86,9 @@ substitutions:
   # The inks with the board's setting Greys on (features/paper-greys.yaml states 4); 0: the panel has no such choice.
   PAPER_GREYS: "0"
   LVGL_WAITS_FOR_GLASS: "false"
+  # "true": LVGL draws the whole canvas every frame (LV_DISPLAY_RENDER_MODE_FULL) instead of only the areas that
+  # changed. A panel that does not take a partial window needs it; it wants LVGL_BUFFER_SIZE 100% with it.
+  LVGL_FULL_REFRESH: "false"
   FONT_TEXT_BPP: 4                                 # the text and digit fonts' bits a pixel (a number, as ESPHome reads it)
   # 0: the bedside clock takes the display step, never digits of its own (hardware/flash-4mb.yaml, looks/shared/digits.yaml).
   BEDSIDE_OWN_DIGITS: "1"
@@ -2227,6 +2230,9 @@ lvgl:
     - touchscreen_id: ts_touch
 
   buffer_size: ${LVGL_BUFFER_SIZE}
+  # True only on a panel that does not take a partial window (waveshare35b): every frame is drawn whole and flushed in
+  # one full-screen write.
+  full_refresh: ${LVGL_FULL_REFRESH}
   # A panel of e-paper is busy for a part of a second with every refresh: LVGL draws again when it is free, and tells
   # the glass after every round of drawing (components/paper_glass). False on every glass that is lit.
   update_when_display_idle: ${LVGL_WAITS_FOR_GLASS}
