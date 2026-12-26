@@ -63,7 +63,8 @@ STILL_HELD = {
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wavesharep4', 'wavesharep47', 'wavesharep47b', 'wt32sc01plus',
         'waveshare-esp32s3-4-rev3',
     ),
-    'pca9554': ('seeed-sensecap-indicator-d1', 'waveshare-esp32s3-35', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4-rev3',),
+    'pca9554': ('seeed-sensecap-indicator-d1', 'waveshare-esp32s3-35', 'waveshare-esp32s3-4b',
+        'waveshare-esp32s3-4-rev3',),
     'sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
     'speaker': ('crowpanel101',),
     'spi': (
