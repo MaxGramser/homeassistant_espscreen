@@ -30,9 +30,11 @@ const name = computed(() => t(`editor.places.${props.block.place}`));
 </template>
 
 <style scoped>
-.place-band { position: relative; z-index: 0; min-width: 0; min-height: 0; border-radius: 12px; cursor: pointer; transition: box-shadow 0.12s ease; }
+.place-band { position: relative; min-width: 0; min-height: 0; border-radius: 12px; cursor: pointer; }
+/* Its outline lies over its tiles, whose pictures reach to its edge. */
+.place-band::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; transition: box-shadow 0.12s ease; }
 .place-band.console { margin: 0 calc(var(--frame-gap-x, 8px) * -0.5); }
-.place-band.chosen { box-shadow: 0 0 0 2px var(--accent); }
+.place-band.chosen::after { box-shadow: 0 0 0 2px var(--accent); }
 .place-band:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (hover: hover) { .place-band:not(.chosen):hover { box-shadow: 0 0 0 1px var(--accent); } }
+@media (hover: hover) { .place-band:not(.chosen):hover::after { box-shadow: 0 0 0 1px var(--accent); } }
 </style>
