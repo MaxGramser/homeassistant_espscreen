@@ -1,0 +1,58 @@
+# ESP Screens - NiceMCU-32S-DEV_2.8IPS hardware (Sparkle IoT XH-32S module, ESP32-D0WD-V3).
+#
+# Pins from the vendor's repository (BoardConfig.h), github.com/NiceMCU-01/NiceMCU-32S-DEV_2.8IPS:
+#   ST7789 240 x 320  MOSI 13, SCLK 14, CS 15, DC 12   (panel and touch reset share the module's EN pin)
+#   CST816D touch     SDA 33, SCL 32, INT 36           (I2C address 0x15)
+#   Backlight         GPIO25, active high PWM
+#   BOOT              GPIO0
+# The display's reset and the touch chip's reset go to the module's EN pin, so neither has a GPIO here.
+esp32:
+  board: esp32dev
+  framework:
+    advanced:
+      # ESPHome recommends this itself in the boot log. Yields ~40 KB extra IRAM.
+      sram1_as_iram: true
+  variant: esp32
+
+# The display's SPI bus (MOSI 13, SCLK 14 - the same two pins as the CYD's display bus).
+spi:
+  - id: lcd
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+
+# The CST816D touch controller's I2C bus.
+i2c:
+  - id: touch_bus
+    sda: GPIO33
+    scl: GPIO32
+    scan: true
+    frequency: 400kHz
+
+output:
+  - platform: ledc
+    pin: GPIO25
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+
+# CST816D: capacitive, reports pixels of the panel, reads on its interrupt line (GPIO36).
+touchscreen:
+  - platform: cst816
+    id: ts_touch
+    i2c_id: touch_bus
+    interrupt_pin: GPIO36
+
+# Display: ST7789 (the vendor calls the panel ST7789P3); DC on GPIO12, no reset line (EN).
+display:
+  - platform: mipi_spi
+    id: my_display
+    spi_id: lcd
+    model: ${DISPLAY_MODEL}
+    data_rate: ${DISPLAY_DATA_RATE}
+    cs_pin: 15
+    dc_pin: 12
+    invert_colors: ${DISPLAY_INVERT_COLORS}
+    update_interval: never
+    auto_clear_enabled: false
+    dimensions:
+      width: 240
+      height: 320

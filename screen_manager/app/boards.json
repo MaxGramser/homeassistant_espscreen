@@ -2415,6 +2415,132 @@
   "wide_slots": false,
   "width": 800
  },
+ "checkout/nicemcu32s.yaml": {
+  "alert": {
+   "line": 16,
+   "title_line": 21
+  },
+  "battery": false,
+  "board": "nicemcu32s",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.8,
+   "model": "NiceMCU-32S-DEV_2.8IPS",
+   "name": "NiceMCU",
+   "order": 35,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "CST816"
+  },
+  "chip": "ESP32",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 143,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.82.0",
+  "fonts": {
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 11,
+   "setpoint": 40,
+   "sublabel": 11,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 6,
+  "max_pages": 8,
+  "max_tiles": 64,
+  "modules": [],
+  "orientations": {
+   "landscape": {
+    "columns": 2,
+    "height": 240,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 320,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 4,
+    "width": 240
+   }
+  },
+  "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_glow",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_floor",
+   "vacuum_live",
+   "vacuum_tile",
+   "weather_sky"
+  ],
+  "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
+  "spacing": {
+   "circle": 36,
+   "gap": 6,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 36,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 37
+  },
+  "tier": "lite",
+  "wide_slots": true,
+  "width": 320
+ },
  "checkout/reterminald1001.yaml": {
   "added_icons": {
    "materialdesign_icons": [
@@ -8521,6 +8647,132 @@
   "wide_slots": false,
   "width": 800
  },
+ "nicemcu32s": {
+  "alert": {
+   "line": 16,
+   "title_line": 21
+  },
+  "battery": false,
+  "board": "nicemcu32s",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.8,
+   "model": "NiceMCU-32S-DEV_2.8IPS",
+   "name": "NiceMCU",
+   "order": 35,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "CST816"
+  },
+  "chip": "ESP32",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 143,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.82.0",
+  "fonts": {
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 11,
+   "setpoint": 40,
+   "sublabel": 11,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 6,
+  "max_pages": 8,
+  "max_tiles": 64,
+  "modules": [],
+  "orientations": {
+   "landscape": {
+    "columns": 2,
+    "height": 240,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 320,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 4,
+    "width": 240
+   }
+  },
+  "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_glow",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_floor",
+   "vacuum_live",
+   "vacuum_tile",
+   "weather_sky"
+  ],
+  "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
+  "spacing": {
+   "circle": 36,
+   "gap": 6,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 36,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 37
+  },
+  "tier": "lite",
+  "wide_slots": true,
+  "width": 320
+ },
  "packages/crowpanel101.yaml": {
   "added_icons": {
    "materialdesign_icons": [
@@ -10936,6 +11188,132 @@
   "tier": "full",
   "wide_slots": false,
   "width": 800
+ },
+ "packages/nicemcu32s.yaml": {
+  "alert": {
+   "line": 16,
+   "title_line": 21
+  },
+  "battery": false,
+  "board": "nicemcu32s",
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 2.8,
+   "model": "NiceMCU-32S-DEV_2.8IPS",
+   "name": "NiceMCU",
+   "order": 35,
+   "recommended": false,
+   "settings": [],
+   "status": "experimental",
+   "touch": "CST816"
+  },
+  "chip": "ESP32",
+  "columns": 2,
+  "dimmable": true,
+  "dpi": 143,
+  "esphome": "2026.11.1",
+  "features": [],
+  "firmware": "0.82.0",
+  "fonts": {
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 11,
+   "setpoint": 40,
+   "sublabel": 11,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
+  },
+  "height": 240,
+  "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "look": "compact",
+  "max_bar_items": 6,
+  "max_pages": 8,
+  "max_tiles": 64,
+  "modules": [],
+  "orientations": {
+   "landscape": {
+    "columns": 2,
+    "height": 240,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 3,
+    "width": 320
+   },
+   "portrait": {
+    "columns": 1,
+    "height": 320,
+    "max": [
+     2,
+     6
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 180,
+    "rows": 4,
+    "width": 240
+   }
+  },
+  "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "call_room",
+   "camera_controls",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_glow",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_floor",
+   "vacuum_live",
+   "vacuum_tile",
+   "weather_sky"
+  ],
+  "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
+  "spacing": {
+   "circle": 36,
+   "gap": 6,
+   "gap_y": 4,
+   "margin": 9,
+   "page_bar": 36,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 37
+  },
+  "tier": "lite",
+  "wide_slots": true,
+  "width": 320
  },
  "packages/reterminald1001.yaml": {
   "added_icons": {

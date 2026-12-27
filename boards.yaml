@@ -338,3 +338,9 @@ wt32sc01:
   model: WT32-SC01
   status: experimental
   # Wireless-Tag's WT32-SC01: a classic ESP32 (WROVER, 16 MB flash, PSRAM) with an ST7796S over SPI.
+
+nicemcu32s:
+  file: nicemcu32s.yaml
+  name: NiceMCU
+  model: NiceMCU-32S-DEV_2.8IPS
+  status: experimental
