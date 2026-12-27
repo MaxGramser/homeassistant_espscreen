@@ -281,12 +281,13 @@ async function onKey(e: KeyboardEvent) {
 .glass { position: absolute; inset: 0; border-radius: inherit; }
 .bar-wrap, .foot-wrap { position: relative; min-height: 0; }
 /* Over a bar the pointer says that it opens settings: a cog on the glass's corner, where a tile has its own key, so it
-   covers nothing the bar shows. It keeps its size at every scale of the page, as the tile's key does. */
-.edit-mark { position: absolute; right: -14px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: var(--surface); color: var(--ink);
+   covers nothing the bar shows. It keeps its size at every scale of the page, as the tile's key does. Shown, it is
+   part of its bar under the pointer too: half of it lies outside the bar, and it would go as the pointer came to it. */
+.edit-mark { position: absolute; right: -21px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: var(--surface); color: var(--ink); cursor: pointer;
   border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(20, 24, 40, 0.2); opacity: 0; transition: opacity 0.12s; pointer-events: none; z-index: 3; scale: calc(1 / var(--page-scale, 1)); }
-.bar-wrap > .edit-mark { top: -6px; transform-origin: 100% 0; }
+.bar-wrap > .edit-mark { top: -14px; transform-origin: 100% 0; }
 .foot-wrap > .edit-mark { bottom: -6px; transform-origin: 100% 100%; }
-@media (hover: hover) { .bar-wrap:hover > .edit-mark, .foot-wrap:hover > .edit-mark { opacity: 1; } }
+@media (hover: hover) { .bar-wrap:hover > .edit-mark, .foot-wrap:hover > .edit-mark { opacity: 1; pointer-events: auto; } }
 .bar-wrap:focus-visible > .edit-mark, .foot-wrap:focus-visible > .edit-mark { opacity: 1; }
 .bar-wait { position: absolute; left: 8px; bottom: 20%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--glass-ink-soft); white-space: nowrap; }
 .bar-wait small { font-size: 12px; opacity: 0.8; }
