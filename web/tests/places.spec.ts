@@ -2,7 +2,7 @@
 // rule (components/smart_display/spot_rule.h), and what a page does when one is put on it, filled, crowded or taken away.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addPlace, columnsOf, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
+import { addPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
 import type { Layout, PageGrid, Tile } from "../src/types";
 
 const rule = readFileSync("../components/smart_display/spot_rule.h", "utf8");
@@ -114,5 +114,20 @@ describe("a page with places", () => {
     const room = placeRoom({ ...glass, ppi: 149 } as never, grid, false);
     expect(room.columns).toBeGreaterThan(0);
     expect(room.rows).toBeGreaterThan(0);
+  });
+});
+
+describe("what the library shows for a place", () => {
+  it("is one instrument on a console, and a widget over the column's whole width", () => {
+    const ring = sampleBlock("console", tile("light.a", -1), grid, rules(), true)!;
+    expect(ring.block).toMatchObject({ place: "console", light: true, column: 3, columns: 2, rows: 2 });
+    const words = sampleBlock("widgets", tile("weather.a", -1), grid, rules())!;
+    expect(words).toMatchObject({ columns: 2, rows: 2 });
+    expect(words.block).toMatchObject({ place: "widgets", column: 0, rows: 5 });
+    expect(sampleBlock("widgets", tile("weather.a", -1), grid, rules({ columns: 0 }))).toBeNull();
+  });
+  it("brings a plugin's widget in at a height it reads at, no higher than it goes", () => {
+    const news = tile("plugin:news.feed", -1), high = (most: number) => sampleBlock("widgets", news, grid, { ...rules(), most: () => most })!.rows;
+    expect([high(6), high(2), high(1)]).toEqual([3, 2, 1]);
   });
 });

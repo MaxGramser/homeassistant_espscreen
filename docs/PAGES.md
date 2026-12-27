@@ -564,7 +564,8 @@ between them.
 **In the editor** the gear on the page's top right corner turns them on and off, sets the console's background, and opens
 the settings of the top bar, of the Dock and paging, and of the page. Turning one on takes the page's own tiles
 that belong there; what no longer fits beside it goes to a page of its own, with an Undo. While a place is chosen the
-library shows what it takes. A tile that does not belong there is refused with the reason, and the library then shows what
+library shows what it takes, each as the firmware draws it there: a ring on the console's ground, a widget as wide as the
+column (`sampleBlock` in `web/src/model/places.ts`). A tile that does not belong there is refused with the reason, and the library then shows what
 does. A tile dropped on a ring of a full console swaps with it. A widget has one width, the column's, and any
 height the others leave. Every landing goes through `landing()` in `web/src/editor/places.ts`
 (`web/tests/places.spec.ts`).

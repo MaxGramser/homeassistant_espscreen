@@ -29,7 +29,8 @@ export function placeRules(grid: PageGrid | null = gridOf()): PlaceRules {
   const doc = useDocumentStore();
   return { room: model.placeRoom(doc.screenShape, grid ?? { columns: 1, rows: 1 }, useCanvasStore().pageBarShown),
     takes: (place, tile) => placeTakes(place, tile.entity),
-    least: (tile) => { const least = usePluginsStore().pluginTileOf(tile.entity)?.tile.min; return least ? sizeRows(least) : 1; } };
+    least: (tile) => { const least = usePluginsStore().pluginTileOf(tile.entity)?.tile.min; return least ? sizeRows(least) : 1; },
+    most: (tile) => { const most = usePluginsStore().pluginTileOf(tile.entity)?.tile.max; return most ? sizeRows(most) : 1; } };
 }
 export const placeTakes = (place: Place, entity: string) => model.takes(place, entity, pluginPlaces(entity));
 /** A plugin's widget that has no other home than a place. */
@@ -40,6 +41,12 @@ export function placeOffered(place: Place) {
   if (useScreenStore().currentScreen?.sections !== true) return false;
   const { room } = placeRules();
   return (place === "console" ? room.rows : room.columns) > 0;
+}
+/** A tile as the library shows it for a place (model/places.ts sampleBlock), on the ground the chosen page's console has. */
+export function placeSample(place: Place, tile: Tile) {
+  const grid = gridOf(), rules = placeRules(grid), doc = useDocumentStore(), page = doc.document?.pages.findIndex((one) => one.id === doc.selectedPageId) ?? 0;
+  const shown = grid && model.sampleBlock(place, tile, grid, rules, place === "console" && placeOn(page, place)?.light);
+  return shown ? { ...shown, tile: place === "console" ? tile : model.at(tile, shown.columns, shown.rows, grid) } : null;
 }
 export const placeOn = (page: number, place: Place) => useDocumentStore().layout?.sections?.find((b) => b.page === page && b.place === place);
 /** The place a tile stands in. */

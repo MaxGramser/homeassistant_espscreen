@@ -53,8 +53,23 @@ export function takes(place: Place, entity: string, plugin?: readonly string[] |
 export const onlyInPlaces = (plugin?: readonly string[] | null) => Boolean(plugin?.length && !plugin.includes("grid"));
 const HIGH: Record<string, number> = { weather: 2, calendar: 2, todo: 2 };
 
-/** What an edit asks of whoever knows the plugins: whether a tile may stand in a place, and the fewest rows it takes. */
-export type PlaceRules = { room: PlaceRoom; takes(place: Place, tile: Tile): boolean; least(tile: Tile): number };
+/** The block a tile is shown in where it stands in no page yet (the library): a console as wide as one instrument has on
+ * this glass, or the whole widget column, and the cells the tile takes there. Null where the glass has no room for it. */
+export function sampleBlock(place: Place, tile: Tile, grid: PageGrid, rules: PlaceRules, light = false): { block: SectionBlock; columns: number; rows: number } | null {
+  const { room } = rules, id = `library-${place}`;
+  if (place === "console") {
+    if (!room.rows) return null;
+    const columns = Math.ceil(grid.columns / room.slots(grid.columns));
+    return { block: { id, title: "", place, page: 0, row: 0, column: grid.columns - columns, columns, rows: room.rows, ...(light ? { light } : {}) }, columns, rows: room.rows };
+  }
+  if (!room.columns) return null;
+  return { block: { id, title: "", place, page: 0, row: 0, column: 0, columns: room.columns, rows: grid.rows }, columns: room.columns,
+    rows: Math.min(grid.rows, Math.max(rules.least(tile), wants(tile, grid, false, rules))) };
+}
+
+/** What an edit asks of whoever knows the plugins: whether a tile may stand in a place, and the fewest rows it takes
+ * and the most (a plugin's `sizes`; none said: as many as there are). */
+export type PlaceRules = { room: PlaceRoom; takes(place: Place, tile: Tile): boolean; least(tile: Tile): number; most?(tile: Tile): number };
 
 // ---- Where they stand ----
 export const isPlace = (block: { place?: Place }): boolean => block.place !== undefined;
@@ -90,7 +105,7 @@ type Box = { row: number; column: number; columns: number; rows: number };
 type Sized = { tile: Tile; columns: number; rows: number };
 const same = (a: Tile, b: Tile) => a === b || Boolean(a.id && a.id === b.id);
 /** The tile at a size of the grid; a card one column wide loses a look that needs two (a forecast). */
-function at(tile: Tile, columns: number, rows: number, grid: PageGrid): Tile {
+export function at(tile: Tile, columns: number, rows: number, grid: PageGrid): Tile {
   const size = sizeFor(columns, rows, grid) ?? "single";
   if (size === sizeOf(tile)) return tile;
   const { size: _size, ...options } = tile.options ?? {};
@@ -115,10 +130,13 @@ function heights(tiles: Tile[], wanted: number[], rows: number, rules: PlaceRule
   }
   return kept;
 }
-/** The rows a tile wants in the column: what it has there, else what its kind reads well at. */
-const wants = (tile: Tile, grid: PageGrid, inside: boolean) => {
+/** The rows a tile wants in the column: what it has there, else what its kind reads well at. A plugin's widget says how
+ * low it can be, not how high it reads well: it comes in at three rows, a feed's first few items. */
+const PLUGIN_HIGH = 3;
+const wants = (tile: Tile, grid: PageGrid, inside: boolean, rules: PlaceRules) => {
   const now = dimensions(sizeOf(tile), grid).rows;
-  return inside || tile.entity.startsWith("plugin:") ? now : HIGH[tile.entity.split(".")[0]] ?? 1;
+  if (!inside && tile.entity.startsWith("plugin:")) return Math.max(now, Math.min(PLUGIN_HIGH, rules.most?.(tile) ?? now));
+  return inside ? now : HIGH[tile.entity.split(".")[0]] ?? 1;
 };
 
 /** Page `page` with these places and these tiles in them. The other tiles and sections keep their cells where those are
@@ -144,7 +162,7 @@ export function seat(layout: Layout, grid: PageGrid, page: number, seats: Seats,
     cover(box);
     const before = (layout.sections ?? []).find((b) => b.id === seats.widgets!.id);
     const list = seats.widgets.tiles;
-    const kept = heights(list, list.map((tile) => high?.get(tile) ?? wants(tile, grid, Boolean(before && placeAt([before], tile.slot, grid)))), grid.rows, rules, held);
+    const kept = heights(list, list.map((tile) => high?.get(tile) ?? wants(tile, grid, Boolean(before && placeAt([before], tile.slot, grid)), rules)), grid.rows, rules, held);
     // Each keeps its row while the column holds them all with the free rows between; else they close up.
     const rowNow = (tile: Tile) => rowFor?.get(tile) ?? (before && placeAt([before], tile.slot, grid) ? local(tile.slot, grid).row : -1);
     let row = 0, spare = grid.rows - kept.reduce((sum, item) => sum + item.rows, 0);

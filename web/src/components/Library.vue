@@ -401,7 +401,8 @@ function showView(view: string) { ui.libraryView = view as LibraryView; open.val
 // Two sizes that come to the same cells on this screen (a grid of one column) stand once.
 const viewSegments = computed(() => {
   const grid = doc.editorLayout.grid, seen = new Set<string>();
-  const sizes = (["small", "wide", "large"] as const).map((view, at) => { const { columns, rows } = dimensions(shelfSizes()[at], grid); return { view, words: `${columns} × ${rows}` }; })
+  // In a page's place a thing has one size, the place's own.
+  const sizes = ui.place ? [] : (["small", "wide", "large"] as const).map((view, at) => { const { columns, rows } = dimensions(shelfSizes()[at], grid); return { view, words: `${columns} × ${rows}` }; })
     .filter((size) => !seen.has(size.words) && seen.add(size.words));
   return [{ value: "best", label: t("editor.library.tiles.best"), icon: "view-grid-outline" as const, title: t("editor.library.tiles.best_title") },
     ...sizes.map((size) => ({ value: size.view, label: size.words, title: t("editor.library.tiles.size_title", { size: size.words }) })),

@@ -118,89 +118,87 @@ static void paint_day(lv_layer_t *layer, const View &v, int ox, int oy) {
   meter_paint::paint_graph(layer, look, ox, oy, false);
 }
 
-static void paint(lv_event_t *e) {
-  auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
-  View *v = view_of(canvas);
-  if (!v) return;
-  lv_layer_t *layer = lv_event_get_layer(e);
-  lv_area_t a;
-  lv_obj_get_coords(canvas, &a);
-  if (v->line) meter_paint::rect(layer, a.x1 + v->inset, a.y1, v->w, 1, theme::hex(theme::TICK));
-  const int ox = a.x1 + v->inset, oy = a.y1 + v->pad;
-  if (v->dial) {
-    const int cx = ox + v->cx, cy = oy + v->cy;
-    const float level = v->dragging ? v->finger : std::isfinite(v->shown) ? v->shown : v->level;
-    if (v->whole) {
-      meter_paint::arc(layer, cx, cy, v->d, v->thick, 0, 359.9f, v->rail);
-      if (std::isfinite(level) && level > 0.004f)
-        meter_paint::arc(layer, cx, cy, v->d, v->thick, 270, 270 + 359.9f * level, v->ring);
-      if (v->works) {
-        // The light and its tail, the last of it hardly there; its pieces cut straight, its head round.
-        constexpr int TAIL = 14, STEP = 9;
-        const float head = 630 + 360 * v->phase;
-        lv_draw_arc_dsc_t d;
-        lv_draw_arc_dsc_init(&d);
-        d.width = v->thick;
-        d.center = {cx, cy};
-        d.radius = v->d / 2;
-        for (int i = TAIL; i > 0; --i) {
-          d.color = lv_color_hex(theme::mix(v->light, v->rail, uint8_t(255 * (TAIL + 1 - i) / (TAIL + 1))));
-          d.start_angle = lv_value_precise_t(std::fmod(head - i * STEP - 1, 360.0f));
-          d.end_angle = lv_value_precise_t(std::fmod(head - (i - 1) * STEP, 360.0f));
-          lv_draw_arc(layer, &d);
-        }
-        meter_paint::arc(layer, cx, cy, v->d, v->thick, head - 2, head, v->light);
-      }
-    } else {
-      meter_paint::arc(layer, cx, cy, v->d, v->thick, 135, 405, v->rail);
-      const float r = v->d / 2.0f - v->thick / 2.0f;
-      const auto on = [&](float f, float radius, int size, uint32_t ink) {
-        const float t = point_angle(f) * 3.14159265f / 180;
-        const int x = cx + int(std::lround(radius * std::cos(t))), y = cy + int(std::lround(radius * std::sin(t)));
-        meter_paint::rect(layer, x - size / 2, y - size / 2, size, size, ink, LV_RADIUS_CIRCLE);
-      };
-      if (std::isfinite(level)) {
-        // A thermostat lights the way from the room to what it is set to, any other from the start.
-        const float from = std::isfinite(v->now) ? std::min(v->now, level) : 0,
-                    to = std::isfinite(v->now) ? std::max(v->now, level) : level;
-        if ((to - from) * 270 > 1)
-          meter_paint::arc(layer, cx, cy, v->d, v->thick, point_angle(from), point_angle(to), v->ring);
-      }
-      if (std::isfinite(v->now)) on(v->now, r, std::max(4, v->thick / 2), theme::hex(theme::INK));
-      if (std::isfinite(level) && v->turns) {
-        on(level, r, v->thick * 2, theme::hex(theme::INK));
-        on(level, r, v->thick * 2 - 2 * std::max(2, v->thick / 4), v->ring);
-      }
+// A whole ring: as full as it is, or with the light that goes round while something is at work.
+static void paint_whole(lv_layer_t *layer, const View &v, int cx, int cy, float level) {
+  meter_paint::arc(layer, cx, cy, v.d, v.thick, 0, 359.9f, v.rail);
+  if (std::isfinite(level) && level > 0.004f)
+    meter_paint::arc(layer, cx, cy, v.d, v.thick, 270, 270 + 359.9f * level, v.ring);
+  if (v.works) {
+    // The light and its tail, the last of it hardly there; its pieces cut straight, its head round.
+    constexpr int TAIL = 14, STEP = 9;
+    const float head = 630 + 360 * v.phase;
+    lv_draw_arc_dsc_t d;
+    lv_draw_arc_dsc_init(&d);
+    d.width = v.thick;
+    d.center = {cx, cy};
+    d.radius = v.d / 2;
+    for (int i = TAIL; i > 0; --i) {
+      d.color = lv_color_hex(theme::mix(v.light, v.rail, uint8_t(255 * (TAIL + 1 - i) / (TAIL + 1))));
+      d.start_angle = lv_value_precise_t(std::fmod(head - i * STEP - 1, 360.0f));
+      d.end_angle = lv_value_precise_t(std::fmod(head - (i - 1) * STEP, 360.0f));
+      lv_draw_arc(layer, &d);
     }
-    if (cover_here(*v)) {
-      // A breath of dark over the cover, so the key on it reads on every cover there is.
-      lv_draw_rect_dsc_t shade;
-      lv_draw_rect_dsc_init(&shade);
-      shade.radius = LV_RADIUS_CIRCLE;
-      shade.bg_color = lv_color_hex(theme::hex(theme::CAMERA_PAGE));
-      shade.bg_opa = LV_OPA_40;
-      const lv_area_t at{cx - v->disc / 2, cy - v->disc / 2, cx + v->disc / 2 - 1, cy + v->disc / 2 - 1};
-      lv_draw_rect(layer, &shade, &at);
-    } else if (v->disc)
-      meter_paint::rect(layer, cx - v->disc / 2, cy - v->disc / 2, v->disc, v->disc, v->disc_ink, LV_RADIUS_CIRCLE);
-    if (v->foot)
-      meter_paint::rect(layer, cx - v->foot / 2, oy + foot_y(*v) - v->foot / 2, v->foot, v->foot,
-                        theme::hex(theme::KEY), LV_RADIUS_CIRCLE);
+    meter_paint::arc(layer, cx, cy, v.d, v.thick, head - 2, head, v.light);
   }
-  if (v->plays) {
-    // In the opening of a player's ring.
-    constexpr int BARS = 4;
-    const int bar = std::max(3, v->thick * 2 / 5), step = bar * 2, tall = v->d / 7;
-    const int x = ox + v->cx - (BARS * step - (step - bar)) / 2, y = oy + v->cy + v->d * 43 / 100;
-    for (int i = 0; i < BARS; ++i) {
-      const float t = v->phase * 2 * 3.14159265f;
-      const float up = 0.55f + 0.45f * std::sin(t * float(2 + i % 2) + i * 1.9f);
-      const int h = std::max(bar, int(tall * up));
-      meter_paint::rect(layer, x + i * step, y - h / 2, bar, h, v->ring, LV_RADIUS_CIRCLE);
-    }
+}
+
+// The open ring of what is turned: how far it is set, where the room is, and its handle.
+static void paint_open(lv_layer_t *layer, const View &v, int cx, int cy, float level) {
+  meter_paint::arc(layer, cx, cy, v.d, v.thick, 135, 405, v.rail);
+  const float r = v.d / 2.0f - v.thick / 2.0f;
+  const auto on = [&](float f, float radius, int size, uint32_t ink) {
+    const float t = point_angle(f) * 3.14159265f / 180;
+    const int x = cx + int(std::lround(radius * std::cos(t))), y = cy + int(std::lround(radius * std::sin(t)));
+    meter_paint::rect(layer, x - size / 2, y - size / 2, size, size, ink, LV_RADIUS_CIRCLE);
+  };
+  if (std::isfinite(level)) {
+    // A thermostat lights the way from the room to what it is set to, any other from the start.
+    const float from = std::isfinite(v.now) ? std::min(v.now, level) : 0,
+                to = std::isfinite(v.now) ? std::max(v.now, level) : level;
+    if ((to - from) * 270 > 1)
+      meter_paint::arc(layer, cx, cy, v.d, v.thick, point_angle(from), point_angle(to), v.ring);
   }
-  for (const auto &b : v->bars) {
+  if (std::isfinite(v.now)) on(v.now, r, std::max(4, v.thick / 2), theme::hex(theme::INK));
+  if (std::isfinite(level) && v.turns) {
+    on(level, r, v.thick * 2, theme::hex(theme::INK));
+    on(level, r, v.thick * 2 - 2 * std::max(2, v.thick / 4), v.ring);
+  }
+}
+
+// What stands in the ring and in its opening.
+static void paint_keys(lv_layer_t *layer, const View &v, int cx, int cy, int oy) {
+  if (cover_here(v)) {
+    // A breath of dark over the cover, so the key on it reads on every cover there is.
+    lv_draw_rect_dsc_t shade;
+    lv_draw_rect_dsc_init(&shade);
+    shade.radius = LV_RADIUS_CIRCLE;
+    shade.bg_color = lv_color_hex(theme::hex(theme::CAMERA_PAGE));
+    shade.bg_opa = LV_OPA_40;
+    const lv_area_t at{cx - v.disc / 2, cy - v.disc / 2, cx + v.disc / 2 - 1, cy + v.disc / 2 - 1};
+    lv_draw_rect(layer, &shade, &at);
+  } else if (v.disc)
+    meter_paint::rect(layer, cx - v.disc / 2, cy - v.disc / 2, v.disc, v.disc, v.disc_ink, LV_RADIUS_CIRCLE);
+  if (v.foot)
+    meter_paint::rect(layer, cx - v.foot / 2, oy + foot_y(v) - v.foot / 2, v.foot, v.foot, theme::hex(theme::KEY),
+                      LV_RADIUS_CIRCLE);
+}
+
+// The bars of a player that plays, in the opening of its ring.
+static void paint_playing(lv_layer_t *layer, const View &v, int ox, int oy) {
+  constexpr int BARS = 4;
+  const int bar = std::max(3, v.thick * 2 / 5), step = bar * 2, tall = v.d / 7;
+  const int x = ox + v.cx - (BARS * step - (step - bar)) / 2, y = oy + v.cy + v.d * 43 / 100;
+  for (int i = 0; i < BARS; ++i) {
+    const float t = v.phase * 2 * 3.14159265f;
+    const float up = 0.55f + 0.45f * std::sin(t * float(2 + i % 2) + i * 1.9f);
+    const int h = std::max(bar, int(tall * up));
+    meter_paint::rect(layer, x + i * step, y - h / 2, bar, h, v.ring, LV_RADIUS_CIRCLE);
+  }
+}
+
+// A widget's bars: the days of the weather, a calendar's marks.
+static void paint_bars(lv_layer_t *layer, const View &v, int ox, int oy) {
+  for (const auto &b : v.bars) {
     lv_draw_rect_dsc_t d;
     lv_draw_rect_dsc_init(&d);
     d.radius = b.radius;
@@ -218,8 +216,10 @@ static void paint(lv_event_t *e) {
     const lv_area_t at{ox + b.x, oy + b.y, ox + b.x + b.w - 1, oy + b.y + b.h - 1};
     lv_draw_rect(layer, &d, &at);
   }
-  if (!v->day.empty()) paint_day(layer, *v, ox, oy);
-  for (const auto &t : v->words) {
+}
+
+static void paint_words(lv_layer_t *layer, const View &v, int ox, int oy) {
+  for (const auto &t : v.words) {
     meter_card::Text m;
     m.s = t.s;
     m.x = t.x;
@@ -228,9 +228,32 @@ static void paint(lv_event_t *e) {
     m.align = t.align == LV_TEXT_ALIGN_CENTER  ? meter_card::CENTRE
               : t.align == LV_TEXT_ALIGN_RIGHT ? meter_card::RIGHT
                                                : meter_card::LEFT;
-    const bool on_cover = v->cover && &t == v->words.data() && cover_here(*v);
+    const bool on_cover = v.cover && &t == v.words.data() && cover_here(v);
     meter_paint::words(layer, m, t.font, on_cover ? theme::hex(theme::CAMERA_INK) : t.ink, ox, oy);
   }
+}
+
+static void paint(lv_event_t *e) {
+  auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
+  View *v = view_of(canvas);
+  if (!v) return;
+  lv_layer_t *layer = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(canvas, &a);
+  if (v->line) meter_paint::rect(layer, a.x1 + v->inset, a.y1, v->w, 1, theme::hex(theme::TICK));
+  const int ox = a.x1 + v->inset, oy = a.y1 + v->pad;
+  if (v->dial) {
+    const int cx = ox + v->cx, cy = oy + v->cy;
+    const float level = v->dragging ? v->finger : std::isfinite(v->shown) ? v->shown : v->level;
+    if (v->whole) paint_whole(layer, *v, cx, cy, level);
+    else paint_open(layer, *v, cx, cy, level);
+    paint_keys(layer, *v, cx, cy, oy);
+  }
+  if (v->plays) paint_playing(layer, *v, ox, oy);
+  paint_bars(layer, *v, ox, oy);
+  if (!v->day.empty()) paint_day(layer, *v, ox, oy);
+  paint_words(layer, *v, ox, oy);
 }
 
 // ---- What an instrument sets
@@ -278,9 +301,16 @@ static std::string said(const Tile &t, float f) {
   return screen_text::percent(int(std::lround(f * 100)));
 }
 
+// The icon by itself in a ring, large where the large font has it.
+static const lv_font_t *glyph_alone(const std::string &icon) {
+  const lv_font_t *big = rt::large_icon_face(icon);
+  return big ? big : rt::tile_icon_font();
+}
+
 // The icon on a disc: the large one where it leaves a rim of the disc's own size round it.
-static const lv_font_t *glyph_on(int disc) {
-  return rt::big_icon_font && line_of(rt::big_icon_font) <= disc * 62 / 100 ? rt::big_icon_font : rt::tile_icon_font();
+static const lv_font_t *glyph_on(int disc, const std::string &icon) {
+  const lv_font_t *big = rt::large_icon_face(icon);
+  return big && line_of(big) <= disc * 62 / 100 ? big : rt::tile_icon_font();
 }
 
 // Words longer than their room end in dots, never in half a letter.
@@ -365,11 +395,108 @@ static void living(Widgets &w, const std::string &glyph, const lv_font_t *f, uin
 #endif
 }
 
+// Each kind of instrument sets its ring and what stands in it, and says its state in words.
+static std::string thermostat(Widgets &w, const Tile &t, View &v, uint32_t ink, uint32_t muted) {
+  v.level = level_of(t);
+  v.now = share(t, t.current);
+  const bool off = t.state == "off";
+  const std::string big = degrees(off ? t.current : t.target);
+  centre(v, big, number_font(v, t, big), ink);
+  using namespace rt;
+  const std::string state = off ? std::string(tr(txt::ha_off)) : fill(txt::climate_now, "value", degrees(t.current));
+  // The one key in the opening of its ring: the mode it is in, in its colour and moving while it is at work, and a
+  // tap opens every mode and off.
+  const std::string mode = tile_controls::current_mode(t);
+  const bool works = !off && tile_controls::at_work(t);
+  const bool cools = works && t.extra().hvac_action == "cooling", heats = works && t.extra().hvac_action == "heating";
+  v.foot = v.d * 27 / 100;
+  living(w,
+         off     ? tile_controls::glyph::POWER
+         : cools ? tile_controls::glyph::SNOWFLAKE
+         : heats ? tile_controls::glyph::FIRE
+                 : tile_controls::thermostat_mode_icon(t, mode),
+         line_of(tile_icon_font()) <= v.foot * 3 / 4 ? tile_icon_font() : mini_icon_font, works ? v.ring : muted, v.cx,
+         foot_y(v), works);
+  return state;
+}
+
+static std::string player(Widgets &w, const Tile &t, View &v) {
+  const std::string icon = media_card::playing(t.state) ? "\U000F03E4" : "\U000F040A";
+  v.level = level_of(t);
+  v.plays = media_card::playing(t.state);
+  v.disc = v.d * 52 / 100;
+  v.disc_ink = theme::hex(theme::INK);
+  v.cover = !t.extra().media_picture.empty() && theme::shades();
+  centre(v, icon, glyph_on(v.disc, icon), theme::hex(theme::CARD));
+  return t.extra().media_title;
+}
+
+// A lock is a ring that is closed or not, in the colours of its own card.
+static std::string lock(Widgets &w, const Tile &t, View &v) {
+  const std::string icon = rt::icon_for(t);
+  const bool shut = t.state == "locked";
+  v.works = t.state == "locking" || t.state == "unlocking";
+  v.whole = shut || v.works;
+  v.light = theme::foreground(lock_panel::color(t.state));
+  v.level = 1;
+  v.ring = v.works ? v.rail : v.light;
+  v.disc = v.d - 4 * v.thick;
+  v.disc_ink = shut ? theme::hex(theme::KEY) : v.ring;
+  centre(v, icon, glyph_on(v.disc, icon), shut ? v.ring : theme::hex(theme::ON_ACCENT));
+  return rt::tile_line(t, w.index, false).text;
+}
+
+// One round key: its ring is lit while it is on, or as full as its battery.
+static std::string round_key(Widgets &w, const Tile &t, View &v, bool on, uint32_t own, uint32_t ink) {
+  const std::string icon = rt::icon_for(t);
+  const float battery = t.domain() == Domain::VACUUM ? t.battery : NAN;
+  v.level = std::isfinite(battery) ? battery / 100 : on ? 1 : 0;
+  if (std::isfinite(battery)) v.ring = theme::foreground(battery < 20 ? theme::ha::RED : theme::ha::GREEN);
+  v.disc = v.d - 4 * v.thick;
+  const bool runs = rt::says_last_run(t) || t.is_button();
+  v.disc_ink = on || runs || std::isfinite(battery) ? ink : theme::hex(theme::KEY);
+  const uint32_t glyph = on || runs || std::isfinite(battery) ? theme::hex(theme::CARD) : theme::hex(theme::MUTED);
+  v.works = t.domain() == Domain::VACUUM && (t.state == "cleaning" || t.state == "returning");
+  v.light = theme::mix(theme::scene::BRIGHT, theme::foreground(own), 60);
+  if (v.works) v.ring = v.rail;  // the light goes round where the battery stands at rest
+  if (t.domain() == Domain::VACUUM) living(w, icon, glyph_on(v.disc, icon), glyph, v.cx, v.cy, v.works);
+  else centre(v, icon, glyph_on(v.disc, icon), glyph);
+  if (runs) {
+    v.level = 0;
+    v.rail = theme::hex(theme::KEY);
+    return "";
+  }
+  if (std::isfinite(battery) && (!on || v.works)) return screen_text::percent(int(std::lround(battery)));
+  return rt::tile_line(t, w.index, false).text;
+}
+
+// Under the ring its name, and its state in the quieter ink: always words, never the drawing alone.
+static void caption(const Tile &t, View &v, const std::string &state, const lv_font_t *f, int y, bool live) {
+  const std::string name = t.name.empty() ? t.entity : t.name;
+  const int gap = ui::px(6), space = ui::px(6);
+  const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
+  const int name_w = rt::text_width(name, f);
+  // Something is wrong with it: that is what to read, before its name (its icon says what it is).
+  const bool wrong = !live || t.state == "error" || t.state == "jammed" || t.state == "problem";
+  int state_w = state.empty() ? 0 : rt::text_width(state, f);
+  // Side by side where both fit, else the name alone: a ring already says how much.
+  const bool both = state_w && name_w + space + state_w <= v.w - 2 * gap;
+  if (wrong && state_w && !both) {
+    v.words.push_back(
+        {state, f, gap, y, v.w - 2 * gap, live ? theme::foreground(theme::ha::RED) : muted, LV_TEXT_ALIGN_CENTER});
+    return;
+  }
+  const int x = std::max(gap, (v.w - name_w - (both ? space + state_w : 0)) / 2);
+  v.words.push_back({name, f, x, y, both ? name_w + 1 : v.w - 2 * gap, ink});
+  if (both)
+    v.words.push_back(
+        {state, f, x + name_w + space, y, state_w + 1, wrong && live ? theme::foreground(theme::ha::RED) : muted});
+}
+
 static void instrument(Widgets &w, const Tile &t, View &v) {
   const bool live = rt::fresh() && t.available(), on = live && t.active();
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
   const uint32_t own = t.domain() == Domain::LIGHT && on ? tile_controls::lamp_accent(t) : tile_controls::accent(t);
-  // Under the ring its name, and its state in the quieter ink: always words, never the drawing alone.
   const lv_font_t *f = v.w >= ui::px(150) ? rt::control_font : rt::small_font;
   const int foot = line_of(f), gap = ui::px(6);
   v.dial = true;
@@ -389,100 +516,26 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
   const std::string icon = rt::icon_for(t);
   if (!live) {
     v.level = NAN;
-    centre(v, icon, rt::big_icon_font, theme::hex(theme::OFF));
+    centre(v, icon, glyph_alone(icon), theme::hex(theme::OFF));
     using namespace rt;
     state = tr(txt::ha_unavailable);
-  } else if (warm(t)) {
-    v.level = level_of(t);
-    v.now = share(t, t.current);
-    const bool off = t.state == "off";
-    const std::string big = degrees(off ? t.current : t.target);
-    centre(v, big, number_font(v, t, big), ink);
-    using namespace rt;
-    state = off ? std::string(tr(txt::ha_off)) : fill(txt::climate_now, "value", degrees(t.current));
-    // The one key in the opening of its ring: the mode it is in, in its colour and moving while it is at work, and a
-    // tap opens every mode and off.
-    const std::string mode = tile_controls::current_mode(t);
-    const bool works = !off && tile_controls::at_work(t);
-    const bool cools = works && t.extra().hvac_action == "cooling", heats = works && t.extra().hvac_action == "heating";
-    v.foot = v.d * 27 / 100;
-    living(w,
-           off     ? tile_controls::glyph::POWER
-           : cools ? tile_controls::glyph::SNOWFLAKE
-           : heats ? tile_controls::glyph::FIRE
-                   : tile_controls::thermostat_mode_icon(t, mode),
-           line_of(tile_icon_font()) <= v.foot * 3 / 4 ? tile_icon_font() : mini_icon_font, works ? v.ring : muted,
-           v.cx, foot_y(v), works);
-  } else if (t.domain() == Domain::MEDIA_PLAYER && v.turns) {
-    v.level = level_of(t);
-    v.plays = media_card::playing(t.state);
-    v.disc = v.d * 52 / 100;
-    v.disc_ink = theme::hex(theme::INK);
-    v.cover = !t.extra().media_picture.empty() && theme::shades();
-    centre(v, media_card::playing(t.state) ? "\U000F03E4" : "\U000F040A", glyph_on(v.disc), theme::hex(theme::CARD));
-    state = t.extra().media_title;
-  } else if (v.turns) {
+  } else if (warm(t)) state = thermostat(w, t, v, ink, muted);
+  else if (t.domain() == Domain::MEDIA_PLAYER && v.turns) state = player(w, t, v);
+  else if (v.turns) {
     v.level = level_of(t);
     if (v.level > 0.004f) centre(v, said(t, v.level), number_font(v, t, said(t, v.level)), ink);
     else {
-      centre(v, icon, rt::big_icon_font, theme::hex(theme::OFF));
+      centre(v, icon, glyph_alone(icon), theme::hex(theme::OFF));
       state = rt::tile_line(t, w.index, false).text;
     }
-  } else if (t.domain() == Domain::LOCK) {
-    // A lock is a ring that is closed or not, in the colours of its own card.
-    const bool shut = t.state == "locked";
-    v.works = t.state == "locking" || t.state == "unlocking";
-    v.whole = shut || v.works;
-    v.light = theme::foreground(lock_panel::color(t.state));
-    v.level = 1;
-    v.ring = v.works ? v.rail : v.light;
-    v.disc = v.d - 4 * v.thick;
-    v.disc_ink = shut ? theme::hex(theme::KEY) : v.ring;
-    centre(v, icon, glyph_on(v.disc), shut ? v.ring : theme::hex(theme::ON_ACCENT));
-    state = rt::tile_line(t, w.index, false).text;
-  } else {
-    // One round key: its ring is lit while it is on, or as full as its battery.
-    const float battery = t.domain() == Domain::VACUUM ? t.battery : NAN;
-    v.level = std::isfinite(battery) ? battery / 100 : on ? 1 : 0;
-    if (std::isfinite(battery)) v.ring = theme::foreground(battery < 20 ? theme::ha::RED : theme::ha::GREEN);
-    v.disc = v.d - 4 * v.thick;
-    const bool runs = rt::says_last_run(t) || t.is_button();
-    v.disc_ink = on || runs || std::isfinite(battery) ? ink : theme::hex(theme::KEY);
-    const uint32_t glyph = on || runs || std::isfinite(battery) ? theme::hex(theme::CARD) : theme::hex(theme::MUTED);
-    v.works = t.domain() == Domain::VACUUM && (t.state == "cleaning" || t.state == "returning");
-    v.light = theme::mix(theme::scene::BRIGHT, theme::foreground(own), 60);
-    if (v.works) v.ring = v.rail;  // the light goes round where the battery stands at rest
-    if (t.domain() == Domain::VACUUM) living(w, icon, glyph_on(v.disc), glyph, v.cx, v.cy, v.works);
-    else centre(v, icon, glyph_on(v.disc), glyph);
-    if (runs) {
-      v.level = 0;
-      v.rail = theme::hex(theme::KEY);
-    } else if (std::isfinite(battery) && (!on || v.works)) state = screen_text::percent(int(std::lround(battery)));
-    else state = rt::tile_line(t, w.index, false).text;
-  }
+  } else if (t.domain() == Domain::LOCK) state = lock(w, t, v);
+  else state = round_key(w, t, v, on, own, ink);
   if (screen_motion::rests()) v.works = v.plays = false;
   if (t.domain() == Domain::VACUUM && live && t.state == "error") {
     using namespace rt;
     state = tr(txt::ha_vacuum_error);  // one word under a ring; the card a hold opens says the rest
   }
-  const std::string name = t.name.empty() ? t.entity : t.name;
-  const int y = v.cy + across / 2 + gap, space = ui::px(6);
-  const int name_w = rt::text_width(name, f);
-  // Something is wrong with it: that is what to read, before its name (its icon says what it is).
-  const bool wrong = !live || t.state == "error" || t.state == "jammed" || t.state == "problem";
-  int state_w = state.empty() ? 0 : rt::text_width(state, f);
-  // Side by side where both fit, else the name alone: a ring already says how much.
-  const bool both = state_w && name_w + space + state_w <= v.w - 2 * gap;
-  if (wrong && state_w && !both) {
-    v.words.push_back(
-        {state, f, gap, y, v.w - 2 * gap, live ? theme::foreground(theme::ha::RED) : muted, LV_TEXT_ALIGN_CENTER});
-    return;
-  }
-  const int x = std::max(gap, (v.w - name_w - (both ? space + state_w : 0)) / 2);
-  v.words.push_back({name, f, x, y, both ? name_w + 1 : v.w - 2 * gap, ink});
-  if (both)
-    v.words.push_back(
-        {state, f, x + name_w + space, y, state_w + 1, wrong && live ? theme::foreground(theme::ha::RED) : muted});
+  caption(t, v, state, f, v.cy + across / 2 + gap, live);
 }
 
 // ---- A finger on the ring
@@ -644,7 +697,8 @@ static void weather(View &v, const Tile &t) {
   const lv_font_t *f = largest(now, v.w * 9 / 20, head_room(v) * 17 / 20);
   const lv_font_t *text = v.w >= ui::px(300) ? control_font : small_font;
   const int gap = ui::px(28), least = line_of(text) + ui::px(6);
-  const int side = big_icon_font ? line_of(big_icon_font) : 0, x = text_width(now, f) + ui::px(16);
+  const lv_font_t *large = large_icon_face(weather_icon(t.state));
+  const int side = line_of(large), x = text_width(now, f) + ui::px(16);
   const bool sky = side && t.available() && x + side <= v.w;
   const int over = sky ? std::max(0, (side - digits_height(f) + 1) / 2) : 0;
   const int head = over + digits_height(f) + std::max(under(), over + ui::px(4)) + line_of(control_font);
@@ -655,8 +709,7 @@ static void weather(View &v, const Tile &t) {
   if (rows < 2 && !days.empty() && std::isfinite(days[0].high) && std::isfinite(days[0].low))
     says += " · " + round_degrees(days[0].low) + " – " + round_degrees(days[0].high);
   int y = headline(v, now, f, says, over) + gap;
-  if (sky)
-    v.words.push_back({weather_icon(t.state), big_icon_font, x, over + (digits_height(f) - side) / 2, side + 4, ink});
+  if (sky) v.words.push_back({weather_icon(t.state), large, x, over + (digits_height(f) - side) / 2, side + 4, ink});
   // The days ahead, as many as fit: each day's range on the week's, and the rain where it is likely.
   if (rows < 2) return;
   float low = INFINITY, high = -INFINITY;

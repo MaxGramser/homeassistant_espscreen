@@ -44,7 +44,7 @@ export function placeFaces(asks: Asked[], room: FaceRoom, drawn: (key: string) =
       if (ask.tile.entity in rules.keyHolders) holders.add(ask.tile.entity);
     };
     if (ask.within) {
-      const { page: id, at, sections } = ask.within, own = JSON.stringify([id, ...sections.map((s) => [s.row, s.column, s.columns, s.rows])]);
+      const { page: id, at, sections } = ask.within, own = JSON.stringify([ask.within.alone ? ask.key : id, ...sections.map((s) => [s.row, s.column, s.columns, s.rows])]);
       let page = pagesOf.get(own);
       if (page === undefined) {
         page = Array.from({ length: room.pages }, (_, i) => i).find((i) => !taken[i]);
