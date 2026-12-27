@@ -10,6 +10,7 @@ import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
 import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
+import { lookInColumn, type Place } from "./places";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
 import { coverPrimary, hasCoverTilt, withCoverTilt } from "./cover-tilt";
 import type { ButtonOptions, CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
@@ -245,6 +246,8 @@ export type TilePanel = {
   lightPresets?: boolean;
   /** It draws a light as its glow and the weather as its sky (module scene_tiles, docs/SCENES.md), on a lit glass. */
   sceneTiles?: boolean;
+  /** The place of the page the tile stands in (docs/PAGES.md "The console and the widget column"). */
+  place?: Place;
 };
 export type Hint = { text: string; warn: boolean };
 const option = (tile: Tile, key: string, fallback: unknown) => tile.options?.[key] ?? fallback;
@@ -266,6 +269,7 @@ const clockFace = (tile: Tile) => tile.entity === "screen.clock" && ["dial", "fl
 export function displayChoices(tile: Tile, panel: TilePanel) {
   const c = panel.caps, display = tileDisplay(tile), size = sizeOfTile(tile);
   const keys = ((rules.displays as Record<string, string[]>)[domainOf(tile)] || ["standard", "watch"]).filter((key) => {
+    if (panel.place === "widgets" && !lookInColumn(tile.entity, key)) return false;
     if (key === "forecast") return !c || c.displays.includes("forecast") || display === "forecast";
     // The next hours, for a weather service that has an hourly forecast (Buienradar has days alone).
     if (key === "hourly") return !c || c.displays.includes("hourly") || display === "hourly";

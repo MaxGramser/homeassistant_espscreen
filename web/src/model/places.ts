@@ -51,6 +51,19 @@ export function takes(place: Place, entity: string, plugin?: readonly string[] |
 }
 /** A plugin's tile made for a place alone: never among a page's own tiles. */
 export const onlyInPlaces = (plugin?: readonly string[] | null) => Boolean(plugin?.length && !plugin.includes("grid"));
+/** The looks a clock and the weather have in the column beside its own words (spot_view.cpp own_look): every one but those
+ * that are a ground themselves, and the small ring a card has beside a name. Any other tile there has one look. */
+const NOT_IN_COLUMN: Record<string, readonly string[]> = { "screen.clock": ["lcd", "pride"], weather: ["watch", "sky"] };
+const barred = (entity: string) => NOT_IN_COLUMN[entity] ?? NOT_IN_COLUMN[entity.split(".")[0]];
+export const looksInPlace = (place: Place, entity: string) => place === "widgets" && Boolean(barred(entity));
+export const lookInColumn = (entity: string, display: string) => !barred(entity)?.includes(display);
+/** A clock or the weather as it comes into the column: with the column's own words, whatever look its card had. The other
+ * looks are chosen there. */
+export function dressed(tile: Tile): Tile {
+  if (!barred(tile.entity) || !tile.options?.display) return tile;
+  const { display: _display, ...options } = tile.options;
+  return { ...tile, options: tile.entity === "screen.clock" ? { ...options, display: "digital" } : options };
+}
 const HIGH: Record<string, number> = { weather: 2, calendar: 2, todo: 2 };
 
 /** The block a tile is shown in where it stands in no page yet (the library): a console as wide as one instrument has on
@@ -266,21 +279,37 @@ export function addPlace(layout: Layout, grid: PageGrid, page: number, place: Pl
     const kinds = new Set(own.map((tile) => tile.entity.split(".")[0]));
     const all = [...own, ...more.filter((tile) => !kinds.has(tile.entity.split(".")[0]))];
     const order = (tile: Tile) => ["screen", "weather", "calendar", "todo"].indexOf(tile.entity.split(".")[0]);
-    tiles = all.sort((a, b) => order(a) - order(b));
+    tiles = all.sort((a, b) => order(a) - order(b)).map(dressed);
   }
   return seat(layout, grid, page, { ...seats, [place]: { id: instanceId(), tiles } }, rules);
 }
+/** Where a widget let go in the column goes among the others, and the rows they then stand on. The pointer's row says so,
+ * and where that is on free rows or still on the widget itself, its own edges do (`top`, its first row): a high one is
+ * carried by its middle, and its edge is over the next one long before the pointer is. Onto one above it takes that one's
+ * row; onto one below, those between move up into the rows it left. */
+function inColumn(before: Tile[], moving: Tile, pointer: number, top: number | undefined, grid: PageGrid): { spot: number; rows: Map<Tile, number> } {
+  const others = before.filter((tile) => !same(tile, moving)), own = before.find((tile) => same(tile, moving));
+  const start = (tile: Tile) => local(tile.slot, grid).row, high = (tile: Tile) => dimensions(sizeOf(tile), grid).rows;
+  const on = (row: number) => others.findIndex((tile) => row >= start(tile) && row < start(tile) + high(tile));
+  const first = Math.max(0, own ? top ?? pointer : pointer), last = own ? Math.min(grid.rows, first + high(own)) - 1 : first;
+  let over = on(pointer);
+  if (over < 0 && own) over = first < start(own) ? on(first) : on(last);
+  if (over < 0) return { spot: others.filter((tile) => start(tile) < first).length, rows: new Map([[moving, first]]) };
+  const under = others[over]!;
+  if (!own || start(own) > start(under)) return { spot: over, rows: new Map([[moving, start(under)]]) };
+  const between = others.filter((tile) => start(tile) > start(own) && start(tile) <= start(under));
+  return { spot: over + 1, rows: new Map([...between.map((tile) => [tile, start(tile) - high(own)] as const), [moving, start(under) + high(under) - high(own)] as const]) };
+}
 /** A tile put into a place, or to another spot of it: before the one under the pointer (`target`), after the last one on
- * free ground. A full console gives that one's seat, which goes to the cell the tile came from, else to the nearest free
+ * free ground; in the column as inColumn says (`top`: the row its first row is held over). A full console gives that one's seat, which goes to the cell the tile came from, else to the nearest free
  * one. Refused where the page has no cell left for it, and for what the place does not take. */
-export function putIntoPlace(layout: Layout, grid: PageGrid, moving: Tile, id: string, target: number, rules: PlaceRules, after = false): SectionEdit {
+export function putIntoPlace(layout: Layout, grid: PageGrid, tile: Tile, id: string, target: number, rules: PlaceRules, after = false, top?: number): SectionEdit {
   const block = (layout.sections ?? []).find((b) => b.id === id);
   if (!block?.place) return { refused: "addon.errors.pages.fields" };
+  const moving = block.place === "widgets" && (tile.slot < 0 || placeAt(layout.sections, tile.slot, grid)?.place !== "widgets") ? dressed(tile) : tile;
   if (!rules.takes(block.place, moving)) return { refused: `editor.places.not_in_${block.place}` };
   const seats = seatsNow(layout, grid, block.page, moving), list = seats[block.place]!.tiles;
-  const before = tilesOfPlace(layout, block, grid), under = target >= 0 ? before.findIndex((tile) => block.place === "console" ? tile.slot === target
-    : local(target, grid).row < local(tile.slot, grid).row + dimensions(sizeOf(tile), grid).rows) : -1;
-  const from = before.findIndex((tile) => same(tile, moving));
+  const before = tilesOfPlace(layout, block, grid), under = target >= 0 ? before.findIndex((tile) => tile.slot === target) : -1;
   if (block.place === "console") {
     // `after`: let go on the right half of an instrument, so behind it. Counted among the others, without itself.
     const ahead = before.slice(0, under + (after ? 1 : 0)).filter((tile) => !same(tile, moving)).length;
@@ -296,12 +325,11 @@ export function putIntoPlace(layout: Layout, grid: PageGrid, moving: Tile, id: s
       return seat(next, grid, block.page, seats, rules, { stay: true });
     }
   } else {
-    const spot = under < 0 ? list.length : from >= 0 && from < under ? Math.min(under, list.length) : under;
-    list.splice(spot, 0, moving);
+    const put = target < 0 ? { spot: list.length, rows: undefined } : inColumn(before, moving, local(target, grid).row, top, grid);
+    list.splice(put.spot, 0, moving);
     const least = list.reduce((sum, tile) => sum + rules.least(tile), 0);
     if (least > grid.rows) return { refused: "editor.places.column_full" };
-    // A tile let go on free rows stands on them, not up against the one before.
-    if (under < 0 && target >= 0) return seat(layout, grid, block.page, seats, rules, { stay: true, row: new Map([[moving, local(target, grid).row]]) });
+    return seat(layout, grid, block.page, seats, rules, { stay: true, row: put.rows });
   }
   return seat(layout, grid, block.page, seats, rules, { stay: true });
 }

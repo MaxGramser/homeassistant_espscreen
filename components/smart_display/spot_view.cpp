@@ -547,6 +547,7 @@ static float level_at(const View &v, const lv_point_t &p, const lv_area_t &a) {
 }
 
 static void let_go(View &v) {
+  if (v.dragging) v.shown = v.finger;  // from where the finger left it, never from the value before
   v.down = v.dragging = false;
   if (rt::captured_slider == v.obj) rt::captured_slider = nullptr;
 }
@@ -628,7 +629,15 @@ bool tap(Widgets &w, const Tile &t) {
 }
 
 // ---- The widgets: words on the page
+// A clock and the weather in a look of their own (its `display`) are drawn as on any tile, straight on the page. Not a
+// look that is a ground itself: the flag, the LCD's plate, the sky.
+static bool own_look(const Tile &t) {
+  if (t.is_clock()) return !t.display.empty() && t.display != "digital" && t.display != "lcd" && t.display != "pride";
+  return t.domain() == Domain::WEATHER && (t.display == "forecast" || t.display == "hourly");
+}
+
 bool widget(const Tile &t) {
+  if (own_look(t)) return false;
   return t.domain() == Domain::WEATHER || t.is_clock() || t.domain() == Domain::SENSOR ||
 #ifdef SD_MOD_TODO
          t.domain() == Domain::TODO ||

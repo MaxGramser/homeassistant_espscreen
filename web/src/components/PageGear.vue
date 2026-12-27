@@ -29,9 +29,9 @@ const offers = computed(() => ({ console: placeOffered("console") || Boolean(con
         @click.stop @pointerdown="doc.selectedPageId = id"><Icon name="cog-outline" /></button>
     </template>
     <template v-if="offers.console || offers.widgets">
-      <UiMenuCheck v-if="offers.console" class="gear-console" :model-value="Boolean(console_)" @update:model-value="(on: boolean) => setPlace(page, 'console', on)">{{ t("editor.places.console") }}</UiMenuCheck>
-      <UiMenuCheck v-if="offers.widgets" class="gear-widgets" :model-value="Boolean(column)" @update:model-value="(on: boolean) => setPlace(page, 'widgets', on)">{{ t("editor.places.widgets") }}</UiMenuCheck>
-      <UiMenuCheck v-if="console_" class="gear-light" :model-value="Boolean(console_.light)" @update:model-value="(on: boolean) => setConsoleLight(console_!.id, on)">{{ t("editor.places.light") }}</UiMenuCheck>
+      <UiMenuCheck v-if="offers.console" class="gear-console" icon="gauge" :model-value="Boolean(console_)" @update:model-value="(on: boolean) => setPlace(page, 'console', on)">{{ t("editor.places.console") }}</UiMenuCheck>
+      <UiMenuCheck v-if="offers.widgets" class="gear-widgets" icon="dock-left" :model-value="Boolean(column)" @update:model-value="(on: boolean) => setPlace(page, 'widgets', on)">{{ t("editor.places.widgets") }}</UiMenuCheck>
+      <UiMenuCheck v-if="console_" class="gear-light" icon="white-balance-sunny" :model-value="Boolean(console_.light)" @update:model-value="(on: boolean) => setConsoleLight(console_!.id, on)">{{ t("editor.places.light") }}</UiMenuCheck>
       <UiMenuSeparator />
     </template>
     <UiMenuItem class="gear-bar" icon="page-layout-header" @select="insp.openBar(0, page)">{{ t("editor.places.bar_settings") }}</UiMenuItem>

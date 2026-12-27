@@ -46,7 +46,7 @@ export function placeOffered(place: Place) {
 export function placeSample(place: Place, tile: Tile) {
   const grid = gridOf(), rules = placeRules(grid), doc = useDocumentStore(), page = doc.document?.pages.findIndex((one) => one.id === doc.selectedPageId) ?? 0;
   const shown = grid && model.sampleBlock(place, tile, grid, rules, place === "console" && placeOn(page, place)?.light);
-  return shown ? { ...shown, tile: place === "console" ? tile : model.at(tile, shown.columns, shown.rows, grid) } : null;
+  return shown ? { ...shown, tile: place === "console" ? tile : model.at(model.dressed(tile), shown.columns, shown.rows, grid) } : null;
 }
 export const placeOn = (page: number, place: Place) => useDocumentStore().layout?.sections?.find((b) => b.page === page && b.place === place);
 /** The place a tile stands in. */
@@ -110,7 +110,7 @@ export function landing(moving: Tile, target: number, anchor = target, after = f
   const doc = useDocumentStore(), grid = gridOf(), layout = doc.layout;
   if (!layout || !grid) return { refused: "editor.sections.no_room" };
   const place = model.placeAt(layout.sections, target, grid);
-  if (place) return model.putIntoPlace(layout, grid, moving, place.id, target, placeRules(grid), after);
+  if (place) return model.putIntoPlace(layout, grid, moving, place.id, target, placeRules(grid), after, anchor < 0 ? undefined : Math.floor(anchor / grid.columns) % grid.rows);
   if (homeless(moving.entity)) return { refused: "editor.places.only_widgets" };
   const entries = doc.editorLayout.arrange(layout.tiles, moving, anchor);
   return entries ? { entries, blocks: layout.sections ?? [] } : { refused: "editor.sections.no_room" };

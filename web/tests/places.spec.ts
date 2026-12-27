@@ -2,7 +2,7 @@
 // rule (components/smart_display/spot_rule.h), and what a page does when one is put on it, filled, crowded or taken away.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
+import { addPlace, dressed, lookInColumn, looksInPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
 import type { Layout, PageGrid, Tile } from "../src/types";
 
 const rule = readFileSync("../components/smart_display/spot_rule.h", "utf8");
@@ -93,6 +93,50 @@ describe("a page with places", () => {
     const [a, , c] = tilesOfPlace(layout, block, grid);
     const next = made(putIntoPlace(layout, grid, c!, block.id, a!.slot, rules(), true));
     expect(tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity)).toEqual(["light.a", "light.c", "light.b"]);
+  });
+  describe("a widget moved in its column", () => {
+    const start = (...rows: [string, number, string?][]) => ({ ...page(...rows.map(([entity, row, size]) => tile(entity, row * 5, size ?? "wide"))),
+      sections: [{ id: "w", title: "", place: "widgets", page: 0, row: 0, column: 0, columns: 2, rows: 5 }] }) as unknown as Layout;
+    const move = (layout: Layout, entity: string, to: number, grab = 0) => {
+      const next = made(putIntoPlace(layout, grid, layout.tiles.find((one) => one.entity === entity)!, "w", to * 5, rules(), false, Math.max(0, to - grab)));
+      sound(next);
+      return Object.fromEntries(next.tiles.map((one) => [one.entity, one.slot / 5]));
+    };
+    const three = start(["sensor.a", 0], ["sensor.b", 1], ["sensor.c", 2]);
+    it("goes onto the one above and the rest move down, also with free rows under them", () =>
+      expect(move(three, "sensor.c", 0)).toEqual({ "sensor.c": 0, "sensor.a": 1, "sensor.b": 2 }));
+    it("goes onto the one below, and leaves no hole where it was", () =>
+      expect(move(three, "sensor.a", 2)).toEqual({ "sensor.b": 0, "sensor.c": 1, "sensor.a": 2 }));
+    it("goes up to free rows and stays there", () =>
+      expect(move(start(["sensor.a", 0], ["sensor.c", 4]), "sensor.c", 2)).toEqual({ "sensor.a": 0, "sensor.c": 2 }));
+    it("goes by its own top edge while the pointer is still on it", () => {
+      const high = start(["sensor.a", 0], ["sensor.b", 1], ["todo.c", 2, "2x3"]);
+      expect(move(high, "todo.c", 3, 2)).toEqual({ "sensor.a": 0, "todo.c": 1, "sensor.b": 4 });
+    });
+    it("stays where it is let go on itself", () => expect(move(three, "sensor.b", 1)).toEqual({ "sensor.a": 0, "sensor.b": 1, "sensor.c": 2 }));
+  });
+  describe("the looks in the column", () => {
+    it("are a clock's and the weather's, but for those that are a ground themselves", () => {
+      expect(looksInPlace("widgets", "screen.clock")).toBe(true);
+      expect(looksInPlace("widgets", "calendar.a")).toBe(false);
+      expect(looksInPlace("console", "screen.clock")).toBe(false);
+      expect(["words", "analog", "digital"].every((look) => lookInColumn("screen.clock", look))).toBe(true);
+      expect(["lcd", "pride"].some((look) => lookInColumn("screen.clock", look))).toBe(false);
+      expect(lookInColumn("weather.a", "hourly")).toBe(true);
+      expect(lookInColumn("weather.a", "sky")).toBe(false);
+    });
+    it("start with the column's own words, and keep the one chosen there when the tile moves", () => {
+      const clock = { ...tile("screen.clock", 20, "wide"), options: { size: "wide", display: "fan" } } as Tile;
+      const block = { id: "w", title: "", place: "widgets", page: 0, row: 0, column: 0, columns: 2, rows: 5 };
+      const out = { ...page({ ...clock, slot: 2 }, tile("sensor.a", 0, "wide")), sections: [block] } as unknown as Layout;
+      const come = made(putIntoPlace(out, grid, out.tiles[0]!, "w", 20, rules()));
+      expect(come.tiles.find((one) => one.entity === "screen.clock")!.options!.display).toBe("digital");
+      const inside = { ...page(tile("sensor.a", 0, "wide"), clock), sections: [block] } as unknown as Layout;
+      const moved = made(putIntoPlace(inside, grid, inside.tiles[1]!, "w", 0, rules()));
+      expect(moved.tiles.find((one) => one.entity === "screen.clock")!.options!.display).toBe("fan");
+      const weather = { ...tile("weather.a", -1, "wide"), options: { size: "wide", display: "forecast" } } as Tile;
+      expect(dressed(weather).options!.display).toBeUndefined();
+    });
   });
   it("finds the place under a cell", () => {
     const layout = made(addPlace(page(tile("light.a", 0)), grid, 0, "console", rules(), []));

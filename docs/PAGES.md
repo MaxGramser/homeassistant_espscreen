@@ -559,7 +559,9 @@ add-on refuses only a block that cannot stand there (`page_layout.py`), never a 
 
 **How they are drawn** (`spot_view.cpp`). The instruments share the console evenly in reading order, whatever their
 cells. The top bar lies on the console. Widgets have no cards: words, lines and pictures on the page itself, a hairline
-between them.
+between them. A clock and the weather have the looks a card gives them as well (`display`), drawn in the column's own room
+without a card (`tile_faces_lvgl.h`, `in_column`); not those that are a ground themselves (the LCD, the flag, the sky)
+or the small ring beside a name.
 
 **In the editor** the gear on the page's top right corner turns them on and off, sets the console's background, and opens
 the settings of the top bar, of the Dock and paging, and of the page. Turning one on takes the page's own tiles
@@ -567,7 +569,10 @@ that belong there; what no longer fits beside it goes to a page of its own, with
 library shows what it takes, each as the firmware draws it there: a ring on the console's ground, a widget as wide as the
 column (`sampleBlock` in `web/src/model/places.ts`). A tile that does not belong there is refused with the reason, and the library then shows what
 does. A tile dropped on a ring of a full console swaps with it. A widget has one width, the column's, and any
-height the others leave. Every landing goes through `landing()` in `web/src/editor/places.ts`
+height the others leave. Moved within the column, a widget takes the row of the one it is let go on, or the free rows
+it is held over; while the pointer is still on the widget itself, its own upper or lower edge says where it goes
+(`inColumn`). A clock or the weather that comes into the column starts with the column's own words, and **Display** in its
+settings offers the others (`looksInPlace`, `lookInColumn`). Every landing goes through `landing()` in `web/src/editor/places.ts`
 (`web/tests/places.spec.ts`).
 
 ## Updating at different times

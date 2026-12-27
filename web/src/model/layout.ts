@@ -353,7 +353,7 @@ export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", 
 // shows that a hold exists (GitHub #67). ACTS_ON_TAP are the domains whose Automatic tap does something other than
 // open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead. An automation has its
 // own words (tile-options.ts). tests/test_editor_parity.py (Taps) holds both lists to tap_route for every catalogue type.
-export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock"];
+export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock", "vacuum"];
 export const SWITCHES_ON_TAP = ["light", "fan", "switch", "input_boolean"];
 // A person (firmware 0.21.0+): a tap shows where they are on a map, holding the card with their history.
 const HOLD_HINTS: Record<string, string> = { light: "hold_light", fan: "hold_fan", switch: "hold_history", input_boolean: "hold_history", timer: "hold_timer", person: "hold_history" };

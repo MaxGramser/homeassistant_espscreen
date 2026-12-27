@@ -158,6 +158,23 @@ LARGE |= {
     'fout-klok': ((6, 5), COLUMN, [('screen.clock', 0, 0, 2, 5)] + REST),
     'fout-half': ((6, 5), COLUMN, [CLOCK, ('sensor.tekst', 0, 1, 2, 1)] + REST[:4]),
 }
+# A clock and the weather in a look of their own in the column: no card behind any of them.
+def look(what, row, rows, display):
+    return (what, 0, row, 2, rows, {'display': display})
+
+
+def looks(rows, *shown):
+    return ((6, rows), [('widgets', 0, 0, 2, rows)], [look(*one) for one in shown] + [t for t in OWN if t[2] + (t[4] if len(t) > 4 else 1) <= rows])
+
+
+SEEN = 'screen.clock', 'weather.buiten'
+LARGE |= {
+    'eigen-1': looks(5, (SEEN[0], 0, 2, 'words'), (SEEN[1], 2, 2, 'forecast'), (SEEN[0], 4, 1, 'words')),
+    'eigen-2': looks(5, (SEEN[0], 0, 2, 'analog'), (SEEN[1], 2, 1, 'forecast'), (SEEN[1], 3, 2, 'hourly')),
+    'eigen-3': looks(5, (SEEN[0], 0, 1, 'fan'), (SEEN[0], 1, 1, 'flip'), (SEEN[0], 2, 1, 'stack'), (SEEN[0], 3, 1, 'corner'), (SEEN[1], 4, 1, 'hourly')),
+    'eigen-4': looks(5, (SEEN[0], 0, 1, 'dial'), (SEEN[0], 1, 1, 'ring'), (SEEN[0], 2, 1, 'sun'), (SEEN[0], 3, 1, 'wander'), (SEEN[0], 4, 1, 'onedot')),
+    'eigen-5': looks(5, (SEEN[0], 0, 2, 'fan'), (SEEN[0], 2, 2, 'flip'), (SEEN[1], 4, 1, 'sky')),
+}
 MIDDLE = {
     'widgets': ((5, 4), [('widgets', 0, 0, 2, 4)], [CLOCK, ('weather.buiten', 0, 1, 2, 2), ('calendar.familie', 0, 3, 2, 1),
                 ('light.eettafel', 2, 0), ('light.bank', 3, 0), ('lock.voordeur', 4, 0), ('climate.woonkamer', 2, 1, 2, 1), ('switch.bureau', 4, 1),
