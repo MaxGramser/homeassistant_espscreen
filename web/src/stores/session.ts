@@ -9,7 +9,6 @@ import { send } from "../api";
 import { t } from "../i18n";
 import { askConfirm } from "../composables/useConfirm";
 import { followBuilds } from "../composables/useFirmwareJob";
-import { startDrag } from "../drag";
 import type { PreviewProfile } from "../model/preview";
 import type { Screen } from "../types";
 import { router, screenRoute } from "../router";
@@ -182,13 +181,13 @@ export const useSessionStore = defineStore("session", () => {
 
   // ---- Started once the page is on the screen (boot.ts); the returned function stops all of it ----
   // The page around the screens (the address, the width of a phone), the screens' language, a screen setting still
-  // waiting when the page closes, the plugins' reactions, the click a finished drag swallows, the inventory with its live
+  // waiting when the page closes, the plugins' reactions, the inventory with its live
   // stream and polls (closer while something builds), the draft's clocks and page events, the top bar's previews, and
   // the firmware job while something builds (its log).
   let running: (() => void) | null = null;
   function start() {
     if (running) return running;
-    const stops = [ui.start(), region.start(), settings.start(), plugins.start(), startDrag(),
+    const stops = [ui.start(), region.start(), settings.start(), plugins.start(),
       inv.start({ busy: () => builds.anyBuilding }), doc.start(), drafts.start(), topbar.start(), followBuilds(), startEditorVersion(),
       // The screen the address names, as soon as the inventory can say it exists, and again on every change of either.
       watch(() => [router.currentRoute.value.name, router.currentRoute.value.params.id, inv.loaded, inv.connected,

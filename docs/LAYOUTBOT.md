@@ -10,7 +10,7 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 | The route | `screen_manager/app/routes/layoutbot.py` (`POST api/screens/<id>/layoutbot`) | |
 | The plan placed in a draft | `web/src/model/layoutbot.ts` (applyPlan) over `web/src/model/placement.ts` (placeUnits) | `web/tests/layoutbot-plan.spec.ts` |
 | Restructuring a page or the screen | `layoutbot.restructured`, `web/src/model/layoutbot.ts` (applyRestructure) | `tests/test_layoutbot.py`, `web/tests/layoutbot-restructure.spec.ts` |
-| What a screen takes, for the open one and the others | `web/src/editor/layoutbot.ts` | |
+| What a screen takes, for the open one and the others | `web/src/stores/layoutbot-plan.ts` | |
 | The chat, the bot, the shine, sending | `web/src/components/LayoutBot.vue` (the shine, and where the chat stands), `LayoutBotChat.vue`, `LayoutBotKey.vue`, `web/src/stores/layoutbot.ts` | `web/tests/layoutbot.spec.ts` |
 | On a phone: the key in the dock, the chat in a sheet | `web/src/components/ui/UiSheet.vue`, `ScreenView.vue` (`.phone-dock`) | `web/tests/layoutbot-phone.spec.ts` |
 | A trial against a real Home Assistant | `diagnostics/layoutbot_trial.py` | |

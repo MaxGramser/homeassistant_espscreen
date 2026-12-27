@@ -13,6 +13,8 @@
 - **A finger that slides over a tile no longer switches it.** Only a very quick wipe was told from a tap; now a finger that moved more than 5 mm before it let go never taps, on every screen.
 - **The page bar's settings button is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
 - **A script or scene you choose for a tap counts at once.** Under **Something else**, and on a button, the editor kept your choice only after you answered the last question, "And then?", while "Stay on this page" already looked chosen. So there was nothing to save. The action is now set as soon as you pick it, and going to a page after it is an extra. Updating the app is enough.
+- **A Call tile can be set to one screen, to your next meeting or to sound only.** The editor refused those choices.
+- **Another grid no longer fails on a page with two sections.** With the right one made first, the editor said "Invalid or duplicate instance ID".
 
 ## 0.4.134 (firmware 0.82.0)
 - **No more warning about a page a tile leads to.** The editor said there was no route to a page that is not in the page dots, also when a button went there, or any other tile with a tap or a hold of your own. It now counts those, and a tile that goes back or to Home counts as a way home. Updating the app is enough (GitHub #627).

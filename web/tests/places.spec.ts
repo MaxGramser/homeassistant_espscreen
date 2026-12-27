@@ -2,7 +2,8 @@
 // rule (components/smart_display/spot_rule.h), and what a page does when one is put on it, filled, crowded or taken away.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addPlace, dressed, lookInColumn, looksInPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, widened, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
+import { addPlace, putIntoPlace, widened, spilled, adaptPlaces } from "../src/model/place-edits";
+import { dressed, lookInColumn, looksInPlace, columnsOf, sampleBlock, placeAt, placeRoom, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, type PlaceRules } from "../src/model/places";
 import type { Layout, PageGrid, Tile } from "../src/types";
 
 const rule = readFileSync("../components/smart_display/spot_rule.h", "utf8");

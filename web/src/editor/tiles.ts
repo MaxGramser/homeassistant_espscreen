@@ -7,7 +7,6 @@ import { askConfirm } from "../composables/useConfirm";
 import { dimensions, effectiveControls, entriesOf, isFull, isWide, newTile, pageTarget, sizeOf, type Size } from "../model/layout";
 import { wideDisplay } from "../model/catalogue";
 import { memoryCrossing } from "../model/memory";
-import { suggestedPageTitle } from "../model/page-naming";
 import { validateCardOptions } from "../model/page-validation";
 import * as pages from "../model/pages";
 import { isTallSize, sizeColumns, sizesOn, spanOf, spanOffered } from "../model/sizes";
@@ -22,9 +21,11 @@ import { useInventoryStore } from "../stores/inventory";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
+import { commitArrangement, commitLayout } from "./arrange";
 import { addPage } from "./pages";
 import { homeless, landing, placeOfTile, placeOn, placeTakes, putIn, resizeWidget, setPlace, sizesInPlace, placeOffered } from "./places";
-import type { ChildTile, Layout, Tile, SectionBlock } from "../types";
+import type { Place } from "../model/places";
+import type { ChildTile, Layout, Tile } from "../types";
 
 const toast = (message: string) => useUiStore().toast(message);
 // The tile as the draft has it now: a tile from an older drawing of the mockup is found again by its id.
@@ -46,35 +47,13 @@ export function confirmMemory(entity: string): true | Promise<boolean> {
 }
 
 // ---- Placing tiles ----
-// Apply an arrangement; a new tile joins the layout. True when anything changed.
-// `field`: typing in one field is one step of undo (app 0.4.2), as with editDocument.
-export function commitArrangement(result: { tile: Tile; slot: number }[], field?: string, blocks?: SectionBlock[]) {
-  const doc = useDocumentStore();
-  if (!doc.document || !doc.documentGrid) return false;
-  try {
-    // Adding a numbered destination from the library explicitly creates that page, in the same undo operation as its
-    // navigation tile.
-    const draft = pages.clone(doc.document);
-    const count = Math.max(draft.pages.length, ...result.filter(({ tile }) => !tile.id).map(({ tile }) => pageTarget(tile.entity)));
-    if (count > doc.editorLayout.grid.pages) throw new Error(t("addon.errors.pages.pages_full"));
-    while (draft.pages.length < count) draft.pages.push(pages.emptyPage(draft.pages.at(-1)!.topbar));
-    const arranged = pages.arrangeTiles(draft, doc.screenGridOf(doc.documentGrid), result, blocks);
-    const existing = new Set(doc.document.pages.map((page) => page.id));
-    for (const page of arranged.pages) if (!existing.has(page.id)) {
-      const title = suggestedPageTitle(page, useInventoryStore().inventory.entities);
-      page.topbar.title = title ? { source: "text", text: title } : { source: "screen" };
-    }
-    return doc.applyEdit(arranged, field);
-  }
-  catch (error: any) { toast(error.message); return false; }
-}
 export function placeTile(tile: Tile, target: number) {
   const doc = useDocumentStore(), entities = useEntitiesStore();
   if (!doc.layout) return false;
   entities.loadCapabilities([tile.entity]);
   const moving = currentView(tile) || tile, edit = landing(moving, target);
   if ("refused" in edit && edit.refused.startsWith("editor.places.")) toast(t(edit.refused));
-  const placed = "refused" in edit ? false : commitArrangement(edit.entries, undefined, edit.blocks);
+  const placed = "refused" in edit ? false : commitArrangement(edit.entries, { blocks: edit.blocks });
   if (placed && !entities.liveStates[tile.entity]) doc.loadStates();
   return placed;
 }
@@ -100,80 +79,85 @@ export function startTile(id: string): Tile {
     return size && size !== "single" ? { ...tile, options: { ...tile.options, size } } : tile;
   }
   if (id !== "screen.energy") return tile;
-  const { grid } = useDocumentStore().editorLayout;
-  const area = (size: Size) => { const d = dimensions(size, grid); return d.columns * d.rows; };
-  const fitting = tileSizeChoices(tile).sort((a, b) => area(a) - area(b));
+  const fitting = sizesUp(tile);
   return { ...tile, options: { ...tile.options, size: fitting.includes("square") ? "square" : fitting[0] ?? "full" } };
 }
-// A click in the picker: the marked empty cell or key place, else the selected page's first free cell. Never silently
-// spill a library click onto another page. `ready`: the tile as the library's Tiles view showed it (a size and its
-// controls); a new one otherwise.
+/** Whether one more tile of this entity may stand on the screen: only so many tiles, and most entities once. */
+function takesAnother(id: string) {
+  const doc = useDocumentStore(), tiles = doc.layout?.tiles;
+  return Boolean(tiles && tiles.length < doc.tileLimit && (useScreenStore().repeatable(id) || !tiles.some((tile) => tile.entity === id)));
+}
+/** A click in the picker: the marked empty cell or key place, else the selected page's first free cell; what the library
+ * shows for a page's console or column, and a widget that lives there alone, goes in there. Never silently spilled onto
+ * another page. `ready`: the tile as the library's Tiles view showed it (a size and its controls); a new one otherwise. */
 export async function addTile(id: string, ready?: Tile) {
-  const doc = useDocumentStore(), insp = useInspectorStore(), scr = useScreenStore();
-  if (!doc.layout || (!scr.repeatable(id) && doc.layout.tiles.some((t) => t.entity === id)) || doc.layout.tiles.length >= doc.tileLimit) return;
+  const doc = useDocumentStore(), insp = useInspectorStore(), entities = useEntitiesStore();
+  if (!takesAnother(id)) return;
   // Past the screen's memory the tile waits for the answer; otherwise it goes on at once.
   const allowed = confirmMemory(id);
   if (allowed !== true && !(await allowed)) return;
-  const layout = doc.layout;
-  if (!layout) return;
-  const marked = insp.insert;
-  if (marked?.kind === "key") {
-    const { holder, key } = marked;
-    insp.insert = null;
-    const clock = layout.tiles.find((item) => item.id === holder);
-    if (clock && placeKey(newTile(id), clock, key)) {
-      // The key in the place it was put in: the same entity may stand under the clock twice (firmware 0.16.0+).
-      const added = doc.layout!.tiles.find((item) => item.entity === id && item.in === clock.entity && item.key === key)
-        || doc.layout!.tiles.find((item) => item.entity === id && item.in === clock.entity);
-      if (added) insp.openTile(added);
-    }
-    return;
-  }
+  if (insp.insert?.kind === "key") return addKey(id, insp.insert);
   // A sensor's look follows what Home Assistant says of it: read it first when the library has not yet.
-  if (id.startsWith("sensor.") && !useEntitiesStore().liveStates[id]) await useEntitiesStore().reloadState(id);
+  if (id.startsWith("sensor.") && !entities.liveStates[id]) await entities.reloadState(id);
   if (!doc.layout) return;
-  const before = tileIds();
-  const tile = ready ?? startTile(id), { grid, firstFree, occupied } = doc.editorLayout;
-  const page = Math.max(0, doc.document!.pages.findIndex((page) => page.id === doc.selectedPageId));
-  // The library shows what the console or the column takes, or the widget lives in the column alone: it goes in there.
+  const tile = ready ?? startTile(id), page = Math.max(0, doc.document!.pages.findIndex((one) => one.id === doc.selectedPageId));
   const place = useUiStore().place || (homeless(id) ? (placeTakes("widgets", id) ? "widgets" : "console") : "");
-  if (place && placeTakes(place, id) && !(marked?.kind === "cell" && !homeless(id))) {
-    if (!placeOn(page, place)) return useUiStore().toast(t("editor.places.only_widgets"), placeOffered(place)
-      ? { label: t(`editor.places.turn_on_${place}`), run: () => { if (setPlace(page, place, true)) void addTile(id, ready); } } : undefined);
-    if (!putIn(place, page, tile)) return;
-    insp.insert = null;
-    useEntitiesStore().loadCapabilities([id]);
-    const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
-    if (added && useUiStore().phone) doc.markAdded(added);
-    return;
+  if (place && placeTakes(place, id) && (insp.insertAt < 0 || homeless(id))) addToPlace(place, page, tile, ready);
+  else addToGrid(page, tile, ready);
+}
+/** A new key on the key place marked under a bedside clock. */
+function addKey(id: string, { holder, key }: { holder: string; key: number }) {
+  const doc = useDocumentStore(), insp = useInspectorStore(), clock = doc.layout?.tiles.find((item) => item.id === holder);
+  insp.insert = null;
+  if (!clock || !placeKey(newTile(id), clock, key)) return;
+  // The key in the place it was put in: the same entity may stand under the clock twice (firmware 0.16.0+).
+  const keys = doc.layout!.tiles.filter((item) => item.entity === id && item.in === clock.entity);
+  const added = keys.find((item) => item.key === key) ?? keys[0];
+  if (added) insp.openTile(added);
+}
+/** A new tile in the page's console or widget column. A page without one offers to turn it on. */
+function addToPlace(place: Place, page: number, tile: Tile, ready?: Tile) {
+  const before = tileIds();
+  if (!placeOn(page, place)) {
+    const turnOn = { label: t(`editor.places.turn_on_${place}`), run: () => { if (setPlace(page, place, true)) void addTile(tile.entity, ready); } };
+    return useUiStore().toast(t("editor.places.only_widgets"), placeOffered(place) ? turnOn : undefined);
   }
-  const at = marked?.kind === "cell" ? marked.slot : -1;
-  const target = at >= 0 ? at : firstFree(occupied(entriesOf(layout)), sizeOf(tile), page * grid.slots);
-  const slot = at >= 0 || target < (page + 1) * grid.slots ? target : -1;
-  // A full page takes nothing silently from elsewhere; the person may put the tile on a new page of its own instead.
+  // Refused, the cell stays the chosen one: the next try goes there too. So it does on the grid (addToGrid).
+  if (!putIn(place, page, tile)) return;
+  useInspectorStore().insert = null;
+  useEntitiesStore().loadCapabilities([tile.entity]);
+  const added = addedSince(before, tile.entity);
+  if (added && useUiStore().phone) useDocumentStore().markAdded(added);
+}
+/** A new tile on the marked cell, else on the first free one of the page. */
+function addToGrid(page: number, tile: Tile, ready?: Tile) {
+  const doc = useDocumentStore(), insp = useInspectorStore(), ui = useUiStore(), { grid, firstFree, occupied } = doc.editorLayout;
+  const free = firstFree(occupied(liveEntries()), sizeOf(tile), page * grid.slots);
+  const slot = insp.insertAt >= 0 ? insp.insertAt : free < (page + 1) * grid.slots ? free : -1;
   if (slot < 0) {
-    const roomForPage = doc.document!.pages.length < grid.pages;
-    return roomForPage
-      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id, ready); } })
-      : toast(t("editor.pages.selected_full"));
+    // A full page takes nothing silently from elsewhere; the person may put the tile on a new page of its own instead.
+    const onNewPage = { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(tile.entity, ready); } };
+    return ui.toast(t("editor.pages.selected_full"), doc.document!.pages.length < grid.pages ? onNewPage : undefined);
   }
-  // Refused, the cell stays the chosen one: the next try goes there too.
-  if (slot >= 0 && placeTile(tile, slot)) {
-    insp.insert = null;
-    const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
-    if (added && useUiStore().phone) doc.markAdded(added);
-    else if (added) insp.openTile(added);
-    offerLook(id, before);
-  }
+  const before = tileIds();
+  if (!placeTile(tile, slot)) return;
+  insp.insert = null;
+  const added = addedSince(before, tile.entity);
+  if (added && ui.phone) doc.markAdded(added);
+  else if (added) insp.openTile(added);
+  offerLook(tile.entity, before);
 }
 /** The ids of the open layout's tiles now, to tell a tile just added from those that were there. */
 export const tileIds = () => new Set((useDocumentStore().layout?.tiles ?? []).map((item) => item.id));
+/** The tile of this entity that was not there `before`. */
+const addedSince = (before: Set<string | undefined>, entity: string) =>
+  useDocumentStore().layout?.tiles.find((item) => item.entity === entity && item.id && !before.has(item.id));
 /** A sensor just added as a meter: the tip beside it offers its other looks (LookTip), unless the person put the tips
  * away. */
 export function offerLook(entity: string, before: Set<string | undefined>) {
   const ui = useUiStore();
-  const added = useDocumentStore().layout?.tiles.find((item) => item.entity === entity && item.id && !before.has(item.id) && item.in === undefined);
-  if (added?.id && added.options?.display === "meter" && ui.lookTips && !ui.phone) ui.lookTip = { tileId: added.id };
+  const added = addedSince(before, entity);
+  if (added?.id && added.in === undefined && added.options?.display === "meter" && ui.lookTips && !ui.phone) ui.lookTip = { tileId: added.id };
 }
 export function removeTile(tile: Tile) {
   if (!tile.id) return;
@@ -259,6 +243,12 @@ export function tileSizeChoices(tile: Tile): Size[] {
   });
   return choices;
 }
+/** The sizes a tile may have, the smallest first. */
+function sizesUp(tile: Tile): Size[] {
+  const { grid } = useDocumentStore().editorLayout;
+  const area = (size: Size) => { const d = dimensions(size, grid); return d.columns * d.rows; };
+  return tileSizeChoices(tile).sort((a, b) => area(a) - area(b));
+}
 /** A plugin's tile takes the rectangles between its manifest's `min` and `max`, and the whole page with `full: true` or
  * where its `max` reaches the grid (a 3 x 3 tile on a grid of 3 x 3 is the whole page; plugin API 0.25). */
 function pluginSizes(tile: { min: string | null; max: string | null; full?: boolean }, choices: Size[], grid: { columns: number; rows: number }): Size[] {
@@ -270,11 +260,7 @@ function pluginSizes(tile: { min: string | null; max: string | null; full?: bool
   return tile.full || reaches ? [...sizes, "full"] : sizes;
 }
 /** The smallest size a plugin's tile takes on this screen, for a new tile and for leaving the whole page. */
-export function smallestPluginSize(tile: Tile): Size | null {
-  const { grid } = useDocumentStore().editorLayout;
-  const area = (size: Size) => { const d = dimensions(size, grid); return d.columns * d.rows; };
-  return tileSizeChoices(tile).sort((a, b) => area(a) - area(b))[0] ?? null;
-}
+const smallestPluginSize = (tile: Tile): Size | null => sizesUp(tile)[0] ?? null;
 /** Edge resizing keeps the anchor and every neighbouring tile in place. */
 export function resizeChoices(tile: Tile, axis: "columns" | "rows"): Size[] {
   const doc = useDocumentStore(), current = currentView(tile), { grid, fits, occupied } = doc.editorLayout;
@@ -364,12 +350,45 @@ export function withOption(tile: Tile, key: string, value: unknown): Tile {
 /** The same for several choices at once (setTileOptions). */
 export const withOptions = (tile: Tile, changes: Record<string, unknown>): Tile =>
   ({ ...tile, options: canonicalOptions(tile.entity, { ...tile.options, ...changes }, tile.in !== undefined) });
+/** Room for a tile whose size was just changed in `layout`, a copy of the draft's. False when the edit is off, which is said. */
+function madeRoom(tile: Tile, layout: Layout): boolean {
+  const { firstFree, fits, nearestFree, occupied, pageOf, startOf } = useDocumentStore().editorLayout, size = sizeOf(tile);
+  const taken = occupied(entriesOf(layout).filter((e) => e.tile !== tile));
+  if (isFull(tile)) {
+    if (clearedPage(tile, layout)) return true;
+    const slot = firstFree(taken, "full");
+    if (slot >= 0) { tile.slot = slot; return true; }
+    toast(t("editor.layout.no_free_page"));
+    return false;
+  }
+  const own = startOf(tile.slot, size), slot = fits(taken, own, size) ? own : nearestFree(taken, size, own);
+  if (slot >= 0) { tile.slot = slot; return true; }
+  toast(t("editor.layout.no_room", { page: pageOf(tile.slot) + 1 }));
+  return false;
+}
+/** A card that grows to the whole page keeps its page: the other tiles there move to the first free cells after it. False,
+ * and nothing moved, with no room for them all. */
+function clearedPage(tile: Tile, layout: Layout): boolean {
+  const { grid, cellsOf, firstFree, occupied, pageOf } = useDocumentStore().editorLayout, page = pageOf(tile.slot);
+  const others = layout.tiles.filter((one) => one !== tile && pageOf(one.slot) === page);
+  const taken = occupied(entriesOf(layout).filter((e) => e.tile !== tile && !others.includes(e.tile)));
+  const moved: [Tile, number][] = [];
+  for (const other of others) {
+    const slot = firstFree(taken, sizeOf(other), (page + 1) * grid.slots);
+    if (slot < 0) return false;
+    moved.push([other, slot]);
+    for (const cell of cellsOf(slot, sizeOf(other))) taken.add(cell);
+  }
+  for (const [other, slot] of moved) other.slot = slot;
+  tile.slot = page * grid.slots;
+  return true;
+}
 // Inspector resizing may find the nearest fitting rectangle. Edge handles above keep the anchor fixed so that dragging an
 // edge never moves the tile.
 export function setTileOption(tile: Tile, key: string, value: unknown, field?: string) {
   const doc = useDocumentStore(), inv = useInventoryStore();
   if (!doc.layout) return;
-  const { grid, cellsOf, firstFree, fits, nearestFree, normalize, occupied, pageOf, startOf } = doc.editorLayout;
+  const { grid, normalize } = doc.editorLayout;
   const layout = pages.clone(doc.layout);
   tile = currentView(tile, layout) || tile;
   const domain = tile.entity.split(".")[0], caps = useEntitiesStore().capabilities[tile.entity], wasSize = sizeOf(tile);
@@ -389,34 +408,11 @@ export function setTileOption(tile: Tile, key: string, value: unknown, field?: s
   const catalogue = inv.inventory.controls?.[domain];
   if (key === "size" && value !== "full" && sizeColumns(value) > 1 && caps && catalogue && !("controls" in tile.options) && !caps.controls.includes(catalogue.default))
     tile.options.controls = catalogue.choices.find((c) => c.key !== "none" && caps.controls.includes(c.key))?.key || "none";
-  // A card that grows to the whole page keeps its page: the other tiles there move to the first free cells after it. With
-  // no room for them it takes the first empty page, or stays as it was.
-  if (isFull(tile) && wasSize !== "full") {
-    const page = pageOf(tile.slot), others = layout.tiles.filter((t) => t !== tile && pageOf(t.slot) === page);
-    const taken = occupied(entriesOf(layout).filter((e) => e.tile !== tile && !others.includes(e.tile)));
-    const moved: [Tile, number][] = [];
-    for (const other of others) {
-      const slot = firstFree(taken, sizeOf(other), (page + 1) * grid.slots);
-      if (slot < 0) { moved.length = 0; break; }
-      moved.push([other, slot]);
-      for (const c of cellsOf(slot, sizeOf(other))) taken.add(c);
-    }
-    if (moved.length === others.length) { for (const [other, slot] of moved) other.slot = slot; tile.slot = page * grid.slots; }
-    else {
-      const slot = firstFree(occupied(entriesOf(layout).filter((e) => e.tile !== tile)), "full");
-      if (slot >= 0) tile.slot = slot;
-      else { tile.options.size = wasSize; toast(t("editor.layout.no_free_page")); }
-    }
-  } else if (sizeOf(tile) !== wasSize) {
-    const size = sizeOf(tile), taken = occupied(entriesOf(layout).filter((e) => e.tile !== tile)), own = startOf(tile.slot, size);
-    const slot = fits(taken, own, size) ? own : nearestFree(taken, size, own);
-    if (slot >= 0) tile.slot = slot;
-    else { tile.options.size = wasSize; toast(t("editor.layout.no_room", { page: pageOf(tile.slot) + 1 })); return; }
-  }
+  if (sizeOf(tile) !== wasSize && !madeRoom(tile, layout)) return;
   // What the add-on would still change is never stored (its canonical form): a default, a stale action or picture setting.
   tile.options = canonicalOptions(tile.entity, tile.options, tile.in !== undefined);
   normalize(layout);
-  commitArrangement(layout.tiles.map((item) => ({ tile: item, slot: item.slot })), field);
+  commitLayout(layout, field);
 }
 /** Several choices of a tile at once, as one step of undo: a preset that sets more than one (the calendar card's Free or
  * busy also turns Starts soon on). Only for choices that leave the tile's size, face and controls alone. */
@@ -427,7 +423,7 @@ export function setTileOptions(tile: Tile, changes: Record<string, unknown>) {
   tile = currentView(tile, layout) || tile;
   tile.options = withOptions(tile, changes).options;
   doc.editorLayout.normalize(layout);
-  commitArrangement(layout.tiles.map((item) => ({ tile: item, slot: item.slot })));
+  commitLayout(layout);
 }
 // A navigation tile goes to another page: its entity changes (screen.page_<n>). One tile per page it goes to, unless the
 // firmware takes several (0.2.65). The page after the last one becomes a new, empty page to fill (app 0.2.78).

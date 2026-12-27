@@ -109,7 +109,7 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
   must never happen (every card drawn, none off the glass or over another). A text cut short or a key under its touch
   floor there is what the owner sees and changes the grid back for.
 - **A smaller grid moves tiles on, never out.** The editor lays the draft out on the new grid at once (`adaptGrid` in
-  `web/src/model/pages.ts`): every tile keeps its page and, where the new grid still has it free, its place; a tile
+  `web/src/model/adapt-grid.ts`): every tile keeps its page and, where the new grid still has it free, its place; a tile
   keeps its size where the grid takes it, else the largest part of it the grid holds. What no longer fits on its page
   moves, in reading order, to a new page right after it with the same top bar, so a page's tiles stay together. A change
   that needs more pages than the screen takes is refused before anything changes, with the number it would need. Going

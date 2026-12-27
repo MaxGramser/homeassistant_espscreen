@@ -3,13 +3,14 @@ import { computed, onMounted, ref } from 'vue';
 import { t } from '../i18n';
 import { placedTiles, sectionsOf, titleOf } from '../model/pages';
 import { useDocumentStore } from "../stores/document";
+import { acceptGridReview } from "../editor/grid";
 
 const doc = useDocumentStore();
 const dialog = ref<HTMLDialogElement>();
 const review = computed(() => doc.gridReview!);
 const nameOf = (section: { title?: string; place?: string }) => (section.place ? t(`editor.places.${section.place}`) : section.title ?? '');
 const shape = (grid: { columns: number; rows: number }) => `${grid.columns} × ${grid.rows}`;
-// Each proposed page beside the page it was: a page added for what no longer fit (pages.adaptGrid) was none before.
+// Each proposed page beside the page it was: a page added for what no longer fit (adaptGrid) was none before.
 const before = (id: string) => review.value.record.layout.pages.find((page) => page.id === id) ?? null;
 onMounted(() => dialog.value?.showModal());
 </script>
@@ -35,7 +36,7 @@ onMounted(() => dialog.value?.showModal());
         </div>
       </div>
     </section>
-    <footer><button class="btn quiet" @click="doc.gridReview = null">{{ t('editor.common.cancel') }}</button><button class="btn primary" @click="doc.acceptGridReview">{{ t('editor.pages.grid_accept') }}</button></footer>
+    <footer><button class="btn quiet" @click="doc.gridReview = null">{{ t('editor.common.cancel') }}</button><button class="btn primary" @click="acceptGridReview">{{ t('editor.pages.grid_accept') }}</button></footer>
   </dialog>
 </template>
 <style scoped>

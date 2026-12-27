@@ -2,7 +2,7 @@
 // the open screen's is read for Auto layout (editor/auto-layout.ts openScreen), what each entity of the plan can do and
 // the home's facts asked of the add-on, then model/layoutbot.ts applyPlan, which places through model/placement.ts.
 // For the open screen and for one that is not open alike, so a proposal for another screen is placed exactly as it
-// would be if it were open. Plain functions over the stores, as editor/auto-layout.ts is.
+// would be if it were open. Plain functions that only read the stores: stores/layoutbot.ts applies what they give.
 import { getJson } from "../api";
 import type { AutoScreen, HomeFacts } from "../model/auto-layout";
 import { featuresOf } from "../model/catalogue";
@@ -11,9 +11,9 @@ import { measuring } from "../model/memory";
 import * as pages from "../model/pages";
 import * as status from "../model/screen-status";
 import { sizesOn } from "../model/sizes";
-import { useEntitiesStore } from "../stores/entities";
-import { useInventoryStore } from "../stores/inventory";
-import { usePluginsStore } from "../stores/plugins";
+import { useEntitiesStore } from "./entities";
+import { useInventoryStore } from "./inventory";
+import { usePluginsStore } from "./plugins";
 import type { PageGrid, PageLayout, Screen } from "../types";
 
 /** A screen's grid with the pages it takes, as the document store holds the open screen's edits to it. */

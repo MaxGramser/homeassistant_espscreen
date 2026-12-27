@@ -5,7 +5,6 @@ import { ofType } from "./catalogue";
 export const LIBRARY_FACES = ["stack", "ring", "fan", "sun", "dots", "words", "lcd", "wander", "onedot", "pride"] as const;
 export type LibraryFace = (typeof LIBRARY_FACES)[number];
 export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus" | "sky" | LibraryFace;
-export type SaverLook = "dark" | "light" | "auto";
 export const SAVER_FACES: SaverFaceKind[] = ["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES];
 /** The digital clock on the weather outside (module scene_tiles, docs/SCENES.md), on a screen that draws a sky. */
 export const facesOn = (faces: boolean, skies: boolean): SaverFaceKind[] => [...(faces ? SAVER_FACES : (["digital"] as const)), ...(skies ? (["sky"] as const) : [])];

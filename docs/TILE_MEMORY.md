@@ -251,7 +251,7 @@ least of it there has been since the screen started, and `room`, the room the ed
 - The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core/grid.py` (`Grid`, `STORE_MAX_*`),
   `manager/grids.py` (`ceilings`), `manager/screens.py` (`memory`), `page_capabilities.py` (kept for offline editing).
 - The editor: `web/src/components/MemoryMeter.vue`, `web/src/stores/document.ts` (`memory`), `web/src/editor/tiles.ts`
-  (`confirmMemory`), `web/src/drag.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
+  (`confirmMemory`), `web/src/editor/drop.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
 - `tools/generate_board_shapes.py` (`max_tiles`, `max_pages` in `boards.json`), and the tests:
   `tests/test_tile_memory.cpp`, `tests/test_tile_memory.py`, `tests/test_screen_ceilings.cpp`,
   `tests/test_screen_ceilings.py`, `web/tests/memory.spec.ts`.

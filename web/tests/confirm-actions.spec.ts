@@ -15,6 +15,7 @@ import type { Inventory, Screen } from "../src/types";
 import { answerDialogs } from "./helpers/dialogs";
 import { fakeApi } from "./helpers/fake-api";
 import { openScreen, screenFixture } from "./helpers/fixtures";
+import { importLayout } from "../src/editor/layout-files";
 
 const icons = { groups: [], weather: {}, sun: {}, defaults: {}, fallback: "F0335", builtin: {}, controls: {} };
 const screen = (id: string, tiles: { entity: string; name: string; slot: number }[] = []) =>
@@ -47,7 +48,7 @@ describe("a question before something that can't be taken back", () => {
     const api = fakeApi({ "POST screens/:id/import": () => useInventoryStore().inventory.screens[0].page_document });
     await openScreen("hall");
     const asked = answerDialogs(false);
-    await useDocumentStore().importLayout(JSON.stringify({ title: "Old", tiles: [] }));
+    await importLayout(JSON.stringify({ title: "Old", tiles: [] }));
     expect(asked).toEqual([{ kind: "confirm", message: "This older export does not record its grid. Import it as 2 × 3 cells per page?", confirm: "Import" }]);
     expect(api.count("POST screens/:id/import")).toBe(0);
   });

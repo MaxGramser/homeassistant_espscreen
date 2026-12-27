@@ -28,21 +28,6 @@ export function kindOf(press?: ButtonPress): PressKind {
   if (press.local) return press.local;
   return press.page ? "page" : "none";
 }
-/** The press for a choice. `entity`, `page` and `action` carry over what fits the new choice; a choice that needs one it
- * has not got yet gives null (the inspector waits for it). */
-export function pressOf(kind: PressKind, was: ButtonPress | undefined, firstPage: string): ButtonPress | null {
-  const then = was?.page && was.action ? { page: was.page } : {};
-  if (kind === "none") return null;
-  if (kind === "page") return { page: was?.page ?? firstPage };
-  if (["back", "home", "standby", "settings", "card"].includes(kind)) return { local: kind as ButtonLocal };
-  if (kind === "custom") return was?.action ? { ...was, local: undefined } as ButtonPress : null;
-  const entity = was?.target && ENTITY_KINDS[kind]!.domains.includes(was.target.split(".")[0]) ? was.target : undefined;
-  return entity ? { action: ENTITY_KINDS[kind]!.action(entity), target: entity, ...then } : null;
-}
-/** The same press on another entity. */
-export function withEntity(kind: PressKind, press: ButtonPress | undefined, entity: string): ButtonPress {
-  return { action: ENTITY_KINDS[kind]!.action(entity), target: entity, ...(press?.page ? { page: press.page } : {}) };
-}
 /** Leaves out what is empty, so what is stored is what the add-on keeps. */
 export function cleanPress(press: ButtonPress): ButtonPress {
   return Object.fromEntries(Object.entries(press).filter(([, value]) => value !== undefined && value !== "" &&

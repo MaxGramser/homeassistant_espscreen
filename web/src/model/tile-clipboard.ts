@@ -8,7 +8,7 @@
 import { clone, emptyPage, footprintSize, instanceId } from "./pages";
 import { placedTiles, sectionsOf } from "./page-tiles";
 import { validateCardOptions } from "./page-validation";
-import { spanOffered } from "./sizes";
+import { sizeNamed } from "./sizes";
 import type { Size } from "./layout";
 import type { Page, PageGrid, PageLayout, PageTile } from "../types";
 
@@ -37,16 +37,6 @@ export function copyTiles(layout: PageLayout, grid: { columns: number; rows: num
   return { tiles, grid: { columns: grid.columns, rows: grid.rows } };
 }
 
-// The name of a rectangle on a grid, as the page document reads it (pages.ts footprintSize); null where it has none.
-function sizeNamed(columns: number, rows: number, grid: PageGrid): Size | null {
-  if (columns < 1 || rows < 1 || columns > grid.columns || rows > grid.rows) return null;
-  if (columns === 1 && rows === 1) return "single";
-  if (columns === Math.min(2, grid.columns) && rows === 1) return "wide";
-  if (columns === 1 && rows === 2) return "tall";
-  if (columns === 2 && rows === 2) return "square";
-  if (spanOffered(columns, rows, grid)) return `${columns}x${rows}` as Size;
-  return null;
-}
 /** The tile as it stands on this grid: its own size where the grid takes it, else the largest that fits, else none. */
 export function fitTile(tile: PageTile, grid: PageGrid, entity: string, sizes: readonly string[]): PageTile | null {
   const { columns, rows } = tile.placement, c = Math.min(columns, grid.columns), r = Math.min(rows, grid.rows);

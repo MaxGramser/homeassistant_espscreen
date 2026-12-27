@@ -40,6 +40,7 @@ import GrowTip from "./GrowTip.vue";
 import LookTip from "./LookTip.vue";
 import LayoutBot from "./LayoutBot.vue";
 import GlassFaces from "./GlassFaces.vue";
+import { reviewScreenGrid } from "../editor/grid";
 
 const ui = useUiStore();
 // The Preview is the firmware under a finger: only a browser that runs it has one.
@@ -238,7 +239,7 @@ function onCanvasClick(e: MouseEvent) {
       <button type="button" class="btn quiet mini" :disabled="doc.busy" @click="doc.resolveLayoutConflict('reload')">{{ t('editor.pages.reload_saved') }}</button>
       <button type="button" class="btn primary mini" :disabled="doc.busy" @click="doc.resolveLayoutConflict('keep')">{{ t('editor.pages.keep_mine') }}</button>
     </div>
-    <div v-if="doc.gridChanged" class="notice warn choice" role="status"><Icon name="resize" /><span class="notice-text">{{ t('editor.pages.grid_changed') }}</span><button class="btn quiet mini" @click="doc.reviewScreenGrid">{{ t('editor.pages.grid_review') }}</button></div>
+    <div v-if="doc.gridChanged" class="notice warn choice" role="status"><Icon name="resize" /><span class="notice-text">{{ t('editor.pages.grid_changed') }}</span><button class="btn quiet mini" @click="reviewScreenGrid">{{ t('editor.pages.grid_review') }}</button></div>
     <div v-if="positionsHint" id="positions-hint" class="notice warn" role="status"><Icon name="alert-circle-outline" /><span class="notice-text">{{ positionsHint }}</span></div>
     <div v-if="reachHint" id="page-reach-hint" class="notice warn" role="status"><Icon name="alert-circle-outline" /><span class="notice-text">{{ reachHint }}</span></div>
     <!-- A new screen: the first layout offered at once (docs/AUTO_LAYOUT.md). -->

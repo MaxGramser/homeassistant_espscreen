@@ -40,8 +40,8 @@ describe("the firmware's pixels", () => {
   it("is the one way a drawn glass reaches a canvas", () => {
     // A canvas drawn from another canvas is only ever the last step, onto what is looked at (CanvasPicture.vue), or the
     // copy under a drag.
-    const files = [...readdirSync("src/components").map((file) => `components/${file}`), "stores/faces.ts", "wasm/saver.ts", "drag.ts"].filter((file) => /\.(vue|ts)$/.test(file));
+    const files = [...readdirSync("src/components").map((file) => `components/${file}`), "stores/faces.ts", "wasm/saver.ts", "drag/ghost.ts"].filter((file) => /\.(vue|ts)$/.test(file));
     const drawing = files.filter((file) => /drawImage\(/.test(readFileSync(`src/${file}`, "utf8")));
-    expect(drawing.sort()).toEqual(["components/CanvasPicture.vue", "drag.ts"]);
+    expect(drawing.sort()).toEqual(["components/CanvasPicture.vue", "drag/ghost.ts"]);
   });
 });

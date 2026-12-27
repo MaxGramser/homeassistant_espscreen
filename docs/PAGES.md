@@ -66,7 +66,7 @@ on that screen, and the page as a whole has to be comfortable to work on. The tw
   smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
   they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
 - **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
-  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`drag.ts`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`web/src/drag/`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
 - A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
   `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
   say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
@@ -202,7 +202,7 @@ Suggestions are applied only at creation and never rename an existing page.
 A tile is held by the cell you take it by: a large tile taken by its lower right corner lands with that
 corner on the cell where you let it go, and one taken by its top left lands as before. It stays on the page under the
 pointer, moved just inside it when part of it would fall off, instead of being refused (`anchorAt` in
-`web/src/model/layout.ts`, `grabbedCell` in `web/src/drag.ts`).
+`web/src/model/layout.ts`, `grabbedCell` in `web/src/drag/hits.ts`).
 
 Several tiles can be chosen at once: hold ⌘ (Ctrl on Windows and Linux) or Shift and click them, drag a band with the
 mouse from beside the tiles, or press ⌘A for every tile of the chosen page. The inspector then lists them, with Copy and
@@ -718,9 +718,23 @@ Keep the pre-upgrade backup if an older add-on must be restored. Older add-ons c
 | Page save policy and capability checks | `screen_manager/app/page_service.py` |
 | Editor history, workspace persistence and conflict recovery | `web/src/model/draft-history.ts`, `page-workspace.ts`, `page-conflict.ts` |
 | Editor page operations and preview navigation | `web/src/model/pages.ts` |
+| A layout on another grid | `web/src/model/adapt-grid.ts` |
+| The console and the sidebar in the editor: what they take, where things stand in them, what a change does | `web/src/model/places.ts`, `place-layout.ts`, `place-edits.ts` |
+| What a tile keeps, under the page document's names and the option's | `page_layout.py`, written to `web/src/model/page-rules.json` by `tools/generate_page_rules.py`, read by `model/option-fields.ts` |
 | Firmware page metadata, navigation history and transfer guards | `components/smart_display/page_protocol.h` |
 | Firmware transaction and appearance receiver | `components/smart_display/page_receiver.cpp` (the messages and their readers), `receive_layout.h` |
 | Header widgets with explicit view data and a guarded action callback | `components/smart_display/page_header.h` |
+
+The editor (`web/src`) is in layers, and each leans only on what lies under it (`web/tests/structure.spec.ts` holds this):
+
+| Folder | What it is |
+| --- | --- |
+| `model/` | The rules, pure: what goes in comes out, nothing is kept. `wasm/` beside it draws with the firmware |
+| `stores/` | What the editor holds: the draft, the screens, what is chosen. A store changes only itself |
+| `editor/` | What a person does to the draft: a tile, a page, a section, a grid, a file, a drop. It asks where it has to, changes the draft as one step to undo and says what happened. A change that arranges tiles goes through `editor/arrange.ts` |
+| `drag/` | A pointer that carries something: what lies under it, the copy it carries, scrolling along. The drop is `editor/drop.ts`'s |
+| `composables/` | What several components share |
+| `components/` | What is on the page. A component shows and passes on; it holds no rule |
 
 The firmware keeps one active configuration. A structural replacement checks its required record reservations before releasing old storage; equal-size replacements reuse it. A failed reservation leaves the old model usable. A replacement becomes usable only when complete. Acknowledged sessions and revisions reject stale values and delayed responses. Pages and tiles share the existing PSRAM-first allocator; boards without PSRAM use their internal heap. The small Back history holds IDs only.
 

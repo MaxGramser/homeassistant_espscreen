@@ -64,21 +64,6 @@ export function pagePlaces(order: number[]) {
   order.forEach((page, position) => (places[page] = position));
   return places;
 }
-// The page titles once the pages stand in `order`. A title belongs to its page and travels with it, page 1
-// included (app 0.2.123): a page without a title of its own says the screen's title, wherever it stands, so
-// reordering the row costs no names. Trailing empty entries go, as they do everywhere else.
-export function reorderTitles(titles: string[] | undefined, order: number[]) {
-  const names = order.map((page) => titles?.[page] ?? "").concat((titles || []).slice(order.length));
-  while (names.length && !names[names.length - 1]) names.pop();
-  return names;
-}
-// A Go to page tile means the page it points at, not the number it happens to have: `to` gives a page's new number
-// (both count from 1). Anything else, and a number no page can have, is left alone.
-export function retargetedPage(id: string, to: (page: number) => number) {
-  const target = pageTarget(id);
-  const moved = target ? to(target) : 0;
-  return moved !== target && moved >= 1 && moved <= STORE_MAX_PAGES ? `screen.page_${moved}` : id;
-}
 // A key of a bedside clock has no cell; its clock's card draws it.
 export const isKey = (tile: Tile) => tile.in !== undefined;
 export const entriesOf = (layout: Layout): Entry[] => layout.tiles.filter((tile) => !isKey(tile)).map((tile) => ({ tile, slot: tile.slot }));
@@ -88,7 +73,7 @@ export const keysOf = (layout: Layout | null | undefined, holder: Tile) =>
 
 /** A document-owned view of placement rules. Reading a new shape is synchronous. */
 export type Block = { id: string; place?: string; page: number; row: number; column: number; columns: number; rows: number };
-/** A moving section is carried as a tile of its block's size whose entity names it (drag.ts, editor/sections.ts). */
+/** A moving section is carried as a tile of its block's size whose entity names it (drag/index.ts carriedTile). */
 export const SECTION_ENTITY = "section:";
 export const sectionTile = (block: Block, slot: number): Tile =>
   ({ id: SECTION_ENTITY + block.id, entity: SECTION_ENTITY + block.id, name: "", slot, options: { size: `${block.columns}x${block.rows}` } });

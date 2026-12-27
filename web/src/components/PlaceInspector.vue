@@ -19,7 +19,7 @@ import UiSegmented from "./ui/UiSegmented.vue";
 const props = defineProps<{ id: string }>();
 const doc = useDocumentStore(), insp = useInspectorStore(), scr = useScreenStore(), ui = useUiStore(), entities = useEntitiesStore();
 const block = computed(() => doc.layout?.sections?.find((b) => b.id === props.id && b.place));
-const grid = computed(() => (doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null));
+const grid = computed(() => doc.draftGrid);
 const tiles = computed(() => (block.value && grid.value && doc.layout ? tilesOfPlace(doc.layout, block.value, grid.value) : []));
 const most = computed(() => (block.value && grid.value ? block.value.place === "console" ? placeRules(grid.value).room.slots(block.value.columns) : block.value.rows : 0));
 const used = computed(() => (block.value?.place === "console" ? tiles.value.length : tiles.value.reduce((n, tile) => n + dimensions(sizeOf(tile), grid.value!).rows, 0)));

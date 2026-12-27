@@ -6719,5 +6719,66 @@
         }
       ]
     }
+  },
+  {
+    "name": "a Call tile for the next meeting, sound only",
+    "valid": true,
+    "grid": {
+      "columns": 2,
+      "rows": 3
+    },
+    "document": {
+      "title": "House",
+      "homePageId": "0000000000000001",
+      "pages": [
+        {
+          "id": "0000000000000001",
+          "navigation": {
+            "excludeFromPagination": false
+          },
+          "topbar": {
+            "title": {
+              "source": "screen"
+            },
+            "leading": [
+              {
+                "id": "home",
+                "kind": "home"
+              }
+            ],
+            "trailing": [
+              {
+                "id": "clock",
+                "type": "clock"
+              }
+            ]
+          },
+          "tiles": [
+            {
+              "id": "call",
+              "content": {
+                "kind": "builtin",
+                "name": "call"
+              },
+              "placement": {
+                "row": 0,
+                "column": 0,
+                "columns": 1,
+                "rows": 1
+              },
+              "appearance": {
+                "label": "Call",
+                "callTo": "zoom",
+                "callKind": "sound"
+              },
+              "interaction": {}
+            }
+          ]
+        }
+      ]
+    },
+    "pagination": [
+      "0000000000000001"
+    ]
   }
 ]

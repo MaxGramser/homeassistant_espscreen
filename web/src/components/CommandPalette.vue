@@ -29,6 +29,7 @@ import { useRegionStore } from "../stores/region";
 import { addTile } from "../editor/tiles";
 import { showTile } from "../editor/tile-entity";
 import { useDocumentStore } from "../stores/document";
+import { exportLayout } from "../editor/layout-files";
 
 const ui = useUiStore();
 const entities = useEntitiesStore();
@@ -62,7 +63,7 @@ const actions: PaletteActions = {
   showTab: (tab) => { ui.go(""); ui.tab = tab; },
   save: () => doc.save(),
   identify: (screen) => scr.identify(screen),
-  exportLayout: () => doc.exportLayout(),
+  exportLayout: () => exportLayout(),
   addTile: (id) => addTile(id),
   update: (screen) => builds.startUpdate(screen),
   updateAll: async () => {
