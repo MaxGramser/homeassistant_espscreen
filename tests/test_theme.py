@@ -36,7 +36,7 @@ ALLOWED_IN_FIRMWARE = {
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
     # Masks that keep the colour of a number, the alpha off: an energy flow's dots take their line's paint, and the
     # colours of a media card's palette and of a detail's keys come as numbers from the app.
-    'module_energy_flow.h': ('static uint32_t dot_colour(const ec::Flow &flow) { return lv_color_to_u32(paint(flow.paint)) & 0xFFFFFF; }',),
+    'energy_flow.h': ('static uint32_t dot_colour(const ec::Flow &flow) { return lv_color_to_u32(paint(flow.paint)) & 0xFFFFFF; }',),
     'receive_options.h': ('m->colors[i++] = (c | 0u) & 0xFFFFFF;',
                           # A button's colour (docs/BUTTON.md), a number from the app; theme_lit.h's cap paints it.
                           'b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;'),

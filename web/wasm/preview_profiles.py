@@ -19,9 +19,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import profiles  # noqa: E402
-import tile_icons  # noqa: E402
 
 # How far a board has been tried, most first (STATUSES in tools/generate_board_shapes.py, boards.yaml `status`).
 TRIED = ('stable', 'new', 'experimental')
@@ -55,6 +53,14 @@ def density(dpi, raw):
         return str(dpi)
 
 
+def every_script(raw):
+    """The letters of every script a screen can be built with (packages/core.yaml, SCRIPT_GLYPHS_<SCRIPT>). A screen
+    carries those of its own language alone; the preview draws the screens of every language with one set of fonts
+    (GitHub #465). It shows no more than a screen does: the app leaves the letters a screen's language does not carry out
+    of the names it sends, to a preview too, and has them as boxes in a title (screen_manager/app/drawn_text.py)."""
+    return ''.join(value for key, value in sorted(raw.items()) if key.startswith('SCRIPT_GLYPHS_'))
+
+
 @dataclass(frozen=True)
 class Drawn:
     """What a board's files resolve to, as far as the preview draws it."""
@@ -73,11 +79,9 @@ class Drawn:
 def drawn(entry, dpi):
     raw = profiles.raw_substitutions(ROOT / entry)
     raw['DISPLAY_DPI'] = density(dpi, raw)
+    raw['SCRIPT_GLYPHS'] = every_script(raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
-    # The editor shows any icon large where a build would bring it: a screen's own build holds only those of its pages.
-    if profiles.flash_mb(profiles.board_of(entry)) > 4:
-        values['LARGE_ICONS'] = ''.join(chr(int(code, 16)) for name, code in tile_icons.GLYPHS.items() if name not in tile_icons.BIG_GLYPHS)
     core = profiles.resolve(profiles.CORE.read_text(), values)
     texts = [profiles.resolve(path.read_text(), values) for path in profiles.files(entry)]
     lvgl = yaml.load(section(core, 'lvgl'), Loader=_Loader)['lvgl']

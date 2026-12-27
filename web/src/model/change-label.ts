@@ -44,7 +44,8 @@ function tileChange(was: Placed, now: Placed): TileChange | null {
   if (appearance(a, "icon") !== appearance(b, "icon")) return "icon";
   if (appearance(a, "background") !== appearance(b, "background")) return "color";
   const interaction = (tile: typeof a) => tile.interaction as Record<string, unknown>;
-  if (!sameValue(interaction(a).tap, interaction(b).tap) || !sameValue(interaction(a).action, interaction(b).action)) return "tap";
+  if (!sameValue(interaction(a).tap, interaction(b).tap) || !sameValue(interaction(a).action, interaction(b).action) ||
+    (a.content.kind !== "builtin" || a.content.name !== "button") && !sameValue(interaction(a).button, interaction(b).button)) return "tap";
   const rest = (tile: typeof a) => ({ ...tile, appearance: { ...tile.appearance, presentation: undefined }, placement: undefined, children: undefined });
   if (!sameValue(rest(a), rest(b))) return "option";
   const moved = was.page !== now.page || was.holder !== now.holder || was.key !== now.key ||

@@ -16,6 +16,15 @@
 // crash still restarts the CPUs only (ESP-IDF's panic path calls no handler); a link it leaves stuck costs one more
 // start, which esp_hosted's restart then ends in the whole reset.
 //
+// A scan it refuses. A C6 whose firmware is older than ESP-Hosted 2.12.0 joins the network it has stored by itself the
+// moment the station starts ("Disable auto connect upon sta mode started", its changelog), and while it is at that
+// ESP-IDF refuses a scan (ESP_ERR_WIFI_STATE). ESPHome's start_scanning() does not look at that answer and waits 31
+// seconds for the end of a scan that never began, its API closing every connection meanwhile though the screen answers
+// a ping; then it leaves the C6's connection and makes its own, which looked like a second restart from outside. So
+// the scan ends the C6's attempt when it is refused and asks again (scan_or_leave, on esp_wifi_scan_start by a linker
+// wrap, p4_build.WIFI_CHIP_WRAPS). Measured on a CrowPanel Advanced 5 with a C6 on 2.3.0 (2026-12-15): Home Assistant
+// is back 12 seconds after a restart instead of 43.
+//
 // Its firmware. The C6 keeps its own, which flashing the P4 never changes. firmware() asks it once, with Wi-Fi up, logs
 // it and gives it to the "Wi-Fi co-processor" sensor (hardware/esp32p4-core.yaml), which the troubleshooting report
 // reads, so the reports tell which C6 firmwares the screens out there run.
@@ -30,9 +39,23 @@ namespace wifi_chip {
 // without one. The first call with Wi-Fi connected asks the C6 (one RPC over the link); every later one gives that.
 std::string firmware();
 
-// That rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the question goes
-// over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected, `ask` asks the
-// C6 and returns its words.
+// Asks for a scan; while the C6 refuses it for an attempt of its own (`refused` is that answer), `leave` ends the
+// attempt and the scan is asked again, three times at most. With Wi-Fi `up` the connection is the screen's own (a scan
+// for a better access point) and is never left. Pure (tests/test_wifi_chip.cpp); gives the last answer.
+constexpr int SCAN_AGAIN = 3;
+template <typename Scan, typename Leave>
+int scan_or_leave(bool up, int refused, Scan &&scan, Leave &&leave) {
+  int answer = scan();
+  for (int i = 0; i < SCAN_AGAIN && !up && answer == refused; ++i) {
+    leave();
+    answer = scan();
+  }
+  return answer;
+}
+
+// firmware()'s rule, pure (tests/test_wifi_chip.cpp proves it on a PC): never asked before Wi-Fi is up, since the
+// question goes over the link Wi-Fi brings up, and never again once it answered. `up` says whether Wi-Fi is connected,
+// `ask` asks the C6 and returns its words.
 struct FirmwareOnce {
   std::string told;
   int asked = 0;

@@ -150,9 +150,10 @@ inline bool awake() { return !screen_awake || screen_awake(); }
 // screen is not awake, everything else keeps waiting for a touch.
 inline bool saver_pictures = false;
 inline bool pictures_awake() { return awake() || saver_pictures; }
-// The level of the glass in standby right now, 0 to 100: the night level at night, else the standby level. The
-// backlight (apply_screen_settings) and what is seen in standby (tiles_seen) both go by it (firmware 0.40.0+).
-inline int standby_level() { return screen_settings::current.dim_level(minute_of_day()); }
+// The level of the glass in standby right now, 0 to 100: the night level at night, else the standby level,
+// dimmed to the light in the room where something measures it (room_light.h). The backlight (apply_screen_settings) and
+// what is seen in standby (tiles_seen) both go by it (firmware 0.40.0+).
+inline int standby_level() { return room_light::standby(minute_of_day()); }
 // The tiles are there to be seen, so their pictures load (camera_view::tiles_seen, firmware 0.40.0+).
 inline bool tiles_seen() { return camera_view::tiles_seen(awake(), saver_root || saver_camera, standby_level()); }
 // The calm look of a page at rest on a glass that keeps its picture (docs/PAPER.md, "Standby is rest"; calm() below

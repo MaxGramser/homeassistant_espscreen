@@ -354,7 +354,7 @@ a:hover { text-decoration: underline; }
 .switch[aria-checked="true"]::after { left: 17px; }
 .switch.unknown::after { left: 9.5px; opacity: 0.6; }
 /* The switch of the editor's own settings (Reka UI's Switch): the same look as the screen settings' .switch. */
-.ui-switch { width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
+.ui-switch { display: inline-flex; align-items: center; width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
 .ui-switch[data-state="checked"] { background: var(--accent); }
 .ui-switch-thumb { display: block; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22); transform: translateX(2px); transition: transform 0.15s; }
 .ui-switch[data-state="checked"] .ui-switch-thumb { transform: translateX(17px); }
@@ -550,6 +550,10 @@ a:hover { text-decoration: underline; }
 .face-glass.kept { opacity: 0.82; }
 /* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
 .face-glass.cut { object-fit: cover; object-position: left top; }
+/* An instrument of a console, until it is drawn for the width it has now: whole and round. Off its page it stands on a
+   card of its own. */
+.face-glass.instrument { object-fit: contain; }
+.face-glass.loose { border-radius: var(--card-corner, 12px); }
 /* Off its page, a card shows no ground of the page at its corners. */
 .drag-ghost .face-glass, .tile-resize-preview .face-glass { border-radius: var(--card-corner, 12px); }
 .face-here { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }

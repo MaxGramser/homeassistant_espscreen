@@ -72,8 +72,8 @@ inline void center_icon(lv_obj_t *icon) {
   lv_obj_align(icon, LV_ALIGN_CENTER, dx, dy);
 }
 
-// The big icon font when it has this icon, else null: the one way to a large icon. A build brings what the firmware
-// draws large by itself and what its screen's own pages show large (docs/ICONS.md, "The large size"), so any other icon
+// The big icon font when it has this icon, else null: the one way to a large icon. A board with 4 MB of
+// flash has only what the firmware draws large by itself there (docs/ICONS.md, "The large size"), so any other icon
 // keeps its usual size, never an empty box (tests/test_large_icons.py holds every use of the font to this).
 inline const lv_font_t *large_icon_face(const std::string &glyph) {
   return font_has(big_icon_font, glyph) ? big_icon_font : nullptr;

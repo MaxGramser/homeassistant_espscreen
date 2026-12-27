@@ -16,6 +16,7 @@ from pathlib import Path
 import shutil
 
 import build_logs
+import prebuilt
 from core import SHAPES
 from firmware.boards import BOARD_CHOICES, offered
 from firmware.bridge import Bridge
@@ -74,6 +75,10 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.server = None
         self.served = {}
         self.fresh = set()   # profiles whose next build starts from an empty build folder, on the server too
+        # The firmware GitHub made ahead (docs/PREBUILT.md), and the new screens a person chose it for: until one is on,
+        # a try again takes it again, unless they ask for a build of their own.
+        self.prebuilt = prebuilt.Prebuilt()
+        self.quick = set()
 
     def ports(self):
         return sorted(set(glob.glob('/dev/serial/by-id/*') or glob.glob('/dev/ttyUSB*') + glob.glob('/dev/ttyACM*')))

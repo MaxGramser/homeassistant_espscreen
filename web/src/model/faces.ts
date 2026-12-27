@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { isPluginTile } from "./plugins";
 import rules from "./page-rules.json";
 import { keysOf } from "./layout";
+import { ringOf } from "./places";
 import type { FaceAsk } from "../stores/faces";
 import type { Layout, Tile } from "../types";
 import { FIRMWARE_MARK } from "../wasm/load";
@@ -16,6 +17,9 @@ export const keyRoom = (entity: string): number => (rules.keyHolders as Record<s
 const TEMPLATE_TILE = "screen.text";
 const firstTemplate = () => `# ${t("editor.tile.text.examples.now")}\n{{ now().strftime('%H:%M') }}`;
 
+/** Whether a card is drawn with its page alone: an instrument of a console is as wide as the others on it leave it, so it
+ * has no drawing apart from the draft. */
+export const withPageOnly = (ask: Pick<FaceAsk, "within">) => Boolean(ask.within?.ring);
 /** The question for a tile's card at its cells, or null for a plugin's tile whose code the preview does not have.
  * `pluginBy`: what draws a plugin's tile, the plugin's own code in the preview (stores/plugin-code.ts drawnBy). A plugin
  * without it (one that brings hardware or makes entities of its own runs on a screen only) has no card here: the
@@ -30,7 +34,8 @@ export function faceOf(tile: Tile, columns: number, rows: number, layout: Layout
   if (tile.entity === TEMPLATE_TILE && !String(tile.options?.template ?? "").trim()) tile = { ...tile, options: { ...tile.options, template: firstTemplate() } };
   const page = cells && tile.id && tile.slot >= 0 ? Math.floor(tile.slot / cells) : -1;
   const sections = (layout?.sections ?? []).filter((block) => block.page === page);
+  const ring = sections.length ? ringOf(layout!, tile, cells) : null;
   const keys = keyRoom(tile.entity) ? keysOf(layout, tile).map((key) => ({ ...key })) : [];
   return { tile, columns, rows, example: plugin && !tile.id, by: pluginBy && plugin ? pluginBy : `firmware:${FIRMWARE_MARK}`,
-    ...(keys.length ? { keys } : {}), ...(sections.length ? { within: { page: sections[0]!.id, at: tile.slot % cells, sections } } : {}) };
+    ...(keys.length ? { keys } : {}), ...(sections.length ? { within: { page: sections[0]!.id, at: tile.slot % cells, sections, ...(ring ? { ring } : {}) } } : {}) };
 }

@@ -319,6 +319,31 @@ class ASpotifyLink(unittest.TestCase):
                      f'spotify:playlist:{DW}:extra', 'https://spotify.link/AbCdEf', None):
             self.assertIsNone(media_library.spotify_link(text), text)
 
+    def test_a_plex_items_picture_comes_through_home_assistant(self):
+        """GitHub #610: Home Assistant hands an app at home the Plex server's own address, with a token in it."""
+        from core import validate_favorite
+        direct = 'https://192-168-1-9.0123abcd.plex.direct:32400/playlist/77/composite/1?X-Plex-Token=secret'
+        proxy = '/api/plex_image_proxy/0a1b2c/77'
+
+        def item(content_id, thumbnail):
+            return media_library.item_of({'title': 'Mix', 'media_content_id': content_id, 'media_content_type': 'playlist',
+                                          'can_play': True, 'can_expand': True, 'thumbnail': thumbnail})
+        for content_id in ('plex://0a1b2c/77', 'plex://0a1b2c/77?resume=1'):
+            for thumbnail in (direct, proxy):
+                found = item(content_id, thumbnail)
+                self.assertEqual(found['thumb'], proxy)
+                self.assertEqual(validate_favorite(media_library.favorite_of(found))['thumb'], proxy)
+        self.assertIsNone(item('plex://0a1b2c/77', None)['thumb'], 'an item without a picture stays without')
+        # A favourite stored before gets the proxy as its layout is read, and no longer keeps the token.
+        stored = validate_favorite({'id': 'plex://0a1b2c/77', 'type': 'playlist', 'title': 'Mix', 'thumb': direct})
+        self.assertEqual(stored['thumb'], proxy)
+        # Any other item keeps the picture it had, also one whose id only looks like Plex's.
+        for content_id in ('x', 'plex://0a1b2c/all', 'plex://0a1b2c/../77', 'plex://0a1b2c/77/x'):
+            self.assertEqual(item(content_id, 'https://i.scdn.co/a')['thumb'], 'https://i.scdn.co/a')
+        for thumb in ('/api/plex_image_proxy/../states', '/api/plex_image_proxy/0a1b2c/77/../../config', '/api/config'):
+            with self.assertRaises(ValueError):
+                validate_favorite({'id': 'x', 'type': 'playlist', 'title': 'Mix', 'thumb': thumb})
+
     def test_a_short_link_is_named_for_what_it_is(self):
         self.assertTrue(media_library.spotify_short('https://spotify.link/AbCdEf123'))
         self.assertTrue(media_library.spotify_short('spoti.fi/3xYz'))

@@ -16,13 +16,16 @@ set -x
 
 node web/wasm/test_profiles.mjs
 node web/wasm/test_text_icons.mjs
+node web/wasm/test_letters.mjs
 node web/wasm/test_runtime.mjs
 node web/wasm/test_card_parts.mjs
 node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
+node web/wasm/test_covered_swipe.mjs
 node web/wasm/test_keys_held.mjs
+node web/wasm/test_tile_presses.mjs
 node web/wasm/test_quiet_resync.mjs
 node web/wasm/test_settings_hold.mjs
 node web/wasm/test_settings_redraw.mjs
@@ -56,6 +59,8 @@ node web/wasm/test_ink_tiles.mjs
 node web/wasm/test_colour_card.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs
+node web/wasm/test_console_open.mjs
+node web/wasm/test_console_edge.mjs
 node web/wasm/test_cover_keys.mjs
 node web/wasm/test_cover_window.mjs
 node web/wasm/test_top_bar_cards.mjs

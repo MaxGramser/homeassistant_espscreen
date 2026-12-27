@@ -86,7 +86,7 @@ function offersOf(tile: Tile): Map<string, Offer> {
     if (domain !== "screen") {
       const tap = String(option("tap", "auto")), taps = tapChoices(tile, panel, tap, plugins.pluginsEnabled ? plugins.tapActionsFor(scr.currentScreen, domain) : []);
       // Perform action asks which action, and that is one tile's.
-      add("tap", { section: "controls", kind: "choice", label: t("editor.tile.tap.label"), icon: "gesture-tap", choices: taps.filter(([choice]) => choice !== "action"), all: taps, value: tap, write: set("tap") });
+      add("tap", { section: "controls", kind: "choice", label: t("editor.tile.tap.label"), icon: "gesture-tap", choices: taps.filter(([choice]) => choice !== "action"), all: [...taps, ["custom", t("editor.tile.press.custom")]], value: tile.options?.button?.tap ? "custom" : tap, write: set("tap") });
     }
     if (domain === "lock") {
       const guard = String(option("guard", "confirm"));

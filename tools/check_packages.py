@@ -118,11 +118,13 @@ def main():
             for file in files:
                 if not (ROOT / file).exists():
                     fail(f'{name} includes a file that does not exist: {file}')
-    # The big icon font holds what the firmware draws large by itself and what a screen's own build adds (LARGE_ICONS): a
-    # package that extends it for everyone costs every such board that room in PSRAM (GitHub #615, docs/ICONS.md).
-    for path in sorted((ROOT / 'packages').rglob('*.yaml')):
-        if '!extend materialdesign_icons_big' in without_comments(path.read_text()):
-            fail(f'{path.relative_to(ROOT)} extends the big icon font for every screen; name the icons per screen (docs/ICONS.md, "The large size")')
+    # Every icon at the large size too (packages/features/large-icons.yaml): on each board with room for it, which is where
+    # the editor offers it (own_icons in boards.json), and never on 4 MB of flash.
+    for board, path in boards.items():
+        has, room = ROOT / 'packages/features/large-icons.yaml' in profiles.chain(path), profiles.flash_mb(board) > 4
+        if has != room:
+            fail(f'{path.relative_to(ROOT)} ' + ('lacks features/large-icons.yaml, which every board with more than 4 MB of flash includes'
+                 if room else 'includes features/large-icons.yaml, which does not fit 4 MB of flash'))
     for path in sorted((ROOT / 'packages').rglob('*.yaml')):
         text = without_comments(path.read_text())
         for needle, why in (('!secret', 'a secret'), ('type: local', 'a local component path')):

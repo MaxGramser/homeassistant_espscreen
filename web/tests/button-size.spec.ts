@@ -3,7 +3,6 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import ButtonSection from "../src/components/inspector/ButtonSection.vue";
 import { useDocumentStore } from "../src/stores/document";
-import { useScreenIconsStore } from "../src/stores/screenIcons";
 import { openScreen, screenFixture } from "./helpers/fixtures";
 
 // How large a button's name is (docs/BUTTON.md, "Its colour and its words"): the text steps the screen's board has, XL only
@@ -64,23 +63,5 @@ describe("a button's text size", () => {
     view.unmount();
     expect(icons(open({ ...FOUR, own_icons: true }, { tap: { local: "home" } }).view)).toHaveLength(0);
     expect(icons(open({ ...FOUR, own_icons: false }, { tap: { local: "home" } }, { icon: "television" }).view)).toHaveLength(0);
-  });
-
-  it("says that a large icon the screen's firmware lacks waits for its next update", async () => {
-    const { view } = open({ ...FOUR, own_icons: true }, { tap: { local: "home" }, icon_size: "l" }, { icon: "television" });
-    const icons = useScreenIconsStore();
-    const lists = { room: 9, most: 9, fixed: 0, chosen: [], built: [], waiting: [], leaving: [], building: false, own_yaml: false, icons: {}, suggested: [] };
-    const waits = () => view.html().includes("turns large with the next update");
-    // An older firmware had every icon large, and the app does not say (null).
-    icons.view = { ...lists, large: null };
-    await nextTick();
-    expect(waits()).toBe(false);
-    icons.view = { ...lists, large: ["sofa"] };
-    await nextTick();
-    expect(waits()).toBe(true);
-    icons.view = { ...lists, large: ["sofa", "television"] };
-    await nextTick();
-    expect(waits()).toBe(false);
-    view.unmount();
   });
 });

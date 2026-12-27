@@ -303,15 +303,15 @@ inline void climate_pager_step(int step) {
   redraw_detail();
 }
 
-// ---- A row with more choices than its segments hold (tile_controls::ClimateRow::listed) ----
+// ---- A row whose choices do not stand whole beside each other: more than six, or words too long for this glass ----
 // On the card it is one key across the row's track: its name at the left, the choice it is on at the right with a
 // chevron, as a row of a lamp's effects page. A tap opens its list (climate_list): every choice in the select card's
 // rows under the top bar, which names the row; a choice or Back returns to the card.
-// The row whose list is open, or none: a list whose row is gone, or holds its choices as segments now, closes.
+// The row whose list is open, or none: a list whose row is gone closes.
 inline bool climate_list_open(const Tile &t, tile_controls::ClimateRow *out = nullptr) {
   if (!climate_list) return false;
   for (auto &row : tile_controls::climate_rows(t))
-    if (row.kind == climate_list && row.listed()) {
+    if (row.kind == climate_list) {
       if (out) *out = row;
       return true;
     }
@@ -345,7 +345,7 @@ inline void climate_list_paint(lv_obj_t *row, const Tile &t, const CardPart &par
 
 inline void climate_list_open_tap(Tile &t, int kind) {
   for (const auto &row : tile_controls::climate_rows(t))
-    if (row.kind == (char) kind && row.listed()) {
+    if (row.kind == (char) kind) {
       climate_list = row.kind;
       select_page = -1;
       redraw_detail();

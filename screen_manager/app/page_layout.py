@@ -212,6 +212,11 @@ def _identity(value, seen, page=False):
 # the section whose block it lies in (section_of). So nothing that walks a page's tiles has to know sections, and a
 # tile's section is never said twice. A page without sections has no key at all, so a document from before is unchanged.
 SECTION_FIELDS = {"id", "title", "icon", "summary", "contrast", "contrastTiles", "placement"}
+# Two sections are a place of their own (docs/PAGES.md "The console and the widget column"), at most one of each on a
+# page: the console, a band of instruments along the top, and the widget column, down the left side. They have no title;
+# the console may stand on a light ground (`light`), its own is dark in both looks.
+PLACES = ("console", "widgets")
+PLACE_FIELDS = {"id", "place", "light", "placement"}
 SECTION_TITLE_BYTES = 48
 # A section's summary on the wire (section_layout.h SUMMARY_BYTES): the entity's state as the band says it, cut here so
 # that a long state can never make a page's message too large for a screen (tests/test_sections.py holds the worst page).
@@ -221,6 +226,11 @@ ENTITY_ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+\Z")
 
 def sections_of(page):
     return page.get("sections") or []
+
+
+def drawn_sections(page, level):
+    """The sections of a page a screen draws, by what its features say (core.sections_drawn)."""
+    return [] if not level else [s for s in sections_of(page) if level > 1 or "place" not in s]
 
 
 def all_tiles(page):
@@ -284,11 +294,17 @@ def at_cell(tile, row, column):
 
 def _section(section, grid, seen, taken):
     """Check one section of a page against the grid; mark its block's cells in `taken`."""
-    _object(section, SECTION_FIELDS, {"id", "title", "placement"})
+    place = section.get("place") if isinstance(section, dict) else None
+    if place is not None:
+        _object(section, PLACE_FIELDS, {"id", "place", "placement"})
+        if place not in PLACES or type(section.get("light", False)) is not bool or ("light" in section and place != "console"):
+            raise LayoutError(t('addon.errors.pages.fields'))
+    else:
+        _object(section, SECTION_FIELDS, {"id", "title", "placement"})
+        title = section["title"]
+        if not isinstance(title, str) or not title.strip() or len(title.encode()) > SECTION_TITLE_BYTES:
+            raise LayoutError(t('addon.errors.pages.section_title'))
     _identity(section["id"], seen)
-    title = section["title"]
-    if not isinstance(title, str) or not title.strip() or len(title.encode()) > SECTION_TITLE_BYTES:
-        raise LayoutError(t('addon.errors.pages.section_title'))
     if "icon" in section and (not isinstance(section["icon"], str) or section["icon"] not in tile_icons.ICONS):
         raise LayoutError(t('addon.errors.pages.fields'))
     if "summary" in section and (not isinstance(section["summary"], str) or not ENTITY_ID.match(section["summary"])):
@@ -302,6 +318,12 @@ def _section(section, grid, seen, taken):
     block = _object(section["placement"], {"row", "column", "columns", "rows"}, {"row", "column", "columns", "rows"})
     row, column = _integer(block["row"], 0, grid.rows - 1), _integer(block["column"], 0, grid.columns - 1)
     columns, rows = _integer(block["columns"], 1, grid.columns - column), _integer(block["rows"], 1, grid.rows - row)
+    # The column runs down the whole left side; the console along the top to the right side, beside a column. Both leave
+    # the page tiles of its own.
+    if place == "widgets" and (row or column or rows != grid.rows or columns == grid.columns):
+        raise LayoutError(t('addon.errors.layout.position'))
+    if place == "console" and (row or column + columns != grid.columns or rows == grid.rows):
+        raise LayoutError(t('addon.errors.layout.position'))
     cells = {(r, c) for r in range(row, row + rows) for c in range(column, column + columns)}
     if cells & taken:
         raise LayoutError(t('addon.errors.pages.section_overlap'))
@@ -387,6 +409,12 @@ def grown(layout, source, target):
     layout = deepcopy(layout)
     sizes = {"single": (1, 1), "wide": (target.wide_span, 1), "tall": (1, 2), "square": (2, 2), "full": (target.columns, target.rows)}
     for page in layout["pages"]:
+        for section in sections_of(page):
+            block = section["placement"]
+            if section.get("place") == "widgets":
+                block["rows"] = target.rows
+            elif section.get("place") == "console":
+                block["columns"] = target.columns - block["column"]
         for tile in all_tiles(page):
             placement, appearance = tile["placement"], tile["appearance"]
             size = footprint_size(placement["columns"], placement["rows"], source, appearance.get("presentation"))
@@ -649,6 +677,9 @@ def validate_document(data, grid):
             taken = set()
             for section in page["sections"]:
                 _section(section, grid, seen, taken)
+            places = [section["place"] for section in page["sections"] if "place" in section]
+            if len(places) != len(set(places)):
+                raise LayoutError(t('addon.errors.pages.fields'))
             # A tile stands wholly in one section's block or wholly outside every block, never across an edge; and a
             # tile that fills its page stands in none.
             for tile in page["tiles"]:

@@ -3,7 +3,7 @@
 // inspector makes and reads them (model/button.ts).
 import { describe, expect, it } from "vitest";
 import { buttonColor, cap, contrast, NEUTRAL } from "../src/model/button-cap";
-import { kindOf, pressOf, withEntity } from "../src/model/button";
+import { kindOf } from "../src/model/button";
 
 describe("a button's key", () => {
   const cases: [string, number][] = [["red", 0xffffff], ["deep-orange", 0xffffff], ["green", 0xffffff], ["blue", 0xffffff], ["indigo", 0xffffff],
@@ -45,13 +45,5 @@ describe("a button's presses", () => {
     expect(kindOf({ action: "homeassistant.toggle", target: "light.desk", page: "p2" })).toBe("toggle");
     expect(kindOf({ action: "light.turn_on", target: "light.desk", data: { brightness_pct: 30 } })).toBe("custom");
     expect(kindOf(undefined)).toBe("none");
-  });
-  it("waits for an entity, keeps the page after an action, and leaves a page for the screen's own", () => {
-    expect(pressOf("scene", { local: "home" }, "p1")).toBeNull();
-    const press = withEntity("toggle", { action: "scene.turn_on", target: "scene.movie", page: "p2" }, "light.desk");
-    expect(press).toEqual({ action: "homeassistant.toggle", target: "light.desk", page: "p2" });
-    expect(pressOf("page", { local: "home" }, "p1")).toEqual({ page: "p1" });
-    expect(pressOf("back", { page: "p2" }, "p1")).toEqual({ local: "back" });
-    expect(withEntity("press", undefined, "input_button.bell")).toEqual({ action: "input_button.press", target: "input_button.bell" });
   });
 });

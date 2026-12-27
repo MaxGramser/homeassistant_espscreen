@@ -12,8 +12,9 @@
 // crashed stops counting too. A save in either tab reaches the other as a newer saved layout (the conflict, as before).
 import { useEventListener } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, shallowRef, watch } from "vue";
+import { computed, onScopeDispose, shallowRef, watch } from "vue";
 import { editorLanguage, languageMeta, t } from "../i18n";
+import { useStarted } from "../composables/useStarted";
 import { usePreference } from "../composables/usePreference";
 import { label } from "../model/change-label";
 import { KEPT_PREFIX, keptKey, keptToForget, keptWhen, readKept, staleKept, writeKept, type KeptDraft } from "../model/kept-draft";
@@ -155,33 +156,25 @@ export const useDraftsStore = defineStore("drafts", () => {
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
   // Every change of the open screen's draft is kept as it happens (after the page has drawn it), a save takes it away,
   // and what is too old or too much goes when the page starts.
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      prune();
-      watch(() => [doc.document, doc.documentGrid, doc.documentUpright, doc.dirty], persist, { flush: "post" });
-      watch(() => doc.saved, (saved) => { if (saved) { waiting.value = null; persist(); } });
-      // The other tabs, where the browser has a channel between them.
-      const Channel = (globalThis as { BroadcastChannel?: typeof BroadcastChannel }).BroadcastChannel;
-      if (!Channel) return;
-      const channel = new Channel("esp-screens.editor");
-      post = (message) => { try { channel.postMessage(message); } catch { /* a closed channel says nothing */ } };
-      channel.onmessage = (event: MessageEvent<Message>) => receive(event.data);
-      const greet = () => { others.value = new Map(); post({ type: "hello", tab }); post({ type: "state", tab, ...state() }); };
-      greet();
-      watch(() => [scr.selected, doc.dirty, doc.editedAt, keeps()], () => post({ type: "state", tab, ...state() }), { flush: "post" });
-      // A tab shown again asks who is still there (one that crashed never said bye); a tab that closes says so.
-      useEventListener(document, "visibilitychange", () => { if (!document.hidden) greet(); });
-      useEventListener(window, "pageshow", (event: PageTransitionEvent) => { if (event.persisted) greet(); });
-      useEventListener(window, "pagehide", () => post({ type: "bye", tab }));
-      onScopeDispose(() => { post({ type: "bye", tab }); post = () => {}; channel.close(); others.value = new Map(); });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => {
+    prune();
+    watch(() => [doc.document, doc.documentGrid, doc.documentUpright, doc.dirty], persist, { flush: "post" });
+    watch(() => doc.saved, (saved) => { if (saved) { waiting.value = null; persist(); } });
+    // The other tabs, where the browser has a channel between them.
+    const Channel = (globalThis as { BroadcastChannel?: typeof BroadcastChannel }).BroadcastChannel;
+    if (!Channel) return;
+    const channel = new Channel("esp-screens.editor");
+    post = (message) => { try { channel.postMessage(message); } catch { /* a closed channel says nothing */ } };
+    channel.onmessage = (event: MessageEvent<Message>) => receive(event.data);
+    const greet = () => { others.value = new Map(); post({ type: "hello", tab }); post({ type: "state", tab, ...state() }); };
+    greet();
+    watch(() => [scr.selected, doc.dirty, doc.editedAt, keeps()], () => post({ type: "state", tab, ...state() }), { flush: "post" });
+    // A tab shown again asks who is still there (one that crashed never said bye); a tab that closes says so.
+    useEventListener(document, "visibilitychange", () => { if (!document.hidden) greet(); });
+    useEventListener(window, "pageshow", (event: PageTransitionEvent) => { if (event.persisted) greet(); });
+    useEventListener(window, "pagehide", () => post({ type: "bye", tab }));
+    onScopeDispose(() => { post({ type: "bye", tab }); post = () => {}; channel.close(); others.value = new Map(); });
+  });
 
   return { tab, offer, offerText, opened, restore, discard, forget, persist, others, elsewhere, takeOver, keepMine, start };
 });

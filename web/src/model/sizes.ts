@@ -36,10 +36,12 @@ export const sizeColumns = (size: unknown) => spanOf(size)?.columns ?? (size ===
 export const isTallSize = (size: unknown) => size !== "full" && sizeRows(size) > 1;
 /** Wider than a column, or the whole page: the wide layouts. */
 export const isWideSize = (size: unknown) => size === "full" || sizeColumns(size) > 1;
-/** The size a rectangle on this grid is: its name, else its span; null when the grid does not take it. */
-export function sizeFor(columns: number, rows: number, grid: Grid): Size | null {
-  if (columns > grid.columns || rows > grid.rows) return null;
-  if (columns === grid.columns && rows === grid.rows) return "full";
+/** The size a rectangle on this grid is: its name, else its span; null when the grid does not take it. The whole page is
+ * the full page, but where a page document says it is a tile of that size (model/tile-clipboard.ts), which `sizeNamed` is. */
+export const sizeFor = (columns: number, rows: number, grid: Grid): Size | null =>
+  columns === grid.columns && rows === grid.rows ? "full" : sizeNamed(columns, rows, grid);
+export function sizeNamed(columns: number, rows: number, grid: Grid): Size | null {
+  if (columns < 1 || rows < 1 || columns > grid.columns || rows > grid.rows) return null;
   if (columns === 1 && rows === 1) return "single";
   if (columns === Math.min(2, grid.columns) && rows === 1) return "wide";
   if (columns === 1 && rows === 2) return "tall";

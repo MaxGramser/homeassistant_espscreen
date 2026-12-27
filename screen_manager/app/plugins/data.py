@@ -7,6 +7,7 @@ import math
 import time
 from copy import deepcopy
 
+import button as button_tile
 import core
 import page_delivery
 import plugin_fetch
@@ -206,6 +207,8 @@ class Data:
             wire['icon'] = tile_icons.carried(icon)
         elif kind:
             wire['icon'] = glyph(kind['icon'])
+        if options.get('button'):
+            wire.update(button_tile.wire(options['button'], tile.get('slot', index)))
         chosen = self.values_of(entry, kind, options.get('plugin')) if kind else dict(options.get('plugin') or {})
         if chosen:
             wire['plugin'] = chosen

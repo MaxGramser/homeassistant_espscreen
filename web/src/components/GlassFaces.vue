@@ -20,11 +20,12 @@
 // left the clock takes one step a second, and stops while nothing is asked for or the page is out of sight.
 import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
+import { withPageOnly } from "../model/faces";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
-import { blocksOf, isAhead, useFacesStore, type Shot } from "../stores/faces";
+import { blocksOf, isAhead, useFacesStore, type FaceAsk, type Shot } from "../stores/faces";
 import { paced } from "../model/pace";
 import { useOwnCards } from "../composables/useTileAsk";
 import { useScreenGlass } from "../composables/useScreenGlass";
@@ -121,11 +122,14 @@ const waiting = (key: string) => pending.has(key) && !settled(key);
 // what a scroll reaches next, and last what may be next of the draft (a choice not pointed at yet). What the library holds
 // further away is not drawn until it comes near: a house has a thousand entities, and the pages go on living meanwhile.
 const BATCH = 24;
+// A card that is drawn with its page alone (model/faces.ts withPageOnly) is asked for once it is on the draft: as a choice
+// that is only pointed at it has no drawing.
+const drawable = (ask: FaceAsk & { key: string }) => !withPageOnly(ask) || ownCards().some((item) => item.key === ask.key);
 function wanted() {
   // What the library offers may be kept by the app (stores/faces.ts): it is not drawn before the app said what it has,
   // nor while its picture is on its way from there. A tile of the draft waits for nothing.
   const fromApp = (ask: { key: string; tile: { id?: string } }) => !ask.tile.id && (!faces.appKnown || faces.looking.has(ask.key) || faces.reading.has(ask.key));
-  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask));
+  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask) && drawable(ask));
   const shown = open.filter((ask) => !isAhead(ask)), own = shown.filter((ask) => ask.tile.id);
   if (own.length) return own;
   const looked = shown.filter((ask) => faces.sight.has(ask.key));
@@ -179,6 +183,8 @@ function compose(kind: Laid["kind"], again = false) {
   drawnAround = around.value;
   put(kind, next.layout, next.placed, next.pages);
 }
+// The cards that wait: by themselves, or the draft anew when one of them is drawn with its page alone.
+const composeNext = () => compose(wanted().some(withPageOnly) ? "own" : "quick");
 // When the layout that runs was put.
 let putAt = 0;
 // What is looked at goes before what a scroll may reach: a layout on its way to the firmware that holds nothing in sight
@@ -213,7 +219,7 @@ watch([() => [...faces.asks.keys()].join("\n"), made, around, draft, () => Boole
   if (!made.value || !around.value) return;
   if (!here.value || drawnAround !== around.value) compose("own");
   // The draft's own pages come first; after them a tile of the draft interrupts what is drawn of the library.
-  else if ((here.value.kind === "quick" || complete()) && urgent()) compose("quick");
+  else if ((here.value.kind === "quick" || complete()) && urgent()) composeNext();
   // The library's cards wait for the next step: by then it is known which of them are in sight (useSight).
   else if (wanted().length) pace.value = QUICK;
   if (faces.asks.size) rest.start();
@@ -351,13 +357,13 @@ function step() {
   for (const at of pages.value) {
     if (!waits(at)) continue;
     if (lingers(at)) { lingering.push(at); continue; }
-    if (!look(at, false)) { if (overtaken()) compose("quick"); pace.value = QUICK; return; }
+    if (!look(at, false)) { if (overtaken()) composeNext(); pace.value = QUICK; return; }
     if (performance.now() - began > SWEEP) { soon.start(); return; }
   }
   // The pages whose cards only wait for their pictures, one at a time: the glass stays on one for a while, then the next.
   if (lingering.length) {
     const on = lingering.includes(page) && performance.now() - since < STAND ? page : lingering[(lingering.indexOf(page) + 1) % lingering.length]!;
-    if (!look(on, false)) { if (overtaken()) compose("quick"); pace.value = QUICK; return; }
+    if (!look(on, false)) { if (overtaken()) composeNext(); pace.value = QUICK; return; }
   }
   // Still drawing; cards that only wait for a picture of their own hold nothing up.
   const open = unsettled();
@@ -365,7 +371,7 @@ function step() {
   // The draft's own pages come before anything else: until the firmware has drawn them it keeps the draft.
   if (here.value!.kind !== "quick" && !here.value!.pages.every((id) => faces.pages.has(id))) { pace.value = QUICK; return; }
   // Cards that were not in this layout: the next one, until each has had its turn.
-  if (wanted().length) { compose("quick"); return; }
+  if (wanted().length) { composeNext(); return; }
   if (open.length) { pace.value = QUICK; return; }
   if (behind() && !rest.isPending.value) rest.start();
   if (here.value!.kind !== "live") return;

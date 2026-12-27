@@ -5,7 +5,7 @@ import { t } from "../i18n";
  * consume a derived view with stable instance IDs. Only the persistence and
  * delivery boundaries translate to another format.
  */
-import type { ChildTile, HeaderItem, Layout, Page, PageGrid, PageLayout, PageTarget, PageTile, Section, SectionBlock, Tile, TileOptions } from "../types";
+import type { ChildTile, HeaderItem, Layout, Page, PageGrid, PageLayout, PageTarget, PageTile, Section, SectionBlock, Tile } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, pluginTileId } from "./plugins";
 import { spanOf, spanOffered } from "./sizes";
@@ -13,9 +13,10 @@ import { spanOf, spanOffered } from "./sizes";
 import { STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, dimensions, type Size } from "./layout";
 import { isSize } from "./sizes";
 import { validateCardOptions, validatePageShape } from './page-validation';
+import { keyLookOf, keyOptionsOf, keyPressOf, lookOfOptions, optionsOf, pressOfOptions } from "./option-fields";
 import { cleanPreset, MAX as PRESETS_MAX, type Preset } from './light-presets';
 import rules from './page-rules.json';
-import { allTiles, inside, keepTiles, placedTiles, sectionOf, sectionsOf, tilesIn } from "./page-tiles";
+import { allTiles, inside, keepTiles, placedTiles, sectionOf, sectionsOf } from "./page-tiles";
 export { allTiles, inside, keepTiles, looseTiles, placedTiles, sectionOf, sectionsOf, tilesIn } from "./page-tiles";
 
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -63,7 +64,7 @@ function ownFields<T extends Partial<Section>>(fields: T): T {
 /** A section of the document as the slot view has it, and back. Every field goes both ways without being named here. */
 export function blockOfSection(section: Section, page: number): SectionBlock {
   const { placement, ...own } = section;
-  return { ...ownFields(own), page, ...placement };
+  return { title: "", ...ownFields(own), page, ...placement };
 }
 export function sectionOfBlock(block: SectionBlock): Section {
   const { page: _page, row, column, columns, rows, ...own } = block;
@@ -118,10 +119,14 @@ export const navigationFooter = (layout: PageLayout, settings: NavigationSetting
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
   const edges = new Map(layout.pages.map((page) => [page.id, new Set<string>()]));
   for (const page of layout.pages) {
-    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" },
-      ...allTiles(page).map((tile): NavigationIntent => ({ kind: "tile", tileId: tile.id }))];
+    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" }];
     for (const intent of intents) edges.get(page.id)!.add(navigationTarget(layout, page.id, intent, settings));
+    // Go home and Go back on a tap or a hold: back walks the way the page was reached, which began at Home.
+    for (const { interaction: { button } } of allTiles(page)) for (const press of [button?.tap, button?.hold])
+      if (press?.local === "home" || press?.local === "back") edges.get(page.id)!.add(layout.homePageId);
   }
+  // Every tile that goes to a page, by the one list the map draws: a Go to page tile, and any tap or hold (GitHub #627).
+  for (const { from, to } of connections(layout)) edges.get(from)?.add(to);
   function visit(reverse: boolean) {
     const seen = new Set([layout.homePageId]), queue = [layout.homePageId];
     for (let i = 0; i < queue.length; i++) {
@@ -158,161 +163,6 @@ export function footprintSize(tile: PageTile, grid: PageGrid): Size {
   if (spanOffered(columns, rows, grid)) return `${columns}x${rows}` as Size;
   throw new Error(t("addon.errors.pages.footprint"));
 }
-/** The size a tile takes on a grid where its own rectangle no longer fits: the largest part of it the grid holds, named
- * the way footprintSize names it (a whole page is "full", 2 x 2 "square", ...). */
-function sizeOn(columns: number, rows: number, grid: PageGrid): Size {
-  const c = Math.min(columns, grid.columns), r = Math.min(rows, grid.rows);
-  if (c === grid.columns && r === grid.rows) return "full";
-  if (c === 1 && r === 1) return "single";
-  if (r === 1 && c === Math.min(2, grid.columns)) return "wide";
-  if (c === 1 && r === 2) return "tall";
-  if (c === 2 && r === 2) return "square";
-  if (spanOffered(c, r, grid)) return `${c}x${r}` as Size;
-  return "single";
-}
-/** The layout on another grid (app 0.4.85: the screen's columns and rows are a choice in the editor). Every tile keeps
- * its page and, where the new grid still has it free, its place; it keeps its size where the grid takes it, else the
- * largest part of it the grid holds. What no longer fits on its page moves, in reading order, to a new page right after
- * it with the same top bar, so nothing is ever dropped and a page's tiles stay together. Page identity, Home and every
- * link stay as they were. More pages than the screen takes refuses the change. The caller shows the result before it is
- * saved; going back to the old grid does not merge the added pages again.
- */
-export function adaptGrid(layout: PageLayout, source: PageGrid, target: PageGrid): PageLayout {
-  validatePages(layout, source);
-  const draft = clone(layout), out: Page[] = [];
-  // A unit is a loose tile or a whole section (docs/PAGES.md "Sections"): a section takes part as one block of cells,
-  // keeps its place where the new grid has it free, else goes whole to the first free place, else to a new page; only a
-  // section wider than the new grid gets narrower, its tiles laid out again in reading order.
-  type Unit = { tile?: PageTile; section?: Section; placement: PageTile["placement"] };
-  const free = () => new Set<string>();
-  const fits = (occupied: Set<string>, unit: Unit, row: number, column: number) => {
-    const { rows, columns } = unit.placement;
-    if (row + rows > target.rows || column + columns > target.columns) return false;
-    for (let y = row; y < row + rows; y++) for (let x = column; x < column + columns; x++) if (occupied.has(`${y}:${x}`)) return false;
-    return true;
-  };
-  const place = (occupied: Set<string>, unit: Unit, row: number, column: number) => {
-    Object.assign(unit.placement, { row, column });
-    for (let y = row; y < row + unit.placement.rows; y++) for (let x = column; x < column + unit.placement.columns; x++) occupied.add(`${y}:${x}`);
-  };
-  const first = (occupied: Set<string>, unit: Unit) => {
-    for (let row = 0; row < target.rows; row++) for (let column = 0; column < target.columns; column++)
-      if (fits(occupied, unit, row, column)) { place(occupied, unit, row, column); return true; }
-    return false;
-  };
-  // A tile's size on the new grid, at most `columns` wide (a section's width): the largest part of it that fits.
-  const resize = (tile: PageTile, columns: number) => {
-    const presentation = footprintSize(tile, source);
-    let size = dimensions(presentation, target);
-    const shrunk = size.columns > Math.min(columns, target.columns) || size.rows > target.rows;
-    let next: Size = shrunk ? sizeOn(Math.min(size.columns, columns), size.rows, target) : presentation;
-    if (next === "full" && columns < target.columns) next = "single";
-    if (shrunk) size = dimensions(next, target);
-    if (size.columns > columns) { next = "single"; size = { columns: 1, rows: 1 }; }
-    tile.appearance.presentation = next;
-    Object.assign(tile.placement, size);
-    return shrunk;
-  };
-  // A section's tiles in reading order on `columns` columns, each at the first free place; the rows they take.
-  const reflow = (tiles: PageTile[], columns: number) => {
-    const taken = new Set<string>();
-    let height = 0;
-    for (const tile of [...tiles].sort((a, b) => a.placement.row - b.placement.row || a.placement.column - b.placement.column)) {
-      const { columns: w, rows: h } = tile.placement;
-      for (let row = 0; ; row++) {
-        const column = Array.from({ length: columns - w + 1 }, (_, c) => c).find((c) => {
-          for (let y = row; y < row + h; y++) for (let x = c; x < c + w; x++) if (taken.has(`${y}:${x}`)) return false;
-          return true;
-        });
-        if (column === undefined) continue;
-        Object.assign(tile.placement, { row, column });
-        for (let y = row; y < row + h; y++) for (let x = column; x < column + w; x++) taken.add(`${y}:${x}`);
-        height = Math.max(height, row + h);
-        break;
-      }
-    }
-    return Math.max(1, height);
-  };
-  // While the grid changes a section travels as one block with its tiles beside it, each placed from the block's corner
-  // (`inner`); at the end every one stands on its page again at its own cell.
-  const inner = new Map<Section, PageTile[]>();
-  for (const page of draft.pages) {
-    const occupied = free(), pending: Unit[] = [];
-    for (const section of sectionsOf(page)) {
-      const mine = tilesIn(page, section);
-      for (const tile of mine) { tile.placement.row -= section.placement.row; tile.placement.column -= section.placement.column; }
-      inner.set(section, mine);
-    }
-    const held = new Set([...inner.values()].flat());
-    const units: Unit[] = [...page.tiles.filter((tile) => !held.has(tile)).map((tile) => ({ tile, placement: tile.placement })),
-      ...sectionsOf(page).map((section) => ({ section, placement: section.placement }))];
-    units.sort((a, b) => a.placement.row - b.placement.row || a.placement.column - b.placement.column);
-    const sections: Section[] = [], loose: PageTile[] = [];
-    const keep = (unit: Unit, list: { tiles: PageTile[]; sections: Section[] }) => { if (unit.tile) list.tiles.push(unit.tile); else list.sections.push(unit.section!); };
-    for (const unit of [...units]) {
-      if (unit.tile) resize(unit.tile, target.columns);
-      else {
-        const section = unit.section!, width = Math.min(section.placement.columns, target.columns);
-        let changed = false, mine = inner.get(section) ?? [];
-        for (const tile of mine) changed = resize(tile, width) || changed;
-        const fitsAsIs = mine.every((tile) => tile.placement.column + tile.placement.columns <= width);
-        if (width < section.placement.columns || changed || !fitsAsIs) section.placement.rows = Math.max(1, reflow(mine, width));
-        section.placement.columns = width;
-        // Taller than a page: the rows past it become a section of their own, with the same title and icon.
-        if (section.placement.rows > target.rows) {
-          const rest: Section = { ...clone(section), id: instanceId() }, later: PageTile[] = [];
-          mine = mine.filter((tile) => {
-            if (tile.placement.row + tile.placement.rows <= target.rows) return true;
-            later.push(tile);
-            return false;
-          });
-          inner.set(section, mine);
-          inner.set(rest, later);
-          const top = Math.min(...later.map((tile) => tile.placement.row));
-          for (const tile of later) tile.placement.row -= top;
-          rest.placement = { row: 0, column: 0, columns: width, rows: Math.max(...later.map((tile) => tile.placement.row + tile.placement.rows)) };
-          section.placement.rows = Math.max(1, ...mine.map((tile) => tile.placement.row + tile.placement.rows));
-          units.splice(units.indexOf(unit) + 1, 0, { section: rest, placement: rest.placement });
-        }
-      }
-    }
-    for (const unit of units) {
-      if (fits(occupied, unit, unit.placement.row, unit.placement.column)) {
-        place(occupied, unit, unit.placement.row, unit.placement.column);
-        keep(unit, { tiles: loose, sections });
-      } else pending.push(unit);
-    }
-    page.tiles = loose;
-    if (sections.length) page.sections = sections; else delete page.sections;
-    out.push(page);
-    // What does not fit stays on its page where there is room, and goes on to the next new page where there is none.
-    let current = page, room = occupied;
-    const add = (unit: Unit) => {
-      if (unit.tile) current.tiles.push(unit.tile);
-      else (current.sections ??= []).push(unit.section!);
-    };
-    for (const unit of pending) {
-      if (first(room, unit)) { add(unit); continue; }
-      // A page of its own in the row of pages, reached by a swipe or the page keys, even when the page it continues is
-      // one only a link opens: no link leads to the new one.
-      const added = emptyPage(page.topbar);
-      out.push(added);
-      current = added; room = free();
-      first(room, unit);
-      add(unit);
-    }
-  }
-  // Every section's tiles back on the page it ended on, at their own cells.
-  for (const page of out) for (const section of sectionsOf(page)) for (const tile of inner.get(section) ?? []) {
-    tile.placement.row += section.placement.row;
-    tile.placement.column += section.placement.column;
-    page.tiles.push(tile);
-  }
-  if (out.length > pageLimit(target))
-    throw new Error(t("editor.grid.too_many_pages", { grid: `${target.columns} × ${target.rows}`, needed: out.length, most: pageLimit(target) }));
-  draft.pages = out;
-  return validatePages(draft, target);
-}
 export function entityOf(layout: PageLayout, tile: PageTile): string {
   const content = tile.content;
   if (content.kind === "entity") return content.entityId;
@@ -323,32 +173,15 @@ export function entityOf(layout: PageLayout, tile: PageTile): string {
   return `screen.page_${index + 1}`;
 }
 /** A bedside clock's key (app 0.4.12) as the tile it is, and back as the child its clock keeps in the document. */
-const KEY_APPEARANCE = ["icon", "overlay"] as const, KEY_INTERACTION = ["tap", "action", "guard"] as const;
 export function keyTile(child: ChildTile, holder: string, key: number): Tile {
-  const options: TileOptions = {};
-  for (const field of KEY_APPEARANCE) if (child.appearance[field] !== undefined) options[field] = clone(child.appearance[field]);
-  for (const field of KEY_INTERACTION) if (child.interaction[field] !== undefined) Object.assign(options, { [field]: clone(child.interaction[field]) });
+  const options = clone(keyOptionsOf(child));
   return { id: child.id, entity: child.content.entityId, name: child.appearance.label, slot: -1, in: holder, key,
     ...(Object.keys(options).length ? { options } : {}) };
 }
 export function childOf(tile: Tile, id: string): ChildTile {
-  const options = tile.options || {}, appearance: ChildTile["appearance"] = { label: tile.name ?? "" }, interaction: ChildTile["interaction"] = {};
-  for (const field of KEY_APPEARANCE) if (options[field] !== undefined) Object.assign(appearance, { [field]: clone(options[field]) });
-  for (const field of KEY_INTERACTION) if (options[field] !== undefined) Object.assign(interaction, { [field]: clone(options[field]) });
-  return { id, content: { kind: "entity", entityId: tile.entity }, appearance, interaction };
+  const options = clone(tile.options || {});
+  return { id, content: { kind: "entity", entityId: tile.entity }, appearance: { label: tile.name ?? "", ...keyLookOf(options) }, interaction: keyPressOf(options) as ChildTile["interaction"] };
 }
-const appearanceKeys = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
-  mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
-  mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
-  energyFlow: "flow", clockSeconds: "seconds", textTemplate: "template",
-  calendarStyle: "style", calendarEntities: "calendars", calendarPlaces: "places", calendarWords: "words", calendarHideWords: "hide_words",
-  calendarAllDay: "all_day", calendarTentative: "tentative", calendarPrivate: "private", calendarAhead: "ahead", calendarSoon: "soon",
-  calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
-  calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
-  todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
-  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
-
 /** A render view, never a second saved or editable layout. */
 export function projectLayout(layout: PageLayout, grid: PageGrid): Layout {
   const titles = layout.pages.map((page) => page.topbar.title.source === "text" ? page.topbar.title.text : "");
@@ -358,11 +191,7 @@ export function projectLayout(layout: PageLayout, grid: PageGrid): Layout {
     ...(titles.length ? { page_titles: titles } : {}),
     ...(layout.pages.some((page) => page.sections?.length) ? { sections: sectionBlocks(layout) } : {}),
     tiles: layout.pages.flatMap((page, index) => placedTiles(page).map(({ tile, row, column }): Tile => {
-      const options: TileOptions = { ...clone(tile.interaction) }, size = footprintSize(tile, grid);
-      for (const [key, wire] of Object.entries(appearanceKeys)) {
-        const value = tile.appearance[key as keyof typeof appearanceKeys];
-        if (value !== undefined) Object.assign(options, { [wire]: clone(value) });
-      }
+      const options = clone(optionsOf(tile)), size = footprintSize(tile, grid);
       if (size !== "single") options.size = size;
       if (tile.content.kind === "plugin" && tile.content.options) options.plugin = clone(tile.content.options);
       // A plugin tile that belongs to an entity (its manifest's `entity`): the entity travels beside its options.
@@ -408,7 +237,7 @@ export function validatePages(layout: PageLayout, grid: PageGrid, before?: PageL
       if (!Array.isArray(page.sections) || page.sections.length > SECTIONS_MAX) throw new Error(t("addon.errors.pages.sections_full"));
       for (const section of page.sections) {
         identity(section.id);
-        if (typeof section.title !== "string" || !section.title.trim() || byteLength(section.title) > SECTION_TITLE_BYTES)
+        if (section.place === undefined && (typeof section.title !== "string" || !section.title.trim() || byteLength(section.title) > SECTION_TITLE_BYTES))
           throw new Error(t("addon.errors.pages.section_title"));
         if (section.contrast !== undefined && typeof section.contrast !== "boolean") throw new Error(t("addon.errors.pages.fields"));
         if (section.contrastTiles !== undefined && (typeof section.contrastTiles !== "boolean" || !section.contrast))
@@ -416,6 +245,10 @@ export function validatePages(layout: PageLayout, grid: PageGrid, before?: PageL
         const { row, column, columns, rows } = section.placement;
         if (![row, column, columns, rows].every(Number.isInteger) || row < 0 || column < 0 || columns < 1 || rows < 1 ||
             row + rows > grid.rows || column + columns > grid.columns) throw new Error(t("addon.errors.layout.position"));
+        // The column stands at the left over the whole height, the console at the top up to the right edge, each once.
+        if (section.place === "widgets" ? row || column || rows !== grid.rows || columns === grid.columns
+          : section.place === "console" && (row || column + columns !== grid.columns || rows === grid.rows)) throw new Error(t("addon.errors.layout.position"));
+        if (section.place && page.sections.some((other) => other !== section && other.place === section.place)) throw new Error(t("addon.errors.pages.fields"));
         for (let y = row; y < row + rows; y++) for (let x = column; x < column + columns; x++) {
           if (blocked.has(y * grid.columns + x)) throw new Error(t("addon.errors.pages.section_overlap"));
           blocked.add(y * grid.columns + x);
@@ -621,15 +454,8 @@ export function arrangeTiles(layout: PageLayout, grid: PageGrid, entries: { tile
       } else content = { kind: "entity", entityId: tile.entity };
       const size = options.size ?? "single";
       if (!isSize(size)) throw new Error(t("addon.errors.pages.size"));
-      const appearance: PageTile["appearance"] = { label: tile.name };
-      if (size !== "single") appearance.presentation = size as Size;
-      for (const [key, wire] of Object.entries(appearanceKeys)) {
-        if (options[wire] !== undefined) Object.assign(appearance, { [key]: clone(options[wire]) });
-      }
-      const interaction: PageTile["interaction"] = {};
-      for (const key of ["tap", "inline", "controls", "action", "guard", "play", "speaker", "shuffle", "repeat", "tilt_open", "presets", "preset_levels", "button", "camera"] as const) {
-        if (options[key] !== undefined) Object.assign(interaction, { [key]: clone(options[key]) });
-      }
+      const appearance: PageTile["appearance"] = { label: tile.name, ...(size !== "single" ? { presentation: size as Size } : {}), ...clone(lookOfOptions(options)) };
+      const interaction = clone(pressOfOptions(options));
       // A key keeps its id: an edit of one key is not a new key.
       const mine = keys.filter((key) => key.in === tile.entity).sort((a, b) => (a.key ?? 0) - (b.key ?? 0));
       const children = mine.length ? mine.map((key) => childOf(key, key.id || instanceId())) : old?.children;

@@ -39,6 +39,10 @@ RESEND_STATES = frozenset({
     'Klaar voor tegelconfiguratie', 'Indeling opnieuw nodig', 'Tegels laden',
 })
 RESEND_GUARD_SECONDS = 120
+# The longest pause between two rounds with a screen that keeps failing them (Delivery.breathe). Without one a screen that
+# is on but never answers got a full round every few seconds, each an action call that Home Assistant writes down
+# (GitHub PR 535; TR-C7WZK8 had 871 in one log).
+RETRY_MOST_SECONDS = 30
 ANSWER_RETRY_SECONDS = 30
 
 
@@ -62,6 +66,7 @@ class Delivery:
         self.retry_at, self.retries, self.no_answers = {}, {}, set()
         # Each screen's running pass of the sync loop, and what changed meanwhile for its next (start_pass); None: all of it.
         self.passes, self.owed = {}, {}
+        self.failed_rounds = {}  # inbox: rounds in a row that failed (breathe)
 
     def page_sender(self, inbox, screen):
         if inbox not in self.page_senders:
@@ -530,6 +535,20 @@ class Delivery:
                 else: sender.disconnected()
             self.status[inbox] = english('addon.status.retrying')
             LOG.warning('Retrying screen sync (%s)', type(error).__name__)
-            await asyncio.sleep(1)
+            await self.breathe(inbox, screen)
+        else:
+            self.failed_rounds.pop(inbox, None)
         changed = changed or self.status.get(inbox) != before
         return changed
+
+    async def breathe(self, inbox, screen):
+        """The pause after a round that failed: a second, as ever, for a screen that answers late once; twice as long for
+        each failure in a row after it, to RETRY_MOST_SECONDS, for one that keeps failing (docs/PAGES.md). It ends at once
+        when the screen comes back: its status or its being online is another than when the round failed."""
+        failures = self.failed_rounds[inbox] = self.failed_rounds.get(inbox, 0) + 1
+        until = time.monotonic() + min(RETRY_MOST_SECONDS, 2 ** min(failures - 1, 10))
+        while (left := until - time.monotonic()) > 0:
+            await asyncio.sleep(min(1, left))
+            now = self.screen(inbox) or {}
+            if (now.get('online'), now.get('status')) != (screen.get('online'), screen.get('status')):
+                return

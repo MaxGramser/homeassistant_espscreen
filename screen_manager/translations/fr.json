@@ -1010,7 +1010,13 @@
         "build_ended": "Cette compilation est déjà terminée.",
         "log_gone": "Ce journal de compilation n'est plus conservé.",
         "friendly_name_quote": "Le nom d'un écran ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
-        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2."
+        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2.",
+        "prebuilt": {
+          "building": "GitHub prépare encore le démarrage rapide de cette version. Réessaie plus tard ou crée le logiciel toi-même.",
+          "missing": "Le démarrage rapide n'est pas disponible pour le moment. Crée le logiciel toi-même.",
+          "language": "Le démarrage rapide n'a pas les lettres de ta langue. Crée le logiciel toi-même.",
+          "revision": "Le démarrage rapide ne convient pas à la puce de cette carte. Crée le logiciel toi-même."
+        }
       },
       "updates": {
         "automatic": "Choisissez activé ou désactivé pour les mises à jour automatiques.",
@@ -3140,6 +3146,13 @@
         "hold_timer": "Maintenez le doigt sur la tuile pour annuler le minuteur.",
         "detail_no_toggle": "Toucher la tuile ouvre la carte et n'allume ni n'éteint plus. Avec {auto}, toucher la tuile allume ou éteint, et maintenir le doigt dessus ouvre la carte."
       },
+      "press": {
+        "custom": "Autre chose",
+        "hold": "Au maintien",
+        "this_tile": "Cette tuile",
+        "parts": "Les touches et curseurs de la tuile continuent de fonctionner. Ceci concerne le reste de la tuile.",
+        "needs_firmware": "Le firmware de cet écran ne sait pas encore le faire : appuyez sur Mettre à jour pour l'écran. D'ici là, un toucher ouvre la carte de la tuile et maintenir le doigt fait ce qu'il a toujours fait."
+      },
       "guard": {
         "label": "Déverrouiller ici",
         "confirm": "Après confirmation",
@@ -3587,10 +3600,10 @@
         "size_xl": "XL",
         "icon_size": "Taille de l'icône",
         "icon_size_hint": "Grande là où la touche a la place.",
-        "icon_size_waits": "Sur l'écran, elle devient grande à la prochaine mise à jour. Réglages de l'écran, Icônes permet de le faire tout de suite, après l'enregistrement.",
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Ouvrir sa carte",
           "none": "Rien",
           "page": "Aller à une page",
           "back": "Retour",
@@ -4364,7 +4377,7 @@
         "PANEL": "Dalle d'écran"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Commencez par le premier. Prenez l'autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
+        "DISPLAY_MODEL": "Commencez par le premier. Prenez-en un autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
         "FLASH_SIZE": "La plupart de ces cartes ont 16 Mo. Prenez 8 Mo si l'écran reste noir après l'installation et redémarre sans cesse.",
         "BOARD_VARIANT": "Prenez celle que vous avez. Sur la carte jaune sans boîtier, un appui en haut à gauche arriverait sinon en bas à droite.",
         "PANEL": "GX est presque toujours le bon choix : Seeed l'utilise depuis juillet 2025. Prenez DX seulement si l'écran ne réagit pas au toucher avec GX."
@@ -4562,14 +4575,16 @@
           "write_self": "Téléchargez le fichier et installez-le sur l'écran avec ESPHome Web. Cette page voit l'écran dès qu'il est sur votre Wi-Fi.",
           "wifi": "Il démarre et se connecte à votre Wi-Fi. Cela prend en général moins d'une minute.",
           "wifi_calibrate": "Il démarre et se connecte à votre Wi-Fi. Il vous demande d'abord de toucher quelques croix sur l'écran : c'est ainsi qu'il apprend où se trouve votre doigt.",
-          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire."
+          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire.",
+          "build_quick": "Le logiciel prêt à l'emploi est récupéré et reçoit le nom et le Wi-Fi de ton écran. Cela prend en général moins d'une minute."
         },
         "steps": {
           "build": "Création du logiciel",
           "write": "Installation sur l'écran",
           "write_self": "Vous l'installez sur l'écran",
           "wifi": "Démarrage et connexion à votre Wi-Fi",
-          "ha": "Ajout à Home Assistant"
+          "ha": "Ajout à Home Assistant",
+          "build_quick": "Préparation du logiciel"
         },
         "may_close": "vous pouvez fermer cette fenêtre",
         "keep_open_title": "Laissez Tessera ouvert",
@@ -4589,6 +4604,31 @@
           "wifi": "Sur votre Wi-Fi",
           "ha": "Dans Home Assistant",
           "actions": "Autorisé à piloter votre maison"
+        },
+        "way": {
+          "title": "Comment veux-tu l'installer ?",
+          "lead": "Le logiciel de cet écran est prêt. Le démarrage rapide est le meilleur choix, sauf si tu veux des plugins tout de suite ou si tu as ton propre YAML.",
+          "lead_build": "Le logiciel de cet écran est d'abord créé pour toi. Cela marche tout aussi bien, c'est seulement plus long.",
+          "quick": "Démarrage rapide",
+          "quick_detail": "Logiciel prêt à l'emploi, sur ton écran en quelques minutes.",
+          "recommended": "Recommandé",
+          "build": "Le créer toi-même",
+          "build_detail": "Créé d'abord pour cet écran, puis installé.",
+          "build_instead": "Le créer quand même",
+          "points": {
+            "ready": "Rien à créer, l'installation est donc très rapide",
+            "own": "Reçoit le nom, le Wi-Fi et la langue de ton écran",
+            "camera": "Screen camera est inclus",
+            "later": "Des plugins peuvent être ajoutés plus tard, avec une mise à jour",
+            "plugins": "Choisis des plugins maintenant, ils y seront tout de suite",
+            "override": "Nécessaire si tu utilises ton propre YAML (override local)",
+            "slow": "Lent : souvent 5 à 20 minutes avant l'installation"
+          },
+          "why": {
+            "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
+            "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
+            "language": "Le démarrage rapide n'a pas les lettres de ta langue, cet écran reçoit donc son propre logiciel."
+          }
         }
       },
       "no_usb": {
@@ -5619,7 +5659,6 @@
       "on_screen": "Sur cet écran",
       "none_yet": "Aucune pour l'instant. Choisissez parmi les icônes ci-dessous.",
       "waiting": "{n} icône attend une compilation | {n} icônes attendent une compilation",
-      "large_waiting": "{n} icône devient grande à la prochaine compilation | {n} icônes deviennent grandes à la prochaine compilation",
       "leaving": "{n} icône part à la prochaine compilation | {n} icônes partent à la prochaine compilation",
       "changes": "Compilez pour mettre ces changements sur l'écran. Cela prend quelques minutes et l'écran redémarre.",
       "build": "Compiler {name}",
@@ -5702,6 +5741,43 @@
       "contrast_hint": "Le panneau dans la couleur opposée de la page, sombre le jour et clair en mode sombre, pour faire ressortir cette section.",
       "contrast_tiles": "Tuiles en contraste aussi",
       "contrast_tiles_hint": "Toute la section dans l'autre apparence, les cartes des tuiles aussi : cartes sombres sur panneau sombre le jour, claires en mode sombre."
+    },
+    "places": {
+      "gear": "Configurer cette page",
+      "gear_aria": "Configurer la page {page}",
+      "console": "Console",
+      "widgets": "Barre latérale",
+      "light": "Console claire",
+      "bar_settings": "Réglages de la barre du haut",
+      "pager_settings": "Dock et pages",
+      "page_settings": "Réglages de la page",
+      "add": "Ajouter",
+      "inside": "Contenu",
+      "ground": "Fond",
+      "ground_dark": "Sombre",
+      "ground_light": "Clair",
+      "takes_console": "Chauffage, lampes, musique, aspirateur, serrures et rideaux, chacun sous forme d'anneau à tourner.",
+      "takes_widgets": "Des informations à lire : l'heure, la météo, l'agenda, une liste de tâches, des capteurs et les widgets des plugins.",
+      "room_console": "{n} anneaux utilisés sur {most}",
+      "room_widgets": "{n} lignes utilisées sur {most}",
+      "remove_console": "Retirer la console",
+      "remove_widgets": "Retirer la barre latérale",
+      "for_console": "Pour la console",
+      "for_widgets": "Pour la barre latérale",
+      "show_all": "Tout afficher à nouveau",
+      "only_widgets": "Ce widget ne va que dans la barre latérale.",
+      "turn_on_console": "Activer la console",
+      "turn_on_widgets": "Activer la barre latérale",
+      "not_in_console": "Cela ne va pas dans la console. La bibliothèque montre maintenant ce qui convient.",
+      "not_in_widgets": "Cela ne va pas dans la barre latérale. La bibliothèque montre maintenant ce qui convient.",
+      "no_glass": "Cet écran est trop petit pour cela.",
+      "page_full": "Il ne reste plus de page pour les tuiles qui doivent laisser la place.",
+      "there": "Cette page en a déjà une.",
+      "console_full": "La console est pleine. Faites glisser une tuile sur un anneau pour les échanger.",
+      "column_full": "La barre latérale est pleine. Réduisez d'abord la hauteur d'un widget.",
+      "moved_on": "Tuiles déplacées vers la page {page} : {n}",
+      "off_with_widgets": "Barre latérale retirée, avec les widgets qui ne vont que là : {n}",
+      "update_screen": "Cet écran ne dessine pas encore cela. Mettez à jour son firmware pour le voir sur l'écran."
     },
     "auto": {
       "groups": {

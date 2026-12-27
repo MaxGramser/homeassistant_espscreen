@@ -247,6 +247,10 @@ OWN_STACK bool read_sections(JsonVariant list, decltype(page_protocol::Page::sec
       section.contrast = (fields[7].as<unsigned>() & 1) != 0;
       // 2: its tiles follow the contrast, the whole section in the other look.
       section.follow = section.contrast && (fields[7].as<unsigned>() & 2) != 0;
+      // 4: the console at the page's top, 8: the widget column at its side.
+      if (fields[7].as<unsigned>() & 4) section.kind = section_layout::Kind::CONSOLE;
+      else if (fields[7].as<unsigned>() & 8) section.kind = section_layout::Kind::WIDGETS;
+      section.light = (fields[7].as<unsigned>() & 16) != 0;  // the console on a light ground
     }
     out.push_back(std::move(section));
   }

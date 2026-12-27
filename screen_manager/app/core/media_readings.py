@@ -1,12 +1,15 @@
 """What a player's tile says beyond its state: the track, how far it is, and the mark of its cover."""
 import hashlib
 import math
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from core.moments import epoch
 from drawn_text import words
 
 SIGNATURES = frozenset(('token', 'authSig'))
+PLEX_ITEM = re.compile(r'plex://([0-9A-Za-z_-]+)/([0-9]+)(?:\?.*)?')
+PLEX_PICTURE = re.compile(r'/api/plex_image_proxy/([0-9A-Za-z_-]+)/([0-9]+)')
 
 
 def unsigned(address):
@@ -15,6 +18,20 @@ def unsigned(address):
     parts = urlsplit(address)
     query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key not in SIGNATURES]
     return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def plex_picture(content_id):
+    """Home Assistant's own address for the picture of a Plex item (`plex://<server>/<number>`, also the one a Sonos
+    plays), or None for anything else. To an app at home Home Assistant hands out the Plex server's own address instead:
+    one in the house, which this app never fetches from, with the owner's Plex token in it (GitHub #610)."""
+    found = PLEX_ITEM.fullmatch(content_id) if isinstance(content_id, str) else None
+    return f'/api/plex_image_proxy/{found[1]}/{found[2]}' if found else None
+
+
+def plex_item(picture):
+    """The content id behind an address of plex_picture, or None."""
+    found = PLEX_PICTURE.fullmatch(picture) if isinstance(picture, str) else None
+    return f'plex://{found[1]}/{found[2]}' if found else None
 
 
 def media_cover(attrs):

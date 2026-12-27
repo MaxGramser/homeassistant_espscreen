@@ -6,32 +6,22 @@
  * the same card check the save runs (validateCardOptions). Both ask here, so a choice that shows is a choice that saves.
  */
 import { t } from "../i18n";
+import { lookOfOptions, pressOfOptions } from "./option-fields";
 import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
 import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
+import { lookInColumn, type Place } from "./places";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
 import { coverPrimary, hasCoverTilt, withCoverTilt } from "./cover-tilt";
-import type { CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
-import { BUILTIN_CARDS, type BuiltinName } from "../types";
+import type { ButtonOptions, CameraControls, Capability, PageTile, Tile, TileOptions } from "../types";
+import { BUILTIN_CARDS, ENERGY_TODAY_TILES, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
 import { COVER_OPTIONS } from "./cover-look";
 import { climateParts, climatePartsChoice, isDegrees } from "./tile-text";
 import { hasSeconds } from "./clock-faces";
 
-const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
-  mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
-  mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
-  energyFlow: "flow", clockSeconds: "seconds", textTemplate: "template", callTo: "call_to", callKind: "call_kind",
-  calendarStyle: "style", calendarEntities: "calendars", calendarPlaces: "places", calendarWords: "words", calendarHideWords: "hide_words",
-  calendarAllDay: "all_day", calendarTentative: "tentative", calendarPrivate: "private", calendarAhead: "ahead", calendarSoon: "soon",
-  calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
-  calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
-  todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
-  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
-const INTERACTION = ["tap", "inline", "controls", "action", "play", "speaker", "shuffle", "repeat", "presets", "preset_levels", "camera"] as const;
 // A camera's controls keep only what differs from the standard (camera_card.validate): no tile keys, the panel on, every
 // role as found.
 export function cameraStored(value: unknown): value is CameraControls {
@@ -90,8 +80,12 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   // A button (docs/BUTTON.md) keeps its own tap and hold: no face, slider, controls, action or guard of a tile's, as
   // core.validate_layout drops them. So a button made taller gets no controls either (GitHub #555).
   if (entity === "screen.button") for (const field of ["display", "inline", "controls", "history_hours", "action", "guard"]) delete out[field];
+  // Any other tile may have a tap and a hold of someone's choice; a tap chosen there is the tile's tap, and no other stays.
+  // A Go to page tile, the bedside clock and its keys have none (core.validate_layout).
+  else if (pageTile(entity) || entity === "screen.nightstand" || key || !out.button) delete out.button;
+  else if (out.button.tap) { delete out.tap; delete out.action; }
   // Used today and Solar today draw their hours and open the energy history: no face or action of their own.
-  if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
+  if (ENERGY_TODAY_TILES.includes(entity)) for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
     const words = out.sub.slice(5).trim();
     out.sub = words ? `text:${words}` : "none";
@@ -153,6 +147,9 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
 
 /** What else changes with one choice, as the inspector applies it: a watch face has no slider or controls, a slider
  * no controls, direct controls the standard face. `controlled`: the domain has direct controls at all. */
+export function withoutTap(button: ButtonOptions): ButtonOptions | undefined {
+  return button.hold ? { hold: button.hold } : undefined;
+}
 export function coupledOptions(options: TileOptions = {}, key: string, value: unknown, controlled: boolean): TileOptions {
   const out: TileOptions = { ...options, [key]: value };
   const size = String(out.size ?? "single");
@@ -164,15 +161,14 @@ export function coupledOptions(options: TileOptions = {}, key: string, value: un
   if (key === "display" && (value === "map" || value === "favorite")) { delete out.inline; delete out.controls; }
   // Choosing an action is choosing Perform action.
   if (key === "action") out.tap = "action";
+  // One of the tile's own taps takes the place of the tap someone chose (docs/BUTTON.md); its hold stays.
+  if ((key === "tap" || key === "action") && out.button?.tap) out.button = withoutTap(out.button);
   return out;
 }
 
 /** The card the add-on checks, built from a tile and a set of options. */
 function cardOf(tile: Tile, options: TileOptions): PageTile {
-  const appearance: PageTile["appearance"] = { label: tile.name };
-  for (const [key, wire] of Object.entries(APPEARANCE)) if (options[wire] !== undefined) Object.assign(appearance, { [key]: options[wire] });
-  const interaction: PageTile["interaction"] = {};
-  for (const key of INTERACTION) if (options[key] !== undefined) Object.assign(interaction, { [key]: options[key] });
+  const appearance = { label: tile.name, ...lookOfOptions(options) }, interaction = pressOfOptions(options);
   const content: PageTile["content"] = pageTile(tile.entity) ? { kind: "navigation", target: { kind: "home" } }
     : BUILTIN_CARDS.includes(tile.entity) ? { kind: "builtin", name: tile.entity.slice(7) as BuiltinName }
     : PLUGIN_TILE.test(tile.entity) ? { kind: "plugin", plugin: PLUGIN_TILE.exec(tile.entity)![1], tile: PLUGIN_TILE.exec(tile.entity)![2], ...(options.plugin ? { options: options.plugin } : {}) }
@@ -236,6 +232,8 @@ export type TilePanel = {
   lightPresets?: boolean;
   /** It draws a light as its glow and the weather as its sky (module scene_tiles, docs/SCENES.md), on a lit glass. */
   sceneTiles?: boolean;
+  /** The place of the page the tile stands in (docs/PAGES.md "The console and the widget column"). */
+  place?: Place;
 };
 export type Hint = { text: string; warn: boolean };
 const option = (tile: Tile, key: string, fallback: unknown) => tile.options?.[key] ?? fallback;
@@ -257,6 +255,7 @@ const clockFace = (tile: Tile) => tile.entity === "screen.clock" && ["dial", "fl
 export function displayChoices(tile: Tile, panel: TilePanel) {
   const c = panel.caps, display = tileDisplay(tile), size = sizeOfTile(tile);
   const keys = ((rules.displays as Record<string, string[]>)[domainOf(tile)] || ["standard", "watch"]).filter((key) => {
+    if (panel.place === "widgets" && !lookInColumn(tile.entity, key)) return false;
     if (key === "forecast") return !c || c.displays.includes("forecast") || display === "forecast";
     // The next hours, for a weather service that has an hourly forecast (Buienradar has days alone).
     if (key === "hourly") return !c || c.displays.includes("hourly") || display === "hourly";

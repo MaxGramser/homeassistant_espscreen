@@ -1,6 +1,6 @@
 // A button tile on the glass (docs/BUTTON.md): its key drawn in the card's draw event, the push into its edge, and its
 // icon, name and second line laid out on the key's face and painted in the ink its colour reads with (theme::cap), and
-// what a tap or a hold on it does.
+// what a tap or a hold does that someone chose for a tile, a button or any other.
 //
 // Compiled on its own, as meter_view.cpp is: every header of this component lands in main.cpp, and on Xtensa the
 // literal pool of one object file must stay within reach of all of its code. In render_slot the button pushed the
@@ -11,6 +11,13 @@
 
 namespace button_view {
 using namespace runtime_tiles;
+
+// What a press of someone's choice costs a tile (catalogue/_tile.yaml `press`): the block and its counts, and the
+// heap's own header. The texts it keeps are short enough to live inside it. The chip's sizes, so only its build holds
+// it.
+#ifdef ESP_PLATFORM
+static_assert(sizeof(Tile::Button) + 24 <= tile_catalogue::PRESS_BYTES, "catalogue/_tile.yaml press");
+#endif
 
 // A button's key (docs/BUTTON.md): the card is the key. Its face over the whole card but its foot, as flat as a card
 // with a card's hairline, on a low edge of its own colour made deeper: half a millimetre of glass, no light from above
@@ -32,7 +39,7 @@ void draw(lv_event_t *e) {
   const unsigned slot = (uintptr_t) lv_event_get_user_data(e);
   if (slot >= widgets.size()) return;
   auto &w = widgets[slot];
-  if (w.index >= model.count || !model.tiles[w.index].is_button()) return;
+  if (w.spot || w.index >= model.count || !model.tiles[w.index].is_button()) return;
   auto *tile = w.tile;
   CardScope look(tile);
   const int foot = foot_of(), sink = std::clamp<int>(w.cap_sink, 0, foot);
@@ -140,12 +147,14 @@ struct Face {
   int glyph_h() const { return lv_font_get_line_height(this->icon_font); }
   int words_h() const { return (this->name ? this->name_h : 0) + (this->line ? this->line_h : 0); }
   int total() const {
-    if (this->beside) return std::max(this->glyph_h(), this->words_h());
+    if (this->beside) return std::max(this->icon_h, this->words_h());
     const int words = this->words_h();
     return (this->icon ? this->icon_h : 0) + words + (this->icon && words ? this->gap : 0);
   }
   lv_text_align_t align() const {
-    return this->b.align == 1 ? LV_TEXT_ALIGN_LEFT : this->b.align == 2 ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER;
+    return this->b.align == 1 || (this->beside && !this->b.align) ? LV_TEXT_ALIGN_LEFT
+           : this->b.align == 2                                   ? LV_TEXT_ALIGN_RIGHT
+                                                                  : LV_TEXT_ALIGN_CENTER;
   }
 
   void choose_name_font();
@@ -180,10 +189,19 @@ void Face::choose_name_font() {
 
 // The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each other
 // match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with its words
-// and the font has the glyph: a build brings the icons its screen's pages show large (LARGE_ICONS, docs/ICONS.md).
+// and the font has the glyph: a board with 4 MB of flash has only the domains' own there (docs/ICONS.md).
 void Face::choose_icon_font() {
   this->icon_font = this->w.icon_font;
   this->icon_h = this->glyph_h();
+  if (this->beside) {
+    // Beside its words an icon counts without the twelfth it leaves empty above and below; on a key lower than that it
+    // is the small one, never none.
+    this->icon_h -= this->icon_h / 6;
+    if (this->icon_h > this->height && mini_icon_font) {
+      this->icon_font = mini_icon_font;
+      this->icon_h = lv_font_get_line_height(mini_icon_font);
+    }
+  }
   const lv_font_t *const large = this->b.large_icon && this->icon ? large_icon_face(icon_for(this->t)) : nullptr;
   if (!large) return;
   // Above words a large icon takes its font's height less the twelfth that a Material Design icon leaves empty at
@@ -226,7 +244,7 @@ void Face::place() const {
   const int side = this->glyph_h();
   if (this->beside) {
     // [icon] name / line, against the side it is set to.
-    const bool left = this->b.align == 1;
+    const bool left = this->b.align != 2;
     const int taken = this->icon ? side + this->gap : 0;
     if (this->icon) this->place_glyph(left ? side / 2 : this->width - side + side / 2, this->top + this->height / 2);
     this->place_words(left ? taken : 0, this->top + (this->height - this->words_h()) / 2, this->width - taken);
@@ -261,7 +279,7 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
             .icon = icon,
             .name = name,
             .line = line,
-            .beside = b.align != 0 && icon && (name || line) && content_w >= 2 * content_h};
+            .beside = icon && (name || line) && content_w >= 2 * content_h};
   face.gap = ui::px(face.beside ? 10 : 4);
   face.line_h = lv_font_get_line_height(lv_obj_get_style_text_font(w.value, LV_PART_MAIN));
   face.choose_name_font();
@@ -293,22 +311,67 @@ void paint(Widgets &w, const Tile &t, bool strong) {
   set_color(w.icon, LV_STYLE_TEXT_COLOR, lv_color_hex(c.icon));
 }
 
-// A button tile (screen.button, docs/BUTTON.md): a tap or a hold does what its press says. A tap that asks first only
-// arms the button, which says so on its second line for button_press::ASK_MS; a second tap in that time acts. What the
-// press says runs in one order: the app hears it (it runs the Home Assistant action it keeps), then the screen's own,
-// then the page.
+// The press someone chose for a tile, a button's or any other's (docs/BUTTON.md): a tap or a hold does what its press
+// says. A tap that asks first only arms the tile, which says so on its second line for button_press::ASK_MS; a second
+// tap in that time acts. What the press says runs in one order: the app hears it (it runs the Home Assistant action it
+// keeps), then the screen's own, then the page.
 static int armed_index = -1;
 static uint32_t armed_at = 0;
 static lv_timer_t *disarm = nullptr;
 bool asking(size_t index) { return armed_index == int(index) && button_press::armed(armed_at, esphome::millis()); }
+
+static lv_obj_t *sign = nullptr;
+void ask_sign(Widgets &w, const Tile &t) {
+  const bool asks = asking(w.index) && !t.is_button() &&
+                    (w.face || lv_obj_has_flag(w.value, LV_OBJ_FLAG_HIDDEN) || t.live() || t.is_map());
+  if (sign && lv_obj_get_parent(sign) == w.tile) lv_obj_delete(sign);  // forgets itself (below)
+  if (!asks) return;
+  if (sign) lv_obj_delete(sign);
+  // Over the whole card, to its very edge, in the card's own ground, its words in the ink that reads on it.
+  lv_area_t card, room;
+  lv_obj_get_coords(w.tile, &card);
+  lv_obj_get_content_coords(w.tile, &room);
+  sign = kit::room(w.tile);
+  lv_obj_add_flag(sign, LV_OBJ_FLAG_FLOATING);
+  lv_obj_add_event_cb(sign, [](lv_event_t *) { sign = nullptr; }, LV_EVENT_DELETE, nullptr);
+  kit::place(sign, {card.x1 - room.x1, card.y1 - room.y1, lv_area_get_width(&card), lv_area_get_height(&card)});
+  lv_obj_set_style_radius(sign, lv_obj_get_style_radius(w.tile, LV_PART_MAIN), 0);
+  lv_obj_set_style_bg_color(sign, theme::color(theme::CARD), 0);
+  lv_obj_set_style_bg_opa(sign, LV_OPA_COVER, 0);
+  lv_obj_center(kit::words(sign, tr(txt::tile_tap_again),
+                           {.w = lv_area_get_width(&room), .font = w.title_font, .align = LV_TEXT_ALIGN_CENTER}));
+}
+
+// The tile's own card, as a hold opens it: a camera, an image and a map their full view, everything else its card.
+static void open_own(size_t index) {
+  auto &t = model.tiles[index];
+  if (!fresh() || t.builtin() || t.is_plugin()) return;
+  const auto d = t.domain();
+  if (d == Domain::CAMERA || d == Domain::IMAGE || t.is_map()) {
+    if (camera_supported()) camera_open(t.entity, t.name.empty() ? t.entity : t.name, t.is_map() ? int(index) : -1);
+    return;
+  }
+  if (t.available()) hold_card(index);
+}
+
+// The tile's own On / off, with its new stand at once, as its tap set to On / off has it.
+static void toggle_own(size_t index) {
+  auto &t = model.tiles[index];
+  if (!fresh() || t.builtin() || t.is_plugin() || !t.available() || t.waiting(esphome::millis())) return;
+  follow_route(index, t, {tile_controls::TapRoute::ACTION, t.service("toggle"), false});
+}
+
 void pressed(size_t index, bool hold) {
   if (index >= model.count || !model.tiles[index].button) return;
   auto &card = model.tiles[index];
   const auto b = card.button;
   const Tile::Press &press = hold ? b->hold : b->tap;
-  if (!press.any() || (!hold && card.tap == "none")) return;
+  if (!press.any() || press.local == button_press::NOTHING || (!hold && card.is_button() && card.tap == "none")) return;
   const uint32_t now = esphome::millis();
-  if (!allowed(now, TILE_TOUCH + static_cast<int>(index), card.entity)) return;
+  const int guard = TILE_TOUCH + static_cast<int>(index);
+  // A switch takes every clean tap, as the tile's own On / off does (take_entity_tap); anything else keeps the guard.
+  const bool switches = press.local == button_press::TOGGLE && !press.event && !(b->ask && !hold);
+  if (!(switches ? allowed_wish(now, guard, card.entity) : allowed(now, guard, card.entity))) return;
   if (!hold && b->ask && !asking(index)) {
     const int before = armed_index;
     armed_index = int(index);
@@ -332,7 +395,9 @@ void pressed(size_t index, bool hold) {
     refresh_tile(index);
   }
   if (press.event) library_event("esphome.screen_button", {{"key", b->key}, {"press", hold ? "hold" : "tap"}});
-  if (press.local) button_local(press.local);
+  if (press.local == button_press::CARD) open_own(index);
+  else if (press.local == button_press::TOGGLE) toggle_own(index);
+  else if (press.local) button_local(press.local);
   if (press.page) go_to_page(press.page - 1);
 }
 }  // namespace button_view

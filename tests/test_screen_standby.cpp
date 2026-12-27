@@ -686,6 +686,33 @@ static void back_to_page_1() {
   assert(!has("page 1"));
 }
 
+// The light in the room changed: the backlight goes along and nothing else moves; the dark and an alert keep theirs.
+static void the_glass_follows_the_room() {
+  fresh();
+  trail.clear();
+  room_light::ask(40, 100);
+  s.room_light_changed();
+  assert(trail.size() == 1 && has("light 40 in 1500"));
+  s.standby_by_time(now_ms);
+  assert(has("light 20 in 1500"));
+  // A wake lights the glass at the room's level at once, not at the setting.
+  s.wake(now_ms);
+  assert(has("light 40 in 0") && !has("light 100 in 0"));
+  for (uint8_t owner : {CALIBRATION, ALERT, RING, ALARM}) {
+    owners = owner;
+    trail.clear();
+    s.room_light_changed();
+    assert(trail.empty());
+  }
+  owners = 0;
+  level = 0;
+  s.standby_by_time(now_ms);
+  trail.clear();
+  s.room_light_changed();
+  assert(trail.empty());
+  room_light::part = {};
+}
+
 static void the_clocks() {
   fresh();
   after(100);
@@ -715,6 +742,7 @@ int main() {
   the_boards_key_is_a_toggle();
   the_home_key_held();
   back_to_page_1();
+  the_glass_follows_the_room();
   the_clocks();
   std::puts("screen_standby ok");
 }

@@ -6,10 +6,10 @@
 # alert's (alert_life.h: its blinks and its end).
 # A backlight that must never go dark adds features/backlight-always-on.yaml after this file.
 substitutions:
-  # An update coming in (ota_status::wake, firmware 0.38.0): the glass at its brightness at once. ESPHome's update holds
+  # An update coming in (ota_status::wake, firmware 0.38.0): the glass at the level of a lit screen at once. ESPHome's update holds
   # the loop that runs the light's transition, so the level goes straight to the output, with the light's own gamma.
   OTA_BACKLIGHT: |-
-    id(gpio_backlight_pwm)->set_level(powf(screen_settings::current.brightness / 100.0f, id(back_light)->get_gamma_correct()));
+    id(gpio_backlight_pwm)->set_level(powf(room_light::awake() / 100.0f, id(back_light)->get_gamma_correct()));
   # The light to a level (percent) over so many ms, for the standby and an alert's blinks: the one script below.
   SET_BACKLIGHT: "id(set_backlight).execute(level, ms);"
   # The light comes on at the screen's brightness when it starts, with the light's own transition.

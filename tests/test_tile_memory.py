@@ -19,7 +19,7 @@ class Prices(unittest.TestCase):
         for domain, data in catalogue.TYPES.items():
             self.assertEqual(set(data['memory']), {'bytes', 'extras'}, domain)
             self.assertGreater(data['memory']['bytes'], 0, domain)
-        self.assertEqual(set(catalogue.CHOICE_MEMORY), {'action', 'line', 'page', 'bar_text', 'section'})
+        self.assertEqual(set(catalogue.CHOICE_MEMORY), {'action', 'line', 'press', 'page', 'bar_text', 'section'})
 
     def test_a_tile_costs_its_type_its_choices_and_without_psram_itself(self):
         weather, switch = catalogue.MEMORY['weather'], catalogue.MEMORY['switch']
@@ -27,6 +27,9 @@ class Prices(unittest.TestCase):
         self.assertEqual(tile_cost({'entity': 'weather.home'}, INSIDE), weather['bytes'] + 524 + (1056 if weather['extras'] else 0))
         acting = {'entity': 'switch.a', 'options': {'tap': 'action', 'sub': 'attr:power'}}
         self.assertEqual(tile_cost(acting, INSIDE), switch['bytes'] + catalogue.CHOICE_MEMORY['action'] + catalogue.CHOICE_MEMORY['line'] + 524 + 1056)
+        held = {'entity': 'switch.a', 'options': {'button': {'hold': {'local': 'home'}}}}
+        self.assertEqual(tile_cost(held, INSIDE), switch['bytes'] + catalogue.CHOICE_MEMORY['press'] + 524)
+        self.assertEqual(tile_cost({'entity': 'screen.button', 'options': held['options']}, PSRAM), catalogue.MEMORY['screen']['bytes'])
         self.assertEqual(tile_cost({'entity': 'nonsense.a'}, PSRAM), catalogue.DEAREST['bytes'])
         self.assertEqual(layout_cost([{'entity': 'weather.a'}, {'entity': 'switch.b'}], PSRAM), weather['bytes'] + switch['bytes'])
 

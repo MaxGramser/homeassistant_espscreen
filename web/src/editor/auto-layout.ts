@@ -67,7 +67,7 @@ export function applyLayout(result: AutoResult, mode: AutoMode) {
   if (!document || !grid) return false;
   const next = mode === "append" ? appendPages(document, result.layout) : { ...result.layout, title: document.title };
   try {
-    if (!doc.applyDocument(next, true, grid, label("auto_layout"))) return false;
+    if (!doc.applyDocument(next, { grid, said: label("auto_layout") })) return false;
   } catch (error: any) { useUiStore().toast(error.message); return false; }
   const first = mode === "append" ? next.pages[document.pages.length] : next.pages[0];
   if (first) doc.selectedPageId = first.id;

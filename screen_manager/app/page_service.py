@@ -11,7 +11,7 @@ import picture_question
 import page_delivery
 import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
-from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
+from core import sections_drawn, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
 from page_layout import (FORMAT as PAGE_FORMAT, SECTION_SUMMARY_BYTES, GridAdaptationRequired, LayoutError, bar_items, compile_tiles, sections_of,
                          grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document, without_sections)
@@ -376,10 +376,11 @@ class Round:
 
     async def deliver(self, values, bars):
         manager, inbox, sender, before = self.manager, self.inbox, self.sender, self.sender.confirmed
-        region, sections = manager.page_region(inbox), SECTIONS_FEATURE in self.features
+        region, sections = manager.page_region(inbox), sections_drawn(self.features)
         # An alarm's tiles are drawn at the moment they go (page_delivery.Sender.synchronize): the rest of this round may
-        # have waited seconds for a forecast or a calendar.
-        urgent = {i: (tile, functools.partial(self.tile_message, i, tile))
+        # have waited seconds for a forecast or a calendar. They are kept until the next round (page_values), so they hold
+        # the manager and never this Round: it holds the one before it, and no round was ever freed (GitHub #619).
+        urgent = {i: (tile, functools.partial(manager.tile_message, i, tile, lamps=self.lamps, features=self.features, inbox=inbox))
                   for i, tile in enumerate(self.tiles) if tile['entity'].startswith('alarm_control_panel.')}
         wanted = page_delivery.configuration(self.record, region, self.bar, sections, self.marks)
         # A layout this screen already refused is refused again without a word to it (Sender.failed_revision): the status

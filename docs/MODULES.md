@@ -84,14 +84,6 @@ the add-on and the editor offer a module's options only on boards that have it.
 
 ## The modules
 
-- **calendar_grid** (full, nothing in the hello): the calendar card's columns and its week on a card, and the week, the
-  month and a tall day's hours on its full screen (docs/CALENDAR.md, "On a board with 4 MB of flash",
-  `module_calendar_grid.h`, included by `calendar_card.h`). Lite climbs the card's ladder up to the agenda and keeps a
-  full screen of Up next and the day's list.
-- **energy_flow** (full, nothing in the hello): the energy card's diagram, its circles, lines and running dots
-  (docs/ENERGY.md, "On the glass", `module_energy_flow.h`, included by `energy_view.cpp`). Lite draws the same moment
-  as rows (`energy_rows.h`).
-
 - **vacuum_card** (full): the vacuum card with the robot's map, cleaning per room and the robot's routines
   (docs/VACUUM.md, `module_vacuum_card.cpp` with its header). Its screens say `vacuum_card` in their hello and ESP Screens sends them the
   card's block (`vc`); lite keeps the card it had (`render_vacuum_detail`). The same module draws a robot's larger tile
@@ -183,7 +175,9 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **sections** (full): sections on a page, blocks of cells with a title, an icon, a panel and a summary (docs/PAGES.md
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
-  `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+  `boards.json` lists the module, and lite gets the same tiles in the same cells without them. The console and the widget
+  column are sections of a kind (`spot_view.cpp`, `spot_modes.cpp`, docs/PAGES.md "The console and the widget column"),
+  so lite has neither.
 - **saver_menu** (full): the screensaver's card on the settings page, under Standby & night: Show in standby, the step
   it shows first and the face of each step that has more than one (docs/SCREENSAVER.md, "On the screen itself",
   `module_saver_menu.cpp` with its header, the pure `saver_menu.h` beside it). It adds its rows to the part through

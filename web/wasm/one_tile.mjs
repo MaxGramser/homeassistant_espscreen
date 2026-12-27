@@ -4,8 +4,8 @@ import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 export const W = 800, H = 480, NOW = 1789401840;
-// `tile`: a tile as the app sends it (entity, state, a, x, o). `inks`: a glass of ink with that many.
-export async function oneTile(tile, { inks = 0, columns = 3, rows = 3 } = {}) {
+// `tile`: a tile as the app sends it (entity, state, a, x, o). `inks`: a glass of ink with that many; `sections`: the page's.
+export async function oneTile(tile, { inks = 0, columns = 3, rows = 3, sections } = {}) {
   const m = await createFirmware();
   if (inks) m._preview_inks(inks);
   m._preview_init(W, H, 170, columns, rows);
@@ -14,7 +14,7 @@ export async function oneTile(tile, { inks = 0, columns = 3, rows = 3 } = {}) {
   const run = (n) => { for (const end = ms + n; ms < end;) { ms += 20; m._preview_time(ms, NOW + Math.floor(ms / 1000), 0); m._preview_render(); } };
   // Home Assistant says: a state, with other attributes or extras where they change too.
   const says = (state, { a = t.a, x = t.x } = {}) => receive({ op: 'state', i: 0, entity: t.entity, name: t.name, state, a, ...(x ? { x } : {}) });
-  configure(receive, 'Tile', 1, [{ ...t, slot: 0 }]);
+  configure(receive, 'Tile', 1, [{ ...t, slot: 0 }], sections);
   run(1000);
   const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
   const card = () => { const l = layout(); return l.objects.find((x) => x.id === l.cards[0].object); };

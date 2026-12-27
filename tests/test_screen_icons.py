@@ -44,14 +44,7 @@ class Manager:
         self.plugins = SimpleNamespace(rewrite_sidecar=self.written.append, file_for=lambda inbox: {'file': 'x.plugins.yaml', 'content': '', 'line': ''})
         self.updates = SimpleNamespace(resolve=lambda screen: ('x.yaml', 'x.local' if online else None))
         self.ha = SimpleNamespace(states={'sensor.a': {'attributes': {'icon': f'mdi:{EXTRA[0]}'}}, 'sensor.b': {'attributes': {'icon': 'mdi:lamp'}}})
-        self.page_senders, self.tiles = {}, []   # what each screen said of itself; what stands on its pages
         self.icons = screen_icons.ScreenIcons(self, path)
-
-    def layout_tiles(self, inbox):
-        return self.tiles
-
-    def registry_index(self):
-        return {}
 
     def screen(self, inbox):
         return next((s for s in self.screens_list if s['id'] == inbox), None)

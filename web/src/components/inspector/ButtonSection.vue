@@ -4,55 +4,31 @@
 // how large its icon and its name are.
 // What is stored is button.validate's (the add-on), made by model/button.ts; a choice that still needs its entity or
 // action waits for it before anything is stored.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { t } from "../../i18n";
-import { cleanPress } from "../../model/button";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
 import rules from "../../model/page-rules.json";
-import type { ButtonOptions, ButtonPress, ButtonSize, ScreenShape, Tile } from "../../types";
+import type { ButtonOptions, ButtonSize, ScreenShape, Tile } from "../../types";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
 import SwitchRow from "../ui/SwitchRow.vue";
 import UiSegmented from "../ui/UiSegmented.vue";
 import ButtonPressWizard from "./ButtonPressWizard.vue";
 import { setTileOption } from "../../editor/tiles";
-import { useBuildsStore } from "../../stores/builds";
 import { useDocumentStore } from "../../stores/document";
-import { useInventoryStore } from "../../stores/inventory";
 import { useScreenStore } from "../../stores/screen";
-import { useScreenIconsStore } from "../../stores/screenIcons";
 import { buttonImageUrl, useButtonImagesStore } from "../../stores/buttonImages";
+import { usePresses } from "../../composables/usePresses";
 import { askConfirm } from "../../composables/useConfirm";
 
-type Which = "tap" | "hold";
 const doc = useDocumentStore();
 const scr = useScreenStore();
 const photos = useButtonImagesStore();
-const icons = useScreenIconsStore();
-const inv = useInventoryStore();
-const builds = useBuildsStore();
 const props = defineProps<{ tile: Tile }>();
 const button = computed<ButtonOptions>(() => props.tile.options?.button ?? { tap: { local: "home" } });
-function store(next: ButtonOptions) {
-  const clean: ButtonOptions = { tap: cleanPress(next.tap),
-    ...(next.hold ? { hold: cleanPress(next.hold) } : {}), ...(next.ask ? { ask: true as const } : {}),
-    ...(next.color ? { color: next.color } : {}), ...(next.color && next.bold && !pureColor(next.color) ? { bold: true as const } : {}), ...(next.align ? { align: next.align } : {}),
-    ...(next.size ? { size: next.size } : {}), ...(next.icon_size ? { icon_size: next.icon_size } : {}), ...(next.image ? { image: next.image } : {}) };
-  setTileOption(props.tile, "button", clean);
-}
-
-// ---- The pages a press goes to: every page of this screen, by its title or its number ----
-const pages = computed(() => (doc.document?.pages ?? []).map((page, i) => [page.id,
-  page.topbar.title.source === "text" && page.topbar.title.text ? `${t("editor.tile.button.page_n", { n: i + 1 })} · ${page.topbar.title.text}` : t("editor.tile.button.page_n", { n: i + 1 })] as [string, string]));
-
-// ---- A press: set by its wizard, one question at a time ----
-function setPress(which: Which, press: ButtonPress | undefined) {
-  if (which === "tap") { if (press) store({ ...button.value, tap: press }); return; }
-  const rest: ButtonOptions = { ...button.value };
-  if (press) rest.hold = press; else delete rest.hold;
-  store(rest);
-}
+// The pages a press goes to, and a press set by its wizard, one question at a time.
+const { pages, store, setPress } = usePresses(() => props.tile);
 
 // ---- Its own photo (docs/BUTTON.md, "A picture"): the ones kept, a new one picked, dropped here or pasted ----
 if (!photos.loaded) void photos.load();
@@ -110,15 +86,10 @@ const sizes = computed(() => [{ value: "auto", label: t("editor.tile.button.size
   ...(hasLargest.value ? [{ value: "xl", label: t("editor.tile.button.size_xl") }] : [])]);
 const shownSize = computed(() => (button.value.size === "xl" && !hasLargest.value ? "l" : button.value.size ?? "auto"));
 function pickSize(value: string) { store({ ...button.value, size: value === "auto" ? undefined : value as ButtonSize }); }
-// How large its icon is: the tile's icon size, or the big icon font's, which a build gives the icons this screen's pages
-// show large (docs/ICONS.md). A board with 4 MB of flash has no room for that, so there is nothing to choose.
+// How large its icon is: the tile's icon size, or the big icon font's, which holds every icon on a board with more than
+// 4 MB of flash (packages/features/large-icons.yaml). On any other board there is nothing to choose.
 const iconSizes = computed(() => [{ value: "normal", label: t("editor.tile.button.icon_size_normal") }, { value: "l", label: t("editor.tile.button.icon_size_large") }]);
 const offersLargeIcon = computed(() => Boolean((doc.screenShape as ScreenShape).own_icons) && Boolean(props.tile.options?.icon) && props.tile.options?.icon !== "auto");
-// Set to large while the screen's firmware lacks this icon at that size: it stands there in its usual size until a build.
-const largeWaits = computed(() => offersLargeIcon.value && button.value.icon_size === "l" && Boolean(icons.view?.large)
-  && !icons.view!.large!.includes(props.tile.options!.icon!));
-const buildOfScreen = computed(() => { const screen = inv.inventory.screens.find((s) => s.id === scr.selected); return screen ? builds.buildOf(screen)?.id : undefined; });
-watch(buildOfScreen, () => { void icons.load(); });
 function pickIconSize(value: string) { store({ ...button.value, icon_size: value === "l" ? "l" : undefined }); }
 </script>
 
@@ -126,7 +97,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
   <Section :title="t('editor.tile.button.does')">
     <PropRow v-for="which in (['tap', 'hold'] as const)" :key="which" :class="`button-${which}`" :label="t(`editor.tile.button.${which}`)"
       :icon="which === 'tap' ? 'gesture-tap' : 'clock-outline'" :hint="t(`editor.tile.button.${which}_hint`)" stack>
-      <ButtonPressWizard :model-value="button[which]" :which="which" :pages="pages" @update:model-value="(press) => setPress(which, press)" />
+      <ButtonPressWizard :model-value="button[which]" :which="which" :pages="pages" @update:model-value="(press) => (press || which === 'hold') && setPress(which, press)" />
     </PropRow>
     <SwitchRow class="button-ask" :label="t('editor.tile.button.ask')" :description="t('editor.tile.button.ask_hint')" :model-value="Boolean(button.ask)"
       @update:model-value="(on) => store({ ...button, ask: on ? true : undefined })" />
@@ -172,7 +143,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
     <PropRow :label="t('editor.tile.button.align')" icon="text-short">
       <UiSegmented class="button-align" :model-value="button.align ?? 'center'" :segments="aligns" :label="t('editor.tile.button.align')" @update:model-value="pickAlign" />
     </PropRow>
-    <PropRow v-if="offersLargeIcon" :label="t('editor.tile.button.icon_size')" icon="resize" :hint="t(largeWaits ? 'editor.tile.button.icon_size_waits' : 'editor.tile.button.icon_size_hint')">
+    <PropRow v-if="offersLargeIcon" :label="t('editor.tile.button.icon_size')" icon="resize" :hint="t('editor.tile.button.icon_size_hint')">
       <UiSegmented class="button-icon-size" :model-value="button.icon_size ?? 'normal'" :segments="iconSizes" :label="t('editor.tile.button.icon_size')" @update:model-value="pickIconSize" />
     </PropRow>
     <PropRow :label="t('editor.tile.button.size')" icon="format-title" :hint="t('editor.tile.button.size_hint')">

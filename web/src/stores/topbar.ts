@@ -3,7 +3,8 @@
 // will show (the add-on's header-preview), asked for when the items change and again every half minute while a screen is
 // open: the store follows them from its start (boot.ts), the draft never asks.
 import { defineStore } from "pinia";
-import { effectScope, onScopeDispose, ref, watch } from "vue";
+import { onScopeDispose, ref, watch } from "vue";
+import { useStarted } from "../composables/useStarted";
 import { send } from "../api";
 import { answered } from "../model/within";
 
@@ -193,21 +194,14 @@ export const useTopbarStore = defineStore("topbar", () => {
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
   // The previews follow the items: at once for another screen or a change of the screensaver clock's row, after a short
   // pause for a page's bar (typing), and every ten seconds while a screen is open and nothing is dragged, as often as the page beside it.
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      const keys = (items: HeaderItem[]) => items.filter((item) => item.type === "entity").map(itemKey).join("|");
-      watch([() => scr.selected, () => keys(doc.document?.pages.flatMap((page) => page.topbar.trailing) || []),
-        () => keys(scr.currentScreen?.screensaver?.items || [])],
-      ([screen, , saver], [before, , saverBefore]) => loadTopbarPreview(screen !== before || saver !== saverBefore ? 0 : 150));
-      useVisibleInterval(() => loadTopbarPreview(0), 10000, { when: () => Boolean(doc.layout) && !dragging.active });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => { running?.(); clearTimeout(timer); });
+  const start = useStarted(() => {
+    const keys = (items: HeaderItem[]) => items.filter((item) => item.type === "entity").map(itemKey).join("|");
+    watch([() => scr.selected, () => keys(doc.document?.pages.flatMap((page) => page.topbar.trailing) || []),
+      () => keys(scr.currentScreen?.screensaver?.items || [])],
+    ([screen, , saver], [before, , saverBefore]) => loadTopbarPreview(screen !== before || saver !== saverBefore ? 0 : 150));
+    useVisibleInterval(() => loadTopbarPreview(0), 10000, { when: () => Boolean(doc.layout) && !dragging.active });
+  });
+  onScopeDispose(() => { clearTimeout(timer); });
 
   return {
     topbarAdded,

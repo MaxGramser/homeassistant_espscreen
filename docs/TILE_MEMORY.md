@@ -56,7 +56,8 @@ What a tile costs comes from the tile catalogue, the one place every type is des
   a type without it. A screen card that keeps more than its type has a price of its own in `catalogue/screen.yaml`
   (`cards`), counted by its entity first: the energy card (docs/ENERGY.md).
 - `catalogue/_tile.yaml` states what a tile's own choices add: `action` for a tap that runs an action of its own, `line`
-  for a second line set to one of its values. Each also keeps a block of extras on a tile whose type keeps none. It also
+  for a second line set to one of its values. Each also keeps a block of extras on a tile whose type keeps none. `press`
+  is a tap or a hold of another choice than the tile's own (docs/BUTTON.md, `Tile::Button`), and keeps none. It also
   states what a page keeps (`page`, its title), an item of its top bar that shows an entity (`bar_text`, its text) and a
   section of a page (`section`, below).
 - On a board with PSRAM a tile costs its type's bytes plus what its choices add. On a board without PSRAM it also pays
@@ -250,7 +251,7 @@ least of it there has been since the screen started, and `room`, the room the ed
 - The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core/grid.py` (`Grid`, `STORE_MAX_*`),
   `manager/grids.py` (`ceilings`), `manager/screens.py` (`memory`), `page_capabilities.py` (kept for offline editing).
 - The editor: `web/src/components/MemoryMeter.vue`, `web/src/stores/document.ts` (`memory`), `web/src/editor/tiles.ts`
-  (`confirmMemory`), `web/src/drag.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
+  (`confirmMemory`), `web/src/editor/drop.ts`, `web/src/model/memory.ts` (`memoryCrossing`), `Library.vue`.
 - `tools/generate_board_shapes.py` (`max_tiles`, `max_pages` in `boards.json`), and the tests:
   `tests/test_tile_memory.cpp`, `tests/test_tile_memory.py`, `tests/test_screen_ceilings.cpp`,
   `tests/test_screen_ceilings.py`, `web/tests/memory.spec.ts`.

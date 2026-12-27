@@ -25,6 +25,7 @@ packages:
   # The chip and its memory for an RGB panel, as on the other ESP32-S3 RGB boards.
   hardware: !include ../hardware/esp32s3-rgb.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   # Pictures, and with them the files a screen downloads: camera tiles, an alert's snapshot, artwork, and its sounds.
@@ -43,9 +44,6 @@ packages:
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "sensecapd1"
-  # This board's own firmware revision (docs/BOARD_RELEASES.md), app 0.4.126 in the CHANGELOG.
-  # The next shared release takes this line out again.
-  SCREEN_FIRMWARE_VERSION: "0.78.1"
   DEVICE_NAME: "sensecapd1-new"
   DEVICE_FRIENDLY_NAME: "My SenseCAP Indicator"
   STANDBY_KEY_PIN: GPIO38                        # the standby key (features/standby-key.yaml)

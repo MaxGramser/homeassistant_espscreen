@@ -21,6 +21,8 @@ import { addTile, moveTileToPage, removeTile, retargetPageTile, setTileOption, t
 import { movePage, pageReachWarning, removePage } from "../src/editor/pages";
 import { useDocumentStore } from "../src/stores/document";
 import { useInspectorStore } from "../src/stores/inspector";
+import { chooseGrid } from "../src/editor/grid";
+import { copyLayoutFrom, importLayout, layoutJson } from "../src/editor/layout-files";
 
 let insp: ReturnType<typeof useInspectorStore>;
 beforeEach(() => { insp = useInspectorStore(); });
@@ -187,10 +189,10 @@ describe("live values", () => {
     // Its sizes are those of the grid of the draft: three columns wide only once there are three.
     const light = { entity: "light.b", name: "", slot: 0 } as any;
     expect(tileSizeChoices(light)).not.toContain("3x1");
-    doc.chooseGrid(3, 3);
+    chooseGrid(3, 3);
     expect(doc.documentGrid).toEqual({ columns: 3, rows: 3 });
     expect(tileSizeChoices(light)).toContain("3x1");
-    doc.chooseGrid(4, 3);
+    chooseGrid(4, 3);
     expect(doc.documentGrid).toEqual({ columns: 3, rows: 3 });
     await doc.save();
     const saved = JSON.parse(localStorage.getItem("esp-screens.virtual-screens")!)[0];
@@ -284,26 +286,26 @@ describe("live values", () => {
 describe("copy, export and import", () => {
   it("copies a layout with fresh identities and keeps this screen's title", () => {
     useSessionStore().select("living");
-    doc.copyLayoutFrom("kitchen");
+    copyLayoutFrom("kitchen");
     expect(doc.layout!.title).toBe("Living room");
     expect(doc.layout!.tiles.map((t) => t.entity)).toEqual(["switch.c"]);
     expect(doc.layout!.tiles[0].options).toEqual({ background: "orange" });
     expect(doc.dirty).toBe(true);
-    expect(JSON.parse(doc.layoutJson())).toMatchObject({ esp_screens_layout: 2, sourceGrid: { columns: 2, rows: 3 },
+    expect(JSON.parse(layoutJson())).toMatchObject({ esp_screens_layout: 2, sourceGrid: { columns: 2, rows: 3 },
       layout: { title: "Living room", pages: [{ tiles: [{ content: { kind: "entity", entityId: "switch.c" } }] }] } });
     const source = useInventoryStore().inventory.screens[1].page_document!;
     if (source.format === "pages-v2") expect(doc.document!.pages[0].id).not.toBe(source.layout.pages[0].id);
   });
   it("refuses garbage or a rejected import without changing or trimming the draft", async () => {
     useSessionStore().select("kitchen"); // firmware 0.2.6: ten tiles
-    await doc.importLayout("not json");
+    await importLayout("not json");
     expect(useUiStore().notice?.message).toMatch(/isn't JSON/);
     const before = JSON.stringify(doc.document);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "Invalid layout" }), { status: 400 })));
-    await doc.importLayout(JSON.stringify({ hello: 1 }));
+    await importLayout(JSON.stringify({ hello: 1 }));
     expect(useUiStore().notice?.message).toBe("Invalid layout");
     const many = Array.from({ length: 14 }, (_, i) => ({ entity: `light.l${i}`, name: "", slot: i }));
-    await doc.importLayout(JSON.stringify({ tiles: [...many, { entity: "light.l0" }, { bogus: true }, { entity: "no-dot" }] }));
+    await importLayout(JSON.stringify({ tiles: [...many, { entity: "light.l0" }, { bogus: true }, { entity: "no-dot" }] }));
     expect(JSON.stringify(doc.document)).toBe(before);
   });
   // Home Assistant over plain http has no Clipboard API (GitHub #33): a button that passes no element copies the text
@@ -556,7 +558,7 @@ describe("what the add-on says about a screen's firmware (app 0.2.78)", () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ entity: `light.l${i}`, name: "", slot: i }));
     const imported = documentFixture({ title: "Imported", tiles: many });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(imported), { status: 200 })));
-    await doc.importLayout(JSON.stringify({ tiles: many }));
+    await importLayout(JSON.stringify({ tiles: many }));
     expect(doc.layout!.tiles).toHaveLength(30);
     expect(useUiStore().notice?.message).toBe("Layout imported. Save & send when it looks right.");
   });
@@ -621,7 +623,7 @@ describe("several tiles that go to the same page (firmware 0.2.65)", () => {
       { entity: "screen.page_1", name: "", slot: 0 }, { entity: "light.a", name: "", slot: 1 }, { entity: "screen.page_1", name: "", slot: 6 },
     ] });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(imported), { status: 200 })));
-    await doc.importLayout(JSON.stringify({ esp_screens_layout: 2, layout: imported.layout, sourceGrid: imported.sourceGrid }));
+    await importLayout(JSON.stringify({ esp_screens_layout: 2, layout: imported.layout, sourceGrid: imported.sourceGrid }));
     expect(doc.layout!.tiles.map((t) => t.entity)).toEqual(["screen.page_1", "light.a", "screen.page_1"]);
   });
   it("keeps one tile per page when the screen doesn't", () => {

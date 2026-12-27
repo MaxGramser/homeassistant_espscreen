@@ -248,16 +248,16 @@ static void climate_setting_rows(const Tile &t, const climate_card::Metrics &m, 
     kit::words(
         detail_root, row.icon,
         {.x = icon.x, .y = icon.y + (icon.h - icon_h) / 2, .w = icon.w, .font = face.mini, .ink = theme::SUBTLE});
-    if (row.listed()) {
-      climate_list_key(t, row, l.row_tracks[i], face.text);
-      continue;
-    }
     int chosen = -1;
     for (size_t v = 0; v < row.values.size(); ++v)
       if (row.values[v] == row.current) chosen = (int) v;
-    const auto made = card_segments(
-        {.at = l.row_tracks[i], .labels = row.labels, .chosen = chosen, .font = face.text, .smaller = face.small},
-        {climate_choose, choice_of(row.kind, 0), When::WISH});
+    const kit::Segments look{
+        .at = l.row_tracks[i], .labels = row.labels, .chosen = chosen, .font = face.text, .smaller = face.small};
+    if (row.listed() || !kit::segments_fit(look)) {
+      climate_list_key(t, row, l.row_tracks[i], face.text);
+      continue;
+    }
+    const auto made = card_segments(look, {climate_choose, choice_of(row.kind, 0), When::WISH});
     for (size_t v = 0; v < made.size() && v < row.values.size(); ++v)
       card_bind(made[v], t, climate_row_paint, row.values[v], row.kind);
   }

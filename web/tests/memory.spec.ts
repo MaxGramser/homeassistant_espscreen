@@ -39,8 +39,8 @@ describe("what a proposal may add", () => {
 describe("the memory a layout takes", () => {
   it("answers every case the screen and the add-on answer", () => {
     expect(fixture.length).toBeGreaterThan(50);
-    for (const c of (fixture as Record<string, unknown>[]).filter((c) => "domain" in c) as { domain: string; action: boolean; line: boolean; psram: boolean; tile: number; extra: number; cost: number }[]) {
-      const options = { ...(c.action ? { tap: "action" } : {}), ...(c.line ? { sub: "attr:battery" } : {}) };
+    for (const c of (fixture as Record<string, unknown>[]).filter((c) => "domain" in c) as { domain: string; action: boolean; line: boolean; press: boolean; psram: boolean; tile: number; extra: number; cost: number }[]) {
+      const options = { ...(c.action ? { tap: "action" } : {}), ...(c.line ? { sub: "attr:battery" } : {}), ...(c.press ? { button: { hold: { local: "home" } } } : {}) };
       expect(tileCost({ entity: c.domain.includes(".") ? c.domain : `${c.domain}.thing`, options }, c), JSON.stringify(c)).toBe(c.cost);
     }
   });

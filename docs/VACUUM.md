@@ -1,6 +1,7 @@
 # The vacuum card
 
-A tap on a robot vacuum's tile opens its card. On a board with 8 MB of flash or more the card shows the robot's map,
+A tap on a robot vacuum's tile starts it, and while it works a tap stops it and sends it home. Holding the tile opens its
+card, and so does a tap on a tile set to open it. On a board with 8 MB of flash or more the card shows the robot's map,
 cleaning per room and the robot's own routines, next to its state, battery, keys and suction and water. The CYD and
 the other 4 MB boards keep the card they had: the robot, its keys and its suction and water.
 
@@ -70,8 +71,9 @@ Nothing is written over the map.
 
 The keys follow the robot: Start in its dock (there is no Dock key while it stands there), Pause and Dock while it
 cleans, Resume and Dock while it is paused, Stop while it returns, and Stop in the place of a key the robot does not
-have. A robot that is unavailable has no keys. The cleaning mode is on the card, which a tap anywhere else on the tile
-opens, as on every tile.
+have. A robot that is unavailable has no keys. A tap anywhere else starts the robot or sends it home
+(`tile_controls::robot_tap`), but not on a tile with rooms or routines: a finger beside one meant that one, so the card
+opens. The cleaning mode is on the card, which holding the tile opens, as on every tile.
 
 ### From the tap to the first metre
 

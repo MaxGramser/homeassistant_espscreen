@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.35 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.37 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -265,6 +265,8 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `audio::restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
 | A plugin tile renamed (0.29) | `render()` compares one value, `made_from()`: everything of the tile that `create()` reads (the type, the room, the spans, the name, the entity, the index, the options, `full`). A tile that differs in any of it gets a new card, so a rename reaches `TileContext::name`; `tests/test_plugins.py` fails when a field of `TileContext` is read without being in it | nothing | nothing |
 | The SD card (0.33) | `tessera::sd`: `sd::card()`, `sd::Folder`, `sd::File` and `sd::address()` over `sd_files.h`, answered by the board's slot (`components/sd_card`); a place with an address `sd:/...` is no part of the card's question to the app: the host has the photo made and lays it (`photo_picture_want`); `Fit::AUTO` | the feature `sd_card`, only a board's; a step of its own with `when: always` needs no `data` or `domains` | the feature's name |
+| A place of its own on a page (0.36) | `TileContext::place`: `Place::GRID`, `CONSOLE` or `COLUMN` (section_layout.h). In the column the core draws the room (`column_room`: its margins and the hairline above every part but the first) and the plugin has the page's ground, no card. `ui::scroller`: a room a finger scrolls, on a card or a popup only (a tile lies under the page's swipe). `ui::pager`, `ui::set_pages` and `ui::pager_step`: the chevrons and dots of the screen's own pages (`page_bar.h`) at the foot of a tile that holds more than its room, taking the tile's own taps. `PopupWidth::PAGE`: a popup to read, nearly as high as the glass | a tile's `places` (`grid`, `console`, `column`; the grid alone where it says nothing) | the library offers a tile only where its `places` allow it |
+| A feed of news (0.36) | nothing: an asked fetch as any other | a fetch's `format: feed` (RSS or Atom, read by `plugin_feed.py`, which takes no document type or entities), a field's `most` (a longer text, 48 to 400 bytes) and the kind `pages` with `page: "{part}"` (a long text a page at a time) | nothing |
 | Events and actions for automations (0.35) | `tessera::emit(plugin, event, fields)`: a `send()` without an answer; `Plugin::on_action(action, fields)`: a message of the app without a number (`plugin_host::message`) | `events` and `actions`, the declaration of [SIGNALS.md](SIGNALS.md) | a part in Events with a wizard, both from the declaration; what it tells and does on its page before it is installed |
 | A photo that dissolves into the next (0.34) | `ui::dissolve(place, ms)`: `photo_lay` makes its change through `dissolve::run` (docs/MOTION.md, "A dissolve") | nothing | nothing |
 | A line that rolls (0.30) | `ui::marquee(label, on)`: the core's own rolling line (`rolling_line::roll`, docs/MOTION.md "A line that rolls"), with its reading pause, its easing and its dots on a still glass. The soft ends take the colour that is drawn under the line (`rolling_line::drawn_under`: the parts before it, then its parents); over a picture, a gradient or a part that covers it half it keeps a clean cut | nothing | nothing |
@@ -284,6 +286,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | The camera's turn (0.19) | `tessera::camera_turn()`: `camera_turn.h` from the board's `CAMERA_ORIENTATION` (`smart_display: camera_orientation`, 0 or 180), `glass::turn` and `runtime_tiles::landscape_turn` | nothing | nothing |
 | What the hardware can do (0.19) | `hw::caps()` (`hw.h`, docs/PLATFORM_PLAN.md 3.3): live video, speaker, microphone, echo cancellation, a camera of the board's own, the live tiles at once, the memory; the build's half from `hw_build.py` (HW_* defines from the components in the configuration), the boot's half from the glass and the heaps; the hello's `caps` | `page_delivery.caps_of`: the record of a screen's hello, `live` from its features for an older firmware | nothing yet |
 | The camera only sensing (0.20) | `Capture::SENSING` beside `Capture::CAMERA` in `tessera::capturing`: `capture_dot.h` draws the dot solid while anyone watches (a plugin's CAMERA, Home Assistant's pictures and stream) and as a ring while plugins only sense | nothing | nothing |
+| The light in the room (0.37) | `tessera::backlight(plugin, awake, standby)`: how much of the set brightness the glass gives, for a lit screen and for standby, from a plugin that measures the room (Screen camera's Auto brightness). `room_light.h` holds the levels every part of the core lights the glass by, `screen_standby::room_light_changed` moves the light | nothing | nothing |
 | A busy screen (0.21) | `tessera::squeeze(Work)`: how much of its video, its sensing or its background work a plugin gives up now (0, half, three quarters), from the governor (`pressure.h`, docs/PLATFORM_PLAN.md 4.10) | nothing | nothing |
 | The screen's own camera on a tile of its own (0.22) | `tessera::offer_own_frames()` once in the plugin's setup, then while `tessera::own_tile_wants()` is true each camera frame to `tessera::own_frame(OwnFrame)` on the camera's task: RGB565 or the P4's YUV420, as the camera gave it. The screen's hello says `own_camera`, the app answers a live tile of the screen's own Video camera `own:`, and the screen draws it from the frames, with no encoder, app or network between, at most 15 pictures a second, fewer on a busy screen. Screen camera 0.6.8 does it. |
 | Someone hears the screen's microphone (0.23) | `tessera::capturing(plugin, Capture::SOUND, on)` from the plugin's own calls while anyone hears what the microphone hears (its video watched with its sound, a call). No dot changes; the screen keeps its live tiles at half at least while it lasts, so the conversation's uplink is not starved by them (the governor, docs/PLATFORM_PLAN.md 4.10 and 5.1). Screen camera 0.6.12 says it while its video plays with sound. |
@@ -374,8 +377,9 @@ So a new control needs at most one line, by what it is:
 A quick drag on an `lv_slider` or `lv_arc` is that control's as well, with nothing to say: the page's gesture handler, which
 takes a quick flick over the tiles for no tap (and on resistive glass turns the page), leaves a press that such a control
 has alone (`touch_input::dragging_control`, asked by `BOOT_PAGE_GESTURE` in both touch features). A control dragged by
-hand clears `LV_OBJ_FLAG_GESTURE_BUBBLE` on itself, as the player's seek bar does. `tools/render/run.py --plugin` drags
-both kinds slowly and quickly and compares where they end.
+hand clears `LV_OBJ_FLAG_GESTURE_BUBBLE` on itself, as the player's seek bar does. While a plugin's card is open every
+drag on it is the card's (`touch_input::covered`, the one answer to what lies over the tiles). `tools/render/run.py
+--plugin` drags both kinds slowly and quickly and compares where they end, and flicks over an open card.
 
 `touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`). `touch_feedback_lvgl.h` is included by
 `plugin_host.cpp`, which starts listening when the first plugin starts, and by `features/buzzer.yaml`, which starts it
@@ -451,7 +455,8 @@ A plugin is two things. Its C++ runs on the screen, with full access to it (the 
 "What listing means"). Its ESPHome component's Python, `components/<id>/__init__.py` and what it imports, runs where
 the screen is built: in this app's container, when the app builds the screen, as the Python of every external
 component of ESPHome does. That build can read and write the Home Assistant config folder the app has
-(`homeassistant_config:rw`, where the ESPHome folder is) and reach the network. Two things hold it:
+(`homeassistant_config:rw`, where the ESPHome folder is), read its media folder (`media:ro`, the screensaver's photos)
+and reach the network. Two things hold it:
 
 - **The build gets none of the app's own standing.** `Firmware.build_env` hands a build the names and the families the
   build tools read (`firmware.BUILD_ENV_NAMES`, `BUILD_ENV_PREFIXES`: ESPHome, ESP-IDF, PlatformIO, ccache, pip, git,

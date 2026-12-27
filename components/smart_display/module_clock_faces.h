@@ -55,6 +55,9 @@ struct SunTimes {
 // Whether a face can show its seconds (catalogue/screen.yaml `clock: {seconds}`): the faces with hands get a seconds
 // hand, Stack and LCD the seconds small beside the minutes. The others stand for the minute or longer.
 bool has_seconds(Face face);
+// Whether a face draws along the edges of its room (the rim's ticks, the fan's field): where no card gives it those
+// edges it is a round dial.
+bool to_edges(Face face);
 // The face, whole, into `stage` (an object the size of the room, cleaned by the caller). With `seconds` a face that has
 // them shows its seconds and moves them on every second by itself (tick_tiles, tick), only what they cover drawn again.
 void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &tones, const esphome::ESPTime &now,

@@ -27,7 +27,7 @@ import type { SectionBlock, Tile } from "../types";
 // "Parts of a card"). `wait`: it stands without its picture, which is on its way; `moves`: something in it is in motion.
 type Area = [number, number, number, number];
 export type GlassCard = { i: number; slot: number; x: number; y: number; w: number; h: number; r: number; plugin: boolean; n: number;
-  icon?: Area; name?: Area; parent?: number; key?: number; wait?: boolean; moves?: boolean };
+  icon?: Area; name?: Area; parent?: number; key?: number; wait?: boolean; moves?: boolean; clear?: boolean };
 // A part of a card in the card's own pixels.
 export type Box = { x: number; y: number; w: number; h: number };
 // The parts of a card the editor answers on: its icon (the way to the icons), its name (the way to the Name field), and a
@@ -47,7 +47,9 @@ export type Face = { canvas: HTMLCanvasElement; width: number; height: number; c
 // bedside clock's keys, drawn on it.
 // `within`: a card of a page with sections (docs/PAGES.md "Sections"), whose cells are lower and narrower than a plain
 // page's: the page, the card's place on it and the page's sections, so it is drawn as high as it stands on the glass.
-export type Within = { page: string; at: number; sections: SectionBlock[] };
+// `ring`: an instrument of the console, its place among them and how many share the console's width.
+// `alone`: a card the library offers for a page's place, on a page that holds its place and it.
+export type Within = { page: string; at: number; sections: SectionBlock[]; ring?: [number, number]; alone?: boolean };
 export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[]; within?: Within };
 // `count`: how many show it; `ahead`: how many of those only may (a choice in sight, a size a tile can be pulled to),
 // drawn when nothing that is shown waits and never followed after.
@@ -75,7 +77,8 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
  * not a short hash of it: it names a picture kept for weeks, and two keys must never meet. */
 export function faceKey(glass: string, ask: FaceAsk): string {
   const keys = (ask.keys ?? []).map((key) => [key.key ?? 0, key.entity, key.name || "", ordered(key.options ?? {})]);
-  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows, contrast, contrastTiles }) => [row, column, columns, rows, contrast ? 1 : 0, contrastTiles ? 1 : 0]) };
+  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows, contrast, contrastTiles, place, light }) => [row, column, columns, rows, contrast ? 1 : 0, contrastTiles ? 1 : 0,
+    ...(place ? [place, light ? 1 : 0] : [])]), ...(ask.within.ring ? { ring: ask.within.ring } : {}), ...(ask.within.alone ? { alone: 1 } : {}) };
   return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {}),
     ...(keys.length ? [keys] : []), ...(within ? [within] : [])]);
 }
@@ -161,7 +164,7 @@ export const useFacesStore = defineStore("faces", () => {
   }
 
   const pageKey = (id: string) => JSON.stringify([glass.value, PAGE, id]);
-  /** A page's glass from the firmware's frame, the places of its cards filled with the colour beside each. */
+  /** A page's glass from the firmware's frame, the places of its cards filled in their ground. */
   function takePage(id: string, frame: ImageData, cards: GlassCard[], blocks: string) {
     const before = pages.get(id), canvas = cut(without(frame, cards.filter((card) => card.parent === undefined)), whole(frame), before?.canvas ?? document.createElement("canvas"));
     pages.set(id, { canvas, width: frame.width, height: frame.height, stamp: (before?.stamp ?? 0) + 1, blocks });

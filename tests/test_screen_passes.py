@@ -128,6 +128,43 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         self.assertRegex(logs.output[0], r'Alarm on .*: here after \d+ ms, its turn 0, made 1, answered 2')
         self.assertEqual(sent, [('hall', 4, 'pending', 'r1')])
 
+    async def test_one_that_keeps_failing_is_asked_ever_less(self):
+        # GitHub PR 535: a screen that is on but never answers got a round a second, day and night.
+        rounds, slept = [], []
+
+        async def fails(*_args, **_more):
+            rounds.append(1)
+            raise TimeoutError
+        self.m.sync_one = fails
+        hall = next(s for s in self.m.screens() if s['id'] == HALL)
+        clock = [100.0]
+
+        async def sleep(seconds):
+            slept.append(seconds)
+            clock[0] += seconds
+        delivery = sys.modules[type(self.m).breathe.__module__]
+        with mock.patch.object(delivery, 'asyncio', mock.Mock(sleep=sleep)), \
+                mock.patch.object(delivery, 'time', mock.Mock(monotonic=lambda: clock[0])):
+            pauses = []
+            for _ in range(7):
+                began = clock[0]
+                with self.assertLogs('screen_manager', 'WARNING'):
+                    await self.m.screen_pass(hall, None)
+                pauses.append(clock[0] - began)
+            self.assertEqual(pauses, [1, 2, 4, 8, 16, 30, 30], 'one late answer costs a second, as before')
+            # It restarted: no waiting out a pause of half a minute.
+            began = clock[0]
+            back = dict(hall, status='Ready for tile configuration')
+            with mock.patch.object(self.m, 'screen', lambda _inbox: back), self.assertLogs('screen_manager', 'WARNING'):
+                await self.m.screen_pass(hall, None)
+            self.assertEqual(clock[0] - began, 1)
+
+            async def goes(*_args, **_more):
+                return False
+            self.m.sync_one = goes
+            await self.m.screen_pass(hall, None)
+        self.assertNotIn(HALL, self.m.failed_rounds, 'a round that went through starts it over')
+
     async def test_other_changes_still_come_together(self):
         self.hangs.set()
         self.change('light.hall')

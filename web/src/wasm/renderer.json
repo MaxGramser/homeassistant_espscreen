@@ -1,5 +1,5 @@
 {
-  "firmware": "0.78.0",
+  "firmware": "0.82.0",
   "profiles": [
     {
       "key": "crowpanel101",
@@ -78,6 +78,7 @@
       "boards": [
         "jc3248w535",
         "waveshare35",
+        "wt32sc01",
         "wt32sc01plus"
       ]
     },
@@ -211,7 +212,7 @@
       ]
     }
   ],
-  "plugin_abi": "5600d530cbe4ab0e",
+  "plugin_abi": "d441ed852d4b0a35",
   "most": {
     "pages": 24,
     "tiles": 256
