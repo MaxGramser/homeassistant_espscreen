@@ -4,7 +4,7 @@
   edge a kind closes from, the first one the one it does by itself; the cloths are colours theme.h has.
 - What a tile does by itself is never stored, and no other tile has the choices.
 - The module cover_window is on every board but the lite ones (4 MB), which draw a cover flat. The editor's preview is
-  built with every module and stands in for every board, so it goes by the look: compact is the look of those boards.
+  built once per tier, so it goes by the module as a screen does, never by the look: a compact board can be a full one.
 """
 import json
 import re
@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
 import core  # noqa: E402
 import page_layout  # noqa: E402
+sys.path.insert(0, str(ROOT / 'web/wasm'))
+import toolchain  # noqa: E402
 
 DRAWN = catalogue.of_type('cover')['drawn']
 BOARDS = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
@@ -94,14 +96,15 @@ class TheBoards(unittest.TestCase):
             with self.subTest(board=key):
                 self.assertEqual('cover_window' in shape['modules'], shape['tier'] != 'lite')
 
-    def test_the_compact_look_is_the_look_of_the_lite_boards(self):
-        """cover_view.cpp glass(): the preview has every module and goes by the look."""
-        self.assertIn('g.pictures = ui::large();', (ROOT / 'components/smart_display/cover_view.cpp').read_text())
-        for key, shape in BOARDS.items():
-            if not isinstance(shape, dict) or 'modules' not in shape or shape.get('inks'):
-                continue
-            with self.subTest(board=key):
-                self.assertEqual(shape['look'] == 'compact', shape['tier'] == 'lite')
+    def test_the_preview_goes_by_the_module_and_not_by_the_look(self):
+        """cover_view.cpp glass(): a compact board with the flash for the module draws the window, and the preview of its
+        tier says so. The lite preview is built without the module (toolchain.preview_modules), so it draws flat."""
+        view = (ROOT / 'components/smart_display/cover_view.cpp').read_text()
+        glass = view[view.index('Glass glass() {'):view.index('std::vector<View *> views;')]
+        self.assertIn('g.pictures = true;', glass)
+        self.assertNotIn('ui::large()', glass)
+        self.assertIn('cover_window', toolchain.preview_modules('full'))
+        self.assertNotIn('cover_window', toolchain.preview_modules('lite'))
 
     def test_no_colour_is_written_outside_the_theme(self):
         for name in ('cover_scene.h', 'cover_view_lvgl.h', 'cover_view.cpp', 'module_cover_window.cpp', 'module_cover_window.h', 'cover_look.h', 'cover_motion.h'):

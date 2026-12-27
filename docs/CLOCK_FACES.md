@@ -12,7 +12,7 @@ digital clock on its screensaver.
 | Face | Key | Tile | Screensaver | What it draws |
 | --- | --- | --- | --- | --- |
 | Rim | `analog` | yes | | The card is the dial. Its ticks follow the card's rounded outline and the hands reach the ticks. |
-| Round dial | `dial` | yes | | A calm round dial, the day beside it on a wide card and under it on a tall one. |
+| Round dial | `dial` | yes | | A calm round dial, the day beside it on a wide card and under it on a tall one. Beside it the month goes where a low card has no room for a third line. |
 | Dots | `digital` (tile), `dots` (screensaver) | yes | yes | The time in a grid of dots over the whole room, any size without a font. |
 | Stack | `stack` | yes | yes | The time as large as the room allows, the hours over the minutes on a room about as tall as wide. |
 | Corner | `corner` | yes | | A card like every other: the day where a card has its name, the time where it has its value. |

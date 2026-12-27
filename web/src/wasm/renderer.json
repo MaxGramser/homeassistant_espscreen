@@ -40,6 +40,15 @@
       ]
     },
     {
+      "key": "waveshare28",
+      "dpi": 143,
+      "look": "compact",
+      "tier": "full",
+      "boards": [
+        "waveshare28"
+      ]
+    },
+    {
       "key": "freenovefnk0104s",
       "dpi": 144,
       "look": "standard",
