@@ -140,8 +140,8 @@ export async function addTile(id: string, ready?: Tile) {
   if (place && placeTakes(place, id) && !(marked?.kind === "cell" && !homeless(id))) {
     if (!placeOn(page, place)) return useUiStore().toast(t("editor.places.only_widgets"), placeOffered(place)
       ? { label: t(`editor.places.turn_on_${place}`), run: () => { if (setPlace(page, place, true)) void addTile(id, ready); } } : undefined);
-    insp.insert = null;
     if (!putIn(place, page, tile)) return;
+    insp.insert = null;
     useEntitiesStore().loadCapabilities([id]);
     const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
     if (added && useUiStore().phone) doc.markAdded(added);
@@ -150,7 +150,6 @@ export async function addTile(id: string, ready?: Tile) {
   const at = marked?.kind === "cell" ? marked.slot : -1;
   const target = at >= 0 ? at : firstFree(occupied(entriesOf(layout)), sizeOf(tile), page * grid.slots);
   const slot = at >= 0 || target < (page + 1) * grid.slots ? target : -1;
-  insp.insert = null;
   // A full page takes nothing silently from elsewhere; the person may put the tile on a new page of its own instead.
   if (slot < 0) {
     const roomForPage = doc.document!.pages.length < grid.pages;
@@ -158,7 +157,9 @@ export async function addTile(id: string, ready?: Tile) {
       ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id, ready); } })
       : toast(t("editor.pages.selected_full"));
   }
+  // Refused, the cell stays the chosen one: the next try goes there too.
   if (slot >= 0 && placeTile(tile, slot)) {
+    insp.insert = null;
     const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
     if (added && useUiStore().phone) doc.markAdded(added);
     else if (added) insp.openTile(added);

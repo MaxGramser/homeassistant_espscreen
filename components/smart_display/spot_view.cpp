@@ -42,6 +42,8 @@ struct Bar {
   int rim = 0;  // a ring this thick, not a disc
 };
 
+constexpr uint32_t GLIDE_MS = 600;  // a glide is as good as there
+
 struct View : rt::FaceState {
   lv_obj_t *obj = nullptr;
   int w = 0, h = 0;
@@ -65,11 +67,23 @@ struct View : rt::FaceState {
   // What moves by itself: the ring glides to a new level, a light goes round while a robot or a lock is at work, and a
   // player that plays has its bars.
   std::string entity;
-  float shown = NAN, phase = 0;
+  float from = NAN, phase = 0;  // `from`: where the ring stood when the glide began, NAN at rest
+  uint32_t began = 0;
   bool works = false, plays = false;
   uint32_t stepped = 0, light = 0;
   bool rests() const { return !this->works && !this->plays && !this->glides(); }
-  bool glides() const { return std::isfinite(this->level) && std::isfinite(this->shown) && this->shown != this->level; }
+  bool glides() const { return std::isfinite(this->from) && std::isfinite(this->level); }
+  // Where the ring stands at this moment. By the clock and not by steps, so a glide that nobody saw is simply over.
+  float shown(uint32_t now) const {
+    if (this->dragging) return this->finger;
+    if (!this->glides() || now - this->began >= GLIDE_MS) return this->level;
+    return this->level + (this->from - this->level) * std::exp(-0.009f * float(now - this->began));
+  }
+  // The level has changed: from `at` on its way to it.
+  void glide(float at, uint32_t now) {
+    this->from = at == this->level ? NAN : at;
+    this->began = now;
+  }
 };
 
 static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::SPOT); }
@@ -245,7 +259,7 @@ static void paint(lv_event_t *e) {
   const int ox = a.x1 + v->inset, oy = a.y1 + v->pad;
   if (v->dial) {
     const int cx = ox + v->cx, cy = oy + v->cy;
-    const float level = v->dragging ? v->finger : std::isfinite(v->shown) ? v->shown : v->level;
+    const float level = v->shown(esphome::millis());
     if (v->whole) paint_whole(layer, *v, cx, cy, level);
     else paint_open(layer, *v, cx, cy, level);
     paint_keys(layer, *v, cx, cy, oy);
@@ -313,17 +327,18 @@ static const lv_font_t *glyph_on(int disc, const std::string &icon) {
   return big && line_of(big) <= disc * 62 / 100 ? big : rt::tile_icon_font();
 }
 
-// Words longer than their room end in dots, never in half a letter.
-static void shorten(View &v) {
-  for (auto &t : v.words) {
-    if (t.s.empty() || !t.font || rt::text_width(t.s, t.font) <= t.w + 1) continue;
-    while (!t.s.empty() && rt::text_width(t.s + "…", t.font) > t.w) {
-      while (t.s.size() > 1 && (uint8_t(t.s.back()) & 0xC0) == 0x80) t.s.pop_back();
-      t.s.pop_back();
-    }
-    while (!t.s.empty() && t.s.back() == ' ') t.s.pop_back();
-    t.s += "…";
+std::string shortened(std::string s, const lv_font_t *font, int width) {
+  if (s.empty() || !font || rt::text_width(s, font) <= width + 1) return s;
+  while (!s.empty() && rt::text_width(s + "…", font) > width) {
+    while (s.size() > 1 && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();
+    s.pop_back();
   }
+  while (!s.empty() && s.back() == ' ') s.pop_back();
+  return s + "…";
+}
+
+static void shorten(View &v) {
+  for (auto &t : v.words) t.s = shortened(std::move(t.s), t.font, t.w);
 }
 
 // The font of the number in a ring: one for every value it can have, measured on the widest (a half degree, a hundred
@@ -341,6 +356,11 @@ static void centre(View &v, const std::string &s, const lv_font_t *f, uint32_t i
 // ---- What moves by itself
 static lv_timer_t *beat = nullptr;
 
+// Whether somebody sees this ring change: not on a page that is only just opening, nor under a card.
+static bool in_sight(lv_obj_t *ring, uint32_t now) {
+  return lv_obj_is_visible(ring) && !rt::card_open() && now - rt::last_turn_ms >= 400;
+}
+
 static void tick(lv_timer_t *timer) {
   constexpr uint32_t STEP[] = {66, 130, 260}, LOOK = 500;  // ms, by what the governor leaves the background
   const uint32_t now = esphome::millis();
@@ -350,17 +370,14 @@ static void tick(lv_timer_t *timer) {
     View *v = view_of(w.parts[0]);
     if (!v || v->rests()) return;
     // A page that turns, a card over the page and a finger on another ring have the glass to themselves.
-    if (!lv_obj_is_visible(v->obj) || rt::card_open() || rt::captured_slider || now - rt::last_turn_ms < 400) {
+    if (!in_sight(v->obj, now) || rt::captured_slider) {
       v->stepped = 0;
       waits = true;
       return;
     }
     const float dt = std::min<uint32_t>(200, v->stepped ? now - v->stepped : STEP[0]) / 1000.0f;
     v->stepped = now;
-    if (v->glides()) {
-      v->shown += (v->level - v->shown) * (1 - std::exp(-9 * dt));
-      if (std::fabs(v->level - v->shown) < 0.004f) v->shown = v->level;
-    }
+    if (v->glides() && now - v->began >= GLIDE_MS) v->from = NAN;  // drawn once more, at its level
     v->phase = std::fmod(v->phase + dt / 2.4f, 1.0f);
     lv_area_t a;
     lv_obj_get_coords(v->obj, &a);
@@ -547,7 +564,7 @@ static float level_at(const View &v, const lv_point_t &p, const lv_area_t &a) {
 }
 
 static void let_go(View &v) {
-  if (v.dragging) v.shown = v.finger;  // from where the finger left it, never from the value before
+  if (v.dragging) v.glide(v.finger, esphome::millis());  // from where the finger left it, never from the value before
   v.down = v.dragging = false;
   if (rt::captured_slider == v.obj) rt::captured_slider = nullptr;
 }
@@ -565,7 +582,7 @@ static void finger(lv_event_t *e) {
     lv_area_t at;
     lv_obj_get_coords(canvas, &at);
     const unsigned index = w->index;
-    if (spot_modes::open(index, at.x1 + v.cx, at.y1 + foot_y(v) + v.foot / 2 + ui::px(10))) return;
+    if (spot_modes::open(index, {at.x1 + v.cx - v.foot / 2, at.y1 + foot_y(v) - v.foot / 2, v.foot, v.foot})) return;
     // Nothing to choose between: the key is the device's power key.
     if (tile_controls::climate_power(t) != tile_controls::ClimatePower::NONE) {
       rt::climate_power(t);
@@ -894,9 +911,11 @@ void render(Widgets &w, const Tile &t, int width, int height) {
     instrument(w, t, v);
     v.phase = before.phase;
     v.stepped = before.stepped;
-    v.shown = before.entity == t.entity && std::isfinite(before.shown) && !before.dragging && !screen_motion::rests()
-                  ? before.shown
-                  : v.level;
+    // A value that changes in sight glides there; a page that opens shows what is, at once.
+    const uint32_t now = esphome::millis();
+    const float at = before.shown(now);
+    if (before.entity == t.entity && std::isfinite(at) && !screen_motion::rests() && in_sight(canvas, now))
+      v.glide(at, now);
     if (!v.rests() && !beat) beat = lv_timer_create(tick, 33, nullptr);
     else if (!v.rests()) lv_timer_set_period(beat, 33);
   } else if (t.is_clock()) clock(v);

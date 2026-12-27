@@ -466,7 +466,9 @@ A page's console and its widget column are sized in millimetres too, and nobody 
 editor's twin `web/src/model/places.ts`): an instrument is at least 30 mm wide and the console at least 28 mm high, and
 the column is at least 52 mm wide on a glass of 145 mm or more. Inside an instrument the ring follows from the room, and its
 number takes the largest of the board's fonts that holds the widest value it can have, so it never changes size under a
-finger. Words longer than their room end in dots (`shorten`). docs/PAGES.md, "The console and the widget column", says what goes in them.
+finger. Words longer than their room end in dots (`shortened`). The choice of a thermostat's modes is whole on every
+glass, wherever its ring stands (`mode_menu.h`, `tests/test_mode_menu.cpp`): round keys with the word under them, on low
+glass smaller ones with the word beside them, and never a key under 7 mm. docs/PAGES.md, "The console and the widget column", says what goes in them.
 
 ## What the screen tells the add-on
 

@@ -9,6 +9,7 @@ import { answerDialogs } from "./helpers/dialogs";
 import { setMedia } from "./helpers/browser";
 import type { PageDocument, Screen } from "../src/types";
 import { useUiStore } from "../src/stores/ui";
+import { useInspectorStore } from "../src/stores/inspector";
 import { useScreenStore } from "../src/stores/screen";
 import { useSessionStore } from "../src/stores/session";
 import { useTopbarStore } from "../src/stores/topbar";
@@ -149,6 +150,18 @@ describe("one draft in both editor modes", () => {
     const before = JSON.stringify(doc.document);
     addTile('sensor.overflow');
     expect(JSON.stringify(doc.document)).toBe(before);
+  });
+  it('keeps the chosen cell chosen when a tile is refused there, and lets go of it when one is placed', async () => {
+    const insp = useInspectorStore(), slots = doc.editorLayout.grid.slots;
+    doc.selectedPageId = doc.document!.pages[1].id;
+    for (let i = 0; i < 5; i++) await addTile(`light.filling_${i}`);
+    insp.insert = { kind: 'cell', slot: slots * 2 - 1 };
+    await addTile('camera.door', { entity: 'camera.door', name: '', slot: 0, options: { size: 'full' } });
+    expect(doc.layout!.tiles.some((tile) => tile.entity === 'camera.door')).toBe(false);
+    expect(insp.insertAt).toBe(slots * 2 - 1);
+    await addTile('light.last');
+    expect(doc.layout!.tiles.find((tile) => tile.entity === 'light.last')!.slot).toBe(slots * 2 - 1);
+    expect(insp.insertAt).toBe(-1);
   });
   it('offers a new page for a tile the selected page has no room for, and puts it there on a yes', async () => {
     doc.selectedPageId = doc.document!.pages[1].id;

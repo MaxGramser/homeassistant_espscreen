@@ -5,8 +5,10 @@
 #ifdef SD_MOD_SECTIONS
 #include "runtime_tiles.h"
 #include "meter_paint.h"
+#include "mode_menu.h"
 #include "screen_motion.h"
 #include "spot_modes.h"
+#include "spot_view.h"
 
 #include <algorithm>
 #include <string>
@@ -24,7 +26,7 @@ static lv_obj_t *over = nullptr, *card = nullptr;
 static size_t tile = 0;
 static std::string entity;
 static std::vector<Key> keys;
-static int disc = 0;
+static mode_menu::Menu menu;
 static lv_timer_t *rest = nullptr;
 constexpr uint32_t REST_MS = 12000;  // nobody chose: the page comes back
 
@@ -49,6 +51,11 @@ static bool current(const rt::Tile &t, const std::string &mode) {
                        : !tile_controls::climate_off(t) && tile_controls::current_mode(t) == mode;
 }
 
+static std::string word_of(const rt::Tile &t, const std::string &mode) {
+  using namespace rt;
+  return mode == "off" ? std::string(tr(txt::ha_off)) : tile_controls::thermostat_mode_text(t, mode);
+}
+
 static void draw(lv_event_t *e) {
   const rt::Tile *t = shown();
   if (!t) return;
@@ -59,13 +66,13 @@ static void draw(lv_event_t *e) {
     const bool on = current(*t, k.mode), off = k.mode == "off";
     const uint32_t colour =
         off ? theme::hex(theme::OFF) : theme::foreground(tile_controls::thermostat_mode_color(*t, k.mode));
-    const int cx = k.at.x + k.at.w / 2;
-    meter_paint::rect(layer, a.x1 + cx - disc / 2, a.y1 + k.at.y, disc, disc, on ? colour : theme::hex(theme::KEY),
+    const int disc = menu.disc, x = menu.beside ? k.at.x : k.at.cx() - disc / 2;
+    meter_paint::rect(layer, a.x1 + x, a.y1 + k.at.y, disc, disc, on ? colour : theme::hex(theme::KEY),
                       LV_RADIUS_CIRCLE);
     const lv_font_t *icons = rt::tile_icon_font(), *words = rt::small_font;
     meter_card::Text m;
     m.s = off ? tile_controls::glyph::POWER : tile_controls::thermostat_mode_icon(*t, k.mode);
-    m.x = cx - disc / 2;
+    m.x = x;
     m.y = k.at.y + (disc - lv_font_get_line_height(icons)) / 2;
     m.w = disc;
     m.align = meter_card::CENTRE;
@@ -74,11 +81,12 @@ static void draw(lv_event_t *e) {
                        : off ? theme::hex(theme::INK)
                              : colour,
                        a.x1, a.y1);
-    using namespace rt;
-    m.s = off ? std::string(tr(txt::ha_off)) : tile_controls::thermostat_mode_text(*t, k.mode);
-    m.x = k.at.x;
-    m.y = k.at.y + disc + ui::px(6);
-    m.w = k.at.w;
+    const int gap = mode_menu::word_gap(menu.beside);
+    m.x = menu.beside ? x + disc + gap : k.at.x;
+    m.y = k.at.y + (menu.beside ? (disc - lv_font_get_line_height(words)) / 2 : disc + gap);
+    m.w = k.at.right() - m.x;
+    m.align = menu.beside ? meter_card::LEFT : meter_card::CENTRE;
+    m.s = spot_view::shortened(word_of(*t, k.mode), words, m.w);
     meter_paint::words(layer, m, words, on ? theme::hex(theme::INK) : theme::hex(theme::MUTED), a.x1, a.y1);
   }
 }
@@ -108,7 +116,7 @@ static void tapped(lv_event_t *e) {
   close();  // beside the keys: nothing chosen
 }
 
-bool open(size_t index, int x, int y) {
+bool open(size_t index, const ui::Rect &foot) {
   close();
   if (index >= rt::model.count || !rt::tile_grid) return false;
   const auto &t = rt::model.tiles[index];
@@ -122,36 +130,17 @@ bool open(size_t index, int x, int y) {
   tile = index;
   entity = t.entity;
   auto *parent = lv_obj_get_parent(rt::tile_grid);
-  const int W = lv_obj_get_width(parent), H = lv_obj_get_height(parent), edge = ui::px(12), pad = ui::px(18);
-  // A key a finger hits without looking, its word under it; as wide as the longest word, as many rows as that takes.
-  disc = std::max(ui::mm(11), ui::px(48));
+  const int W = lv_obj_get_width(parent), H = lv_obj_get_height(parent);
   int word = 0;
-  {
-    using namespace rt;
-    for (const auto &mode : modes)
-      word = std::max(
-          word, text_width(mode == "off" ? std::string(tr(txt::ha_off)) : tile_controls::thermostat_mode_text(t, mode),
-                           small_font));
-  }
-  const int n = int(modes.size()), room = W - 2 * edge - 2 * pad;
-  const int cell = std::min(std::max(disc, word) + ui::px(16), room);
-  const int most = std::max(1, room / cell);
-  const int rows = (n + most - 1) / most, across = (n + rows - 1) / rows;
-  const int tall = disc + ui::px(6) + lv_font_get_line_height(rt::small_font), step = tall + ui::px(16);
-  const int w = across * cell + 2 * pad, h = rows * step - ui::px(16) + 2 * pad;
-  for (int i = 0; i < n; ++i) {
-    const int row = i / across, in_row = std::min(across, n - row * across);
-    keys.push_back(
-        {modes[i], {pad + (across - in_row) * cell / 2 + (i % across) * cell, pad + row * step, cell, tall}});
-  }
+  for (const auto &mode : modes) word = std::max(word, rt::text_width(word_of(t, mode), rt::small_font));
+  menu = mode_menu::menu({int(modes.size()), word + 1, int(lv_font_get_line_height(rt::small_font)), W, H, foot.cx(),
+                          foot.y, foot.bottom()});
+  for (size_t i = 0; i < modes.size(); ++i) keys.push_back({modes[i], menu.key(int(i), int(modes.size()))});
   over = kit::box(parent, {{0, 0, W, H}, theme::SCRIM});
   lv_obj_add_flag(over, LV_OBJ_FLAG_FLOATING);
   lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_style_bg_opa(over, LV_OPA_40, 0);
-  card = kit::card(over,
-                   {std::clamp(x - w / 2, edge, std::max(edge, W - edge - w)),
-                    std::clamp(y, edge, std::max(edge, H - edge - h)), w, h},
-                   ui::px(28));
+  card = kit::card(over, menu.card, ui::px(28));
   lv_obj_add_event_cb(card, draw, LV_EVENT_DRAW_MAIN_END, nullptr);
   lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(over, LV_OBJ_FLAG_CLICKABLE);

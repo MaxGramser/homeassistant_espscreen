@@ -50,6 +50,26 @@ describe("what goes where", () => {
   });
 });
 
+describe("a console with more than its share", () => {
+  // Made elsewhere: four instruments beside a column, where the editor puts three, on a page without a free cell.
+  const crowded = (): Layout => ({ ...page(
+    tile("screen.clock", 0, "wide"), ...["climate.a", "light.a", "media_player.a"].map((id, n) => tile(id, 2 + n)), tile("vacuum.a", 7),
+    ...[12, 13, 14, 17, 18, 19, 22, 23, 24].map((slot) => tile(`switch.s${slot}`, slot))),
+  sections: [{ id: "w", title: "", place: "widgets", page: 0, row: 0, column: 0, columns: 2, rows: 5 }, { id: "c", title: "", place: "console", page: 0, row: 0, column: 2, columns: 3, rows: 2 }] }) as unknown as Layout;
+  const three = rules({ slots: (columns) => Math.min(3, columns) });
+  const slots = (layout: Layout) => Object.fromEntries(layout.tiles.map((one) => [one.entity, one.slot]));
+
+  it("does not stand in the way of a widget for the column", () => {
+    const before = crowded(), after = made(putIntoPlace(before, grid, tile("calendar.a", -1), "w", 10, three));
+    sound(after);
+    expect(slots(after)).toEqual({ ...slots(before), "calendar.a": 10 });
+  });
+  it("takes no fifth", () => {
+    const loose = tile("lock.a", -1);
+    expect(putIntoPlace(crowded(), grid, loose, "c", -1, three)).toEqual({ refused: "editor.places.console_full" });
+  });
+});
+
 describe("a page with places", () => {
   const full = () => page(...Array.from({ length: 25 }, (_, i) => tile(i < 6 ? `light.l${i}` : `switch.s${i}`, i)));
   it("makes room for the console and moves what no longer fits to a page of its own", () => {

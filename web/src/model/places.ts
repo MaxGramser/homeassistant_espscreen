@@ -192,8 +192,15 @@ export function seat(layout: Layout, grid: PageGrid, page: number, seats: Seats,
     const columns = grid.columns - wide, box = { row: 0, column: wide, columns, rows: room.rows };
     boxes.push({ id: seats.console.id, title: "", place: "console", ...(seats.console.light ? { light: true } : {}), page, ...box });
     cover(box);
-    const slots = room.slots(columns);
-    seats.console.tiles.forEach((tile, n) => { if (n < slots) entries.push({ tile: at(tile, 1, 1, grid), slot: base + wide + n }); else out.push(tile); });
+    // As many as the glass reads well with. Those that stand there already stay while the console keeps its width, also
+    // where they are more (a layout made elsewhere): an edit of something else never sends one away.
+    const before = (layout.sections ?? []).find((b) => b.id === seats.console!.id);
+    const own = before?.columns === columns ? tilesOfPlace(layout, before, grid) : [];
+    const most = Math.min(Math.max(room.slots(columns), own.length), columns * room.rows);
+    seats.console.tiles.forEach((tile, n) => {
+      if (n < most) entries.push({ tile: at(tile, 1, 1, grid), slot: base + wide + Math.floor(n / columns) * grid.columns + (n % columns) });
+      else out.push(tile);
+    });
   }
   // The rest of the page: its sections whole with their tiles, and its loose tiles, in reading order.
   const seated = [...(seats.widgets?.tiles ?? []), ...(seats.console?.tiles ?? [])];

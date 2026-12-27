@@ -4,10 +4,12 @@
 // card goes. What it knows nothing of: the ring, which only says where its key stands.
 #include <cstddef>
 
+#include "rect.h"
+
 namespace spot_modes {
-// Opens for the tile at `index`, its card near the point x, y of the glass. False where there is nothing to choose
-// between; a tap on the key then does what the device's power key does.
-bool open(size_t index, int x, int y);
+// Opens for the tile at `index`, its card near the key `foot` on the glass (mode_menu.h says where). False where there
+// is nothing to choose between; a tap on the key then does what the device's power key does.
+bool open(size_t index, const ui::Rect &foot);
 void close();
 bool visible();
 // The tile was drawn again: the choice shows what it says now.
