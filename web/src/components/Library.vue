@@ -42,6 +42,7 @@ import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
 import { addTile, startTile } from "../editor/tiles";
 import { addSection, sectionsOffered } from "../editor/sections";
+import { homeless, placeOffered, placeTakes } from "../editor/places";
 import { pageTitleShown } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
@@ -90,7 +91,7 @@ const pluginOf = (id: string) => pluginEntries.value.find((e) => e.id === id)?.p
 // (one outside a section; a section never holds another) or on the chosen page's first free cells, so a tile or a
 // section is one choice in one place. A search finds it by its name.
 const sectionOffered = computed(() => {
-  if (!sectionsOffered() || ui.filter || ui.room) return false;
+  if (!sectionsOffered() || ui.filter || ui.room || ui.place) return false;
   const query = ui.search.trim().toLowerCase();
   if (query && ![t("editor.sections.add"), t("editor.sections.untitled")].some((word) => word.toLowerCase().includes(query))) return false;
   const grid = doc.editorLayout.grid, slot = insp.insertAt;
@@ -104,6 +105,17 @@ function addSectionHere() {
   if (addSection(page, slot) && ui.phone) open.value = false;
 }
 const pagesOffered = computed(() => Math.min(doc.editorLayout.grid.pages, Math.max(8, (doc.document?.pages.length || 0) + 1)));
+// While a page's console or widget column is chosen, or a cell in it, the library shows what goes in there (model/places.ts).
+const chosenPlace = computed(() => {
+  const at = insp.insertAt, grid = doc.editorLayout.grid, blocks = doc.layout?.sections ?? [];
+  if (insp.inspector?.kind === "section") { const id = insp.inspector.id; return blocks.find((b) => b.id === id)?.place ?? ""; }
+  if (at < 0) return "";
+  const row = Math.floor((at % grid.slots) / grid.columns), column = at % grid.columns;
+  return blocks.find((b) => b.place && b.page === Math.floor(at / grid.slots) && row >= b.row && row < b.row + b.rows && column >= b.column && column < b.column + b.columns)?.place ?? "";
+});
+watch(chosenPlace, (place) => { ui.place = place; if (place) { ui.filter = ""; ui.room = ""; } });
+// Another page chosen, or a tile: the library is the page's again.
+watch(() => [doc.selectedPageId, insp.inspector?.kind === "tile"], () => { if (!chosenPlace.value) ui.place = ""; });
 const query = computed(() => ui.search.trim().toLocaleLowerCase());
 // What the search and the hide switch leave over (model/library.ts). The picker offers what a tile can show; camera and
 // image tiles need a board that draws pictures (app 0.2.66).
@@ -111,13 +123,15 @@ const query = computed(() => ui.search.trim().toLocaleLowerCase());
 // and the library no longer offers them.
 const entries = computed(() => [...pluginEntries.value, ...(inv.inventory.builtin || []).filter((item) => !/^screen\.page_\d+$/.test(item.id)), ...inv.inventory.entities]);
 const filterNow = computed<LibraryFilter>(() => ({ query: query.value, pages: pagesOffered.value, pictures: scr.pictures, textTiles: Boolean(scr.currentScreen?.text_tiles), callTiles: Boolean(scr.currentScreen?.call_tiles), energyTiles: Boolean(scr.currentScreen?.energy_tiles), todoLists: Boolean(scr.currentScreen?.todo_lists), hidePlaced: ui.hidePlaced, counts: chosen.value }));
-const base = computed(() => libraryBase(entries.value, filterNow.value));
+// A plugin's widget that lives in the column alone is offered where a page can have one.
+const fitting = computed(() => entries.value.filter((e) => (ui.place ? placeTakes(ui.place, e.id) : !homeless(e.id) || placeOffered("widgets") || placeOffered("console"))));
+const base = computed(() => libraryBase(fitting.value, filterNow.value));
 const pool = computed(() => base.value.filter((e) => !ui.room || e.area === ui.room));
 const matches = computed(() => libraryMatches(pool.value, ui.filter, query.value));
 // Nothing here for what is typed, because of a kind, a room or the hide switch: how many the whole library has for it.
-const elsewhere = computed(() => query.value && !matches.value.length && (ui.filter || ui.room || ui.hidePlaced)
+const elsewhere = computed(() => query.value && !matches.value.length && (ui.filter || ui.room || ui.hidePlaced || ui.place)
   ? libraryBase(entries.value, { ...filterNow.value, hidePlaced: false }).length : 0);
-function searchEverything() { ui.filter = ""; ui.room = ""; ui.hidePlaced = false; }
+function searchEverything() { ui.place = ""; ui.filter = ""; ui.room = ""; ui.hidePlaced = false; }
 // Browsing, the entities stand under their room, and the screen's own cards last; a search or a room is one list.
 const grouped = computed(() => !query.value && !ui.room);
 const allGroups = computed(() => libraryGroups(matches.value, grouped.value));
@@ -387,7 +401,8 @@ function showView(view: string) { ui.libraryView = view as LibraryView; open.val
 // Two sizes that come to the same cells on this screen (a grid of one column) stand once.
 const viewSegments = computed(() => {
   const grid = doc.editorLayout.grid, seen = new Set<string>();
-  const sizes = (["small", "wide", "large"] as const).map((view, at) => { const { columns, rows } = dimensions(shelfSizes()[at], grid); return { view, words: `${columns} × ${rows}` }; })
+  // In a page's place a thing has one size, the place's own.
+  const sizes = ui.place ? [] : (["small", "wide", "large"] as const).map((view, at) => { const { columns, rows } = dimensions(shelfSizes()[at], grid); return { view, words: `${columns} × ${rows}` }; })
     .filter((size) => !seen.has(size.words) && seen.add(size.words));
   return [{ value: "best", label: t("editor.library.tiles.best"), icon: "view-grid-outline" as const, title: t("editor.library.tiles.best_title") },
     ...sizes.map((size) => ({ value: size.view, label: size.words, title: t("editor.library.tiles.size_title", { size: size.words }) })),
@@ -460,6 +475,7 @@ function onResizeKey(e: KeyboardEvent) {
           @focus="searching = true" @blur="searching = false" @keydown="onSearchKey" />
         <kbd v-if="!ui.search && !searching" aria-hidden="true">/</kbd>
       </label>
+      <button v-if="ui.place" type="button" class="lib-place" id="library-place" :title="t('editor.places.show_all')" @click="ui.place = ''">{{ t(`editor.places.for_${ui.place}`) }}<Icon name="close" /></button>
       <span v-if="!open" class="lib-count">{{ t("editor.library.entities", count) }}</span>
       <UiSegmented v-if="!ui.phone" class="lib-view" :label="t('editor.library.tiles.view')" :model-value="viewShown" :segments="viewSegments" @update:model-value="showView" />
     </div>
@@ -572,4 +588,6 @@ function onResizeKey(e: KeyboardEvent) {
 .lib-extras-list { margin-top: 6px; }
 .ent-extra .av { opacity: 0.75; }
 .lib-view { flex: none; margin-left: auto; }
+.lib-place { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 550; white-space: nowrap; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.lib-place:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 </style>

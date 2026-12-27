@@ -8,7 +8,7 @@ import plugin_defaults
 import plugin_manifest as pm
 from build_failures import build_reason
 from i18n import t
-from plugins.known import version_tuple
+from plugins.known import Entry, version_tuple
 
 LOG = logging.getLogger('plugins')
 
@@ -35,6 +35,10 @@ class Fitting:
         # What the board brings itself (boards.json `features`): a plugin that brings it too would define its id twice.
         # A screen that had such a plugin before its board brought the feature leaves it out of its build (sidecar).
         if set(manifest['provides']) & set(core.SHAPES.get(core.board_of(screen), {}).get('features') or []):
+            return 'built_in'
+        # The same for a setting: a board with a Tap sound of its own needs no plugin for it, which would tick a second
+        # time and give the screen two switches of one name, and ESPHome builds no screen with those.
+        if {s['key'] for s in manifest['settings']} & set(core.SHAPES.get(core.board_of(screen), {}).get('catalog', {}).get('settings') or []):
             return 'built_in'
         # PSRAM: a board that draws camera pictures has it (features/camera.yaml is for PSRAM boards only).
         if manifest['requires']['psram'] and not screen.get('pictures') and not core.SHAPES.get(core.board_of(screen), {}).get('camera'):
@@ -139,10 +143,12 @@ class Fitting:
             self._settle_build(inbox, joined, ok, None if ok else reason or (build_reason(logs) if logs else 'build'),
                                getattr(running, 'log', None))
 
-    def start_with(self, file, node, board, chosen):
+    def start_with(self, file, node, board, chosen, built=None):
         """New screen made the profile `file` of a screen called `node`: what its wizard kept ticked of the plugins
         suggested for its board goes into its plugins file before the first build, and is kept with what was unticked
-        until Home Assistant has the screen (adopt_started). Only what suggest_for_board offers is taken."""
+        until Home Assistant has the screen (adopt_started). Only what suggest_for_board offers is taken.
+        `built`: what a prebuilt firmware has in it (docs/PREBUILT.md), [{id, version, ref, parts}], so the screen is known
+        to run those releases, also when the index offers a newer one since."""
         chosen = chosen if isinstance(chosen, dict) else {}
         offered = dict((entry.id, entry) for _, entry in self._suggested({'id': None, 'board': board}))
         listed = lambda key: [item for item in chosen.get(key) or [] if isinstance(item, str) and item in offered] \
@@ -152,9 +158,12 @@ class Fitting:
         records = []
         for plugin in add:
             entry = offered[plugin]
+            inside = next((one for one in built or [] if one.get('id') == plugin), None)
+            if inside and inside['ref'] != entry.ref:
+                entry = Entry(**{**entry.snapshot(), 'raw': {**entry.raw, 'version': inside['version']}, 'ref': inside['ref']})
             records.append({'id': entry.id, 'source': entry.source, 'repo': entry.repo, 'path': entry.path, 'ref': entry.ref,
                             'version': entry.version, 'values': {}, 'suggested': True, 'state': 'active',
-                            'parts': [part['id'] for part in entry.manifest['parts'] if part['default']],
+                            'parts': inside['parts'] if inside else [part['id'] for part in entry.manifest['parts'] if part['default']],
                             **({'repo_id': entry.repo_id} if entry.repo_id else {}),
                             'consent': {'permissions': pm.permission_hash(entry.manifest), 'at': int(time.time())}})
             self.keep_snapshot(entry)

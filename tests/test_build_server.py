@@ -26,6 +26,11 @@ if HAS_DEPS:
     from build_server import BuildServer, Failed, Fallback, Refused
 
 
+def untar(data):
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
+        return {member.name: tar.extractfile(member).read() for member in tar.getmembers()}
+
+
 def tarball(files):
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode='w:gz') as tar:
@@ -186,8 +191,8 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.server = BuildServer(self.data, version='2026.9.0')
         self.bundle_calls = []
 
-        async def bundle(profile, root, env, log):
-            self.bundle_calls.append(profile.name)
+        async def bundle(profile, root, env, log, symbols=False):
+            self.bundle_calls.append((profile.name, symbols))
             return tarball({'manifest.json': b'{"manifest_version": 1}', profile.name: b'esphome: {}'})
         self.original_bundle = build_server.server_build.make_bundle
         build_server.server_build.make_bundle = bundle
@@ -301,6 +306,26 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('INFO done', [line.strip() for line in logs])   # the colour codes, written out, are gone
         self.assertEqual(self.server.last['where'], 'server')
         self.assertIsNone(self.server.building)
+
+    async def test_with_debug_information_kept_the_elf_comes_back_where_a_crash_is_read(self):
+        from reports.crashes import Decoder
+        await self.paired()
+        await self.build()
+        self.assertEqual((self.server.view()['symbols'], self.server.view()['kept']), (False, []))
+        self.assertTrue(self.server.set_symbols(True)['symbols'])
+        self.assertTrue(BuildServer(self.data, version='2026.9.0').symbols)   # stored
+        await self.build(text='esphome: {name: again}')
+        self.assertEqual([symbols for _, symbols in self.bundle_calls], [False, True])
+        elf = self.server.symbols_of('kitchen')
+        self.assertEqual(elf.read_bytes(), ARTIFACTS['build/firmware.elf'])
+        self.assertEqual(Decoder(self.data).elf('kitchen'), elf)
+        self.assertEqual(self.server.view()['kept'], [{'name': 'kitchen', 'bytes': elf.stat().st_size}])
+        for other in ('..', '../kitchen', 'porch', ''):
+            self.assertIsNone(self.server.symbols_of(other))
+        # Off again: the next build leaves none, and the old one goes with its images.
+        self.server.set_symbols(False)
+        await self.build(text='esphome: {name: third}')
+        self.assertIsNone(self.server.symbols_of('kitchen'))
 
     async def test_a_flood_of_lines_leaves_the_app_its_turn(self):
         # A server that compiled ahead of a slow network sends hundreds of lines at once. An alarm waits for none of it:
@@ -545,6 +570,26 @@ class BundleTest(unittest.TestCase):
             # A screen without such plugins keeps ESPHome's bundle as it is.
             plain = tarball({'manifest.json': b'{}', 'k.yaml': b''})
             self.assertEqual(build_server.bundle_folder_plugins(plain, root, 'k'), plain)
+
+    def test_the_server_links_without_debug_symbols_and_the_screens_own_yaml_stays(self):
+        # Device Builder 1.30 packs the ELF twice and refuses over 256 MiB: every P4 build of ours was.
+        flag = 'build_flags: ["-Wl,--strip-debug"]'
+        text = 'substitutions:\n  A: "1"\n\nesphome:\n  name: "k"\n\npackages:\n  display: x\n'
+        bundle = tarball({'manifest.json': b'{}', 'k.yaml': text.encode(), 'secrets.yaml': b'a: b\n'})
+        files = untar(build_server.bundle.link_with(bundle, 'k.yaml', '-Wl,--strip-debug'))
+        self.assertEqual(files['k.yaml'].decode(), text.replace('esphome:\n', f'esphome:\n  {flag}\n'))
+        self.assertEqual((files['manifest.json'], files['secrets.yaml']), (b'{}', b'a: b\n'))
+        def flagged(text):
+            return build_server.bundle.with_link_flag(text, '-Wl,--strip-debug')
+        self.assertEqual(flagged('esphome: # mine\n\n  # the name\n    name: k\n'),
+                         f'esphome: # mine\n\n  # the name\n    {flag}\n    name: k\n')
+        # Build flags further on, of something else, are not the screen's own.
+        self.assertIn(flag, flagged('esphome:\n  name: k\n  platformio_options:\n    build_flags: [-DA]\n'))
+        # What it does not know it leaves alone, and the build goes as it is.
+        for other in ('esphome:\n  name: k\n  build_flags:\n    - -DA\n', 'esphome: !include e.yaml\n', 'packages:\n  a: b\n',
+                      'esphome:\napi:\n  port: 1\n'):
+            self.assertEqual(flagged(other), other)
+        self.assertEqual(build_server.bundle.link_with(bundle, 'other.yaml', '-Wl,--strip-debug'), bundle)
 
     def test_only_plain_files_inside_the_folder_are_staged(self):
         with tempfile.TemporaryDirectory() as folder:

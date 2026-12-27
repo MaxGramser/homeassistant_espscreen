@@ -5,17 +5,20 @@
 // the editor (model/tile-options.ts): this file only chooses among what they offer. Tested by library-tiles.test.ts.
 import { canonicalOptions, controlSets, displayChoices, optionsSave } from "../model/tile-options";
 import { besideOf, controlParts, growOrder, resolveControls, shelfOf, showcaseOf } from "../model/catalogue";
-import { dimensions } from "../model/layout";
+import { dimensions, sizeOf } from "../model/layout";
 import { presetsOf, starterPresets } from "../model/light-presets";
 import type { ShelfView } from "../model/library";
 import type { Size } from "../model/sizes";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
-import type { Tile } from "../types";
+import { useUiStore } from "../stores/ui";
+import type { SectionBlock, Tile } from "../types";
+import { placeSample } from "./places";
 import { startTile, tilePanel, tileSizeChoices } from "./tiles";
 
 /** One tile the library offers: the tile as it lands, its cells, and the controls it draws ("none" for none). */
-export type Sample = { size: Size; tile: Tile; columns: number; rows: number; controls: string };
+// `block`: a page's place it is shown in, while the library shows what goes in one (editor/places.ts).
+export type Sample = { size: Size; tile: Tile; columns: number; rows: number; controls: string; block?: SectionBlock };
 
 // The three sizes an entity is shown at, smallest first: one cell, a row of two, and two rows of two. A screen whose grid
 // has no 2 x 2 shows the tall one instead, and a size the screen or the type does not take is left out.
@@ -23,6 +26,8 @@ const SHOWN: Size[][] = [["single"], ["wide"], ["square", "tall"]];
 
 /** The tiles an entity can be on this screen, at the sizes the library shows. */
 export function samplesOf(id: string): Sample[] {
+  const place = useUiStore().place, inPlace = place ? placeSample(place, startTile(id)) : null;
+  if (inPlace) return [{ size: sizeOf(inPlace.tile), tile: inPlace.tile, columns: inPlace.columns, rows: inPlace.rows, controls: "none", block: inPlace.block }];
   const start = startTile(id), offered = tileSizeChoices(start), { grid } = useDocumentStore().editorLayout;
   const first = (start.options?.size as Size | undefined) ?? "single";
   const sample = (size: Size, tile: Tile): Sample => ({ size, tile, ...dimensions(size, grid), controls: resolveControls(tile) ?? "none" });
@@ -41,7 +46,7 @@ export function samplesOf(id: string): Sample[] {
  * draws it and the add-on saves it. They stand in the card with all sizes, never on the shelf. */
 export function besideSamples(id: string, samples = samplesOf(id)): Sample[] {
   const face = besideOf(id.split(".")[0]), start = startTile(id);
-  if (!face || !displayChoices(start, tilePanel(start)).some(([key]) => key === face)) return [];
+  if (useUiStore().place || !face || !displayChoices(start, tilePanel(start)).some(([key]) => key === face)) return [];
   return samples.flatMap((sample) => {
     const { size } = sample, options = { ...start.options, size, display: face } as NonNullable<Tile["options"]>;
     if (size === "single") delete options.size;

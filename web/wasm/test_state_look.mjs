@@ -62,7 +62,8 @@ async function screen(tiles) {
     const card = layout.cards.findIndex((c) => c.entity === entity);
     assert.ok(card >= 0, `${entity} is on the glass`);
     const own = layout.objects.filter((o) => o.card === card);
-    return { card: layout.objects.find((o) => o.id === layout.cards[card].object), icon: own.find((o) => o.icon),
+    const glyph = own.find((o) => o.icon);
+    return { circle: layout.objects.find((o) => o.id === glyph?.parent)?.bg, card: layout.objects.find((o) => o.id === layout.cards[card].object), icon: glyph,
       slider: own.find((o) => o.type === 'slider'), words: own.filter((o) => o.type === 'label' && !o.icon).map((o) => o.text) };
   };
 }
@@ -78,13 +79,15 @@ const more = await screen([
 // Home Assistant's grey itself (theme.h ha::GREY) and its amber (ha::AMBER) on a slider's fill.
 assert.equal(hex(more('light.slider_off').slider.fill), '#9e9e9e', 'the slider of a light that is off is grey');
 assert.equal(hex(more('light.slider_on').slider.fill), '#ffc107', 'the slider of a light that is on is its amber');
-assert.notEqual(hex(more('light.blue').icon.color), hex(on.color), 'a lamp that is on shows its own colour');
-assert.equal(hex(more('light.pale').icon.color), hex(on.color), 'a lamp too pale to lift keeps the amber of a lamp that is on');
+// What is on has its colour as a filled circle, the icon white on it.
+assert.equal(hex(on.color), '#ffffff', 'the icon of what is on is white');
+assert.notEqual(hex(more('light.blue').circle), hex(on.circle), 'a lamp that is on shows its own colour');
+assert.equal(hex(more('light.pale').circle), hex(on.circle), 'a lamp too pale to lift keeps the amber of a lamp that is on');
 const airco = more('climate.airco').words.find((w) => w !== 'Airco');
 assert.ok(airco?.startsWith('Off'), `an airco that is off says so first, before its temperatures (${airco})`);
 assert.ok(!airco.includes('21'), 'and shows no setpoint');
-// A card over the whole page is the card like every other, on or off: its state shows in its icon and controls.
+// A card over the whole page is the card like every other, on or off: its state shows in its icon, its controls and the tint of its card.
 const whole = await screen([{ entity: 'light.whole', name: 'Whole', state: 'on', a: { supported_color_modes: ['brightness'], brightness: 200 }, slot: 0, o: { size: 'full' } }]);
-assert.equal(hex(whole('light.whole').card.bg), '#ffffff', 'a light that is on over the whole page is a white card');
+assert.equal(hex(whole('light.whole').card.bg), hex(more('light.slider_on').card.bg), 'a light that is on over the whole page has the tint of every card that is on');
 
 console.log('state look: off is grey and the bulb crossed out, on is coloured, every domain alike; sliders, lamp colours, an airco, a whole page');

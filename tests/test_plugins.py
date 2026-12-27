@@ -3035,7 +3035,7 @@ class Builds(unittest.IsolatedAsyncioTestCase):
     def manager(self):
         manager = type('M', (), {})()
         manager.updates = type('U', (), {'resolve': lambda self, screen, profiles=None: (screen['id'] + '.yaml', '10.0.0.1')})()
-        manager.firmware = type('F', (), {'job': None, 'logs': [], 'profile_names': lambda self: [],
+        manager.firmware = type('F', (), {'job': None, 'logs': [], 'takes_prebuilt': lambda self, data: False, 'profile_names': lambda self: [],
                                           'check': lambda self, data: None})()
         manager.build_queue = BuildQueue(manager)
         self.gate = asyncio.Event()

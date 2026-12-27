@@ -41,6 +41,7 @@
 #include <cstdint>
 #include <cstdio>
 #include "one_timer.h"
+#include "room_light.h"
 #include "screen_power.h"
 #include "screen_settings.h"
 
@@ -50,6 +51,8 @@ namespace screen_standby {
 constexpr uint32_t QUIET_MS = 60000;
 // The backlight's way down into standby is slow, its way up quick: a wake must be seen at once.
 constexpr int FADE_OUT_MS = 1500, FADE_IN_MS = 200;
+// The glass following the light in the room (room_light.h): slow enough that nobody sees it step.
+constexpr int ROOM_FADE_MS = 1500;
 
 // The wakes that are no finger, by name (wake_from).
 enum class Wake : uint8_t {
@@ -141,7 +144,7 @@ class Standby {
   void show() {
     if (dimmed_ && !screen_settings::current.standby_enabled && !hand_) dimmed_ = false;
     const bool keeps = glass.keeps();
-    const int level = dimmed_ ? glass.standby_level() : static_cast<int>(screen_settings::current.brightness);
+    const int level = light_level();
     glass.light(level, dimmed_ ? FADE_OUT_MS : FADE_IN_MS);
     // Dark (a level of 0), or at rest on a glass that keeps its picture: the power saving of screen_power.h, once the
     // backlight has faded out. ESPHome puts its own Wi-Fi mode back when it connects again, so a screen that is saving
@@ -157,6 +160,14 @@ class Standby {
     if (keeps) glass.calm(dimmed_);
     glass.overlay(dimmed_);
     glass.saver(dimmed_ && (level > 0 || keeps));
+  }
+
+  // The light in the room changed (room_light::ask): the backlight goes along and nothing else does. A dark glass stays
+  // dark, and what holds the glass lit (an alert that blinks, a ring, an alarm's keypad) keeps its light: show() brings
+  // the new level within the minute, an alert's own end at once (alert_life.h).
+  void room_light_changed() {
+    if (glass.owned()) return;
+    if (const int level = light_level()) glass.light(level, ROOM_FADE_MS);
   }
 
   // ---- out of standby ----
@@ -178,7 +189,7 @@ class Standby {
     lit(now);
     if (glass.keeps()) glass.calm(false);
     const bool from_saver = glass.saver_wake();
-    glass.light(static_cast<int>(screen_settings::current.brightness), from_saver ? 0 : FADE_IN_MS);
+    glass.light(room_light::awake(), from_saver ? 0 : FADE_IN_MS);
     glass.overlay(false);
     // Not the alarm's card: whatever else comes, a page Home Assistant opens or an alert, never takes the keypad away
     // from someone typing the code (glass_owner.h).
@@ -300,6 +311,8 @@ class Standby {
   enum Wait : uint8_t { NEXT_PASS, POWER, WAITS };
   one_timer::Waits<WAITS> waits_;
   bool sorting_ = false;  // inside due(): it asks once, at its end
+
+  int light_level() const { return dimmed_ ? glass.standby_level() : room_light::awake(); }
 
   void ask(uint32_t now) { waits_.ask(now, glass.later); }
   void wait(Wait which, uint32_t ms, uint32_t now) {

@@ -55,6 +55,7 @@ inline Sound read(const uint8_t *data, size_t size) {
       samples = true;
       if (format) break;
     }
+    if (length > size - body) break;  // nothing follows a chunk that runs past the file (and the sum below would wrap)
     at = body + length + (length & 1);  // chunks are padded to an even length
   }
   if (!format || !samples) return s;

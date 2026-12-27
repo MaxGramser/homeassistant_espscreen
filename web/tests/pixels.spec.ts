@@ -29,11 +29,19 @@ describe("the firmware's pixels", () => {
     expect(words(frame)).toEqual(before);
   });
 
+  it("leaves the console its round corner and its foot where an instrument stood", () => {
+    vi.stubGlobal("ImageData", class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} });
+    // A console (1) with a round corner on the page (0) and a softened foot (2); 7 is what the instrument draws.
+    const rows = ["1111111", "1177711", "1171711", "1177711", "1177711", "0117111", "0011111", "0002222"];
+    const bare = without(image(7, 8, (x, y) => Number(rows[y]![x])), [{ x: 0, y: 0, w: 7, h: 8, clear: true }]);
+    expect(words(bare).join("").match(/.{7}/g)).toEqual(["1111111", "1111111", "1111111", "1111111", "1111111", "0111111", "0011111", "0002222"]);
+  });
+
   it("is the one way a drawn glass reaches a canvas", () => {
     // A canvas drawn from another canvas is only ever the last step, onto what is looked at (CanvasPicture.vue), or the
     // copy under a drag.
-    const files = [...readdirSync("src/components").map((file) => `components/${file}`), "stores/faces.ts", "wasm/saver.ts", "drag.ts"].filter((file) => /\.(vue|ts)$/.test(file));
+    const files = [...readdirSync("src/components").map((file) => `components/${file}`), "stores/faces.ts", "wasm/saver.ts", "drag/ghost.ts"].filter((file) => /\.(vue|ts)$/.test(file));
     const drawing = files.filter((file) => /drawImage\(/.test(readFileSync(`src/${file}`, "utf8")));
-    expect(drawing.sort()).toEqual(["components/CanvasPicture.vue", "drag.ts"]);
+    expect(drawing.sort()).toEqual(["components/CanvasPicture.vue", "drag/ghost.ts"]);
   });
 });

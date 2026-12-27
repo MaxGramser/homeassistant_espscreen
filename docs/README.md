@@ -53,7 +53,7 @@
 - [JC8048W550.md](JC8048W550.md): the Guition JC8048W550C_I, 5 inch.
 - [JC1060P470.md](JC1060P470.md): the Guition JC1060P470 and its V2, 7 inch, ESP32-P4.
 - [JC8012P4A1.md](JC8012P4A1.md): the Guition JC8012P4A1, 10.1 inch, ESP32-P4, with its V2 and V3.
-- [TAB5.md](TAB5.md): the M5Stack Tab5, 5 inch, ESP32-P4, for the confirmed ST7121 variant.
+- [TAB5.md](TAB5.md): the M5Stack Tab5, 5 inch, ESP32-P4, and which of its three display controllers yours has.
 - [WAVESHARE35.md](WAVESHARE35.md): the Waveshare ESP32-S3-Touch-LCD-3.5.
 - [WAVESHARE28.md](WAVESHARE28.md): the Waveshare ESP32-S3-Touch-LCD-2.8, V1.
 - [WT32SC01PLUS.md](WT32SC01PLUS.md): the Wireless-Tag WT32-SC01 Plus, 3.5 inch.
@@ -97,7 +97,7 @@
 - [PROFILES.md](PROFILES.md): how a screen's YAML is put together from the core, looks, features and board files.
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
-- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do, its colours and how it reaches the screen.
+- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do on it and on any other tile, its colours and how it reaches the screen.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
 - [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
   sizes and labels tiles per screen, and the places a change of it touches.
@@ -123,6 +123,7 @@
   build is followed.
 - [TILE_MEMORY.md](TILE_MEMORY.md): how many tiles and pages a board holds, and the memory budget that says how many a
   layout really takes.
+- [PREBUILT.md](PREBUILT.md): the firmware GitHub builds ahead for the recommended boards, and the passport that makes it one screen's own
 - [FLASH_LAYOUT.md](FLASH_LAYOUT.md): the partition table of a board with 4 MB of flash, and how a screen gets it
   without losing its settings (the technical side of UPDATING_4MB_SCREENS.md).
 - [PICTURES.md](PICTURES.md): every picture a screen shows as one system: the three routes, the one question a
@@ -130,6 +131,8 @@
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
 - [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
   content on the port of the pictures, and adding a kind of file (a recipe).
+- [FONTS_IN_FLASH.md](FONTS_IN_FLASH.md): why letters and icons stay in the flash on a screen that runs from PSRAM, and
+  how one is read the moment it is drawn
 - [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
   the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
   hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).

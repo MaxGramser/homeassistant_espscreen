@@ -1,25 +1,34 @@
 # M5Stack Tab5
 
-The M5Stack Tab5 is sold with one of two display and touch controllers, the ST7121 or the ST7123. They need a different
-start sequence, and the wrong one leaves the screen black with its backlight on, without an error. The label on the back
-is not a reliable guide. The factory firmware's USB log says which one a unit has:
+The M5Stack Tab5 is sold with one of three display controllers. The first ones, made until October 2025, have an
+ILI9881C with a GT911 beside it for the touch; the later ones have an ST7121 or an ST7123, which do both. They need a
+different start sequence, and the wrong one leaves the screen black with its backlight on, without an error. The label
+on the back is not a reliable guide. The factory firmware's USB log says which one a unit has:
 
 ```text
+Detected GT911 touch controller, using ILI9881C display
 Detected ST7121 touch controller (FW version: 1), using ST7121 display
 Detected ST7123 touch controller (FW version: 3)
 ```
 
 The first reported unit has an ESP32-P4 eco2 at chip revision v1.3, 16 MB SPI flash and 32 MB PSRAM. The screen is
-720 × 1280 pixels, used as a 1280 × 720 landscape layout. The board file selects ESPHome's `M5STACK-TAB5-ST7121` or
-`M5STACK-TAB5-ST7123` MIPI-DSI model through its `DISPLAY_MODEL` substitution (`ST7121` or `ST7123`). The touch uses
-ESPHome's `st7123` platform for both controllers.
+720 × 1280 pixels, used as a 1280 × 720 landscape layout. The board file takes the display and the touch from
+`packages/hardware/tab5-lcd/`, by its `DISPLAY_MODEL` substitution:
+
+| `DISPLAY_MODEL` | ESPHome's display model | Touch |
+|---|---|---|
+| `ST7121` (the default) | `M5STACK-TAB5-ST7121` | `st7123` |
+| `ST7123` | `M5STACK-TAB5-ST7123` | `st7123` |
+| `ILI9881C` | `M5STACK-TAB5` | `gt911` |
 
 ## Install and test
 
 The Tab5 is listed as a new board after successful hardware testing. In **New screen**, choose **M5Stack Tab5**, then
-the display controller: **ST7121** (the default) or **ST7123**. If the screen stays black with its backlight on after
-the install, build it again with the other one. The ST7123 was confirmed by two owners (GitHub #240), first through an
-Override YAML that changed only the display model.
+the display controller: **ST7121** (the default), **ST7123**, or **ILI9881C** for a Tab5 made until October 2025. If the
+screen stays black with its backlight on after the install, build it again with another one. The ST7123 was confirmed by
+two owners (GitHub #240), first through an Override YAML that changed only the display model. The ILI9881C (GitHub #622)
+is ESPHome's own configuration of the first Tab5, with the timings of M5Stack's firmware; it has not been seen on such
+a Tab5 with Tessera yet.
 
 In Tessera, the screen's board label comes from its **Screen board** diagnostic and should identify the Tab5 (`tab5`).
 If it identifies another board, such as the CYD, reinstall the screen using the **M5Stack Tab5** profile so its firmware

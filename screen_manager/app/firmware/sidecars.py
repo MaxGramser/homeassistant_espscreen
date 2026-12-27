@@ -116,6 +116,7 @@ class Sidecars:
             refuse('substitutions_in_profile', names=', '.join(clash))
         # The sidecar first: a profile must never include a file that isn't there.
         atomic.write_text(path, content)
+        self.quick.discard(profile.name)   # an override goes into a build of its own only (docs/PREBUILT.md)
         self._attach(profile, 'local_overrides', path.name)
         return self.override(profile.name)
 

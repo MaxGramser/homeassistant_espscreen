@@ -4,7 +4,7 @@
 // pointer is followed on the whole document, and while it drags a finger does not scroll the page. The click the browser
 // sends after a drag is no click (suppressClick). Its listeners and its timer live only while a press does, and go with
 // the component or scope that made it, so a drawer that closes while a row is held lets go of the page.
-// The mockup's own drag (drag.ts) takes the same numbers; it captures the pointer on the card, which a directive does.
+// The mockup's own drag (drag/index.ts) takes the same numbers; it captures the pointer on the card, which a directive does.
 import { tryOnScopeDispose, useEventListener, useTimeoutFn } from "@vueuse/core";
 import { shallowRef } from "vue";
 import { useGesture } from "./useGesture";

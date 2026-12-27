@@ -699,8 +699,8 @@ inline std::vector<const lv_font_t *> face_steps() {
   return out;
 }
 
-// Whether a font has every glyph of `s`: the setpoint's step has no colon, and a time in it showed a box (firmware
-// preview, 2026-12-10).
+// Whether a font has every glyph of `s`, so a text of another kind than a time never shows a box. Every digit font has
+// what a time needs (tests/test_font_set.py).
 inline bool draws(const lv_font_t *f, const std::string &s) {
   lv_font_glyph_dsc_t g;
   for (char c : s)
@@ -1704,6 +1704,8 @@ bool has_seconds(Face face) {
     if (strcmp(key, KEYS[face]) == 0) return true;
   return false;
 }
+
+bool to_edges(Face face) { return face == RIM || face == FAN; }
 
 void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &k, const esphome::ESPTime &now,
                const SunTimes &day, bool seconds) {

@@ -697,10 +697,8 @@ inline void media_placeholder_paint(lv_obj_t *icon, const Tile &t, const CardPar
   set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(theme::soft(media_ink(), media_face.ground, 120)));
   const std::string glyph = part.value.empty() ? std::string(icon_for(t)) : part.value;
   if (glyph == lv_label_get_text(icon)) return;
-  set_font(icon,
-           big_icon_font && font_has(big_icon_font, glyph) && lv_font_get_line_height(big_icon_font) <= media_art_rect.h
-               ? big_icon_font
-               : tile_icon_font());
+  const lv_font_t *const large = large_icon_face(glyph);
+  set_font(icon, large && lv_font_get_line_height(large) <= media_art_rect.h ? large : tile_icon_font());
   lv_label_set_text(icon, glyph.c_str());
   center_icon(icon);
 }

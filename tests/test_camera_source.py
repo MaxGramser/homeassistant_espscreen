@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import re
 import sys
 import time
 import unittest
@@ -22,6 +23,38 @@ def jpeg(width, height, **options):
     out = io.BytesIO()
     Image.new('RGB', (width, height), (40, 120, 200)).save(out, 'JPEG', **options)
     return out.getvalue()
+
+
+def home_assistant(answer):
+    """A websocket of Home Assistant's (link.websocket): `answer(socket, data)` for each message sent, and what it says
+    with `socket.say` is what the app reads."""
+    class Message:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return self.data
+
+    class Socket:
+        def __init__(self):
+            self.said = asyncio.Queue()
+
+        def say(self, **data):
+            self.said.put_nowait(Message(data))
+
+        async def send_json(self, data):
+            await answer(self, data)
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            return await self.said.get()
+
+    @contextlib.asynccontextmanager
+    async def websocket():
+        yield Socket()
+    return websocket
 
 
 class Picture:
@@ -307,7 +340,7 @@ class WaitForWebRTC(unittest.TestCase):
         WebRTC again every WEBRTC_RETRY_SECONDS while it is watched, its snapshots going on meanwhile; only the first
         failure is in the log, and one line says when it works again."""
         async def main():
-            fetched, quiet_asked = [], []
+            fetched, quiet_asked, shown = [], [], []
 
             async def fetch(entity):
                 fetched.append(asyncio.get_running_loop().time())
@@ -322,6 +355,7 @@ class WaitForWebRTC(unittest.TestCase):
                 if len(quiet_asked) < 3:
                     return False
                 await take('video', object())
+                shown.append(source.frame.video)
                 return True
             source.rtc = rtc
             saved = (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
@@ -334,16 +368,17 @@ class WaitForWebRTC(unittest.TestCase):
             finally:
                 (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
                  camera_source.webrtc_here) = saved
-            return fetched, quiet_asked, logged.output, source
+            return fetched, quiet_asked, logged.output, source, shown
 
-        fetched, quiet_asked, output, source = asyncio.run(main())
+        fetched, quiet_asked, output, source, shown = asyncio.run(main())
         self.assertEqual(quiet_asked, [False, True, True])
         works = [line for line in output if 'WebRTC works again' in line]
         self.assertEqual(len(works), 1, output)
         self.assertIn('Live camera.door: WebRTC works again at try 3, after', works[0])
         # Snapshots between the tries and during the last one, at the snapshots' pace, not a still every 2 s.
         self.assertGreater(len(fetched), 10)
-        self.assertIsNotNone(source.frame.video)
+        self.assertIsNotNone(shown[0])
+        self.assertIsNone(source.frame, 'a camera nobody watches keeps no picture')
 
     def test_the_sounds_own_session_ends_when_the_pictures_bring_the_sound(self):
         """A tile first (pictures without sound), then the full view with sound: the listener's own sound session goes,
@@ -379,26 +414,14 @@ class WaitForWebRTC(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
     def test_a_refused_offer_gives_way_at_once(self):
-        class Message:
-            def json(self):
-                return {'id': 1, 'type': 'result', 'success': False,
-                        'error': {'message': 'Camera does not support WebRTC'}}
-
         sent = []
 
-        class Socket:
-            async def send_json(self, data):
-                sent.append(asyncio.get_running_loop().time())
+        async def answer(socket, data):
+            sent.append(asyncio.get_running_loop().time())
+            # Both questions refused, as Home Assistant does for a camera without WebRTC.
+            socket.say(id=data['id'], type='result', success=False, error={'message': 'Camera does not support WebRTC'})
 
-            def __aiter__(self):
-                async def messages():
-                    yield Message()
-                    await asyncio.sleep(60)
-                return messages()
-
-        @contextlib.asynccontextmanager
-        async def websocket():
-            yield Socket()
+        websocket = home_assistant(answer)
 
         async def main():
             source = camera_source.Source(live_stream.LiveFeed(None, websocket, lambda e: True), 'camera.door', True)
@@ -406,7 +429,7 @@ class WaitForWebRTC(unittest.TestCase):
             with self.assertLogs('camera_source', 'INFO') as logged:
                 gave = await source.rtc(('video',), None, lambda: True)
             done = asyncio.get_running_loop().time()
-            return gave, sent[0] - started, done - sent[0], logged.output
+            return gave, sent[-1] - started, done - sent[-1], logged.output
 
         gave, offering, refused, output = asyncio.run(main())
         self.assertFalse(gave)
@@ -415,6 +438,272 @@ class WaitForWebRTC(unittest.TestCase):
         self.assertLess(offering, 1.5)
         self.assertLess(refused, 1.5)
         self.assertTrue(any('Camera does not support WebRTC' in line for line in output), output)
+
+    def test_only_a_camera_with_a_data_channel_gets_more_than_was_asked(self):
+        self.assertEqual(camera_rtc.offered(('video',), None), ('video',))
+        self.assertEqual(camera_rtc.offered(('video', 'audio'), None), ('video', 'audio'))
+        for kinds in (('video',), ('video', 'audio'), ('audio',)):
+            self.assertEqual(camera_rtc.offered(kinds, 'dataSendChannel'), ('audio', 'video'))
+
+    def play(self, kinds, config, google=False):
+        """One session against a camera of aiortc's own that sends picture and sound, until each of `kinds` came three
+        times: (the offer's media in order, the kinds taken, the session). `config` is get_client_config's result; `google`
+        answers as Google does: candidates without a foundation, in the answer and one more on its own, and H.264 sent on
+        the offer's 101 while the answer names it 99 (aiortc #1486)."""
+        from aiortc import RTCPeerConnection, RTCSessionDescription
+        from aiortc.mediastreams import AudioStreamTrack, VideoStreamTrack
+        offers, taken = [], []
+
+        async def main():
+            camera = RTCPeerConnection()
+
+            async def answer(socket, data):
+                if data['type'] == 'camera/webrtc/get_client_config':
+                    if config is None:  # a Home Assistant from before the question
+                        socket.say(id=data['id'], type='result', success=False, error={'code': 'unknown_command'})
+                    else:
+                        socket.say(id=data['id'], type='result', success=True, result=config)
+                    return
+                offers.append([line[2:].split()[0] for line in data['offer'].splitlines() if line.startswith('m=')])
+                await camera.setRemoteDescription(RTCSessionDescription(data['offer'], 'offer'))
+                for kind, track in (('audio', AudioStreamTrack), ('video', VideoStreamTrack)):
+                    if kind in offers[0]:
+                        camera.addTrack(track())
+                if google:
+                    video = next(each for each in camera.getTransceivers() if each.kind == 'video')
+                    video._codecs = [codec for codec in video._codecs if codec.payloadType in (101, 102)]
+                await camera.setLocalDescription(await camera.createAnswer())
+                socket.say(id=data['id'], type='result', success=True, result=None)
+                said = camera.localDescription.sdp
+                if google:
+                    said = re.sub(r'(?m)^a=candidate:\S+', 'a=candidate:', said)
+                    self.assertIn('a=candidate: 1 udp ', said)
+                    if re.search(r'(?m)^m=video .* 99 ', data['offer']):
+                        said = re.sub(r'(?m)^(m=video .*SAVPF) .*$', r'\1 99 100', said)
+                        said = re.sub(r'(?m)^(a=(?:rtpmap|fmtp|rtcp-fb):)10([12])', lambda m: m[1] + {'1': '99', '2': '100'}[m[2]], said)
+                        said = said.replace('apt=101', 'apt=99')
+                socket.say(id=data['id'], type='event', event={'type': 'answer', 'answer': said})
+                if google:
+                    late = re.search(r'(?m)^a=(candidate: 1 udp .*?)\r?$', said)[1]
+                    socket.say(id=data['id'], type='event', event={
+                        'type': 'candidate', 'candidate': {'candidate': late, 'sdpMid': '0', 'sdpMLineIndex': 0}})
+
+            async def take(kind, frame):
+                taken.append(kind)
+
+            source = camera_source.Source(live_stream.LiveFeed(None, home_assistant(answer), lambda e: True), 'camera.nest', True)
+            source.watch = frame_watch.FrameWatch('camera.nest')
+            session = camera_rtc.Session(source, kinds, take, lambda: any(taken.count(kind) < 3 for kind in kinds))
+            try:
+                await asyncio.wait_for(session.run(), 30)
+            finally:
+                await camera.close()
+            return session
+
+        session = asyncio.run(main())
+        return offers[0], set(taken), session
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_a_nest_camera_gets_audio_video_and_a_data_channel_in_that_order(self):
+        # GitHub #611: Google refuses any other offer, whatever of it a screen wants.
+        for kinds in (('video',), ('video', 'audio'), ('audio',)):
+            with self.subTest(kinds=kinds):
+                offer, taken, session = self.play(kinds, {'configuration': {}, 'dataChannel': 'dataSendChannel'})
+                self.assertEqual(offer, ['audio', 'video', 'application'])
+                self.assertEqual(taken, set(kinds), 'a track nobody asked for goes to no one')
+                self.assertEqual(len(session.drains), 2 - len(kinds))
+                if 'video' in kinds:  # the frame watch counts the pictures' receiver, not the sound's before it
+                    self.assertEqual(session.receiver.track.kind, 'video')
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_a_nest_camera_plays_though_googles_candidates_have_no_foundation(self):
+        # GitHub #611: "invalid literal for int() with base 10: 'udp'", and the tile stayed black.
+        _, taken, _ = self.play(('video',), {'configuration': {}, 'dataChannel': 'dataSendChannel'}, google=True)
+        self.assertEqual(taken, {'video'})
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_only_a_camera_with_a_data_channel_gets_one_h264_and_starts_with_a_larger_buffer(self):
+        async def offer(channel):
+            source = camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.nest', True)
+            session = camera_rtc.Session(source, ('video',), None, None)
+            session.connect(channel)
+            try:
+                await session.connection.setLocalDescription(await session.connection.createOffer())
+                told = await session.how_far()
+                video = next(each for each in session.connection.getTransceivers() if each.kind == 'video')
+                return (session.connection.localDescription.sdp.count(' H264/90000'),
+                        video.receiver._RTCRtpReceiver__jitter_buffer.capacity, told)
+            finally:
+                await session.connection.close()
+
+        nest, other = asyncio.run(offer('dataSendChannel')), asyncio.run(offer(None))
+        self.assertEqual(nest[:2], (1, 512))
+        self.assertEqual(other[:2], (2, 128))
+        self.assertEqual(nest[2], 'connection new, ICE new, 0 packets came, 0 read as video and 0 as sound')
+
+    def test_only_an_empty_foundation_is_filled_in(self):
+        google = 'candidate: 1 udp 2113939711 192.0.2.1 19305 typ host generation 0'
+        other = 'candidate:842163049 1 udp 1677729535 192.0.2.2 46154 typ srflx raddr 10.0.0.2 rport 46154'
+        self.assertEqual(camera_rtc.with_foundation(google), google.replace('candidate:', 'candidate:0'))
+        self.assertEqual(camera_rtc.with_foundation(other), other)
+        answer = f'v=0\r\na={google}\r\na={other}\r\na=end-of-candidates\r\n'
+        self.assertEqual(camera_rtc.with_foundation(answer), answer.replace('candidate: 1', 'candidate:0 1'))
+
+    @unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+    def test_any_other_camera_gets_the_offer_it_had(self):
+        for config in ({'configuration': {}}, None):
+            with self.subTest(config=config):
+                offer, taken, session = self.play(('video',), config)
+                self.assertEqual((offer, taken, session.drains), (['video'], {'video'}, []))
+
+
+@unittest.skipUnless(importlib.util.find_spec('aiortc'), 'needs aiortc (the app has it)')
+class LargePictures(unittest.TestCase):
+    """The buffer a camera's pictures come in through (picture_buffer.py, GitHub #540)."""
+
+    def play(self, sizes, lost=(), first=65000, free=None):
+        """The camera's pictures of `sizes` packets through a buffer: (the pictures that came out whole, how many came out
+        in all, the key frames asked for, the room it has at the end). `lost`: packets that never come, or by number the
+        packet they come after. The numbers go over the end of 16 bits, as a camera's do."""
+        from aiortc.rtp import RtpPacket
+        import picture_buffer
+        grown = []
+        buffer = picture_buffer.PictureBuffer(grown=grown.append, free=lambda: free)
+        packets = [(picture, part) for picture, size in enumerate(sizes) for part in range(size)]
+        order = [at for at in range(len(packets)) if at not in lost]
+        for at, after in (lost.items() if isinstance(lost, dict) else ()):
+            order.insert(order.index(after) + 1, at)
+        out, asked = [], 0
+        for at in order:
+            picture, part = packets[at]
+            packet = RtpPacket(payload_type=99, sequence_number=(first + at) & 0xffff, timestamp=picture * 3600)
+            packet._data = b'%d.%d ' % (picture, part)
+            pli, frame = buffer.add(packet)
+            asked += pli
+            if frame is not None:
+                out.append((frame.timestamp // 3600, frame.data.split()))
+        self.assertEqual(grown, [2 ** n for n in range(8, buffer.capacity.bit_length())])
+        whole = [picture for picture, parts in out if parts == [b'%d.%d' % (picture, part) for part in range(sizes[picture])]]
+        return whole, len(out), asked, buffer.capacity
+
+    def test_a_key_frame_of_any_size_comes_out_whole(self):
+        # The first packet of the next picture says that one is whole, so it needs room too; the last picture waits for it.
+        for size, room in ((127, 128), (128, 256), (129, 256), (200, 256), (800, 1024), (2000, 2048)):
+            with self.subTest(size=size):
+                sizes = ([size] + [4] * 49) * 3
+                self.assertEqual(self.play(sizes), (list(range(149)), 149, 0, room))
+
+    def test_what_aiortc_did_with_it(self):
+        # Fails once aiortc's own buffer takes it: then this one may go (screen_manager/requirements.txt).
+        import picture_buffer
+        from unittest import mock
+        with mock.patch.object(picture_buffer.PictureBuffer, 'one_picture', lambda self: False):
+            whole, _, asked, _ = self.play([4] * 5 + [200] + [4] * 49)
+        self.assertNotIn(5, whole)
+        self.assertGreater(asked, 0)
+
+    def test_a_small_camera_that_loses_a_packet_keeps_its_small_buffer(self):
+        # A larger one would hold its picture still for longer.
+        whole, _, asked, room = self.play([4] * 200, lost=(202,))
+        self.assertEqual((room, asked), (128, 1))
+        self.assertEqual(whole[-1], 198)
+        self.assertLess(len([picture for picture in range(199) if picture not in whole]), 128 // 4 + 1)
+
+    def test_a_packet_of_a_large_picture_sent_again_is_in_time(self):
+        sizes = [4] * 5 + [300] + [4] * 49
+        self.assertEqual(self.play(sizes, lost={60: 160}), (list(range(54)), 54, 0, 512))
+
+    def test_it_gives_what_aiortcs_own_gives(self):
+        # The same pictures, key frames asked for and packets held, step by step, with packets lost, late and twice.
+        import random
+        from aiortc.jitterbuffer import JitterBuffer
+        from aiortc.rtp import RtpPacket
+        import picture_buffer
+        for seed in range(40):
+            dice = random.Random(seed)
+            packets, number = [], dice.randrange(1 << 16)
+            for picture in range(120):
+                for part in range(dice.choice((1, 3, 9, 40))):
+                    packet = RtpPacket(payload_type=99, sequence_number=number & 0xffff, timestamp=picture * 3600)
+                    packet._data = b'%d.%d ' % (picture, part)
+                    packets.append(packet)
+                    number += 1 if dice.random() > 0.002 else dice.choice((90, 300, 5000, 40000))
+            order = [at + dice.choice((0, 0, 0, 0, 3, 30)) for at in range(len(packets))]
+            packets = [packets[at] for at in sorted(range(len(packets)), key=order.__getitem__) if dice.random() > 0.01]
+            packets += packets[-3:]
+            own = JitterBuffer(capacity=128, is_video=True)
+            ours = picture_buffer.PictureBuffer(free=lambda: 0)
+            for step, packet in enumerate(packets):
+                (asked, frame), (asks, picture) = own.add(packet), ours.add(packet)
+                self.assertEqual((asked, frame and (frame.timestamp, frame.data), own._origin, own._packets),
+                                 (asks, picture and (picture.timestamp, picture.data), ours._origin, ours._packets), (seed, step))
+
+    def test_each_packet_is_looked_at_once(self):
+        # aiortc's own looks at all it holds for every packet: 2000 of them made the app stand still.
+        import picture_buffer
+        looked = []
+
+        class Counted(list):
+            def __getitem__(self, at):
+                looked.append(at)
+                return super().__getitem__(at)
+        buffer = picture_buffer.PictureBuffer(capacity=2048)
+        buffer._packets = Counted(buffer._packets)
+        from aiortc.rtp import RtpPacket
+        for number in range(2000):
+            packet = RtpPacket(payload_type=99, sequence_number=number, timestamp=0)
+            packet._data = b''
+            buffer.add(packet)
+        self.assertLess(len(looked), 2000 * 5)
+
+    def test_without_memory_to_spare_it_stays_small(self):
+        import picture_buffer
+        for free, room in ((picture_buffer.FREE_MB - 1, 128), (picture_buffer.FREE_MB, 256), (None, 256)):
+            with self.subTest(free=free):
+                self.assertEqual(self.play([4] * 5 + [200] + [4] * 49, free=free)[3], room)
+
+    def test_a_session_that_ends_gives_its_room_back(self):
+        import gc
+        import weakref
+
+        async def ended():
+            session = camera_rtc.Session(camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.a', True),
+                                         ('video',), None, None)
+            session.connect()
+            receiver = session.connection.getTransceivers()[0].receiver
+            buffer = weakref.ref(receiver._RTCRtpReceiver__jitter_buffer)
+            self.assertEqual(type(buffer()).__name__, 'PictureBuffer')
+            await session.connection.close()
+            return buffer
+        buffer = asyncio.run(ended())
+        gc.collect()
+        self.assertIsNone(buffer())
+
+    def test_a_closed_session_holds_no_picture_and_no_packet(self):
+        # Before Python's full clean-up, which may be minutes away in an app with a large heap.
+        async def closed():
+            session = camera_rtc.Session(camera_source.Source(live_stream.LiveFeed(None, None, lambda e: True), 'camera.a', True),
+                                         ('video', 'audio'), None, None)
+            session.connect()
+            receivers = [each.receiver for each in session.connection.getTransceivers()]
+            for receiver in receivers:
+                receiver._RTCRtpReceiver__jitter_buffer._packets[3] = object()
+            from aiortc.rtcrtpreceiver import RemoteStreamTrack
+            receivers[0]._track = RemoteStreamTrack(kind='video')  # the other camera never began: it has no track
+            for each in (object(), object(), None):
+                receivers[0].track._queue.put_nowait(each)
+            await session.connection.close()
+            session.let_go()
+            return receivers
+        for receiver in asyncio.run(closed()):
+            self.assertEqual(set(receiver._RTCRtpReceiver__jitter_buffer._packets), {None})
+            self.assertTrue(receiver.track is None or receiver.track._queue.empty())
+
+    def test_a_picture_larger_than_the_largest_and_a_jump_of_the_numbers_do_not_make_it_grow_on(self):
+        whole, _, asked, room = self.play([4] * 5 + [5000] + [4] * 1200)
+        self.assertEqual((room, whole[-1], 5 in whole), (2048, 1204, False))
+        self.assertGreater(asked, 0)
+        self.assertEqual(self.play([4] * 200, lost=range(100, 600))[3], 128)
 
 
 if __name__ == '__main__':

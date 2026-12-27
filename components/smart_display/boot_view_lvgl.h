@@ -471,6 +471,12 @@ inline std::string screen_name() {
 }
 
 inline BootView boot_view(uint32_t now) {
+  if (passport::missing()) {  // a prebuilt firmware written without its passport: only a cable helps
+    BootView view;
+    view.title = tr(txt::status_wifi_problem);
+    view.hint = tr(txt::status_wifi_usb);
+    return view;
+  }
   const auto link = wifi_status::link();
   const BootStep step = link.wifi && !link.connected ? (link.joined ? BootStep::address : BootStep::wifi)
                         : !ha_connected()            ? BootStep::home_assistant

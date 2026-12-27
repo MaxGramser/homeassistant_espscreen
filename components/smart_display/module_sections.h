@@ -35,7 +35,7 @@ using namespace runtime_tiles;
 
 struct Drawn {
   lv_obj_t *panel = nullptr, *icon = nullptr, *title = nullptr, *summary = nullptr;
-  bool contrast = false, follow = false;
+  bool contrast = false, follow = false, console = false, light = false;
 };
 
 // What a section keeps inside the chip (docs/TILE_MEMORY.md "Sections"): its place in its page's list and in this one,
@@ -70,6 +70,8 @@ inline uint32_t signature(int page) {
     add(s.rows);
     add(s.icon);
     add(s.contrast);
+    add(unsigned(s.kind));
+    add(s.light);
     add(s.follow);
     for (unsigned char c : s.title) add(c);
     add(0xFF);
@@ -111,6 +113,45 @@ inline int title_top() { return inset() - ink_top(label_font); }
 // The room above the section's first row of tiles: the title's line and a gap under it.
 inline int header() { return title_top() + line_of(label_font) + gap(); }
 
+// ---- The console and the widget column (spot_view.h) ----
+using section_layout::Kind;
+inline const section_layout::Section *console_of(int page) {
+  for (const auto &s : of(page))
+    if (s.kind == Kind::CONSOLE) return &s;
+  return nullptr;
+}
+
+// A card, or a piece of the top bar, to the look it is painted in, its shared styles traded with it.
+inline void look_to(lv_obj_t *obj, bool other) {
+  if (lv_obj_has_flag(obj, theme::OTHER_LOOK_FLAG) == other) return;
+  if (other) lv_obj_add_flag(obj, theme::OTHER_LOOK_FLAG);
+  else lv_obj_remove_flag(obj, theme::OTHER_LOOK_FLAG);
+  theme::restyle_card(obj, other);
+}
+
+// The tiles of the console share its width evenly, whatever its cells: which of them this one is, and of how many.
+struct Share {
+  int at = 0, of = 0;
+};
+
+inline Share share_of(const section_layout::Section &s, int32_t column, int32_t row) {
+  Share out;
+  const size_t mine = size_t(row) * grid.columns + column;
+  for (size_t slot = 0; slot < widgets.size() && slot < grid.slots(); ++slot) {
+    const int c = int(slot % grid.columns), r = int(slot / grid.columns);
+    if (widgets[slot].index >= model.count || c < s.column || c >= s.column + s.columns || r < s.row ||
+        r >= s.row + s.rows)
+      continue;
+    if (slot < mine) ++out.at;
+    ++out.of;
+  }
+  return out;
+}
+
+// The console keeps the ground chosen for it in both looks: a dark one is the other look by day and the screen's own in
+// Dark mode, a light one the reverse.
+inline bool console_other(bool light) { return light ? theme::screen_dark : !theme::screen_dark; }
+
 // ---- A card in its cell, with the room its section takes from it ----
 // A margin, written only when it changes (a card of a kept page is placed again on every visit).
 inline void margin(lv_obj_t *card, lv_style_prop_t prop, int32_t value) {
@@ -127,10 +168,26 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
   set_cell(card, column, span_x, row, span_y);
   int32_t left = 0, right = 0, top = 0, bottom = 0;
   const section_layout::Section *in = nullptr;
+  w.spot = spot_view::CARD;
   for (const auto &s : of(page)) {
     if (column < s.column || column + span_x > s.column + s.columns || row < s.row || row + span_y > s.row + s.rows)
       continue;
     in = &s;
+    if (s.kind == Kind::WIDGETS) {
+      w.spot = spot_view::WIDGET;
+      break;
+    }
+    if (s.kind == Kind::CONSOLE) {
+      w.spot = spot_view::CONSOLE;
+      const Share share = share_of(s, column, row);
+      const int whole = lv_obj_get_content_width(tile_grid), columns = std::max<int>(1, grid.columns);
+      const int from = s.column ? section_layout::reach(whole, gap(), columns, s.column) + gap() : 0;
+      const int width = section_layout::reach(whole, gap(), columns, s.column + s.columns) - from;
+      set_cell(card, s.column, s.columns, s.row, s.rows);
+      left = width * share.at / std::max(1, share.of);
+      right = width - width * (share.at + 1) / std::max(1, share.of);
+      break;
+    }
     const int g = gap();
     if (column == s.column) left = g;
     if (column + span_x == s.column + s.columns) right = g;
@@ -140,7 +197,8 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
     break;
   }
   const bool was_other = w.look_other;
-  w.look_other = in && in->follow && !w.full;
+  w.spot_light = in && in->light;
+  w.look_other = in && !w.full && (w.spot == spot_view::CONSOLE ? console_other(in->light) : in->follow);
   // The same, on the card's own object, for what LVGL draws later (theme::other_look, CardScope(obj)).
   if (w.look_other) lv_obj_add_flag(card, theme::OTHER_LOOK_FLAG);
   else lv_obj_remove_flag(card, theme::OTHER_LOOK_FLAG);
@@ -151,8 +209,11 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
 #else
   if (w.look_other != was_other) theme::restyle_card(card, w.look_other);
 #endif
-  w.ground_other = in && in->follow;
-  w.ground_role = !in ? theme::PAGE : in->contrast && !in->follow ? theme::SECTION_CONTRAST : theme::SECTION;
+  w.ground_other = in && (w.spot == spot_view::CONSOLE ? w.look_other : in->follow);
+  w.ground_role = !in || w.spot == spot_view::WIDGET ? theme::PAGE
+                  : w.spot == spot_view::CONSOLE     ? theme::CARD
+                  : in->contrast && !in->follow      ? theme::SECTION_CONTRAST
+                                                     : theme::SECTION;
   margin(card, LV_STYLE_MARGIN_LEFT, left);
   margin(card, LV_STYLE_MARGIN_RIGHT, right);
   margin(card, LV_STYLE_MARGIN_TOP, top);
@@ -198,6 +259,11 @@ inline void fit_title(const section_layout::Section &s, Drawn &d) {
 }
 
 inline void paint(Drawn &d) {
+  if (d.console) {
+    theme::LookScope ground(console_other(d.light));
+    lv_obj_set_style_bg_color(d.panel, theme::color(theme::CARD), 0);
+    return;
+  }
   // A section whose tiles follow its contrast is the other look whole: its own panel, ink and muted words there. The
   // rest is the screen's look.
   theme::LookScope look(d.follow);
@@ -222,7 +288,19 @@ inline void make(int page) {
   list.reserve(of(page).size());  // exactly its room, as the page's own list (tile_catalogue::SECTION_BYTES)
   const int32_t top = title_top(), corner = radius() + gap();
   for (const auto &s : of(page)) {
+    if (s.kind == Kind::WIDGETS) continue;  // words on the page: nothing behind them
     Drawn d;
+    if (s.kind == Kind::CONSOLE) {
+      d.console = true;
+      d.light = s.light;
+      // Behind the top bar and from edge to edge, its upper corners past the top of the glass.
+      d.panel = kit::box(lv_obj_get_parent(tile_grid), {.radius = corner});
+      lv_obj_set_style_bg_opa(d.panel, LV_OPA_COVER, 0);
+      lv_obj_move_to_index(d.panel, 0);
+      paint(d);
+      list.push_back(d);
+      continue;
+    }
     d.contrast = s.contrast;
     d.follow = s.follow;
     // The panel behind the cards: exactly the section's cells.
@@ -289,6 +367,34 @@ inline void drop(int page) {
   made[page] = 0;
 }
 
+// The console's panel under its rows, and the top bar on it in its ink.
+inline void console_place(int page) {
+  const auto *s = console_of(page);
+  if (s) {
+    const int rows = std::max<int>(1, grid.rows), g = gap(), corner = radius() + g;
+    const int room = lv_obj_get_style_height(tile_grid, LV_PART_MAIN) -
+                     lv_obj_get_style_space_top(tile_grid, LV_PART_MAIN) -
+                     lv_obj_get_style_space_bottom(tile_grid, LV_PART_MAIN);
+    const int foot = lv_obj_get_y(tile_grid) + lv_obj_get_style_space_top(tile_grid, LV_PART_MAIN) +
+                     section_layout::reach(room, g, rows, s->rows);
+    for (auto &d : drawn[page])
+      if (d.console) {
+        // Beside a widget column it starts where its own cells do, and still runs to the glass's top and right edge.
+        const int whole = lv_obj_get_content_width(tile_grid), glass = lv_obj_get_width(lv_obj_get_parent(tile_grid));
+        const int x = s->column ? lv_obj_get_x(tile_grid) + lv_obj_get_style_space_left(tile_grid, LV_PART_MAIN) +
+                                      section_layout::reach(whole, g, std::max<int>(1, grid.columns), s->column) + g
+                                : 0;
+        kit::place(d.panel, {x, -corner, glass - x + (s->column ? corner : 0), foot + corner});
+      }
+  }
+  const bool other = s && console_other(s->light);
+  header_other_look = other;
+  if (room_label) look_to(room_label, other && s->column == 0);  // beside a column the title stands on the page
+  if (auto *root = header_renderer.root()) look_to(root, other);
+  header_renderer.restyle();
+  refresh_header_only();
+}
+
 // The page's decorations on the glass, every other page's off it. Called by place_page once its cards are placed.
 inline void show(int page) {
   if (!tile_grid || page < 0 || size_t(page) >= drawn.size()) return;
@@ -298,6 +404,7 @@ inline void show(int page) {
     make(page);
   } else hide(page, false);
   shown = page;
+  console_place(page);
 }
 
 inline void summaries(int page) {
@@ -318,6 +425,14 @@ inline void summaries(int page) {
 inline void restyle() {
   for (auto &list : drawn)
     for (auto &d : list) paint(d);
+  // The console keeps its ground while the screen changes: what was its other look is the screen's own now, or back.
+  each_card([](Widgets &w) {
+    if (w.spot != spot_view::CONSOLE || !w.tile) return;
+    w.look_other = w.ground_other = console_other(w.spot_light);
+    look_to(w.tile, w.look_other);
+    w.paint_again();
+  });
+  if (shown >= 0) console_place(shown);
 }
 
 // Another layout or another grid: every decoration goes, and is made again when its page is next placed.

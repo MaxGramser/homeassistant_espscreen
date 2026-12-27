@@ -45,6 +45,11 @@ int main() {
   cut.resize(cut.size() - 3);
   s = wav::read(cut.data(), cut.size());
   assert(s.ok && s.size == 197 - 1);
+  // A data chunk before `fmt ` whose length wraps 32 bits back to the chunk itself ends the reading.
+  std::vector<uint8_t> wraps;
+  tag(wraps, "RIFF"); put32(wraps, 0); tag(wraps, "WAVE"); tag(wraps, "data"); put32(wraps, 0xFFFFFFF8u);
+  wraps.resize(wraps.size() + 32);
+  assert(!wav::read(wraps.data(), wraps.size()).ok);
   // Not PCM, not a WAV, no samples, a block that does not match.
   auto packed = file(2, 1, 16000, 16, 10);
   assert(!wav::read(packed.data(), packed.size()).ok);

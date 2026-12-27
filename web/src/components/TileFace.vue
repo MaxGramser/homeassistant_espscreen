@@ -16,12 +16,13 @@ const said = new Set<string>();
 // left where it was made smaller, so its words are never pressed together. A plugin that runs on a screen only (it brings hardware or
 // entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
 import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import CanvasPicture from "./CanvasPicture.vue";
 import { useSight } from "../composables/useSight";
+import { SAMPLE_PLACE } from "../composables/useSectionGrid";
 import { useTileAsk } from "../composables/useTileAsk";
 import { t } from "../i18n";
-import { keyRoom } from "../model/faces";
+import { keyRoom, withPageOnly } from "../model/faces";
 import { domainInfo, keysOf } from "../model/layout";
 import { useFace, useFacesStore, type Box } from "../stores/faces";
 import { useDocumentStore } from "../stores/document";
@@ -50,7 +51,7 @@ const entities = useEntitiesStore();
 // The first time is said once for all of them (FirstDrawing.vue): no card turns a spinner of its own beside it.
 const first = useFirstDrawingStore();
 
-const askOf = useTileAsk();
+const askOf = useTileAsk(), offeredIn = inject(SAMPLE_PLACE, null);
 // In sight, a card whose name rolls by is drawn as often as that asks, and one near it is drawn before the rest; out of
 // sight it rests (stores/faces.ts sight, near). A card that is only offered (the library's, with no id) is asked for while
 // it is near, and lets go of its picture further away: a home has a thousand of them, and a canvas each is more than
@@ -61,7 +62,11 @@ const far = computed(() => !props.placed && !props.tile.id && !near.value);
 // Nor is it asked for before it is known which tile it is (stores/entities.ts learn): near is early enough to find out.
 const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLearned(props.tile.entity));
 watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
-const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed))));
+const ask = computed(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed), offeredIn?.value)));
+const { face, key: faceKey } = useFace(() => ask.value);
+// How the picture fills the card while it is still the one of other cells: a card made smaller shows the part that fits,
+// and an instrument of a console stays whole and round. A card shown off its page has corners of its own.
+const fill = computed(() => ({ instrument: Boolean(ask.value && withPageOnly(ask.value)), loose: Boolean(ask.value?.within?.alone) && !props.placed }));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
@@ -130,7 +135,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 <template>
   <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
+    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller && !fill.instrument, ...fill }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">

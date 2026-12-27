@@ -61,6 +61,9 @@ inline void hang_at_boot(int landscape, int built, bool square) {
   square_glass = square;
   base_turn = ((built % 360) + 360) % 360;
   if (square) return;
+#ifdef USE_PASSPORT
+  if (passport::the().upright) base_turn = (landscape_turn + 90) % 360;  // a prebuilt firmware is built lying down
+#endif
   upright_preference = esphome::global_preferences->make_preference<uint32_t>(0x55505231);
   uint32_t upright = 0;
   if (upright_preference.load(&upright) && upright <= 1) base_turn = (landscape_turn + (upright ? 90 : 0)) % 360;

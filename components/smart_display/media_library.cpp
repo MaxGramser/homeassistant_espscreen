@@ -346,12 +346,13 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
     auto *frame = kit::box(holder, {{local.x, local.y, local.w, local.h}, theme::field(theme::ha::LIGHT_BLUE, 51)});
     theme::rim(frame, true);
     lv_obj_set_style_radius(frame, media_card::radius_for(local.w), 0);
-    // The big icon font carries only the tiles' own glyphs: an item's icon it lacks takes the small one.
+    // An item's icon the big font lacks takes the small one.
     const std::string wanted = item.icon ? tile_icon::utf8(item.icon) : std::string("\U000F0387");
-    const lv_font_t *big = rt::big_icon_font && local.w >= 2 * lv_font_get_line_height(rt::big_icon_font) &&
-                                   rt::font_has(rt::big_icon_font, wanted)
-                               ? rt::big_icon_font
-                               : icons();
+    const lv_font_t *const large = rt::large_icon_face(wanted), *const big =
+                                                                    large && local.w >=
+                                                                                 2 * lv_font_get_line_height(large)
+                                                                        ? large
+                                                                        : icons();
     auto *icon = kit::icon(frame, kit::glyph_in(big, item.icon, "\U000F0387"),
                            {.font = big, .ink = theme::icon(theme::ha::LIGHT_BLUE)});
     lv_obj_center(icon);

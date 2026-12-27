@@ -3,6 +3,7 @@ import json
 import re
 
 from i18n import t
+from core.media_readings import plex_item, plex_picture
 from core.tiles import ACTION_NAME
 
 
@@ -51,8 +52,10 @@ def validate_favorite(value):
         if not isinstance(item, str) or not item.strip() or len(item.encode()) > limit:
             raise ValueError(t('addon.errors.layout.invalid_setting', setting='play'))
         clean[key] = item
+    if clean.get('thumb') and plex_picture(clean['id']):
+        clean['thumb'] = plex_picture(clean['id'])  # one stored before app 0.4.133 has the Plex server's own address
     thumb = clean.get('thumb')
-    if thumb and not (thumb.startswith('https://') or thumb.startswith('http://') or thumb.startswith('/api/media_player_proxy/')):
+    if thumb and not plex_item(thumb) and not (thumb.startswith('https://') or thumb.startswith('http://') or thumb.startswith('/api/media_player_proxy/')):
         raise ValueError(t('addon.errors.layout.invalid_setting', setting='play'))
     return clean
 

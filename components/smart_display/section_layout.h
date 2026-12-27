@@ -9,6 +9,7 @@
 //
 // The page's rows stay what they are: a section's title and padding come out of its own cells (inside, below), so a
 // loose tile beside it keeps its full height. Test: tests/test_section_layout.cpp.
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -23,7 +24,12 @@ constexpr size_t SUMMARY_BYTES = 48;
 // The most columns and rows a grid has (runtime_model.h DIM_MAX).
 constexpr unsigned DIM = 8;
 
+// What a block is: a section, or one of the page's two special places (docs/PAGES.md "The console and the widgets").
+enum class Kind : uint8_t { SECTION, CONSOLE, WIDGETS };
+
 struct Section {
+  Kind kind = Kind::SECTION;
+  bool light = false;  // a console on a light ground, in both looks; dark unless chosen
   uint8_t column = 0, row = 0, columns = 1, rows = 1;
   uint32_t icon = 0;  // a Material Design Icons codepoint, 0 for none
   std::string title;
@@ -38,7 +44,9 @@ inline bool valid(const std::vector<Section> &sections, unsigned columns, unsign
   uint64_t taken = 0;
   for (const auto &s : sections) {
     if (s.columns < 1 || s.rows < 1 || s.column + s.columns > columns || s.row + s.rows > rows) return false;
-    if (s.title.empty() || s.title.size() > TITLE_BYTES || s.summary.size() > SUMMARY_BYTES) return false;
+    if ((s.title.empty() && s.kind == Kind::SECTION) || s.title.size() > TITLE_BYTES ||
+        s.summary.size() > SUMMARY_BYTES)
+      return false;
     for (unsigned r = s.row; r < unsigned(s.row + s.rows); ++r)
       for (unsigned c = s.column; c < unsigned(s.column + s.columns); ++c) {
         const uint64_t bit = uint64_t(1) << (r * DIM + c);
@@ -60,6 +68,19 @@ struct Inset {
 };
 
 inline int round_div(int n, int d) { return n >= 0 ? (2 * n + d) / (2 * d) : -((-2 * n + d) / (2 * d)); }
+// How far the first `n` of `count` even rows (or columns) reach in `room`, with `gap` between them: where LVGL's grid
+// ends the last of them, to the pixel. It shares the room out one by one, each a rounded share of what the ones before
+// left.
+inline int reach(int room, int gap, int count, int n) {
+  int left = std::max(0, room - gap * (count - 1)), at = 0;
+  for (int i = 0; i < n; ++i) {
+    const int one = round_div(left, count - i);
+    left -= one;
+    at += one + (i ? gap : 0);
+  }
+  return at;
+}
+
 inline Inset inside(int header, int pad, int rows, int first, int last) {
   if (rows < 1) rows = 1;
   const int total = header + pad;

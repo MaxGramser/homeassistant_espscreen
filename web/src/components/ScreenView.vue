@@ -39,6 +39,7 @@ import { removeTile } from "../editor/tiles";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { copyLayoutFrom, exportLayout, importLayout } from "../editor/layout-files";
 
 const ui = useUiStore();
 // The Preview is the firmware under a finger: only a browser that runs it has one.
@@ -99,7 +100,7 @@ const { confirm, prompt, question } = useConfirm();
 async function copyFrom(id: string) {
   closeMenu();
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.copy"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.copyLayoutFrom(id);
+  copyLayoutFrom(id);
 }
 // Import: the browser's file chooser for a layout file, the same file again as often as it is chosen.
 const chooser = useFileDialog({ accept: "application/json,.json", multiple: false, reset: true });
@@ -107,7 +108,7 @@ chooser.onChange(async (files) => {
   const file = files?.[0];
   if (!file) return;
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.import"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.importLayout(await file.text());
+  importLayout(await file.text());
 });
 function pickFile() { closeMenu(); chooser.open(); }
 // The phone's menu (app 0.4.40) holds what the toolbar and the tabs hold on a wider page.
@@ -254,7 +255,7 @@ useEventListener(document, "keydown", onKey);
           :hint="others.length ? t('editor.screen_view.menu.copy_screens', others.length) : t('editor.screen_view.menu.copy_none')">
           <UiMenuItem v-for="other in others" :key="other.id" icon="monitor-dashboard" :hint="t('editor.screen_view.menu.copy_tiles', other.layout.tiles.length)" @select="copyFrom(other.id)">{{ other.name }}</UiMenuItem>
         </UiMenuSub>
-        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="doc.exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
+        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
         <UiMenuItem id="import-layout" icon="tray-arrow-up" hint="JSON" @select="pickFile">{{ t("editor.screen_view.menu.import") }}</UiMenuItem>
         <UiMenuSeparator />
         <UiMenuLabel>{{ t("editor.screen_view.menu.group_advanced") }}</UiMenuLabel>

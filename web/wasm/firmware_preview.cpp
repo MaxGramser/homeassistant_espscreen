@@ -440,7 +440,8 @@ void part_box(JsonObject card, const char *name, lv_obj_t *part) {
 //
 // `wait`: the card stands without its picture and one is still on its way (a camera, a cover, a map, a plugin's), or it
 // shows a spinner, so the editor keeps the picture it has of it. `moves`: something in the card is in motion (a name that rolls by, also while it
-// stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. Both are asked of
+// stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. `clear`: it has
+// no ground of its own, an instrument on its console. The first two are asked of
 // what LVGL and the picture loader know, never of the kind of tile: a new card and a plugin's answer by themselves.
 bool shows_picture(lv_obj_t *picture) {
   return picture && !lv_obj_has_flag(picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(picture);
@@ -492,6 +493,7 @@ const char *preview_cards() {
     card["n"] = drawn == seen.end() ? 0 : drawn->second.count;
     if (picture_due(w, t) || spins(w.tile)) card["wait"] = true;
     if (in_motion(w.tile)) card["moves"] = true;
+    if (w.spot == spot_view::CONSOLE) card["clear"] = true;
   }
   diagnostics.clear(); serializeJson(doc, diagnostics);
   return diagnostics.c_str();

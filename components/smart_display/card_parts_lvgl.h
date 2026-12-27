@@ -133,12 +133,12 @@ inline void hero_key_face(lv_obj_t *key, const char *glyph, uint32_t ink) {
   auto *face = lv_obj_get_child(key, 0);
   const lv_font_t *icons = tile_icon_font();
   if (!face || !icons) return;
-  const bool big = big_icon_font && font_has(big_icon_font, glyph) &&
-                   line_of(big_icon_font) <= lv_obj_get_style_width(key, LV_PART_MAIN) * 3 / 5;
+  const lv_font_t *const large = large_icon_face(glyph);
+  const bool big = large && line_of(large) <= lv_obj_get_style_width(key, LV_PART_MAIN) * 3 / 5;
   set_color(face, LV_STYLE_TEXT_COLOR, lv_color_hex(ink));
   set_color(face, LV_STYLE_TEXT_COLOR, lv_color_hex(ink), LV_STATE_DISABLED);
   if (!strcmp(lv_label_get_text(face), glyph)) return;
-  set_font(face, big ? big_icon_font : icons);
+  set_font(face, big ? large : icons);
   lv_label_set_text(face, glyph);
   lv_obj_set_size(face, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_center(face);

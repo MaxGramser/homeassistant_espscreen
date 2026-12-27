@@ -624,10 +624,11 @@ class Editor(unittest.TestCase):
                       'the mockup asks for its values every 8 s while the layout is on screen')
 
     def test_the_menu_and_the_wizards_have_their_controls(self):
+        import editor_sources
         for marker in ('id="identify"', 'id="alert-wizard-open"', 'id="alert-try"', 'id="copy-layout"', 'id="export-layout"',
                        'id="import-layout"', 'accept: "application/json,.json"', 'id="open-palette"'):
             self.assertIn(marker, self.page, f'the page has {marker}')
-        self.assertIn('function exportLayout(', self.store, 'the document store exports a layout')
+        self.assertIn('function exportLayout(', editor_sources.source('editor/layout-files.ts'), 'the editor exports a layout')
 
     def test_the_editors_texts(self):
         import editor_sources

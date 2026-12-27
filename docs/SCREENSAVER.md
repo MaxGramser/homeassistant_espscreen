@@ -154,6 +154,8 @@ moves a photo that fills the glass slowly across it, a pixel every second and a 
 opposite one; it reads as a still photo that breathes, and nothing stands on the same pixels for long. The 10-inch
 screens keep their photos still: the larger photo that moving needs does not fit their picture memory. A photo has no
 words over it. The next photo is fetched and read before its turn, so it changes at once. iPhone photos (HEIC) are read too.
+A photo you add to the folder joins by itself: Tessera reads the folder again every hour, and at once when you open it
+under Folder. Shuffled, a new photo is among the next ones; in order, it comes at its place in the folder.
 Google Photos cannot be used: Google lets an app read only the photos that app uploaded itself.
 
 **Photos from the SD card** (docs/STORAGE.md). On a screen with an SD card, Folder offers **SD card in this screen**
@@ -234,11 +236,16 @@ has.
   only its old and new box (`clock_faces::tick`).
 - **The photos** (app 0.4.89, `screen_manager/app/saver_photos.py`): the choice keeps `photos` (`source`, a
   `media-source://` id; `every`; `order`, `shuffle` or `in_order`; `fit`). The app reads the folder through Home
-  Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
-  walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
+  Assistant's websocket (`media_source/browse_media`, three levels deep, at most 5000 photos, again after an hour),
+  picks each next photo from the list as it is then (`Photos._pick`: a screen remembers what it showed, never a round
+  dealt ahead, so there is nothing to bring up to date when the folder changes), and fetches it before its turn:
+  `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
-  (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
+  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor a photo in Home
+  Assistant's own media folder (`/media/local/...`) is read from that folder, which the app has to read only
+  (`media:ro`, `pictures.folder_file`), so it also shows with a Home Assistant that asks every visitor for a client
+  certificate (`ssl_verify_client`, GitHub #613). Any other file outside `/api/`, which is all the Supervisor's proxy
+  passes (Immich's, a folder of `media_dirs` elsewhere), comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
   address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
   Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
   A photo that cannot be read is passed over, and the log says why (`saver_photos.reason`: the error and its message,

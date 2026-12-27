@@ -204,6 +204,9 @@ struct Segments {
 // The keys on the row's track, from left to right, for whoever makes them answer. However thin the row is drawn, each
 // takes a finger's worth of touch.
 std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props);
+// Whether every word stands whole on the track, with air on both sides, in its font or the smaller one. Where it does
+// not, a row with somewhere to go shows its choices as a list instead (climate_card_lvgl.h).
+bool segments_fit(const Segments &props);
 inline void choose(lv_obj_t *segment, bool chosen) { wear(segment, chosen ? CHOSEN : UNCHOSEN); }
 
 // ---- A slider: a value a finger drags ----

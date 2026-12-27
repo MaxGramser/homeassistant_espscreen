@@ -139,6 +139,10 @@ struct Widgets {
   // and every card of a board without sections, keeps the screen's look on the page.
   bool look_other = false, ground_other = false;
   uint8_t ground_role = theme::PAGE;
+  // The page's place it stands in (spot_view.h): the grid, the console or the widget column. The place decides the
+  // form.
+  uint8_t spot = 0;
+  bool spot_light = false;  // its console stands on a light ground (section_layout.h)
 };
 
 // What the card keeps for what is drawn on it, or null: `drawn` says whose state it is, so no other's is ever read.
@@ -185,6 +189,12 @@ inline theme::Face card_face(const Widgets &w);
 inline uint32_t card_surface(const Widgets &w) {
   CardScope scope(w);
   return theme::surface(card_face(w));
+}
+
+// What stands behind something on this card: the card's own colour, or the ground where the card draws none (a bare
+// card, or one in a page's console or column).
+inline uint32_t card_behind(const Widgets &w, bool transparent) {
+  return transparent || w.spot ? card_ground(w) : card_surface(w);
 }
 
 // A page is being built off the glass (warm_page): its cards ask for no pictures and wake nothing.
@@ -259,7 +269,8 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
 // it is dark, as around a picture full screen, so the white name over it stays readable (firmware 0.9.0+).
 inline bool letterboxed(const Widgets &w) {
 #if LV_USE_IMAGE
-  if (!w.picture || !w.tile || lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_index(w.picture) != 0)
+  if (w.spot || !w.picture || !w.tile || lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) ||
+      lv_obj_get_index(w.picture) != 0)
     return false;
   return lv_obj_get_style_width(w.picture, LV_PART_MAIN) < lv_obj_get_width(w.tile) ||
          lv_obj_get_style_height(w.picture, LV_PART_MAIN) < lv_obj_get_height(w.tile);
@@ -278,6 +289,12 @@ inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t);
 // A favourite (firmware 0.24.0+) fills its card with what it plays on every size, as a live camera does.
 // A player's album cover over the whole card on every size (a card of one row since the picture system; taller ones
 // since firmware 0.3.1, when it stood in the icon's place on one row), as a camera's and a favourite's picture are.
+// A player on the console: its cover lies in the disc of its key, whatever its tile shows elsewhere (spot_view.cpp).
+inline bool spot_cover(const Widgets &w, const Tile &t) {
+  return w.spot == spot_view::CONSOLE && w.drawn == Drawn::SPOT && t.domain() == Domain::MEDIA_PLAYER &&
+         !t.extra().media_picture.empty();
+}
+
 inline bool card_art(const Tile &t) {
   return (!t.full && t.cover_tile()) || t.live() || t.is_map() || (t.favorite() && t.pictured()) || t.photo_button();
 }

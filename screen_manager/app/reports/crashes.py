@@ -70,7 +70,8 @@ def crash_summary(lines, clock=time.time):
 
 class Decoder:
     """addr2line over the ELF of a screen's own build (under /data/build/<stem>, where build_files.in_build says), with
-    the toolchain ESP-IDF wrote into its CMakeCache beside it; a build server's build left no ELF."""
+    the toolchain ESP-IDF wrote into its CMakeCache beside it; a build server's build left
+    its ELF only with BuildServer.symbols on."""
 
     def __init__(self, data):
         self.data = Path(data)

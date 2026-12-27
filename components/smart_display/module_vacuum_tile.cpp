@@ -657,7 +657,12 @@ bool card_tap(Widgets &w, const Tile &tile) {
   auto *over = w.parts[OVER];
   if (!v || !over || w.index >= model.count) return false;
   const vt::Hit h = hit_at(w, over);
-  if (h.kind == vt::HIT_NONE) return false;
+  if (h.kind == vt::HIT_NONE) {
+    // Beside a room or a routine a finger meant one of them: that never sends the robot off through the whole house.
+    if (tile.tap != "auto" || (v->plan.rooms.empty() && v->plan.routines.empty())) return false;
+    hold_card(w.index);
+    return true;
+  }
   const uint32_t now = esphome::millis();
   Tile &t = model.tiles[w.index];
   (void) tile;

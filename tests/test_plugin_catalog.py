@@ -142,6 +142,16 @@ class Catalogue(unittest.TestCase):
         service.keep_snapshot(service.index['audio'])
         self.assertNotIn('plugin_audio', service.sidecar('kitchen'))
         self.assertEqual(service.payload()['fit']['kitchen'].get('audio'), 'built_in')
+        # A setting the board has itself counts too: the SenseCAP Indicator ticks by its own Tap sound (boards.yaml
+        # `settings`), and a second switch of that name would stop its build.
+        tap = item('tap', settings=[{'key': 'tap_sound', 'label': 'name'}])
+        for board, fits in (('sensecapd1', 'built_in'), ('guition', None)):
+            one = self.service(tap, board=board)
+            self.assertEqual(one.fits(one.index['tap'], one.manager.screen('kitchen'), deep=False), fits)
+            one.store.put('kitchen', {'id': 'tap', 'source': 'index', 'repo': TESSERA, 'path': 'plugins/tap',
+                                      'ref': 'a' * 40, 'version': '1.0.0'})
+            one.keep_snapshot(one.index['tap'])
+            self.assertEqual('plugin_tap' in (one.sidecar('kitchen') or ''), fits is None)
         # On a board that brings none, the same plugin is built.
         other = self.service(audio)
         other.store.put('kitchen', {'id': 'audio', 'source': 'index', 'repo': TESSERA, 'path': 'plugins/audio',

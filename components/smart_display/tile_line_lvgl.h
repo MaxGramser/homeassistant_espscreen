@@ -111,8 +111,10 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
   // A tile of a plugin this screen does not have (docs/PLUGINS.md) is a plain card that says so; one it has draws
   // itself.
   if (t.is_plugin()) line.text = plugin_host::known(t) ? "" : tr(txt::plugin_missing);
-  // A button says its own second line or none, and "Tap again" while it waits for the second tap (docs/BUTTON.md).
-  else if (t.is_button()) line.text = button_view::asking(index) ? std::string(tr(txt::tile_tap_again)) : chosen;
+  // Any tile says "Tap again" while its tap waits for the second one (docs/BUTTON.md, Ask first).
+  else if (t.button && button_view::asking(index)) return {tr(txt::tile_tap_again), "", ""};
+  // A button says its own second line or none.
+  else if (t.is_button()) line.text = chosen;
   // Nothing in Home Assistant stands behind a built-in card, so it says its own line with the link down too.
 #ifdef SD_MOD_CALL
   else if (!by_hand && t.is_call() && t.call_to == zoom_room::NEXT && !zoom_room::next_line().empty())

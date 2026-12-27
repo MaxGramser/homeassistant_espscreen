@@ -7,7 +7,7 @@ import re
 
 # What a plugin tile may carry: its size, colour, icon, whether a tap reaches it, and its own options (`plugin`, the
 # manifest's options; checked against the manifest where the screen is known, plugins.check_tile).
-PLUGIN_TILE_OPTIONS = {'size', 'background', 'icon', 'tap', 'plugin', 'plugin_entity'}
+PLUGIN_TILE_OPTIONS = {'size', 'background', 'icon', 'tap', 'button', 'plugin', 'plugin_entity'}
 PLUGIN_OPTION_MAX = 24      # plugin API 0.26 (plugin_manifest.MAX_OPTIONS, the editor's PLUGIN_OPTION_MAX); twelve before
 PLUGIN_TEXT_MAX = 64
 

@@ -134,6 +134,7 @@ class Profiles:
         self.images.pop(profile.name, None)
         self.unfetched.discard(profile.name)
         self.installed.discard(profile.name)
+        self.quick.discard(profile.name)
         self.downloaded.discard(profile.name)
         LOG.info('Removed the profile %s and what it built', profile.name)
         return removed
