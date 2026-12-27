@@ -29,6 +29,11 @@ int main() {
   Inset one = inside(49, 11, 1, 0, 0);
   assert(one.top == 49 && one.bottom == 11);
 
+  // Even rows end where the grid ends them: four in 401 with 10 between are 93, 93, 93 and 92, and fill it.
+  assert(reach(401, 10, 4, 1) == 93 && reach(401, 10, 4, 2) == 196 && reach(401, 10, 4, 4) == 401);
+  for (int room = 100; room < 900; ++room)
+    for (int count = 1; count <= 8; ++count) assert(reach(room, 12, count, count) == room);
+
   // What a screen takes: inside the grid, none over another, a title, at most sixteen.
   assert(valid({block(1, 0, 2, 2)}, 4, 3));
   assert(!valid({block(3, 0, 2, 2)}, 4, 3));

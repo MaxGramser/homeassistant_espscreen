@@ -60,6 +60,7 @@ node web/wasm/test_colour_card.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs
 node web/wasm/test_console_open.mjs
+node web/wasm/test_console_edge.mjs
 node web/wasm/test_cover_keys.mjs
 node web/wasm/test_cover_window.mjs
 node web/wasm/test_top_bar_cards.mjs

@@ -9,6 +9,7 @@
 //
 // The page's rows stay what they are: a section's title and padding come out of its own cells (inside, below), so a
 // loose tile beside it keeps its full height. Test: tests/test_section_layout.cpp.
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -67,6 +68,19 @@ struct Inset {
 };
 
 inline int round_div(int n, int d) { return n >= 0 ? (2 * n + d) / (2 * d) : -((-2 * n + d) / (2 * d)); }
+// How far the first `n` of `count` even rows (or columns) reach in `room`, with `gap` between them: where LVGL's grid
+// ends the last of them, to the pixel. It shares the room out one by one, each a rounded share of what the ones before
+// left.
+inline int reach(int room, int gap, int count, int n) {
+  int left = std::max(0, room - gap * (count - 1)), at = 0;
+  for (int i = 0; i < n; ++i) {
+    const int one = round_div(left, count - i);
+    left -= one;
+    at += one + (i ? gap : 0);
+  }
+  return at;
+}
+
 inline Inset inside(int header, int pad, int rows, int first, int last) {
   if (rows < 1) rows = 1;
   const int total = header + pad;

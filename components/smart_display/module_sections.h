@@ -181,7 +181,8 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
       w.spot = spot_view::CONSOLE;
       const Share share = share_of(s, column, row);
       const int whole = lv_obj_get_content_width(tile_grid), columns = std::max<int>(1, grid.columns);
-      const int width = (whole + gap()) * s.columns / columns - gap();
+      const int from = s.column ? section_layout::reach(whole, gap(), columns, s.column) + gap() : 0;
+      const int width = section_layout::reach(whole, gap(), columns, s.column + s.columns) - from;
       set_cell(card, s.column, s.columns, s.row, s.rows);
       left = width * share.at / std::max(1, share.of);
       right = width - width * (share.at + 1) / std::max(1, share.of);
@@ -374,15 +375,14 @@ inline void console_place(int page) {
     const int room = lv_obj_get_style_height(tile_grid, LV_PART_MAIN) -
                      lv_obj_get_style_space_top(tile_grid, LV_PART_MAIN) -
                      lv_obj_get_style_space_bottom(tile_grid, LV_PART_MAIN);
-    const int row = (room - (rows - 1) * g) / rows;
-    const int foot = lv_obj_get_y(tile_grid) + lv_obj_get_style_space_top(tile_grid, LV_PART_MAIN) + s->rows * row +
-                     (s->rows - 1) * g;
+    const int foot = lv_obj_get_y(tile_grid) + lv_obj_get_style_space_top(tile_grid, LV_PART_MAIN) +
+                     section_layout::reach(room, g, rows, s->rows);
     for (auto &d : drawn[page])
       if (d.console) {
         // Beside a widget column it starts where its own cells do, and still runs to the glass's top and right edge.
         const int whole = lv_obj_get_content_width(tile_grid), glass = lv_obj_get_width(lv_obj_get_parent(tile_grid));
         const int x = s->column ? lv_obj_get_x(tile_grid) + lv_obj_get_style_space_left(tile_grid, LV_PART_MAIN) +
-                                      (whole + g) * s->column / std::max<int>(1, grid.columns)
+                                      section_layout::reach(whole, g, std::max<int>(1, grid.columns), s->column) + g
                                 : 0;
         kit::place(d.panel, {x, -corner, glass - x + (s->column ? corner : 0), foot + corner});
       }

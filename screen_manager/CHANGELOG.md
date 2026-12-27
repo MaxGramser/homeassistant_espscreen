@@ -8,6 +8,7 @@
 - **No dark block beside an open card.** Where something moved on the page, such as a weather icon, that part went twice as dark when a card or an alert opened over it.
 - **The console is right the moment its page opens.** A ring that had changed while you were on another page first showed its old value and moved to the new one half a second later.
 - **A widget goes into the sidebar again on a full page.** On a page whose console held one ring more than fits beside a sidebar, the editor refused every change with "no page left". And the cell you chose stays chosen when something does not fit there.
+- **No thin dark line under the console in the editor.** On some screens the console ended one pixel above its own rings.
 - **The modes of a thermostat on the console fit every screen.** On a small screen with many modes the last ones fell off the glass.
 - **A finger that slides over a tile no longer switches it.** Only a very quick wipe was told from a tap; now a finger that moved more than 5 mm before it let go never taps, on every screen.
 - **The page bar's settings button is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
