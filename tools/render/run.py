@@ -1129,6 +1129,23 @@ class Run:
         self.warnings.append('Offline swipes passed with the API client disconnected; active layout survived malformed updates')
         return await self.self_test()
 
+    async def flick_over_card(self, probe, start):
+        """The key's tap opened the plugin's card over the tiles: a quick flick up over it is the card's own
+        (touch_input::covered), no flick over the tiles and, on resistive glass, no way home. The card closes after it."""
+        line = await self.until(lambda l: probe(l, 'card room '), 10, 'the card the key opened', start)
+        x1, y1, x2, y2 = [int(v) for v in line.split('card room ', 1)[1].split('\x1b')[0].split(',')]
+        x, high = (x1 + x2) // 2, y2 - y1
+        self.client.switch_command(self.swipe_switch.key, True)
+        await asyncio.sleep(0.3)
+        start = len(self.lines)
+        await self.finger([(x, y2 - high // 5 - high * 3 // 5 * i // 12) for i in range(13)])
+        await asyncio.sleep(0.5)
+        taken = [l for l in self.lines[start:] if any(t in l for t in ('flick: no tap', 'swipe up: back', 'card destroy'))]
+        if taken:
+            self.failures.append(f'a quick flick over a plugin\'s card was taken from it: {taken}')
+        await self.call('render_close_cards')
+        await asyncio.sleep(0.5)
+
     async def plugin_drags(self, probe):
         """A finger drags an lv_arc and an lv_slider of a plugin from end to end over the first tile, slowly and as a quick
         flick (LVGL's gesture): both are the control's to the last point, and neither turns a page or is a flick over the
@@ -1449,6 +1466,7 @@ class Run:
         self.warnings.append(f'a key pressed: card and key {of(quiet)} -> {of(pressed)}')
         if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
             self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
+        await self.flick_over_card(probe, start)
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
         await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
         start = len(self.lines)
