@@ -101,6 +101,25 @@ inline void paint_parts(Widgets &w, uint32_t state_color, lv_color_t ink, lv_col
   }
 }
 
+// What is on stands on a breath of its own colour with its disc filled, so it is seen from across the room; what is off
+// stays as quiet as it is.
+inline void light_up(Widgets &w, const Tile &t, const TileTone &tone, theme::Face face, bool bare) {
+  const auto d = t.domain();
+  const bool lit = !w.key && !w.spot && !w.face && !t.is_button() && !bare && w.circle &&
+                   !lv_obj_has_flag(w.circle, LV_OBJ_FLAG_HIDDEN) && tone.on && tone.available &&
+                   face.kind == theme::Face::CARD &&
+                   (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN ||
+                    d == Domain::MEDIA_PLAYER || d == Domain::CLIMATE);
+  if (lit) {
+    const uint32_t ground = theme::tint(tone.accent, theme::dark ? 18 : 30);
+    set_color(w.tile, LV_STYLE_BG_COLOR, lv_color_hex(ground));
+    set_color(w.tile, LV_STYLE_BORDER_COLOR, lv_color_hex(ground));
+    set_color(w.circle, LV_STYLE_BG_COLOR, lv_color_hex(theme::foreground(tone.accent)));
+    set_color(w.icon, LV_STYLE_TEXT_COLOR, theme::color(theme::ON_ACCENT));
+    set_color(w.value, LV_STYLE_TEXT_COLOR, theme::color(theme::INK_SOFT));
+  }
+}
+
 inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   const TileTone tone = tile_tone(t);
   // An alarm panel's circle beats while it counts down or goes off, and springs once when it arms or disarms.
@@ -108,9 +127,9 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
     alarm_tile_look(slot, &t);
   // A template tile Home Assistant rendered empty hides its card as "Background: none" does (module text_card).
 #ifdef SD_MOD_TEXT_CARD
-  const bool bare = t.transparent || (t.is_text() && text_card_view::empty(t));
+  const bool bare = t.transparent || w.spot || (t.is_text() && text_card_view::empty(t));
 #else
-  const bool bare = t.transparent;
+  const bool bare = t.transparent || w.spot;
 #endif
   // A plugin tile may give its card a colour of its own (plugin API 0.26, ui::set_card_color): it goes over the tile's.
   const theme::Face face = card_face(w);
@@ -167,7 +186,7 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
   set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
   // A button is its key (button_view::paint): no card around it, its words in its key's ink.
-  if (t.is_button()) button_view::paint(w, t, bold_key);
+  if (t.is_button() && !w.spot) button_view::paint(w, t, bold_key);
   else set_number(w.tile, LV_STYLE_BG_OPA, LV_OPA_COVER, LV_STATE_PRESSED);
   // The controls take the state's colour even while the card is grey: a closed blind's position slider stays coloured
   // (Tile::slider_active), while the slider of something off turns grey and the Off mode key has a grey of its own.
@@ -175,6 +194,7 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   style_tall(w, t);
   ring_favorite(w, t);
   paint_parts(w, state_color, ink, muted, icon, tone.available);
+  light_up(w, t, tone, face, bare);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

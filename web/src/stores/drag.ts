@@ -26,14 +26,16 @@ export const useDragStore = defineStore("drag", () => {
   const key = ref<KeyPlace | null>(null);
   // The page a tile can't land on, said as a whole (a page-filling tile over a page that has tiles).
   const refused = ref<number | null>(null);
+  // Why, as an i18n key, where it is something else than room (a tile the console does not take).
+  const reason = ref("");
   // The sections as they would stand (docs/PAGES.md "Sections"): a section carried, made wider or made from chosen
   // tiles; null while they stand as they are. `section`: the section a drag carries.
   const previewBlocks = shallowRef<SectionBlock[] | null>(null);
   const section = ref<string | null>(null);
   // Nothing in the air any more: a drop, a cancel, or the editor switching between the row and the map.
   function clear() {
-    active.value = false; moving.value = null; preview.value = null; page.value = null; key.value = null; refused.value = null;
+    active.value = false; moving.value = null; preview.value = null; page.value = null; key.value = null; refused.value = null; reason.value = "";
     previewBlocks.value = null; section.value = null; home.value = null;
   }
-  return { active, moving, preview, page, home, key, refused, previewBlocks, section, clear };
+  return { active, moving, preview, page, home, key, refused, reason, previewBlocks, section, clear };
 });

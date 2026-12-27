@@ -370,9 +370,9 @@ def normalise(tile, types, translations, facts, commands=None):
         }
     check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
-    if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'page', 'bar_text', 'section'} or \
+    if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'press', 'page', 'bar_text', 'section'} or \
             not all(type(choice[k]) is int and 0 <= choice[k] <= MOST_BYTES for k in choice):
-        fail('catalogue/_tile.yaml memory', f'needs action, line, page, bar_text and section, in bytes (0 to {MOST_BYTES})')
+        fail('catalogue/_tile.yaml memory', f'needs action, line, press, page, bar_text and section, in bytes (0 to {MOST_BYTES})')
     return {'version': 1, 'ha': facts['source'], 'tile': tile, 'domains': domains}
 
 
@@ -411,6 +411,8 @@ def header(catalogue):
               '// What a tile\'s own choices add (catalogue/_tile.yaml `memory`): a tap that runs its own action, a second line set',
               '// to one of its values. Each also keeps a block of extras on a tile whose type keeps none.',
               f'inline constexpr uint16_t ACTION_BYTES = {catalogue["tile"]["memory"]["action"]}, LINE_BYTES = {catalogue["tile"]["memory"]["line"]};',
+              '// A tap or a hold of another choice than the tile\'s own (docs/BUTTON.md): what Tile::Button takes.',
+              f'inline constexpr uint16_t PRESS_BYTES = {catalogue["tile"]["memory"]["press"]};',
               '// What a page keeps (its title) and an item of its top bar that shows an entity (its text).',
               f'inline constexpr uint16_t PAGE_BYTES = {catalogue["tile"]["memory"]["page"]}, BAR_TEXT_BYTES = {catalogue["tile"]["memory"]["bar_text"]};',
               '// What a section of a page keeps (its place in two lists, its title and summary; module sections, docs/TILE_MEMORY.md).',

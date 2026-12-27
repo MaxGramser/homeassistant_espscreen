@@ -105,6 +105,12 @@ inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) 
   return true;
 }
 
+// What was invalidated is drawn now, and nothing else. lv_refr_now first runs every animation, and what moves on the
+// page (a weather icon) then joins the drawing: under an overlay that LVGL already knows and the glass does not yet
+// show, that part got the scrim here and the dim after it, a dark block beside a news article (a Guition 10.1,
+// 2026-12-27).
+inline void draw_only(lv_display_t *display) { lv_display_refr_timer(lv_display_get_refr_timer(display)); }
+
 // A hidden layer over the whole glass, with `card` on it, shows. The card first and whole, drawn at once by LVGL over
 // what will be dim, and then the glass dims around it: the dim takes longer than a frame and a card drawn after it
 // comes in pieces of it.
@@ -125,7 +131,7 @@ inline void show(lv_obj_t *over, lv_obj_t *card) {
       over);  // what it holds has its place, so LVGL has nothing of it to draw over the whole glass later
   quietly(over, [&] { lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN); });
   lv_obj_invalidate(card);
-  lv_refr_now(lv_obj_get_display(over));
+  draw_only(lv_obj_get_display(over));
   if (!dim(over, lv_obj_get_style_bg_opa(over, LV_PART_MAIN), room_of(card), true)) lv_obj_invalidate(over);
 }
 
@@ -144,7 +150,7 @@ inline void hide(lv_obj_t *over, lv_obj_t *card) {
   quietly(over, [&] { lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN); });
   lv_area_t area = {room.x, room.y, room.x + room.w - 1, room.y + room.h - 1};
   lv_obj_invalidate_area(lv_display_get_screen_active(display), &area);
-  lv_refr_now(display);
+  draw_only(display);
   dim(over, opa, room, false);
   lv_obj_invalidate(lv_display_get_screen_active(display));
 }

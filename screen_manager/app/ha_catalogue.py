@@ -12,6 +12,7 @@ on a light is `light.turn_on` with a brightness, so it only fits a light for whi
 import math
 import re
 
+import button as button_tile
 import catalogue
 from catalogue import remote_commands
 import core
@@ -255,7 +256,7 @@ def action_problem(entity_id, label, action, state, actions, services):
 def refusal(entity_id, name, key, value):
     """The sentence a save or a tile event gets for a setting Home Assistant doesn't support for this entity."""
     label = name or entity_id
-    if key == 'tap':
+    if key in ('tap', 'button'):
         return t('addon.errors.home_assistant.no_on_off', name=label)
     if key == 'inline':
         return t('addon.errors.home_assistant.no_small_slider', name=label)
@@ -279,6 +280,7 @@ def unsupported(tile, previous, caps):
     options, before = tile.get('options') or {}, (previous or {}).get('options') or {}
     checks = (
         ('tap', options.get('tap') == 'toggle' and not caps.get('toggle')),
+        ('button', button_tile.toggles(tile) and not caps.get('toggle')),
         ('inline', options.get('inline') == 'slider' and not caps.get('inline')),
         ('controls', options.get('controls', 'none') != 'none' and options.get('controls') not in caps.get('controls', ())),
         ('display', options.get('display') in ('graph', 'forecast', 'hourly', 'meter') and options.get('display') not in caps.get('displays', ())),

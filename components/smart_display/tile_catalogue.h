@@ -19,6 +19,8 @@ struct Memory { const char *domain; uint16_t bytes; bool extras; };
 // What a tile's own choices add (catalogue/_tile.yaml `memory`): a tap that runs its own action, a second line set
 // to one of its values. Each also keeps a block of extras on a tile whose type keeps none.
 inline constexpr uint16_t ACTION_BYTES = 256, LINE_BYTES = 96;
+// A tap or a hold of another choice than the tile's own (docs/BUTTON.md): what Tile::Button takes.
+inline constexpr uint16_t PRESS_BYTES = 112;
 // What a page keeps (its title) and an item of its top bar that shows an entity (its text).
 inline constexpr uint16_t PAGE_BYTES = 48, BAR_TEXT_BYTES = 48;
 // What a section of a page keeps (its place in two lists, its title and summary; module sections, docs/TILE_MEMORY.md).

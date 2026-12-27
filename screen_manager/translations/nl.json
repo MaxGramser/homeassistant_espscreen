@@ -2652,6 +2652,13 @@
         "hold_timer": "Houd de tegel vast om de timer te annuleren.",
         "detail_no_toggle": "Een tik opent de kaart en zet niets meer aan of uit. Met {auto} zet een tik aan of uit en opent vasthouden de kaart."
       },
+      "press": {
+        "custom": "Iets anders",
+        "hold": "Bij vasthouden",
+        "this_tile": "Deze tegel",
+        "parts": "De knoppen en schuiven op de tegel blijven werken. Dit gaat over de rest van de tegel.",
+        "needs_firmware": "De firmware van dit scherm kan dit nog niet: druk bij het scherm op Bijwerken. Tot die tijd opent een tik de kaart van de tegel en doet vasthouden wat het altijd deed."
+      },
       "guard": {
         "label": "Ontgrendelen hier",
         "confirm": "Na bevestigen",
@@ -3125,6 +3132,7 @@
         "icon_size_normal": "Normaal",
         "icon_size_large": "Groot",
         "kinds": {
+          "card": "De kaart openen",
           "none": "Niets",
           "page": "Naar een pagina",
           "back": "Terug",
@@ -5733,6 +5741,43 @@
       "contrast_hint": "Het paneel in de tegenovergestelde kleur van de pagina, donker overdag en licht in de donkere modus, zodat deze sectie opvalt.",
       "contrast_tiles": "Tegels ook in contrast",
       "contrast_tiles_hint": "De hele sectie in de andere look, de kaarten van de tegels ook: donkere kaarten op een donker paneel overdag, lichte in de donkere modus."
+    },
+    "places": {
+      "gear": "Deze pagina instellen",
+      "gear_aria": "Pagina {page} instellen",
+      "console": "Console",
+      "widgets": "Sidebar",
+      "light": "Lichte console",
+      "bar_settings": "Topbar-instellingen",
+      "pager_settings": "Dock en paginering",
+      "page_settings": "Pagina-instellingen",
+      "add": "Toevoegen",
+      "inside": "Wat erin staat",
+      "ground": "Achtergrond",
+      "ground_dark": "Donker",
+      "ground_light": "Licht",
+      "takes_console": "Verwarming, lampen, muziek, een stofzuiger, sloten en gordijnen, elk als een ring waar je aan draait.",
+      "takes_widgets": "Informatie om te lezen: de tijd, het weer, je agenda, een takenlijst, sensoren en widgets van plugins.",
+      "room_console": "{n} van {most} ringen gebruikt",
+      "room_widgets": "{n} van {most} rijen gebruikt",
+      "remove_console": "Console weghalen",
+      "remove_widgets": "Sidebar weghalen",
+      "for_console": "Voor de console",
+      "for_widgets": "Voor de sidebar",
+      "show_all": "Weer alles tonen",
+      "only_widgets": "Deze widget past alleen in de sidebar.",
+      "turn_on_console": "Console aanzetten",
+      "turn_on_widgets": "Sidebar aanzetten",
+      "not_in_console": "Dat past niet in de console. De bibliotheek toont nu wat wel past.",
+      "not_in_widgets": "Dat past niet in de sidebar. De bibliotheek toont nu wat wel past.",
+      "no_glass": "Dit scherm is daar te klein voor.",
+      "page_full": "Er is geen pagina meer vrij voor de tegels die plaats moeten maken.",
+      "there": "Deze pagina heeft er al een.",
+      "console_full": "De console is vol. Sleep een tegel op een ring om ze te wisselen.",
+      "column_full": "De sidebar is vol. Maak eerst een widget lager.",
+      "moved_on": "Tegels verplaatst naar pagina {page}: {n}",
+      "off_with_widgets": "Sidebar weggehaald, met de widgets die alleen daar passen: {n}",
+      "update_screen": "Dit scherm tekent dit nog niet. Werk de firmware bij om het op het glas te zien."
     },
     "auto": {
       "groups": {

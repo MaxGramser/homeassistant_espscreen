@@ -63,7 +63,7 @@ function ownFields<T extends Partial<Section>>(fields: T): T {
 /** A section of the document as the slot view has it, and back. Every field goes both ways without being named here. */
 export function blockOfSection(section: Section, page: number): SectionBlock {
   const { placement, ...own } = section;
-  return { ...ownFields(own), page, ...placement };
+  return { title: "", ...ownFields(own), page, ...placement };
 }
 export function sectionOfBlock(block: SectionBlock): Section {
   const { page: _page, row, column, columns, rows, ...own } = block;
@@ -118,10 +118,14 @@ export const navigationFooter = (layout: PageLayout, settings: NavigationSetting
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
   const edges = new Map(layout.pages.map((page) => [page.id, new Set<string>()]));
   for (const page of layout.pages) {
-    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" },
-      ...allTiles(page).map((tile): NavigationIntent => ({ kind: "tile", tileId: tile.id }))];
+    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" }];
     for (const intent of intents) edges.get(page.id)!.add(navigationTarget(layout, page.id, intent, settings));
+    // Go home and Go back on a tap or a hold: back walks the way the page was reached, which began at Home.
+    for (const { interaction: { button } } of allTiles(page)) for (const press of [button?.tap, button?.hold])
+      if (press?.local === "home" || press?.local === "back") edges.get(page.id)!.add(layout.homePageId);
   }
+  // Every tile that goes to a page, by the one list the map draws: a Go to page tile, and any tap or hold (GitHub #627).
+  for (const { from, to } of connections(layout)) edges.get(from)?.add(to);
   function visit(reverse: boolean) {
     const seen = new Set([layout.homePageId]), queue = [layout.homePageId];
     for (let i = 0; i < queue.length; i++) {
@@ -408,7 +412,7 @@ export function validatePages(layout: PageLayout, grid: PageGrid, before?: PageL
       if (!Array.isArray(page.sections) || page.sections.length > SECTIONS_MAX) throw new Error(t("addon.errors.pages.sections_full"));
       for (const section of page.sections) {
         identity(section.id);
-        if (typeof section.title !== "string" || !section.title.trim() || byteLength(section.title) > SECTION_TITLE_BYTES)
+        if (section.place === undefined && (typeof section.title !== "string" || !section.title.trim() || byteLength(section.title) > SECTION_TITLE_BYTES))
           throw new Error(t("addon.errors.pages.section_title"));
         if (section.contrast !== undefined && typeof section.contrast !== "boolean") throw new Error(t("addon.errors.pages.fields"));
         if (section.contrastTiles !== undefined && (typeof section.contrastTiles !== "boolean" || !section.contrast))
@@ -416,6 +420,10 @@ export function validatePages(layout: PageLayout, grid: PageGrid, before?: PageL
         const { row, column, columns, rows } = section.placement;
         if (![row, column, columns, rows].every(Number.isInteger) || row < 0 || column < 0 || columns < 1 || rows < 1 ||
             row + rows > grid.rows || column + columns > grid.columns) throw new Error(t("addon.errors.layout.position"));
+        // The column stands at the left over the whole height, the console at the top up to the right edge, each once.
+        if (section.place === "widgets" ? row || column || rows !== grid.rows || columns === grid.columns
+          : section.place === "console" && (row || column + columns !== grid.columns || rows === grid.rows)) throw new Error(t("addon.errors.layout.position"));
+        if (section.place && page.sections.some((other) => other !== section && other.place === section.place)) throw new Error(t("addon.errors.pages.fields"));
         for (let y = row; y < row + rows; y++) for (let x = column; x < column + columns; x++) {
           if (blocked.has(y * grid.columns + x)) throw new Error(t("addon.errors.pages.section_overlap"));
           blocked.add(y * grid.columns + x);

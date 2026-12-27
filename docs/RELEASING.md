@@ -132,6 +132,10 @@ release" below, and `tools/release.py status` says which of the two it is.
    hours), so start it first and run the upgrade test meanwhile. When a fix cannot wait that long,
    `publish --without-ci` says so in so many words: use it only with the whole check passed on the commit, the upgrade
    test done, and a change small enough to say why the boards will build, and read the run to its end afterwards.
+   The same command has GitHub build the quick start's firmware for this version (docs/PREBUILT.md), some 15 minutes.
+   `publish` waits for every board of it: an app offers the quick start of its own version only. When a board failed,
+   `tools/release.py prebuilt` builds that one again; `publish --without-prebuilt` goes out without, and New screen says
+   "still building" until the tag's own run is done.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
    docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
@@ -205,7 +209,8 @@ when a firmware source changed.
      and that the bundle in `screen_manager/app/static` in Git is that build.
 
    It runs no C++ tests, no preview tests, no firmware builds and no renders.
-4. **Commit and push**: `Release X.Y.Z (firmware A.B.C): what it brings`, with the firmware number main has.
+4. **Commit and push**: `Release X.Y.Z (firmware A.B.C): what it brings`, with the firmware number main has. Then
+   `tools/release.py prebuilt`: the quick start's firmware for this version, some 15 minutes, which `publish` waits for.
 5. **Publish.** Write the GitHub release notes in a file, then `tools/release.py publish --notes <file> --yes`. It asks
    for no CI run and no `release-candidate`, and takes neither `--without-ci` nor `--without-upgrade-test`: it runs
    `tools/check.sh --app` on the pushed commit itself, and publishes only when every check passed. Everything else is
@@ -485,7 +490,7 @@ board: `main.cpp` holds the screen's own name, keys, Wi-Fi and language. `.githu
 every board on every push that changes `screen_manager/config.yaml` (every release), in the app's own
 image (the `FROM` of `screen_manager/Dockerfile`) with the app's own paths, through the app's own `Firmware` class
 (`tools/build_cache.py`). Each board's ccache becomes `ccache-<board>-esphome-<version>.tar.gz` on the pre-release
-`build-cache`; a board that fails keeps its previous one.
+`build-cache`; a build that fails runs once more, and a board that fails twice keeps its previous one.
 
 Before a build the app (`screen_manager/app/build_cache.py`) fetches its board's cache when the release has a newer
 one than it unpacked last, unpacks it into `/data/idf/ccache` and builds as before. Two ccache options in

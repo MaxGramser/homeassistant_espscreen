@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.81.0"
+  SCREEN_FIRMWARE_VERSION: "0.82.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -328,7 +328,6 @@ esphome:
             if (glass_owner::the().on(glass_owner::View::ALERT)) return "alert showing";
             return nullptr;
           };
-          runtime_tiles::touch_input::card_open = runtime_tiles::colour_shown;
           // The screen's standby (screen_standby.h): what only this file can answer or do for it. The state, its rules
           // and their order are there; the scripts and entities below call in.
           {
@@ -942,6 +941,8 @@ api:
                     // sections (module sections, docs/PAGES.md "Sections"): blocks of a page's cells with a title, an
                     // icon and a panel, in the page's message, and their summaries in the op "sums".
                     features.add("sections");
+                    // Its console and widget column (docs/PAGES.md "The console and the widget column").
+                    features.add("places");
                     #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at
@@ -978,6 +979,9 @@ api:
                     // Home Assistant action it keeps; to a screen without it a button that only goes to a page is sent
                     // as the Go to page tile it was.
                     features.add("button");
+                    // tile_press (docs/BUTTON.md, "On any other tile"): every tile takes a tap and a hold of its own choice in
+                    // the same words, with `card`, `toggle` and `none` beside a button's.
+                    features.add("tile_press");
                     // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
                     // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
                     if (text_icons::bound) features.add("text_icons");

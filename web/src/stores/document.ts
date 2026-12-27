@@ -21,6 +21,8 @@ import { createLayout } from "../model/layout";
 import { memoryUse } from "../model/memory";
 import { SMALLEST } from "../model/overview";
 import { savedDraft } from "../model/page-conflict";
+import { adaptPlaces } from "../model/places";
+import { placeRules } from "../editor/places";
 import { completePositions } from "../model/page-workspace";
 import * as pages from "../model/pages";
 import { slug } from "../model/slug";
@@ -582,16 +584,18 @@ export const useDocumentStore = defineStore("document", () => {
     let first: Error | null = null;
     for (const target of candidates) {
       try {
-        pages.adaptGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
+        onGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
         return hangOn(upright, target);
       } catch (error: any) { first ??= error; }
     }
     if (first) ui.toast(first.message);
   }
+  // A page's console and widget column are as large on the new grid as that grid has them (model/places.ts).
+  const onGrid = (layout: PageLayout, source: PageGrid, target: PageGrid) => adaptPlaces(layout, source, target, placeRules(target));
   function hangOn(upright: boolean, target: PageGrid) {
     if (!document.value || !documentGrid.value) return;
     try {
-      const adapted = pages.adaptGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
+      const adapted = onGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
       const added = adapted.pages.length - document.value.pages.length;
       const before = snapshot(), turned = label(upright ? "stood_up" : "laid_down");
       if (!applyDocument(adapted, true, target, turned)) { history.remember(before, "document", turned); historyChanged(); }
@@ -607,7 +611,7 @@ export const useDocumentStore = defineStore("document", () => {
     const target = { columns, rows };
     if (pages.sameGrid(target, documentGrid.value) || !takesGrid(target)) return;
     try {
-      const adapted = pages.adaptGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
+      const adapted = onGrid(document.value, heldTo(documentGrid.value), screenGridOf(target));
       const added = adapted.pages.length - document.value.pages.length;
       applyDocument(adapted, true, target);
       if (added > 0) ui.toast(t("editor.grid.pages_added", { n: added }, added));
@@ -616,7 +620,7 @@ export const useDocumentStore = defineStore("document", () => {
   function reviewGrid(record: PageDocument, target: PageGrid, copy: boolean, message = "", said?: ChangeLabel) {
     try {
       if (record.layout.pages.length > editorLayout.grid.pages) throw new Error(t("addon.errors.pages.adapt_pages"));
-      gridReview.value = { record: pages.clone(record), layout: pages.adaptGrid(record.layout, heldTo(record.sourceGrid), screenGridOf(target)),
+      gridReview.value = { record: pages.clone(record), layout: onGrid(record.layout, heldTo(record.sourceGrid), screenGridOf(target)),
         target: { columns: target.columns, rows: target.rows }, copy, message, said };
     } catch (error: any) { ui.toast(error.message); }
   }

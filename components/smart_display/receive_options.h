@@ -74,15 +74,20 @@ inline Tile::Press press_of(const std::string &text) {
   return out;
 }
 
-// A button tile (screen.button, docs/BUTTON.md): its tap, its hold, whether it asks first and its key in the app.
+// The presses someone chose (docs/BUTTON.md), a button's or any other tile's: the tap, the hold, whether a tap asks
+// first and the tile's key in the app; and a button's look. A tile without a word for either has its own tap and hold.
 OWN_STACK void read_button(Tile &tile, JsonVariant options) {
   tile.button.reset();
-  if (!tile.is_button()) return;
+  if (!tile.is_button() && !options["bt"].is<const char *>() && !options["bh"].is<const char *>()) return;
   auto b = std::make_shared<Tile::Button>();
   b->tap = press_of(string(options["bt"], 48));
   b->hold = press_of(string(options["bh"], 48));
   b->ask = yes(options["ask"]);
   b->key = string(options["bk"], 64);
+  if (!tile.is_button()) {
+    if (b->tap.any() || b->hold.any()) tile.button = b;
+    return;
+  }
   b->colored = options["kc"].is<uint32_t>();
   b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;
   b->bold = yes(options["bold"]);

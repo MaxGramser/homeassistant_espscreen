@@ -36,6 +36,39 @@ sensor, which becomes its number of that moment (`core.event_page_ids`). The sen
 `line` back. The Claude skill (`claude_skill.py`, Settings, Claude) says how, so Claude in Home Assistant can make
 buttons too (`tests/test_tile_events.py`, `tests/test_claude_skill.py`).
 
+## On any other tile
+
+A tap and a hold of your own choice are not a button's alone. Every other tile can have them too, by the same rules, with
+the same wizard and through the same event: a temperature that goes to the page with the heating, a graph that opens
+another page, a camera that turns on the porch light when you hold it. It is a choice on top of what a tile does by
+itself. A tile without one behaves as it always did, a chosen hold leaves the tap alone, and the other way round.
+
+- **The editor.** The inspector of a tile keeps its own choices under On tap (Automatic, Open control, On / off and so on)
+  and has one more, Something else, which opens the wizard. On hold has Automatic and Something else. Going back to one
+  of the tile's own choices takes the press away (`TilePresses.vue`, `web/src/composables/usePresses.ts`).
+- **Three more of the screen's own** (`button.TILE_LOCALS`). `card` opens the tile's own card, so a tile whose hold does
+  something else can still open it with a tap. `toggle` is the tile's own On / off, shown on the glass at once; with Ask
+  first it is a lamp that asks before it switches. `none` does nothing. The first two exist on the tile of an entity, and
+  `toggle` only where Home Assistant can switch it (`ha_catalogue.unsupported`).
+- **What is on the tile goes first.** A key, a slider, a robot's rooms, a to-do item, the booking key of a calendar and a
+  circle of the energy card keep their own tap; the press is for the rest of the tile. A hold is the whole tile's, but for
+  the keys and sliders, which are objects of their own.
+- **A page and the screen's own work without Home Assistant,** and on a tile whose entity is unavailable.
+- **Ask first** says "Tap again" on the tile's second line, and over the whole card where a tile draws a face without one
+  (a clock, a gauge, a picture; `button_view::ask_sign`).
+- **Not on** a Go to page tile, which is its page, the bedside clock and its keys.
+
+It is kept in the option `button`, as a button's presses are, with `tap`, `hold` and `ask` only and at least one of the
+two (`button.validate_tile`). A `tap` there is the tile's tap, so `tap` and `action` of the tile's own are dropped; a
+`hold` alone leaves them. A screen whose hello says `tile_press` gets the same `bt`, `bh`, `ask` and `bk`. An older one
+gets the nearest tap it knows (`button.for_screen`): Perform action for an action on the tile's own entity, On / off and
+View only for `toggle` and `none`, and for anything else the tile's card, never its usual tap, which could switch
+something nobody meant to. Its hold is the tile's own until the screen is updated, and the inspector says so. What a
+press costs in memory is in docs/TILE_MEMORY.md (`press`).
+
+Tests: `OnAnyTile` in `tests/test_button.py`, a finger on every kind of tile in `web/wasm/test_tile_presses.mjs`, and the
+inspector in `web/tests/components.spec.ts`.
+
 ## Its colour and its words
 
 A button is neutral (the stepper's key: white by day, graphite at night, its icon in the screen's blue), pure white,
@@ -113,9 +146,10 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
 - The firmware: `button_press.h` (the words of a press, `tests/test_button_press.cpp`), `Tile::Button` in
   `runtime_model.h`, the key, its push, its layout and its colours in `button_view.cpp` (a unit of its own: in
   `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
-  in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
+  in `tile_tap_lvgl.h` (`own_press`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
 - The app: `screen_manager/app/button.py`, `button_images.py`, `answer_button` in `manager/actions.py`, `tests/test_button.py`.
 - The editor: `web/src/components/inspector/ButtonSection.vue`, `ButtonPressWizard.vue`,
-  `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
+  `TilePresses.vue`, `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
 - The host render of a page of buttons: `tools/render/button_pages.py` (`--dashboard`, `--photos FOLDER` with
-  `KEPT_PAGES_HOST=1`), and a finger on them on every board: `tools/render/button_finger.py`.
+  `KEPT_PAGES_HOST=1`), and a finger on them on every board: `tools/render/button_finger.py`; on other tiles with a press
+  of their own: `tools/render/press_finger.py`.

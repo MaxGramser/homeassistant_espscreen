@@ -26,7 +26,11 @@ void press(lv_event_t *e);
 // draws itself under a card without a ground of its own, as it stands under a finger now. False for a line on any other
 // card.
 bool face_under(lv_obj_t *label, lv_color_t &ground);
-// A tap or a hold on button tile `index` (tile_tap_lvgl.h), and whether it waits for the second tap of Ask first.
+// A tap or a hold someone chose for tile `index`, a button's or any other's (tile_tap_lvgl.h), and whether it waits for
+// the second tap of Ask first.
 void pressed(size_t index, bool hold);
 bool asking(size_t index);
+// "Tap again" over a card that shows no second line to say it on (a clock, a picture, a meter); taken away as soon as
+// the card is drawn without a question. Called at the end of every card's drawing (render_slot).
+void ask_sign(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t);
 }  // namespace button_view

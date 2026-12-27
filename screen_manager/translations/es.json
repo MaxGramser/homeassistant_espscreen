@@ -3146,6 +3146,13 @@
         "hold_timer": "Mantén pulsado el mosaico para cancelar el temporizador.",
         "detail_no_toggle": "Un toque abre la tarjeta y ya no enciende ni apaga. Con {auto}, un toque enciende o apaga y mantener pulsado abre la tarjeta."
       },
+      "press": {
+        "custom": "Otra cosa",
+        "hold": "Al mantener pulsado",
+        "this_tile": "Este mosaico",
+        "parts": "Las teclas y los deslizadores del mosaico siguen funcionando. Esto es para el resto del mosaico.",
+        "needs_firmware": "El firmware de esta pantalla aún no puede hacerlo: pulsa Actualizar en la pantalla. Hasta entonces, un toque abre la tarjeta del mosaico y mantenerlo pulsado hace lo de siempre."
+      },
       "guard": {
         "label": "Desbloquear aquí",
         "confirm": "Tras confirmar",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Abrir su tarjeta",
           "none": "Nada",
           "page": "Ir a una página",
           "back": "Volver",
@@ -5733,6 +5741,43 @@
       "contrast_hint": "El panel en el color opuesto de la página, oscuro de día y claro en modo oscuro, para que esta sección destaque.",
       "contrast_tiles": "Mosaicos también en contraste",
       "contrast_tiles_hint": "Toda la sección con el otro aspecto, también las tarjetas de los mosaicos: tarjetas oscuras sobre panel oscuro de día, claras en modo oscuro."
+    },
+    "places": {
+      "gear": "Configurar esta página",
+      "gear_aria": "Configurar la página {page}",
+      "console": "Consola",
+      "widgets": "Barra lateral",
+      "light": "Consola clara",
+      "bar_settings": "Ajustes de la barra superior",
+      "pager_settings": "Dock y páginas",
+      "page_settings": "Ajustes de la página",
+      "add": "Añadir",
+      "inside": "Contenido",
+      "ground": "Fondo",
+      "ground_dark": "Oscuro",
+      "ground_light": "Claro",
+      "takes_console": "Calefacción, luces, música, un aspirador, cerraduras y cortinas, cada uno como un anillo que se gira.",
+      "takes_widgets": "Información para leer: la hora, el tiempo, la agenda, una lista de tareas, sensores y widgets de plugins.",
+      "room_console": "{n} de {most} anillos en uso",
+      "room_widgets": "{n} de {most} filas en uso",
+      "remove_console": "Quitar la consola",
+      "remove_widgets": "Quitar la barra lateral",
+      "for_console": "Para la consola",
+      "for_widgets": "Para la barra lateral",
+      "show_all": "Mostrar todo de nuevo",
+      "only_widgets": "Este widget solo va en la barra lateral.",
+      "turn_on_console": "Activar la consola",
+      "turn_on_widgets": "Activar la barra lateral",
+      "not_in_console": "Eso no va en la consola. La biblioteca muestra ahora lo que sí.",
+      "not_in_widgets": "Eso no va en la barra lateral. La biblioteca muestra ahora lo que sí.",
+      "no_glass": "Esta pantalla es demasiado pequeña para eso.",
+      "page_full": "No queda ninguna página para los mosaicos que tienen que dejar sitio.",
+      "there": "Esta página ya tiene una.",
+      "console_full": "La consola está llena. Arrastra un mosaico sobre un anillo para intercambiarlos.",
+      "column_full": "La barra lateral está llena. Haz antes más bajo un widget.",
+      "moved_on": "Mosaicos movidos a la página {page}: {n}",
+      "off_with_widgets": "Barra lateral quitada, con los widgets que solo van ahí: {n}",
+      "update_screen": "Esta pantalla aún no dibuja esto. Actualiza su firmware para verlo en el cristal."
     },
     "auto": {
       "groups": {

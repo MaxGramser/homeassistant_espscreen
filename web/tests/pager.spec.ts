@@ -26,7 +26,9 @@ describe("the page bar on the canvas", () => {
   it("opens its own settings, and shows a cog as the top bar does", async () => {
     const view = page(1), id = useDocumentStore().document!.pages[1].id;
     expect(view.find(".foot-wrap .edit-mark").exists()).toBe(true);
-    expect(view.find(".bar-wrap .edit-mark").exists()).toBe(true);
+    // The top bar's own cog went into the page's gear, on the corner of the glass.
+    expect(view.find(".bar-wrap .edit-mark").exists()).toBe(false);
+    expect(view.find(".page-gear").exists()).toBe(true);
     await view.find(".foot-wrap").trigger("click");
     expect(useInspectorStore().inspector).toEqual({ kind: "pager", id });
     expect(view.find(".foot-wrap").classes()).toContain("selected");

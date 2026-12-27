@@ -16,9 +16,10 @@ const said = new Set<string>();
 // left where it was made smaller, so its words are never pressed together. A plugin that runs on a screen only (it brings hardware or
 // entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
 import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import CanvasPicture from "./CanvasPicture.vue";
 import { useSight } from "../composables/useSight";
+import { SAMPLE_PLACE } from "../composables/useSectionGrid";
 import { useTileAsk } from "../composables/useTileAsk";
 import { t } from "../i18n";
 import { keyRoom } from "../model/faces";
@@ -50,7 +51,7 @@ const entities = useEntitiesStore();
 // The first time is said once for all of them (FirstDrawing.vue): no card turns a spinner of its own beside it.
 const first = useFirstDrawingStore();
 
-const askOf = useTileAsk();
+const askOf = useTileAsk(), offeredIn = inject(SAMPLE_PLACE, null);
 // In sight, a card whose name rolls by is drawn as often as that asks, and one near it is drawn before the rest; out of
 // sight it rests (stores/faces.ts sight, near). A card that is only offered (the library's, with no id) is asked for while
 // it is near, and lets go of its picture further away: a home has a thousand of them, and a canvas each is more than
@@ -61,7 +62,7 @@ const far = computed(() => !props.placed && !props.tile.id && !near.value);
 // Nor is it asked for before it is known which tile it is (stores/entities.ts learn): near is early enough to find out.
 const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLearned(props.tile.entity));
 watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
-const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed))));
+const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed), offeredIn?.value)));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });

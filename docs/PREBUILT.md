@@ -45,15 +45,17 @@ over that.
 
 ## How it is built
 
-`.github/workflows/prebuilt.yml` runs on every release tag and on every push to dev that changes what a screen is made
-of. Nobody starts it by hand. `tools/prebuilt.py` does the work:
+`.github/workflows/prebuilt.yml` runs on every push to dev that changes what a screen is made of, and for every release
+before it is out: `tools/release.py ci` (or `prebuilt` alone) starts it on the release commit with the tag that commit will
+get, and `publish` refuses until every board is ready at that commit. The tag itself builds only what is not there: nothing,
+unless the release went out with `--without-prebuilt`. `tools/prebuilt.py` does the work:
 
 1. A manifest says the boards are being built.
 2. Every version builds by itself, in the app's own ESPHome image, with `smart_display: passport: true`. A board with a
    camera gets the plugin Screen camera, at the release the plugins index offers then. It speaks every language its
    fonts can draw.
 3. The files go on the release `prebuilt`, then the manifest that names them. A board that failed keeps the firmware it
-   had on dev, and stops no other board.
+   had on dev, and stops no other board. For a release it is built again by `tools/release.py prebuilt`, alone.
 
 `<ref>.json` is the manifest of `dev` or of one release. An app reads only the one of the ref its own screens build from
 (`core.ref()`), so a prebuilt screen runs what a build at home would have made. The last three releases stay. A new

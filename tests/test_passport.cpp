@@ -12,7 +12,10 @@ static void seal(std::vector<uint8_t> &block, uint32_t length) {
 }
 
 int main(int argc, char **argv) {
-  assert(argc == 2);
+  if (argc < 2) {
+    puts("passport: tests/test_passport.py runs this with the app's block");
+    return 0;
+  }
   std::vector<uint8_t> block(SIZE);
   FILE *file = fopen(argv[1], "rb");
   assert(file && fread(block.data(), 1, SIZE, file) == SIZE);

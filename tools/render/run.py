@@ -969,6 +969,15 @@ class Run:
         await self.page_done(0)
         if sensor is not None:
             entity = values[sensor]['entity']
+            # The demo's sensor is on page 1 of most boards; the clock and the weather fill that page of a 2 x 2 grid.
+            ends, last = [], 0
+            for shown in record['layout']['pages']:
+                last += len(shown['tiles'])
+                ends.append(last)
+            its_page = next(i for i, last in enumerate(ends) if sensor < last)
+            if its_page:
+                await self.call('show_page', page=its_page + 1)
+                await self.page_done(its_page)
             end = time.monotonic() + 3  # a state's redraw comes with ui_refresh, 100 ms after it
             while '77' not in (cards := await self.cards()).get(entity, {}).get('value', '') and time.monotonic() < end:
                 await asyncio.sleep(0.2)
@@ -4512,6 +4521,10 @@ class Run:
         states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit in the living room', 425),
                   'climate.fan_coil': unit('Fan coil', 8, swing=False)}
         states['climate.fan_coil']['attributes'].pop('temperature')
+        # Six fan speeds whose words do not stand whole beside each other: the row is one key that opens them as a list.
+        states['climate.words'] = unit('Airco', 425)
+        states['climate.words']['attributes'].update(fan_modes=['Automatisch', 'Laag', 'Gemiddeld', 'Hoog', 'Mute', 'Turbo'], fan_mode='Laag',
+                                                     swing_modes=['Uit', 'Beide', 'Verticaal', 'Horizontaal'], swing_mode='Uit')
         # A thermostat that keeps a range: the longest line a tile writes ("Heat/Cool · 18 - 22° · Now 21.5°"), which a
         # narrow tile shortens in turn (tile_controls::climate_tile_shorter).
         states['climate.range'] = unit('Range', 386 | 8, swing=False)
@@ -4549,6 +4562,7 @@ class Run:
         await asyncio.sleep(1.0)
         await self.render('climate-tiles')
         for name, entity, dark in (('climate-card-no-swing', 'climate.ducted', True), ('climate-card-swing', 'climate.split', False),
+                                   ('climate-card-words', 'climate.words', False),
                                    ('climate-card-no-setpoint', 'climate.fan_coil', True)):
             spots = await self.slots()
             if entity not in spots:

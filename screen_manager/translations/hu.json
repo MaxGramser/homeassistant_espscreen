@@ -3146,6 +3146,13 @@
         "hold_timer": "Tartsd nyomva a csempét az időzítő megszakításához.",
         "detail_no_toggle": "Egy koppintás megnyitja a kártyát, és már nem kapcsol be vagy ki. {auto} beállítással egy koppintás be- vagy kikapcsol, a nyomva tartás pedig megnyitja a kártyát."
       },
+      "press": {
+        "custom": "Valami más",
+        "hold": "Nyomva tartáskor",
+        "this_tile": "Ez a csempe",
+        "parts": "A csempén lévő gombok és csúszkák továbbra is működnek. Ez a csempe többi részére vonatkozik.",
+        "needs_firmware": "Ennek a kijelzőnek a firmware-e ezt még nem tudja: nyomd meg a Frissítés gombot a kijelzőnél. Addig egy koppintás a csempe kártyáját nyitja meg, a nyomva tartás pedig azt teszi, amit eddig."
+      },
       "guard": {
         "label": "Kinyitás innen",
         "confirm": "Megerősítés után",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normál",
         "icon_size_large": "Nagy",
         "kinds": {
+          "card": "A kártyájának megnyitása",
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
           "back": "Vissza",
@@ -5733,6 +5741,43 @@
       "contrast_hint": "A panel az oldal ellentétes színében, nappal sötét, sötét módban világos, hogy ez a szakasz kiemelkedjen.",
       "contrast_tiles": "A csempék is kontrasztban",
       "contrast_tiles_hint": "Az egész szakasz a másik megjelenésben, a csempék kártyái is: nappal sötét kártyák sötét panelen, sötét módban világosak."
+    },
+    "places": {
+      "gear": "Az oldal beállítása",
+      "gear_aria": "A(z) {page}. oldal beállítása",
+      "console": "Konzol",
+      "widgets": "Oldalsáv",
+      "light": "Világos konzol",
+      "bar_settings": "A felső sáv beállításai",
+      "pager_settings": "Dokk és oldalak",
+      "page_settings": "Az oldal beállításai",
+      "add": "Hozzáadás",
+      "inside": "Tartalma",
+      "ground": "Háttér",
+      "ground_dark": "Sötét",
+      "ground_light": "Világos",
+      "takes_console": "Fűtés, lámpák, zene, porszívó, zárak és függönyök, mindegyik elforgatható gyűrűként.",
+      "takes_widgets": "Olvasnivaló: az idő, az időjárás, a naptár, egy teendőlista, érzékelők és bővítmények widgetjei.",
+      "room_console": "{n} gyűrű foglalt ennyiből: {most}",
+      "room_widgets": "{n} sor foglalt ennyiből: {most}",
+      "remove_console": "Konzol eltávolítása",
+      "remove_widgets": "Oldalsáv eltávolítása",
+      "for_console": "A konzolhoz",
+      "for_widgets": "Az oldalsávhoz",
+      "show_all": "Minden mutatása újra",
+      "only_widgets": "Ez a widget csak az oldalsávba illik.",
+      "turn_on_console": "Konzol bekapcsolása",
+      "turn_on_widgets": "Oldalsáv bekapcsolása",
+      "not_in_console": "Ez nem illik a konzolba. A könyvtár most azt mutatja, ami igen.",
+      "not_in_widgets": "Ez nem illik az oldalsávba. A könyvtár most azt mutatja, ami igen.",
+      "no_glass": "Ez a kijelző ehhez túl kicsi.",
+      "page_full": "Nem maradt oldal azoknak a csempéknek, amelyeknek helyet kell adniuk.",
+      "there": "Ezen az oldalon már van ilyen.",
+      "console_full": "A konzol megtelt. Húzz egy csempét egy gyűrűre a cseréhez.",
+      "column_full": "Az oldalsáv megtelt. Előbb tégy alacsonyabbá egy widgetet.",
+      "moved_on": "Csempék áthelyezve a(z) {page}. oldalra: {n}",
+      "off_with_widgets": "Oldalsáv eltávolítva a csak oda illő widgetekkel együtt: {n}",
+      "update_screen": "Ez a kijelző ezt még nem rajzolja ki. Frissítsd a firmware-ét, hogy az üvegen lásd."
     },
     "auto": {
       "groups": {

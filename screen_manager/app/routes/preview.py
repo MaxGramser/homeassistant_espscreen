@@ -138,7 +138,7 @@ class Preview(Controller):
             values = [await self.manager.tile_message(index, tile, lamps=True, features=features) for index, tile in enumerate(tiles)]
         shown = await self.show_examples(data.get('examples'), tiles, values, grid_of_record(record))
         bars = self.bars(layout, features, data.get('bar_examples'))
-        sections = core.SECTIONS_FEATURE in features
+        sections = core.sections_drawn(features)
         begin, initial_tiles, initial_bars, states = page_delivery.prepare(
             '', record, self.manager.page_region(), values, bars, (), sections,
             page_service.section_sums(self.manager, layout) if sections else None)

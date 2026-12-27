@@ -902,7 +902,8 @@ inline std::vector<std::string> climate_modes(const Tile &t) {
 // order and in Home Assistant's words. 'f' and 's' are what a tap reports back. A row needs its flag in
 // supported_features and a list with something in it, as Home Assistant's own card asks: an integration may keep
 // listing swing_modes for a device without louvres, or have the feature switched off.
-// A row shows its choices as segments, up to six. A row with more (a fan with nine speeds) is listed: on the card it is
+// A row shows its choices as segments, up to six, where their words stand whole (kit::segments_fit). A row with more (a
+// fan with nine speeds) is listed: on the card it is
 // one key with its name and the choice it is on, which opens every choice as a list in the select card's rows, as Home
 // Assistant's own dialog puts them in a menu (more-info-climate: ha-control-select-menu). A row keeps at most
 // CLIMATE_ROW_MOST choices, which the list's commands have room for.
@@ -1736,6 +1737,17 @@ inline bool panel_available(const Tile &t) {
   return mode == "slider" || mode == "stepper" || mode == "toggle" || mode == "run";
 }
 
+// What a tap tells a robot: off to work, or home when it works. None for a robot that can do neither: its card opens.
+inline std::string robot_tap(const Tile &t) {
+  using namespace feature;
+  if (t.state != "cleaning" && !vacuum_live::starting(t.state))
+    return t.supported & (feature::VACUUM_START | VACUUM_TURN_ON) ? key_action(t, tile_controls::VACUUM_START).service
+                                                                  : "";
+  if (t.supported & VACUUM_RETURN) return "vacuum.return_to_base";  // it stops for that by itself
+  if (t.supported & (feature::VACUUM_STOP | VACUUM_TURN_OFF)) return key_action(t, tile_controls::VACUUM_STOP).service;
+  return t.supported & feature::VACUUM_PAUSE ? "vacuum.pause" : "";
+}
+
 inline Tap tap_route(const Tile &t, bool hold) {
   const auto d = t.domain();
   if (t.tap == "none") return {};
@@ -1749,7 +1761,10 @@ inline Tap tap_route(const Tile &t, bool hold) {
   // A lock opens its card when held or set to; a tap locks or asks for the second tap that unlocks.
   if (d == Domain::LOCK)
     return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
-  bool open = hold || t.tap == "detail" || d == Domain::VACUUM || d == Domain::COVER;
+  bool open = hold || t.tap == "detail" || d == Domain::COVER;
+  // A robot starts on a tap, and goes home on one while it works; holding opens its card.
+  if (d == Domain::VACUUM && !open)
+    if (const std::string told = robot_tap(t); !told.empty()) return {TapRoute::ACTION, told};
   // A short tap runs or pauses the timer; holding opens the card with a cancel button.
   if (d == Domain::TIMER && !open) return {TapRoute::ACTION, t.state == "active" ? "timer.pause" : "timer.start"};
   if (runtime_card_domain(d)) return {TapRoute::CARD, "", true};

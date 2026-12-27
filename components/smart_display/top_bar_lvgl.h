@@ -83,6 +83,7 @@ inline const header_bar::Bar *shown_bar() {
 }
 
 inline page_header::Renderer header_renderer;
+inline bool header_other_look = false;  // the bar stands on a console in the other look (section_layout.h)
 inline void draw_header(bool live) {
   const int index = shown_page ? *shown_page : 0;
   const auto *record = model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size()
@@ -102,6 +103,7 @@ inline void draw_header(bool live) {
                          live,
                          screen_settings::current.clock_24h != 0,
                          header_device()};
+  theme::LookScope look(header_other_look);
   header_renderer.draw({room_label, time_label, tile_grid, settings_screen::hold_area, header_text_font,
                         header_icon_font, header_home_mark, header_back_font, header_status_font},
                        view, []() {

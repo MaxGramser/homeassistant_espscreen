@@ -10,6 +10,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
+import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +46,16 @@ class TheTool(unittest.TestCase):
         out = Path(folder) / 'out.json'
         tool.manifest(argparse.Namespace(**{'ref': ref, 'commit': commit, 'out': out, 'previous': None, 'built': None, 'building': False, **more}))
         return json.loads(out.read_text())
+
+    def test_a_busy_server_is_asked_again(self):
+        busy, fine = tool.urllib.error.HTTPError('u', 503, 'max_conn', {}, None), unittest.mock.MagicMock()
+        fine.__enter__.return_value.read.return_value = b'{}'
+        with patch.object(tool.time, 'sleep') as sleep, patch('builtins.print'):
+            with patch.object(tool.urllib.request, 'urlopen', side_effect=[busy, busy, fine]):
+                self.assertEqual(tool.fetch('u'), b'{}')
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [10, 20])
+            with patch.object(tool.urllib.request, 'urlopen', side_effect=[busy] * 5), self.assertRaises(OSError):
+                tool.fetch('u')
 
     def test_every_version_of_a_recommended_screen_has_its_own(self):
         shapes, variants = tool.shapes(), tool.variants()
@@ -88,6 +100,41 @@ class TheTool(unittest.TestCase):
             self.assertEqual((after['state'], after['file']), ('failed', first[BOARD]['file']))
             other = self.manifest(folder, ref='screens-v1.0.0', previous=before, building=True)['boards'][BOARD]
             self.assertEqual(other, {'state': 'building'}, 'a release never takes the firmware of dev')
+
+    def test_a_release_is_built_once_and_only_what_is_missing_again(self):
+        tag, commit = 'screens-v9.9.9', 'a' * 40
+        every = list(tool.variants())
+        with tempfile.TemporaryDirectory() as folder:
+            built, before = Path(folder) / 'built', Path(folder) / 'before.json'
+            built.mkdir()
+            for board in every[1:]:
+                (built / f'{board}.json').write_text(json.dumps({'sha256': 'one'}))
+            first = self.manifest(folder, ref=tag, built=built)
+            before.write_text(json.dumps(first))
+            self.assertEqual(tool.left(first, tag, commit), every[:1], 'the one that failed')
+            again = self.manifest(folder, ref=tag, previous=before, building=True)['boards']
+            self.assertEqual([again[board]['state'] for board in every], ['building'] + ['ready'] * (len(every) - 1))
+            only = Path(folder) / 'only'
+            only.mkdir()
+            (only / f'{every[0]}.json').write_text(json.dumps({'sha256': 'two'}))
+            done = self.manifest(folder, ref=tag, previous=before, built=only)
+            self.assertEqual({entry['state'] for entry in done['boards'].values()}, {'ready'})
+            self.assertEqual(tool.left(done, tag, commit), [], 'the tag has nothing to build')
+            # Another commit under the same name: all of it again, and nothing of the old one is offered.
+            self.assertEqual(tool.left(done, tag, 'b' * 40), every)
+            before.write_text(json.dumps(done))
+            moved = self.manifest(folder, ref=tag, commit='b' * 40, previous=before, building=True)['boards']
+            self.assertEqual(set(map(json.dumps, moved.values())), {'{"state": "building"}'})
+            self.assertEqual(tool.left({**done, 'ref': 'dev'}, 'dev', commit), every, 'on dev a run builds everything')
+
+    def test_a_board_that_becomes_recommended_can_be_built(self):
+        shapes = tool.shapes()
+        for key, shape in shapes.items():
+            if shape.get('board') == key and not shape.get('wide_slots'):
+                with self.subTest(board=key):
+                    picked = {**shapes, key: {**shape, 'catalog': {**shape['catalog'], 'recommended': True}}}
+                    self.assertIn(key, tool.prebuilt_variants.boards(picked))
+                    self.assertIn(shape['chip'], tool.BOOTLOADERS)
 
     def test_what_nothing_asks_for_any_more_goes(self):
         now, before = ({'ref': 'dev', 'boards': {BOARD: {'file': f'dev-{commit}-{BOARD}.bin.gz'}}} for commit in 'cb')

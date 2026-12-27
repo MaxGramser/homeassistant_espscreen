@@ -10,6 +10,8 @@ import { letGo } from "./model/canvas-room";
 import { entriesOf, pageOrder, sectionTile, sizeOf } from "./model/layout";
 import { blockOf, insertIntoSection, movedSection } from "./model/sections";
 import type { SectionBlock } from "./types";
+import { landing as landingAt, placeOfTile, homeless } from "./editor/places";
+import { placeAt } from "./model/places";
 import { commitArrangement, confirmMemory, keyToCell, offerLook, placeKey, startTile, tileIds } from "./editor/tiles";
 import { movePage, pagesShown, setHomePage } from "./editor/pages";
 import type { Tile } from "./types";
@@ -29,11 +31,11 @@ export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: st
 type Drag = {
   source: DragSource | null; element: HTMLElement | null; ghost: HTMLElement | null; timer: number;
   start: { x: number; y: number } | null; offset: { x: number; y: number }; pointerId: number | null;
-  suppressUntil: number; last: { x: number; y: number } | null; scroller: number; target: number | null; lastSlot: number | null;
+  suppressUntil: number; last: { x: number; y: number } | null; scroller: number; target: number | null; placed: string | null; lastSlot: number | null;
   // The cell of the carried tile it was taken by, from its top left (grabbedCell): that cell lands under the pointer.
   grab: { column: number; row: number };
 };
-const drag: Drag = { source: null, element: null, ghost: null, timer: 0, start: null, offset: { x: 0, y: 0 }, pointerId: null, suppressUntil: 0, last: null, scroller: 0, target: null, lastSlot: null, grab: { column: 0, row: 0 } };
+const drag: Drag = { source: null, element: null, ghost: null, timer: 0, start: null, offset: { x: 0, y: 0 }, pointerId: null, suppressUntil: 0, last: null, scroller: 0, target: null, placed: null, lastSlot: null, grab: { column: 0, row: 0 } };
 
 export const vDrag: ObjectDirective<HTMLElement, DragSource | null> = {
   mounted(element, binding) {
@@ -318,11 +320,32 @@ function setPageTarget(place: number) {
   page.order = pageOrder(pagesShown(), page.from, to);
   dragging.preview = doc.editorLayout.reorderPages(entriesOf(doc.layout), page.order);
 }
+// Whether the pointer is over the right half of the instrument at `slot`: a tile let go there goes behind it.
+function behind(slot: number) {
+  const card = document.querySelector<HTMLElement>(`.pages .tile[data-slot="${slot}"]`)?.getBoundingClientRect(), x = drag.last?.x;
+  return Boolean(card && x !== undefined && x > card.left + card.width / 2);
+}
 function setTarget(pointed: number) {
   const dragging = useDragStore(), doc = useDocumentStore(), moving = dragging.moving, { anchorAt, arrange, pageOf } = doc.editorLayout;
   if (!doc.layout || !moving) return;
   // The cell under the pointer is the cell the tile was taken by; its first cell lies that far up and to the left.
   const slot = anchorAt(pointed, sizeOf(moving), drag.grab);
+  // A page's console or widget column (model/places.ts) goes by the cell under the pointer itself, whatever the tile's size.
+  const own = doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null;
+  const place = moving.in === undefined && !dragging.section && own ? placeAt(doc.layout.sections, pointed, own) : undefined;
+  if (place || (pointed >= 0 && !dragging.section && moving.in === undefined && (homeless(moving.entity) || placeOfTile(moving)))) {
+    const after = place?.place === "console" && behind(pointed), at = `${pointed}${after ? "+" : ""}`;
+    if (drag.placed === at) return;
+    drag.placed = at; drag.target = pointed;
+    const edit = landingAt(moving, pointed, slot, after);
+    dragging.preview = "refused" in edit ? null : edit.entries;
+    dragging.previewBlocks = "refused" in edit ? null : edit.blocks;
+    dragging.refused = "refused" in edit ? pageOf(pointed) : null;
+    dragging.reason = "refused" in edit && edit.refused.startsWith("editor.places.") ? edit.refused : "";
+    return;
+  }
+  dragging.reason = "";
+  if (drag.placed !== null) { drag.placed = null; drag.target = null; }
   if (drag.target === slot) return;
   drag.target = slot;
   // A key leaves its clock for an empty cell only: the drop shows nothing moving aside.
@@ -372,7 +395,7 @@ function setTarget(pointed: number) {
 }
 function endDrag(drop: boolean) {
   const dragging = useDragStore();
-  const preview = dragging.preview, moving = dragging.moving, page = dragging.page, key = dragging.key, refused = dragging.refused;
+  const preview = dragging.preview, moving = dragging.moving, page = dragging.page, key = dragging.key, refused = dragging.refused, reason = dragging.reason;
   const blocks = dragging.previewBlocks, section = dragging.section, home = dragging.home;
   // A tile from the library, not one moved on the grid: past the screen's memory it asks first, as a click does.
   const fresh = drag.source?.kind === "entity";
@@ -384,7 +407,7 @@ function endDrag(drop: boolean) {
   drag.ghost?.querySelectorAll("canvas").forEach((canvas) => letGo(canvas));
   drag.ghost?.remove();
   drag.lastSlot = drag.target;
-  Object.assign(drag, { ghost: null, suppressUntil: Date.now() + CLICK_AFTER_DRAG_MS, last: null, start: null, target: null, element: null, source: null, grab: { column: 0, row: 0 } });
+  Object.assign(drag, { ghost: null, suppressUntil: Date.now() + CLICK_AFTER_DRAG_MS, last: null, start: null, target: null, placed: null, element: null, source: null, grab: { column: 0, row: 0 } });
   clearInterval(drag.scroller);
   dragging.clear();
   // A page lands exactly where the row showed it; the move takes its title and its Go to page tiles with it.
@@ -403,15 +426,15 @@ function endDrag(drop: boolean) {
     else if (drop && refused !== null) useUiStore().toast(t("editor.sections.no_room_page", { page: refused + 1 }));
     return;
   }
-  const landing = { drop, preview, moving, key, refused, slot: drag.lastSlot, blocks };
+  const landing = { drop, preview, moving, key, refused, slot: drag.lastSlot, blocks, reason };
   // Past the screen's memory a new tile waits for the answer (useConfirm), then lands where the drag left it.
   const allowed = drop && fresh && moving && (key || preview) ? confirmMemory(moving.entity) : true;
   if (allowed !== true) { void allowed.then((yes) => { if (yes) land(landing); }); return; }
   land(landing);
 }
 // Where a dropped tile goes: under a bedside clock, off its clock to an empty cell, or into the place the drag showed.
-function land({ drop, preview, moving, key, refused, slot, blocks }: { drop: boolean; preview: DragPreview | null; moving: Tile | null;
-  key: KeyPlace | null; refused: number | null; slot: number | null; blocks?: SectionBlock[] | null }) {
+function land({ drop, preview, moving, key, refused, slot, blocks, reason }: { drop: boolean; preview: DragPreview | null; moving: Tile | null;
+  key: KeyPlace | null; refused: number | null; slot: number | null; blocks?: SectionBlock[] | null; reason?: string }) {
   const layout = useDocumentStore().layout;
   if (drop && key && moving && layout) {
     const clock = layout.tiles.find((tile) => tile.id === key.holder);
@@ -429,7 +452,12 @@ function land({ drop, preview, moving, key, refused, slot, blocks }: { drop: boo
       // A tile from the library, not one moved: a sensor that came as a meter offers its other looks (LookTip).
       if (!moving.id) offerLook(moving.entity, before);
     }
-  } else if (drop && moving && refused !== null && refused !== undefined) useUiStore().toast(t("editor.layout.no_room", { page: refused + 1 }));
+  } else if (drop && moving && refused !== null && refused !== undefined) {
+    useUiStore().toast(reason ? t(reason) : t("editor.layout.no_room", { page: refused + 1 }));
+    // What does not belong in a place: the library shows what does.
+    if (reason === "editor.places.not_in_console") useUiStore().place = "console";
+    else if (reason === "editor.places.not_in_widgets") useUiStore().place = "widgets";
+  }
 }
 // A finished drag is no click (startDrag, from boot.ts): the click the browser sends after it stops before anything sees it.
 function swallowClick(e: MouseEvent) { if (Date.now() < drag.suppressUntil) { e.stopPropagation(); e.preventDefault(); } }
@@ -442,5 +470,5 @@ export function startDrag() {
 export function resetDrag() {
   clearTimeout(drag.timer);
   if (drag.ghost) endDrag(false);
-  Object.assign(drag, { source: null, element: null, ghost: null, start: null, pointerId: null, suppressUntil: 0, last: null, target: null, lastSlot: null, grab: { column: 0, row: 0 } });
+  Object.assign(drag, { source: null, element: null, ghost: null, start: null, pointerId: null, suppressUntil: 0, last: null, target: null, placed: null, lastSlot: null, grab: { column: 0, row: 0 } });
 }

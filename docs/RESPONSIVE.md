@@ -460,6 +460,14 @@ area and nothing a finger needs falls under `ui::touch_min()`. Then render it on
 standing up (`tools/render/run.py`, docs/ADDING_A_BOARD.md step 5), and look at it. A test says it fits; only the
 render says it is worth looking at.
 
+## The console and the widget column
+
+A page's console and its widget column are sized in millimetres too, and nobody chooses the size (`spot_rule.h`, the
+editor's twin `web/src/model/places.ts`): an instrument is at least 30 mm wide and the console at least 28 mm high, and
+the column is at least 52 mm wide on a glass of 145 mm or more. Inside an instrument the ring follows from the room, and its
+number takes the largest of the board's fonts that holds the widest value it can have, so it never changes size under a
+finger. Words longer than their room end in dots (`shorten`). docs/PAGES.md, "The console and the widget column", says what goes in them.
+
 ## What the screen tells the add-on
 
 A screen reports two diagnostic sensors (firmware 0.2.80+): **Screen layout**, `800x480 3x3 217dpi standard`

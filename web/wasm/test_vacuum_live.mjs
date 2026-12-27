@@ -70,8 +70,11 @@ const ground = [16, 56, 463, 244];  // the tile's ground on a 4-inch
   const stands = s.frame();
   s.tick(40);
   assert.equal(changed(stands, s.frame(), 480, ground), null, 'paused it stands and nothing is drawn');
-  // A finger that only taps beside it opens the card, as on every tile.
+  // A finger that only taps beside it does what a tap on every robot does: standing still it goes on.
   s.touch(430, 90, 1); s.tick(3); s.touch(430, 90, 0); s.tick(20);
+  assert.deepEqual(s.services(), ['vacuum.start']);
+  // Held, it opens the card.
+  s.touch(430, 90, 1); s.tick(80); s.touch(430, 90, 0); s.tick(20);
   assert.ok(s.texts().length > 4, 'its card is open');
   assert.deepEqual(s.services(), []);
 }

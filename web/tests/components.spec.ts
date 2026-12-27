@@ -426,7 +426,7 @@ describe("TileInspector: a button's press, one question at a time (docs/BUTTON.m
     await click(tap, ".wiz-next");
     expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.and_then"));
     await tap.findAll(".wiz-row").at(-1)!.trigger("click"); await flushPromises();
-    const stored = press()!.tap;
+    const stored = press()!.tap!;
     expect(stored).toMatchObject({ action: "light.turn_on", target: "light.a", data: { brightness_pct: 30 } });
     expect(stored.page).toBeTruthy();
     expect(tap.find(".wiz-summary b").text()).toBe("Turn on");
@@ -1409,5 +1409,94 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
     await new Promise((done) => setTimeout(done, 420));
     expect(document.body.querySelector(".lib-sizes")).toBeNull();
     library.unmount();
+  });
+});
+
+describe("TileInspector: a tap and a hold of someone's choice on any tile (docs/BUTTON.md)", () => {
+  const options = (entity: string) => doc.layout!.tiles.find((tile) => tile.entity === entity)!.options ?? {};
+  const click = async (wrapper: { find: (s: string) => any }, selector: string) => { await wrapper.find(selector).trigger("click"); await flushPromises(); };
+  // The inspector as the drawer shows it: the tile of the document, after every change.
+  const open = (tile: Tile) => {
+    appendTiles(tile);
+    const drawer = mount(defineComponent({ setup: () => () => h(TileInspector, { tile: doc.layout!.tiles.find((item) => item.entity === tile.entity)! }) }));
+    const pick = async (row: string, name: string) => {
+      const field = drawer.find(row);
+      if (!field.find(".seg").exists()) { await field.find("button").trigger("click"); await flushPromises(); }
+      const choice = [...field.findAll("button").map((b) => b.element as HTMLElement), ...Array.from(document.querySelectorAll<HTMLElement>("[data-reka-popper-content-wrapper] button"))]
+        .filter((b) => b.textContent?.trim() === name).at(-1);
+      expect(choice, `${row}: ${name}`).toBeTruthy();
+      choice!.click(); await flushPromises();
+    };
+    return { drawer, pick };
+  };
+  const other = () => t("editor.tile.press.custom"), auto = () => t("editor.tile.tap.auto");
+
+  it("leaves a tile alone until something is chosen, and gives it back its own tap", async () => {
+    const { drawer, pick } = open({ entity: "sensor.t", name: "", slot: 0 });
+    expect(drawer.find(".wiz").exists()).toBe(false);
+    expect(drawer.find(".tile-press-parts").exists()).toBe(false);
+    await pick(".tile-tap", other());
+    // The wizard stands open on its first question, and nothing is stored before it has an answer.
+    expect(drawer.find(".tile-tap-press .wiz-title").text()).toBe(t("editor.tile.button.wizard.ask_tap"));
+    expect(options("sensor.t").button).toBeUndefined();
+    await click(drawer.find(".tile-tap-press"), '.wiz-head .wiz-icon:last-child');
+    expect(drawer.find(".wiz").exists()).toBe(false);
+    await pick(".tile-tap", other());
+    await click(drawer.find(".tile-tap-press"), ".wiz-kind-page");
+    await drawer.findAll(".tile-tap-press .wiz-row").at(-1)!.trigger("click"); await flushPromises();
+    expect(options("sensor.t").button).toEqual({ tap: { page: doc.document!.pages.at(-1)!.id } });
+    expect(drawer.find(".tile-press-parts").exists()).toBe(true);
+    await click(drawer.find(".tile-ask"), "[role='switch']");
+    expect(options("sensor.t").button!.ask).toBe(true);
+    await pick(".tile-tap", t("editor.tile.tap.none"));
+    expect(options("sensor.t")).toEqual({ tap: "none" });
+    expect(drawer.find(".wiz").exists()).toBe(false);
+  });
+
+  it("sets a hold beside the tile's own tap, with the tile's own card, switch and nothing among the choices", async () => {
+    const { drawer, pick } = open({ entity: "light.a", name: "", slot: 0, options: { tap: "detail" } });
+    await pick(".tile-hold", other());
+    const hold = drawer.find(".tile-hold-press");
+    for (const kind of ["card", "toggle", "none"]) expect(hold.findAll(`.wiz-kind-${kind}`), kind).toHaveLength(1);
+    await click(hold, ".wiz-kind-toggle");
+    expect(options("light.a")).toEqual({ tap: "detail", button: { hold: { local: "toggle" } } });
+    await click(hold, ".wiz-summary");
+    await click(hold, ".wiz-kind-none");
+    expect(options("light.a").button).toEqual({ hold: { local: "none" } });
+    await pick(".tile-hold", auto());
+    expect(options("light.a")).toEqual({ tap: "detail" });
+  });
+
+  it("offers them on the screen's own cards too, without a card or a switch they lack", async () => {
+    const { drawer, pick } = open({ entity: "screen.clock", name: "", slot: 0 });
+    await pick(".tile-tap", other());
+    const tap = drawer.find(".tile-tap-press");
+    expect([tap.find(".wiz-kind-card").exists(), tap.find(".wiz-kind-toggle").exists(), tap.find(".wiz-kind-none").exists()]).toEqual([false, false, true]);
+    await click(tap, ".wiz-kind-home");
+    expect(options("screen.clock").button).toEqual({ tap: { local: "home" } });
+    await pick(".tile-tap", auto());
+    expect(options("screen.clock").button).toBeUndefined();
+  });
+
+  it("has none on a Go to page tile and the button's own section on a button", () => {
+    for (const entity of ["screen.page_1", "screen.button"]) {
+      const { drawer } = open({ entity, name: "", slot: 0, ...(entity === "screen.button" ? { options: { icon: "power", button: { tap: { local: "home" } } } } : {}) });
+      expect(drawer.find(".tile-tap").exists(), entity).toBe(false);
+      drawer.unmount(); loadTiles([]);
+    }
+  });
+
+  it("says when the screen's firmware cannot do it yet", async () => {
+    const { drawer } = open({ entity: "light.a", name: "", slot: 0, options: { button: { hold: { local: "home" } } } });
+    expect(drawer.find(".tile-press-old").exists()).toBe(false);
+    useInventoryStore().inventory.screens[0].tile_press = false;
+    await nextTick();
+    expect(drawer.find(".tile-press-old").text()).toBe(t("editor.tile.press.needs_firmware"));
+  });
+
+  it("another tap chosen elsewhere takes the place of the press and leaves the hold", () => {
+    appendTiles({ entity: "light.a", name: "", slot: 0, options: { button: { tap: { local: "home" }, hold: { local: "back" } } } });
+    setTileOption(doc.layout!.tiles.find((tile) => tile.entity === "light.a")!, "tap", "toggle");
+    expect(options("light.a")).toEqual({ tap: "toggle", button: { hold: { local: "back" } } });
   });
 });

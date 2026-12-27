@@ -3146,6 +3146,13 @@
         "hold_timer": "Tieni premuto il riquadro per annullare il timer.",
         "detail_no_toggle": "Un tocco apre la scheda e non accende né spegne più. Con {auto}, un tocco accende o spegne e tenere premuto apre la scheda."
       },
+      "press": {
+        "custom": "Qualcos'altro",
+        "hold": "Tenendo premuto",
+        "this_tile": "Questo riquadro",
+        "parts": "I tasti e i cursori sul riquadro continuano a funzionare. Questo riguarda il resto del riquadro.",
+        "needs_firmware": "Il firmware di questo schermo non può ancora farlo: premi Aggiorna sullo schermo. Fino ad allora un tocco apre la scheda del riquadro e tenerlo premuto fa quello che ha sempre fatto."
+      },
       "guard": {
         "label": "Sblocco qui",
         "confirm": "Dopo conferma",
@@ -3596,6 +3603,7 @@
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Aprire la sua scheda",
           "none": "Niente",
           "page": "Vai a una pagina",
           "back": "Indietro",
@@ -5733,6 +5741,43 @@
       "contrast_hint": "Il pannello nel colore opposto della pagina, scuro di giorno e chiaro in modalità scura, perché questa sezione risalti.",
       "contrast_tiles": "Riquadri anche a contrasto",
       "contrast_tiles_hint": "L'intera sezione nell'altro aspetto, anche le schede dei riquadri: schede scure su pannello scuro di giorno, chiare in modalità scura."
+    },
+    "places": {
+      "gear": "Imposta questa pagina",
+      "gear_aria": "Imposta la pagina {page}",
+      "console": "Console",
+      "widgets": "Barra laterale",
+      "light": "Console chiara",
+      "bar_settings": "Impostazioni della barra superiore",
+      "pager_settings": "Dock e pagine",
+      "page_settings": "Impostazioni della pagina",
+      "add": "Aggiungi",
+      "inside": "Contenuto",
+      "ground": "Sfondo",
+      "ground_dark": "Scuro",
+      "ground_light": "Chiaro",
+      "takes_console": "Riscaldamento, luci, musica, un aspirapolvere, serrature e tende, ognuno come un anello da girare.",
+      "takes_widgets": "Informazioni da leggere: l'ora, il meteo, l'agenda, una lista di cose da fare, sensori e widget dei plugin.",
+      "room_console": "{n} anelli usati su {most}",
+      "room_widgets": "{n} righe usate su {most}",
+      "remove_console": "Rimuovi la console",
+      "remove_widgets": "Rimuovi la barra laterale",
+      "for_console": "Per la console",
+      "for_widgets": "Per la barra laterale",
+      "show_all": "Mostra di nuovo tutto",
+      "only_widgets": "Questo widget va solo nella barra laterale.",
+      "turn_on_console": "Attiva la console",
+      "turn_on_widgets": "Attiva la barra laterale",
+      "not_in_console": "Questo non va nella console. La libreria ora mostra cosa ci sta.",
+      "not_in_widgets": "Questo non va nella barra laterale. La libreria ora mostra cosa ci sta.",
+      "no_glass": "Questo schermo è troppo piccolo per questo.",
+      "page_full": "Non ci sono più pagine per i riquadri che devono fare spazio.",
+      "there": "Questa pagina ne ha già una.",
+      "console_full": "La console è piena. Trascina un riquadro su un anello per scambiarli.",
+      "column_full": "La barra laterale è piena. Prima rendi più basso un widget.",
+      "moved_on": "Riquadri spostati a pagina {page}: {n}",
+      "off_with_widgets": "Barra laterale rimossa, con i widget che stanno solo lì: {n}",
+      "update_screen": "Questo schermo non lo disegna ancora. Aggiorna il suo firmware per vederlo sul vetro."
     },
     "auto": {
       "groups": {
