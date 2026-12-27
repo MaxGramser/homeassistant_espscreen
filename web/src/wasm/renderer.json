@@ -76,6 +76,7 @@
       "look": "standard",
       "tier": "full",
       "boards": [
+        "elecrow-terminal-35-rgb",
         "jc3248w535",
         "waveshare35",
         "wt32sc01",
