@@ -362,6 +362,11 @@ Change a rule of the standby in that file, with its case in the test. The state 
 (`screen_standby::the().in_standby()`) and calls a function. The kinds of wake that are no finger are one named list
 there (`Wake`), with one line that says which of them waits for the quiet after a standby by hand.
 
+How bright the glass is in each state is `room_light.h`'s: the brightness, standby and night settings, or the part of them
+a plugin that measures the light in the room asks for (plugin API 0.37, `tessera::backlight`). The standby, an alert's
+blinks and an update coming in all ask it, never the brightness setting itself. The settings are the most the glass gives
+and are never written by it, night keeps its own level, and `tests/test_room_light.cpp` runs the rules.
+
 A glass that keeps its picture without a light (paper, `Glass::keeps`) has no dark: its standby is rest. With a
 screensaver set it shows that one. Without one the page stays in a calm look (`Glass::calm`): what tells something
 stays, and what a finger works and the page bar are gone, so the standby is seen. Either way a finger or a key wakes

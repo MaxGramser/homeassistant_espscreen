@@ -1433,7 +1433,7 @@ class LiveTiles(unittest.TestCase):
             self.assertNotIn('dim_level(', path.read_text(), f'{path.relative_to(ROOT)}: a dimmed screen\'s level is '
                              'runtime_tiles::standby_level(), the one camera_view::tiles_seen is asked with')
         standby = (ROOT / 'components/smart_display/screen_standby.h').read_text()
-        self.assertIn('const int level = dimmed_ ? glass.standby_level() : static_cast<int>(screen_settings::current.brightness);',
+        self.assertIn('int light_level() const { return dimmed_ ? glass.standby_level() : room_light::awake(); }',
                       standby)
         self.assertNotIn('dim_level(', standby)
         core = (PACKAGES / 'core.yaml').read_text()

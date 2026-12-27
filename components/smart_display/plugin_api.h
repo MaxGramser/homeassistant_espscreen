@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 36;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 37;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -578,6 +578,15 @@ void refresh();
 // a setting for it, off until someone turns it on (docs/PLUGINS.md, "Waking the screen"). After a standby someone asked
 // for by hand (firmware 0.64.0+) it lights the screen only after a minute without one: the person is walking away.
 void wake(const Plugin *plugin);
+// How much of its brightness the glass gives (0.37), for a plugin that measures the light in the room: `awake` for a lit
+// screen, `standby` for one in standby, each in percent of what the person set, 100 as set. The settings themselves stay
+// as they are and are the most the glass gives; the backlight moves there slowly. The core keeps the glass readable
+// (never under 5 %), leaves a standby set to 0 dark, leaves the night brightness as it is (it is chosen for the dark) and
+// never makes standby brighter than the lit screen. It lasts until the plugin says otherwise, not over a restart, so
+// say (100, 100) once the plugin stops measuring. One plugin does this on a screen: the last word counts. Call it from
+// the plugin's own calls, when the light really changed, not for every measurement: a glass that breathes is worse than
+// one that is a little off. A plugin that does this has a setting for it, off until someone turns it on.
+void backlight(const Plugin *plugin, int awake, int standby);
 // What a plugin captures on the screen itself (0.17): its own camera, watched (CAMERA: someone sees what it sees), or
 // for sensing alone (SENSING, 0.20: a light level, motion, and no picture leaves the screen or reaches a person), or
 // its microphone, heard (SOUND, 0.23: someone hears what it hears, as a viewer of its video with sound or a call).

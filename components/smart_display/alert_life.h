@@ -46,7 +46,7 @@
 #include "alert_overlay.h"
 #include "glass_owner.h"
 #include "one_timer.h"
-#include "screen_settings.h"
+#include "room_light.h"
 
 namespace alert_life {
 
@@ -377,7 +377,7 @@ class Life {
       if (shown_) {
         shown_ = false;
         glass.reveal(false);
-        glass.light(static_cast<int>(screen_settings::current.brightness), END_FADE_MS);
+        glass.light(room_light::awake(), END_FADE_MS);
       }
       glass_owner::the().release(glass_owner::View::ALERT);
     }
@@ -400,7 +400,7 @@ class Life {
   // One half of a blink, and the wait for the next; after the last one the light stays as it is, lit.
   void blink(uint32_t now) {
     const bool dark = step_ % 2 == 0;
-    glass.light(dark ? 0 : static_cast<int>(screen_settings::current.brightness), BLINK_FADE_MS);
+    glass.light(dark ? 0 : room_light::awake(), BLINK_FADE_MS);
     ++step_;
     if (step_ < blinks * 2) waits_.set(BLINK, dark ? BLINK_DARK_MS : BLINK_LIT_MS, now);
     else blinking_ = false;
@@ -410,7 +410,7 @@ class Life {
     if (!blinking_) return;
     blinking_ = false;
     waits_.stop(BLINK);
-    glass.light(static_cast<int>(screen_settings::current.brightness), END_FADE_MS);
+    glass.light(room_light::awake(), END_FADE_MS);
   }
 };
 

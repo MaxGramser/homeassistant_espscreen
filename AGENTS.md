@@ -56,6 +56,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |
 | give a part of the UI a keyboard, or add a keyboard layout | docs/KEYBOARD.md | `keyboard.h`, `keyboard_lvgl.h` |
 | change when a screen goes to standby, what wakes it, or Back to page 1 | docs/ARCHITECTURE.md, "The standby" | `screen_standby.h`, `tests/test_screen_standby.cpp` |
+| change how bright the glass is, or have it follow the light in the room | docs/ARCHITECTURE.md, "The standby" | `room_light.h`, `tests/test_room_light.cpp` |
 | change which of the alarm's keypad, a doorbell, a call, an alert and a popup has the glass, or add something that fills it by itself | docs/ARCHITECTURE.md, "Who has the glass" | `glass_owner.h`, `glass_views_lvgl.h`, `tests/test_glass_owner.cpp` |
 | change when an alert shows, what ends it, its blinks or what Home Assistant hears of it | docs/ARCHITECTURE.md, "An alert's life" | `alert_life.h`, `tests/test_alert_life.cpp` |
 | change the line a screen leaves in Home Assistant's logbook for an action (which screen, page and tile) | docs/ARCHITECTURE.md, "An action's line in the logbook" | `action_log.h`, `tests/test_action_log.cpp` |

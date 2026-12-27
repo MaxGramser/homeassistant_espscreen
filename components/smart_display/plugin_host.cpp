@@ -19,6 +19,8 @@
 #include "glass.h"
 #include "screen_motion.h"
 #include "pressure.h"
+#include "room_light.h"
+#include "screen_standby.h"
 #include "live_view.h"
 #include "volume_lift.h"
 #include "rolling_line.h"
@@ -503,6 +505,11 @@ void refresh() {
 // script every wake that is not a finger takes (wake_from), which logs who asked.
 void wake(const Plugin *plugin) {
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + (plugin ? plugin->plugin_id() : "?"), true);
+}
+
+// The light in the room as a plugin measures it (0.37): the levels are room_light.h's, the glass the standby's.
+void backlight(const Plugin *plugin, int awake, int standby) {
+  if (plugin && room_light::ask(awake, standby)) screen_standby::the().room_light_changed();
 }
 
 // A plugin that uses the screen's own camera on the screen itself says so (0.17), watched or for sensing alone (0.20):
