@@ -250,6 +250,7 @@ OWN_STACK bool read_sections(JsonVariant list, decltype(page_protocol::Page::sec
       // 4: the console at the page's top, 8: the widget column at its side.
       if (fields[7].as<unsigned>() & 4) section.kind = section_layout::Kind::CONSOLE;
       else if (fields[7].as<unsigned>() & 8) section.kind = section_layout::Kind::WIDGETS;
+      section.light = (fields[7].as<unsigned>() & 16) != 0;  // the console on a light ground
     }
     out.push_back(std::move(section));
   }

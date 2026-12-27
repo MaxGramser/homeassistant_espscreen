@@ -35,7 +35,7 @@ using namespace runtime_tiles;
 
 struct Drawn {
   lv_obj_t *panel = nullptr, *icon = nullptr, *title = nullptr, *summary = nullptr;
-  bool contrast = false, follow = false, console = false;
+  bool contrast = false, follow = false, console = false, light = false;
 };
 
 // What a section keeps inside the chip (docs/TILE_MEMORY.md "Sections"): its place in its page's list and in this one,
@@ -71,6 +71,7 @@ inline uint32_t signature(int page) {
     add(s.icon);
     add(s.contrast);
     add(unsigned(s.kind));
+    add(s.light);
     add(s.follow);
     for (unsigned char c : s.title) add(c);
     add(0xFF);
@@ -147,8 +148,9 @@ inline Share share_of(const section_layout::Section &s, int32_t column, int32_t 
   return out;
 }
 
-// The console is dark in both looks: the other look by day, the screen's own in Dark mode.
-inline bool console_other() { return !theme::screen_dark; }
+// The console keeps the ground chosen for it in both looks: a dark one is the other look by day and the screen's own in
+// Dark mode, a light one the reverse.
+inline bool console_other(bool light) { return light ? theme::screen_dark : !theme::screen_dark; }
 
 // ---- A card in its cell, with the room its section takes from it ----
 // A margin, written only when it changes (a card of a kept page is placed again on every visit).
@@ -194,7 +196,8 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
     break;
   }
   const bool was_other = w.look_other;
-  w.look_other = in && !w.full && (w.spot == spot_view::CONSOLE ? console_other() : in->follow);
+  w.spot_light = in && in->light;
+  w.look_other = in && !w.full && (w.spot == spot_view::CONSOLE ? console_other(in->light) : in->follow);
   // The same, on the card's own object, for what LVGL draws later (theme::other_look, CardScope(obj)).
   if (w.look_other) lv_obj_add_flag(card, theme::OTHER_LOOK_FLAG);
   else lv_obj_remove_flag(card, theme::OTHER_LOOK_FLAG);
@@ -256,7 +259,7 @@ inline void fit_title(const section_layout::Section &s, Drawn &d) {
 
 inline void paint(Drawn &d) {
   if (d.console) {
-    theme::LookScope dark(console_other());
+    theme::LookScope ground(console_other(d.light));
     lv_obj_set_style_bg_color(d.panel, theme::color(theme::CARD), 0);
     return;
   }
@@ -288,6 +291,7 @@ inline void make(int page) {
     Drawn d;
     if (s.kind == Kind::CONSOLE) {
       d.console = true;
+      d.light = s.light;
       // Behind the top bar and from edge to edge, its upper corners past the top of the glass.
       d.panel = kit::box(lv_obj_get_parent(tile_grid), {.radius = corner});
       lv_obj_set_style_bg_opa(d.panel, LV_OPA_COVER, 0);
@@ -388,8 +392,8 @@ inline void console_place(int page) {
         kit::place(d.panel, {x, -corner, glass - x + (s->column ? corner : 0), foot + corner});
       }
   }
-  header_on_console = s != nullptr;
-  const bool other = s && console_other();
+  const bool other = s && console_other(s->light);
+  header_other_look = other;
   if (room_label) look_to(room_label, other && s->column == 0);  // beside a column the title stands on the page
   if (auto *root = header_renderer.root()) look_to(root, other);
   header_renderer.restyle();
@@ -426,10 +430,10 @@ inline void summaries(int page) {
 inline void restyle() {
   for (auto &list : drawn)
     for (auto &d : list) paint(d);
-  // The console stays dark while the screen changes: what was its other look is the screen's own now, or back.
+  // The console keeps its ground while the screen changes: what was its other look is the screen's own now, or back.
   each_card([](Widgets &w) {
     if (w.spot != spot_view::CONSOLE || !w.tile) return;
-    w.look_other = w.ground_other = console_other();
+    w.look_other = w.ground_other = console_other(w.spot_light);
     look_to(w.tile, w.look_other);
     w.paint_again();
   });

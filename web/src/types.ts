@@ -190,7 +190,10 @@ export type Page = {
 // A section's block on its page's grid; it holds no tiles of its own. `summary`: an entity whose state the section's
 // band shows at its right end.
 export type Section = {
-  id: string; title: string; icon?: string; summary?: string;
+  id: string; title?: string; icon?: string; summary?: string;
+  // One of the page's own two places instead of a titled section (model/places.ts): the console at the top or the widget
+  // column at the left. It has no title; `light` is a console that is light instead of dark.
+  place?: "console" | "widgets"; light?: boolean;
   // The panel in the page's opposite colour, so the section stands out (off unless chosen); with `contrastTiles` the
   // whole section is a piece of the other look, its tiles' cards too.
   contrast?: boolean; contrastTiles?: boolean;
@@ -199,7 +202,7 @@ export type Section = {
 // A section as the editor's slot view sees it (projectLayout): its page and its block in the page's cells, and every
 // field a section has. Made from Section, so a field added there is here too (model/pages.ts blockOfSection and
 // sectionOfBlock are the one way from one to the other).
-export type SectionBlock = Omit<Section, "placement"> & Section["placement"] & { page: number };
+export type SectionBlock = Omit<Section, "placement" | "title"> & Section["placement"] & { page: number; title: string };
 export type PageLayout = { title: string; homePageId: string; pages: Page[] };
 export type PageWorkspace = { revision: string; positions: Record<string, { x: number; y: number }> };
 export type PageDocument = {
@@ -431,7 +434,7 @@ export type Screen = {
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
-  sections?: boolean; sections_drawn?: boolean;
+  sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;

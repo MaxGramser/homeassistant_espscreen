@@ -155,7 +155,8 @@ small steps and adds nothing.
 
 ## Who uses it
 
-The Dock (`dim`, `settle`), and alerts and plugin popups (`show`, `hide`).
+The Dock (`dim`, `settle`), and alerts, plugin popups and the modes of a console's instrument (`show`, `hide`). What
+moves on an instrument itself (a flame, a fan, the bars of music) stands still where motion rests (`rests`).
 
 The screensaver does not: a finger on it takes it off at once, the light comes up without a fade and the page is drawn
 in sight, on every board. Drawing the page behind a dark backlight first (a block `cut`, until 2026-11) hid the

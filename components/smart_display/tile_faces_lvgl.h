@@ -20,10 +20,12 @@ inline bool answers(const Tile &t) { return fresh() && t.available(); }
 // clock.
 inline constexpr TileFace FACES[] = {
 #ifdef SD_MOD_SECTIONS
-    // A tile on the console is an instrument, and in the widget column words on the page (spot_view.h).
+    // A tile on the console is an instrument (a plugin's draws its own), and in the widget column words on the page
+    // (spot_view.h).
     {.shows =
          [](const Widgets &w, const Tile &t) {
-           return w.spot == spot_view::CONSOLE || (w.spot == spot_view::WIDGET && spot_view::widget(t));
+           return (w.spot == spot_view::CONSOLE && !t.is_plugin()) ||
+                  (w.spot == spot_view::WIDGET && spot_view::widget(t));
          },
      .render = drawn_by<spot_view::render>,
      .tap = spot_view::tap},

@@ -902,7 +902,8 @@ inline std::vector<std::string> climate_modes(const Tile &t) {
 // order and in Home Assistant's words. 'f' and 's' are what a tap reports back. A row needs its flag in
 // supported_features and a list with something in it, as Home Assistant's own card asks: an integration may keep
 // listing swing_modes for a device without louvres, or have the feature switched off.
-// A row shows its choices as segments, up to six. A row with more (a fan with nine speeds) is listed: on the card it is
+// A row shows its choices as segments, up to six, where their words stand whole (kit::segments_fit). A row with more (a
+// fan with nine speeds) is listed: on the card it is
 // one key with its name and the choice it is on, which opens every choice as a list in the select card's rows, as Home
 // Assistant's own dialog puts them in a menu (more-info-climate: ha-control-select-menu). A row keeps at most
 // CLIMATE_ROW_MOST choices, which the list's commands have room for.

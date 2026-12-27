@@ -13,7 +13,7 @@ import text_tile
 import todo_feed
 import zoom_calls
 from core import (alert_service, BOARD_KEYS, board_of, can_standby, COVER_WINDOW, firmware_features, has_module, is_paper,
-    SCENE_TILES, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, update_in_tessera, version_text)
+    SCENE_TILES, PLACES_FEATURE, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, update_in_tessera, version_text)
 from i18n import screen_t, shown, t
 from page_layout import fingerprint
 
@@ -200,6 +200,8 @@ class ScreenView:
         # Sections on a page (docs/PAGES.md "Sections"); `sections_drawn`: the screen draws them now.
         screen['sections'] = has_module(screen, 'sections')
         screen['sections_drawn'] = SECTIONS_FEATURE in said
+        # Its console and widget column; `places_drawn`: the screen draws them now.
+        screen['places_drawn'] = PLACES_FEATURE in said
         # A vacuum's larger tile (docs/VACUUM.md, "A larger tile"): its map, rooms and routines. A screen whose hello
         # lacks vacuum_tile gets the keys (catalogue screen else). Its floor ("A floor") moves, so a glass of ink has none.
         screen['vacuum_tile'] = has_module(screen, 'vacuum_card')

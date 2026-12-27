@@ -47,7 +47,8 @@ export type Face = { canvas: HTMLCanvasElement; width: number; height: number; c
 // bedside clock's keys, drawn on it.
 // `within`: a card of a page with sections (docs/PAGES.md "Sections"), whose cells are lower and narrower than a plain
 // page's: the page, the card's place on it and the page's sections, so it is drawn as high as it stands on the glass.
-export type Within = { page: string; at: number; sections: SectionBlock[] };
+// `ring`: an instrument of the console, its place among them and how many share the console's width.
+export type Within = { page: string; at: number; sections: SectionBlock[]; ring?: [number, number] };
 export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[]; within?: Within };
 // `count`: how many show it; `ahead`: how many of those only may (a choice in sight, a size a tile can be pulled to),
 // drawn when nothing that is shown waits and never followed after.
@@ -75,7 +76,8 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
  * not a short hash of it: it names a picture kept for weeks, and two keys must never meet. */
 export function faceKey(glass: string, ask: FaceAsk): string {
   const keys = (ask.keys ?? []).map((key) => [key.key ?? 0, key.entity, key.name || "", ordered(key.options ?? {})]);
-  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows, contrast, contrastTiles }) => [row, column, columns, rows, contrast ? 1 : 0, contrastTiles ? 1 : 0]) };
+  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows, contrast, contrastTiles, place, light }) => [row, column, columns, rows, contrast ? 1 : 0, contrastTiles ? 1 : 0,
+    ...(place ? [place, light ? 1 : 0] : [])]), ...(ask.within.ring ? { ring: ask.within.ring } : {}) };
   return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {}),
     ...(keys.length ? [keys] : []), ...(within ? [within] : [])]);
 }

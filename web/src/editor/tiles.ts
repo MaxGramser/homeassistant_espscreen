@@ -23,6 +23,7 @@ import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import { addPage } from "./pages";
+import { homeless, landing, placeOfTile, placeOn, placeTakes, putIn, resizeWidget, setPlace, sizesInPlace, placeOffered } from "./places";
 import type { ChildTile, Layout, Tile, SectionBlock } from "../types";
 
 const toast = (message: string) => useUiStore().toast(message);
@@ -71,8 +72,9 @@ export function placeTile(tile: Tile, target: number) {
   const doc = useDocumentStore(), entities = useEntitiesStore();
   if (!doc.layout) return false;
   entities.loadCapabilities([tile.entity]);
-  const result = doc.editorLayout.arrange(doc.layout.tiles, currentView(tile) || tile, target);
-  const placed = result ? commitArrangement(result) : false;
+  const moving = currentView(tile) || tile, edit = landing(moving, target);
+  if ("refused" in edit && edit.refused.startsWith("editor.places.")) toast(t(edit.refused));
+  const placed = "refused" in edit ? false : commitArrangement(edit.entries, undefined, edit.blocks);
   if (placed && !entities.liveStates[tile.entity]) doc.loadStates();
   return placed;
 }
@@ -133,6 +135,18 @@ export async function addTile(id: string, ready?: Tile) {
   const before = tileIds();
   const tile = ready ?? startTile(id), { grid, firstFree, occupied } = doc.editorLayout;
   const page = Math.max(0, doc.document!.pages.findIndex((page) => page.id === doc.selectedPageId));
+  // The library shows what the console or the column takes, or the widget lives in the column alone: it goes in there.
+  const place = useUiStore().place || (homeless(id) ? (placeTakes("widgets", id) ? "widgets" : "console") : "");
+  if (place && placeTakes(place, id) && !(marked?.kind === "cell" && !homeless(id))) {
+    if (!placeOn(page, place)) return useUiStore().toast(t("editor.places.only_widgets"), placeOffered(place)
+      ? { label: t(`editor.places.turn_on_${place}`), run: () => { if (setPlace(page, place, true)) void addTile(id, ready); } } : undefined);
+    insp.insert = null;
+    if (!putIn(place, page, tile)) return;
+    useEntitiesStore().loadCapabilities([id]);
+    const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
+    if (added && useUiStore().phone) doc.markAdded(added);
+    return;
+  }
   const at = marked?.kind === "cell" ? marked.slot : -1;
   const target = at >= 0 ? at : firstFree(occupied(entriesOf(layout)), sizeOf(tile), page * grid.slots);
   const slot = at >= 0 || target < (page + 1) * grid.slots ? target : -1;
@@ -145,7 +159,7 @@ export async function addTile(id: string, ready?: Tile) {
       : toast(t("editor.pages.selected_full"));
   }
   if (slot >= 0 && placeTile(tile, slot)) {
-    const added = doc.layout!.tiles.find((item) => item.entity === id && item.slot === slot);
+    const added = doc.layout!.tiles.find((item) => item.entity === id && item.id && !before.has(item.id));
     if (added && useUiStore().phone) doc.markAdded(added);
     else if (added) insp.openTile(added);
     offerLook(id, before);
@@ -263,6 +277,8 @@ export function smallestPluginSize(tile: Tile): Size | null {
 /** Edge resizing keeps the anchor and every neighbouring tile in place. */
 export function resizeChoices(tile: Tile, axis: "columns" | "rows"): Size[] {
   const doc = useDocumentStore(), current = currentView(tile), { grid, fits, occupied } = doc.editorLayout;
+  const placed = current && sizesInPlace(current, axis);
+  if (placed) return placed;
   if (!current || !doc.layout || (axis === "rows" && !useInventoryStore().tallerTilesEnabled)) return [];
   const before = dimensions(sizeOf(current), grid), other = axis === "columns" ? "rows" : "columns";
   const taken = occupied(entriesOf(doc.layout).filter((entry) => entry.tile.id !== current.id));
@@ -311,6 +327,7 @@ export function sizedTile(tile: Tile, size: Size): { tile: Tile; growth: ReturnT
 export function resizeTile(tile: Tile, size: Size, axis: "columns" | "rows") {
   const current = currentView(tile);
   if (!current || size === sizeOf(current) || !resizeChoices(current, axis).includes(size)) return false;
+  if (placeOfTile(current)) return resizeWidget(current, size);
   const doc = useDocumentStore(), { grid } = doc.editorLayout, before = sizeOf(current);
   // A tile that grows shows what its room adds (app 0.4.89), written with the size as one step of undo, and the tip beside
   // it asks whether that is wanted (components/GrowTip.vue).
@@ -366,7 +383,7 @@ export function setTileOption(tile: Tile, key: string, value: unknown, field?: s
   tile.options = coupledOptions(tile.options, key, value, Boolean(inv.inventory.controls?.[domain]));
   if (key === "size" && isTallSize(value) && dimensions(wasSize, grid).rows === 1 && !("controls" in tile.options))
     tile.options.controls = previousControls || "none";
-  if (key === "display" && wideDisplay(domain, value) && !isWide(tile)) tile.options.size = "wide";
+  if (key === "display" && wideDisplay(domain, value) && !isWide(tile) && !placeOfTile(tile)) tile.options.size = "wide";
   // A card that becomes wide gets the first direct control Home Assistant offers when the usual one isn't there.
   const catalogue = inv.inventory.controls?.[domain];
   if (key === "size" && value !== "full" && sizeColumns(value) > 1 && caps && catalogue && !("controls" in tile.options) && !caps.controls.includes(catalogue.default))

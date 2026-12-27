@@ -31,6 +31,8 @@ export type PluginTile = {
   // `min` and `max` are null on a tile that only takes the whole page (plugin API 0.25, `sizes: { full: true }`).
   id: string; name: Texts; icon?: string; min: string | null; max: string | null; full?: boolean; memory: number;
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
+  // Where on a page it may stand (plugin API 0.36, model/places.ts); left out, among the page's own tiles alone.
+  places?: ("grid" | "console" | "column")[];
   // Its entity options can be filled from one Home Assistant device (plugin API 0.26, `from_device`: deviceFills).
   from_device?: boolean;
   // Places for pictures on the tile (plugin API 0.10, the manifest's `pictures`), shown where the screen has the

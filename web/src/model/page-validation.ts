@@ -77,7 +77,11 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
     // A section (docs/PAGES.md "Sections"): its block. It holds no tiles: they are the page's, checked below.
     if (page.sections !== undefined && !Array.isArray(page.sections)) fail();
     for (const section of page.sections ?? []) {
-      fields(section, ['id', 'title', 'icon', 'summary', 'contrast', 'contrastTiles', 'placement'], ['id', 'title', 'placement']);
+      // One of the page's own places (model/places.ts) has its kind and its block, the console its light besides.
+      if (section.place !== undefined) {
+        fields(section, ['id', 'place', 'light', 'placement'], ['id', 'place', 'placement']);
+        if (!['console', 'widgets'].includes(section.place) || (section.light !== undefined && (typeof section.light !== 'boolean' || section.place !== 'console'))) fail();
+      } else fields(section, ['id', 'title', 'icon', 'summary', 'contrast', 'contrastTiles', 'placement'], ['id', 'title', 'placement']);
       fields(section.placement, ['row', 'column', 'columns', 'rows']);
       if ((section.icon !== undefined && (section.icon === 'auto' || !icon(section.icon, false))) ||
           (section.summary !== undefined && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(section.summary)))) fail();

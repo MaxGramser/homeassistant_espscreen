@@ -1,5 +1,10 @@
 ## Unreleased
-- **The settings button on a page's top bar and page bar is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
+- **A console at the top of a page.** Put your heating, lights, music, vacuum, locks and curtains there as large rings you turn with a finger. What plays shows its cover behind the play key, and the flame or snowflake at the foot of a thermostat's ring opens its modes. A 4-inch screen has room for two rings, a 10-inch for four. Choose a dark or a light background. Update your screens to get this; the CYD and other boards with 4 MB of flash don't have it.
+- **A sidebar with things to read.** On screens of 7 inches and up a page can have a calm column at the left with the time, the weather, your agenda, a to-do list or sensors, without cards around them.
+- **One button for everything about a page.** The gear on the top right corner of a page turns the console and the sidebar on and off, and opens the settings of the top bar, the Dock and paging, and the page. While you work in the console or the sidebar, the library shows what goes in there.
+- **Plugins can make widgets for the sidebar**, and read a news feed (plugin API 0.36).
+- **The words of a climate card's modes are always whole.** Fan modes and swing modes that did not fit beside each other were cut; they now open as a list.
+- **The page bar's settings button is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
 
 ## 0.4.134 (firmware 0.82.0)
 - **No more warning about a page a tile leads to.** The editor said there was no route to a page that is not in the page dots, also when a button went there, or any other tile with a tap or a hold of your own. It now counts those, and a tile that goes back or to Home counts as a way home. Updating the app is enough (GitHub #627).

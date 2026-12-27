@@ -5,9 +5,12 @@
 #ifdef SD_MOD_SECTIONS
 #include "runtime_tiles.h"
 #include "meter_paint.h"
+#ifdef SD_MOD_LIVING_ICONS
 #include "module_living_icons.h"
+#endif
 #include "pressure.h"
 #include "screen_motion.h"
+#include "spot_modes.h"
 #include "spot_rule.h"
 
 #include <algorithm>
@@ -44,17 +47,20 @@ struct View : rt::FaceState {
   int w = 0, h = 0;
   std::vector<Word> words;
   std::vector<Bar> bars;
-  meter_paint::Look graph;  // a sensor's day
+  std::vector<float> day;  // a sensor's day, a line in this box
+  int day_x = 0, day_y = 0, day_w = 0, day_h = 0;
   // A widget: how far under its line its words begin, and whether it has one (the first of a column has none).
-  int pad = 0;
+  int pad = 0, inset = 0;
   bool line = false;
   // The instrument: a ring of 270 degrees that turns, a whole one that says a state, or none.
   bool dial = false, turns = false, whole = false, face = false;
   int cx = 0, cy = 0, d = 0, thick = 0, disc = 0;
+  int foot = 0;        // the round key in the opening of a thermostat's ring, as wide as this; 0 for none
+  bool cover = false;  // the player's cover lies in its disc
   uint32_t ring = 0, rail = 0, disc_ink = 0;
   float level = NAN, now = NAN;  // 0 to 1: what it is set to, and where the room is
   // A finger on it.
-  bool down = false, dragging = false;
+  bool down = false, dragging = false, on_foot = false;
   float finger = NAN;
   // What moves by itself: the ring glides to a new level, a light goes round while a robot or a lock is at work, and a
   // player that plays has its bars.
@@ -83,8 +89,8 @@ static bool covers(const lv_font_t *f, const std::string &s) {
 // The largest of the board's fonts that has these characters and fits.
 static const lv_font_t *largest(const std::string &s, int width, int height) {
   const lv_font_t *best = nullptr;
-  for (const lv_font_t *f : {rt::display_font, rt::large_setpoint_font, rt::setpoint_font, rt::clock_font,
-                             rt::watch_value_font, rt::watch_font, rt::control_font})
+  for (const lv_font_t *f : {rt::bedside_font, rt::tile_font, rt::display_font, rt::large_setpoint_font,
+                             rt::setpoint_font, rt::clock_font, rt::watch_value_font, rt::watch_font, rt::control_font})
     if (covers(f, s) && line_of(f) * 3 / 4 <= height && rt::text_width(s, f) <= width &&
         (!best || line_of(f) > line_of(best)))
       best = f;
@@ -93,6 +99,24 @@ static const lv_font_t *largest(const std::string &s, int width, int height) {
 
 // ---- Painting
 static float point_angle(float f) { return 135 + 270 * f; }
+static int foot_y(const View &v) { return v.cy + v.d * 43 / 100; }
+
+// The cover stands in the disc once it is here; until then the disc is the plain key.
+static bool cover_here(const View &v) {
+  if (!v.cover) return false;
+  const Widgets *w = rt::extra_owner(lv_obj_get_parent(v.obj));
+  return w && w->picture && !lv_obj_has_flag(w->picture, LV_OBJ_FLAG_HIDDEN);
+}
+
+// A sensor's day as one line in the ink of the words, without a ground under it: it is read as a word is.
+static void paint_day(lv_layer_t *layer, const View &v, int ox, int oy) {
+  meter_paint::Look look;
+  look.history = v.day;
+  look.own = theme::hex(theme::INK);
+  look.plan.line = {v.day_x, v.day_y, v.day_w, v.day_h};
+  look.plan.stroke = std::max(2, ui::px(3));
+  meter_paint::paint_graph(layer, look, ox, oy, false);
+}
 
 static void paint(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -102,8 +126,8 @@ static void paint(lv_event_t *e) {
   lv_layer_t *layer = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(canvas, &a);
-  if (v->line) meter_paint::rect(layer, a.x1, a.y1, v->w, 1, theme::hex(theme::TICK));
-  const int ox = a.x1, oy = a.y1 + v->pad;
+  if (v->line) meter_paint::rect(layer, a.x1 + v->inset, a.y1, v->w, 1, theme::hex(theme::TICK));
+  const int ox = a.x1 + v->inset, oy = a.y1 + v->pad;
   if (v->dial) {
     const int cx = ox + v->cx, cy = oy + v->cy;
     const float level = v->dragging ? v->finger : std::isfinite(v->shown) ? v->shown : v->level;
@@ -149,8 +173,20 @@ static void paint(lv_event_t *e) {
         on(level, r, v->thick * 2 - 2 * std::max(2, v->thick / 4), v->ring);
       }
     }
-    if (v->disc)
+    if (cover_here(*v)) {
+      // A breath of dark over the cover, so the key on it reads on every cover there is.
+      lv_draw_rect_dsc_t shade;
+      lv_draw_rect_dsc_init(&shade);
+      shade.radius = LV_RADIUS_CIRCLE;
+      shade.bg_color = lv_color_hex(theme::hex(theme::CAMERA_PAGE));
+      shade.bg_opa = LV_OPA_40;
+      const lv_area_t at{cx - v->disc / 2, cy - v->disc / 2, cx + v->disc / 2 - 1, cy + v->disc / 2 - 1};
+      lv_draw_rect(layer, &shade, &at);
+    } else if (v->disc)
       meter_paint::rect(layer, cx - v->disc / 2, cy - v->disc / 2, v->disc, v->disc, v->disc_ink, LV_RADIUS_CIRCLE);
+    if (v->foot)
+      meter_paint::rect(layer, cx - v->foot / 2, oy + foot_y(*v) - v->foot / 2, v->foot, v->foot,
+                        theme::hex(theme::KEY), LV_RADIUS_CIRCLE);
   }
   if (v->plays) {
     // In the opening of a player's ring.
@@ -182,7 +218,7 @@ static void paint(lv_event_t *e) {
     const lv_area_t at{ox + b.x, oy + b.y, ox + b.x + b.w - 1, oy + b.y + b.h - 1};
     lv_draw_rect(layer, &d, &at);
   }
-  if (!v->graph.history.empty()) meter_paint::paint_graph(layer, v->graph, ox, oy);
+  if (!v->day.empty()) paint_day(layer, *v, ox, oy);
   for (const auto &t : v->words) {
     meter_card::Text m;
     m.s = t.s;
@@ -192,7 +228,8 @@ static void paint(lv_event_t *e) {
     m.align = t.align == LV_TEXT_ALIGN_CENTER  ? meter_card::CENTRE
               : t.align == LV_TEXT_ALIGN_RIGHT ? meter_card::RIGHT
                                                : meter_card::LEFT;
-    meter_paint::words(layer, m, t.font, t.ink, ox, oy);
+    const bool on_cover = v->cover && &t == v->words.data() && cover_here(*v);
+    meter_paint::words(layer, m, t.font, on_cover ? theme::hex(theme::CAMERA_INK) : t.ink, ox, oy);
   }
 }
 
@@ -257,6 +294,14 @@ static void shorten(View &v) {
     while (!t.s.empty() && t.s.back() == ' ') t.s.pop_back();
     t.s += "…";
   }
+}
+
+// The font of the number in a ring: one for every value it can have, measured on the widest (a half degree, a hundred
+// per cent), so it has air inside the ring and never changes size while a finger turns it.
+static const lv_font_t *number_font(const View &v, const Tile &t, const std::string &s) {
+  std::string widest = warm(t) ? degrees(20.5f) : screen_text::percent(100);
+  if (s.size() > widest.size()) widest = s;
+  return largest(widest, v.d * 54 / 100, v.d * 30 / 100);
 }
 
 static void centre(View &v, const std::string &s, const lv_font_t *f, uint32_t ink) {
@@ -341,7 +386,6 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
   v.ring = on || (live && t.slider_active()) ? theme::foreground(own) : theme::hex(theme::OFF);
   v.words.resize(1);
   std::string state;
-  const int inner = v.d - 3 * v.thick;
   const std::string icon = rt::icon_for(t);
   if (!live) {
     v.level = NAN;
@@ -353,26 +397,33 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
     v.now = share(t, t.current);
     const bool off = t.state == "off";
     const std::string big = degrees(off ? t.current : t.target);
-    centre(v, big, largest(big, inner, v.d * 4 / 10), ink);
+    centre(v, big, number_font(v, t, big), ink);
     using namespace rt;
     state = off ? std::string(tr(txt::ha_off)) : fill(txt::climate_now, "value", degrees(t.current));
-    // At work, it says so in the opening of its ring: a flame, or a flake.
-    if (tile_controls::at_work(t)) {
-      const bool cools = t.extra().hvac_action == "cooling" || t.state == "cool";
-      living(w, cools ? tile_controls::glyph::SNOWFLAKE : "\U000F0238",
-             line_of(tile_icon_font()) <= v.d / 5 ? tile_icon_font() : mini_icon_font, v.ring, v.cx,
-             v.cy + v.d * 42 / 100, true);
-    }
+    // The one key in the opening of its ring: the mode it is in, in its colour and moving while it is at work, and a
+    // tap opens every mode and off.
+    const std::string mode = tile_controls::current_mode(t);
+    const bool works = !off && tile_controls::at_work(t);
+    const bool cools = works && t.extra().hvac_action == "cooling", heats = works && t.extra().hvac_action == "heating";
+    v.foot = v.d * 27 / 100;
+    living(w,
+           off     ? tile_controls::glyph::POWER
+           : cools ? tile_controls::glyph::SNOWFLAKE
+           : heats ? tile_controls::glyph::FIRE
+                   : tile_controls::thermostat_mode_icon(t, mode),
+           line_of(tile_icon_font()) <= v.foot * 3 / 4 ? tile_icon_font() : mini_icon_font, works ? v.ring : muted,
+           v.cx, foot_y(v), works);
   } else if (t.domain() == Domain::MEDIA_PLAYER && v.turns) {
     v.level = level_of(t);
     v.plays = media_card::playing(t.state);
     v.disc = v.d * 52 / 100;
     v.disc_ink = theme::hex(theme::INK);
+    v.cover = !t.extra().media_picture.empty() && theme::shades();
     centre(v, media_card::playing(t.state) ? "\U000F03E4" : "\U000F040A", glyph_on(v.disc), theme::hex(theme::CARD));
     state = t.extra().media_title;
   } else if (v.turns) {
     v.level = level_of(t);
-    if (v.level > 0.004f) centre(v, said(t, v.level), largest(said(t, v.level), inner, v.d * 4 / 10), ink);
+    if (v.level > 0.004f) centre(v, said(t, v.level), number_font(v, t, said(t, v.level)), ink);
     else {
       centre(v, icon, rt::big_icon_font, theme::hex(theme::OFF));
       state = rt::tile_line(t, w.index, false).text;
@@ -455,6 +506,19 @@ static void finger(lv_event_t *e) {
   View &v = *view;
   Tile &t = rt::model.tiles[w->index];
   const auto code = lv_event_get_code(e);
+  if (code == LV_EVENT_SHORT_CLICKED && v.on_foot) {
+    if (!rt::fresh() || !t.available()) return;
+    lv_area_t at;
+    lv_obj_get_coords(canvas, &at);
+    const unsigned index = w->index;
+    if (spot_modes::open(index, at.x1 + v.cx, at.y1 + foot_y(v) + v.foot / 2 + ui::px(10))) return;
+    // Nothing to choose between: the key is the device's power key.
+    if (tile_controls::climate_power(t) != tile_controls::ClimatePower::NONE) {
+      rt::climate_power(t);
+      rt::refresh_tile(index, redraw_log::TileWhy::finger);
+    }
+    return;
+  }
   if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_LONG_PRESSED) {
     if (!v.down) lv_obj_send_event(w->tile, code, nullptr);  // a tap and a hold are the tile's own
     return;
@@ -468,7 +532,10 @@ static void finger(lv_event_t *e) {
   if (code == LV_EVENT_PRESSED) {
     const float far = std::hypot(float(p.x - a.x1 - v.cx), float(p.y - a.y1 - v.cy));
     // On the ring and a finger's width inside it; the middle is the tile's tap.
-    v.down = v.turns && rt::fresh() && far > v.d * 0.3f && far < v.d * 0.7f;
+    // The key at its foot is a finger wide, however small it is drawn.
+    const int reach = std::max(v.foot / 2, ui::mm(4));
+    v.on_foot = v.foot && std::hypot(float(p.x - a.x1 - v.cx), float(p.y - a.y1 - foot_y(v))) <= reach;
+    v.down = !v.on_foot && v.turns && rt::fresh() && far > v.d * 0.3f && far < v.d * 0.7f;
     v.dragging = false;
     if (v.down) rt::captured_slider = canvas;  // the page keeps this card as it is while a finger is on it
   } else if (code == LV_EVENT_PRESSING && v.down) {
@@ -480,7 +547,7 @@ static void finger(lv_event_t *e) {
     if (t.domain() != Domain::MEDIA_PLAYER) {
       rt::CardScope look(*w);
       const std::string s = said(t, to);
-      centre(v, s, largest(s, v.d - 3 * v.thick, v.d * 4 / 10), theme::hex(theme::INK));
+      centre(v, s, number_font(v, t, s), theme::hex(theme::INK));
     }
     lv_obj_invalidate(canvas);
   } else if (code == LV_EVENT_PRESS_LOST) {
@@ -532,34 +599,38 @@ static int digits(View &v, const std::string &s, const lv_font_t *f, int x, int 
 }
 
 // The height for a widget's large digits: what one row of the page leaves over the line under them, also where the
-// widget has more rows, so the clock and the temperature under it are one size.
+// widget has more rows, so the numbers of a column keep their order of size.
 static int head_room(const View &v) {
   const int rows = std::max<int>(1, rt::grid.rows);
-  const int row = rt::tile_grid ? lv_obj_get_content_height(rt::tile_grid) / rows - ui::px(36) : v.h;
-  return std::min(v.h, row) - line_of(rt::control_font) - ui::px(12);
+  const int row = rt::tile_grid ? lv_obj_get_content_height(rt::tile_grid) / rows - ui::px(30) : v.h;
+  return std::min(v.h, row) - line_of(rt::control_font) - ui::px(14);
 }
 
-// The column reads from top to bottom, as a newspaper's does: no cards, a fine line between two subjects, the time as
-// its head. Weight and size say what comes first; colour is kept for what it means (a warmth, a calendar).
+// The column reads from top to bottom: a few large numbers, each with one quiet line under it, on one left edge with
+// air between them. No cards, no headings, no colours but a calendar's own, and a fine line only where the time and the
+// weather end and the house begins.
+static int under() { return ui::px(12); }  // between a number and its line
+// A number and the line under it; gives the bottom of that line.
+// `over`: how far a picture beside the number stands out above it and under it.
+static int headline(View &v, const std::string &number, const lv_font_t *f, const std::string &line, int over = 0) {
+  // A letter stands a little in from its edge, a digit is laid on it: this far in both start on one line.
+  const int y = digits(v, number, f, ui::px(2), over, theme::hex(theme::INK)) + std::max(under(), over + ui::px(4));
+  v.words.push_back({line, rt::control_font, 0, y, v.w, theme::hex(theme::MUTED)});
+  return y + line_of(rt::control_font);
+}
+
 static void clock(View &v) {
   using namespace rt;
   const auto now = now_time ? now_time() : esphome::ESPTime{};
   const std::string time = time_text(now);
-  int y = 0;
+  std::string date;
   if (now.is_valid()) {
-    const std::string weekday = tr(txt::date_weekdays + now.day_of_week - 1);
-    std::string date = fill(fill(fill(txt::date_full, "weekday", weekday), "day", std::to_string(now.day_of_month)),
-                            "month", tr(txt::date_months + now.month - 1));
-    const bool leads = date.rfind(weekday, 0) == 0;
+    date = fill(fill(fill(txt::date_full, "weekday", tr(txt::date_weekdays + now.day_of_week - 1)), "day",
+                     std::to_string(now.day_of_month)),
+                "month", tr(txt::date_months + now.month - 1));
     if (!date.empty()) date[0] = char(std::toupper(static_cast<unsigned char>(date[0])));
-    // The day of the week in the red of a calendar, where the language begins with it.
-    const std::string day = leads ? date.substr(0, weekday.size()) : std::string();
-    const int x = leads ? text_width(day, control_font) : 0;
-    if (leads) v.words.push_back({day, control_font, 0, 0, v.w, theme::foreground(theme::ha::RED)});
-    v.words.push_back({date.substr(day.size()), control_font, x, 0, v.w - x, theme::hex(theme::INK_SOFT)});
-    y = line_of(control_font) + ui::px(10);
   }
-  digits(v, time, largest(time, v.w, std::min(v.h - y, head_room(v))), 0, y, theme::hex(theme::INK));
+  headline(v, time, largest(time, v.w * 9 / 10, head_room(v)), date);
 }
 
 static std::string round_degrees(float x) { return std::to_string(int(std::lround(x))) + "°"; }
@@ -568,54 +639,53 @@ static void weather(View &v, const Tile &t) {
   using namespace rt;
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
   const auto &days = t.extra().forecast;
-  // How warm it is, large; beside it what it is and between what it stays today.
+  // How warm it is with the sky beside it, and what that sky is under them.
   const std::string now = std::isfinite(t.current) ? round_degrees(t.current) : "--";
-  const lv_font_t *f = largest(now, v.w * 2 / 5, std::min(v.h, ui::px(62)));
-  int y = digits(v, now, f, 0, ui::px(2), ink);
-  const int x = text_width(now, f) + ui::px(14), mid = ui::px(2) + digits_height(f) / 2;
-  const bool span = !days.empty() && std::isfinite(days[0].high) && std::isfinite(days[0].low);
-  const int side = big_icon_font ? line_of(big_icon_font) : 0;
-  const int line = line_of(control_font), top = mid - (span ? line + line_of(small_font) : line) / 2;
-  v.words.push_back({t.available() ? weather_text(t.state) : std::string(tr(txt::ha_unavailable)), control_font, x, top,
-                     v.w - x - side, ink});
-  if (span)
-    v.words.push_back({round_degrees(days[0].low) + " – " + round_degrees(days[0].high), small_font, x, top + line,
-                       v.w - x - side, muted});
-  if (side && t.available())
-    v.words.push_back({weather_icon(t.state), big_icon_font, v.w - side, mid - side / 2, side,
-                       theme::foreground(weather_color_raw(t.state)), LV_TEXT_ALIGN_RIGHT});
-  // The days ahead, as many as fit: each day's range on the week's, in the colours of its warmth.
-  y += ui::px(18);
-  const lv_font_t *text = small_font;
-  const int least = line_of(text) + ui::px(5), rows = std::min<int>(days.size(), std::max(0, (v.h - y) / least));
+  const lv_font_t *f = largest(now, v.w * 9 / 20, head_room(v) * 17 / 20);
+  const lv_font_t *text = v.w >= ui::px(300) ? control_font : small_font;
+  const int gap = ui::px(28), least = line_of(text) + ui::px(6);
+  const int side = big_icon_font ? line_of(big_icon_font) : 0, x = text_width(now, f) + ui::px(16);
+  const bool sky = side && t.available() && x + side <= v.w;
+  const int over = sky ? std::max(0, (side - digits_height(f) + 1) / 2) : 0;
+  const int head = over + digits_height(f) + std::max(under(), over + ui::px(4)) + line_of(control_font);
+  constexpr int DAYS = 5;  // a week in rows this close is a table, not something to read in passing
+  const int rows = std::min<int>(std::min<int>(DAYS, days.size()), std::max(0, (v.h - head - gap) / least));
+  std::string says = t.available() ? weather_text(t.state) : std::string(tr(txt::ha_unavailable));
+  // Between what it stays today, where the days under it do not say so.
+  if (rows < 2 && !days.empty() && std::isfinite(days[0].high) && std::isfinite(days[0].low))
+    says += " · " + round_degrees(days[0].low) + " – " + round_degrees(days[0].high);
+  int y = headline(v, now, f, says, over) + gap;
+  if (sky)
+    v.words.push_back({weather_icon(t.state), big_icon_font, x, over + (digits_height(f) - side) / 2, side + 4, ink});
+  // The days ahead, as many as fit: each day's range on the week's, and the rain where it is likely.
   if (rows < 2) return;
   float low = INFINITY, high = -INFINITY;
+  bool wet = false;
   for (int i = 0; i < rows; ++i) {
     low = std::fmin(low, days[i].low);
     high = std::fmax(high, days[i].high);
+    wet |= rains(days[i]);
   }
   const int step = std::min((v.h - y) / rows, line_of(text) + ui::px(16));
-  const int number = text_width("-88°", text), day_w = text_width("Wed ", text) + ui::px(8),
-            glyph = line_of(mini_icon_font);
-  const int from = day_w + glyph + ui::px(6) + number + ui::px(8), to = v.w - number - ui::px(4);
+  const int number = text_width("-88°", text), day_w = text_width("Wed ", text) + ui::px(12),
+            glyph = line_of(mini_icon_font), rain = wet ? text_width("100%", text) + ui::px(8) : 0;
+  const int from = day_w + glyph + ui::px(10) + number + ui::px(10), to = v.w - rain - number - ui::px(4);
   for (int i = 0; i < rows; ++i, y += step) {
     const auto &d = days[i];
     const int centre = y + line_of(text) / 2;
     v.words.push_back(
         {d.weekday >= 0 ? std::string(tr(txt::date_weekdays_short + d.weekday)) : d.day, text, 0, y, day_w, ink});
-    v.words.push_back({weather_icon(d.condition), mini_icon_font, day_w, centre - glyph / 2, glyph + 4,
-                       theme::foreground(weather_color_raw(d.condition))});
+    v.words.push_back({weather_icon(d.condition), mini_icon_font, day_w, centre - glyph / 2, glyph + 4, ink});
+    if (rains(d)) v.words.push_back({rain_words(d), text, v.w - rain, y, rain, muted, LV_TEXT_ALIGN_RIGHT});
     if (!std::isfinite(d.low) || !std::isfinite(d.high)) continue;
-    v.words.push_back({round_degrees(d.low), text, from - ui::px(8) - number, y, number, muted, LV_TEXT_ALIGN_RIGHT});
-    v.words.push_back({round_degrees(d.high), text, v.w - number, y, number, ink, LV_TEXT_ALIGN_RIGHT});
-    const int bar = std::max(3, ui::px(4)), wide = to - from;
+    v.words.push_back({round_degrees(d.low), text, from - ui::px(10) - number, y, number, muted, LV_TEXT_ALIGN_RIGHT});
+    v.words.push_back({round_degrees(d.high), text, to + ui::px(4), y, number, ink, LV_TEXT_ALIGN_RIGHT});
+    const int bar = std::max(4, ui::px(7)), wide = to - from;
     if (wide < ui::px(20)) continue;
     v.bars.push_back({from, centre - bar / 2, wide, bar, theme::hex(theme::TICK)});
     const float span = std::max(1.0f, high - low);
     const int x0 = int(wide * (d.low - low) / span), x1 = int(wide * (d.high - low) / span);
-    v.bars.push_back({from + x0, centre - bar / 2, std::max(bar, x1 - x0), bar,
-                      theme::foreground(theme::temperature(d.low)), theme::foreground(theme::temperature(d.high)),
-                      true});
+    v.bars.push_back({from + x0, centre - bar / 2, std::max(bar, x1 - x0), bar, ink});
   }
 }
 
@@ -627,7 +697,7 @@ static void calendar(View &v, const Tile &t) {
   const auto data = calendar_view::events_of(t);
   const cc::Moment now = calendar_view::now_on(*data);
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
-  const lv_font_t *title = rt::control_font, *small = rt::small_font, *head_font = rt::label_font;
+  const lv_font_t *title = rt::control_font, *small = rt::small_font, *head_font = rt::small_font;
   const int bar = std::max(3, ui::px(3)), step = ui::px(12);
   int y = 0, day = INT_MIN;
   for (const auto &e : data->events) {
@@ -636,7 +706,7 @@ static void calendar(View &v, const Tile &t) {
     const int head = on == day ? 0 : line_of(head_font) + ui::px(8);
     const int event_h = line_of(title) + line_of(small);
     if (y + head + event_h > v.h) break;
-    if (head) v.words.push_back({cc::short_day(w, *data, on, now.day), head_font, 0, y, v.w, ink});
+    if (head) v.words.push_back({cc::short_day(w, *data, on, now.day), head_font, 0, y, v.w, muted});
     y += head;
     day = on;
     v.bars.push_back({0, y + ui::px(3), bar, event_h - ui::px(6),
@@ -661,9 +731,9 @@ static void list(View &v, const Tile &t) {
   if (data)
     for (const auto &item : data->items)
       if (!(item.flags & todo::DONE)) open.push_back(std::string(item.text.c_str()));
-  v.words.push_back({t.name.empty() ? t.entity : t.name, label_font, 0, 0, v.w * 3 / 4, ink});
-  v.words.push_back({std::to_string(open.size()), label_font, v.w * 3 / 4, 0, v.w / 4, muted, LV_TEXT_ALIGN_RIGHT});
-  int y = line_of(label_font) + ui::px(8);
+  v.words.push_back({t.name.empty() ? t.entity : t.name, control_font, 0, 0, v.w * 3 / 4, muted});
+  v.words.push_back({std::to_string(open.size()), control_font, v.w * 3 / 4, 0, v.w / 4, muted, LV_TEXT_ALIGN_RIGHT});
+  int y = line_of(control_font) + ui::px(8);
   if (open.empty()) {
     v.words.push_back({tr(txt::todo_all_done), control_font, 0, y, v.w, muted});
     return;
@@ -679,33 +749,51 @@ static void list(View &v, const Tile &t) {
 }
 #endif
 
-// Its name and its value on the left, and its day beside them.
+// What it says now with its name under it, and its day beside them.
 static void sensor(View &v, const Tile &t) {
   using namespace rt;
   const bool live = fresh() && t.available();
-  const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
+  const uint32_t muted = theme::hex(theme::MUTED);
   std::string value = live ? screen_text::localize(t.state) : "--";
   if (live && t.unit.rfind("°", 0) == 0) value += "°";
-  const int line = line_of(label_font);
-  v.words.push_back({t.name.empty() ? t.entity : t.name, label_font, 0, 0, v.w / 2, ink});
+  const std::string name = t.name.empty() ? t.entity : t.name;
   // Words of its own instead of a number: a line of them, the whole width theirs.
   if (live && (value.empty() || !(std::isdigit(uint8_t(value[0])) || value[0] == '-'))) {
-    v.words.push_back({value, control_font, 0, line + ui::px(8), v.w, ink});
+    v.words.push_back({value, watch_font, 0, 0, v.w, theme::hex(theme::INK)});
+    v.words.push_back({name, control_font, 0, line_of(watch_font) + ui::px(4), v.w, muted});
     return;
   }
-  const lv_font_t *f = largest(value, v.w * 45 / 100, std::min(ui::px(56), v.h - line - ui::px(12)));
-  const int y = digits(v, value, f, 0, line + ui::px(12), ink);
-  if (live && t.unit.rfind("°", 0) != 0 && !t.unit.empty())
-    v.words.push_back(
-        {t.unit, control_font, text_width(value, f) + ui::px(6), y - line_of(control_font) * 4 / 5, v.w / 3, muted});
+  const lv_font_t *f = largest(value, v.w * 9 / 20, std::min(head_room(v) * 14 / 20, v.h - line_of(control_font)));
+  const int bottom = headline(v, value, f, name), wide = text_width(value, f);
+  int x = wide;
+  if (live && t.unit.rfind("°", 0) != 0 && !t.unit.empty()) {
+    const int h = digits_height(f), line = line_of(control_font);
+    v.words.push_back({t.unit, control_font, wide + ui::px(6), h - line * 4 / 5, v.w / 3, muted});
+    x += ui::px(6) + text_width(t.unit, control_font);
+  }
   if (!live || !t.has_history) return;
-  auto &g = v.graph;
-  g.history.assign(t.history.begin(), t.history.end());
-  g.own = tile_controls::accent(t);
-  g.ground = theme::hex(theme::PAGE);
-  const int x = v.w * 42 / 100;
-  g.plan.line = {x, ui::px(6), v.w - x, std::min(v.h, y + ui::px(2)) - ui::px(6)};
-  g.plan.stroke = std::max(2, ui::px(3));
+  v.day.assign(t.history.begin(), t.history.end());
+  v.day_x = std::max(v.w * 2 / 5, x + ui::px(20));
+  v.day_w = v.w - v.day_x;
+  v.day_h = std::min(v.h, bottom) - ui::px(8);
+}
+
+ColumnRoom column_room(const Widgets &w, const Tile &t, int width, int height) {
+  const auto side = [&](lv_style_prop_t p) { return int(lv_obj_get_style_prop(w.tile, LV_PART_MAIN, p).num); };
+  ColumnRoom r{};
+  r.left = side(LV_STYLE_PAD_LEFT);
+  r.top = side(LV_STYLE_PAD_TOP);
+  r.wide = width + r.left + side(LV_STYLE_PAD_RIGHT);
+  r.tall = height + r.top + side(LV_STYLE_PAD_BOTTOM);
+  // Air all round: words without a card carry their own margin, or they look cut off at the glass's edge.
+  r.x = std::min(ui::mm(4), r.wide / 12);
+  r.w = r.wide - r.x - std::min(ui::mm(5), r.wide / 10);
+  // The time and the weather belong together: air parts them, a line what comes after.
+  r.line =
+      lv_obj_get_style_grid_cell_row_pos(w.tile, LV_PART_MAIN) > 0 && !t.is_clock() && t.domain() != Domain::WEATHER;
+  r.y = r.line ? ui::px(20) : ui::px(8);
+  r.h = r.tall - r.y - ui::px(14);
+  return r;
 }
 
 void render(Widgets &w, const Tile &t, int width, int height) {
@@ -717,9 +805,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
   // The whole of its cells is its own: a ring is as large as they allow, and a widget starts where the page's cards do.
   const bool widget = w.spot == WIDGET;
-  const auto side = [&](lv_style_prop_t p) { return int(lv_obj_get_style_prop(w.tile, LV_PART_MAIN, p).num); };
-  const int left = side(LV_STYLE_PAD_LEFT), top = side(LV_STYLE_PAD_TOP);
-  const int wide = width + left + side(LV_STYLE_PAD_RIGHT), tall = height + top + side(LV_STYLE_PAD_BOTTOM);
+  const ColumnRoom room = column_room(w, t, width, height);
+  const int left = room.left, top = room.top, wide = room.wide, tall = room.tall;
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
   kit::place(canvas, {-left, -top, wide, tall});
@@ -733,10 +820,11 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.entity = t.entity;
   if (w.parts[1]) lv_obj_add_flag(w.parts[1], LV_OBJ_FLAG_HIDDEN);
   if (widget) {
-    v.w -= ui::px(14);  // air between the column and what stands beside it
-    v.line = lv_obj_get_style_grid_cell_row_pos(w.tile, LV_PART_MAIN) > 0;
-    v.pad = v.line ? ui::px(14) : ui::px(4);
-    v.h -= v.pad + ui::px(6);
+    v.inset = room.x;
+    v.w = room.w;
+    v.pad = room.y;
+    v.h = room.h;
+    v.line = room.line;
   }
   if (!widget) {
     instrument(w, t, v);
@@ -755,7 +843,13 @@ void render(Widgets &w, const Tile &t, int width, int height) {
 #endif
   else sensor(v, t);
   shorten(v);
-  if (v.turns) lv_obj_add_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
+  // The player's cover, painted round by the app for exactly the disc, under what the canvas draws on it.
+  if (v.cover) {
+    kit::place(w.circle, {v.cx - left - v.disc / 2, v.cy - top - v.disc / 2, v.disc, v.disc});
+    rt::tile_picture_place(w, t, v.disc, v.cx - left - v.disc / 2, v.cy - top - v.disc / 2);
+  } else if (w.picture) lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  spot_modes::follow(w.index);
+  if (v.turns || v.foot) lv_obj_add_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
   else lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_invalidate(canvas);
 }

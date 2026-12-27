@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { isPluginTile } from "./plugins";
 import rules from "./page-rules.json";
 import { keysOf } from "./layout";
+import { ringOf } from "./places";
 import type { FaceAsk } from "../stores/faces";
 import type { Layout, Tile } from "../types";
 import { FIRMWARE_MARK } from "../wasm/load";
@@ -30,7 +31,8 @@ export function faceOf(tile: Tile, columns: number, rows: number, layout: Layout
   if (tile.entity === TEMPLATE_TILE && !String(tile.options?.template ?? "").trim()) tile = { ...tile, options: { ...tile.options, template: firstTemplate() } };
   const page = cells && tile.id && tile.slot >= 0 ? Math.floor(tile.slot / cells) : -1;
   const sections = (layout?.sections ?? []).filter((block) => block.page === page);
+  const ring = sections.length ? ringOf(layout!, tile, cells) : null;
   const keys = keyRoom(tile.entity) ? keysOf(layout, tile).map((key) => ({ ...key })) : [];
   return { tile, columns, rows, example: plugin && !tile.id, by: pluginBy && plugin ? pluginBy : `firmware:${FIRMWARE_MARK}`,
-    ...(keys.length ? { keys } : {}), ...(sections.length ? { within: { page: sections[0]!.id, at: tile.slot % cells, sections } } : {}) };
+    ...(keys.length ? { keys } : {}), ...(sections.length ? { within: { page: sections[0]!.id, at: tile.slot % cells, sections, ...(ring ? { ring } : {}) } } : {}) };
 }

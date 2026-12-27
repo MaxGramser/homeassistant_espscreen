@@ -87,7 +87,7 @@ export const keysOf = (layout: Layout | null | undefined, holder: Tile) =>
   (layout?.tiles || []).filter((tile) => tile.in === holder.entity).sort((a, b) => (a.key ?? 0) - (b.key ?? 0));
 
 /** A document-owned view of placement rules. Reading a new shape is synchronous. */
-export type Block = { id: string; page: number; row: number; column: number; columns: number; rows: number };
+export type Block = { id: string; place?: string; page: number; row: number; column: number; columns: number; rows: number };
 /** A moving section is carried as a tile of its block's size whose entity names it (drag.ts, editor/sections.ts). */
 export const SECTION_ENTITY = "section:";
 export const sectionTile = (block: Block, slot: number): Tile =>
@@ -159,6 +159,9 @@ export function createLayout(shape: () => PageGrid, pageLimit: () => number | un
   function occupied(entries: Entry[]) {
     const taken = new Set<number>();
     for (const { tile, slot } of entries) for (const cell of cellsOf(slot, sizeOf(tile))) taken.add(cell);
+    // A page's console and widget column take tiles by their own rules only (model/places.ts): no tile is put there here.
+    for (const b of blocks()) if (b.place)
+      for (let y = b.row; y < b.row + b.rows; y++) for (let x = b.column; x < b.column + b.columns; x++) taken.add(b.page * grid.slots + y * grid.columns + x);
     return taken;
   }
   const fits = (taken: Set<number>, slot: number, size: SizeLike) =>
@@ -205,7 +208,7 @@ export function createLayout(shape: () => PageGrid, pageLimit: () => number | un
     // A section carried whole lands only where no other section is; a tile lands loose or wholly in one section.
     const carried = moving.entity.startsWith(SECTION_ENTITY) ? moving.entity.slice(SECTION_ENTITY.length) : "";
     const landing = regionOf(target, size, carried);
-    if (landing === null || (carried && landing !== "")) return null;
+    if (landing === null || (carried && landing !== "") || blocks().some((b) => b.place && b.id === landing)) return null;
     const footprint = cellsOf(target, size);
     const vacated = tiles.includes(moving) ? cellsOf(moving.slot, size) : [];
     const result: Entry[] = [{ tile: moving, slot: target }];

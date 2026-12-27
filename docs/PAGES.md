@@ -538,6 +538,37 @@ other, a section without a title. A `sums` update needs one text for each sectio
 otherwise. `tools/render/sections.py` sends each of these to the real firmware on the host as the add-on's Sender sends
 them (its receiver round), with a layout from an app that knows no sections and back.
 
+## The console and the widget column
+
+Besides sections a page can have two places of its own, each once: the **console**, a block across the top that holds
+one to four instruments (a ring to turn, with what it is and its keys), and the **widget column** at the left, called the
+sidebar in the editor, which holds things to read. Both are kept in the page's `sections` with a `place` (`console` or
+`widgets`) and no title; a console has `light` when it is light instead of dark. They are off unless somebody turns them
+on.
+
+**How large they are** follows from the glass in millimetres and is never chosen (`spot_rule.h`, the editor's
+`web/src/model/places.ts`): an instrument is at least 30 mm wide, so a 4-inch board has two and no board more than four; the console takes
+the first rows that are 28 mm high together; the column needs a glass 145 mm wide and takes the first columns that are
+52 mm wide together, over the page's whole height. With both, the console stands beside the column. A glass without the
+room is not offered the place, and one with 4 MB of flash has neither, as it has no sections.
+
+**What goes in.** The console takes what is turned or switched: climate, lights, media players, vacuums, locks and
+covers. The column takes what is read: the clock, weather, calendars, to-do lists and sensors. A plugin's tile says in its
+manifest where it may stand (`places`, docs/PLUGINS.md); one that names the column alone is offered nowhere else. The
+add-on refuses only a block that cannot stand there (`page_layout.py`), never a kind, so a page made by hand still opens.
+
+**How they are drawn** (`spot_view.cpp`). The instruments share the console evenly in reading order, whatever their
+cells. The top bar lies on the console. Widgets have no cards: words, lines and pictures on the page itself, a hairline
+between them.
+
+**In the editor** the gear on the page's top right corner turns them on and off, sets the console's background, and opens
+the settings of the top bar, of the Dock and paging, and of the page. Turning one on takes the page's own tiles
+that belong there; what no longer fits beside it goes to a page of its own, with an Undo. While a place is chosen the
+library shows what it takes. A tile that does not belong there is refused with the reason, and the library then shows what
+does. A tile dropped on a ring of a full console swaps with it. A widget has one width, the column's, and any
+height the others leave. Every landing goes through `landing()` in `web/src/editor/places.ts`
+(`web/tests/places.spec.ts`).
+
 ## Updating at different times
 
 Update the add-on and screens in either order. Screens are negotiated individually.

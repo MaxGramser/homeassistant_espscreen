@@ -9,9 +9,12 @@ import { useTileAsk } from "../composables/useTileAsk";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
 import { sizeOf } from "../model/layout";
-import type { Tile } from "../types";
+import type { SectionBlock, Tile } from "../types";
 import TileCard from "./TileCard.vue";
 import SectionBand from "./SectionBand.vue";
+import PlaceBand from "./PlaceBand.vue";
+import PageGear from "./PageGear.vue";
+import { placeAt, placeRoom, ringOf } from "../model/places";
 import SectionMaker from "./SectionMaker.vue";
 import SectionMenuItems from "./SectionMenuItems.vue";
 import { addSection, canMakeSection, sectionsOffered } from "../editor/sections";
@@ -60,7 +63,7 @@ onBeforeUnmount(() => leave());
 function pageClick(event: MouseEvent) {
   if (!owned.value) return;
   const target = event.target as HTMLElement;
-  if (target.closest(".tile, .cell, .bar-wrap, .foot-wrap, .home-chip, .section-panel, .section-head, .section-maker, a, input, [role='menu'], [role='menuitem'], button:not(.grab)")) return;
+  if (target.closest(".tile, .cell, .bar-wrap, .foot-wrap, .home-chip, .section-panel, .section-head, .section-maker, .place-band, .page-gear, a, input, [role='menu'], [role='menuitem'], button:not(.grab)")) return;
   insp.openPage(owned.value.id);
 }
 const isHome = computed(() => owned.value?.id === doc.document?.homePageId);
@@ -96,11 +99,20 @@ const sectionGrid = computed<SectionGrid>(() => {
   const m = metrics.value;
   const at = (column: number, row: number, columns: number, n: number) =>
     list.find((b) => column >= b.column && column + columns <= b.column + b.columns && row >= b.row && row + n <= b.row + b.rows);
+  const rings = { tiles: props.entries.filter((e) => e.tile.in === undefined).map((e) => ({ ...e.tile, id: String(e.slot), slot: e.slot })), sections: blocks.value };
   return {
+    ring: (column, row) => {
+      const b = list.find((one) => one.place === "console" && column >= one.column && row < one.rows);
+      if (!b) return null;
+      const slot = props.page * grid.slots + row * grid.columns + column, share = ringOf(rings, { id: String(slot), slot } as Tile, grid.slots);
+      if (!share) return null;
+      const [n, of] = share;
+      return { gridColumn: `${b.column + 1} / span ${b.columns}`, gridRow: `${b.row + 1} / span ${b.rows}`, marginLeft: `${(n / of) * 100}%`, marginRight: `${(1 - (n + 1) / of) * 100}%` };
+    },
     otherLook: (column, row, columns, n) => Boolean(at(column, row, columns, n)?.contrastTiles),
     margins: (column, row, columns, n) => {
       const b = at(column, row, columns, n);
-      if (!b) return NO_MARGINS;
+      if (!b || b.place) return NO_MARGINS;
       const inside = insideMargins(m, b.rows, row - b.row, row + n - 1 - b.row);
       return { left: column === b.column ? m.pad : 0, right: column + columns === b.column + b.columns ? m.pad : 0, ...inside };
     },
@@ -108,9 +120,34 @@ const sectionGrid = computed<SectionGrid>(() => {
 });
 provide(SECTION_GRID, sectionGrid);
 const cellStyle = (slot: number) => {
+  const place = placeOf(slot);
+  if (place) return holeStyle(place, slot);
   const column = slot % grid.columns, row = Math.floor(slot % grid.slots / grid.columns);
   return { gridColumn: column + 1, gridRow: row + 1, ...glassMargins(sectionGrid.value.margins(column, row, 1, 1)),
     ...(sectionGrid.value.otherLook(column, row, 1, 1) ? { filter: OTHER_LOOK } : {}) };
+};
+// A place's free room: beside a console's instruments one small key while it has room for another (its whole block while it
+// is empty), in the column a cell for every free row, as wide as the column.
+const placeOf = (slot: number) => { const own = doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null; return own ? placeAt(blocks.value, slot, own) : undefined; };
+const ringsOn = (block: SectionBlock) => props.entries.filter((e) => placeOf(e.slot)?.id === block.id);
+function holeStyle(block: SectionBlock, slot: number) {
+  if (block.place === "console") return { gridColumn: `${block.column + 1} / span ${block.columns}`, gridRow: `${block.row + 1} / span ${block.rows}` };
+  return { gridColumn: `${block.column + 1} / span ${block.columns}`, gridRow: `${Math.floor((slot % grid.slots) / grid.columns) + 1}` };
+}
+const holes = computed(() => {
+  const seen = new Set<string>(), own = doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null;
+  return cells.value.filter((slot) => {
+    const block = bySlot.value.has(slot) ? undefined : placeOf(slot);
+    if (!block || !own) return true;
+    if (block.place === "widgets") return slot % grid.columns === block.column;
+    if (seen.has(block.id) || ringsOn(block).length >= placeRoom(doc.screenShape, own, canvas.pageBarShown).slots(block.columns)) return false;
+    seen.add(block.id);
+    return true;
+  });
+});
+const holeClass = (slot: number) => {
+  const block = placeOf(slot);
+  return block ? [`in-${block.place}`, block.place === "console" && ringsOn(block).length ? "small" : "", block.light ? "light" : ""] : [];
 };
 function pickCell(slot: number) {
   doc.selectedPageId = owned.value?.id || doc.selectedPageId;
@@ -212,6 +249,7 @@ async function onKey(e: KeyboardEvent) {
     </div>
     <!-- The glass, laid out at the scale its letters are drawn for and shown scaled whole (stores/canvas.ts pageScale). -->
     <div class="device-fit">
+    <PageGear v-if="owned && !map" :id="owned.id" :page="page" />
     <Transition name="page-updating">
       <span v-if="updating" class="page-updating" role="status" :title="t('editor.page.updating_hint')"><span class="spin small" aria-hidden="true"></span>{{ t("editor.page.updating") }}</span>
     </Transition>
@@ -219,15 +257,15 @@ async function onKey(e: KeyboardEvent) {
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
-        <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
         <span v-if="!drawn" class="bar-wait" :role="first.busy || first.without ? undefined : 'status'"><span v-if="!first.busy && !first.without" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy && !first.without">{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
-        <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"
+        <PlaceBand v-for="block in blocks.filter((b) => b.place)" :key="block.id" :block="block" :page-id="owned?.id" :blocks="blocks" />
+        <SectionBand v-for="block in blocks.filter((b) => !b.place)" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"
           :carried="dragging.section === block.id" />
-        <template v-for="slot in cells" :key="slot">
+        <template v-for="slot in holes" :key="slot">
           <TileCard v-if="bySlot.get(slot)" :tile="insp.previewed(bySlot.get(slot)!.tile)" :at="slot" :placeholder="bySlot.get(slot)!.tile === moving" />
-          <button v-else type="button" class="cell" :style="cellStyle(slot)" :class="{ 'insert-here': insp.insertAt === slot || menuCell === slot }" :data-slot="slot"
+          <button v-else type="button" class="cell" :style="cellStyle(slot)" :class="[{ 'insert-here': insp.insertAt === slot || menuCell === slot }, ...holeClass(slot)]" :data-slot="slot"
             :title="t('editor.page.cell.title')"
             :aria-label="t('editor.page.cell.aria', { slot: (slot % grid.slots) + 1, page: page + 1 })" @click="pickCell(slot)">
             <span>+</span><small>{{ insp.insertAt === slot ? t("editor.page.cell.next") : t("editor.page.cell.empty") }}</small>
@@ -285,11 +323,15 @@ async function onKey(e: KeyboardEvent) {
    part of its bar under the pointer too: half of it lies outside the bar, and it would go as the pointer came to it. */
 .edit-mark { position: absolute; right: -21px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: var(--surface); color: var(--ink); cursor: pointer;
   border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(20, 24, 40, 0.2); opacity: 0; transition: opacity 0.12s; pointer-events: none; z-index: 3; scale: calc(1 / var(--page-scale, 1)); }
-.bar-wrap > .edit-mark { top: -14px; transform-origin: 100% 0; }
 .foot-wrap > .edit-mark { bottom: -6px; transform-origin: 100% 100%; }
-@media (hover: hover) { .bar-wrap:hover > .edit-mark, .foot-wrap:hover > .edit-mark { opacity: 1; pointer-events: auto; } }
-.bar-wrap:focus-visible > .edit-mark, .foot-wrap:focus-visible > .edit-mark { opacity: 1; }
+@media (hover: hover) { .foot-wrap:hover > .edit-mark { opacity: 1; pointer-events: auto; } }
+.foot-wrap:focus-visible > .edit-mark { opacity: 1; }
 .bar-wait { position: absolute; left: 8px; bottom: 20%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--glass-ink-soft); white-space: nowrap; }
 .bar-wait small { font-size: 12px; opacity: 0.8; }
 .tiles { position: relative; }
+/* The room left in the page's places: words on their own ground, so they carry the outline of that ground. */
+.cell.in-console { color: #fff; border-color: rgb(255 255 255 / .35); background: transparent; }
+.cell.in-console.light { color: var(--glass-ink-soft, #555); border-color: rgb(0 0 0 / .25); }
+.cell.in-console.small { z-index: 2; justify-self: end; align-self: center; width: 34px; height: 34px; min-height: 0; margin-right: 4px; padding: 0; border-radius: 50%; }
+.cell.in-console.small small { display: none; }
 </style>

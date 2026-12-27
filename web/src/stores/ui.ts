@@ -226,6 +226,8 @@ export const useUiStore = defineStore("ui", () => {
   const filter = ref("");
   const search = ref("");
   const room = ref("");
+  // The library shows what a page's console or widget column takes, while that place is chosen (Library.vue).
+  const place = ref<"" | "console" | "widgets">("");
   const hidePlaced = ref(false);
   // How the library shows what can go on a page (model/library.ts LibraryView): on its shelf, every entity as one tile at
   // the size that suits it best or at one size for all, or as the list of entities it always was. Remembered in this
@@ -269,7 +271,7 @@ export const useUiStore = defineStore("ui", () => {
     tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, previewOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
     route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
-    libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,
+    libraryOpen, libraryView, filter, search, room, place, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };
 });

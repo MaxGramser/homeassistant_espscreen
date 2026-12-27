@@ -31,6 +31,8 @@ export function placeFaces(asks: Asked[], room: FaceRoom, drawn: (key: string) =
     return true;
   };
   for (const ask of [...asks].sort((a, b) => rank(a) - rank(b))) {
+    // An instrument is as wide as the others on its console leave it: the draft draws it, never a page of its own.
+    if (ask.within?.ring) continue;
     const many = 1 + (ask.keys?.length ?? 0);
     if (ask.columns > columns || ask.rows > rows || tiles + many > room.tiles) continue;
     if (holders.has(ask.tile.entity)) continue;
@@ -100,7 +102,7 @@ export function faceLayout(placed: Placed[], draft: PageLayout | null | undefine
   // nothing to read here.
   const cells = room.columns * room.rows;
   const blocks = (items: Placed[]) => [...new Map(items.filter((item) => item.sections).map((item) => [Math.floor(item.slot / cells), item.sections!])).entries()]
-    .flatMap(([page, sections]) => sections.map(({ title, contrast, contrastTiles, row, column, columns, rows }): SectionBlock => ({ id: instanceId(), title, contrast, contrastTiles, row, column, columns, rows, page })));
+    .flatMap(([page, sections]) => sections.map(({ title, place, light, contrast, contrastTiles, row, column, columns, rows }): SectionBlock => ({ id: instanceId(), title, place, light, contrast, contrastTiles, row, column, columns, rows, page })));
   const arrange = (items: Placed[]) => arrangeTiles(base, takes, entries(items), blocks(items));
   const refused = new Map<string, string>();
   try { return { layout: arrange(placed), placed, refused }; } catch { /* One of them: found below. */ }

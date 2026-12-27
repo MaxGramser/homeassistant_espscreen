@@ -12,6 +12,8 @@ export type SectionGrid = {
   margins(column: number, row: number, columns: number, rows: number): CellMargins;
   // Whether a cell there stands in a section whose tiles follow its contrast: its outline is in the other look.
   otherLook(column: number, row: number, columns: number, rows: number): boolean;
+  // An instrument's place on its console: they share its block evenly, whatever their cells (model/places.ts ringOf).
+  ring?(column: number, row: number): Record<string, string> | null;
 };
 export const NO_MARGINS: CellMargins = { left: 0, right: 0, top: 0, bottom: 0 };
 export const PLAIN_GRID: SectionGrid = { margins: () => NO_MARGINS, otherLook: () => false };

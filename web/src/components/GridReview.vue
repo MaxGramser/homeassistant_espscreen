@@ -7,6 +7,7 @@ import { useDocumentStore } from "../stores/document";
 const doc = useDocumentStore();
 const dialog = ref<HTMLDialogElement>();
 const review = computed(() => doc.gridReview!);
+const nameOf = (section: { title?: string; place?: string }) => (section.place ? t(`editor.places.${section.place}`) : section.title ?? '');
 const shape = (grid: { columns: number; rows: number }) => `${grid.columns} × ${grid.rows}`;
 // Each proposed page beside the page it was: a page added for what no longer fit (pages.adaptGrid) was none before.
 const before = (id: string) => review.value.record.layout.pages.find((page) => page.id === id) ?? null;
@@ -26,7 +27,7 @@ onMounted(() => dialog.value?.showModal());
             <!-- A section (docs/PAGES.md "Sections") as its block behind its tiles, named: it moves as one. -->
             <div v-for="section in sectionsOf(version.page)" :key="section.id" class="review-section"
               :style="{ gridColumn: `${section.placement.column + 1} / span ${section.placement.columns}`, gridRow: `${section.placement.row + 1} / span ${section.placement.rows}` }"
-              :title="section.title"><span>{{ section.title }}</span></div>
+              :title="nameOf(section)"><span>{{ nameOf(section) }}</span></div>
             <div v-for="({ tile, row, column }, tileIndex) in placedTiles(version.page)" :key="tile.id" class="review-tile"
               :style="{ gridColumn: `${column + 1} / span ${tile.placement.columns}`, gridRow: `${row + 1} / span ${tile.placement.rows}` }"
               :title="tile.appearance.label">{{ tileIndex + 1 }} · {{ tile.appearance.label || (tile.content.kind === 'entity' ? tile.content.entityId : '') }}</div>

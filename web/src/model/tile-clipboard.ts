@@ -154,7 +154,7 @@ export function pasteTiles(layout: PageLayout, grid: PageGrid, copied: CopiedTil
   // block's free cells in reading order from the marked one. What the section has no room for goes as a paste goes
   // anywhere else on the page.
   let rest = fitted;
-  const section = anchor && sectionsOf(draft.pages[target]).find((item) => inBlock(item.placement, anchor.row, anchor.column));
+  const section = anchor && sectionsOf(draft.pages[target]).find((item) => !item.place && inBlock(item.placement, anchor.row, anchor.column));
   if (section && anchor) {
     const block = section.placement, inner = cellsOutside(block, grid);
     for (const item of draft.pages[target].tiles) for (const cell of cellsAt(item.placement.row, item.placement.column, item, grid)) inner.add(cell);

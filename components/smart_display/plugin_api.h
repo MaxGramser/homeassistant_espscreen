@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 35;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 36;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -59,6 +59,11 @@ enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON
 // address now (it asks again later, each time after a longer while); FAILED, it did not come (the download broke off).
 enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
 
+// Where on a page a tile stands (0.36, the manifest's `places`): on the grid, as a card; on the console, the block at the
+// top of a page; or in the column of widgets at the left of a large glass, which has no cards: its tiles are words, lines
+// and pictures on the page itself, read as a newspaper's, each under a hairline the core draws.
+enum class Place : uint8_t { GRID, CONSOLE, COLUMN };
+
 // What a tile gets when its card is made. It is valid during create() only: `name`, `entity` and `options` point into
 // the core's own storage and the JSON document of the call, so a tile copies what it needs into members of its own.
 struct TileContext {
@@ -74,6 +79,7 @@ struct TileContext {
   // by searching (`search`) without `multiple` is one pick (or "" while none is chosen).
   JsonObjectConst options;
   bool full;                 // the tile is the whole page (0.25): `columns` and `rows` are then the screen's grid
+  Place place;               // where it stands (0.36). In the column `parent` is the room between the column's margins
 };
 
 // Memory for what a plugin keeps (0.10). The memory inside the chip is small and Wi-Fi needs it; a board with PSRAM has
@@ -170,7 +176,8 @@ enum class Motion : uint8_t { PULSE, SPIN, RIPPLE };
 
 // How wide a popup is (0.18): ALERT, as an alert's card on this glass and at least two fifths of the glass's width (for
 // words, a question and its answer); WIDE, the glass less its edge on each side (a list, a row of keys).
-enum class PopupWidth : uint8_t { ALERT, WIDE };
+// PAGE (0.36): a page to read, nearly as high as the glass and as wide as reads well: an article, a recipe, a manual.
+enum class PopupWidth : uint8_t { ALERT, WIDE, PAGE };
 
 // What a popup gets when it shows (0.18): the room inside its card. The card is as high as what the popup puts in the
 // room, up to `height`: lay the parts out from the top, and the card follows when they grow or shrink (a part that is
@@ -765,6 +772,19 @@ void takes_taps(lv_obj_t *part);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.
 lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
+// A room a finger scrolls up and down (0.36), for what is longer than a card's or a popup's room: an article, a list. The
+// plugin sizes and places it as any object and makes its parts in it; a thin bar shows how far it is while it moves. A
+// tap in it does nothing, except on a part made a key with ui::takes_taps (a drag that starts on one is no tap). In open() of a card or a popup
+// only: a finger that moves over a tile belongs to the page. Keep pictures out of it: a place that moves is asked again.
+lv_obj_t *scroller(lv_obj_t *parent);
+// The pager of the screen's own pages (0.36), for a tile that holds more than its room shows: a chevron at each side and
+// a dot for every page between them ("3 / 12" past eight). The plugin sizes and places it (ui::mm(8) high takes a
+// finger) and says which page shows; with one page it shows nothing. It takes no taps itself: in on_tap, pager_step says
+// what the tap was, -1 or +1 on a half that leads somewhere, else 0. Let tap_repeats return whether pager_step is not 0,
+// so somebody can go through the pages quickly.
+lv_obj_t *pager(lv_obj_t *parent);
+void set_pages(lv_obj_t *pager, int page, int pages);
+int pager_step(lv_obj_t *pager);
 
 // ---- Pictures on a tile (0.10) and on a card (0.13) ----
 // A tile lays out places for pictures and names an address for each; the core does the rest, the way every picture

@@ -187,7 +187,7 @@ def page_lines(document):
         loose = [tile for tile in page["tiles"] if section_of(page, tile) is None]
         if loose:
             parts.append("tiles: " + ", ".join(map(_shown, loose)))
-        parts += [f'section "{s["title"]}": ' + ", ".join(map(_shown, tiles_in(page, s))) for s in sections_of(page)]
+        parts += [(f'section "{s["title"]}": ' if "title" in s else f'the page\'s {s["place"]}: ') + ", ".join(map(_shown, tiles_in(page, s))) for s in sections_of(page)]
         out.append("; ".join(parts))
     return "\n".join(out)
 

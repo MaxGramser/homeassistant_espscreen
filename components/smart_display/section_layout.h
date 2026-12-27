@@ -28,6 +28,7 @@ enum class Kind : uint8_t { SECTION, CONSOLE, WIDGETS };
 
 struct Section {
   Kind kind = Kind::SECTION;
+  bool light = false;  // a console on a light ground, in both looks; dark unless chosen
   uint8_t column = 0, row = 0, columns = 1, rows = 1;
   uint32_t icon = 0;  // a Material Design Icons codepoint, 0 for none
   std::string title;
