@@ -50,6 +50,8 @@ enum class Drawn : uint8_t {
   MEDIA_LARGE,
   FAVORITE,
   COVER_TILT,
+  // A tile on the console or in the widget column (spot_view.h).
+  SPOT,
 };
 
 // Its name in the log and in the editor's report of a page.
@@ -82,6 +84,7 @@ inline const char *name_of(Drawn drawn) {
     case Drawn::MEDIA_LARGE: return "media_large";
     case Drawn::FAVORITE: return "favorite";
     case Drawn::COVER_TILT: return "cover_tilt";
+    case Drawn::SPOT: return "spot";
   }
   return "";
 }

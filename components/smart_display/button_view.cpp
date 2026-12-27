@@ -39,7 +39,7 @@ void draw(lv_event_t *e) {
   const unsigned slot = (uintptr_t) lv_event_get_user_data(e);
   if (slot >= widgets.size()) return;
   auto &w = widgets[slot];
-  if (w.index >= model.count || !model.tiles[w.index].is_button()) return;
+  if (w.spot || w.index >= model.count || !model.tiles[w.index].is_button()) return;
   auto *tile = w.tile;
   CardScope look(tile);
   const int foot = foot_of(), sink = std::clamp<int>(w.cap_sink, 0, foot);
@@ -147,12 +147,14 @@ struct Face {
   int glyph_h() const { return lv_font_get_line_height(this->icon_font); }
   int words_h() const { return (this->name ? this->name_h : 0) + (this->line ? this->line_h : 0); }
   int total() const {
-    if (this->beside) return std::max(this->glyph_h(), this->words_h());
+    if (this->beside) return std::max(this->icon_h, this->words_h());
     const int words = this->words_h();
     return (this->icon ? this->icon_h : 0) + words + (this->icon && words ? this->gap : 0);
   }
   lv_text_align_t align() const {
-    return this->b.align == 1 ? LV_TEXT_ALIGN_LEFT : this->b.align == 2 ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER;
+    return this->b.align == 1 || (this->beside && !this->b.align) ? LV_TEXT_ALIGN_LEFT
+           : this->b.align == 2                                   ? LV_TEXT_ALIGN_RIGHT
+                                                                  : LV_TEXT_ALIGN_CENTER;
   }
 
   void choose_name_font();
@@ -191,6 +193,15 @@ void Face::choose_name_font() {
 void Face::choose_icon_font() {
   this->icon_font = this->w.icon_font;
   this->icon_h = this->glyph_h();
+  if (this->beside) {
+    // Beside its words an icon counts without the twelfth it leaves empty above and below; on a key lower than that it
+    // is the small one, never none.
+    this->icon_h -= this->icon_h / 6;
+    if (this->icon_h > this->height && mini_icon_font) {
+      this->icon_font = mini_icon_font;
+      this->icon_h = lv_font_get_line_height(mini_icon_font);
+    }
+  }
   const lv_font_t *const large = this->b.large_icon && this->icon ? large_icon_face(icon_for(this->t)) : nullptr;
   if (!large) return;
   // Above words a large icon takes its font's height less the twelfth that a Material Design icon leaves empty at
@@ -233,7 +244,7 @@ void Face::place() const {
   const int side = this->glyph_h();
   if (this->beside) {
     // [icon] name / line, against the side it is set to.
-    const bool left = this->b.align == 1;
+    const bool left = this->b.align != 2;
     const int taken = this->icon ? side + this->gap : 0;
     if (this->icon) this->place_glyph(left ? side / 2 : this->width - side + side / 2, this->top + this->height / 2);
     this->place_words(left ? taken : 0, this->top + (this->height - this->words_h()) / 2, this->width - taken);
@@ -268,7 +279,7 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
             .icon = icon,
             .name = name,
             .line = line,
-            .beside = b.align != 0 && icon && (name || line) && content_w >= 2 * content_h};
+            .beside = icon && (name || line) && content_w >= 2 * content_h};
   face.gap = ui::px(face.beside ? 10 : 4);
   face.line_h = lv_font_get_line_height(lv_obj_get_style_text_font(w.value, LV_PART_MAIN));
   face.choose_name_font();

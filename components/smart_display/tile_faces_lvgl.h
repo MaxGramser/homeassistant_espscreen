@@ -19,6 +19,15 @@ inline bool answers(const Tile &t) { return fresh() && t.available(); }
 // The order counts only where two could stand: a robot's own tile before a plugin's, the night's clock before the
 // clock.
 inline constexpr TileFace FACES[] = {
+#ifdef SD_MOD_SECTIONS
+    // A tile on the console is an instrument, and in the widget column words on the page (spot_view.h).
+    {.shows =
+         [](const Widgets &w, const Tile &t) {
+           return w.spot == spot_view::CONSOLE || (w.spot == spot_view::WIDGET && spot_view::widget(t));
+         },
+     .render = drawn_by<spot_view::render>,
+     .tap = spot_view::tap},
+#endif
     // The energy card (firmware 0.47.0+): the house's flow, or its rows.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_energy(); },
      .render = drawn_by<energy_view::render>,

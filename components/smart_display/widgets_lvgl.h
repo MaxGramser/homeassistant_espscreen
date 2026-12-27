@@ -139,6 +139,9 @@ struct Widgets {
   // and every card of a board without sections, keeps the screen's look on the page.
   bool look_other = false, ground_other = false;
   uint8_t ground_role = theme::PAGE;
+  // The page's place it stands in (spot_view.h): the grid, the console or the widget column. The place decides the
+  // form.
+  uint8_t spot = 0;
 };
 
 // What the card keeps for what is drawn on it, or null: `drawn` says whose state it is, so no other's is ever read.

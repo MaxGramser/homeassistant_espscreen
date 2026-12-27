@@ -117,6 +117,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_text_edit_view.h"
 #endif
 #include "meter_view.h"
+#include "spot_view.h"
 #ifdef SD_MOD_SCENE_TILES
 #include "module_scene_tiles.h"
 #endif
