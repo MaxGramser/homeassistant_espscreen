@@ -568,7 +568,8 @@ the settings of the top bar, of the Dock and paging, and of the page. Turning on
 that belong there; what no longer fits beside it goes to a page of its own, with an Undo. While a place is chosen the
 library shows what it takes, each as the firmware draws it there: a ring on the console's ground, a widget as wide as the
 column (`sampleBlock` in `web/src/model/places.ts`). A tile that does not belong there is refused with the reason, and the library then shows what
-does. A tile dropped on a ring of a full console swaps with it. A widget has one width, the column's, and any
+does. A tile dropped on a ring of a full console swaps with it. A ring moved within
+the console takes the seat it is let go on, and with the sidebar turned off the console runs along the whole top again. A widget has one width, the column's, and any
 height the others leave. Moved within the column, a widget takes the row of the one it is let go on, or the free rows
 it is held over; while the pointer is still on the widget itself, its own upper or lower edge says where it goes
 (`inColumn`). A clock or the weather that comes into the column starts with the column's own words, and **Display** in its

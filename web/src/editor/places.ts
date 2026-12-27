@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { newTile, sizeOf } from "../model/layout";
 import * as model from "../model/places";
 import type { Place, PlaceRules } from "../model/places";
+import { arrangeTiles, changePages } from "../model/pages";
 import type { SectionEdit } from "../model/sections";
 import { sizeRows, type Size } from "../model/sizes";
 import { useCanvasStore } from "../stores/canvas";
@@ -15,7 +16,7 @@ import { useInventoryStore } from "../stores/inventory";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
-import type { PageGrid, Tile } from "../types";
+import type { PageGrid, SectionBlock, Tile } from "../types";
 import { commitArrangement } from "./tiles";
 
 const gridOf = () => {
@@ -62,6 +63,26 @@ function apply(edit: SectionEdit) {
   return commitArrangement(edit.entries, undefined, edit.blocks);
 }
 
+/** A place off its page as one step of undo. A widget that lives there alone goes with it, so it leaves the draft first:
+ * an arrangement never drops a tile. Without the column the console takes the whole top (model/places.ts widened). */
+function takenOff(page: number, standing: SectionBlock, lost: Tile[], grid: PageGrid) {
+  const doc = useDocumentStore(), ids = new Set(lost.map((tile) => tile.id)), layout = doc.layout!, count = doc.document!.pages.length;
+  try {
+    const left = changePages(doc.document!, grid, (draft) => {
+      const owner = draft.pages[page]!;
+      owner.sections = owner.sections?.filter((section) => section.id !== standing.id);
+      if (!owner.sections?.length) delete owner.sections;
+      owner.tiles = owner.tiles.filter((tile) => !ids.has(tile.id));
+    });
+    const rest = { ...layout, tiles: layout.tiles.filter((tile) => !lost.includes(tile)), sections: layout.sections?.filter((block) => block.id !== standing.id) };
+    const edit = standing.place === "widgets" ? model.widened(rest, grid, page, placeRules(grid)) : null;
+    if (!edit || "refused" in edit) return { done: doc.applyEdit(left), moved: 0 };
+    const done = doc.applyEdit(arrangeTiles(left, grid, edit.entries, edit.blocks));
+    return { done, moved: done ? model.spilled(edit, count, grid) : 0 };
+  }
+  catch (error: any) { useUiStore().toast(error.message); return { done: false, moved: 0 }; }
+}
+
 /** A place put on a page, or taken off it. On: what the page has for it goes in, and what no longer fits beside it goes
  * to a page of its own, which is said with the way back. */
 export function setPlace(page: number, place: Place, on: boolean) {
@@ -71,15 +92,10 @@ export function setPlace(page: number, place: Place, on: boolean) {
   if (!on) {
     if (!standing) return false;
     const lost = model.tilesOfPlace(doc.layout, standing, grid).filter((tile) => homeless(tile.entity));
-    // A widget that lives there alone goes with it, so it is taken off the draft first: an arrangement never drops a tile.
-    const done = doc.editDocument((draft) => {
-      const owner = draft.pages[page]!, ids = new Set(lost.map((tile) => tile.id));
-      owner.sections = owner.sections?.filter((section) => section.id !== standing.id);
-      if (!owner.sections?.length) delete owner.sections;
-      owner.tiles = owner.tiles.filter((tile) => !ids.has(tile.id));
-    });
+    const before = doc.document.pages.length, { done, moved } = takenOff(page, standing, lost, grid);
     if (done && insp.inspector?.kind === "section" && insp.inspector.id === standing.id) insp.openPage(doc.document.pages[page]!.id);
-    if (done && lost.length) doc.undoToast(t("editor.places.off_with_widgets", { n: lost.length }));
+    if (moved) doc.undoToast(t("editor.places.moved_on", { n: moved, page: before + 1 }));
+    else if (done && lost.length) doc.undoToast(t("editor.places.off_with_widgets", { n: lost.length }));
     return done;
   }
   const rules = placeRules(grid);

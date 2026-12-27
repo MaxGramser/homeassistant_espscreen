@@ -283,6 +283,12 @@ export function addPlace(layout: Layout, grid: PageGrid, page: number, place: Pl
   }
   return seat(layout, grid, page, { ...seats, [place]: { id: instanceId(), tiles } }, rules);
 }
+/** A page whose column was taken off: its console runs along the whole top again, and what stood there closes up below.
+ * Nothing to do on a page without a console. */
+export function widened(layout: Layout, grid: PageGrid, page: number, rules: PlaceRules): SectionEdit | null {
+  const seats = seatsNow(layout, grid, page);
+  return seats.console ? seat(layout, grid, page, seats, rules) : null;
+}
 /** Where a widget let go in the column goes among the others, and the rows they then stand on. The pointer's row says so,
  * and where that is on free rows or still on the widget itself, its own edges do (`top`, its first row): a high one is
  * carried by its middle, and its edge is over the next one long before the pointer is. Onto one above it takes that one's
@@ -313,7 +319,9 @@ export function putIntoPlace(layout: Layout, grid: PageGrid, tile: Tile, id: str
   if (block.place === "console") {
     // `after`: let go on the right half of an instrument, so behind it. Counted among the others, without itself.
     const ahead = before.slice(0, under + (after ? 1 : 0)).filter((tile) => !same(tile, moving)).length;
-    const slots = rules.room.slots(block.columns), spot = under < 0 ? list.length : ahead;
+    // An instrument of this console takes the seat it is let go on, wherever that leaves it: behind the ones it passed.
+    const own = before.findIndex((tile) => same(tile, moving)), stays = own >= 0 && (own < under || own === ahead);
+    const slots = rules.room.slots(block.columns), spot = under < 0 ? list.length : stays ? under : ahead;
     let freed: Tile | undefined;
     if (list.length < slots) list.splice(spot, 0, moving);
     else if (under < 0) return { refused: "editor.places.console_full" };

@@ -2,7 +2,7 @@
 // rule (components/smart_display/spot_rule.h), and what a page does when one is put on it, filled, crowded or taken away.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addPlace, dressed, lookInColumn, looksInPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
+import { addPlace, dressed, lookInColumn, looksInPlace, columnsOf, sampleBlock, placeAt, placeRoom, putIntoPlace, ringOf, rowsOf, slotsOf, takes, onlyInPlaces, tilesOfPlace, widened, spilled, adaptPlaces, type PlaceRules } from "../src/model/places";
 import type { Layout, PageGrid, Tile } from "../src/types";
 
 const rule = readFileSync("../components/smart_display/spot_rule.h", "utf8");
@@ -93,6 +93,33 @@ describe("a page with places", () => {
     const [a, , c] = tilesOfPlace(layout, block, grid);
     const next = made(putIntoPlace(layout, grid, c!, block.id, a!.slot, rules(), true));
     expect(tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity)).toEqual(["light.a", "light.c", "light.b"]);
+  });
+  it("gives a ring its neighbour's seat on whichever half it is let go", () => {
+    const layout = made(addPlace(page(tile("light.a", 0), tile("light.b", 1), tile("light.c", 2)), grid, 0, "console", rules(), [])), block = layout.sections![0]!;
+    const [a, b] = tilesOfPlace(layout, block, grid);
+    const order = (moving: Tile, onto: Tile, after: boolean) => {
+      const next = made(putIntoPlace(layout, grid, moving, block.id, onto.slot, rules(), after));
+      return tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity);
+    };
+    for (const after of [false, true]) {
+      expect(order(a!, b!, after)).toEqual(["light.b", "light.a", "light.c"]);
+      expect(order(b!, a!, after)).toEqual(["light.b", "light.a", "light.c"]);
+      expect(order(a!, a!, after)).toEqual(["light.a", "light.b", "light.c"]);
+    }
+  });
+  it("takes the seat a ring is let go on, two further too", () => {
+    const layout = made(addPlace(page(tile("light.a", 0), tile("light.b", 1), tile("light.c", 2)), grid, 0, "console", rules(), [])), block = layout.sections![0]!;
+    const [a, , c] = tilesOfPlace(layout, block, grid);
+    const next = made(putIntoPlace(layout, grid, a!, block.id, c!.slot, rules(), false));
+    expect(tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity)).toEqual(["light.b", "light.c", "light.a"]);
+  });
+  it("makes the console as wide as the page once the column is off", () => {
+    const beside = made(addPlace(made(addPlace(page(tile("light.a", 0), tile("sensor.b", 1)), grid, 0, "widgets", rules(), [tile("screen.clock", -1)])), grid, 0, "console", rules(), []));
+    const off = { ...beside, sections: beside.sections!.filter((b) => b.place === "console") }, next = made(widened(off, grid, 0, rules())!);
+    sound(next);
+    expect(next.sections![0]).toMatchObject({ place: "console", row: 0, column: 0, columns: 5 });
+    expect(next.tiles).toHaveLength(3);
+    expect(widened({ ...off, sections: [] }, grid, 0, rules())).toBeNull();
   });
   describe("a widget moved in its column", () => {
     const start = (...rows: [string, number, string?][]) => ({ ...page(...rows.map(([entity, row, size]) => tile(entity, row * 5, size ?? "wide"))),
