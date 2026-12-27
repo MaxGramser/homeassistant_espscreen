@@ -588,10 +588,11 @@ static bool render_library(Widgets &w, const Tile &t, int width, int height) {
   // `pad` and `top` are LVGL's space, the border with the padding: the room begins inside the border, as W and H say.
   // In a page's widget column there is no card, and the room is the column's (tile_faces_lvgl.h, in_column).
   const bool bare = w.spot != 0;
-  // The fan's field runs to the edges of its card; without one it is a round dial.
-  const bool round = bare && face == clock_faces::FAN;
+  // The rim's ticks and the fan's field run to the edges of their card; without one they are a round dial, at the left
+  // edge as all words of the column.
+  const bool round = bare && (face == clock_faces::FAN || face == clock_faces::RIM);
   const int wide = round ? std::min(width, height) : width, high = round ? wide : height;
-  if (bare) kit::place(stage, {(width - wide) / 2, (height - high) / 2, wide, high});
+  if (bare) kit::place(stage, {0, (height - high) / 2, wide, high});
   else kit::place(stage, {border - pad, border - top, W, H});
   // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
   // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the

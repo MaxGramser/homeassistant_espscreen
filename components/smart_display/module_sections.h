@@ -369,11 +369,6 @@ inline void drop(int page) {
 // The console's panel under its rows, and the top bar on it in its ink.
 inline void console_place(int page) {
   const auto *s = console_of(page);
-  // With nothing on it there is no console: never a dark panel that holds nothing.
-  const bool empty = s && !share_of(*s, 0, 0).of;
-  for (auto &d : drawn[page])
-    if (d.console) lv_obj_set_flag(d.panel, LV_OBJ_FLAG_HIDDEN, empty);
-  if (empty) s = nullptr;
   if (s) {
     const int rows = std::max<int>(1, grid.rows), g = gap(), corner = radius() + g;
     const int room = lv_obj_get_style_height(tile_grid, LV_PART_MAIN) -

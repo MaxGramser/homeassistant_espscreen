@@ -573,6 +573,16 @@ describe("the firmware behind the editor", () => {
     lamp.release();
   });
 
+  it("lets no card wait for an instrument of a console that is not on the draft", async () => {
+    // As wide as the others on its console leave it, it is drawn with the draft or not at all (a choice pointed at).
+    const ring = useFacesStore().ask({ tile: { id: "lamp", entity: "light.desk", name: "Desk", slot: 1, options: {} }, columns: 1, rows: 1, example: false, by: "firmware:x",
+      within: { page: "p", at: 1, ring: [0, 1], sections: [{ id: "c", title: "", place: "console", page: 0, row: 0, column: 0, columns: 3, rows: 2 }] } });
+    wrapper = open();
+    await settle(2000);
+    expect(wrapper.find("i").text()).toBe("drawn 200x100");
+    ring.release();
+  });
+
   it("starts when the add-on's plugins come in after the screen was opened", async () => {
     const plugins = usePluginsStore();
     plugins.installed = {} as any;

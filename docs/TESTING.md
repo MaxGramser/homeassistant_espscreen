@@ -281,6 +281,13 @@ Only the glass shows: touch accuracy under a real finger, the panel's colours, f
 standby and the wake from dark (a brownout shows only there), free heap after hours with a full layout, and Wi-Fi under
 load. A count read over the API is not such a result; an eye on the glass is.
 
+### A finger from afar
+
+A board with the snapshot feature takes the action `finger` (`test_finger.h`) while its Debug mode is on: a tap, a hold
+or a drag from `x, y` to `to_x, to_y` in `ms`, in the panel's coordinates, the way a finger's own touch goes (the
+standby, the tap guard, the edge swipe, LVGL). With `glass_part` a test reads back what came of it. It works the
+house's real devices, so only on a screen whose owner agreed. It proves nothing of the touch panel itself.
+
 ## 5. The whole chain
 
 The release a user gets, from end to end, on a screen of its own (not one a household depends on):

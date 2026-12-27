@@ -544,7 +544,7 @@ Besides sections a page can have two places of its own, each once: the **console
 one to four instruments (a ring to turn, with what it is and its keys), and the **widget column** at the left, called the
 sidebar in the editor, which holds things to read. Both are kept in the page's `sections` with a `place` (`console` or
 `widgets`) and no title; a console has `light` when it is light instead of dark. They are off unless somebody turns them
-on.
+on. An empty console shows its ground, so turning it on is seen at once.
 
 **How large they are** follows from the glass in millimetres and is never chosen (`spot_rule.h`, the editor's
 `web/src/model/places.ts`): an instrument is at least 30 mm wide, so a 4-inch board has two and no board more than four; the console takes

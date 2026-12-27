@@ -62,7 +62,10 @@ const far = computed(() => !props.placed && !props.tile.id && !near.value);
 // Nor is it asked for before it is known which tile it is (stores/entities.ts learn): near is early enough to find out.
 const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLearned(props.tile.entity));
 watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
-const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed), offeredIn?.value)));
+const ask = computed(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed), offeredIn?.value)));
+const { face, key: faceKey } = useFace(() => ask.value);
+// An instrument of a console: its picture is never pressed into the width the others leave it.
+const ring = computed(() => Boolean(ask.value?.within?.ring));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
@@ -131,7 +134,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 <template>
   <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
+    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller && !ring, instrument: ring, loose: ask?.within?.alone && !placed }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">

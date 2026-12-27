@@ -121,11 +121,14 @@ const waiting = (key: string) => pending.has(key) && !settled(key);
 // what a scroll reaches next, and last what may be next of the draft (a choice not pointed at yet). What the library holds
 // further away is not drawn until it comes near: a house has a thousand entities, and the pages go on living meanwhile.
 const BATCH = 24;
+// An instrument of a console is as wide as the others leave it, so only the draft itself draws it (placeFaces gives it no
+// page of its own): one just added is drawn with the draft, and one that is only a choice pointed at not at all.
+const onDraft = (ask: { key: string }) => ownCards().some((item) => item.key === ask.key);
 function wanted() {
   // What the library offers may be kept by the app (stores/faces.ts): it is not drawn before the app said what it has,
   // nor while its picture is on its way from there. A tile of the draft waits for nothing.
   const fromApp = (ask: { key: string; tile: { id?: string } }) => !ask.tile.id && (!faces.appKnown || faces.looking.has(ask.key) || faces.reading.has(ask.key));
-  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask));
+  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask) && (!ask.within?.ring || onDraft(ask)));
   const shown = open.filter((ask) => !isAhead(ask)), own = shown.filter((ask) => ask.tile.id);
   if (own.length) return own;
   const looked = shown.filter((ask) => faces.sight.has(ask.key));
@@ -159,6 +162,7 @@ function compose(kind: Laid["kind"], again = false) {
   const takes = room();
   if (!takes || !doc.document || !doc.layout) return;
   // A card wider or higher than the grid has no place in any layout (a tile of a grid being changed).
+  if (kind === "quick" && wanted().some((ask) => ask.within?.ring)) kind = "own";
   for (const ask of asksNow()) if (ask.columns > takes.columns || ask.rows > takes.rows) refused.add(ask.key);
   if (kind === "quick") {
     // The cards of the layout before whose pictures are still on their way come along.
