@@ -236,11 +236,17 @@ function confirmAdvanced() {
   } catch { wrong.value = true; }
 }
 
-// After an action: stay, or go to a page.
-function finishAction(press: ButtonPress) { pending.value = press; go("then"); }
+// After an action: stay, or go to a page. The action is stored as soon as it is known, so the last question is only an
+// extra: whoever leaves it open has an action that works. The same action chosen again keeps the page it went to.
+function finishAction(press: ButtonPress) {
+  const was = props.modelValue;
+  const page = was && was.action === press.action && was.target === press.target ? was.page : undefined;
+  pending.value = press;
+  emit("update:modelValue", { ...press, ...(page ? { page } : {}) });
+  go("then");
+}
 function finish(page?: string) {
-  if (!pending.value) return;
-  emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
+  if (pending.value && page !== props.modelValue?.page) emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
   close();
 }
 function back() {
@@ -280,7 +286,7 @@ const title = computed(() => {
         <button v-if="step !== 'kind'" type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.back')" @click="back"><Icon name="chevron-left" /></button>
         <b class="wiz-title">{{ title }}</b>
         <span class="wiz-dots" aria-hidden="true"><i v-for="n in steps" :key="n" :class="{ on: n <= place }"></i></span>
-        <button type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
+        <button type="button" class="wiz-icon" :aria-label="t(step === 'then' ? 'editor.common.done' : 'editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
       </div>
 
       <!-- 1 · What kind of thing -->
@@ -403,9 +409,9 @@ const title = computed(() => {
 
       <!-- 4 · And then -->
       <div v-else-if="step === 'then'" class="wiz-list">
-        <button type="button" class="wiz-row wiz-stay" @click="finish()"><Icon name="check" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
+        <button type="button" class="wiz-row wiz-stay" :aria-pressed="!modelValue?.page" @click="finish()"><Icon name="check" :class="{ 'wiz-off': modelValue?.page }" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
         <small class="wiz-room">{{ t("editor.tile.button.wizard.then_go") }}</small>
-        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" @click="finish(id)"><Icon name="view-column-outline" /><span class="wiz-name">{{ name }}</span></button>
+        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" :aria-pressed="modelValue?.page === id" @click="finish(id)"><Icon :name="modelValue?.page === id ? 'check' : 'view-column-outline'" /><span class="wiz-name">{{ name }}</span></button>
       </div>
     </div>
   </div>
@@ -453,6 +459,7 @@ const title = computed(() => {
 .wiz-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 13px; color: inherit; }
 .wiz-row:hover { background: var(--hover, rgba(0, 0, 0, 0.05)); }
 .wiz-row[aria-pressed="true"] { background: var(--accent-soft, rgba(33, 150, 243, 0.12)); }
+.wiz-off { visibility: hidden; }
 .wiz-row.tall { flex-direction: column; align-items: stretch; gap: 1px; }
 .wiz-row small { font-size: 11px; line-height: 1.3; color: var(--muted); }
 .wiz-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -27,8 +27,9 @@ press is checked against the layout the screen holds now: a press from an old la
 In the editor a press is set by a wizard, one question at a time (`ButtonPressWizard.vue`): what kind of thing (a
 device, a scene, a script, an automation, a button entity, or the screen's own), which one (the house's entities by
 room, searchable), for a device what to do with it (the actions Home Assistant offers for that entity under its own
-names, the usual ones first, a value only when asked for), and last where the screen goes after the action. Closed, it
-says in two lines what the press does. Anything else, an action and its data as JSON, is behind "Another action".
+names, the usual ones first, a value only when asked for), and last where the screen goes after the action. The action is
+stored before that last question, which starts at staying on the page: leaving it open loses nothing. Closed, it says in
+two lines what the press does. Anything else, an action and its data as JSON, is behind "Another action".
 
 From Home Assistant, `esp_screens_add_tile` puts a button on a screen with the same option, `button` (an object, or
 that object as JSON text), and its second line as `line`; a page in a press may be the page's id from the screen's

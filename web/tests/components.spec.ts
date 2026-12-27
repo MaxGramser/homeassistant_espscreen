@@ -440,8 +440,24 @@ describe("TileInspector: a button's press, one question at a time (docs/BUTTON.m
     await click(tap, ".wiz-kind-scene");
     expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Evening"]);
     await rowNamed(tap, "Evening").trigger("click"); await flushPromises();
+    // Stored at once; where the screen goes after it is an extra, and staying is what it does now.
+    const scene = { action: "scene.turn_on", target: "scene.evening" };
+    expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.and_then"));
+    expect(press()!.tap).toEqual(scene);
+    expect(tap.find(".wiz-stay").attributes("aria-pressed")).toBe("true");
     await click(tap, ".wiz-stay");
-    expect(press()!.tap).toEqual({ action: "scene.turn_on", target: "scene.evening" });
+    expect(press()!.tap).toEqual(scene);
+    // A page after it, kept when the same scene is chosen again, until staying is chosen.
+    const again = async () => { await click(tap, ".wiz-summary"); await click(tap, ".wiz-kind-scene"); await rowNamed(tap, "Evening").trigger("click"); await flushPromises(); };
+    const page = doc.document!.pages.at(-1)!.id;
+    await again();
+    await tap.findAll(".wiz-row").at(-1)!.trigger("click"); await flushPromises();
+    expect(press()!.tap).toEqual({ ...scene, page });
+    await again();
+    expect(press()!.tap).toEqual({ ...scene, page });
+    expect(tap.find(".wiz-stay").attributes("aria-pressed")).toBe("false");
+    await click(tap, ".wiz-stay");
+    expect(press()!.tap).toEqual(scene);
     const hold = drawer.find(".button-hold");
     expect(hold.find(".wiz-summary b").text()).toBe(t("editor.tile.button.kinds.none"));
     await click(hold, ".wiz-summary");
@@ -1451,6 +1467,22 @@ describe("TileInspector: a tap and a hold of someone's choice on any tile (docs/
     await pick(".tile-tap", t("editor.tile.tap.none"));
     expect(options("sensor.t")).toEqual({ tap: "none" });
     expect(drawer.find(".wiz").exists()).toBe(false);
+  });
+
+  it("stores a script as soon as it is chosen, with the last question still open", async () => {
+    useInventoryStore().inventory.entities.push({ id: "script.price", name: "Send the price", state: "off" } as any);
+    const { drawer, pick } = open({ entity: "sensor.t", name: "", slot: 0 });
+    await pick(".tile-tap", other());
+    const tap = drawer.find(".tile-tap-press");
+    await click(tap, ".wiz-kind-script");
+    await click(tap, ".wiz-list .wiz-row");
+    const stored = { tap: { action: "script.turn_on", target: "script.price" } };
+    expect(options("sensor.t").button).toEqual(stored);
+    // The question stays for who wants a page after it; closing it changes nothing.
+    expect(drawer.find(".tile-tap-press .wiz-title").text()).toBe(t("editor.tile.button.wizard.and_then"));
+    await click(drawer.find(".tile-tap-press"), ".wiz-head .wiz-icon:last-child");
+    expect(options("sensor.t").button).toEqual(stored);
+    expect(drawer.find(".tile-tap-press .wiz-summary").text()).toContain("Send the price");
   });
 
   it("sets a hold beside the tile's own tap, with the tile's own card, switch and nothing among the choices", async () => {
